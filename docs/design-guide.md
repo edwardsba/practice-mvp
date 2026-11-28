@@ -413,7 +413,14 @@ Outside the map: `/` and `/clients/[client_id]/intake-interview` (redirects; the
 
 The app holds health information, the most sensitive kind of personal information. Every change follows Australian law (the Privacy Act 1988 and the Australian Privacy Principles, and the NSW Health Records and Information Privacy Act 2002) and industry best practice, using HIPAA's safeguards as the benchmark. When a rule here and a design rule disagree, this section wins. When in doubt, stop and ask Ben.
 
-- **PV-1 Collect the minimum.** Every question and field must have a clinical or administrative purpose. Don't add a field "in case". Don't ask a client for anything that is better asked in person in the interview.
+**The first rule is to collect less.** Information we never hold can't be lost, leaked or misused. So the question for every field is not "could this be useful?" but "what will we actually do with it?"
+
+- **PV-1 Don't collect what we don't need.** Before adding any question, field, column or log entry, name the decision, report or clinical task that will use it. No answer means it isn't added.
+    - **Less precise is better:** a year, not a full date; an age, not another person's date of birth; a first name only for other people; a range, not an exact figure, where that's enough.
+    - **Other people's details stay minimal:** no surnames, contact details or addresses for family or partners unless they're needed (e.g. an emergency contact).
+    - **Ask in person** what doesn't need to be written down, and write down only the summary.
+    - **Remove what isn't used:** a field nothing reads becomes a clean-up item, and is then removed.
+    - **Prompts and reviews** name any new field and its use (PV-10).
 - **PV-2 Client details stay in the database.** Never put names, dates of birth, answers, notes or contact details in:
   - URLs or query strings (use record ids);
   - logs, error messages or analytics;
@@ -465,6 +472,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 29 Nov 2026 | PV-1 | Strengthened: collect less; every field needs a named use; less precise is better; minimal details for other people; unused fields removed | Chat with Ben |
 | 29 Nov 2026 | PV-1 to PV-10 | Added section 14 Privacy and security: minimum collection, no client details outside the database, deny by default, encryption, retention, audit trail, data in Australia, no secrets, plain notices, privacy checked every round | Chat with Ben |
 | 28 Nov 2026 | PH-7 | Added: pop-ups use dvh so they fit the visible screen on phones | Round PH.1 (phone testing) |
 | 28 Nov 2026 | CP-7 | Sheet buttons sit in the content on phones, not a fixed footer | Round AY.4 (phone testing) |

@@ -6,7 +6,7 @@ alwaysApply: true
 This app holds health information. Every change follows design guide section 14 (PV-1 to PV-10): Australian privacy law, with HIPAA's safeguards as the benchmark. Privacy wins over every other rule.
 
 Every time, without being asked:
-1. Collect the minimum. No new field without a clear purpose (PV-1).
+1. Collect less. Before adding any question, field, column or log entry, name what will use it. If nothing will, don't add it. Prefer less precise (a year, an age, a first name) (PV-1).
 2. Never put client details in URLs, logs, errors, analytics, emails, commits, comments, fixtures or screenshots (PV-2).
 3. Keep row-level security on, deny by default; client pages only via token-checked server routes (PV-3).
 4. Never store client answers in browser storage (PV-4).

@@ -19,6 +19,8 @@ Notable Next 16 conventions already used here:
 
 > **Pages and the back arrow.** Every page has a type and a registry entry (design guide section 13, NV-1 to NV-10). Read NV before adding, moving or linking pages. The guard test `lib/navigation/page-registry-guard.selftest.ts` must pass.
 
+> **Privacy first.** This app holds health information. Every change follows design guide section 14 (PV-1 to PV-10): Australian privacy law, with HIPAA's safeguards as the benchmark. Privacy wins over every other rule. State the privacy impact of each change in your final message.
+
 Australian mental-health **clinical practice management** app for practitioners: clients,
 appointments, psychometric assessments, session notes, treatment/crisis plans, reports,
 funding (Medicare/NDIS/insurer), contacts, and communications.

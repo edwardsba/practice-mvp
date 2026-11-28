@@ -9,3 +9,5 @@ Before designing, mocking up or building anything that a practitioner or client 
 - Colours only from `lib/ui/status-colours.ts` (CL-1). Run `lib/ui/status-colours-guard.selftest.ts` after UI changes.
 - If the code you're working in disagrees with the guide, follow the guide for new work, and mention the gap in your final message. Don't silently copy the old pattern.
 - Never edit `docs/design-guide.md` unless the prompt says exactly what to change.
+- Privacy and security (section 14, PV) win over every other rule here; see `.cursor/rules/privacy.mdc`.
+

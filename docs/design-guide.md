@@ -20,6 +20,7 @@
 | 11 | Assessments and results | AS |
 | 12 | Background interview and trees | IV |
 | 13 | Navigation and the back arrow | NV |
+| 14 | Privacy and security | PV |
 | A | Appendix: Known gaps | — |
 | B | Appendix: Change log | — |
 
@@ -408,6 +409,25 @@ Every page, with its type and default parent. Pages marked † are known gaps (A
 
 Outside the map: `/` and `/clients/[client_id]/intake-interview` (redirects; the second is to be retired), `/login`, `/q/[token]` (client page, CP).
 
+## 14. Privacy and security (PV)
+
+The app holds health information, the most sensitive kind of personal information. Every change follows Australian law (the Privacy Act 1988 and the Australian Privacy Principles, and the NSW Health Records and Information Privacy Act 2002) and industry best practice, using HIPAA's safeguards as the benchmark. When a rule here and a design rule disagree, this section wins. When in doubt, stop and ask Ben.
+
+- **PV-1 Collect the minimum.** Every question and field must have a clinical or administrative purpose. Don't add a field "in case". Don't ask a client for anything that is better asked in person in the interview.
+- **PV-2 Client details stay in the database.** Never put names, dates of birth, answers, notes or contact details in:
+  - URLs or query strings (use record ids);
+  - logs, error messages or analytics;
+  - email subjects or bodies, beyond the client's first name and a link;
+  - commit messages, code comments, test fixtures or screenshots (use the known test clients only).
+- **PV-3 Deny by default.** Row-level security is on for every table, with no anonymous access. Practitioner pages and routes require a signed-in user. Client pages (CP) reach data only through server routes that check an unexpired link token, and a submitted link can't be used again. Repeated wrong attempts are blocked.
+- **PV-4 Encrypted, and not left on devices.** All traffic uses HTTPS. Data at rest stays encrypted (Supabase). Client answers are never kept in browser storage; only non-sensitive interface state is.
+- **PV-5 Keep only as long as needed.** Drafts are deleted on Submit and when their link expires. Links expire. Records are kept for Ben's retention period and then deleted or archived as that policy says. Records that must be kept use soft-delete, never silent removal.
+- **PV-6 Audit trail.** Viewing, changing, sending and deleting client records is recorded in the audit log (who, what, when), never with the clinical content itself.
+- **PV-7 Data stays in Australia.** Client data is stored in the Sydney region. No new service may receive client data without Ben's approval, a check of where it stores and processes data (APP 8), and a data processing agreement.
+- **PV-8 No secrets in the repo.** The repo is public. Keys, tokens and passwords live only in environment variables, never in code, prompts, SQL or commit messages.
+- **PV-9 Tell clients plainly.** Every client form says what is collected, why, and who will see it, and that nothing is shared until they press Submit.
+- **PV-10 Every round checks privacy.** Each prompt states its privacy impact, or "none". Each review checks the change against PV-1 to PV-9. The monthly health audit checks them too. A change that touches client data and doesn't meet a PV rule doesn't merge.
+
 ## Appendix A: Known gaps
 
 This is where the system doesn't match the guide yet. Add a row when a gap is found; delete it when fixed, and note the fix in the Change log. Last checked 28 Nov 2026 against `main` (`618765a`).
@@ -432,6 +452,12 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | NV-7 | Background interview | Has its own LRAMP button, but the interview is one assessment in a battery | A battery page that launches each assessment (to design with Ben) |
 | NV-7 | Session note | "Schedule appointment" opens the Calendar | Show the next appointment on the note; book in a side panel (mockup first) |
 | PH-7 | Background interview | The interview page and history section still use `vh` heights | Change to `dvh` when the interview is next worked on (with Ben) |
+| PV-4 | Client form drafts | "Save and finish later" keeps answers in the phone's browser storage | Server-side drafts, deleted on Submit and expiry (round after v3) |
+| PV-9 | Client forms | No collection notice yet | Add to the shared client form |
+| PV-5 | Retention | No retention period set; no deletion of expired drafts or links | Ben to set the policy; then a clean-up job |
+| PV-6 | Audit log | Not yet confirmed that every view, change, send and delete is logged | Audit the audit log |
+| PV-7 | Third-party services | Where Vercel and Resend store and process data, and their agreements, not yet checked | Check before real client data |
+| PV-8 | Repo | The repo is public | Make it private before real client data (with the other pre-real-data steps) |
 
 ## Appendix B: Change log
 
@@ -439,6 +465,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 29 Nov 2026 | PV-1 to PV-10 | Added section 14 Privacy and security: minimum collection, no client details outside the database, deny by default, encryption, retention, audit trail, data in Australia, no secrets, plain notices, privacy checked every round | Chat with Ben |
 | 28 Nov 2026 | PH-7 | Added: pop-ups use dvh so they fit the visible screen on phones | Round PH.1 (phone testing) |
 | 28 Nov 2026 | CP-7 | Sheet buttons sit in the content on phones, not a fixed footer | Round AY.4 (phone testing) |
 | 28 Nov 2026 | CP-7, FM-1, FM-5 | Client-form people and history entries open in a sheet; Age and Passed away share a line; year they passed away added | Round AY.3 (phone testing) |

@@ -274,35 +274,31 @@ export function ClientAssessmentForm({
       ) : null}
 
       {currentSection ? (
-        <section
-          className="mt-4 rounded-lg border"
-          id={`section-${currentSection.letter}`}
-        >
+        <section className="mt-4 space-y-4" id={`section-${currentSection.letter}`}>
           {ungrouped ? null : (
-            <div className="flex items-center gap-3 border-b px-4 py-3">
+            <div className="flex items-center gap-3">
               <SectionNumberBadge section={currentSection} />
               <h2 className="flex-1 text-sm font-semibold">
                 {currentSection.title}
               </h2>
             </div>
           )}
-          <div className="px-4 py-4">
-            {currentSection.status === "skipped" ? (
-              <p className="text-sm text-muted-foreground">
-                Not asked, because of an earlier answer.
-              </p>
-            ) : (
-              <AssessmentFormCore
-                elements={elements}
-                groupLabel={ungrouped ? undefined : currentSection.groupLabel}
-                answers={answers}
-                onAnswersChange={updateAnswers}
-                errors={errors}
-                disabled={loading}
-                listPresentation="sheet"
-              />
-            )}
-          </div>
+          {currentSection.status === "skipped" ? (
+            <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">
+              Not asked, because of an earlier answer.
+            </p>
+          ) : (
+            <AssessmentFormCore
+              elements={elements}
+              groupLabel={ungrouped ? undefined : currentSection.groupLabel}
+              answers={answers}
+              onAnswersChange={updateAnswers}
+              errors={errors}
+              disabled={loading}
+              listPresentation="sheet"
+              subgroupAsCards
+            />
+          )}
         </section>
       ) : null}
 

@@ -106,14 +106,20 @@ function displayAnswer(
     }
     case "checkbox": {
       const selected = new Set(values)
-      const labels = element.options
-        .slice()
-        .sort((a, b) => a.displayOrder - b.displayOrder)
-        .filter((o) => selected.has(o.value))
-        .map((o) => o.label)
+      const optionLabels = new Map(
+        element.options.map((o) => [o.value, o.label] as const)
+      )
+      if (element.allowInPerson === true) {
+        optionLabels.set(IN_PERSON_VALUE, IN_PERSON_LABEL)
+      }
+      const labels = [...selected]
+        .map((value) => optionLabels.get(value) ?? value)
+        .filter(Boolean)
       if (labels.length === 0) return null
       return { kind: "list", values: labels }
     }
+    case "note":
+      return { kind: "text", value: element.questionText }
     case "tick":
       return { kind: "text", value: "Yes" }
     case "text_list":

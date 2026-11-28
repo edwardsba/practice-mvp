@@ -11,6 +11,9 @@ import {
   cleanPersonListValues,
   IN_PERSON_LABEL,
   IN_PERSON_VALUE,
+  personListPresetsAnswered,
+  presetPersonListAnswers,
+  toggleExclusiveCheckboxValues,
   type FormListConfig,
 } from "@/lib/assessments/form-lists"
 import {
@@ -29,6 +32,7 @@ export type FormElementType =
   | "date"
   | "person_list"
   | "history_list"
+  | "note"
 
 /**
  * Show-when condition. Either:
@@ -72,11 +76,12 @@ export type FormElement = {
   helpText: string | null
   options: FormOption[]
   /**
-   * When true on yes_no / radio, append "I'd rather talk about it in person"
-   * (value `in_person`). Optional so existing definitions stay valid.
+   * When true on yes_no / radio / checkbox, append "I'd rather talk about it in person"
+   * (value `in_person`). On checkbox it is exclusive with other ticks.
+   * Optional so existing definitions stay valid.
    */
   allowInPerson?: boolean
-  /** person_list / history_list field config. */
+  /** person_list / history_list / checkbox exclusiveValues config. */
   listConfig?: FormListConfig | null
 }
 
@@ -113,14 +118,16 @@ import { aggregateSectionStatus } from "@/lib/section-status"
 
 export const TICK_VALUE = "ticked"
 
-/** Options shown for yes_no / radio, including the optional in-person row last. */
+/** Options shown for yes_no / radio / checkbox, including the optional in-person row last. */
 export function optionsForElement(element: FormElement): FormOption[] {
   const options = element.options
     .slice()
     .sort((a, b) => a.displayOrder - b.displayOrder)
   if (
     element.allowInPerson !== true ||
-    (element.elementType !== "yes_no" && element.elementType !== "radio")
+    (element.elementType !== "yes_no" &&
+      element.elementType !== "radio" &&
+      element.elementType !== "checkbox")
   ) {
     return options
   }
@@ -136,6 +143,8 @@ export function optionsForElement(element: FormElement): FormOption[] {
     },
   ]
 }
+
+export { toggleExclusiveCheckboxValues }
 
 /** Letter before the first "." in a group label (e.g. "A" from "A. Reason…"). */
 export function sectionLetter(groupLabel: string): string {
@@ -163,10 +172,16 @@ function nonBlank(values: string[] | undefined): string[] {
 function hasAnswer(element: FormElement, answers: FormAnswers): boolean {
   const values = answers[element.elementKey]
   switch (element.elementType) {
+    case "note":
+      // Display-only — never counts as unanswered.
+      return true
     case "checkbox":
     case "text_list":
       return nonBlank(values).length > 0
     case "person_list":
+      if (element.listConfig?.presetEntries?.length) {
+        return personListPresetsAnswered(values, element.listConfig)
+      }
       return cleanPersonListValues(values, element.listConfig).length > 0
     case "history_list":
       return cleanHistoryListValues(values).length > 0
@@ -425,9 +440,28 @@ export function cleanAnswers(
     }
 
     if (element.elementType === "checkbox") {
-      const trimmed = nonBlank(values)
+      let trimmed = nonBlank(values)
+      const exclusive = element.listConfig?.exclusiveValues ?? []
+      const inPersonExclusive = element.allowInPerson === true
+      if (exclusive.length > 0 || inPersonExclusive) {
+        // Keep the last exclusive if several somehow present; drop exclusives
+        // when any non-exclusive is also selected.
+        const exclusiveSet = new Set(exclusive)
+        if (inPersonExclusive) exclusiveSet.add(IN_PERSON_VALUE)
+        const hasExclusive = trimmed.some((v) => exclusiveSet.has(v))
+        const hasOther = trimmed.some((v) => !exclusiveSet.has(v))
+        if (hasExclusive && hasOther) {
+          trimmed = trimmed.filter((v) => !exclusiveSet.has(v))
+        } else if (hasExclusive) {
+          const lastExclusive = [...trimmed].reverse().find((v) => exclusiveSet.has(v))
+          trimmed = lastExclusive ? [lastExclusive] : []
+        }
+      }
       if (trimmed.length > 0) cleaned[key] = trimmed
+      continue
     }
+
+    // note and unknown types store nothing
   }
 
   return cleaned
@@ -502,8 +536,9 @@ export function toResponseRows(
 }
 
 /**
- * Pre-select every element that has an is_default_selection option.
- * Used when opening a new instance (edit mode loads saved answers instead).
+ * Pre-select every element that has an is_default_selection option, and seed
+ * person_list presetEntries. Used when opening a new instance (edit mode loads
+ * saved answers instead).
  */
 export function defaultAnswersFromElements(
   elements: FormElement[]
@@ -513,6 +548,12 @@ export function defaultAnswersFromElements(
     const defaultOption = element.options.find((o) => o.isDefaultSelection)
     if (defaultOption) {
       answers[element.elementKey] = [defaultOption.value]
+    }
+    if (element.elementType === "person_list") {
+      const presets = presetPersonListAnswers(element.listConfig)
+      if (presets.length > 0) {
+        answers[element.elementKey] = presets
+      }
     }
   }
   return answers
@@ -639,6 +680,7 @@ export function sectionStatuses(
     const countedGroups = new Set<string>()
 
     for (const element of visibleInSection) {
+      if (element.elementType === "note") continue
       if (element.requiredGroupKey) {
         if (countedGroups.has(element.requiredGroupKey)) continue
         countedGroups.add(element.requiredGroupKey)
@@ -656,8 +698,10 @@ export function sectionStatuses(
       }
     }
 
-    const toConfirmItems = visibleInSection.filter((element) =>
-      isElementPrefilled(element, answers, confirmedKeys)
+    const toConfirmItems = visibleInSection.filter(
+      (element) =>
+        element.elementType !== "note" &&
+        isElementPrefilled(element, answers, confirmedKeys)
     )
     if (left === 0 && toConfirmItems.length === 0) {
       return {
@@ -672,7 +716,9 @@ export function sectionStatuses(
     }
     // statusItems only lists gaps + to_confirm; include a done stub when anything
     // in the section is already answered so aggregate can tell not_started from left.
-    const anyAnswered = visibleInSection.some((el) => hasAnswer(el, answers))
+    const anyAnswered = visibleInSection.some(
+      (el) => el.elementType !== "note" && hasAnswer(el, answers)
+    )
     const statusItems = [
       ...Array.from({ length: left }, () => ({ hasValue: false, confirmed: false })),
       ...toConfirmItems.map(() => ({ hasValue: true, confirmed: false })),

@@ -39,6 +39,11 @@ export function AssessmentFormCore({
   groupLabel,
   /** person_list / history_list presentation; default inline (CP-7). */
   listPresentation = "inline",
+  /**
+   * Client forms (CP-9): each run of the same subgroup_label is a card titled
+   * by that label (untitled when null). Practitioner forms keep subgroup headings.
+   */
+  subgroupAsCards = false,
 }: {
   elements: FormElement[]
   answers: FormAnswers
@@ -51,6 +56,7 @@ export function AssessmentFormCore({
   disabled?: boolean
   groupLabel?: string | null
   listPresentation?: ListEntryPresentation
+  subgroupAsCards?: boolean
 }) {
   const visible = visibleElementKeys(elements, answers)
   const errorByKey = new Map(errors.map((e) => [e.elementKey, e.message]))
@@ -102,6 +108,7 @@ export function AssessmentFormCore({
     const showRequiredMark = element.isRequired || Boolean(isGroupFirst)
     const errorMessage = errorByKey.get(element.elementKey)
     const isTick = element.elementType === "tick"
+    const isNote = element.elementType === "note"
 
     return (
       <div
@@ -118,7 +125,9 @@ export function AssessmentFormCore({
             errorMessage && "outline outline-2 outline-destructive/70"
           )}
         >
-          {isTick ? (
+          {isNote ? (
+            <p className="text-sm text-muted-foreground">{element.questionText}</p>
+          ) : isTick ? (
             <div>
               {showRequiredMark ? (
                 <p className="text-sm font-medium">
@@ -165,15 +174,17 @@ export function AssessmentFormCore({
             </div>
           )}
 
-          <ElementControl
-            element={element}
-            values={answers[element.elementKey] ?? []}
-            onChange={(next) => setAnswer(element.elementKey, next)}
-            onActivate={() => onElementActivate?.(element.elementKey)}
-            error={Boolean(errorMessage)}
-            disabled={disabled}
-            listPresentation={listPresentation}
-          />
+          {isNote ? null : (
+            <ElementControl
+              element={element}
+              values={answers[element.elementKey] ?? []}
+              onChange={(next) => setAnswer(element.elementKey, next)}
+              onActivate={() => onElementActivate?.(element.elementKey)}
+              error={Boolean(errorMessage)}
+              disabled={disabled}
+              listPresentation={listPresentation}
+            />
+          )}
 
           {errorMessage ? (
             <p className="text-sm text-destructive" role="alert">
@@ -187,7 +198,38 @@ export function AssessmentFormCore({
     )
   }
 
-  // Subgroup headings: emit when subgroupLabel changes among top-level siblings.
+  if (subgroupAsCards) {
+    // Bucket consecutive top-level elements by subgroupLabel into cards (CP-9).
+    type Bucket = { label: string | null; elements: FormElement[] }
+    const buckets: Bucket[] = []
+    for (const element of topLevel) {
+      const label = element.subgroupLabel
+      const last = buckets[buckets.length - 1]
+      if (last && last.label === label) {
+        last.elements.push(element)
+      } else {
+        buckets.push({ label, elements: [element] })
+      }
+    }
+
+    return (
+      <div className="space-y-4">
+        {buckets.map((bucket, index) => (
+          <div
+            key={`panel-${bucket.label ?? "none"}-${bucket.elements[0]?.elementKey ?? index}`}
+            className="space-y-5 rounded-lg border bg-card p-4"
+          >
+            {bucket.label ? (
+              <h3 className="text-sm font-semibold">{bucket.label}</h3>
+            ) : null}
+            {bucket.elements.map((element) => renderElement(element, 0))}
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  // Practitioner (and default): flat subgroup headings.
   const nodes: ReactNode[] = []
   let lastSubgroup: string | null | undefined = undefined
 

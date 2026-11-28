@@ -46,6 +46,7 @@ const ELEMENT_TYPES = new Set<FormElementType>([
   "date",
   "person_list",
   "history_list",
+  "note",
 ])
 
 function parseShowWhen(value: unknown): FormShowWhen | null {

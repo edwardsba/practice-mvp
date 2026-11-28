@@ -1,0 +1,19 @@
+---
+description: Privacy and security for health information. Applies to every change.
+alwaysApply: true
+---
+
+This app holds health information. Every change follows design guide section 14 (PV-1 to PV-10): Australian privacy law, with HIPAA's safeguards as the benchmark. Privacy wins over every other rule.
+
+Every time, without being asked:
+1. Collect the minimum. No new field without a clear purpose (PV-1).
+2. Never put client details in URLs, logs, errors, analytics, emails, commits, comments, fixtures or screenshots (PV-2).
+3. Keep row-level security on, deny by default; client pages only via token-checked server routes (PV-3).
+4. Never store client answers in browser storage (PV-4).
+5. Delete what isn't needed: drafts on Submit or expiry (PV-5).
+6. Log views, changes, sends and deletes, without clinical content (PV-6).
+7. Never send client data to a new service, or outside Australia, without Ben's approval (PV-7).
+8. Never commit secrets: environment variables only (PV-8).
+9. State the privacy impact (or "none") in your final message (PV-10).
+
+If a request would break a PV rule, stop and tell Ben instead of doing it.

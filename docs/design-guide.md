@@ -421,7 +421,6 @@ The app holds health information, the most sensitive kind of personal informatio
     - **Ask in person** what doesn't need to be written down, and write down only the summary.
     - **Remove what isn't used:** a field nothing reads becomes a clean-up item, and is then removed.
     - **Prompts and reviews** name any new field and its use (PV-10).
-
 - **PV-2 Client details stay in the database.** Never put names, dates of birth, answers, notes or contact details in:
   - URLs or query strings (use record ids);
   - logs, error messages or analytics;

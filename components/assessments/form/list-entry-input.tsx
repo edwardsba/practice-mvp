@@ -4,13 +4,7 @@ import { useEffect, useRef, useState } from "react"
 
 import { RadioOptionList } from "@/components/assessments/form/radio-option-list"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Input } from "@/components/ui/input"
 import {
   addAnotherListButtonLabel,
@@ -608,39 +602,24 @@ export function ListEntryInput({
   function removeConfirmDialog() {
     const title =
       mode === "person" ? "Remove this person?" : "Remove this entry?"
+    const description =
+      mode === "person"
+        ? "They'll be removed from this list."
+        : "This entry will be removed from the list."
     return (
-      <Dialog
+      <ConfirmDialog
         open={confirmRemoveIndex != null}
         onOpenChange={(open) => {
           if (!open) setConfirmRemoveIndex(null)
         }}
-      >
-        <DialogContent className="max-h-[90dvh] sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              onClick={() => setConfirmRemoveIndex(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              className="min-h-11"
-              onClick={() => {
-                if (confirmRemoveIndex != null) removeCardAt(confirmRemoveIndex)
-              }}
-            >
-              Remove
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        title={title}
+        description={description}
+        confirmLabel="Remove"
+        onConfirm={() => {
+          if (confirmRemoveIndex != null) removeCardAt(confirmRemoveIndex)
+        }}
+        tone="destructive"
+      />
     )
   }
 

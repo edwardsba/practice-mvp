@@ -1,17 +1,12 @@
 "use client"
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { useRef } from "react"
+
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 
 /**
- * In-page confirm dialog for unconfirmed pre-filled answers
- * (assessment form and Background interview). Not window.confirm.
+ * Confirm dialog for unconfirmed pre-filled answers
+ * (assessment form). Built on the shared ConfirmDialog (PN-5).
  */
 export function ConfirmPrefilledDialog({
   open,
@@ -28,38 +23,32 @@ export function ConfirmPrefilledDialog({
   onConfirmAndSave: () => void
   confirmLabel?: string
 }) {
+  const confirmedRef = useRef(false)
+
   return (
-    <Dialog
+    <ConfirmDialog
       open={open}
       onOpenChange={(next) => {
-        if (!next) onGoBack()
+        if (next) return
+        if (confirmedRef.current) {
+          confirmedRef.current = false
+          return
+        }
+        onGoBack()
       }}
-    >
-      <DialogContent
-        className="sm:max-w-md"
-        onPointerDownOutside={(event) => event.preventDefault()}
-      >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{body}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="gap-2 sm:justify-end">
-          <button
-            type="button"
-            className="inline-flex min-h-10 items-center rounded-md border px-3 text-sm"
-            onClick={onGoBack}
-          >
-            Go back
-          </button>
-          <button
-            type="button"
-            className="inline-flex min-h-10 items-center rounded-md bg-primary px-3 text-sm text-primary-foreground"
-            onClick={onConfirmAndSave}
-          >
-            {confirmLabel}
-          </button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      title={title}
+      description={body}
+      confirmLabel={confirmLabel}
+      onConfirm={() => {
+        confirmedRef.current = true
+        try {
+          onConfirmAndSave()
+        } catch (err) {
+          confirmedRef.current = false
+          throw err
+        }
+      }}
+      tone="default"
+    />
   )
 }

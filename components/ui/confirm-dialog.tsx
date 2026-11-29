@@ -1,0 +1,160 @@
+"use client"
+
+import { useRef, useState } from "react"
+
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { cn } from "@/lib/utils"
+
+/** Standard "Discard changes?" wording (PN-5). */
+export function discardChangesCopy(): {
+  title: string
+  description: string
+  confirmLabel: string
+} {
+  return {
+    title: "Discard changes?",
+    description: "You have unsaved changes. Discard them, or keep editing.",
+    confirmLabel: "Discard",
+  }
+}
+
+function pendingLabel(confirmLabel: string): string {
+  const verb = confirmLabel.trim().split(/\s+/)[0] ?? confirmLabel
+  if (/e$/i.test(verb)) return `${verb.slice(0, -1)}ing…`
+  return `${verb}ing…`
+}
+
+/**
+ * One shared "are you sure" dialog for the whole app (PN-5).
+ * Escape or tapping outside cancels. Focus starts on Cancel.
+ */
+export function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  confirmLabel,
+  onConfirm,
+  tone = "destructive",
+  requireText,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: string
+  description: string
+  confirmLabel: string
+  onConfirm: () => void | Promise<void>
+  tone?: "destructive" | "default"
+  /** User must type this exact word before the action is enabled (e.g. "DELETE"). */
+  requireText?: string
+}) {
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [typed, setTyped] = useState("")
+
+  function resetLocalState() {
+    setPending(false)
+    setError(null)
+    setTyped("")
+  }
+
+  function handleOpenChange(next: boolean) {
+    if (pending) return
+    if (!next) resetLocalState()
+    onOpenChange(next)
+  }
+
+  async function handleConfirm() {
+    setError(null)
+    setPending(true)
+    try {
+      await onConfirm()
+      resetLocalState()
+      onOpenChange(false)
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again."
+      )
+      setPending(false)
+    }
+  }
+
+  const requireOk = !requireText || typed === requireText
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent
+        className="max-w-md"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          resetLocalState()
+          cancelRef.current?.focus()
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+
+        {requireText ? (
+          <div className="space-y-2">
+            <Label htmlFor="confirm_dialog_require_text">
+              Type {requireText} to confirm
+            </Label>
+            <Input
+              id="confirm_dialog_require_text"
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+              autoComplete="off"
+              disabled={pending}
+            />
+          </div>
+        ) : null}
+
+        {error ? (
+          <p className="text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        <div
+          className={cn(
+            "flex flex-col-reverse gap-2 md:flex-row md:justify-end"
+          )}
+        >
+          <Button
+            ref={cancelRef}
+            type="button"
+            variant="outline"
+            className="w-full min-h-11 md:w-auto"
+            disabled={pending}
+            onClick={() => handleOpenChange(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant={tone === "destructive" ? "destructive" : "default"}
+            className="w-full min-h-11 md:w-auto"
+            disabled={pending || !requireOk}
+            onClick={() => void handleConfirm()}
+          >
+            {pending ? pendingLabel(confirmLabel) : confirmLabel}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

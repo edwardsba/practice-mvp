@@ -332,7 +332,7 @@ export async function getAppointmentDeleteStatus(appointmentId: string) {
 
   return {
     requiresCascadeConfirmation: true,
-    cascadeConfirmationMessage: `This appointment has ${parts.join(" and ")} attached. Deleting it will permanently remove all of it as well. You must type the word "delete" below to confirm you understand this action cannot be undone.`,
+    cascadeConfirmationMessage: `This appointment has ${parts.join(" and ")} attached. Deleting it will permanently remove all of it as well. You must type the word "DELETE" below to confirm you understand this action cannot be undone.`,
   }
 }
 

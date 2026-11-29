@@ -6,7 +6,10 @@ import { AssessmentFormCore } from "@/components/assessments/form/assessment-for
 import { SectionProgressChips } from "@/components/shared/section-progress-chips"
 import { SectionNumberBadge } from "@/components/shared/section-status-pill"
 import { Button } from "@/components/ui/button"
-import { applyClientVisitSectionStatuses } from "@/lib/assessments/client-section-status"
+import {
+  applyClientVisitSectionStatuses,
+  countVisibleUnansweredQuestions,
+} from "@/lib/assessments/client-section-status"
 import {
   clearAssessmentDraft,
   readAssessmentDraft,
@@ -70,10 +73,17 @@ export function ClientAssessmentForm({
   const [sectionIndex, setSectionIndex] = useState(0)
   const [visitedSectionKeys, setVisitedSectionKeys] = useState<string[]>([])
 
-  const baseSections = useMemo(
-    () => sectionStatuses(elements, answers, new Set()),
-    [elements, answers]
-  )
+  const baseSections = useMemo(() => {
+    // Client forms (CP-10): left = every visible unanswered question, not only required.
+    return sectionStatuses(elements, answers, new Set()).map((section) => ({
+      ...section,
+      left: countVisibleUnansweredQuestions(
+        elements,
+        answers,
+        section.groupLabel
+      ),
+    }))
+  }, [elements, answers])
   const showProgress = useMemo(
     () => showSectionProgressBar(elements),
     [elements]
@@ -338,7 +348,7 @@ export function ClientAssessmentForm({
               disabled={loading}
               onClick={() => void handleSend()}
             >
-              {loading ? "Sending…" : "Send to my psychologist"}
+              {loading ? "Submitting…" : "Submit"}
             </Button>
           ) : (
             <Button

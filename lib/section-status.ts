@@ -9,7 +9,10 @@
  * - skipped → dashed muted
  */
 
-import { statusColours } from "@/lib/ui/status-colours"
+import {
+  currentProgressChipClass,
+  statusColours,
+} from "@/lib/ui/status-colours"
 
 export type SectionStatusKind = "skipped" | "not_started" | "left" | "to_confirm" | "done"
 
@@ -32,6 +35,11 @@ export type SectionStatus = {
    * (used for "Confirmed" vs "Complete" done wording).
    */
   hasDefaults: boolean
+  /**
+   * Client forms (CP-10): the page you're on. Chip/badge use the dark current
+   * style and win over status colours.
+   */
+  isCurrent?: boolean
 }
 
 export type ItemStatusKind = "left" | "to_confirm" | "done"
@@ -116,34 +124,46 @@ export function statusPillLabel(
  */
 export function progressChipAriaLabel(section: SectionStatus): string {
   let detail: string
-  switch (section.status) {
-    case "skipped":
-      detail = "skipped"
-      break
-    case "not_started":
-      detail = "not started"
-      break
-    case "left":
-      detail = `${section.left} to answer`
-      break
-    case "to_confirm": {
-      const clientChanges = section.clientChanges ?? 0
-      if (clientChanges > 0) {
-        detail = clientChanges === 1 ? "1 client change" : `${clientChanges} client changes`
-      } else {
-        detail = section.toConfirm === 0 ? "ready to confirm" : `${section.toConfirm} to confirm`
+  if (section.isCurrent) {
+    detail =
+      section.left > 0
+        ? `current page, ${section.left} to answer`
+        : "current page"
+  } else {
+    switch (section.status) {
+      case "skipped":
+        detail = "skipped"
+        break
+      case "not_started":
+        detail = "not started"
+        break
+      case "left":
+        detail = `${section.left} to answer`
+        break
+      case "to_confirm": {
+        const clientChanges = section.clientChanges ?? 0
+        if (clientChanges > 0) {
+          detail = clientChanges === 1 ? "1 client change" : `${clientChanges} client changes`
+        } else {
+          detail = section.toConfirm === 0 ? "ready to confirm" : `${section.toConfirm} to confirm`
+        }
+        break
       }
-      break
+      case "done":
+        detail = section.hasDefaults ? "confirmed" : "complete"
+        break
     }
-    case "done":
-      detail = section.hasDefaults ? "confirmed" : "complete"
-      break
   }
   return `Section ${section.letter}, ${section.title}: ${detail}`
 }
 
 /** Tailwind classes for chip / number badge colour by status. */
-export function sectionProgressClass(section: Pick<SectionStatus, "status">): string {
+export function sectionProgressClass(
+  section: Pick<SectionStatus, "status"> & { isCurrent?: boolean }
+): string {
+  if (section.isCurrent) {
+    return currentProgressChipClass
+  }
   if (section.status === "done") {
     return statusColours.done.chip
   }

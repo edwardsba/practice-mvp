@@ -214,7 +214,7 @@ Every screen is designed for a 390 px phone first, then widened for desktop.
 What clients see (assessment links and, later, the pre-session form) is calm, plain and the same for every assessment.
 
 - **CP-1 No app chrome:** no menu and no practitioner data. Just the practice name, the assessment title and a short intro.
-- **CP-2 The shared form engine only:** numbered sections with progress chips, Save and finish later, Back / Next, and a final "Send to my psychologist".
+- **CP-2 The shared form engine only:** numbered sections with progress chips, Save and finish later, Back / Next, and a final "Submit".
 - **CP-3 Nothing is required** unless clinically necessary. Every sensitive question offers "I'd rather talk about it in person".
 - **CP-4 Wording speaks to the client** ("you"), at a reading age of about 12.
 - **CP-5 After sending:** one thank-you screen; the link can't be used again.
@@ -222,6 +222,7 @@ What clients see (assessment links and, later, the pre-session form) is calm, pl
 - **CP-7 People and history entries** on client forms open in a sheet over a greyed page: full height on phones, a centred dialog on desktop. Done adds the entry; Cancel, × or tapping outside discards a new one. When it closes, the page centres the entry and the "+ Add another …" button. On phones, Done and Cancel sit at the end of the sheet's content, never in a fixed footer, so the keyboard never covers them.
 - **CP-8 Keep it simple.** Client forms collect the simple case. When an answer shows the situation is complicated (e.g. raised by someone other than their biological parents), the form stops asking and leaves it for the interview, with a short note to the client. Free-text detail is asked in the interview, not the client form.
 - **CP-9 Panels.** On client forms, each subgroup is its own card, titled by the subgroup label. Every question can be answered, if only with "No", "None of these", "Not sure" or "I'd rather talk about it in person".
+- **CP-10 Progress chips** on client forms: the current page is dark; not opened is grey; visited with any visible question unanswered is amber, with the count; visited with everything answered is green. "Answered" includes No, None of these, Not sure and I'd rather talk about it in person.
 
 ## 11. Assessments and results (AS)
 
@@ -475,6 +476,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 29 Nov 2026 | CP-2, CP-10 | Client-form chips: current page dark, amber until every visible question is answered; final button "Submit" | Round AY.6 (phone testing) |
 | 29 Nov 2026 | PV-1, CP-8, CP-9 | Precision matches the need; "first name or initials" for other people; client forms keep it simple and use one card per subgroup | Round AY.5 (privacy review) |
 | 29 Nov 2026 | PV-1 | Strengthened: collect less; every field needs a named use; less precise is better; minimal details for other people; unused fields removed | Chat with Ben |
 | 29 Nov 2026 | PV-1 to PV-10 | Added section 14 Privacy and security: minimum collection, no client details outside the database, deny by default, encryption, retention, audit trail, data in Australia, no secrets, plain notices, privacy checked every round | Chat with Ben |

@@ -10,7 +10,7 @@ export function SectionNumberBadge({
   section,
   className,
 }: {
-  section: Pick<SectionStatus, "letter" | "status">
+  section: Pick<SectionStatus, "letter" | "status"> & { isCurrent?: boolean }
   className?: string
 }) {
   return (

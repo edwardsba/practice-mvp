@@ -31,6 +31,7 @@ export function SectionProgressChips({
             )}
             aria-label={chipLabel}
             title={chipLabel}
+            aria-current={section.isCurrent ? "step" : undefined}
           >
             {section.letter}
           </button>

@@ -169,7 +169,15 @@ function nonBlank(values: string[] | undefined): string[] {
   return values.map((v) => v.trim()).filter((v) => v.length > 0)
 }
 
-function hasAnswer(element: FormElement, answers: FormAnswers): boolean {
+/**
+ * Whether an element has an answer for progress / validation.
+ * Notes always count as answered (display-only). Person_list with presets
+ * needs a first name on every preset entry.
+ */
+export function elementHasAnswer(
+  element: FormElement,
+  answers: FormAnswers
+): boolean {
   const values = answers[element.elementKey]
   switch (element.elementType) {
     case "note":
@@ -196,6 +204,10 @@ function hasAnswer(element: FormElement, answers: FormAnswers): boolean {
     default:
       return nonBlank(values).length > 0
   }
+}
+
+function hasAnswer(element: FormElement, answers: FormAnswers): boolean {
+  return elementHasAnswer(element, answers)
 }
 
 function entryMatchesListFields(

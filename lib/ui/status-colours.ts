@@ -110,6 +110,13 @@ export const attentionPrefilledTagClass =
   "ml-2 align-middle text-xs font-normal text-amber-950 dark:text-amber-100"
 
 /**
+ * Client-form progress chip / number badge for the page you're on (CP-10).
+ * Solid primary with light text and a soft ring — wins over status colours.
+ */
+export const currentProgressChipClass =
+  "border-primary bg-primary text-primary-foreground ring-2 ring-primary/30"
+
+/**
  * Relationship / history tree left-bar colours (not status meanings).
  * See AGENTS.md — "Trees and panels: one look."
  */

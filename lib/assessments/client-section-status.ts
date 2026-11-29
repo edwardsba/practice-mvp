@@ -15,9 +15,9 @@ import type { SectionStatus } from "@/lib/section-status"
 
 /**
  * Count visible questions on a page that still have no answer (CP-10).
- * Skips notes and hidden elements (show_when / parent). Person and history
- * lists count as answered once they hold at least one entry; preset entries
- * need a first name each.
+ * Skips notes and hidden elements (show_when / parent). Person lists need a
+ * first name on every card; history lists need "What was it?" on every card.
+ * An empty auto-added card leaves the list unanswered.
  */
 export function countVisibleUnansweredQuestions(
   elements: FormElement[],

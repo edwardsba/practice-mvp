@@ -3,13 +3,11 @@
  * Sections 5, 6, 8, 9 are deferred — the v2 model still exposes those fields.
  */
 
-import { HARD_TO_AFFORD_LABELS, LIVES_WITH_SELF_REPORT_LABELS } from "@/lib/assessments/definitions/background-sr"
+import { LIVES_WITH_SELF_REPORT_LABELS } from "@/lib/assessments/definitions/background-sr"
 import type { BackgroundSelfReportV2 } from "@/lib/background-questionnaire/types"
 import {
   EMPLOYED_WORK_STATUSES,
-  NECESSITY_KEYS,
   WORK_STATUS_LABELS,
-  emptyNecessities,
   type NecessityAccess,
   type WorkStatus,
 } from "@/lib/client-background/types"
@@ -188,15 +186,7 @@ export function backgroundSelfReportToClientBackground(
       }
     }
   }
-  if (report.hardToAfford.length > 0) {
-    const picked = new Set(report.hardToAfford)
-    const necessities = emptyNecessities()
-    for (const key of NECESSITY_KEYS) necessities[key] = picked.has(key)
-    occupation.necessities = {
-      label: report.hardToAfford.map((key) => HARD_TO_AFFORD_LABELS[key]).join(", "),
-      apply: necessities,
-    }
-  }
+  // v4: hard_to_afford is yes/no only — necessity ticks stay empty for the interview (CP-8).
 
   const living: ClientBackgroundSuggestions["living"] = {}
   if (report.housingType) {

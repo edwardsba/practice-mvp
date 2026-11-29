@@ -1,12 +1,11 @@
 /**
- * BACKGROUND_SR v3 typed model (Round AY.5).
+ * BACKGROUND_SR v4 typed model (Round AY.7).
  * Built from shared-form response rows — not the old structuredScoreJson blob.
  */
 
 import type { HistoryListEntry, PersonListEntry } from "@/lib/assessments/form-lists"
 import type {
   ClientRelationshipStatus,
-  NecessityKey,
   SexOption,
   WorkStatus,
 } from "@/lib/client-background/types"
@@ -45,6 +44,7 @@ export const PARENTS_TOGETHER_VALUES = [
   "separated",
   "divorced",
   "never_together",
+  "one_or_both_passed_away",
   "other",
   "not_sure",
   "in_person",
@@ -79,7 +79,8 @@ export type BackgroundSelfReportV2 = {
   employer: string
   recentJob: string
   workOther: string
-  hardToAfford: NecessityKey[]
+  /** Yes / no / in person (v4). Necessity tick list moved to the interview. */
+  hardToAfford: YesNoInPerson | null
   // 3. Your relationships
   relationshipStatus: ClientRelationshipStatus | null
   partner: PersonListEntry[]

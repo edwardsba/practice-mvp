@@ -305,7 +305,7 @@ export function ClientAssessmentForm({
               onAnswersChange={updateAnswers}
               errors={errors}
               disabled={loading}
-              listPresentation="sheet"
+              listPresentation="cards"
               subgroupAsCards
             />
           )}

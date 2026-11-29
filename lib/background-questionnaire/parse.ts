@@ -16,11 +16,9 @@ import {
   EDUCATION_LEVEL_OPTIONS,
   HOUSING_STABILITY_OPTIONS,
   HOUSING_TYPE_OPTIONS,
-  NECESSITY_KEYS,
   SEX_OPTIONS,
   WORK_STATUSES,
   type ClientRelationshipStatus,
-  type NecessityKey,
   type SexOption,
   type WorkStatus,
 } from "@/lib/client-background/types"
@@ -80,7 +78,7 @@ export function emptyBackgroundSelfReportV2(): BackgroundSelfReportV2 {
     employer: "",
     recentJob: "",
     workOther: "",
-    hardToAfford: [],
+    hardToAfford: null,
     relationshipStatus: null,
     partner: [],
     hasPastRelationships: null,
@@ -353,30 +351,10 @@ export function parseBackgroundSelfReport(
     if (text) report.workOther = text
   }
 
-  const hard: NecessityKey[] = []
-  const hardSeen = new Set<NecessityKey>()
-  for (const raw of valuesForKey(list, "hard_to_afford")) {
-    const value = asTrimmed(raw)
-    if (!value) {
-      droppedValues.push({ elementKey: "hard_to_afford", responseValue: raw, reason: "blank" })
-      continue
-    }
-    // "none" and in_person mean no necessities flagged
-    if (value === "none" || value === IN_PERSON_VALUE) continue
-    if (isOneOf(value, NECESSITY_KEYS)) {
-      if (!hardSeen.has(value)) {
-        hardSeen.add(value)
-        hard.push(value)
-      }
-      continue
-    }
-    droppedValues.push({
-      elementKey: "hard_to_afford",
-      responseValue: raw,
-      reason: "invalid_choice",
-    })
+  const hardRaw = firstOrNull(valuesForKey(list, "hard_to_afford"))
+  if (hardRaw != null) {
+    report.hardToAfford = parseYesNoInPerson(hardRaw, droppedValues, "hard_to_afford")
   }
-  report.hardToAfford = NECESSITY_KEYS.filter((key) => hardSeen.has(key))
 
   const relRaw = firstOrNull(valuesForKey(list, "relationship_status"))
   if (relRaw != null) {
@@ -420,19 +398,13 @@ export function parseBackgroundSelfReport(
   }
 
   report.parents = parsePersonList(valuesForKey(list, "parents"), "parents", droppedValues)
-  const parentsTogetherFromCurrent = firstOrNull(valuesForKey(list, "parents_together"))
-  const parentsTogetherFromWere = firstOrNull(
-    valuesForKey(list, "bsr_parents_were_together")
-  )
-  const parentsTogetherRaw = parentsTogetherFromCurrent ?? parentsTogetherFromWere
+  const parentsTogetherRaw = firstOrNull(valuesForKey(list, "parents_together"))
   if (parentsTogetherRaw != null) {
     report.parentsTogether = parseSingleChoice(
       parentsTogetherRaw,
       PARENTS_TOGETHER_VALUES as readonly ParentsTogetherValue[],
       droppedValues,
-      parentsTogetherFromCurrent != null
-        ? "parents_together"
-        : "bsr_parents_were_together"
+      "parents_together"
     )
   }
 

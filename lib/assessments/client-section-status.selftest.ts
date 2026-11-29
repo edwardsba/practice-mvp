@@ -1,5 +1,6 @@
 /**
- * Round AY.6: client-form chip visit states and visible-unanswered counts (CP-10).
+ * Round AY.7: client-form chip visit states and visible-unanswered counts (CP-10).
+ * Empty auto-added person/history cards leave the page unanswered.
  */
 import assert from "node:assert/strict"
 
@@ -8,6 +9,8 @@ import {
   countVisibleUnansweredQuestions,
 } from "@/lib/assessments/client-section-status"
 import {
+  EMPTY_LIST_CARD_JSON,
+  serializeHistoryListEntry,
   serializePersonListEntry,
   type FormListConfig,
 } from "@/lib/assessments/form-lists"
@@ -377,6 +380,71 @@ check(
     countVisibleUnansweredQuestions(
       [shortText],
       { access: ["Large print"] },
+      aboutYou
+    ),
+    0
+  )
+}
+
+{
+  const childrenConfig: FormListConfig = {
+    addButtonLabel: "+ Add another child",
+    itemNoun: "Child",
+    fields: ["firstName"],
+  }
+  const children = el({
+    elementKey: "children",
+    elementType: "person_list",
+    questionText: "Your children",
+    groupLabel: aboutYou,
+    listConfig: childrenConfig,
+  })
+  check(
+    "auto-added empty person card is unanswered",
+    countVisibleUnansweredQuestions(
+      [children],
+      { children: [EMPTY_LIST_CARD_JSON] },
+      aboutYou
+    ),
+    1
+  )
+  check(
+    "person card with first name is answered",
+    countVisibleUnansweredQuestions(
+      [children],
+      { children: [serializePersonListEntry({ firstName: "Sam" })] },
+      aboutYou
+    ),
+    0
+  )
+}
+
+{
+  const history = el({
+    elementKey: "hist_physical_list",
+    elementType: "history_list",
+    questionText: "What was it?",
+    groupLabel: aboutYou,
+    listConfig: { addButtonLabel: "+ Add another", itemNoun: "Entry" },
+  })
+  check(
+    "auto-added empty history card is unanswered",
+    countVisibleUnansweredQuestions(
+      [history],
+      { hist_physical_list: [EMPTY_LIST_CARD_JSON] },
+      aboutYou
+    ),
+    1
+  )
+  check(
+    "history card with what is answered",
+    countVisibleUnansweredQuestions(
+      [history],
+      {
+        hist_physical_list: [
+          serializeHistoryListEntry({ what: "Asthma", when: "childhood" }),
+        ],
+      },
       aboutYou
     ),
     0

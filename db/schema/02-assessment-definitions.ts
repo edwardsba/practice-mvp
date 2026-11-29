@@ -35,20 +35,23 @@ export const assessmentDefinitions = pgTable('assessment_definitions', {
  * - date: a date (YYYY-MM-DD).
  * - person_list: repeating people (JSON strings in response rows); fields in list_config_json.
  * - history_list: repeating what/when entries (JSON strings); add label in list_config_json.
+ * - note: display-only muted paragraph (question_text); no answer stored.
  *
  * For new types (everything except existing radio instruments that use integer
  * scores), data_type is `text`.
  *
  * parent_element_key: the element this one sits under, for indenting and
- * visibility. Null = top level.
+ * visibility. Null = top level. An element is visible only when its parent
+ * (if any) is visible AND its show_when holds.
  * show_when_json: when this element is shown. Shapes:
  *   {"key": "<element_key>", "in": ["<value>", ...]}
  *   {"key": "<person_list_key>", "list": {"any"|"none": {"passedAway": true}}}
  *   Null = always shown (subject to its parent).
  * required_group_key: elements with the same key form an "at least one" group.
  * help_text: optional short guidance under a question.
- * allow_in_person: on yes_no / radio, append "I'd rather talk about it in person".
- * list_config_json: person_list / history_list field config (add label, fields, choices).
+ * allow_in_person: on yes_no / radio / checkbox, append "I'd rather talk about it in person".
+ * list_config_json: person_list / history_list field config (add label, fields, choices,
+ *   allowAdd, presetEntries); checkbox may use exclusiveValues.
  */
 export const assessmentElements = pgTable('assessment_elements', {
   assessmentElementId: uuid('assessment_element_id').primaryKey().defaultRandom(),

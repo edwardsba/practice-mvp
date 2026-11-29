@@ -220,6 +220,8 @@ What clients see (assessment links and, later, the pre-session form) is calm, pl
 - **CP-5 After sending:** one thank-you screen; the link can't be used again.
 - **CP-6 Colours:** only grey, amber and green for progress, and red for errors. Purple is never shown to clients.
 - **CP-7 People and history entries** on client forms open in a sheet over a greyed page: full height on phones, a centred dialog on desktop. Done adds the entry; Cancel, × or tapping outside discards a new one. When it closes, the page centres the entry and the "+ Add another …" button. On phones, Done and Cancel sit at the end of the sheet's content, never in a fixed footer, so the keyboard never covers them.
+- **CP-8 Keep it simple.** Client forms collect the simple case. When an answer shows the situation is complicated (e.g. raised by someone other than their biological parents), the form stops asking and leaves it for the interview, with a short note to the client. Free-text detail is asked in the interview, not the client form.
+- **CP-9 Panels.** On client forms, each subgroup is its own card, titled by the subgroup label. Every question can be answered, if only with "No", "None of these", "Not sure" or "I'd rather talk about it in person".
 
 ## 11. Assessments and results (AS)
 
@@ -416,8 +418,8 @@ The app holds health information, the most sensitive kind of personal informatio
 **The first rule is to collect less.** Information we never hold can't be lost, leaked or misused. So the question for every field is not "could this be useful?" but "what will we actually do with it?"
 
 - **PV-1 Don't collect what we don't need.** Before adding any question, field, column or log entry, name the decision, report or clinical task that will use it. No answer means it isn't added.
-    - **Less precise is better:** a year, not a full date; an age, not another person's date of birth; a first name only for other people; a range, not an exact figure, where that's enough.
-    - **Other people's details stay minimal:** no surnames, contact details or addresses for family or partners unless they're needed (e.g. an emergency contact).
+    - **As precise as the need, no more:** a year where that's enough; the day and month for a relapse or an injury; an age, not another person's date of birth; a range, not an exact figure, where that's enough.
+    - **Other people's details stay minimal:** a name field labelled "First name or initials" (initials are fine); no surnames, contact details or addresses. Full names only where they're needed: the client, emergency contacts and professionals.
     - **Ask in person** what doesn't need to be written down, and write down only the summary.
     - **Remove what isn't used:** a field nothing reads becomes a clean-up item, and is then removed.
     - **Prompts and reviews** name any new field and its use (PV-10).
@@ -465,6 +467,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PV-6 | Audit log | Not yet confirmed that every view, change, send and delete is logged | Audit the audit log |
 | PV-7 | Third-party services | Where Vercel and Resend store and process data, and their agreements, not yet checked | Check before real client data |
 | PV-8 | Repo | The repo is public | Make it private before real client data (with the other pre-real-data steps) |
+| CP-8 | Background interview | The self-report now asks "Who raised you?" and leaves non-biological families to the interview; the interview doesn't yet ask who raised the client or record other relatives, adoptive parents, or foster and kinship carers | Discuss with Ben before AZ |
 
 ## Appendix B: Change log
 
@@ -472,6 +475,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 29 Nov 2026 | PV-1, CP-8, CP-9 | Precision matches the need; "first name or initials" for other people; client forms keep it simple and use one card per subgroup | Round AY.5 (privacy review) |
 | 29 Nov 2026 | PV-1 | Strengthened: collect less; every field needs a named use; less precise is better; minimal details for other people; unused fields removed | Chat with Ben |
 | 29 Nov 2026 | PV-1 to PV-10 | Added section 14 Privacy and security: minimum collection, no client details outside the database, deny by default, encryption, retention, audit trail, data in Australia, no secrets, plain notices, privacy checked every round | Chat with Ben |
 | 28 Nov 2026 | PH-7 | Added: pop-ups use dvh so they fit the visible screen on phones | Round PH.1 (phone testing) |

@@ -1,5 +1,5 @@
 /**
- * Round AY: BACKGROUND_SR v2 response-row parser.
+ * Round AY.5: BACKGROUND_SR v3 response-row parser.
  */
 import assert from "node:assert/strict"
 
@@ -40,7 +40,6 @@ const parent = serializePersonListEntry({
 const sibling = serializePersonListEntry({
   firstName: "Lee",
   age: 40,
-  relationship: "brother",
   passedAway: true,
   deathYear: 2001,
 })
@@ -56,32 +55,32 @@ const fullRows: BackgroundResponseRow[] = [
   { elementKey: "religion", responseValue: "Buddhist" },
   { elementKey: "language", responseValue: "English" },
   { elementKey: "disability", responseValue: "yes" },
-  { elementKey: "disability_detail", responseValue: "Low vision" },
   { elementKey: "access_needs", responseValue: "Large print" },
   { elementKey: "education_level", responseValue: "Bachelor degree" },
   { elementKey: "field_of_study", responseValue: "Nursing" },
   { elementKey: "currently_studying", responseValue: "no" },
   { elementKey: "study_interrupted", responseValue: "yes" },
-  { elementKey: "interrupted_detail", responseValue: "Illness" },
   { elementKey: "work_status", responseValue: "full_time" },
   { elementKey: "job_role", responseValue: "Nurse" },
-  { elementKey: "employer", responseValue: "City Hospital" },
   { elementKey: "hard_to_afford", responseValue: "food" },
   { elementKey: "hard_to_afford", responseValue: "phoneInternet", responseOrder: 1 },
   { elementKey: "relationship_status", responseValue: "married" },
   { elementKey: "partner", responseValue: partner },
-  { elementKey: "children", responseValue: child },
+  { elementKey: "bsr_has_past_relationships", responseValue: "yes" },
   { elementKey: "previous_relationships", responseValue: prev },
+  { elementKey: "bsr_has_children", responseValue: "yes" },
+  { elementKey: "children", responseValue: child },
+  { elementKey: "bsr_raised_by", responseValue: "biological_parents" },
   { elementKey: "parents", responseValue: parent },
   {
     elementKey: "bsr_parents_were_together",
-    responseValue: "together_until_passed_away",
+    responseValue: "married",
   },
+  { elementKey: "bsr_has_siblings", responseValue: "yes" },
   { elementKey: "siblings", responseValue: sibling },
   { elementKey: "lives_with", responseValue: "partner" },
   { elementKey: "lives_with", responseValue: "children", responseOrder: 1 },
   { elementKey: "lives_with", responseValue: "flatmates_friends", responseOrder: 2 },
-  { elementKey: "lives_with_others", responseValue: "2 flatmates" },
   { elementKey: "housing_type", responseValue: "Private rental" },
   { elementKey: "housing_security", responseValue: "Some concern" },
   { elementKey: "hist_physical", responseValue: "yes" },
@@ -90,19 +89,19 @@ const fullRows: BackgroundResponseRow[] = [
   { elementKey: "hist_mental", responseValue: "yes" },
   { elementKey: "hist_mental_list", responseValue: mental },
   { elementKey: "hist_selfharm", responseValue: "no" },
-  // blank hist_trauma — omitted entirely
+  { elementKey: "bsr_fam_physical", responseValue: "not_sure" },
   { elementKey: "fam_mental", responseValue: "yes" },
   { elementKey: "fam_substance", responseValue: "no" },
-  // junk
+  { elementKey: "bsr_fam_other_events", responseValue: "yes" },
+  // junk / removed keys
   { elementKey: "legacy_field", responseValue: "drop me" },
-  { elementKey: "sex", responseValue: "Robot" }, // second invalid sex — first wins via firstOrNull… wait, both are kept in values; firstOrNull takes first
+  { elementKey: "disability_detail", responseValue: "should stay empty" },
+  { elementKey: "employer", responseValue: "City Hospital" },
+  { elementKey: "interrupted_detail", responseValue: "Illness" },
+  { elementKey: "lives_with_others", responseValue: "2 flatmates" },
 ]
 
-// Fix: the full set should have one sex value. Rebuild without the invalid second sex;
-// put invalid values as separate drop cases.
-const cleanFull = fullRows.filter(
-  (row) => !(row.elementKey === "sex" && row.responseValue === "Robot")
-)
+const cleanFull = [...fullRows]
 cleanFull.push({ elementKey: "work_status", responseValue: "king" }) // invalid extra — first wins
 cleanFull.push({ elementKey: "hard_to_afford", responseValue: "rent" })
 cleanFull.push({ elementKey: "hist_physical_list", responseValue: "{}" })
@@ -121,24 +120,24 @@ check("culture", [parsed.report.culturalBackground, parsed.report.religion, pars
   "Buddhist",
   "English",
 ])
-check("disability", [parsed.report.disability, parsed.report.disabilityDetail, parsed.report.accessNeeds], [
+check("disability detail always empty in v3", [parsed.report.disability, parsed.report.disabilityDetail, parsed.report.accessNeeds], [
   "yes",
-  "Low vision",
+  "",
   "Large print",
 ])
 check("education", [parsed.report.educationLevel, parsed.report.fieldOfStudy], [
   "Bachelor degree",
   "Nursing",
 ])
-check("study", [parsed.report.currentlyStudying, parsed.report.studyInterrupted, parsed.report.interruptedDetail], [
+check("study interrupted detail empty", [parsed.report.currentlyStudying, parsed.report.studyInterrupted, parsed.report.interruptedDetail], [
   "no",
   "yes",
-  "Illness",
+  "",
 ])
-check("work", [parsed.report.workStatus, parsed.report.jobRole, parsed.report.employer], [
+check("work employer empty", [parsed.report.workStatus, parsed.report.jobRole, parsed.report.employer], [
   "full_time",
   "Nurse",
-  "City Hospital",
+  "",
 ])
 check("hard_to_afford keeps order of NECESSITY_KEYS", parsed.report.hardToAfford, [
   "food",
@@ -146,11 +145,15 @@ check("hard_to_afford keeps order of NECESSITY_KEYS", parsed.report.hardToAfford
 ])
 check("relationships", [
   parsed.report.relationshipStatus,
+  parsed.report.hasPastRelationships,
+  parsed.report.hasChildren,
   parsed.report.partner,
   parsed.report.children,
   parsed.report.previousRelationships,
 ], [
   "married",
+  "yes",
+  "yes",
   [{ firstName: "Alex", fromYear: 2018 }],
   [{ firstName: "Sam", age: 7, livesWith: "yes" }],
   [
@@ -164,10 +167,13 @@ check("relationships", [
   ],
 ])
 check("family of origin", [
+  parsed.report.raisedBy,
   parsed.report.parents,
   parsed.report.parentsTogether,
+  parsed.report.hasSiblings,
   parsed.report.siblings,
 ], [
+  "biological_parents",
   [
     {
       firstName: "Pat",
@@ -177,12 +183,12 @@ check("family of origin", [
       deathYear: 2012,
     },
   ],
-  "together_until_passed_away",
+  "married",
+  "yes",
   [
     {
       firstName: "Lee",
       age: 40,
-      relationship: "brother",
       passedAway: true,
       deathYear: 2001,
     },
@@ -197,16 +203,16 @@ const livingParentsTogether = parseBackgroundSelfReport([
       relationship: "mother",
     }),
   },
-  { elementKey: "parents_together", responseValue: "yes_still_together" },
+  { elementKey: "parents_together", responseValue: "defacto" },
 ])
 check(
   "parentsTogether reads parents_together when no death",
   livingParentsTogether.report.parentsTogether,
-  "yes_still_together"
+  "defacto"
 )
-check("lives_with with others", [parsed.report.livesWith, parsed.report.livesWithOthers], [
+check("lives_with others detail empty", [parsed.report.livesWith, parsed.report.livesWithOthers], [
   ["partner", "children", "flatmates_friends"],
-  "2 flatmates",
+  "",
 ])
 check("housing", [parsed.report.housingType, parsed.report.housingSecurity], [
   "Private rental",
@@ -220,8 +226,6 @@ check("history lists and in_person", [
   parsed.report.histMentalList,
   parsed.report.histSelfharm,
   parsed.report.histTrauma,
-  parsed.report.famMental,
-  parsed.report.famSubstance,
 ], [
   "yes",
   [{ what: "Asthma", when: "childhood" }],
@@ -230,11 +234,19 @@ check("history lists and in_person", [
   [{ what: "Depression", when: "about age 25" }],
   "no",
   null,
-  "yes",
-  "no",
 ])
+check("family history page", [
+  parsed.report.famPhysical,
+  parsed.report.famSubstance,
+  parsed.report.famMental,
+  parsed.report.famOtherEvents,
+], ["not_sure", "no", "yes", "yes"])
 
-check("drops unknown keys", parsed.droppedUnknownKeys, ["legacy_field"])
+check(
+  "drops unknown and removed keys",
+  parsed.droppedUnknownKeys.sort(),
+  ["disability_detail", "employer", "interrupted_detail", "legacy_field", "lives_with_others"].sort()
+)
 assert.ok(
   parsed.droppedValues.some((d) => d.elementKey === "hard_to_afford" && d.responseValue === "rent"),
   "drops invalid hard_to_afford"
@@ -247,7 +259,6 @@ assert.ok(
   parsed.droppedValues.some((d) => d.elementKey === "partner" && d.reason === "invalid_person_list"),
   "drops invalid person JSON"
 )
-// Second work_status is ignored by firstOrNull; the invalid value is never read.
 check("work_status keeps first valid row", parsed.report.workStatus, "full_time")
 
 const blankTrauma = parseBackgroundSelfReport([{ elementKey: "hist_trauma", responseValue: "   " }])
@@ -256,5 +267,10 @@ assert.ok(
   blankTrauma.droppedValues.some((d) => d.elementKey === "hist_trauma" && d.reason === "blank"),
   "blank hist_trauma recorded as dropped"
 )
+
+const hardNone = parseBackgroundSelfReport([
+  { elementKey: "hard_to_afford", responseValue: "none" },
+])
+check("hard_to_afford none → empty necessities", hardNone.report.hardToAfford, [])
 
 console.log("v2.selftest.ts: ok")

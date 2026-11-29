@@ -48,7 +48,6 @@ const answers: FormAnswers = {
   currently_studying: ["no"],
   work_status: ["full_time"],
   job_role: ["Psychologist"],
-  employer: ["Clinic"],
   hard_to_afford: ["food", "phoneInternet"],
   relationship_status: ["married"],
   partner: [

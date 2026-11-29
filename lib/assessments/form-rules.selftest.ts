@@ -990,4 +990,96 @@ check(
   }
 )
 
+// --- two-step visibility: parent_element_key AND show_when (feature 5) ---
+
+const raisedBy: FormElement = {
+  elementKey: "bsr_raised_by",
+  elementType: "radio",
+  questionText: "Who raised you?",
+  groupLabel: null,
+  subgroupLabel: null,
+  displayOrder: 1,
+  isRequired: false,
+  parentElementKey: null,
+  showWhen: null,
+  requiredGroupKey: null,
+  helpText: null,
+  options: [
+    { label: "Biological", value: "biological_parents", displayOrder: 1, scoreValue: 0 },
+    { label: "Relatives", value: "relatives", displayOrder: 2, scoreValue: 0 },
+  ],
+}
+
+const parentsUnderRaisedBy: FormElement = {
+  elementKey: "parents",
+  elementType: "person_list",
+  questionText: "Your parents",
+  groupLabel: null,
+  subgroupLabel: null,
+  displayOrder: 2,
+  isRequired: false,
+  parentElementKey: "bsr_raised_by",
+  showWhen: { key: "bsr_raised_by", in: ["biological_parents"] },
+  requiredGroupKey: null,
+  helpText: null,
+  options: [],
+  listConfig: {
+    addButtonLabel: "+ Add",
+    allowAdd: false,
+    fields: ["firstName", "passedAway"],
+    presetEntries: [
+      { relationship: "mother", title: "Your mother" },
+      { relationship: "father", title: "Your father" },
+    ],
+  },
+}
+
+const parentsTogetherUnderParents: FormElement = {
+  elementKey: "parents_together",
+  elementType: "radio",
+  questionText: "Parents' relationship?",
+  groupLabel: null,
+  subgroupLabel: null,
+  displayOrder: 3,
+  isRequired: false,
+  parentElementKey: "parents",
+  showWhen: { key: "parents", list: { none: { passedAway: true } } },
+  requiredGroupKey: null,
+  helpText: null,
+  options: [{ label: "Married", value: "married", displayOrder: 1, scoreValue: 0 }],
+}
+
+const twoStepChain = [raisedBy, parentsUnderRaisedBy, parentsTogetherUnderParents]
+
+check(
+  "two-step: parents hidden when raised by relatives",
+  [...visibleElementKeys(twoStepChain, { bsr_raised_by: ["relatives"] })].sort(),
+  ["bsr_raised_by"]
+)
+
+check(
+  "two-step: parents visible for biological; together shown when no death",
+  [...visibleElementKeys(twoStepChain, {
+    bsr_raised_by: ["biological_parents"],
+    parents: [JSON.stringify({ firstName: "Pat", relationship: "mother" })],
+  })].sort(),
+  ["bsr_raised_by", "parents", "parents_together"]
+)
+
+check(
+  "two-step: parents_together hidden when parent not visible even if answers exist",
+  [...visibleElementKeys(twoStepChain, {
+    bsr_raised_by: ["relatives"],
+    parents: [JSON.stringify({ firstName: "Pat", relationship: "mother" })],
+    parents_together: ["married"],
+  })].sort(),
+  ["bsr_raised_by"]
+)
+
+check(
+  "defaultAnswers seeds person_list presets",
+  defaultAnswersFromElements([parentsUnderRaisedBy]).parents?.length,
+  2
+)
+
 console.log("All form-rules self-tests passed.")

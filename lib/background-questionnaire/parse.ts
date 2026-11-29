@@ -27,10 +27,13 @@ import {
 import {
   LIVES_WITH_SELF_REPORT_VALUES,
   PARENTS_TOGETHER_VALUES,
+  RAISED_BY_VALUES,
   type BackgroundResponseRow,
   type BackgroundSelfReportV2,
+  type FamHistoryAnswer,
   type LivesWithSelfReportValue,
   type ParentsTogetherValue,
+  type RaisedByValue,
   type YesNoInPerson,
 } from "@/lib/background-questionnaire/types"
 
@@ -43,9 +46,11 @@ const LIST_CONFIG_BY_KEY = new Map(
 
 const KNOWN_KEYS = new Set(BACKGROUND_SR_ELEMENTS.map((el) => el.elementKey))
 
+const FAM_HISTORY_VALUES = ["yes", "no", "not_sure", IN_PERSON_VALUE] as const
+
 export type ParseBackgroundSelfReportResult = {
   report: BackgroundSelfReportV2
-  /** Element keys present in rows but not part of BACKGROUND_SR v2. */
+  /** Element keys present in rows but not part of BACKGROUND_SR. */
   droppedUnknownKeys: string[]
   /** Values dropped as blank, invalid, or unparseable. */
   droppedValues: Array<{ elementKey: string; responseValue: string; reason: string }>
@@ -78,10 +83,14 @@ export function emptyBackgroundSelfReportV2(): BackgroundSelfReportV2 {
     hardToAfford: [],
     relationshipStatus: null,
     partner: [],
-    children: [],
+    hasPastRelationships: null,
     previousRelationships: [],
+    hasChildren: null,
+    children: [],
+    raisedBy: null,
     parents: [],
     parentsTogether: null,
+    hasSiblings: null,
     siblings: [],
     livesWith: [],
     livesWithOthers: "",
@@ -94,8 +103,10 @@ export function emptyBackgroundSelfReportV2(): BackgroundSelfReportV2 {
     histMentalList: [],
     histSelfharm: null,
     histTrauma: null,
-    famMental: null,
+    famPhysical: null,
     famSubstance: null,
+    famMental: null,
+    famOtherEvents: null,
   }
 }
 
@@ -119,6 +130,21 @@ function parseYesNoInPerson(
   }
   if (value === "yes" || value === "no" || value === IN_PERSON_VALUE) return value
   dropped.push({ elementKey, responseValue: raw, reason: "invalid_yes_no" })
+  return null
+}
+
+function parseFamHistory(
+  raw: string,
+  dropped: ParseBackgroundSelfReportResult["droppedValues"],
+  elementKey: string
+): FamHistoryAnswer | null {
+  const value = asTrimmed(raw)
+  if (!value) {
+    dropped.push({ elementKey, responseValue: raw, reason: "blank" })
+    return null
+  }
+  if (isOneOf(value, FAM_HISTORY_VALUES)) return value
+  dropped.push({ elementKey, responseValue: raw, reason: "invalid_choice" })
   return null
 }
 
@@ -175,6 +201,10 @@ function parsePersonList(
       dropped.push({ elementKey, responseValue: raw, reason: "invalid_person_list" })
       continue
     }
+    // Preset-only relationship rows without a first name are not stored answers.
+    if (config?.presetEntries?.length && !entry.firstName?.trim()) {
+      continue
+    }
     out.push(entry)
   }
   return out
@@ -206,8 +236,10 @@ function firstOrNull(values: string[]): string | null {
 }
 
 /**
- * Parse stored assessment response rows into a typed v2 self-report.
+ * Parse stored assessment response rows into a typed self-report.
  * Unknown keys and bad values are dropped (listed in the result).
+ * Removed v3 questions (disability_detail, interrupted_detail, employer,
+ * lives_with_others) always return empty on the typed model.
  */
 export function parseBackgroundSelfReport(
   rows: readonly BackgroundResponseRow[]
@@ -260,10 +292,8 @@ export function parseBackgroundSelfReport(
   if (disabilityRaw != null) {
     report.disability = parseYesNoInPerson(disabilityRaw, droppedValues, "disability")
   }
-  for (const raw of valuesForKey(list, "disability_detail")) {
-    const text = parseText(raw, droppedValues, "disability_detail")
-    if (text) report.disabilityDetail = text
-  }
+  // disability_detail removed in v3 — leave empty
+  report.disabilityDetail = ""
   for (const raw of valuesForKey(list, "access_needs")) {
     const text = parseText(raw, droppedValues, "access_needs")
     if (text) report.accessNeeds = text
@@ -296,10 +326,8 @@ export function parseBackgroundSelfReport(
   if (interruptedRaw != null) {
     report.studyInterrupted = parseYesNoInPerson(interruptedRaw, droppedValues, "study_interrupted")
   }
-  for (const raw of valuesForKey(list, "interrupted_detail")) {
-    const text = parseText(raw, droppedValues, "interrupted_detail")
-    if (text) report.interruptedDetail = text
-  }
+  // interrupted_detail removed in v3 — leave empty
+  report.interruptedDetail = ""
 
   const workRaw = firstOrNull(valuesForKey(list, "work_status"))
   if (workRaw != null) {
@@ -314,10 +342,8 @@ export function parseBackgroundSelfReport(
     const text = parseText(raw, droppedValues, "job_role")
     if (text) report.jobRole = text
   }
-  for (const raw of valuesForKey(list, "employer")) {
-    const text = parseText(raw, droppedValues, "employer")
-    if (text) report.employer = text
-  }
+  // employer removed in v3 — leave empty
+  report.employer = ""
   for (const raw of valuesForKey(list, "recent_job")) {
     const text = parseText(raw, droppedValues, "recent_job")
     if (text) report.recentJob = text
@@ -335,6 +361,8 @@ export function parseBackgroundSelfReport(
       droppedValues.push({ elementKey: "hard_to_afford", responseValue: raw, reason: "blank" })
       continue
     }
+    // "none" and in_person mean no necessities flagged
+    if (value === "none" || value === IN_PERSON_VALUE) continue
     if (isOneOf(value, NECESSITY_KEYS)) {
       if (!hardSeen.has(value)) {
         hardSeen.add(value)
@@ -360,12 +388,36 @@ export function parseBackgroundSelfReport(
     )
   }
   report.partner = parsePersonList(valuesForKey(list, "partner"), "partner", droppedValues)
-  report.children = parsePersonList(valuesForKey(list, "children"), "children", droppedValues)
+
+  const hasPastRaw = firstOrNull(valuesForKey(list, "bsr_has_past_relationships"))
+  if (hasPastRaw != null) {
+    report.hasPastRelationships = parseYesNoInPerson(
+      hasPastRaw,
+      droppedValues,
+      "bsr_has_past_relationships"
+    )
+  }
   report.previousRelationships = parsePersonList(
     valuesForKey(list, "previous_relationships"),
     "previous_relationships",
     droppedValues
   )
+
+  const hasChildrenRaw = firstOrNull(valuesForKey(list, "bsr_has_children"))
+  if (hasChildrenRaw != null) {
+    report.hasChildren = parseYesNoInPerson(hasChildrenRaw, droppedValues, "bsr_has_children")
+  }
+  report.children = parsePersonList(valuesForKey(list, "children"), "children", droppedValues)
+
+  const raisedByRaw = firstOrNull(valuesForKey(list, "bsr_raised_by"))
+  if (raisedByRaw != null) {
+    report.raisedBy = parseSingleChoice(
+      raisedByRaw,
+      RAISED_BY_VALUES as readonly RaisedByValue[],
+      droppedValues,
+      "bsr_raised_by"
+    )
+  }
 
   report.parents = parsePersonList(valuesForKey(list, "parents"), "parents", droppedValues)
   const parentsTogetherFromCurrent = firstOrNull(valuesForKey(list, "parents_together"))
@@ -382,6 +434,11 @@ export function parseBackgroundSelfReport(
         ? "parents_together"
         : "bsr_parents_were_together"
     )
+  }
+
+  const hasSiblingsRaw = firstOrNull(valuesForKey(list, "bsr_has_siblings"))
+  if (hasSiblingsRaw != null) {
+    report.hasSiblings = parseYesNoInPerson(hasSiblingsRaw, droppedValues, "bsr_has_siblings")
   }
   report.siblings = parsePersonList(valuesForKey(list, "siblings"), "siblings", droppedValues)
 
@@ -404,10 +461,8 @@ export function parseBackgroundSelfReport(
   }
   report.livesWith = LIVES_WITH_SELF_REPORT_VALUES.filter((key) => livesSeen.has(key))
 
-  for (const raw of valuesForKey(list, "lives_with_others")) {
-    const text = parseText(raw, droppedValues, "lives_with_others")
-    if (text) report.livesWithOthers = text
-  }
+  // lives_with_others removed in v3 — leave empty
+  report.livesWithOthers = ""
 
   const housingTypeRaw = firstOrNull(valuesForKey(list, "housing_type"))
   if (housingTypeRaw != null) {
@@ -463,19 +518,27 @@ export function parseBackgroundSelfReport(
     report.histTrauma = parseYesNoInPerson(histTraumaRaw, droppedValues, "hist_trauma")
   }
 
-  const famMentalRaw = firstOrNull(valuesForKey(list, "fam_mental"))
-  if (famMentalRaw != null) {
-    report.famMental = parseYesNoInPerson(famMentalRaw, droppedValues, "fam_mental")
+  const famPhysicalRaw = firstOrNull(valuesForKey(list, "bsr_fam_physical"))
+  if (famPhysicalRaw != null) {
+    report.famPhysical = parseFamHistory(famPhysicalRaw, droppedValues, "bsr_fam_physical")
   }
   const famSubstanceRaw = firstOrNull(valuesForKey(list, "fam_substance"))
   if (famSubstanceRaw != null) {
-    report.famSubstance = parseYesNoInPerson(famSubstanceRaw, droppedValues, "fam_substance")
+    report.famSubstance = parseFamHistory(famSubstanceRaw, droppedValues, "fam_substance")
+  }
+  const famMentalRaw = firstOrNull(valuesForKey(list, "fam_mental"))
+  if (famMentalRaw != null) {
+    report.famMental = parseFamHistory(famMentalRaw, droppedValues, "fam_mental")
+  }
+  const famOtherRaw = firstOrNull(valuesForKey(list, "bsr_fam_other_events"))
+  if (famOtherRaw != null) {
+    report.famOtherEvents = parseFamHistory(famOtherRaw, droppedValues, "bsr_fam_other_events")
   }
 
   return { report, droppedUnknownKeys, droppedValues }
 }
 
-/** True when the rows look like a v2 shared-form submission (any known key present). */
+/** True when the rows look like a BACKGROUND_SR shared-form submission (any known key present). */
 export function hasBackgroundSelfReportV2Rows(rows: readonly BackgroundResponseRow[]): boolean {
   return rows.some((row) => KNOWN_KEYS.has(row.elementKey))
 }

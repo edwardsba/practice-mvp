@@ -45,10 +45,16 @@ export const DEFAULT_LIST_FIELD_LABELS: Record<FormListFieldLabelKey, string> = 
   when: "When",
 }
 
-/** Config for person_list / history_list on an assessment element. */
+/** Fixed person_list row seeded from the definition (relationship preset, open panel). */
+export type FormListPresetEntry = {
+  relationship: string
+  title: string
+}
+
+/** Config for person_list / history_list, and checkbox exclusiveValues. */
 export type FormListConfig = {
-  /** Dashed "+ Add …" button label. */
-  addButtonLabel: string
+  /** Dashed "+ Add …" button label. Optional when allowAdd is false. */
+  addButtonLabel?: string
   /**
    * person_list: which fields each entry shows, from the fixed set.
    * history_list: ignored (always what + when).
@@ -60,6 +66,18 @@ export type FormListConfig = {
   howEndedChoices?: FormListChoice[]
   /** Optional field labels (client vs practitioner wording). Unknown keys dropped. */
   labels?: Partial<Record<FormListFieldLabelKey, string>>
+  /**
+   * checkbox: values that clear all others when ticked, and are cleared when
+   * any other value is ticked (e.g. `["none"]`, `["alone"]`).
+   */
+  exclusiveValues?: string[]
+  /**
+   * person_list: fixed entries shown as open sub-panels (no Remove, no Add when
+   * allowAdd is false). Relationship is preset; title is the panel heading.
+   */
+  presetEntries?: FormListPresetEntry[]
+  /** person_list: when false, hide the "+ Add" control. Default true. */
+  allowAdd?: boolean
 }
 
 export type PersonListEntry = {
@@ -203,6 +221,12 @@ export function parsePersonListEntry(
   if (fields.has("relationship")) {
     const relationship = choiceValue(parsed.relationship, config?.relationshipChoices)
     if (relationship) entry.relationship = relationship
+  } else if (config?.presetEntries?.length) {
+    // Preset rows store relationship even when the field isn't asked.
+    const raw = asTrimmedString(parsed.relationship)
+    if (raw && config.presetEntries.some((p) => p.relationship === raw)) {
+      entry.relationship = raw
+    }
   }
   if (fields.has("livesWith")) {
     const livesWith = asTrimmedString(parsed.livesWith)
@@ -366,9 +390,9 @@ export function listEntrySheetTitle(addButtonLabel: string, editing: boolean): s
 export function parseFormListConfig(value: unknown): FormListConfig | null {
   if (!isRecord(value)) return null
   const addButtonLabel = asTrimmedString(value.addButtonLabel)
-  if (!addButtonLabel) return null
 
-  const config: FormListConfig = { addButtonLabel }
+  const config: FormListConfig = {}
+  if (addButtonLabel) config.addButtonLabel = addButtonLabel
 
   if (Array.isArray(value.fields)) {
     const fields = value.fields.filter(
@@ -416,5 +440,102 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
     if (Object.keys(labels).length > 0) config.labels = labels
   }
 
+  if (Array.isArray(value.exclusiveValues)) {
+    const exclusiveValues = value.exclusiveValues
+      .map((item) => (typeof item === "string" ? item.trim() : ""))
+      .filter((item) => item.length > 0)
+    if (exclusiveValues.length > 0) config.exclusiveValues = exclusiveValues
+  }
+
+  if (Array.isArray(value.presetEntries)) {
+    const presetEntries = value.presetEntries
+      .map((item) => {
+        if (!isRecord(item)) return null
+        const relationship = asTrimmedString(item.relationship)
+        const title = asTrimmedString(item.title)
+        if (!relationship || !title) return null
+        return { relationship, title }
+      })
+      .filter((item): item is FormListPresetEntry => item != null)
+    if (presetEntries.length > 0) config.presetEntries = presetEntries
+  }
+
+  if (value.allowAdd === false) config.allowAdd = false
+  if (value.allowAdd === true) config.allowAdd = true
+
+  // Need at least one meaningful field so empty objects don't become configs.
+  if (
+    !config.addButtonLabel &&
+    !config.fields &&
+    !config.relationshipChoices &&
+    !config.howEndedChoices &&
+    !config.labels &&
+    !config.exclusiveValues &&
+    !config.presetEntries &&
+    config.allowAdd === undefined
+  ) {
+    return null
+  }
+
   return config
+}
+
+/**
+ * Toggle a checkbox value with exclusiveValues semantics.
+ * Ticking an exclusive value clears the others; ticking any other clears exclusives.
+ * When `inPersonIsExclusive` is true, `in_person` behaves as an exclusive value.
+ */
+export function toggleExclusiveCheckboxValues(
+  current: string[],
+  toggledValue: string,
+  exclusiveValues: readonly string[] = [],
+  inPersonIsExclusive = false
+): string[] {
+  const exclusive = new Set(exclusiveValues)
+  if (inPersonIsExclusive) exclusive.add(IN_PERSON_VALUE)
+
+  const selected = new Set(current.filter((v) => v.trim().length > 0))
+  if (selected.has(toggledValue)) {
+    selected.delete(toggledValue)
+    return [...selected]
+  }
+
+  if (exclusive.has(toggledValue)) {
+    return [toggledValue]
+  }
+
+  for (const value of exclusive) selected.delete(value)
+  selected.add(toggledValue)
+  return [...selected]
+}
+
+/** Seed person_list answers from presetEntries (relationship only). */
+export function presetPersonListAnswers(
+  config: FormListConfig | null | undefined
+): string[] {
+  const presets = config?.presetEntries
+  if (!presets || presets.length === 0) return []
+  return presets.map((preset) =>
+    serializePersonListEntry({ relationship: preset.relationship })
+  )
+}
+
+/**
+ * Whether every preset person_list entry has a first name.
+ * Used so relationship-only seeds do not count as answered.
+ */
+export function personListPresetsAnswered(
+  values: string[] | undefined,
+  config: FormListConfig | null | undefined
+): boolean {
+  const presets = config?.presetEntries
+  if (!presets || presets.length === 0) {
+    return cleanPersonListValues(values, config).length > 0
+  }
+  if (!values || values.length < presets.length) return false
+  for (let i = 0; i < presets.length; i++) {
+    const entry = parsePersonListEntry(values[i] ?? "", config)
+    if (!entry?.firstName?.trim()) return false
+  }
+  return true
 }

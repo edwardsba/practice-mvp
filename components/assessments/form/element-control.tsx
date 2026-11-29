@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import {
   optionsForElement,
+  toggleExclusiveCheckboxValues,
   TICK_VALUE,
   type FormElement,
 } from "@/lib/assessments/form-rules"
@@ -52,10 +53,13 @@ export function ElementControl({
         />
       )
 
-    case "checkbox":
+    case "checkbox": {
+      const options = optionsForElement(element)
+      const exclusiveValues = element.listConfig?.exclusiveValues ?? []
+      const inPersonExclusive = element.allowInPerson === true
       return (
         <div className="flex flex-col gap-2" role="group" aria-labelledby={`${id}-label`}>
-          {element.options.map((option) => {
+          {options.map((option) => {
             const optionId = `${id}-${option.value}`
             const checked = values.includes(option.value)
             return (
@@ -74,11 +78,14 @@ export function ElementControl({
                   checked={checked}
                   disabled={disabled}
                   onChange={() => {
-                    if (checked) {
-                      onChange(values.filter((v) => v !== option.value))
-                    } else {
-                      onChange([...values, option.value])
-                    }
+                    onChange(
+                      toggleExclusiveCheckboxValues(
+                        values,
+                        option.value,
+                        exclusiveValues,
+                        inPersonExclusive
+                      )
+                    )
                   }}
                   className="mt-1 size-4 shrink-0 rounded border border-muted-foreground"
                 />
@@ -88,6 +95,10 @@ export function ElementControl({
           })}
         </div>
       )
+    }
+
+    case "note":
+      return null
 
     case "tick": {
       const checked = values.includes(TICK_VALUE)

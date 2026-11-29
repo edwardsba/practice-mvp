@@ -30,6 +30,7 @@ import {
   parseHistoryListEntry,
   parsePersonListEntry,
   PERSON_LIST_FIELD_KEYS,
+  presetPersonListAnswers,
   serializeHistoryListEntry,
   serializePersonListEntry,
   setPersonPassedAway,
@@ -102,6 +103,9 @@ export function ListEntryInput({
     (mode === "person" ? "+ Add a person" : "+ Add another")
   const addButtonText =
     values.length > 0 ? addAnotherListButtonLabel(addLabel) : addLabel
+  const allowAdd = config?.allowAdd !== false
+  const presets = mode === "person" ? config?.presetEntries : undefined
+  const usePresets = Boolean(presets && presets.length > 0)
   const personFields: PersonListFieldKey[] =
     mode === "person"
       ? (config?.fields ?? [...PERSON_LIST_FIELD_KEYS]).filter((key) =>
@@ -116,6 +120,16 @@ export function ListEntryInput({
       if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
     }
   }, [])
+
+  // Seed preset person_list rows when answers are empty (new form).
+  useEffect(() => {
+    if (!usePresets || disabled) return
+    if (values.length > 0) return
+    const seeded = presetPersonListAnswers(config)
+    if (seeded.length > 0) onChange(seeded)
+    // Only when values are empty and presets exist.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seed once on mount/empty
+  }, [usePresets, values.length, disabled])
 
   function openEntry(index: number) {
     if (disabled) return
@@ -272,7 +286,12 @@ export function ListEntryInput({
     )
   }
 
-  function renderAgePassedAwayRow(person: PersonListEntry, passedAway: boolean) {
+  function renderAgePassedAwayRow(
+    person: PersonListEntry,
+    passedAway: boolean,
+    setPerson: (next: PersonListEntry) => void,
+    fieldIdPrefix: string
+  ) {
     return (
       <div key="age-passedAway" className="space-y-1.5">
         <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
@@ -293,25 +312,25 @@ export function ListEntryInput({
                 if (raw === "") {
                   const next = { ...person }
                   delete next.age
-                  setDraft(next)
+                  setPerson(next)
                   return
                 }
                 const n = Number(raw)
                 if (!Number.isInteger(n)) return
-                setDraft({ ...person, age: n })
+                setPerson({ ...person, age: n })
               }}
             />
           </div>
           <label
-            htmlFor={`${id}-passed-away`}
+            htmlFor={`${fieldIdPrefix}-passed-away`}
             className="flex min-h-11 cursor-pointer items-center gap-2 py-2"
           >
             <input
-              id={`${id}-passed-away`}
+              id={`${fieldIdPrefix}-passed-away`}
               type="checkbox"
               checked={passedAway}
               disabled={disabled}
-              onChange={() => setDraft(setPersonPassedAway(person, !passedAway))}
+              onChange={() => setPerson(setPersonPassedAway(person, !passedAway))}
               className="size-4 shrink-0 rounded border border-muted-foreground"
             />
             <span className="text-sm font-medium">
@@ -323,30 +342,39 @@ export function ListEntryInput({
     )
   }
 
-  function renderPersonFields() {
-    const person = draft as PersonListEntry
+  function renderPersonFieldsFor(
+    person: PersonListEntry,
+    setPerson: (next: PersonListEntry) => void,
+    fieldIdPrefix: string,
+    options?: { hideRelationship?: boolean }
+  ) {
     const passedAway = person.passedAway === true
+    const firstNameLabel = listFieldLabel(config, "firstName")
     return (
       <div className="space-y-3">
         {personFields.map((field) => {
+          if (field === "relationship" && options?.hideRelationship) return null
           if (field === "firstName") {
             return (
               <div key={field} className="space-y-1.5">
-                <p className="text-sm font-medium">{listFieldLabel(config, "firstName")}</p>
+                <p className="text-sm font-medium">{firstNameLabel}</p>
                 <Input
                   value={person.firstName ?? ""}
                   disabled={disabled}
                   className="min-h-11"
                   onChange={(event) =>
-                    setDraft({ ...person, firstName: event.target.value })
+                    setPerson({ ...person, firstName: event.target.value })
                   }
                 />
+                {firstNameLabel === "First name or initials" ? (
+                  <p className="text-xs text-muted-foreground">Initials are fine.</p>
+                ) : null}
               </div>
             )
           }
           if (field === "passedAway") {
             if (combineAgePassedAway) return null
-            const tickId = `${id}-passed-away`
+            const tickId = `${fieldIdPrefix}-passed-away`
             return (
               <label
                 key={field}
@@ -361,7 +389,7 @@ export function ListEntryInput({
                   type="checkbox"
                   checked={passedAway}
                   disabled={disabled}
-                  onChange={() => setDraft(setPersonPassedAway(person, !passedAway))}
+                  onChange={() => setPerson(setPersonPassedAway(person, !passedAway))}
                   className="size-4 shrink-0 rounded border border-muted-foreground"
                 />
                 <span className="text-sm font-medium">
@@ -372,7 +400,7 @@ export function ListEntryInput({
           }
           if (field === "age") {
             if (combineAgePassedAway) {
-              return renderAgePassedAwayRow(person, passedAway)
+              return renderAgePassedAwayRow(person, passedAway, setPerson, fieldIdPrefix)
             }
             return (
               <div key={field} className="space-y-1.5">
@@ -394,12 +422,12 @@ export function ListEntryInput({
                     if (raw === "") {
                       const next = { ...person }
                       delete next.age
-                      setDraft(next)
+                      setPerson(next)
                       return
                     }
                     const n = Number(raw)
                     if (!Number.isInteger(n)) return
-                    setDraft({ ...person, age: n })
+                    setPerson({ ...person, age: n })
                   }}
                 />
               </div>
@@ -425,12 +453,12 @@ export function ListEntryInput({
                     if (raw === "") {
                       const next = { ...person }
                       delete next.deathYear
-                      setDraft(next)
+                      setPerson(next)
                       return
                     }
                     const n = Number(raw)
                     if (!Number.isInteger(n)) return
-                    setDraft({ ...person, deathYear: n })
+                    setPerson({ ...person, deathYear: n })
                   }}
                 />
                 <p className="text-xs text-muted-foreground">A rough guess is fine.</p>
@@ -438,7 +466,7 @@ export function ListEntryInput({
             )
           }
           if (field === "relationship") {
-            const options = (config?.relationshipChoices ?? []).map((c, i) => ({
+            const optionsList = (config?.relationshipChoices ?? []).map((c, i) => ({
               label: c.label,
               value: c.value,
               displayOrder: i + 1,
@@ -449,10 +477,10 @@ export function ListEntryInput({
                   {listFieldLabel(config, "relationship")}
                 </p>
                 <RadioOptionList
-                  options={options}
+                  options={optionsList}
                   value={person.relationship}
                   disabled={disabled}
-                  onValueChange={(value) => setDraft({ ...person, relationship: value })}
+                  onValueChange={(value) => setPerson({ ...person, relationship: value })}
                 />
               </div>
             )
@@ -466,7 +494,7 @@ export function ListEntryInput({
                   value={person.livesWith}
                   disabled={disabled}
                   onValueChange={(value) =>
-                    setDraft({ ...person, livesWith: value === "yes" ? "yes" : "no" })
+                    setPerson({ ...person, livesWith: value === "yes" ? "yes" : "no" })
                   }
                 />
               </div>
@@ -490,19 +518,19 @@ export function ListEntryInput({
                     if (raw === "") {
                       const next = { ...person }
                       delete next[field]
-                      setDraft(next)
+                      setPerson(next)
                       return
                     }
                     const n = Number(raw)
                     if (!Number.isInteger(n)) return
-                    setDraft({ ...person, [field]: n })
+                    setPerson({ ...person, [field]: n })
                   }}
                 />
               </div>
             )
           }
           if (field === "howEnded") {
-            const options = (config?.howEndedChoices ?? []).map((c, i) => ({
+            const optionsList = (config?.howEndedChoices ?? []).map((c, i) => ({
               label: c.label,
               value: c.value,
               displayOrder: i + 1,
@@ -511,10 +539,10 @@ export function ListEntryInput({
               <div key={field} className="space-y-1.5">
                 <p className="text-sm font-medium">{listFieldLabel(config, "howEnded")}</p>
                 <RadioOptionList
-                  options={options}
+                  options={optionsList}
                   value={person.howEnded}
                   disabled={disabled}
-                  onValueChange={(value) => setDraft({ ...person, howEnded: value })}
+                  onValueChange={(value) => setPerson({ ...person, howEnded: value })}
                 />
               </div>
             )
@@ -523,6 +551,26 @@ export function ListEntryInput({
         })}
       </div>
     )
+  }
+
+  function renderPersonFields() {
+    return renderPersonFieldsFor(draft as PersonListEntry, setDraft, id)
+  }
+
+  function updatePresetEntry(index: number, next: PersonListEntry) {
+    const presetsList = config?.presetEntries ?? []
+    const seeded = presetPersonListAnswers(config)
+    const base =
+      values.length >= presetsList.length
+        ? [...values]
+        : seeded.map((raw, i) => values[i] ?? raw)
+    // Keep the preset relationship even if the editor cleared other fields.
+    const withRelationship = {
+      ...next,
+      relationship: presetsList[index]?.relationship ?? next.relationship,
+    }
+    base[index] = serializePersonListEntry(withRelationship)
+    onChange(base)
   }
 
   function renderHistoryFields() {
@@ -626,6 +674,41 @@ export function ListEntryInput({
     )
   }
 
+  if (usePresets && presets) {
+    const seeded = presetPersonListAnswers(config)
+    const rows =
+      values.length >= presets.length
+        ? values
+        : seeded.map((raw, i) => values[i] ?? raw)
+    return (
+      <div className="space-y-3" id={id}>
+        {presets.map((preset, index) => {
+          const person =
+            parsePersonListEntry(rows[index] ?? "", config) ?? {
+              relationship: preset.relationship,
+            }
+          return (
+            <div
+              key={`${id}-preset-${preset.relationship}-${index}`}
+              className={cn(
+                "space-y-3 rounded-md border p-3",
+                error && "border-destructive"
+              )}
+            >
+              <p className="text-sm font-semibold">{preset.title}</p>
+              {renderPersonFieldsFor(
+                person,
+                (next) => updatePresetEntry(index, next),
+                `${id}-preset-${index}`,
+                { hideRelationship: true }
+              )}
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-2" id={id} ref={scrollTargetRef}>
       {values.map((raw, index) =>
@@ -662,7 +745,7 @@ export function ListEntryInput({
         </div>
       ) : null}
 
-      {!disabled && (useSheet || openIndex == null) ? (
+      {!disabled && allowAdd && (useSheet || openIndex == null) ? (
         <button
           type="button"
           ref={addButtonRef}

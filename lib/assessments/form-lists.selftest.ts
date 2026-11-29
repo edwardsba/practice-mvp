@@ -16,9 +16,12 @@ import {
   parseFormListConfig,
   parseHistoryListEntry,
   parsePersonListEntry,
+  personListPresetsAnswered,
+  presetPersonListAnswers,
   serializeHistoryListEntry,
   serializePersonListEntry,
   setPersonPassedAway,
+  toggleExclusiveCheckboxValues,
   type FormListConfig,
 } from "@/lib/assessments/form-lists"
 import { buildAnswerSections } from "@/lib/assessments/answer-rows"
@@ -623,6 +626,122 @@ check(
   "LRAMP yes_no without flag has no in_person option",
   optionsForElement(lrampYes!).some((o) => o.value === IN_PERSON_VALUE),
   false
+)
+
+// --- exclusive checkbox values (feature 3) ---
+
+check(
+  "exclusive: tick exclusive clears others",
+  toggleExclusiveCheckboxValues(["food", "transport"], "none", ["none"]),
+  ["none"]
+)
+check(
+  "exclusive: tick other clears exclusive",
+  toggleExclusiveCheckboxValues(["none"], "food", ["none"]),
+  ["food"]
+)
+check(
+  "exclusive: untick exclusive leaves empty",
+  toggleExclusiveCheckboxValues(["none"], "none", ["none"]),
+  []
+)
+check(
+  "exclusive: multi non-exclusive still accumulates",
+  toggleExclusiveCheckboxValues(["food"], "transport", ["none"]),
+  ["food", "transport"]
+)
+
+// --- allow_in_person on checkbox (feature 4) ---
+
+const checkboxInPerson: FormElement = {
+  elementKey: "hard",
+  elementType: "checkbox",
+  questionText: "Hard to afford?",
+  groupLabel: null,
+  subgroupLabel: null,
+  displayOrder: 1,
+  isRequired: false,
+  parentElementKey: null,
+  showWhen: null,
+  requiredGroupKey: null,
+  helpText: null,
+  allowInPerson: true,
+  listConfig: { exclusiveValues: ["none"] },
+  options: [
+    { label: "Food", value: "food", displayOrder: 1, scoreValue: 0 },
+    { label: "None", value: "none", displayOrder: 2, scoreValue: 0 },
+  ],
+}
+
+check(
+  "checkbox allow_in_person appends last",
+  optionsForElement(checkboxInPerson).map((o) => o.value),
+  ["food", "none", IN_PERSON_VALUE]
+)
+check(
+  "checkbox in_person exclusive with others",
+  toggleExclusiveCheckboxValues(["food"], IN_PERSON_VALUE, ["none"], true),
+  [IN_PERSON_VALUE]
+)
+check(
+  "checkbox ticking food clears in_person",
+  toggleExclusiveCheckboxValues([IN_PERSON_VALUE], "food", ["none"], true),
+  ["food"]
+)
+
+// --- preset person_list entries (feature 6) ---
+
+check(
+  "parse presetEntries and allowAdd",
+  parseFormListConfig({
+    addButtonLabel: "+ Add a parent",
+    allowAdd: false,
+    fields: ["firstName", "age"],
+    presetEntries: [
+      { relationship: "mother", title: "Your mother" },
+      { relationship: "father", title: "Your father" },
+    ],
+  }),
+  {
+    addButtonLabel: "+ Add a parent",
+    allowAdd: false,
+    fields: ["firstName", "age"],
+    presetEntries: [
+      { relationship: "mother", title: "Your mother" },
+      { relationship: "father", title: "Your father" },
+    ],
+  }
+)
+
+const parentPresets = parseFormListConfig({
+  addButtonLabel: "+ Add",
+  allowAdd: false,
+  fields: ["firstName", "age", "passedAway", "deathYear"],
+  presetEntries: [
+    { relationship: "mother", title: "Your mother" },
+    { relationship: "father", title: "Your father" },
+  ],
+})
+const seeded = presetPersonListAnswers(parentPresets)
+check("preset seeds two relationship-only rows", seeded.length, 2)
+check(
+  "preset seeds not answered until first names",
+  personListPresetsAnswered(seeded, parentPresets),
+  false
+)
+const named = [
+  serializePersonListEntry({ relationship: "mother", firstName: "Pat" }),
+  serializePersonListEntry({ relationship: "father", firstName: "Sam" }),
+]
+check(
+  "preset answered when both first names filled",
+  personListPresetsAnswered(named, parentPresets),
+  true
+)
+check(
+  "parse exclusiveValues alone",
+  parseFormListConfig({ exclusiveValues: ["alone"] }),
+  { exclusiveValues: ["alone"] }
 )
 
 console.log("form-lists.selftest.ts: ok")

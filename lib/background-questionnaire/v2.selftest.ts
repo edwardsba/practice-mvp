@@ -1,5 +1,5 @@
 /**
- * Round AY.5: BACKGROUND_SR v3 response-row parser.
+ * Round AY.7: BACKGROUND_SR v4 response-row parser (people initials, money yes/no).
  */
 import assert from "node:assert/strict"
 
@@ -21,28 +21,14 @@ check("empty rows → empty report", emptyParsed.report, emptyBackgroundSelfRepo
 check("empty rows → no drops", [emptyParsed.droppedUnknownKeys, emptyParsed.droppedValues], [[], []])
 check("empty rows are not v2", hasBackgroundSelfReportV2Rows([]), false)
 
-const partner = serializePersonListEntry({ firstName: "Alex", fromYear: 2018 })
-const child = serializePersonListEntry({ firstName: "Sam", age: 7, livesWith: "yes" })
-const prev = serializePersonListEntry({
-  firstName: "Jo",
-  relationship: "married",
-  fromYear: 2005,
-  toYear: 2011,
-  howEnded: "divorced",
-})
+const partner = serializePersonListEntry({ firstName: "Alex", relationship: "partner" })
+const child = serializePersonListEntry({ firstName: "Sam" })
+const prev = serializePersonListEntry({ firstName: "Jo" })
 const parent = serializePersonListEntry({
   firstName: "Pat",
-  age: 72,
   relationship: "mother",
-  passedAway: true,
-  deathYear: 2012,
 })
-const sibling = serializePersonListEntry({
-  firstName: "Lee",
-  age: 40,
-  passedAway: true,
-  deathYear: 2001,
-})
+const sibling = serializePersonListEntry({ firstName: "Lee" })
 const physical = serializeHistoryListEntry({ what: "Asthma", when: "childhood" })
 const mental = serializeHistoryListEntry({ what: "Depression", when: "about age 25" })
 
@@ -62,8 +48,7 @@ const fullRows: BackgroundResponseRow[] = [
   { elementKey: "study_interrupted", responseValue: "yes" },
   { elementKey: "work_status", responseValue: "full_time" },
   { elementKey: "job_role", responseValue: "Nurse" },
-  { elementKey: "hard_to_afford", responseValue: "food" },
-  { elementKey: "hard_to_afford", responseValue: "phoneInternet", responseOrder: 1 },
+  { elementKey: "hard_to_afford", responseValue: "yes" },
   { elementKey: "relationship_status", responseValue: "married" },
   { elementKey: "partner", responseValue: partner },
   { elementKey: "bsr_has_past_relationships", responseValue: "yes" },
@@ -72,10 +57,7 @@ const fullRows: BackgroundResponseRow[] = [
   { elementKey: "children", responseValue: child },
   { elementKey: "bsr_raised_by", responseValue: "biological_parents" },
   { elementKey: "parents", responseValue: parent },
-  {
-    elementKey: "bsr_parents_were_together",
-    responseValue: "married",
-  },
+  { elementKey: "parents_together", responseValue: "one_or_both_passed_away" },
   { elementKey: "bsr_has_siblings", responseValue: "yes" },
   { elementKey: "siblings", responseValue: sibling },
   { elementKey: "lives_with", responseValue: "partner" },
@@ -99,11 +81,12 @@ const fullRows: BackgroundResponseRow[] = [
   { elementKey: "employer", responseValue: "City Hospital" },
   { elementKey: "interrupted_detail", responseValue: "Illness" },
   { elementKey: "lives_with_others", responseValue: "2 flatmates" },
+  { elementKey: "bsr_parents_were_together", responseValue: "married" },
 ]
 
 const cleanFull = [...fullRows]
 cleanFull.push({ elementKey: "work_status", responseValue: "king" }) // invalid extra — first wins
-cleanFull.push({ elementKey: "hard_to_afford", responseValue: "rent" })
+cleanFull.push({ elementKey: "hard_to_afford", responseValue: "rent" }) // second invalid; first wins
 cleanFull.push({ elementKey: "hist_physical_list", responseValue: "{}" })
 cleanFull.push({ elementKey: "partner", responseValue: "not-json" })
 
@@ -139,10 +122,7 @@ check("work employer empty", [parsed.report.workStatus, parsed.report.jobRole, p
   "Nurse",
   "",
 ])
-check("hard_to_afford keeps order of NECESSITY_KEYS", parsed.report.hardToAfford, [
-  "food",
-  "phoneInternet",
-])
+check("hard_to_afford is yes/no", parsed.report.hardToAfford, "yes")
 check("relationships", [
   parsed.report.relationshipStatus,
   parsed.report.hasPastRelationships,
@@ -154,17 +134,9 @@ check("relationships", [
   "married",
   "yes",
   "yes",
-  [{ firstName: "Alex", fromYear: 2018 }],
-  [{ firstName: "Sam", age: 7, livesWith: "yes" }],
-  [
-    {
-      firstName: "Jo",
-      relationship: "married",
-      fromYear: 2005,
-      toYear: 2011,
-      howEnded: "divorced",
-    },
-  ],
+  [{ firstName: "Alex", relationship: "partner" }],
+  [{ firstName: "Sam" }],
+  [{ firstName: "Jo" }],
 ])
 check("family of origin", [
   parsed.report.raisedBy,
@@ -174,25 +146,10 @@ check("family of origin", [
   parsed.report.siblings,
 ], [
   "biological_parents",
-  [
-    {
-      firstName: "Pat",
-      age: 72,
-      relationship: "mother",
-      passedAway: true,
-      deathYear: 2012,
-    },
-  ],
-  "married",
+  [{ firstName: "Pat", relationship: "mother" }],
+  "one_or_both_passed_away",
   "yes",
-  [
-    {
-      firstName: "Lee",
-      age: 40,
-      passedAway: true,
-      deathYear: 2001,
-    },
-  ],
+  [{ firstName: "Lee" }],
 ])
 
 const livingParentsTogether = parseBackgroundSelfReport([
@@ -206,7 +163,7 @@ const livingParentsTogether = parseBackgroundSelfReport([
   { elementKey: "parents_together", responseValue: "defacto" },
 ])
 check(
-  "parentsTogether reads parents_together when no death",
+  "parentsTogether reads parents_together",
   livingParentsTogether.report.parentsTogether,
   "defacto"
 )
@@ -245,11 +202,14 @@ check("family history page", [
 check(
   "drops unknown and removed keys",
   parsed.droppedUnknownKeys.sort(),
-  ["disability_detail", "employer", "interrupted_detail", "legacy_field", "lives_with_others"].sort()
-)
-assert.ok(
-  parsed.droppedValues.some((d) => d.elementKey === "hard_to_afford" && d.responseValue === "rent"),
-  "drops invalid hard_to_afford"
+  [
+    "bsr_parents_were_together",
+    "disability_detail",
+    "employer",
+    "interrupted_detail",
+    "legacy_field",
+    "lives_with_others",
+  ].sort()
 )
 assert.ok(
   parsed.droppedValues.some((d) => d.elementKey === "hist_physical_list" && d.reason === "invalid_history_list"),
@@ -268,9 +228,43 @@ assert.ok(
   "blank hist_trauma recorded as dropped"
 )
 
-const hardNone = parseBackgroundSelfReport([
-  { elementKey: "hard_to_afford", responseValue: "none" },
+const hardNo = parseBackgroundSelfReport([
+  { elementKey: "hard_to_afford", responseValue: "no" },
 ])
-check("hard_to_afford none → empty necessities", hardNone.report.hardToAfford, [])
+check("hard_to_afford no", hardNo.report.hardToAfford, "no")
+
+const hardInPerson = parseBackgroundSelfReport([
+  { elementKey: "hard_to_afford", responseValue: IN_PERSON_VALUE },
+])
+check("hard_to_afford in_person", hardInPerson.report.hardToAfford, IN_PERSON_VALUE)
+
+// Extra person fields no longer collected are stripped by list config (firstName only).
+const richChild = parseBackgroundSelfReport([
+  {
+    elementKey: "children",
+    responseValue: serializePersonListEntry({
+      firstName: "Sam",
+      age: 7,
+      livesWith: "yes",
+    }),
+  },
+])
+check("children keep firstName only", richChild.report.children, [{ firstName: "Sam" }])
+
+const richPrev = parseBackgroundSelfReport([
+  {
+    elementKey: "previous_relationships",
+    responseValue: serializePersonListEntry({
+      firstName: "Jo",
+      relationship: "married",
+      fromYear: 2005,
+      toYear: 2011,
+      howEnded: "divorced",
+    }),
+  },
+])
+check("past relationships keep firstName only", richPrev.report.previousRelationships, [
+  { firstName: "Jo" },
+])
 
 console.log("v2.selftest.ts: ok")

@@ -101,7 +101,7 @@ const partnerConfig =
 const blankPerson = serializePersonListEntry({})
 const goodPerson = serializePersonListEntry({
   firstName: "Sam",
-  fromYear: 2018,
+  relationship: "partner",
 })
 const listAnswers: FormAnswers = {
   relationship_status: ["married"],

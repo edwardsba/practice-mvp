@@ -9,9 +9,10 @@
 import {
   cleanHistoryListValues,
   cleanPersonListValues,
+  historyListEntriesAnswered,
   IN_PERSON_LABEL,
   IN_PERSON_VALUE,
-  personListPresetsAnswered,
+  personListEntriesAnswered,
   presetPersonListAnswers,
   toggleExclusiveCheckboxValues,
   type FormListConfig,
@@ -187,12 +188,11 @@ export function elementHasAnswer(
     case "text_list":
       return nonBlank(values).length > 0
     case "person_list":
-      if (element.listConfig?.presetEntries?.length) {
-        return personListPresetsAnswered(values, element.listConfig)
-      }
-      return cleanPersonListValues(values, element.listConfig).length > 0
+      // CP-10: every card needs a first name (empty auto-added card → unanswered).
+      return personListEntriesAnswered(values, element.listConfig)
     case "history_list":
-      return cleanHistoryListValues(values).length > 0
+      // CP-10: every card needs "What was it?".
+      return historyListEntriesAnswered(values)
     case "tick":
       return nonBlank(values).includes(TICK_VALUE)
     case "radio":

@@ -5,7 +5,7 @@ import {
   backgroundSelfReportToClientBackground,
   formatWhoLivesWithClientLabel,
 } from "@/lib/background-questionnaire/to-client-background"
-import { HOUSING_TYPE_OPTIONS, emptyNecessities } from "@/lib/client-background/types"
+import { HOUSING_TYPE_OPTIONS } from "@/lib/client-background/types"
 import type { BackgroundSelfReportV2 } from "@/lib/background-questionnaire/types"
 
 function blank() {
@@ -110,14 +110,14 @@ assert.deepEqual(backgroundSelfReportToClientBackground(unable).occupation.previ
   apply: { role: "Driver", employer: "" },
 })
 
-const necessities = emptyBackgroundSelfReportV2()
-necessities.hardToAfford = ["food", "phoneInternet"]
-const necessitiesMapped = backgroundSelfReportToClientBackground(necessities)
-const expectedNecessities = emptyNecessities()
-expectedNecessities.food = true
-expectedNecessities.phoneInternet = true
-assert.equal(necessitiesMapped.occupation.necessities?.label, "Food, Phone or internet")
-assert.deepEqual(necessitiesMapped.occupation.necessities?.apply, expectedNecessities)
+const hardYes = emptyBackgroundSelfReportV2()
+hardYes.hardToAfford = "yes"
+const hardMapped = backgroundSelfReportToClientBackground(hardYes)
+assert.equal(
+  hardMapped.occupation.necessities,
+  undefined,
+  "v4 yes/no money does not pre-fill necessity ticks"
+)
 
 const who = formatWhoLivesWithClientLabel(
   ["partner", "children", "flatmates_friends"],

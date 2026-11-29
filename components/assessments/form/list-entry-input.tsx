@@ -13,19 +13,15 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet"
-import {
   addAnotherListButtonLabel,
   currentCalendarYear,
+  EMPTY_LIST_CARD_JSON,
   formatHistoryListEntryLine,
   formatPersonListEntryLine,
   isHistoryEntryBlank,
   isPersonEntryBlank,
-  listEntrySheetTitle,
+  listCardHasTypedContent,
+  listCardTitle,
   listFieldLabel,
   parseHistoryListEntry,
   parsePersonListEntry,
@@ -39,7 +35,6 @@ import {
   type PersonListEntry,
   type PersonListFieldKey,
 } from "@/lib/assessments/form-lists"
-import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 const LIVES_WITH_OPTIONS = [
@@ -49,25 +44,13 @@ const LIVES_WITH_OPTIONS = [
 
 type Mode = "person" | "history"
 
-/** How the open entry is shown. Default inline keeps practitioner forms unchanged (CP-7). */
-export type ListEntryPresentation = "inline" | "sheet"
-
-function useMinWidthMd(): boolean {
-  const [matches, setMatches] = useState(false)
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 768px)")
-    const sync = () => setMatches(mq.matches)
-    sync()
-    mq.addEventListener("change", sync)
-    return () => mq.removeEventListener("change", sync)
-  }, [])
-  return matches
-}
+/** How entries are shown. Default inline keeps practitioner forms unchanged. Cards = client CP-7. */
+export type ListEntryPresentation = "inline" | "cards"
 
 /**
- * Repeating person_list / history_list control. Collapsed rows; one open editor;
- * dashed "+ Add …" below. Blank entries are dropped when Done / Add commits.
- * Client forms can open the editor in a sheet (CP-7).
+ * Repeating person_list / history_list control.
+ * Practitioner: collapsed rows + one open editor; dashed "+ Add …" below.
+ * Client (cards): each entry is an open card on the page (CP-7); no pop-up.
  */
 export function ListEntryInput({
   id,
@@ -90,13 +73,9 @@ export function ListEntryInput({
 }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const [draft, setDraft] = useState<PersonListEntry | HistoryListEntry>({})
-  const [highlightIndex, setHighlightIndex] = useState<number | null>(null)
-  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const entryRefs = useRef<Map<number, HTMLDivElement | null>>(new Map())
-  const addButtonRef = useRef<HTMLButtonElement | null>(null)
-  const scrollTargetRef = useRef<HTMLDivElement | null>(null)
-  const isMdUp = useMinWidthMd()
-  const useSheet = presentation === "sheet"
+  const [confirmRemoveIndex, setConfirmRemoveIndex] = useState<number | null>(null)
+  const focusIndexRef = useRef<number | null>(null)
+  const useCards = presentation === "cards"
 
   const addLabel =
     config?.addButtonLabel?.trim() ||
@@ -115,21 +94,34 @@ export function ListEntryInput({
   const combineAgePassedAway =
     personFields.includes("age") && personFields.includes("passedAway")
 
-  useEffect(() => {
-    return () => {
-      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
-    }
-  }, [])
-
   // Seed preset person_list rows when answers are empty (new form).
   useEffect(() => {
     if (!usePresets || disabled) return
     if (values.length > 0) return
     const seeded = presetPersonListAnswers(config)
     if (seeded.length > 0) onChange(seeded)
-    // Only when values are empty and presets exist.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seed once on mount/empty
   }, [usePresets, values.length, disabled])
+
+  // Client cards (CP-7): when a list becomes visible with no entries, add one empty card.
+  useEffect(() => {
+    if (!useCards || usePresets || disabled || !allowAdd) return
+    if (values.length > 0) return
+    onChange([EMPTY_LIST_CARD_JSON])
+    focusIndexRef.current = 0
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- auto-add when list opens empty
+  }, [useCards, usePresets, values.length, disabled, allowAdd])
+
+  // Focus the first field of a newly added card.
+  useEffect(() => {
+    const index = focusIndexRef.current
+    if (index == null) return
+    const el = document.getElementById(`${id}-card-${index}-first`)
+    if (el instanceof HTMLInputElement) {
+      el.focus()
+      focusIndexRef.current = null
+    }
+  }, [values.length, id])
 
   function openEntry(index: number) {
     if (disabled) return
@@ -147,43 +139,17 @@ export function ListEntryInput({
     setOpenIndex(index)
   }
 
-  function discardOpen() {
-    setOpenIndex(null)
-    setDraft({})
-  }
-
-  function afterCommitScrollAndHighlight(index: number) {
-    if (!useSheet) return
-    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
-    setHighlightIndex(index)
-    requestAnimationFrame(() => {
-      const entryEl = entryRefs.current.get(index)
-      const target = scrollTargetRef.current ?? entryEl ?? addButtonRef.current
-      target?.scrollIntoView({ block: "center", behavior: "smooth" })
-    })
-    highlightTimerRef.current = setTimeout(() => {
-      setHighlightIndex(null)
-      highlightTimerRef.current = null
-    }, 2000)
-  }
-
   function commitOpen() {
     if (openIndex == null) return
     const next = [...values]
-    let committedIndex: number | null = null
     if (mode === "person") {
       const entry = draft as PersonListEntry
       if (isPersonEntryBlank(entry)) {
         if (openIndex < next.length) next.splice(openIndex, 1)
       } else {
         const serialized = serializePersonListEntry(entry)
-        if (openIndex < next.length) {
-          next[openIndex] = serialized
-          committedIndex = openIndex
-        } else {
-          next.push(serialized)
-          committedIndex = next.length - 1
-        }
+        if (openIndex < next.length) next[openIndex] = serialized
+        else next.push(serialized)
       }
     } else {
       const entry = draft as HistoryListEntry
@@ -191,19 +157,13 @@ export function ListEntryInput({
         if (openIndex < next.length) next.splice(openIndex, 1)
       } else {
         const serialized = serializeHistoryListEntry(entry)
-        if (openIndex < next.length) {
-          next[openIndex] = serialized
-          committedIndex = openIndex
-        } else {
-          next.push(serialized)
-          committedIndex = next.length - 1
-        }
+        if (openIndex < next.length) next[openIndex] = serialized
+        else next.push(serialized)
       }
     }
     onChange(next)
     setOpenIndex(null)
     setDraft({})
-    if (committedIndex != null) afterCommitScrollAndHighlight(committedIndex)
   }
 
   function removeOpen() {
@@ -217,13 +177,58 @@ export function ListEntryInput({
 
   function startAdd() {
     if (disabled) return
-    if (openIndex != null && !useSheet) commitOpen()
+    if (useCards) {
+      const next = [...values, EMPTY_LIST_CARD_JSON]
+      focusIndexRef.current = next.length - 1
+      onChange(next)
+      return
+    }
+    if (openIndex != null) commitOpen()
     setDraft({})
     setOpenIndex(values.length)
   }
 
+  function readPersonCard(raw: string): PersonListEntry {
+    return parsePersonListEntry(raw, config) ?? {}
+  }
+
+  function readHistoryCard(raw: string): HistoryListEntry {
+    return parseHistoryListEntry(raw) ?? {}
+  }
+
+  function updateCard(index: number, next: PersonListEntry | HistoryListEntry) {
+    const base = [...values]
+    while (base.length <= index) base.push(EMPTY_LIST_CARD_JSON)
+    if (mode === "person") {
+      const person = next as PersonListEntry
+      base[index] = isPersonEntryBlank(person)
+        ? EMPTY_LIST_CARD_JSON
+        : serializePersonListEntry(person)
+    } else {
+      const history = next as HistoryListEntry
+      base[index] = isHistoryEntryBlank(history)
+        ? EMPTY_LIST_CARD_JSON
+        : serializeHistoryListEntry(history)
+    }
+    onChange(base)
+  }
+
+  function requestRemoveCard(index: number) {
+    if (disabled) return
+    const raw = values[index] ?? EMPTY_LIST_CARD_JSON
+    if (!listCardHasTypedContent(mode, raw, config)) {
+      removeCardAt(index)
+      return
+    }
+    setConfirmRemoveIndex(index)
+  }
+
+  function removeCardAt(index: number) {
+    onChange(values.filter((_, i) => i !== index))
+    setConfirmRemoveIndex(null)
+  }
+
   function collapsedLine(raw: string, index: number) {
-    const highlighted = highlightIndex === index
     if (mode === "person") {
       const entry = parsePersonListEntry(raw, config)
       if (!entry) return null
@@ -231,13 +236,9 @@ export function ListEntryInput({
       return (
         <div
           key={`${id}-row-${index}`}
-          ref={(el) => {
-            entryRefs.current.set(index, el)
-          }}
           className={cn(
-            "flex min-h-11 items-center justify-between gap-3 rounded-md border px-3 py-2 transition-colors",
-            error && "border-destructive",
-            highlighted && statusColours.done.soft
+            "flex min-h-11 items-center justify-between gap-3 rounded-md border px-3 py-2",
+            error && "border-destructive"
           )}
         >
           <p className="min-w-0 flex-1 text-sm">
@@ -261,13 +262,9 @@ export function ListEntryInput({
     return (
       <div
         key={`${id}-row-${index}`}
-        ref={(el) => {
-          entryRefs.current.set(index, el)
-        }}
         className={cn(
-          "flex min-h-11 items-center justify-between gap-3 rounded-md border px-3 py-2 transition-colors",
-          error && "border-destructive",
-          highlighted && statusColours.done.soft
+          "flex min-h-11 items-center justify-between gap-3 rounded-md border px-3 py-2",
+          error && "border-destructive"
         )}
       >
         <p className="min-w-0 flex-1 text-sm text-foreground">
@@ -346,7 +343,7 @@ export function ListEntryInput({
     person: PersonListEntry,
     setPerson: (next: PersonListEntry) => void,
     fieldIdPrefix: string,
-    options?: { hideRelationship?: boolean }
+    options?: { hideRelationship?: boolean; cardIndex?: number }
   ) {
     const passedAway = person.passedAway === true
     const firstNameLabel = listFieldLabel(config, "firstName")
@@ -359,6 +356,11 @@ export function ListEntryInput({
               <div key={field} className="space-y-1.5">
                 <p className="text-sm font-medium">{firstNameLabel}</p>
                 <Input
+                  id={
+                    options?.cardIndex != null
+                      ? `${id}-card-${options.cardIndex}-first`
+                      : undefined
+                  }
                   value={person.firstName ?? ""}
                   disabled={disabled}
                   className="min-h-11"
@@ -564,7 +566,6 @@ export function ListEntryInput({
       values.length >= presetsList.length
         ? [...values]
         : seeded.map((raw, i) => values[i] ?? raw)
-    // Keep the preset relationship even if the editor cleared other fields.
     const withRelationship = {
       ...next,
       relationship: presetsList[index]?.relationship ?? next.relationship,
@@ -573,17 +574,21 @@ export function ListEntryInput({
     onChange(base)
   }
 
-  function renderHistoryFields() {
-    const history = draft as HistoryListEntry
+  function renderHistoryFields(
+    history: HistoryListEntry,
+    setHistory: (next: HistoryListEntry) => void,
+    cardIndex?: number
+  ) {
     return (
       <div className="space-y-3">
         <div className="space-y-1.5">
           <p className="text-sm font-medium">{listFieldLabel(config, "what")}</p>
           <Input
+            id={cardIndex != null ? `${id}-card-${cardIndex}-first` : undefined}
             value={history.what ?? ""}
             disabled={disabled}
             className="min-h-11"
-            onChange={(event) => setDraft({ ...history, what: event.target.value })}
+            onChange={(event) => setHistory({ ...history, what: event.target.value })}
           />
         </div>
         <div className="space-y-1.5">
@@ -593,84 +598,49 @@ export function ListEntryInput({
             disabled={disabled}
             className="min-h-11"
             placeholder="e.g. about age 25 or 2019"
-            onChange={(event) => setDraft({ ...history, when: event.target.value })}
+            onChange={(event) => setHistory({ ...history, when: event.target.value })}
           />
         </div>
       </div>
     )
   }
 
-  const isEditingExisting = openIndex != null && openIndex < values.length
-  const sheetOpen = useSheet && openIndex != null
-  const sheetTitle = listEntrySheetTitle(addLabel, isEditingExisting)
-  const personNumber = openIndex == null ? 0 : Math.min(openIndex, values.length) + 1
-
-  function editorBody() {
-    return mode === "person" ? renderPersonFields() : renderHistoryFields()
-  }
-
-  /** Desktop dialog footer: Remove · Cancel · Done (BT-3). */
-  function dialogFooter() {
+  function removeConfirmDialog() {
+    const title =
+      mode === "person" ? "Remove this person?" : "Remove this entry?"
     return (
-      <>
-        {isEditingExisting && !disabled ? (
-          <Button
-            type="button"
-            variant="destructive"
-            className="min-h-11 sm:mr-auto"
-            onClick={removeOpen}
-          >
-            Remove
-          </Button>
-        ) : null}
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11"
-          onClick={discardOpen}
-        >
-          Cancel
-        </Button>
-        {!disabled ? (
-          <Button type="button" className="min-h-11" onClick={commitOpen}>
-            Done
-          </Button>
-        ) : null}
-      </>
-    )
-  }
-
-  /**
-   * Phone sheet actions live in the scrolling content (CP-7, PH-5): Done full
-   * width first, Cancel under it — never fixed/sticky at the bottom.
-   */
-  function phoneSheetActions() {
-    return (
-      <div className="space-y-2 pt-2">
-        {!disabled ? (
-          <Button type="button" className="min-h-11 w-full" onClick={commitOpen}>
-            Done
-          </Button>
-        ) : null}
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11 w-full"
-          onClick={discardOpen}
-        >
-          Cancel
-        </Button>
-        {isEditingExisting && !disabled ? (
-          <Button
-            type="button"
-            variant="destructive"
-            className="min-h-11 w-full"
-            onClick={removeOpen}
-          >
-            Remove
-          </Button>
-        ) : null}
-      </div>
+      <Dialog
+        open={confirmRemoveIndex != null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmRemoveIndex(null)
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={() => setConfirmRemoveIndex(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              className="min-h-11"
+              onClick={() => {
+                if (confirmRemoveIndex != null) removeCardAt(confirmRemoveIndex)
+              }}
+            >
+              Remove
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     )
   }
 
@@ -681,7 +651,7 @@ export function ListEntryInput({
         ? values
         : seeded.map((raw, i) => values[i] ?? raw)
     return (
-      <div className="space-y-3" id={id}>
+      <div className={cn(useCards ? "space-y-3" : "space-y-3")} id={id}>
         {presets.map((preset, index) => {
           const person =
             parsePersonListEntry(rows[index] ?? "", config) ?? {
@@ -691,16 +661,24 @@ export function ListEntryInput({
             <div
               key={`${id}-preset-${preset.relationship}-${index}`}
               className={cn(
-                "space-y-3 rounded-md border p-3",
+                useCards
+                  ? "space-y-3 rounded-lg border bg-card p-4"
+                  : "space-y-3 rounded-md border p-3",
                 error && "border-destructive"
               )}
             >
-              <p className="text-sm font-semibold">{preset.title}</p>
+              <p className="text-sm font-semibold">
+                {useCards
+                  ? listCardTitle("person", person, config, index, {
+                      presetTitle: preset.title,
+                    })
+                  : preset.title}
+              </p>
               {renderPersonFieldsFor(
                 person,
                 (next) => updatePresetEntry(index, next),
                 `${id}-preset-${index}`,
-                { hideRelationship: true }
+                { hideRelationship: true, cardIndex: useCards ? index : undefined }
               )}
             </div>
           )
@@ -709,13 +687,95 @@ export function ListEntryInput({
     )
   }
 
+  if (useCards) {
+    return (
+      <div className="space-y-3" id={id}>
+        {values.map((raw, index) => {
+          if (mode === "person") {
+            const person = readPersonCard(raw)
+            return (
+              <div
+                key={`${id}-card-${index}`}
+                className={cn(
+                  "space-y-3 rounded-lg border bg-card p-4",
+                  error && "border-destructive"
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-semibold">
+                    {listCardTitle("person", person, config, index)}
+                  </p>
+                  {!disabled ? (
+                    <button
+                      type="button"
+                      className="text-sm text-muted-foreground underline-offset-4 hover:text-destructive hover:underline"
+                      onClick={() => requestRemoveCard(index)}
+                    >
+                      Remove
+                    </button>
+                  ) : null}
+                </div>
+                {renderPersonFieldsFor(
+                  person,
+                  (next) => updateCard(index, next),
+                  `${id}-card-${index}`,
+                  { cardIndex: index }
+                )}
+              </div>
+            )
+          }
+          const history = readHistoryCard(raw)
+          return (
+            <div
+              key={`${id}-card-${index}`}
+              className={cn(
+                "space-y-3 rounded-lg border bg-card p-4",
+                error && "border-destructive"
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold">
+                  {listCardTitle("history", history, config, index)}
+                </p>
+                {!disabled ? (
+                  <button
+                    type="button"
+                    className="text-sm text-muted-foreground underline-offset-4 hover:text-destructive hover:underline"
+                    onClick={() => requestRemoveCard(index)}
+                  >
+                    Remove
+                  </button>
+                ) : null}
+              </div>
+              {renderHistoryFields(history, (next) => updateCard(index, next), index)}
+            </div>
+          )
+        })}
+
+        {!disabled && allowAdd ? (
+          <button
+            type="button"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-dashed px-3 text-sm"
+            onClick={startAdd}
+          >
+            {addButtonText}
+          </button>
+        ) : null}
+
+        {removeConfirmDialog()}
+      </div>
+    )
+  }
+
+  const personNumber = openIndex == null ? 0 : Math.min(openIndex, values.length) + 1
+
   return (
-    <div className="space-y-2" id={id} ref={scrollTargetRef}>
+    <div className="space-y-2" id={id}>
       {values.map((raw, index) =>
-        !useSheet && openIndex === index ? null : collapsedLine(raw, index)
+        openIndex === index ? null : collapsedLine(raw, index)
       )}
 
-      {!useSheet && openIndex != null ? (
+      {openIndex != null ? (
         <div
           className={cn(
             "space-y-3 rounded-md border p-3",
@@ -736,7 +796,7 @@ export function ListEntryInput({
               </button>
             ) : null}
           </div>
-          {editorBody()}
+          {mode === "person" ? renderPersonFields() : renderHistoryFields(draft as HistoryListEntry, setDraft)}
           {!disabled ? (
             <Button type="button" className="min-h-11 w-full" onClick={commitOpen}>
               Done
@@ -745,59 +805,14 @@ export function ListEntryInput({
         </div>
       ) : null}
 
-      {!disabled && allowAdd && (useSheet || openIndex == null) ? (
+      {!disabled && allowAdd && openIndex == null ? (
         <button
           type="button"
-          ref={addButtonRef}
           className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-dashed px-3 text-sm"
           onClick={startAdd}
         >
           {addButtonText}
         </button>
-      ) : null}
-
-      {useSheet && isMdUp ? (
-        <Dialog
-          open={sheetOpen}
-          onOpenChange={(open) => {
-            if (!open) discardOpen()
-          }}
-        >
-          <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
-            <DialogHeader className="shrink-0 border-b px-4 py-3 pr-12 text-left">
-              <DialogTitle>{sheetTitle}</DialogTitle>
-            </DialogHeader>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">{editorBody()}</div>
-            <DialogFooter className="shrink-0 flex-row flex-wrap items-center gap-2 border-t px-4 py-3 sm:justify-end">
-              {dialogFooter()}
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      ) : null}
-
-      {useSheet && !isMdUp ? (
-        <Sheet
-          open={sheetOpen}
-          onOpenChange={(open) => {
-            if (!open) discardOpen()
-          }}
-        >
-          <SheetContent
-            side="bottom"
-            showCloseButton
-            className="flex h-[100dvh] max-h-[100dvh] flex-col gap-0 overflow-hidden rounded-none p-0"
-          >
-            <SheetHeader className="shrink-0 border-b px-4 py-3 pr-12 text-left">
-              <SheetTitle>{sheetTitle}</SheetTitle>
-            </SheetHeader>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-              <div className="space-y-3">
-                {editorBody()}
-                {phoneSheetActions()}
-              </div>
-            </div>
-          </SheetContent>
-        </Sheet>
       ) : null}
     </div>
   )

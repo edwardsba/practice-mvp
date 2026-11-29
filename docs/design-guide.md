@@ -107,7 +107,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 | `checkbox`, `tick` | The same rows, with square ticks |
 | `short_text`, `long_text`, `date` | Full-width boxes, 44 px tall (long text taller) |
 | `text_list` | Growing boxes; an empty one always trails |
-| `person_list`, `history_list` | Saved entries collapse to one line with Edit; the open entry shows its fields one per line, with Remove and Done; a dashed "+ Add …" below; field wording set by the form; on client forms the entry opens in a sheet (CP-7) |
+| `person_list`, `history_list` | Saved entries collapse to one line with Edit; the open entry shows its fields one per line, with Remove and Done; a dashed "+ Add …" below; field wording set by the form; on client forms each entry is its own card (CP-7) |
 | In-person option | "I'd rather talk about it in person", always the last row, when switched on |
 
 - **FM-2 Follow-up questions** sit under their answer, indented, with a 2 px grey line.
@@ -219,9 +219,9 @@ What clients see (assessment links and, later, the pre-session form) is calm, pl
 - **CP-4 Wording speaks to the client** ("you"), at a reading age of about 12.
 - **CP-5 After sending:** one thank-you screen; the link can't be used again.
 - **CP-6 Colours:** only grey, amber and green for progress, and red for errors. Purple is never shown to clients.
-- **CP-7 People and history entries** on client forms open in a sheet over a greyed page: full height on phones, a centred dialog on desktop. Done adds the entry; Cancel, × or tapping outside discards a new one. When it closes, the page centres the entry and the "+ Add another …" button. On phones, Done and Cancel sit at the end of the sheet's content, never in a fixed footer, so the keyboard never covers them.
+- **CP-7 People and history entries** on client forms are cards on the page, never a pop-up: one full-width card per entry, titled by what's typed (or "Child 2" until then), with its fields open and "+ Add another …" under the last card. A "Yes" that opens a list adds the first card. Remove asks first, with the shared confirm dialog, only when the card has something typed in.
 - **CP-8 Keep it simple.** Client forms collect the simple case. When an answer shows the situation is complicated (e.g. raised by someone other than their biological parents), the form stops asking and leaves it for the interview, with a short note to the client. Free-text detail is asked in the interview, not the client form.
-- **CP-9 Panels.** On client forms, each subgroup is its own card, titled by the subgroup label. Every question can be answered, if only with "No", "None of these", "Not sure" or "I'd rather talk about it in person".
+- **CP-9 Panels.** On client forms, each subgroup is its own card, titled by the subgroup label. Every question can be answered, if only with "No", "None of these", "Not sure" or "I'd rather talk about it in person". Nothing is indented on client forms.
 - **CP-10 Progress chips** on client forms: the current page is dark; not opened is grey; visited with any visible question unanswered is amber, with the count; visited with everything answered is green. "Answered" includes No, None of these, Not sure and I'd rather talk about it in person.
 
 ## 11. Assessments and results (AS)
@@ -469,6 +469,8 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PV-7 | Third-party services | Where Vercel and Resend store and process data, and their agreements, not yet checked | Check before real client data |
 | PV-8 | Repo | The repo is public | Make it private before real client data (with the other pre-real-data steps) |
 | CP-8 | Background interview | The self-report now asks "Who raised you?" and leaves non-biological families to the interview; the interview doesn't yet ask who raised the client or record other relatives, adoptive parents, or foster and kinship carers | Discuss with Ben before AZ |
+| CP-8 | Background interview: money | The self-report asks one Yes / No about affording everyday things; the interview still asks a tick list | Make the interview a single Yes / No too (with Ben, AZ) |
+| CP-8 | Background interview: people | The self-report now collects only first names or initials; ages, deaths and years, the kind of past relationship and how it ended, and whether children live with the client must all be asked in the interview | Check the interview asks each of these (with Ben, AZ) |
 
 ## Appendix B: Change log
 
@@ -476,6 +478,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 30 Nov 2026 | CP-7, CP-9, FM-1 | People and history entries are cards on the page (no pop-up); nothing indented on client forms | Round AY.7 (phone testing) |
 | 29 Nov 2026 | CP-2, CP-10 | Client-form chips: current page dark, amber until every visible question is answered; final button "Submit" | Round AY.6 (phone testing) |
 | 29 Nov 2026 | PV-1, CP-8, CP-9 | Precision matches the need; "first name or initials" for other people; client forms keep it simple and use one card per subgroup | Round AY.5 (privacy review) |
 | 29 Nov 2026 | PV-1 | Strengthened: collect less; every field needs a named use; less precise is better; minimal details for other people; unused fields removed | Chat with Ben |

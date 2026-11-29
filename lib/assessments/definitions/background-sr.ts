@@ -1,6 +1,8 @@
 /**
- * BACKGROUND_SR v3 — shared-form definition (Round AY.5).
- * Source for db/migrations/0094_bsr_v3_pages.sql via db/generate-background-sr-sql.ts.
+ * BACKGROUND_SR v4 — shared-form definition (Round AY.7).
+ * People/history as cards on client forms; initials only (PV-1, CP-7).
+ * Source of truth for elements; incremental SQL is db/migrations/0095_bsr_people_cards.sql.
+ * Full regenerate (offline): db/generate-background-sr-sql.ts.
  */
 
 import type { FormElement, FormOption } from "@/lib/assessments/form-rules"
@@ -53,20 +55,13 @@ const PARENTS_RELATIONSHIP_OPTIONS = opts([
   { label: "Separated", value: "separated" },
   { label: "Divorced", value: "divorced" },
   { label: "Never together", value: "never_together" },
+  { label: "One or both have passed away", value: "one_or_both_passed_away" },
   { label: "Other", value: "other" },
   { label: "Not sure", value: "not_sure" },
 ])
 
 function show(key: string, ...values: string[]) {
   return { key, in: values }
-}
-
-function showListAny(key: string, match: Record<string, unknown>) {
-  return { key, list: { any: match } }
-}
-
-function showListNone(key: string, match: Record<string, unknown>) {
-  return { key, list: { none: match } }
 }
 
 const EDUCATION_WITH_FIELD = [
@@ -321,24 +316,18 @@ const DRAFTS: ElementDraft[] = [
   },
   {
     elementKey: "hard_to_afford",
-    elementType: "checkbox",
-    questionText: "Do you find it hard to afford any of these?",
+    elementType: "yes_no",
+    questionText:
+      "Do you have trouble affording everyday things, like food, medicine, transport or bills?",
     groupLabel: "Study and work",
     subgroupLabel: "Money",
     isRequired: false,
     parentElementKey: null,
     showWhen: null,
     requiredGroupKey: null,
-    helpText: "Tick all that apply.",
+    helpText: null,
     allowInPerson: true,
-    listConfig: { exclusiveValues: ["none"] },
-    options: opts([
-      ...NECESSITY_KEYS.map((value) => ({
-        label: NECESSITY_OPTION_LABELS[value],
-        value,
-      })),
-      { label: "No, none of these", value: "none" },
-    ]),
+    options: YES_NO,
   },
 
   // --- 3. Your relationships ---
@@ -373,11 +362,12 @@ const DRAFTS: ElementDraft[] = [
     helpText: null,
     listConfig: {
       addButtonLabel: "+ Add a partner",
-      fields: ["firstName", "fromYear"],
+      allowAdd: false,
+      fields: ["firstName"],
       labels: {
         firstName: FIRST_NAME_OR_INITIALS,
-        fromYear: "Together since (year)",
       },
+      presetEntries: [{ relationship: "partner", title: "Your partner" }],
     },
   },
   {
@@ -407,32 +397,12 @@ const DRAFTS: ElementDraft[] = [
     requiredGroupKey: null,
     helpText: null,
     listConfig: {
-      addButtonLabel: "+ Add a past relationship",
-      fields: ["firstName", "relationship", "fromYear", "toYear", "howEnded"],
+      addButtonLabel: "+ Add another past relationship",
+      itemNoun: "Past relationship",
+      fields: ["firstName"],
       labels: {
         firstName: FIRST_NAME_OR_INITIALS,
-        relationship: "What kind of relationship was it?",
-        fromYear: "From (year)",
-        toYear: "To (year)",
-        howEnded: "How did it end?",
       },
-      relationshipChoices: [
-        { label: "Married", value: "married" },
-        { label: "De facto (lived together)", value: "defacto" },
-        { label: "Engaged", value: "engaged" },
-        {
-          label: "Together, not living together",
-          value: "in_relationship_not_living_together",
-        },
-        { label: "Dating", value: "dating" },
-        { label: "Other", value: "other" },
-      ],
-      howEndedChoices: [
-        { label: "Separated", value: "separated" },
-        { label: "Divorced", value: "divorced" },
-        { label: "Partner passed away", value: "partner_passed_away" },
-        { label: "Other", value: "other" },
-      ],
     },
   },
   {
@@ -461,11 +431,11 @@ const DRAFTS: ElementDraft[] = [
     requiredGroupKey: null,
     helpText: null,
     listConfig: {
-      addButtonLabel: "+ Add a child",
-      fields: ["firstName", "age", "livesWith"],
+      addButtonLabel: "+ Add another child",
+      itemNoun: "Child",
+      fields: ["firstName"],
       labels: {
         firstName: FIRST_NAME_OR_INITIALS,
-        livesWith: "Do they live with you?",
       },
     },
   },
@@ -526,7 +496,7 @@ const DRAFTS: ElementDraft[] = [
     listConfig: {
       addButtonLabel: "+ Add a parent",
       allowAdd: false,
-      fields: ["firstName", "age", "passedAway", "deathYear"],
+      fields: ["firstName"],
       labels: { firstName: FIRST_NAME_OR_INITIALS },
       presetEntries: [
         { relationship: "mother", title: "Your mother" },
@@ -539,24 +509,10 @@ const DRAFTS: ElementDraft[] = [
     elementType: "radio",
     questionText: "What best describes your parents' relationship?",
     groupLabel: "The family you grew up with",
-    subgroupLabel: "Your parents",
+    subgroupLabel: "Your parents' relationship",
     isRequired: false,
-    parentElementKey: "parents",
-    showWhen: showListNone("parents", { passedAway: true }),
-    requiredGroupKey: null,
-    helpText: null,
-    allowInPerson: true,
-    options: PARENTS_RELATIONSHIP_OPTIONS,
-  },
-  {
-    elementKey: "bsr_parents_were_together",
-    elementType: "radio",
-    questionText: "What was your parents' relationship when one of them passed away?",
-    groupLabel: "The family you grew up with",
-    subgroupLabel: "Your parents",
-    isRequired: false,
-    parentElementKey: "parents",
-    showWhen: showListAny("parents", { passedAway: true }),
+    parentElementKey: null,
+    showWhen: show("bsr_raised_by", "biological_parents"),
     requiredGroupKey: null,
     helpText: null,
     allowInPerson: true,
@@ -588,8 +544,9 @@ const DRAFTS: ElementDraft[] = [
     requiredGroupKey: null,
     helpText: null,
     listConfig: {
-      addButtonLabel: "+ Add a sibling",
-      fields: ["firstName", "age", "passedAway", "deathYear"],
+      addButtonLabel: "+ Add another sibling",
+      itemNoun: "Sibling",
+      fields: ["firstName"],
       labels: { firstName: FIRST_NAME_OR_INITIALS },
     },
   },
@@ -675,6 +632,7 @@ const DRAFTS: ElementDraft[] = [
     helpText: "A few words is fine, and roughly when.",
     listConfig: {
       addButtonLabel: "+ Add another",
+      itemNoun: "Entry",
       labels: { what: "What was it?", when: "Roughly when did it start?" },
     },
   },
@@ -719,6 +677,7 @@ const DRAFTS: ElementDraft[] = [
     helpText: "A few words is fine, and roughly when.",
     listConfig: {
       addButtonLabel: "+ Add another",
+      itemNoun: "Entry",
       labels: { what: "What was it?", when: "Roughly when did it start?" },
     },
   },

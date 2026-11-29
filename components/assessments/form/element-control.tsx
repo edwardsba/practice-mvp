@@ -32,7 +32,7 @@ export function ElementControl({
   onActivate?: () => void
   error?: boolean
   disabled?: boolean
-  /** person_list / history_list presentation; default inline (CP-7). */
+  /** person_list / history_list presentation; default inline. Client uses cards (CP-7). */
   listPresentation?: ListEntryPresentation
 }) {
   const id = `el-${element.elementKey}`

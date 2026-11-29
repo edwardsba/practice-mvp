@@ -48,12 +48,12 @@ const answers: FormAnswers = {
   currently_studying: ["no"],
   work_status: ["full_time"],
   job_role: ["Psychologist"],
-  hard_to_afford: ["food", "phoneInternet"],
+  hard_to_afford: ["yes"],
   relationship_status: ["married"],
   partner: [
     serializePersonListEntry({
       firstName: "Alex",
-      fromYear: 2015,
+      relationship: "partner",
     }),
   ],
   housing_type: ["Own home"],
@@ -85,7 +85,7 @@ check("housing type parsed", report.housingType, "Own home")
 check("housing security parsed", report.housingSecurity, "Stable")
 check("partner name parsed", report.partner[0]?.firstName, "Alex")
 check("lives_with parsed", report.livesWith, ["partner", "children"])
-check("hard_to_afford parsed", report.hardToAfford, ["food", "phoneInternet"])
+check("hard_to_afford parsed", report.hardToAfford, "yes")
 check("hist_substance in_person parsed", report.histSubstance, IN_PERSON_VALUE)
 
 const suggestions = backgroundSelfReportToClientBackground(report)

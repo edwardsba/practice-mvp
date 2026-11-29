@@ -56,6 +56,11 @@ export type FormListConfig = {
   /** Dashed "+ Add …" button label. Optional when allowAdd is false. */
   addButtonLabel?: string
   /**
+   * Noun for an untitled card on client forms (CP-7), e.g. "Child" → "Child 2".
+   * Defaults to "Person" / "Entry".
+   */
+  itemNoun?: string
+  /**
    * person_list: which fields each entry shows, from the fixed set.
    * history_list: ignored (always what + when).
    */
@@ -79,6 +84,9 @@ export type FormListConfig = {
   /** person_list: when false, hide the "+ Add" control. Default true. */
   allowAdd?: boolean
 }
+
+/** Empty card JSON kept in client form state until the client types something (CP-7). */
+export const EMPTY_LIST_CARD_JSON = "{}"
 
 export type PersonListEntry = {
   firstName?: string
@@ -377,22 +385,105 @@ export function addAnotherListButtonLabel(addButtonLabel: string): string {
   return trimmed
 }
 
-/** Sheet / dialog title from the add-button label (without the leading "+"). */
-export function listEntrySheetTitle(addButtonLabel: string, editing: boolean): string {
-  const withoutPlus = addButtonLabel.trim().replace(/^\+\s*/, "")
-  if (!editing) return withoutPlus || "Add"
-  if (/^Add\b/i.test(withoutPlus)) {
-    return withoutPlus.replace(/^Add\b/i, "Edit")
+/**
+ * Card title on client forms (CP-7): typed name / "what", else itemNoun + number;
+ * preset cards always use their preset title.
+ */
+export function listCardTitle(
+  mode: "person" | "history",
+  entry: PersonListEntry | HistoryListEntry | null | undefined,
+  config: FormListConfig | null | undefined,
+  index: number,
+  options?: { presetTitle?: string }
+): string {
+  if (options?.presetTitle?.trim()) return options.presetTitle.trim()
+  if (mode === "person") {
+    const name = (entry as PersonListEntry | undefined)?.firstName?.trim()
+    if (name) return name
+  } else {
+    const what = (entry as HistoryListEntry | undefined)?.what?.trim()
+    if (what) return what
   }
-  return `Edit ${withoutPlus}`
+  const noun =
+    (typeof config?.itemNoun === "string" && config.itemNoun.trim()) ||
+    (mode === "person" ? "Person" : "Entry")
+  return `${noun} ${index + 1}`
+}
+
+/**
+ * Whether a list card has anything typed (for remove-with-confirm, CP-7 / PN-4).
+ * Preset relationship alone does not count.
+ */
+export function listCardHasTypedContent(
+  mode: "person" | "history",
+  raw: string,
+  config: FormListConfig | null | undefined
+): boolean {
+  if (mode === "person") {
+    const entry = parsePersonListEntry(raw, config)
+    if (!entry) {
+      // Empty "{}" or relationship-only seed without other fields.
+      if (!raw.trim() || raw.trim() === EMPTY_LIST_CARD_JSON) return false
+      let parsed: unknown
+      try {
+        parsed = JSON.parse(raw)
+      } catch {
+        return false
+      }
+      if (!isRecord(parsed)) return false
+      const seedOnly =
+        Object.keys(parsed).length === 1 && typeof parsed.relationship === "string"
+      return !seedOnly
+    }
+    const withoutPresetRelationship: PersonListEntry = { ...entry }
+    if (config?.presetEntries?.length) {
+      delete withoutPresetRelationship.relationship
+    }
+    return !isPersonEntryBlank(withoutPresetRelationship)
+  }
+  const entry = parseHistoryListEntry(raw)
+  return entry != null && !isHistoryEntryBlank(entry)
+}
+
+/**
+ * Person list answered (CP-10): every card has a first name or initials.
+ * An empty auto-added card leaves the page unanswered.
+ */
+export function personListEntriesAnswered(
+  values: string[] | undefined,
+  config: FormListConfig | null | undefined
+): boolean {
+  if (config?.presetEntries?.length) {
+    return personListPresetsAnswered(values, config)
+  }
+  if (!values || values.length === 0) return false
+  for (const raw of values) {
+    const entry = parsePersonListEntry(raw, config)
+    if (!entry?.firstName?.trim()) return false
+  }
+  return true
+}
+
+/**
+ * History list answered (CP-10): every card has "What was it?" filled in.
+ */
+export function historyListEntriesAnswered(values: string[] | undefined): boolean {
+  if (!values || values.length === 0) return false
+  for (const raw of values) {
+    const entry = parseHistoryListEntry(raw)
+    if (!entry?.what?.trim()) return false
+  }
+  return true
 }
 
 export function parseFormListConfig(value: unknown): FormListConfig | null {
   if (!isRecord(value)) return null
   const addButtonLabel = asTrimmedString(value.addButtonLabel)
+  const itemNoun = asTrimmedString(value.itemNoun)
 
   const config: FormListConfig = {}
   if (addButtonLabel) config.addButtonLabel = addButtonLabel
+  if (itemNoun) config.itemNoun = itemNoun
 
   if (Array.isArray(value.fields)) {
     const fields = value.fields.filter(
@@ -466,6 +557,7 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
   // Need at least one meaningful field so empty objects don't become configs.
   if (
     !config.addButtonLabel &&
+    !config.itemNoun &&
     !config.fields &&
     !config.relationshipChoices &&
     !config.howEndedChoices &&

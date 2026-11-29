@@ -37,11 +37,12 @@ export function AssessmentFormCore({
   disabled,
   /** When set, only render elements in this group (visibility still uses all elements). */
   groupLabel,
-  /** person_list / history_list presentation; default inline (CP-7). */
+  /** person_list / history_list presentation; default inline. Client uses cards (CP-7). */
   listPresentation = "inline",
   /**
    * Client forms (CP-9): each run of the same subgroup_label is a card titled
    * by that label (untitled when null). Practitioner forms keep subgroup headings.
+   * Also turns off follow-up indenting on client forms (CP-9).
    */
   subgroupAsCards = false,
 }: {
@@ -116,7 +117,8 @@ export function AssessmentFormCore({
         id={`question-${element.elementKey}`}
         className={cn(
           "space-y-2",
-          depth > 0 && "ml-4 border-l-2 border-muted pl-4"
+          // Practitioner forms indent follow-ups (FM-2). Client forms never indent (CP-9).
+          depth > 0 && !subgroupAsCards && "ml-4 border-l-2 border-muted pl-4"
         )}
       >
         <div

@@ -37,6 +37,7 @@ import {
 } from "@/lib/client-background/types"
 import { personRoleLabel } from "@/lib/client-background/tree"
 import { Button } from "@/components/ui/button"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   Card,
   CardContent,
@@ -251,6 +252,7 @@ export function FundingApprovalForm({
   )
   const [personError, setPersonError] = useState<string | null>(null)
   const [personPending, setPersonPending] = useState(false)
+  const [clearFundingOpen, setClearFundingOpen] = useState(false)
 
   useEffect(() => {
     setRelationshipOptions(initialRelationships)
@@ -433,13 +435,15 @@ export function FundingApprovalForm({
       formKind === "approval" &&
       (initialValues?.fundingApprovalId || hasFundingValues)
     ) {
-      const ok = window.confirm(
-        "This will clear the funding details. Continue?"
-      )
-      if (!ok) return
-      clearFundingFields()
+      setClearFundingOpen(true)
+      return
     }
     setFormKind(next)
+  }
+
+  function confirmClearFunding() {
+    clearFundingFields()
+    setFormKind("referral")
   }
 
   function saveCurrentDraft() {
@@ -526,6 +530,7 @@ export function FundingApprovalForm({
     (referralSource === "family_or_friend" && referrerOther ? "other" : "")
 
   const formBody = (
+    <>
     <form action={formAction} className="space-y-6">
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Type</legend>
@@ -1084,6 +1089,16 @@ export function FundingApprovalForm({
         </SheetContent>
       </Sheet>
     </form>
+    <ConfirmDialog
+      open={clearFundingOpen}
+      onOpenChange={setClearFundingOpen}
+      title="Clear funding details?"
+      description="This will clear the funding details you've entered."
+      confirmLabel="Clear"
+      onConfirm={confirmClearFunding}
+      tone="destructive"
+    />
+    </>
   )
 
   if (embedded) {

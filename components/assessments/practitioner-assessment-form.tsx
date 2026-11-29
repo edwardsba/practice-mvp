@@ -11,12 +11,15 @@ import {
 } from "react"
 
 import { AssessmentFormCore } from "@/components/assessments/form/assessment-form-core"
-import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
 import { ConfirmPrefilledDialog } from "@/components/shared/confirm-prefilled-dialog"
 import { SectionProgressChips } from "@/components/shared/section-progress-chips"
 import { SectionNumberBadge, SectionStatusPill } from "@/components/shared/section-status-pill"
 import { BackButton } from "@/components/ui/back-button"
 import { Button } from "@/components/ui/button"
+import {
+  ConfirmDialog,
+  discardChangesCopy,
+} from "@/components/ui/confirm-dialog"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
 import { useBackTarget } from "@/lib/navigation/use-back-target"
 import { Input } from "@/components/ui/input"
@@ -455,13 +458,14 @@ function PractitionerAssessmentFormInner({
         </div>
       </div>
 
-      <DiscardChangesDialog
+      <ConfirmDialog
         open={discardOpen}
-        onDiscard={confirmDiscard}
-        onKeepEditing={() => {
-          setDiscardOpen(false)
-          setPendingHref(null)
+        onOpenChange={(next) => {
+          setDiscardOpen(next)
+          if (!next) setPendingHref(null)
         }}
+        {...discardChangesCopy()}
+        onConfirm={confirmDiscard}
       />
 
       <ConfirmPrefilledDialog

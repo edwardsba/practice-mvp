@@ -131,13 +131,19 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
 | --- | --- |
 | View or edit one person, event, contact or claim | Shared `SidePanel`: info page first, Edit opens the form |
 | Add a new item from a tree or list | Shared `SidePanel`, opening straight to the form |
-| Confirm something risky (delete, discard changes, send) | Small dialog (`components/ui/dialog.tsx`): title, one sentence, Cancel · action |
+| Confirm something risky (delete, discard changes, send) | Shared `ConfirmDialog` (`components/ui/confirm-dialog.tsx`, PN-5) |
 | Send, choose, or pick from a short menu | Dialog or dropdown menu |
 | A whole new record with many sections | Its own page, not a dialog |
 
 - **PN-2 Side panel.** It slides in from the right over a dimmed page, with × top right. Tapping outside or Escape closes it; if the form has changes, it asks "Discard changes?" first. Details: AGENTS.md, "Trees and panels: one look".
 - **PN-3 Save** in the panel shows the item's info page. Close or tap outside to go back.
 - **PN-4 No browser pop-ups.** Never `window.confirm` or `window.alert`. They can't be styled, and they break on phones.
+- **PN-5 One confirm dialog.** Every "are you sure" in the app uses the shared `ConfirmDialog`.
+    - **Ask only when something would be lost:** typed information, a saved record, or something sent. Never for an empty item, and never for something easily undone.
+    - **Title:** the action as a question ("Remove Mia?", "Delete this appointment?", "Discard changes?").
+    - **One sentence:** what happens; add "This can't be undone." only when true. First name or initials only (PV-2).
+    - **Buttons:** Cancel and the action, labelled with the title's verb, in the destructive style. On phones both are full width, with the action first; from `md` up, Cancel is on the left and the action on the right.
+    - **Highest-risk deletes** (e.g. a client) also ask the user to type DELETE.
 
 ## 6. Lists, tables, trees and empty states (LS)
 
@@ -449,7 +455,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | CP-2 | Scored client questionnaires | PHQ-9, GAD-7 and others still use the old radio-only client page | Move onto the shared client form |
 | PH-1, BT-1 | Buttons | The default button is 32 px tall, below the 44 px touch target | Raise the default size |
 | AS-1 | Results page | Special layouts for PSF, SAGE-SR (3 reports), PHQ-9 and GAD-7 | Move each onto the shared results view with a summary box |
-| PN-4 | Confirmations | `window.confirm` in the history tree, history section and funding approval form | Shared confirm dialog |
+| PN-4, PN-5 | Interview and Client Background | `window.confirm` in the history tree and history section; own "Discard changes?" and remove dialogs in the interview editors, relationship panels and trees | Switch to `ConfirmDialog` when the interview is next worked on (with Ben) |
 | CL-1 | Colours | Three relationship components hard-code hex colours | Use `treeBarColours` |
 | PG-1 | Page headers | Dashboard, calendar, communications, three "new" settings pages, assessment new / edit pages | Add the shared headers |
 | DT-1 | Dates | About 38 files format dates themselves; three separate `formatDisplayDate` helpers | One date helper in `lib/dates/` |
@@ -478,6 +484,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 30 Nov 2026 | PN-1, PN-5 | Added: one shared ConfirmDialog for every confirmation, with standard wording and button order | Round PN.1 |
 | 30 Nov 2026 | CP-7, CP-9, FM-1 | People and history entries are cards on the page (no pop-up); nothing indented on client forms | Round AY.7 (phone testing) |
 | 29 Nov 2026 | CP-2, CP-10 | Client-form chips: current page dark, amber until every visible question is answered; final button "Submit" | Round AY.6 (phone testing) |
 | 29 Nov 2026 | PV-1, CP-8, CP-9 | Precision matches the need; "first name or initials" for other people; client forms keep it simple and use one card per subgroup | Round AY.5 (privacy review) |

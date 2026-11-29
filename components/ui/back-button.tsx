@@ -10,8 +10,11 @@ import {
   type MouseEvent,
 } from "react"
 
-import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
 import { Button } from "@/components/ui/button"
+import {
+  ConfirmDialog,
+  discardChangesCopy,
+} from "@/components/ui/confirm-dialog"
 import {
   getDefaultParent,
   getOwnLabel,
@@ -144,15 +147,15 @@ function BackButtonInner({
           {target.label}
         </Link>
       </Button>
-      <DiscardChangesDialog
+      <ConfirmDialog
         open={discardOpen}
-        onKeepEditing={() => {
-          setDiscardOpen(false)
-          setPendingHref(null)
+        onOpenChange={(next) => {
+          setDiscardOpen(next)
+          if (!next) setPendingHref(null)
         }}
-        onDiscard={() => {
+        {...discardChangesCopy()}
+        onConfirm={() => {
           const href = pendingHref ?? target.href
-          setDiscardOpen(false)
           setPendingHref(null)
           router.push(href)
         }}

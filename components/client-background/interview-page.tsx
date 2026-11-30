@@ -329,11 +329,6 @@ export function InterviewPage({
   const received = selfReport ? formatReceived(selfReport.assessmentDate) : ""
   const clientFirstName = clientName.split(/\s+/)[0] || clientName
 
-  useEffect(() => {
-    // sessionStorage is browser-only; hydrate open state after mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional hydrate from sessionStorage
-    setSectionOpen(readSectionOpenState(clientId, "interview"))
-  }, [clientId])
   const headerRef = useRef<HTMLElement | null>(null)
   const sectionIdAt = useCallback((index: number) => {
     const section = INTERVIEW_SECTIONS[index]
@@ -344,6 +339,14 @@ export function InterviewPage({
     sectionIdAt,
     headerRef,
   })
+
+  useEffect(() => {
+    // sessionStorage is browser-only; hydrate open state after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional hydrate from sessionStorage
+    setSectionOpen(readSectionOpenState(clientId, "interview"))
+    // Sections are in the page; remeasure after open state paints.
+    requestAnimationFrame(() => remeasure())
+  }, [clientId, remeasure])
 
   function setSection(id: string, open: boolean) {
     setSectionOpen((current) => {

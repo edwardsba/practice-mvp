@@ -177,7 +177,14 @@ function PractitionerAssessmentFormInner({
       setDirty(true)
     }
     setHydrated(true)
-  }, [clientId, assessmentCode, instanceId])
+    // Sections are in the page; remeasure after first paint.
+    requestAnimationFrame(() => remeasure())
+  }, [clientId, assessmentCode, instanceId, remeasure])
+
+  useEffect(() => {
+    // Fold/unfold changes section tops — keep the current chip in sync.
+    requestAnimationFrame(() => remeasure())
+  }, [openSections, remeasure])
 
   useEffect(() => {
     if (!hydrated || !dirty) return

@@ -147,4 +147,56 @@ check(
   0
 )
 
+// Short page (everything fits — e.g. folded interview): never use the bottom rule.
+const shortTops = [100, 160, 220, 280, 340, 400, 460, 520, 580] as const
+check(
+  "page fits on screen, top → first section",
+  currentSectionFromPositions({
+    sectionTops: shortTops,
+    headerHeight: 96,
+    scrollY: 0,
+    viewportHeight: 900,
+    documentHeight: 700,
+  }),
+  0
+)
+
+check(
+  "page fits on screen, pinned chip 5 → 5",
+  currentSectionFromPositions({
+    sectionTops: shortTops,
+    headerHeight: 96,
+    scrollY: 0,
+    viewportHeight: 900,
+    documentHeight: 700,
+    pinnedIndex: 5,
+  }),
+  5
+)
+
+check(
+  "page fits on screen, after pin clears → section under header (first)",
+  currentSectionFromPositions({
+    sectionTops: shortTops,
+    headerHeight: 96,
+    scrollY: 0,
+    viewportHeight: 900,
+    documentHeight: 700,
+    pinnedIndex: null,
+  }),
+  0
+)
+
+check(
+  "long page at the very bottom → last on screen (unchanged)",
+  currentSectionFromPositions({
+    sectionTops: tops,
+    headerHeight: 96,
+    scrollY: 1700,
+    viewportHeight: 700,
+    documentHeight: 2400,
+  }),
+  3
+)
+
 console.log("section-current.selftest.ts: ok")

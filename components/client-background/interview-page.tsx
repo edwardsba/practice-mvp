@@ -553,27 +553,50 @@ export function InterviewPage({
     onPhase("client-answers", "saved", null)
   }
 
+  const historyHasEntries = useMemo(() => {
+    const map: Record<string, boolean> = {}
+    for (const section of INTERVIEW_SECTIONS) {
+      if (section.number !== 8 && section.number !== 9) continue
+      const about = section.number === 8 ? "self" : "significant_other"
+      for (const item of section.items) {
+        const key = item.key.slice(3) as HistoryQuestionKey
+        const has = Boolean(formatHistoryCategoryFacts(key, issues, events, about).length)
+        if (!has) continue
+        map[key] = true
+        map[item.key] = true
+      }
+    }
+    return map
+  }, [issues, events])
+
   function waitingFieldsFor(sectionNumber: number) {
     if (sectionNumber === 8) {
-      return section8WaitingFieldKeys(interviewAnswers, suggestions, issues).map((fieldKey) => ({
+      return section8WaitingFieldKeys(
+        interviewAnswers,
+        suggestions,
+        issues,
+        historyHasEntries
+      ).map((fieldKey) => ({
         fieldKey,
       }))
     }
     if (sectionNumber === 9) {
-      return section9WaitingFieldKeys(interviewAnswers, suggestions).map((fieldKey) => ({
-        fieldKey,
-      }))
+      return section9WaitingFieldKeys(interviewAnswers, suggestions, historyHasEntries).map(
+        (fieldKey) => ({
+          fieldKey,
+        })
+      )
     }
     return waitingClientFieldsForSection(clientStates, sectionNumber)
   }
 
   const section8Counts = useMemo(
-    () => section8ConfirmCounts(interviewAnswers, suggestions, issues),
-    [interviewAnswers, suggestions, issues]
+    () => section8ConfirmCounts(interviewAnswers, suggestions, issues, historyHasEntries),
+    [interviewAnswers, suggestions, issues, historyHasEntries]
   )
   const section9Counts = useMemo(
-    () => section9ConfirmCounts(interviewAnswers, suggestions),
-    [interviewAnswers, suggestions]
+    () => section9ConfirmCounts(interviewAnswers, suggestions, historyHasEntries),
+    [interviewAnswers, suggestions, historyHasEntries]
   )
 
   async function confirmSection(sectionNumber: number) {
@@ -854,13 +877,6 @@ export function InterviewPage({
     s6_father_other: Boolean(treeFactLines("s6_father_other")?.length),
     s6_caregiver: Boolean(treeFactLines("s6_caregiver")?.length),
     s6_siblings: Boolean(treeFactLines("s6_siblings")?.length),
-  }
-  const historyHasEntries: Record<string, boolean> = {}
-  for (const section of INTERVIEW_SECTIONS) {
-    if (section.number !== 8 && section.number !== 9) continue
-    for (const item of section.items) {
-      historyHasEntries[item.key] = Boolean(treeFactLines(item.key)?.length)
-    }
   }
   const contradictionNotes = interviewContradictionNotes({
     answers: interviewAnswers.items,

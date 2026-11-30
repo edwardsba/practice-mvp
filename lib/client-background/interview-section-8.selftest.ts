@@ -15,13 +15,17 @@ import {
 import {
   finishAcceptSection8,
   finishAcceptSection9,
+  historyYnEntriesFromFile,
   prepareAcceptSection8,
   prepareAcceptSection9,
   section8ConfirmCounts,
   section8WaitingFieldKeys,
   section9ConfirmCounts,
   section9WaitingFieldKeys,
+  settleHistoryYnEntriesAsYes,
 } from "@/lib/client-background/interview-section-8"
+import { DIFFERENT_FROM_CLIENT } from "@/lib/client-background/interview-yn-line"
+import type { HistoryIssue } from "@/lib/client-background/types"
 
 function check(label: string, actual: unknown, expected: unknown) {
   assert.deepEqual(actual, expected, label)
@@ -225,5 +229,95 @@ const s9Na = sanitizeInterviewAnswers({
   items: { s9_family_illness: { value: "not_applicable", confirmed: true } },
 })
 check("section 9 stored not_applicable reads unanswered", s9Na.items.s9_family_illness, undefined)
+
+// Headings with entries read Yes (No disabled); colour + counts follow.
+const substanceIssue: HistoryIssue = {
+  issueId: "issue-alcohol",
+  category: "substance_use",
+  about: "self",
+  relationshipRecordId: null,
+  aboutOther: "",
+  title: "Alcohol use",
+  treatmentAnswer: "",
+  displayOrder: 0,
+}
+const entriesFromFile = historyYnEntriesFromFile(8, [substanceIssue], [])
+assert.equal(entriesFromFile.substance_use, true)
+assert.equal(entriesFromFile.s8_substance_use, true)
+
+const withEntries = section8ConfirmCounts(empty, suggestions, [], {
+  substance_use: true,
+  s8_substance_use: true,
+})
+const substanceRow = withEntries.ynRows.find((row) => row.screeningKey === "substance_use")
+assert.equal(substanceRow?.model.recorded, "yes")
+assert.equal(substanceRow?.model.tone, "attention")
+assert.equal(substanceRow?.model.note, DIFFERENT_FROM_CLIENT)
+assert.equal(substanceRow?.model.needsAnswer, true)
+assert.equal(substanceRow?.model.noDisabled, true)
+assert.equal(
+  withEntries.unanswered,
+  4,
+  "entries+client No is yellow; blank + in_person + not_in_self_report remain"
+)
+
+const entriesClientYes = section8ConfirmCounts(empty, suggestions, [], {
+  illness_injury: true,
+  s8_illness_injury: true,
+})
+const illnessRow = entriesClientYes.ynRows.find((row) => row.screeningKey === "illness_injury")
+assert.equal(illnessRow?.model.recorded, "yes")
+assert.equal(illnessRow?.model.tone, "done")
+assert.equal(illnessRow?.model.note, null)
+assert.equal(illnessRow?.model.needsAnswer, false)
+assert.equal(illnessRow?.model.noDisabled, true)
+assert.equal(illnessRow?.model.isClientChange, false)
+
+const entriesBlank = section8ConfirmCounts(empty, suggestions, [], {
+  emotional_problems: true,
+  s8_emotional_problems: true,
+})
+const emotionalRow = entriesBlank.ynRows.find((row) => row.screeningKey === "emotional_problems")
+assert.equal(emotionalRow?.model.recorded, "yes")
+assert.equal(emotionalRow?.model.tone, "done")
+assert.equal(emotionalRow?.model.needsAnswer, false)
+assert.equal(emotionalRow?.model.noDisabled, true)
+
+const settledEntries = settleHistoryYnEntriesAsYes(8, empty, {
+  substance_use: true,
+  s8_substance_use: true,
+})
+assert.equal(settledEntries.items.s8_substance_use?.value, "yes")
+assert.equal(settledEntries.items.s8_substance_use?.confirmed, true)
+
+const familyEntries = historyYnEntriesFromFile(
+  9,
+  [
+    {
+      issueId: "issue-family-illness",
+      category: "illness_injury",
+      about: "significant_other",
+      relationshipRecordId: null,
+      aboutOther: "",
+      title: "Dad's heart disease",
+      treatmentAnswer: "",
+      displayOrder: 0,
+    },
+  ],
+  []
+)
+assert.equal(familyEntries.family_illness, true)
+assert.equal(familyEntries.s9_family_illness, true)
+const s9WithEntries = section9ConfirmCounts(s9Empty, familySuggestions, familyEntries)
+const familyIllnessRow = s9WithEntries.ynRows.find((row) => row.screeningKey === "family_illness")
+assert.equal(familyIllnessRow?.model.tone, "done")
+assert.equal(familyIllnessRow?.model.recorded, "yes")
+assert.equal(familyIllnessRow?.model.noDisabled, true)
+assert.equal(
+  s9WithEntries.unanswered,
+  3,
+  "entries settle family_illness; not_sure + in_person + not_in_self_report still yellow"
+)
+assert.equal(s9WithEntries.clientChanges, 1, "family_emotional_problems remains purple")
 
 console.log("interview-section-8 selftest passed")

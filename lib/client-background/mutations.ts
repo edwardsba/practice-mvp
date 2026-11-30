@@ -76,7 +76,9 @@ import {
 import {
   finishAcceptHistoryYnSection,
   historyYnConfirmCounts,
+  historyYnEntriesFromFile,
   prepareAcceptHistoryYnSection,
+  settleHistoryYnEntriesAsYes,
   type HistoryYnSectionNumber,
 } from "@/lib/client-background/interview-section-8"
 import {
@@ -1541,7 +1543,7 @@ export async function confirmInterviewSection(input: {
         )
         .limit(1)
       if (!existing) return { error: "There is no background interview in progress." }
-      const current = sanitizeInterviewAnswers(existing.answersJson)
+      let answersForConfirm = sanitizeInterviewAnswers(existing.answersJson)
       // Presence from the stored file (not the browser). Demographics refreshed in this tx.
       const family = await loadFamily(tx, input.clientId, input.practiceId)
       const demographics = await demographicsInTx(tx, input.clientId, input.practiceId)
@@ -1550,7 +1552,11 @@ export async function confirmInterviewSection(input: {
         demographics,
         relationships: family.people,
       }
-      const { detailHasValue, extraItems } = confirmDetailHasValue(input.sectionNumber, file, current)
+      const { detailHasValue, extraItems } = confirmDetailHasValue(
+        input.sectionNumber,
+        file,
+        answersForConfirm
+      )
       // In-person client answers block Confirm until the file has a Yes / No (IV-5 / AZ.1).
       const selfReport = await loadLatestBackgroundSelfReport(input.clientId, input.practiceId)
       const suggestions = selfReport
@@ -1558,23 +1564,39 @@ export async function confirmInterviewSection(input: {
         : null
       const section = INTERVIEW_SECTIONS.find((item) => item.number === input.sectionNumber)
       if (section?.number === 8 || section?.number === 9) {
-        const issueRows =
-          section.number === 8
-            ? await tx
-                .select()
-                .from(clientHistoryIssues)
-                .where(
-                  and(
-                    eq(clientHistoryIssues.clientId, input.clientId),
-                    eq(clientHistoryIssues.practiceId, input.practiceId)
-                  )
-                )
-            : []
+        const sectionNumber = section.number as HistoryYnSectionNumber
+        const issueRows = await tx
+          .select()
+          .from(clientHistoryIssues)
+          .where(
+            and(
+              eq(clientHistoryIssues.clientId, input.clientId),
+              eq(clientHistoryIssues.practiceId, input.practiceId)
+            )
+          )
+        const eventRows = await tx
+          .select()
+          .from(clientEventRecords)
+          .where(
+            and(
+              eq(clientEventRecords.clientId, input.clientId),
+              eq(clientEventRecords.practiceId, input.practiceId)
+            )
+          )
+        const issues = issueRows.map(toHistoryIssue)
+        const events = eventRows.map(toEvent)
+        const hasEntries = historyYnEntriesFromFile(sectionNumber, issues, events)
+        answersForConfirm = settleHistoryYnEntriesAsYes(
+          sectionNumber,
+          answersForConfirm,
+          hasEntries
+        )
         const counts = historyYnConfirmCounts(
-          section.number as HistoryYnSectionNumber,
-          current,
+          sectionNumber,
+          answersForConfirm,
           suggestions,
-          issueRows.map(toHistoryIssue)
+          issues,
+          hasEntries
         )
         if (counts.unanswered > 0) {
           return { error: answerQuestionsFirstLabel(counts.unanswered) }
@@ -1589,12 +1611,12 @@ export async function confirmInterviewSection(input: {
         const pendingInPerson = pendingInPersonAskCount(input.sectionNumber, suggestions, demographics)
         if (section && pendingInPerson > 0) {
           const unanswered =
-            unansweredQuestionCount(section, current, extraItems) + pendingInPerson
+            unansweredQuestionCount(section, answersForConfirm, extraItems) + pendingInPerson
           return { error: answerQuestionsFirstLabel(unanswered) }
         }
       }
       const confirmed = confirmSectionAnswers(
-        current,
+        answersForConfirm,
         input.sectionNumber,
         detailHasValue,
         extraItems,
@@ -1869,19 +1891,31 @@ export async function acceptHistoryYnSectionClientChangesAndConfirm(input: {
       .limit(1)
     if (!interview) return { error: "There is no background interview in progress." }
 
-    const issueRows =
-      input.sectionNumber === 8
-        ? await db
-            .select()
-            .from(clientHistoryIssues)
-            .where(
-              and(
-                eq(clientHistoryIssues.clientId, input.clientId),
-                eq(clientHistoryIssues.practiceId, input.practiceId)
-              )
-            )
-        : []
+    const issueRows = await db
+      .select()
+      .from(clientHistoryIssues)
+      .where(
+        and(
+          eq(clientHistoryIssues.clientId, input.clientId),
+          eq(clientHistoryIssues.practiceId, input.practiceId)
+        )
+      )
+    const eventRows = await db
+      .select()
+      .from(clientEventRecords)
+      .where(
+        and(
+          eq(clientEventRecords.clientId, input.clientId),
+          eq(clientEventRecords.practiceId, input.practiceId)
+        )
+      )
     const existingIssues = issueRows.map(toHistoryIssue)
+    const existingEvents = eventRows.map(toEvent)
+    const hasEntries = historyYnEntriesFromFile(
+      input.sectionNumber,
+      existingIssues,
+      existingEvents
+    )
     const at = new Date().toISOString()
     const prepared = prepareAcceptHistoryYnSection({
       sectionNumber: input.sectionNumber,
@@ -1890,6 +1924,7 @@ export async function acceptHistoryYnSectionClientChangesAndConfirm(input: {
       issues: existingIssues,
       expectedFieldKeys: Array.isArray(input.fieldKeys) ? input.fieldKeys : [],
       at,
+      hasEntries,
     })
     if (!prepared.ok) return { error: prepared.error }
 

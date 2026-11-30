@@ -126,7 +126,9 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 - **FM-9 The Yes / No line.** Wherever a practitioner confirms a Yes / No answer, it is one line: the client's answer, then Yes / No buttons. There is no "Not applicable". The colour says what to do:
   - **Purple:** the client answered and nothing is recorded. Their answer is outlined; one tap confirms it.
   - **Green:** settled. It matches the client, or the practitioner chose it in this session. The practitioner's answer is final; the client's stays in their self-report.
-  - **Yellow:** check it. The recorded answer differs and isn't confirmed; the client didn't answer or chose "in person"; or the self-report doesn't ask it. The note says "Ask in session." or "Different from the client. Check and tap the right answer."
+  - **Yellow:** check it. The recorded answer differs and isn't confirmed; the client didn't answer or chose "in person"; or the self-report doesn't ask it. The note says "Different from the client. Check and tap the right answer." when the answers differ; otherwise the colour alone says to ask.
+
+  A question with entries recorded under it reads Yes (No is disabled until they're removed).
 
   A section can't be confirmed until every line is green. Purple lines can be accepted all at once ("Accept N client changes and confirm"); yellow lines can't. No "Nothing to record" button where Yes / No lines are used.
 - **FM-10 Client entries: tick or cross.** Each entry a client wrote (a person, a condition) is one line with ✓ (add it now, name only; details are added from the tree) and ✗ (don't add). Both turn the line green, with Undo. An entry already on file with the same name shows green as "Already recorded".
@@ -265,7 +267,7 @@ The interview fills in the client's record, one numbered section at a time, and 
   - possible match (trees): the purple line, the file line, then Use client's, Keep, or Add as new person.
   - Yes / No questions use FM-9; client entries use FM-10.
 - **IV-4 Use client's on a person or item** opens the full Add form, pre-filled. Save shows the info page.
-- **IV-5 Blank or "in person".** Blank or "in person" answers are yellow lines (FM-9) with "Ask in session"; Confirm waits until each is answered.
+- **IV-5 Blank or "in person".** Blank or "in person" answers are yellow lines (FM-9); Confirm waits until each is answered.
 - **IV-6 Confirm** reads "Accept N client changes and confirm" while client answers are waiting. It creates the remaining entries from the client's details.
 - **IV-7 Server values.** The server always reads values from the stored self-report and the stored file, never from the page.
 - **IV-8 A confirmed section** turns green and folds away.
@@ -495,6 +497,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 1 Dec 2026 | FM-9, IV-5 | No "Ask in session" note (the yellow says it); a question with entries reads Yes | Round AZ.3 (phone testing) |
 | 1 Dec 2026 | FM-9, IV-3, IV-5 | Section 9 shows the client's family history answers on Yes / No lines; "Not sure" is yellow and asked in session; no "Not known" | Round AZ.3 |
 | 1 Dec 2026 | FM-9, FM-10, IV-3, IV-5, IV-6, PN-5, PH-7 | New Yes / No line and tick-or-cross entries; section 8 shows the client's history answers; history remove uses ConfirmDialog | Round AZ.2 |
 | 1 Dec 2026 | CP-8, IV-3, IV-5, PV-1 | Interview money is one Yes / No naming the items; necessity ticks and Employer removed; "in person" client answer shows "Ask in session" | Round AZ.1 |

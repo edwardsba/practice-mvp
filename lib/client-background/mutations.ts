@@ -74,9 +74,12 @@ import {
   parseHistoryEntryFieldKey,
 } from "@/lib/client-background/interview-history-entries"
 import {
-  finishAcceptSection8,
-  prepareAcceptSection8,
-  section8ConfirmCounts,
+  finishAcceptHistoryYnSection,
+  historyYnConfirmCounts,
+  historyYnEntriesFromFile,
+  prepareAcceptHistoryYnSection,
+  settleHistoryYnEntriesAsYes,
+  type HistoryYnSectionNumber,
 } from "@/lib/client-background/interview-section-8"
 import {
   finalScreeningAnswers,
@@ -1540,7 +1543,7 @@ export async function confirmInterviewSection(input: {
         )
         .limit(1)
       if (!existing) return { error: "There is no background interview in progress." }
-      const current = sanitizeInterviewAnswers(existing.answersJson)
+      let answersForConfirm = sanitizeInterviewAnswers(existing.answersJson)
       // Presence from the stored file (not the browser). Demographics refreshed in this tx.
       const family = await loadFamily(tx, input.clientId, input.practiceId)
       const demographics = await demographicsInTx(tx, input.clientId, input.practiceId)
@@ -1549,14 +1552,19 @@ export async function confirmInterviewSection(input: {
         demographics,
         relationships: family.people,
       }
-      const { detailHasValue, extraItems } = confirmDetailHasValue(input.sectionNumber, file, current)
+      const { detailHasValue, extraItems } = confirmDetailHasValue(
+        input.sectionNumber,
+        file,
+        answersForConfirm
+      )
       // In-person client answers block Confirm until the file has a Yes / No (IV-5 / AZ.1).
       const selfReport = await loadLatestBackgroundSelfReport(input.clientId, input.practiceId)
       const suggestions = selfReport
         ? backgroundSelfReportToClientBackground(selfReport.report)
         : null
       const section = INTERVIEW_SECTIONS.find((item) => item.number === input.sectionNumber)
-      if (section?.number === 8) {
+      if (section?.number === 8 || section?.number === 9) {
+        const sectionNumber = section.number as HistoryYnSectionNumber
         const issueRows = await tx
           .select()
           .from(clientHistoryIssues)
@@ -1566,7 +1574,30 @@ export async function confirmInterviewSection(input: {
               eq(clientHistoryIssues.practiceId, input.practiceId)
             )
           )
-        const counts = section8ConfirmCounts(current, suggestions, issueRows.map(toHistoryIssue))
+        const eventRows = await tx
+          .select()
+          .from(clientEventRecords)
+          .where(
+            and(
+              eq(clientEventRecords.clientId, input.clientId),
+              eq(clientEventRecords.practiceId, input.practiceId)
+            )
+          )
+        const issues = issueRows.map(toHistoryIssue)
+        const events = eventRows.map(toEvent)
+        const hasEntries = historyYnEntriesFromFile(sectionNumber, issues, events)
+        answersForConfirm = settleHistoryYnEntriesAsYes(
+          sectionNumber,
+          answersForConfirm,
+          hasEntries
+        )
+        const counts = historyYnConfirmCounts(
+          sectionNumber,
+          answersForConfirm,
+          suggestions,
+          issues,
+          hasEntries
+        )
         if (counts.unanswered > 0) {
           return { error: answerQuestionsFirstLabel(counts.unanswered) }
         }
@@ -1580,12 +1611,12 @@ export async function confirmInterviewSection(input: {
         const pendingInPerson = pendingInPersonAskCount(input.sectionNumber, suggestions, demographics)
         if (section && pendingInPerson > 0) {
           const unanswered =
-            unansweredQuestionCount(section, current, extraItems) + pendingInPerson
+            unansweredQuestionCount(section, answersForConfirm, extraItems) + pendingInPerson
           return { error: answerQuestionsFirstLabel(unanswered) }
         }
       }
       const confirmed = confirmSectionAnswers(
-        current,
+        answersForConfirm,
         input.sectionNumber,
         detailHasValue,
         extraItems,
@@ -1821,13 +1852,14 @@ export async function acceptInterviewClientChangesAndConfirm(input: {
 }
 
 /**
- * Section 8: Accept purple Yes/No lines and waiting history entries, then confirm.
- * Creates issues for ticked entries (name only; year episode when the when-text has one).
+ * Sections 8–9: Accept purple Yes/No lines (and section 8 waiting entries), then confirm.
+ * Section 8 creates issues for ticked entries (name only; year episode when when-text has one).
  */
-export async function acceptSection8ClientChangesAndConfirm(input: {
+export async function acceptHistoryYnSectionClientChangesAndConfirm(input: {
   clientId: string
   practiceId: string
   userId: string
+  sectionNumber: HistoryYnSectionNumber
   fieldKeys: unknown
   selfReportId: unknown
 }): Promise<{
@@ -1868,14 +1900,31 @@ export async function acceptSection8ClientChangesAndConfirm(input: {
           eq(clientHistoryIssues.practiceId, input.practiceId)
         )
       )
+    const eventRows = await db
+      .select()
+      .from(clientEventRecords)
+      .where(
+        and(
+          eq(clientEventRecords.clientId, input.clientId),
+          eq(clientEventRecords.practiceId, input.practiceId)
+        )
+      )
     const existingIssues = issueRows.map(toHistoryIssue)
+    const existingEvents = eventRows.map(toEvent)
+    const hasEntries = historyYnEntriesFromFile(
+      input.sectionNumber,
+      existingIssues,
+      existingEvents
+    )
     const at = new Date().toISOString()
-    const prepared = prepareAcceptSection8({
+    const prepared = prepareAcceptHistoryYnSection({
+      sectionNumber: input.sectionNumber,
       answers: sanitizeInterviewAnswers(interview.answersJson),
       suggestions,
       issues: existingIssues,
       expectedFieldKeys: Array.isArray(input.fieldKeys) ? input.fieldKeys : [],
       at,
+      hasEntries,
     })
     if (!prepared.ok) return { error: prepared.error }
 
@@ -1907,7 +1956,8 @@ export async function acceptSection8ClientChangesAndConfirm(input: {
       if (createdIssue.event) newEvents.push(createdIssue.event)
     }
 
-    const finished = finishAcceptSection8({
+    const finished = finishAcceptHistoryYnSection({
+      sectionNumber: input.sectionNumber,
       answers: prepared.answers,
       created,
       at,
@@ -1944,6 +1994,17 @@ export async function acceptSection8ClientChangesAndConfirm(input: {
   } catch {
     return { error: "Could not confirm the interview section." }
   }
+}
+
+/** @deprecated Prefer acceptHistoryYnSectionClientChangesAndConfirm({ sectionNumber: 8, … }). */
+export async function acceptSection8ClientChangesAndConfirm(input: {
+  clientId: string
+  practiceId: string
+  userId: string
+  fieldKeys: unknown
+  selfReportId: unknown
+}) {
+  return acceptHistoryYnSectionClientChangesAndConfirm({ ...input, sectionNumber: 8 })
 }
 
 /** Tick one client history entry: create the issue and record the decision. */

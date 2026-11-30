@@ -24,6 +24,10 @@ assert.deepEqual(empty, {
     emotional_problems: { source: { kind: "blank" } },
     self_harm: { source: { kind: "blank" } },
     traumatic_events: { source: { kind: "blank" } },
+    family_illness: { source: { kind: "blank" } },
+    family_substance_use: { source: { kind: "blank" } },
+    family_emotional_problems: { source: { kind: "blank" } },
+    family_significant_events: { source: { kind: "blank" } },
   },
 })
 
@@ -163,16 +167,20 @@ const alone = emptyBackgroundSelfReportV2()
 alone.livesWith = ["alone"]
 assert.equal(backgroundSelfReportToClientBackground(alone).living.whoLivesWithLabel, "I live alone")
 
-// Sections 5/6/9 are not mapped yet; section 8 history is (AZ.2).
+// Sections 5/6 are not mapped yet; sections 8–9 history are (AZ.2 / AZ.3).
 const withLists: BackgroundSelfReportV2 = emptyBackgroundSelfReportV2()
 withLists.relationshipStatus = "married"
 withLists.partner = [{ firstName: "Alex" }]
 withLists.histMental = "yes"
 withLists.famSubstance = "no"
+withLists.famPhysical = "not_sure"
 const listsMapped = backgroundSelfReportToClientBackground(withLists)
 assert.equal("relationshipStatus" in listsMapped, false)
 assert.equal(listsMapped.history?.emotional_problems?.source.kind, "yes")
 assert.equal(listsMapped.history?.emotional_problems?.answer?.apply, "yes")
+assert.equal(listsMapped.history?.family_substance_use?.source.kind, "no")
+assert.equal(listsMapped.history?.family_illness?.source.kind, "not_sure")
+assert.equal(listsMapped.history?.family_illness?.answer, undefined)
 assert.equal("medication" in listsMapped, false)
 assert.equal("stressors" in listsMapped, false)
 assert.equal("numberOfChildren" in listsMapped, false)

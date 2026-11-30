@@ -222,8 +222,9 @@ export const INTERVIEW_SECTIONS: InterviewSectionDef[] = [
     number: 9,
     id: "significant-other-history",
     title: HISTORY_QUESTION_GROUPS[1].title,
-    nothingToRecord: true,
-    items: numberedHistoryItems("s9", FAMILY_HISTORY_KEYS, "yna"),
+    // FM-9: every question is answered on its Yes / No line — no "Nothing to record".
+    nothingToRecord: false,
+    items: numberedHistoryItems("s9", FAMILY_HISTORY_KEYS, "yn"),
   },
 ]
 

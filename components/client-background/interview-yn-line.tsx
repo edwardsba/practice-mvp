@@ -7,7 +7,11 @@ import {
   type StatusColourName,
 } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
-import type { YnLineModel, YnRecorded } from "@/lib/client-background/interview-yn-line"
+import {
+  NO_DISABLED_TITLE,
+  type YnLineModel,
+  type YnRecorded,
+} from "@/lib/client-background/interview-yn-line"
 
 const buttonBase =
   "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -46,15 +50,26 @@ export function InterviewYnLine({
           {(["yes", "no"] as const).map((value) => {
             const selected = model.recorded === value
             const isClient = model.clientYesNo === value
+            const noLocked = value === "no" && model.noDisabled
+            const disabled = busy || noLocked
             return (
               <button
                 key={value}
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                disabled={busy}
-                className={cn(buttonBase, outlineRing(model.tone, isClient, selected))}
-                onClick={() => onSelect(value)}
+                aria-disabled={noLocked || undefined}
+                title={noLocked ? NO_DISABLED_TITLE : undefined}
+                disabled={disabled}
+                className={cn(
+                  buttonBase,
+                  outlineRing(model.tone, isClient, selected),
+                  noLocked && "cursor-not-allowed opacity-50"
+                )}
+                onClick={() => {
+                  if (noLocked) return
+                  onSelect(value)
+                }}
               >
                 {value === "yes" ? "Yes" : "No"}
               </button>

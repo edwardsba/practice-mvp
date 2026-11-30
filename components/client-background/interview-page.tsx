@@ -113,6 +113,8 @@ import { issueHasExtraPractitionerDetail } from "@/lib/client-background/intervi
 import {
   section8ConfirmCounts,
   section8WaitingFieldKeys,
+  section9ConfirmCounts,
+  section9WaitingFieldKeys,
 } from "@/lib/client-background/interview-section-8"
 import {
   householdAloneContradiction,
@@ -551,18 +553,50 @@ export function InterviewPage({
     onPhase("client-answers", "saved", null)
   }
 
+  const historyHasEntries = useMemo(() => {
+    const map: Record<string, boolean> = {}
+    for (const section of INTERVIEW_SECTIONS) {
+      if (section.number !== 8 && section.number !== 9) continue
+      const about = section.number === 8 ? "self" : "significant_other"
+      for (const item of section.items) {
+        const key = item.key.slice(3) as HistoryQuestionKey
+        const has = Boolean(formatHistoryCategoryFacts(key, issues, events, about).length)
+        if (!has) continue
+        map[key] = true
+        map[item.key] = true
+      }
+    }
+    return map
+  }, [issues, events])
+
   function waitingFieldsFor(sectionNumber: number) {
     if (sectionNumber === 8) {
-      return section8WaitingFieldKeys(interviewAnswers, suggestions, issues).map((fieldKey) => ({
+      return section8WaitingFieldKeys(
+        interviewAnswers,
+        suggestions,
+        issues,
+        historyHasEntries
+      ).map((fieldKey) => ({
         fieldKey,
       }))
+    }
+    if (sectionNumber === 9) {
+      return section9WaitingFieldKeys(interviewAnswers, suggestions, historyHasEntries).map(
+        (fieldKey) => ({
+          fieldKey,
+        })
+      )
     }
     return waitingClientFieldsForSection(clientStates, sectionNumber)
   }
 
   const section8Counts = useMemo(
-    () => section8ConfirmCounts(interviewAnswers, suggestions, issues),
-    [interviewAnswers, suggestions, issues]
+    () => section8ConfirmCounts(interviewAnswers, suggestions, issues, historyHasEntries),
+    [interviewAnswers, suggestions, issues, historyHasEntries]
+  )
+  const section9Counts = useMemo(
+    () => section9ConfirmCounts(interviewAnswers, suggestions, historyHasEntries),
+    [interviewAnswers, suggestions, historyHasEntries]
   )
 
   async function confirmSection(sectionNumber: number) {
@@ -717,6 +751,12 @@ export function InterviewPage({
         unansweredCount: section8Counts.unanswered,
       })
     }
+    if (section.number === 9) {
+      return interviewSectionStatus(section, interviewAnswers, extras, {
+        waitingClientChanges: section9Counts.clientChanges,
+        unansweredCount: section9Counts.unanswered,
+      })
+    }
     return interviewSectionStatus(section, interviewAnswers, extras, {
       waitingClientChanges: waitingFieldsFor(section.number).length,
       extraUnanswered: pendingInPersonAskCount(section.number, suggestions, demographics),
@@ -837,13 +877,6 @@ export function InterviewPage({
     s6_father_other: Boolean(treeFactLines("s6_father_other")?.length),
     s6_caregiver: Boolean(treeFactLines("s6_caregiver")?.length),
     s6_siblings: Boolean(treeFactLines("s6_siblings")?.length),
-  }
-  const historyHasEntries: Record<string, boolean> = {}
-  for (const section of INTERVIEW_SECTIONS) {
-    if (section.number !== 8 && section.number !== 9) continue
-    for (const item of section.items) {
-      historyHasEntries[item.key] = Boolean(treeFactLines(item.key)?.length)
-    }
   }
   const contradictionNotes = interviewContradictionNotes({
     answers: interviewAnswers.items,
@@ -1133,19 +1166,22 @@ export function InterviewPage({
     const item = key ? interviewItemDef(key) : undefined
     if (!key || !item) return null
 
-    // Section 8: FM-9 Yes / No line + FM-10 entry rows (not the old yna buttons).
-    if (ref.tree === "history" && key.startsWith("s8_") && item.kind === "yn") {
-      const ynRow = section8Counts.ynRows.find((row) => row.itemKey === key)
+    // Sections 8–9: FM-9 Yes / No line (+ section 8 FM-10 entry rows).
+    if (ref.tree === "history" && item.kind === "yn" && (key.startsWith("s8_") || key.startsWith("s9_"))) {
+      const sectionNumber = key.startsWith("s8_") ? 8 : 9
+      const counts = sectionNumber === 8 ? section8Counts : section9Counts
+      const ynRow = counts.ynRows.find((row) => row.itemKey === key)
       if (!ynRow) return null
-      const entryRows = section8Counts.entryRows.filter(
-        (row) => row.screeningKey === ynRow.screeningKey
-      )
+      const entryRows =
+        sectionNumber === 8
+          ? section8Counts.entryRows.filter((row) => row.screeningKey === ynRow.screeningKey)
+          : []
       return (
         <div id={`check-contradiction-${item.key}`} className="scroll-mt-36 space-y-1.5">
           <InterviewYnLine
             model={ynRow.model}
             name={item.label}
-            busy={confirmingSection === 8}
+            busy={confirmingSection === sectionNumber}
             onSelect={(value) => void selectAnswer(key, value)}
           />
           {entryRows.map((row) => (
@@ -1309,13 +1345,17 @@ export function InterviewPage({
                 unansweredQuestions={
                   section.number === 8
                     ? section8Counts.unanswered
-                    : unansweredQuestionCount(section, interviewAnswers, sectionExtras) +
-                      pendingInPersonAskCount(section.number, suggestions, demographics)
+                    : section.number === 9
+                      ? section9Counts.unanswered
+                      : unansweredQuestionCount(section, interviewAnswers, sectionExtras) +
+                        pendingInPersonAskCount(section.number, suggestions, demographics)
                 }
                 waitingClientChanges={
                   section.number === 8
                     ? section8Counts.clientChanges
-                    : waitingFieldsFor(section.number).length
+                    : section.number === 9
+                      ? section9Counts.clientChanges
+                      : waitingFieldsFor(section.number).length
                 }
                 showNothingToRecord={section.nothingToRecord}
                 confirming={confirmingSection === section.number}

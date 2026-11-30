@@ -1,6 +1,6 @@
 /**
- * Section 8 (Client history) FM-9 / FM-10 helpers — pure.
- * Yes / No lines + tick/cross entries drive Confirm counts and Accept.
+ * Sections 8–9 history FM-9 (and section 8 FM-10) helpers — pure.
+ * Yes / No lines (+ section 8 tick/cross entries) drive Confirm counts and Accept.
  */
 
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
@@ -22,6 +22,7 @@ import {
   type HistoryEntryDecision,
   type HistoryEntryModel,
 } from "@/lib/client-background/interview-history-entries"
+import { formatHistoryCategoryFacts } from "@/lib/client-background/interview-facts"
 import {
   HISTORY_QUESTIONS,
   type HistoryQuestionKey,
@@ -32,11 +33,18 @@ import {
   type YnClientSource,
   type YnLineModel,
 } from "@/lib/client-background/interview-yn-line"
-import type { HistoryIssue } from "@/lib/client-background/types"
+import type { EventRecord, HistoryIssue } from "@/lib/client-background/types"
 
 const SECTION_8 = INTERVIEW_SECTIONS.find((section) => section.number === 8)!
+const SECTION_9 = INTERVIEW_SECTIONS.find((section) => section.number === 9)!
 
 export const SECTION_8_ENTRY_KEYS = ["illness_injury", "emotional_problems"] as const
+
+/** Screening keys never asked on the self-report (yellow "Not in the self-report"). */
+const NOT_IN_SELF_REPORT_KEYS = new Set<string>([
+  "other_significant_events",
+  "family_self_harm",
+])
 
 export type Section8YnRow = {
   screeningKey: HistoryQuestionKey
@@ -52,22 +60,61 @@ export type Section8EntryRow = HistoryEntryModel & {
   category: string
 }
 
+export type HistoryYnSectionNumber = 8 | 9
+
 function clientSourceFor(
   screeningKey: HistoryQuestionKey,
   suggestions: ClientBackgroundSuggestions | null | undefined
 ): YnClientSource {
   if (!suggestions) return { kind: "no_self_report" }
-  if (screeningKey === "other_significant_events") return { kind: "not_in_self_report" }
+  if (NOT_IN_SELF_REPORT_KEYS.has(screeningKey)) return { kind: "not_in_self_report" }
   const row = suggestions.history?.[screeningKey]
   if (!row) return { kind: "not_in_self_report" }
   return row.source
 }
 
-export function section8YnRows(
+/** Screening keys (or item keys `s8_…` / `s9_…`) that have tree entries on file. */
+export type HistoryYnEntriesMap = Readonly<Partial<Record<string, boolean>>>
+
+/**
+ * Same presence test as the interview page / tree lock: any issue or event
+ * fact line under the heading means the line reads Yes.
+ */
+export function historyYnEntriesFromFile(
+  sectionNumber: HistoryYnSectionNumber,
+  issues: readonly HistoryIssue[],
+  events: readonly EventRecord[]
+): HistoryYnEntriesMap {
+  const section = sectionNumber === 8 ? SECTION_8 : SECTION_9
+  const about = sectionNumber === 8 ? "self" : "significant_other"
+  const out: Record<string, boolean> = {}
+  for (const item of section.items) {
+    const screeningKey = item.key.slice(3) as HistoryQuestionKey
+    const has = formatHistoryCategoryFacts(screeningKey, [...issues], [...events], about).length > 0
+    if (!has) continue
+    out[screeningKey] = true
+    out[item.key] = true
+  }
+  return out
+}
+
+function headingHasEntries(
+  screeningKey: HistoryQuestionKey,
+  itemKey: string,
+  hasEntries: HistoryYnEntriesMap | undefined
+): boolean {
+  if (!hasEntries) return false
+  return Boolean(hasEntries[screeningKey] || hasEntries[itemKey])
+}
+
+function historyYnRowsForSection(
+  sectionNumber: HistoryYnSectionNumber,
   answers: InterviewAnswersJson,
-  suggestions: ClientBackgroundSuggestions | null | undefined
+  suggestions: ClientBackgroundSuggestions | null | undefined,
+  hasEntries: HistoryYnEntriesMap = {}
 ): Section8YnRow[] {
-  return SECTION_8.items.map((item) => {
+  const section = sectionNumber === 8 ? SECTION_8 : SECTION_9
+  return section.items.map((item) => {
     const screeningKey = item.key.slice(3) as HistoryQuestionKey
     const answer = answers.items[item.key]
     const recorded = ynRecordedFromStored(answer?.value)
@@ -76,6 +123,7 @@ export function section8YnRows(
       source,
       recorded,
       confirmed: Boolean(answer?.confirmed),
+      hasEntries: headingHasEntries(screeningKey, item.key, hasEntries),
     })
     return {
       screeningKey,
@@ -84,6 +132,22 @@ export function section8YnRows(
       clientYesNo: model.clientYesNo,
     }
   })
+}
+
+export function section8YnRows(
+  answers: InterviewAnswersJson,
+  suggestions: ClientBackgroundSuggestions | null | undefined,
+  hasEntries: HistoryYnEntriesMap = {}
+): Section8YnRow[] {
+  return historyYnRowsForSection(8, answers, suggestions, hasEntries)
+}
+
+export function section9YnRows(
+  answers: InterviewAnswersJson,
+  suggestions: ClientBackgroundSuggestions | null | undefined,
+  hasEntries: HistoryYnEntriesMap = {}
+): Section8YnRow[] {
+  return historyYnRowsForSection(9, answers, suggestions, hasEntries)
 }
 
 export function section8EntryRows(
@@ -126,14 +190,17 @@ export function section8EntryRows(
   return rows
 }
 
-/** Yellow = to answer; purple + waiting entries = client changes. */
-export function section8ConfirmCounts(
+/** Yellow = to answer; purple (+ section 8 waiting entries) = client changes. */
+export function historyYnConfirmCounts(
+  sectionNumber: HistoryYnSectionNumber,
   answers: InterviewAnswersJson,
   suggestions: ClientBackgroundSuggestions | null | undefined,
-  issues: readonly HistoryIssue[]
+  issues: readonly HistoryIssue[] = [],
+  hasEntries: HistoryYnEntriesMap = {}
 ): { unanswered: number; clientChanges: number; ynRows: Section8YnRow[]; entryRows: Section8EntryRow[] } {
-  const ynRows = section8YnRows(answers, suggestions)
-  const entryRows = section8EntryRows(answers, suggestions, issues)
+  const ynRows = historyYnRowsForSection(sectionNumber, answers, suggestions, hasEntries)
+  const entryRows =
+    sectionNumber === 8 ? section8EntryRows(answers, suggestions, issues) : []
   const unanswered = ynRows.filter((row) => row.model.needsAnswer).length
   const clientChanges =
     ynRows.filter((row) => row.model.isClientChange).length +
@@ -141,17 +208,80 @@ export function section8ConfirmCounts(
   return { unanswered, clientChanges, ynRows, entryRows }
 }
 
-/** Waiting field keys the Accept button will apply (purple answers + waiting entries). */
-export function section8WaitingFieldKeys(
+export function section8ConfirmCounts(
   answers: InterviewAnswersJson,
   suggestions: ClientBackgroundSuggestions | null | undefined,
-  issues: readonly HistoryIssue[]
+  issues: readonly HistoryIssue[],
+  hasEntries: HistoryYnEntriesMap = {}
+) {
+  return historyYnConfirmCounts(8, answers, suggestions, issues, hasEntries)
+}
+
+export function section9ConfirmCounts(
+  answers: InterviewAnswersJson,
+  suggestions: ClientBackgroundSuggestions | null | undefined,
+  hasEntries: HistoryYnEntriesMap = {}
+) {
+  return historyYnConfirmCounts(9, answers, suggestions, [], hasEntries)
+}
+
+/** Waiting field keys the Accept button will apply (purple answers + waiting entries). */
+export function historyYnWaitingFieldKeys(
+  sectionNumber: HistoryYnSectionNumber,
+  answers: InterviewAnswersJson,
+  suggestions: ClientBackgroundSuggestions | null | undefined,
+  issues: readonly HistoryIssue[] = [],
+  hasEntries: HistoryYnEntriesMap = {}
 ): string[] {
-  const { ynRows, entryRows } = section8ConfirmCounts(answers, suggestions, issues)
+  const { ynRows, entryRows } = historyYnConfirmCounts(
+    sectionNumber,
+    answers,
+    suggestions,
+    issues,
+    hasEntries
+  )
   return [
     ...ynRows.filter((row) => row.model.isClientChange).map((row) => historyAnswerFieldKey(row.screeningKey)),
     ...entryRows.filter((row) => row.isClientChange).map((row) => row.fieldKey),
   ]
+}
+
+export function section8WaitingFieldKeys(
+  answers: InterviewAnswersJson,
+  suggestions: ClientBackgroundSuggestions | null | undefined,
+  issues: readonly HistoryIssue[],
+  hasEntries: HistoryYnEntriesMap = {}
+): string[] {
+  return historyYnWaitingFieldKeys(8, answers, suggestions, issues, hasEntries)
+}
+
+export function section9WaitingFieldKeys(
+  answers: InterviewAnswersJson,
+  suggestions: ClientBackgroundSuggestions | null | undefined,
+  hasEntries: HistoryYnEntriesMap = {}
+): string[] {
+  return historyYnWaitingFieldKeys(9, answers, suggestions, [], hasEntries)
+}
+
+/**
+ * Before Confirm: headings with entries on file are Yes (confirmed), so
+ * confirmSectionAnswers doesn't see them as unanswered.
+ */
+export function settleHistoryYnEntriesAsYes(
+  sectionNumber: HistoryYnSectionNumber,
+  answers: InterviewAnswersJson,
+  hasEntries: HistoryYnEntriesMap
+): InterviewAnswersJson {
+  const section = sectionNumber === 8 ? SECTION_8 : SECTION_9
+  let next = answers
+  for (const item of section.items) {
+    const screeningKey = item.key.slice(3) as HistoryQuestionKey
+    if (!headingHasEntries(screeningKey, item.key, hasEntries)) continue
+    const existing = next.items[item.key]
+    if (existing?.value === "yes" && existing.confirmed) continue
+    next = setItemAnswer(next, item.key, "yes")
+  }
+  return next
 }
 
 export type AcceptSection8Result =
@@ -170,17 +300,27 @@ export type AcceptSection8Result =
   | { ok: false; error: string }
 
 /**
- * Apply purple Yes/No answers as confirmed client choices, and list waiting entries to tick.
- * Caller creates issues then records decisions with recordId. Pure — no DB.
+ * Apply purple Yes/No answers as confirmed client choices, and list waiting entries to tick
+ * (section 8 only). Caller creates issues then records decisions with recordId. Pure — no DB.
  */
-export function prepareAcceptSection8(input: {
+export function prepareAcceptHistoryYnSection(input: {
+  sectionNumber: HistoryYnSectionNumber
   answers: InterviewAnswersJson
   suggestions: ClientBackgroundSuggestions | null
   issues: readonly HistoryIssue[]
   expectedFieldKeys: readonly unknown[]
   at: string
+  hasEntries?: HistoryYnEntriesMap
 }): AcceptSection8Result {
-  const counts = section8ConfirmCounts(input.answers, input.suggestions, input.issues)
+  const hasEntries = input.hasEntries ?? {}
+  const settled = settleHistoryYnEntriesAsYes(input.sectionNumber, input.answers, hasEntries)
+  const counts = historyYnConfirmCounts(
+    input.sectionNumber,
+    settled,
+    input.suggestions,
+    input.issues,
+    hasEntries
+  )
   if (counts.unanswered > 0) {
     return {
       ok: false,
@@ -190,7 +330,13 @@ export function prepareAcceptSection8(input: {
           : `Answer ${counts.unanswered} questions first`,
     }
   }
-  const waiting = section8WaitingFieldKeys(input.answers, input.suggestions, input.issues)
+  const waiting = historyYnWaitingFieldKeys(
+    input.sectionNumber,
+    settled,
+    input.suggestions,
+    input.issues,
+    hasEntries
+  )
   const expected = new Set(
     input.expectedFieldKeys.filter((key): key is string => typeof key === "string" && key.trim().length > 0)
   )
@@ -205,7 +351,7 @@ export function prepareAcceptSection8(input: {
     }
   }
 
-  let answers = input.answers
+  let answers = settled
   const issuesToCreate: Extract<AcceptSection8Result, { ok: true }>["issuesToCreate"] = []
 
   for (const row of counts.ynRows) {
@@ -233,8 +379,38 @@ export function prepareAcceptSection8(input: {
   return { ok: true, answers, issuesToCreate }
 }
 
-/** After issues are created, record used decisions and confirm the section. */
-export function finishAcceptSection8(input: {
+export function prepareAcceptSection8(input: {
+  answers: InterviewAnswersJson
+  suggestions: ClientBackgroundSuggestions | null
+  issues: readonly HistoryIssue[]
+  expectedFieldKeys: readonly unknown[]
+  at: string
+  hasEntries?: HistoryYnEntriesMap
+}): AcceptSection8Result {
+  return prepareAcceptHistoryYnSection({ ...input, sectionNumber: 8 })
+}
+
+export function prepareAcceptSection9(input: {
+  answers: InterviewAnswersJson
+  suggestions: ClientBackgroundSuggestions | null
+  expectedFieldKeys: readonly unknown[]
+  at: string
+  hasEntries?: HistoryYnEntriesMap
+}): AcceptSection8Result {
+  return prepareAcceptHistoryYnSection({
+    sectionNumber: 9,
+    answers: input.answers,
+    suggestions: input.suggestions,
+    issues: [],
+    expectedFieldKeys: input.expectedFieldKeys,
+    at: input.at,
+    hasEntries: input.hasEntries,
+  })
+}
+
+/** After issues are created (section 8), record used decisions and confirm the section. */
+export function finishAcceptHistoryYnSection(input: {
+  sectionNumber: HistoryYnSectionNumber
   answers: InterviewAnswersJson
   created: Array<{ fieldKey: string; recordId: string }>
   at: string
@@ -243,9 +419,29 @@ export function finishAcceptSection8(input: {
   for (const row of input.created) {
     answers = setClientDecision(answers, row.fieldKey, "used", input.at, row.recordId)
   }
-  const confirmed = confirmSectionAnswers(answers, 8, {}, [], input.at)
+  const confirmed = confirmSectionAnswers(answers, input.sectionNumber, {}, [], input.at)
   if (!confirmed.ok) return { ok: false, error: confirmed.error }
   return { ok: true, answers: confirmed.answers }
+}
+
+export function finishAcceptSection8(input: {
+  answers: InterviewAnswersJson
+  created: Array<{ fieldKey: string; recordId: string }>
+  at: string
+}): { ok: true; answers: InterviewAnswersJson } | { ok: false; error: string } {
+  return finishAcceptHistoryYnSection({ ...input, sectionNumber: 8 })
+}
+
+export function finishAcceptSection9(input: {
+  answers: InterviewAnswersJson
+  at: string
+}): { ok: true; answers: InterviewAnswersJson } | { ok: false; error: string } {
+  return finishAcceptHistoryYnSection({
+    sectionNumber: 9,
+    answers: input.answers,
+    created: [],
+    at: input.at,
+  })
 }
 
 export function decisionFromClientDecisions(

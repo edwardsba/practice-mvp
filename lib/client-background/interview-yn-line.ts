@@ -10,6 +10,7 @@ export type YnClientSource =
   | { kind: "yes" }
   | { kind: "no" }
   | { kind: "blank" }
+  | { kind: "not_sure" }
   | { kind: "in_person" }
   | { kind: "not_in_self_report" }
   | { kind: "no_self_report" }
@@ -29,15 +30,18 @@ export type YnLineModel = {
   needsAnswer: boolean
   /** Purple: counts toward "Accept N client changes". */
   isClientChange: boolean
+  /** When entries sit under the heading, No is disabled until they're removed. */
+  noDisabled: boolean
 }
 
-export const ASK_IN_SESSION = "Ask in session."
 export const DIFFERENT_FROM_CLIENT =
   "Different from the client. Check and tap the right answer."
 
+export const NO_DISABLED_TITLE = "Remove the entries first to answer No"
+
 /**
- * Stored interview answers for section 8: `not_applicable` reads as unanswered
- * so the question is asked again (yellow).
+ * Stored interview answers for FM-9 sections (8 / 9): `not_applicable` reads as
+ * unanswered so the question is asked again (yellow).
  */
 export function ynRecordedFromStored(
   value: string | null | undefined
@@ -55,6 +59,8 @@ function leftTextFor(source: YnClientSource): string {
       return "Client: No"
     case "blank":
       return "Client: not answered"
+    case "not_sure":
+      return "Client: Not sure"
     case "in_person":
       return "Client: I'd rather talk about it in person"
     case "not_in_self_report":
@@ -74,19 +80,51 @@ function clientYesNo(source: YnClientSource): YnRecorded {
  * Build the Yes / No line state from the self-report source and the file answer.
  * `confirmed` is true when the practitioner tapped Yes/No in this interview
  * (or Accept used the client's answer).
+ * `hasEntries` is true when the heading has an issue or event under it — the
+ * line then reads Yes and No is disabled.
  */
 export function ynLineModel(input: {
   source: YnClientSource
   recorded: YnRecorded
   confirmed: boolean
+  hasEntries?: boolean
 }): YnLineModel {
   const leftText = leftTextFor(input.source)
   const client = clientYesNo(input.source)
+
+  // Entries under the heading lock the answer to Yes (same as the old tree lock).
+  if (input.hasEntries) {
+    const base = {
+      leftText,
+      clientYesNo: client,
+      recorded: "yes" as const,
+      noDisabled: true,
+    }
+    // Client said No and the practitioner hasn't confirmed Yes yet → yellow.
+    if (client === "no" && !(input.confirmed && input.recorded === "yes")) {
+      return {
+        ...base,
+        tone: "attention",
+        note: DIFFERENT_FROM_CLIENT,
+        needsAnswer: true,
+        isClientChange: false,
+      }
+    }
+    return {
+      ...base,
+      tone: "done",
+      note: null,
+      needsAnswer: false,
+      isClientChange: false,
+    }
+  }
+
   const recorded = input.recorded
   const base = {
     leftText,
     clientYesNo: client,
     recorded,
+    noDisabled: false,
   }
 
   // Practitioner chose in this session → always green (final).
@@ -134,11 +172,12 @@ export function ynLineModel(input: {
   }
 
   // Blank / in person / not asked / no self-report → yellow until Yes/No recorded.
+  // Colour alone says to ask; no note.
   if (recorded === null) {
     return {
       ...base,
       tone: "attention",
-      note: ASK_IN_SESSION,
+      note: null,
       needsAnswer: true,
       isClientChange: false,
     }
@@ -149,7 +188,7 @@ export function ynLineModel(input: {
   return {
     ...base,
     tone: "attention",
-    note: ASK_IN_SESSION,
+    note: null,
     needsAnswer: true,
     isClientChange: false,
   }

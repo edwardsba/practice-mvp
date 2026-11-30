@@ -1,7 +1,7 @@
 /**
  * In-person client answers on lined interview rows (IV-5).
  * Prompt-only purple "Client:" line (no Use client's / Keep); while the file
- * has no Yes / No, Confirm waits with "Ask in session".
+ * has no Yes / No, Confirm waits (the yellow/attention cue is enough — no note).
  * AZ.1: money row only; AZ.2–AZ.4 reuse for other rows.
  * Pure — no database.
  */
@@ -17,12 +17,10 @@ export type PromptOnlyAnswer = {
   label: string
 }
 
-export const ASK_IN_SESSION_NOTE = "Ask in session"
-
 export type InPersonLinedRowPrompt = {
   /** Text after "Client: ". */
   clientLabel: string
-  /** Attention note under the row; null once the file has a Yes or No. */
+  /** Optional attention note under the row (unused for in-person; colour is enough). */
   note: string | null
   /** True while Confirm must wait (unanswered-question pattern). */
   blocksConfirm: boolean
@@ -49,7 +47,7 @@ export function inPersonLinedRowPrompt(
   if (!answer) return null
   return {
     clientLabel: answer.label,
-    note: fileHasYesOrNo ? null : ASK_IN_SESSION_NOTE,
+    note: null,
     blocksConfirm: !fileHasYesOrNo,
   }
 }

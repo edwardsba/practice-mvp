@@ -2,7 +2,6 @@ import assert from "node:assert/strict"
 
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import {
-  ASK_IN_SESSION_NOTE,
   inPersonLinedRowPrompt,
   isPromptOnlyAnswer,
   pendingInPersonAskCount,
@@ -21,16 +20,16 @@ check("applied answer is not prompt-only", isPromptOnlyAnswer({ label: "Yes", ap
 check("null is not prompt-only", isPromptOnlyAnswer(null), false)
 
 check(
-  "in person with empty file → Ask in session + blocks Confirm",
+  "in person with empty file → blocks Confirm, no note",
   inPersonLinedRowPrompt(promptOnly, false),
   {
     clientLabel: "I'd rather talk about it in person",
-    note: ASK_IN_SESSION_NOTE,
+    note: null,
     blocksConfirm: true,
   }
 )
 check(
-  "in person cleared by file Yes/No → note gone, Confirm free",
+  "in person cleared by file Yes/No → Confirm free",
   inPersonLinedRowPrompt(promptOnly, true),
   {
     clientLabel: "I'd rather talk about it in person",

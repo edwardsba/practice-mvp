@@ -1,11 +1,10 @@
 /**
- * FM-9 Yes / No line states (Round AZ.2).
+ * FM-9 Yes / No line states (Round AZ.2 / AZ.3).
  */
 
 import assert from "node:assert/strict"
 
 import {
-  ASK_IN_SESSION,
   DIFFERENT_FROM_CLIENT,
   ynLineModel,
   ynRecordedFromStored,
@@ -31,6 +30,7 @@ check(
     note: null,
     needsAnswer: false,
     isClientChange: true,
+    noDisabled: false,
   }
 )
 
@@ -45,6 +45,7 @@ check(
     note: null,
     needsAnswer: false,
     isClientChange: false,
+    noDisabled: false,
   }
 )
 
@@ -59,6 +60,7 @@ check(
     note: null,
     needsAnswer: false,
     isClientChange: false,
+    noDisabled: false,
   }
 )
 
@@ -73,76 +75,112 @@ check(
     note: DIFFERENT_FROM_CLIENT,
     needsAnswer: true,
     isClientChange: false,
+    noDisabled: false,
   }
 )
 
 check(
-  "yellow: blank / not answered",
+  "yellow: blank / not answered (no note)",
   ynLineModel({ source: { kind: "blank" }, recorded: null, confirmed: false }),
   {
     leftText: "Client: not answered",
     clientYesNo: null,
     recorded: null,
     tone: "attention",
-    note: ASK_IN_SESSION,
+    note: null,
     needsAnswer: true,
     isClientChange: false,
+    noDisabled: false,
   }
 )
 
 check(
-  "yellow: in person",
+  "yellow: not sure (never a client change, no note)",
+  ynLineModel({ source: { kind: "not_sure" }, recorded: null, confirmed: false }),
+  {
+    leftText: "Client: Not sure",
+    clientYesNo: null,
+    recorded: null,
+    tone: "attention",
+    note: null,
+    needsAnswer: true,
+    isClientChange: false,
+    noDisabled: false,
+  }
+)
+
+check(
+  "yellow: not sure with carried file answer",
+  ynLineModel({ source: { kind: "not_sure" }, recorded: "yes", confirmed: false }),
+  {
+    leftText: "Client: Not sure",
+    clientYesNo: null,
+    recorded: "yes",
+    tone: "attention",
+    note: null,
+    needsAnswer: true,
+    isClientChange: false,
+    noDisabled: false,
+  }
+)
+
+check(
+  "yellow: in person (no note)",
   ynLineModel({ source: { kind: "in_person" }, recorded: null, confirmed: false }),
   {
     leftText: "Client: I'd rather talk about it in person",
     clientYesNo: null,
     recorded: null,
     tone: "attention",
-    note: ASK_IN_SESSION,
+    note: null,
     needsAnswer: true,
     isClientChange: false,
+    noDisabled: false,
   }
 )
 
 check(
-  "yellow: not in self-report",
+  "yellow: not in the self-report (no note)",
   ynLineModel({ source: { kind: "not_in_self_report" }, recorded: null, confirmed: false }),
   {
     leftText: "Not in the self-report",
     clientYesNo: null,
     recorded: null,
     tone: "attention",
-    note: ASK_IN_SESSION,
+    note: null,
     needsAnswer: true,
     isClientChange: false,
+    noDisabled: false,
   }
 )
 
 check(
-  "yellow: no self-report",
+  "yellow: no self-report (no note)",
   ynLineModel({ source: { kind: "no_self_report" }, recorded: null, confirmed: false }),
   {
     leftText: "No self-report",
     clientYesNo: null,
     recorded: null,
     tone: "attention",
-    note: ASK_IN_SESSION,
+    note: null,
     needsAnswer: true,
     isClientChange: false,
+    noDisabled: false,
   }
 )
 
 check(
-  "yellow: blank with carried file answer (unconfirmed)",
+  "yellow: blank with carried file answer (unconfirmed, no note)",
   ynLineModel({ source: { kind: "blank" }, recorded: "yes", confirmed: false }),
   {
     leftText: "Client: not answered",
     clientYesNo: null,
     recorded: "yes",
     tone: "attention",
-    note: ASK_IN_SESSION,
+    note: null,
     needsAnswer: true,
     isClientChange: false,
+    noDisabled: false,
   }
 )
 
@@ -157,6 +195,87 @@ check(
     note: null,
     needsAnswer: false,
     isClientChange: false,
+    noDisabled: false,
+  }
+)
+
+check(
+  "entries + client Yes → green, No disabled",
+  ynLineModel({
+    source: { kind: "yes" },
+    recorded: null,
+    confirmed: false,
+    hasEntries: true,
+  }),
+  {
+    leftText: "Client: Yes",
+    clientYesNo: "yes",
+    recorded: "yes",
+    tone: "done",
+    note: null,
+    needsAnswer: false,
+    isClientChange: false,
+    noDisabled: true,
+  }
+)
+
+check(
+  "entries + no client answer → green, No disabled",
+  ynLineModel({
+    source: { kind: "blank" },
+    recorded: null,
+    confirmed: false,
+    hasEntries: true,
+  }),
+  {
+    leftText: "Client: not answered",
+    clientYesNo: null,
+    recorded: "yes",
+    tone: "done",
+    note: null,
+    needsAnswer: false,
+    isClientChange: false,
+    noDisabled: true,
+  }
+)
+
+check(
+  "entries + client No → yellow different note, No disabled",
+  ynLineModel({
+    source: { kind: "no" },
+    recorded: null,
+    confirmed: false,
+    hasEntries: true,
+  }),
+  {
+    leftText: "Client: No",
+    clientYesNo: "no",
+    recorded: "yes",
+    tone: "attention",
+    note: DIFFERENT_FROM_CLIENT,
+    needsAnswer: true,
+    isClientChange: false,
+    noDisabled: true,
+  }
+)
+
+check(
+  "entries + client No, Yes confirmed → green",
+  ynLineModel({
+    source: { kind: "no" },
+    recorded: "yes",
+    confirmed: true,
+    hasEntries: true,
+  }),
+  {
+    leftText: "Client: No",
+    clientYesNo: "no",
+    recorded: "yes",
+    tone: "done",
+    note: null,
+    needsAnswer: false,
+    isClientChange: false,
+    noDisabled: true,
   }
 )
 

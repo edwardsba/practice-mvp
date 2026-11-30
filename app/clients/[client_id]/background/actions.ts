@@ -20,7 +20,7 @@ import {
 } from "@/lib/client-background/block-mutations"
 import {
   acceptInterviewClientChangesAndConfirm,
-  acceptSection8ClientChangesAndConfirm,
+  acceptHistoryYnSectionClientChangesAndConfirm,
   completeBackgroundInterview,
   confirmInterviewSection,
   createEvent,
@@ -302,11 +302,12 @@ export async function acceptInterviewClientChangesAction(
   selfReportId: string | null
 ) {
   const context = await requirePractitionerContext()
-  if (sectionNumber === 8) {
-    const result = await acceptSection8ClientChangesAndConfirm({
+  if (sectionNumber === 8 || sectionNumber === 9) {
+    const result = await acceptHistoryYnSectionClientChangesAndConfirm({
       clientId,
       practiceId: context.practiceId,
       userId: context.userId,
+      sectionNumber,
       fieldKeys,
       selfReportId,
     })

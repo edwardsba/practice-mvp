@@ -1,7 +1,9 @@
 /**
- * BACKGROUND_SR v4 — shared-form definition (Round AY.7).
+ * BACKGROUND_SR v4 — shared-form definition (Round AY.7 / AY.8).
  * People/history as cards on client forms; initials only (PV-1, CP-7).
- * Source of truth for elements; incremental SQL is db/migrations/0095_bsr_people_cards.sql.
+ * AY.8: former-partner prefill/seed from relationship status (CP-11).
+ * Source of truth for elements; incremental SQL is db/migrations/0095_bsr_people_cards.sql
+ * and db/migrations/0096_bsr_former_partner.sql.
  * Full regenerate (offline): db/generate-background-sr-sql.ts.
  */
 
@@ -384,6 +386,15 @@ const DRAFTS: ElementDraft[] = [
       "Only those that mattered to you, such as a marriage, de facto or other long-term partner. You don't need to list every relationship.",
     allowInPerson: true,
     options: YES_NO,
+    listConfig: {
+      prefill: {
+        when: {
+          key: "relationship_status",
+          in: ["separated", "divorced", "widowed"],
+        },
+        value: "yes",
+      },
+    },
   },
   {
     elementKey: "previous_relationships",
@@ -402,6 +413,13 @@ const DRAFTS: ElementDraft[] = [
       fields: ["firstName"],
       labels: {
         firstName: FIRST_NAME_OR_INITIALS,
+      },
+      seedEntry: {
+        when: {
+          key: "relationship_status",
+          in: ["separated", "divorced", "widowed"],
+        },
+        title: "Your former partner",
       },
     },
   },

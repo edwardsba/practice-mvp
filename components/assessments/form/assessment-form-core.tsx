@@ -6,6 +6,7 @@ import { ElementControl } from "@/components/assessments/form/element-control"
 import type { ListEntryPresentation } from "@/components/assessments/form/list-entry-input"
 import { PrefilledTag } from "@/components/shared/prefilled-tag"
 import {
+  CONDITION_PREFILL_HINT,
   questionDisplayLabel,
   visibleElementKeys,
   type FormAnswers,
@@ -33,6 +34,7 @@ export function AssessmentFormCore({
   onAnswersChange,
   onElementActivate,
   prefilledKeys,
+  conditionHintKeys,
   errors = [],
   disabled,
   /** When set, only render elements in this group (visibility still uses all elements). */
@@ -53,6 +55,8 @@ export function AssessmentFormCore({
   onElementActivate?: (elementKey: string) => void
   /** Element keys currently showing as pre-filled. */
   prefilledKeys?: ReadonlySet<string>
+  /** CP-11: element keys still showing the helpful pre-fill hint. */
+  conditionHintKeys?: ReadonlySet<string>
   errors?: FormValidationError[]
   disabled?: boolean
   groupLabel?: string | null
@@ -185,8 +189,20 @@ export function AssessmentFormCore({
               error={Boolean(errorMessage)}
               disabled={disabled}
               listPresentation={listPresentation}
+              showConditionHint={
+                element.elementType === "person_list" &&
+                Boolean(conditionHintKeys?.has(element.elementKey))
+              }
             />
           )}
+
+          {conditionHintKeys?.has(element.elementKey) &&
+          element.elementType !== "person_list" &&
+          element.elementType !== "note" ? (
+            <p className="text-xs text-muted-foreground">
+              {CONDITION_PREFILL_HINT}
+            </p>
+          ) : null}
 
           {errorMessage ? (
             <p className="text-sm text-destructive" role="alert">

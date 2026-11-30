@@ -24,6 +24,7 @@ export function ElementControl({
   error,
   disabled,
   listPresentation = "inline",
+  showConditionHint = false,
 }: {
   element: FormElement
   values: string[]
@@ -34,6 +35,8 @@ export function ElementControl({
   disabled?: boolean
   /** person_list / history_list presentation; default inline. Client uses cards (CP-7). */
   listPresentation?: ListEntryPresentation
+  /** CP-11 muted line on a seeded person_list card. */
+  showConditionHint?: boolean
 }) {
   const id = `el-${element.elementKey}`
 
@@ -146,6 +149,7 @@ export function ElementControl({
           disabled={disabled}
           error={error}
           presentation={listPresentation}
+          showConditionHint={showConditionHint}
         />
       )
 

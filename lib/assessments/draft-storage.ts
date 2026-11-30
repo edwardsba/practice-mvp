@@ -1,4 +1,7 @@
-import type { FormAnswers } from "@/lib/assessments/form-rules"
+import type {
+  ConditionPrefillState,
+  FormAnswers,
+} from "@/lib/assessments/form-rules"
 
 export type AssessmentDraft = {
   answers: FormAnswers
@@ -8,6 +11,8 @@ export type AssessmentDraft = {
   confirmedKeys?: string[]
   /** Client form: group labels left via Next / chip (survives Save and finish later). */
   visitedSectionKeys?: string[]
+  /** Client form: CP-11 helpful pre-fill latch + hint keys. */
+  conditionPrefill?: ConditionPrefillState
 }
 
 function draftKey(params: {

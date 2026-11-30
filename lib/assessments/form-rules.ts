@@ -14,8 +14,10 @@ import {
   IN_PERSON_VALUE,
   personListEntriesAnswered,
   presetPersonListAnswers,
+  seededListCardJson,
   toggleExclusiveCheckboxValues,
   type FormListConfig,
+  type FormListConditionWhen,
 } from "@/lib/assessments/form-lists"
 import {
   presentSectionLabels,
@@ -86,8 +88,13 @@ export type FormElement = {
   listConfig?: FormListConfig | null
 }
 
-export { IN_PERSON_LABEL, IN_PERSON_VALUE }
-export type { FormListConfig }
+export {
+  CONDITION_PREFILL_HINT,
+  IN_PERSON_LABEL,
+  IN_PERSON_VALUE,
+  seededListCardJson,
+} from "@/lib/assessments/form-lists"
+export type { FormListConfig, FormListConditionWhen, FormListPrefill, FormListSeedEntry } from "@/lib/assessments/form-lists"
 
 export type FormAnswers = Record<string, string[]>
 
@@ -260,6 +267,132 @@ function showWhenHolds(
   return false
 }
 
+/** Whether a CP-11 when-condition holds (referenced key must be visible). */
+function conditionWhenHolds(
+  condition: FormListConditionWhen,
+  answers: FormAnswers,
+  visible: Set<string>
+): boolean {
+  return showWhenHolds({ key: condition.key, in: condition.in }, answers, visible)
+}
+
+/**
+ * Latch + hint state for CP-11 helpful pre-fills on client forms.
+ * Survives in the device draft like answers.
+ */
+export type ConditionPrefillState = {
+  /** Element keys still showing the "Filled in from…" hint. */
+  hintKeys: string[]
+  /** Per element: whether its when-condition held on the last apply. */
+  conditionHeld: Record<string, boolean>
+}
+
+export function emptyConditionPrefillState(): ConditionPrefillState {
+  return { hintKeys: [], conditionHeld: {} }
+}
+
+export function dismissConditionPrefillHint(
+  state: ConditionPrefillState,
+  elementKey: string
+): ConditionPrefillState {
+  if (!state.hintKeys.includes(elementKey)) return state
+  return {
+    ...state,
+    hintKeys: state.hintKeys.filter((key) => key !== elementKey),
+  }
+}
+
+function elementAnswerValues(answers: FormAnswers, elementKey: string): string[] {
+  return answers[elementKey] ?? []
+}
+
+function listHasAnyEntries(values: string[] | undefined): boolean {
+  if (!values || values.length === 0) return false
+  return values.some((raw) => typeof raw === "string" && raw.trim().length > 0)
+}
+
+/**
+ * CP-11: when a list_config prefill/seedEntry condition rises false→true,
+ * fill an unanswered element or seed an empty titled person_list card.
+ * Never overwrites an existing answer; never clears when the condition stops.
+ * Prefills run before seeds so a Yes can reveal the list in the same pass.
+ */
+export function applyConditionPrefills(
+  elements: FormElement[],
+  answers: FormAnswers,
+  state: ConditionPrefillState = emptyConditionPrefillState()
+): { answers: FormAnswers; state: ConditionPrefillState } {
+  let nextAnswers: FormAnswers = answers
+  const nextHeld: Record<string, boolean> = { ...state.conditionHeld }
+  const hintSet = new Set(state.hintKeys)
+  let answersMutated = false
+
+  function ensureCopy() {
+    if (!answersMutated) {
+      nextAnswers = { ...nextAnswers }
+      answersMutated = true
+    }
+  }
+
+  // Pass 1: prefills (may reveal follow-up lists).
+  for (const element of elements) {
+    const prefill = element.listConfig?.prefill
+    if (!prefill) continue
+    const visible = visibleElementKeys(elements, nextAnswers)
+    const held = conditionWhenHolds(prefill.when, nextAnswers, visible)
+    const wasHeld = state.conditionHeld[element.elementKey] === true
+    nextHeld[element.elementKey] = held
+    if (!held || wasHeld) continue
+    if (hasAnswer(element, nextAnswers)) continue
+    ensureCopy()
+    nextAnswers[element.elementKey] = [prefill.value]
+    hintSet.add(element.elementKey)
+  }
+
+  // Pass 2: seedEntry on person_list (after prefills so visibility is current).
+  // Latch only while when-condition holds AND the list is visible, so a later
+  // "Yes" can still seed after Divorced was chosen while the list was hidden.
+  for (const element of elements) {
+    const seed = element.listConfig?.seedEntry
+    if (!seed || element.elementType !== "person_list") continue
+    const visible = visibleElementKeys(elements, nextAnswers)
+    const whenHeld = conditionWhenHolds(seed.when, nextAnswers, visible)
+    const held = whenHeld && visible.has(element.elementKey)
+    const wasHeld = state.conditionHeld[element.elementKey] === true
+    nextHeld[element.elementKey] = held
+    if (!held || wasHeld) continue
+    if (listHasAnyEntries(elementAnswerValues(nextAnswers, element.elementKey))) continue
+    ensureCopy()
+    nextAnswers[element.elementKey] = [seededListCardJson(seed.title)]
+    hintSet.add(element.elementKey)
+  }
+
+  // Clear latches for elements that no longer declare prefill/seed.
+  for (const key of Object.keys(nextHeld)) {
+    const element = elements.find((el) => el.elementKey === key)
+    if (!element?.listConfig?.prefill && !element?.listConfig?.seedEntry) {
+      delete nextHeld[key]
+    }
+  }
+
+  const nextHintKeys = [...hintSet]
+  const heldUnchanged =
+    Object.keys(nextHeld).length === Object.keys(state.conditionHeld).length &&
+    Object.entries(nextHeld).every(([key, value]) => state.conditionHeld[key] === value)
+  const hintsUnchanged =
+    nextHintKeys.length === state.hintKeys.length &&
+    nextHintKeys.every((key) => state.hintKeys.includes(key))
+
+  if (!answersMutated && heldUnchanged && hintsUnchanged) {
+    return { answers, state }
+  }
+
+  return {
+    answers: nextAnswers,
+    state: { hintKeys: nextHintKeys, conditionHeld: nextHeld },
+  }
+}
+
 /**
  * An element is visible when its parent (if any) is visible AND its show_when
  * condition holds (or is null). A hidden element's answers never count toward
@@ -317,10 +450,6 @@ export function visibleElementKeys(
   return visible
 }
 
-function requiredMessage(element: FormElement): string {
-  return "This question is required."
-}
-
 /**
  * Validates answers against visible required fields and required groups.
  */
@@ -337,7 +466,7 @@ export function validateAnswers(
     if (!hasAnswer(element, answers)) {
       errors.push({
         elementKey: element.elementKey,
-        message: requiredMessage(element),
+        message: "This question is required.",
       })
     }
   }

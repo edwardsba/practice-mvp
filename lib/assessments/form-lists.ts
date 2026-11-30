@@ -51,6 +51,24 @@ export type FormListPresetEntry = {
   title: string
 }
 
+/** When-condition for CP-11 helpful pre-fills / seedEntry (client forms). */
+export type FormListConditionWhen = {
+  key: string
+  in: string[]
+}
+
+/** Prefill an unanswered element from an earlier answer (CP-11). */
+export type FormListPrefill = {
+  when: FormListConditionWhen
+  value: string
+}
+
+/** Seed a first empty person_list card when a condition becomes true (CP-11). */
+export type FormListSeedEntry = {
+  when: FormListConditionWhen
+  title: string
+}
+
 /** Config for person_list / history_list, and checkbox exclusiveValues. */
 export type FormListConfig = {
   /** Dashed "+ Add …" button label. Optional when allowAdd is false. */
@@ -83,10 +101,49 @@ export type FormListConfig = {
   presetEntries?: FormListPresetEntry[]
   /** person_list: when false, hide the "+ Add" control. Default true. */
   allowAdd?: boolean
+  /**
+   * Any element: when `when` becomes true and the element has no answer yet,
+   * set it to `value` (CP-11). Never overwrites; never clears when the
+   * condition stops.
+   */
+  prefill?: FormListPrefill
+  /**
+   * person_list: when `when` becomes true, the list is visible, and it has no
+   * entries, add one empty card titled `title` (CP-7, CP-11).
+   */
+  seedEntry?: FormListSeedEntry
 }
 
 /** Empty card JSON kept in client form state until the client types something (CP-7). */
 export const EMPTY_LIST_CARD_JSON = "{}"
+
+/** Reserved key on a seeded empty card for its untitled heading (CP-11). */
+export const LIST_CARD_SEED_TITLE_KEY = "__seedTitle"
+
+/** Muted line under a CP-11 pre-fill or seeded card until the client touches it. */
+export const CONDITION_PREFILL_HINT =
+  "Filled in from your relationship status. Change it if it's not right."
+
+/** Empty person_list card JSON carrying a seed title until the client types a name. */
+export function seededListCardJson(title: string): string {
+  const trimmed = title.trim()
+  if (!trimmed) return EMPTY_LIST_CARD_JSON
+  return JSON.stringify({ [LIST_CARD_SEED_TITLE_KEY]: trimmed })
+}
+
+/** Read the CP-11 seed title from raw card JSON, if present. */
+export function readListCardSeedTitle(raw: string): string | undefined {
+  if (typeof raw !== "string" || !raw.trim()) return undefined
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return undefined
+  }
+  if (!isRecord(parsed)) return undefined
+  const title = asTrimmedString(parsed[LIST_CARD_SEED_TITLE_KEY])
+  return title
+}
 
 export type PersonListEntry = {
   firstName?: string
@@ -387,14 +444,14 @@ export function addAnotherListButtonLabel(addButtonLabel: string): string {
 
 /**
  * Card title on client forms (CP-7): typed name / "what", else itemNoun + number;
- * preset cards always use their preset title.
+ * preset cards always use their preset title; CP-11 seed title until a name is typed.
  */
 export function listCardTitle(
   mode: "person" | "history",
   entry: PersonListEntry | HistoryListEntry | null | undefined,
   config: FormListConfig | null | undefined,
   index: number,
-  options?: { presetTitle?: string }
+  options?: { presetTitle?: string; seedTitle?: string }
 ): string {
   if (options?.presetTitle?.trim()) return options.presetTitle.trim()
   if (mode === "person") {
@@ -404,6 +461,7 @@ export function listCardTitle(
     const what = (entry as HistoryListEntry | undefined)?.what?.trim()
     if (what) return what
   }
+  if (options?.seedTitle?.trim()) return options.seedTitle.trim()
   const noun =
     (typeof config?.itemNoun === "string" && config.itemNoun.trim()) ||
     (mode === "person" ? "Person" : "Entry")
@@ -412,7 +470,7 @@ export function listCardTitle(
 
 /**
  * Whether a list card has anything typed (for remove-with-confirm, CP-7 / PN-4).
- * Preset relationship alone does not count.
+ * Preset relationship alone does not count. CP-11 seed-title-only cards do not count.
  */
 export function listCardHasTypedContent(
   mode: "person" | "history",
@@ -422,8 +480,19 @@ export function listCardHasTypedContent(
   if (mode === "person") {
     const entry = parsePersonListEntry(raw, config)
     if (!entry) {
-      // Empty "{}" or relationship-only seed without other fields.
+      // Empty "{}" or relationship-only / seed-title-only without other fields.
       if (!raw.trim() || raw.trim() === EMPTY_LIST_CARD_JSON) return false
+      if (readListCardSeedTitle(raw)) {
+        let parsed: unknown
+        try {
+          parsed = JSON.parse(raw)
+        } catch {
+          return false
+        }
+        if (!isRecord(parsed)) return false
+        const keys = Object.keys(parsed).filter((key) => key !== LIST_CARD_SEED_TITLE_KEY)
+        return keys.length > 0
+      }
       let parsed: unknown
       try {
         parsed = JSON.parse(raw)
@@ -474,6 +543,17 @@ export function historyListEntriesAnswered(values: string[] | undefined): boolea
     if (!entry?.what?.trim()) return false
   }
   return true
+}
+
+function parseConditionWhen(value: unknown): FormListConditionWhen | null {
+  if (!isRecord(value)) return null
+  const key = asTrimmedString(value.key)
+  if (!key) return null
+  if (!Array.isArray(value.in) || value.in.length === 0) return null
+  if (!value.in.every((item) => typeof item === "string" && item.trim().length > 0)) {
+    return null
+  }
+  return { key, in: value.in.map((item) => (item as string).trim()) }
 }
 
 export function parseFormListConfig(value: unknown): FormListConfig | null {
@@ -554,6 +634,22 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
   if (value.allowAdd === false) config.allowAdd = false
   if (value.allowAdd === true) config.allowAdd = true
 
+  if (isRecord(value.prefill)) {
+    const when = parseConditionWhen(value.prefill.when)
+    const prefillValue = asTrimmedString(value.prefill.value)
+    if (when && prefillValue) {
+      config.prefill = { when, value: prefillValue }
+    }
+  }
+
+  if (isRecord(value.seedEntry)) {
+    const when = parseConditionWhen(value.seedEntry.when)
+    const title = asTrimmedString(value.seedEntry.title)
+    if (when && title) {
+      config.seedEntry = { when, title }
+    }
+  }
+
   // Need at least one meaningful field so empty objects don't become configs.
   if (
     !config.addButtonLabel &&
@@ -564,7 +660,9 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
     !config.labels &&
     !config.exclusiveValues &&
     !config.presetEntries &&
-    config.allowAdd === undefined
+    config.allowAdd === undefined &&
+    !config.prefill &&
+    !config.seedEntry
   ) {
     return null
   }

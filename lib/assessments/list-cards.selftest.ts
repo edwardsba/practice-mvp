@@ -10,6 +10,7 @@ import {
   listCardTitle,
   parseFormListConfig,
   personListEntriesAnswered,
+  seededListCardJson,
   serializeHistoryListEntry,
   serializePersonListEntry,
   type FormListConfig,
@@ -151,6 +152,22 @@ check(
   "empty card has no typed content → remove straight away",
   listCardHasTypedContent("person", EMPTY_LIST_CARD_JSON, childConfig),
   false
+)
+check(
+  "CP-11 seed-title-only card has no typed content",
+  listCardHasTypedContent(
+    "person",
+    seededListCardJson("Your former partner"),
+    childConfig
+  ),
+  false
+)
+check(
+  "CP-11 seed title used until name typed",
+  listCardTitle("person", {}, childConfig, 0, {
+    seedTitle: "Your former partner",
+  }),
+  "Your former partner"
 )
 check(
   "named person card has typed content → confirm remove",

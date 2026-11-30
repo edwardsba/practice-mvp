@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Input } from "@/components/ui/input"
 import {
   addAnotherListButtonLabel,
+  CONDITION_PREFILL_HINT,
   currentCalendarYear,
   EMPTY_LIST_CARD_JSON,
   formatHistoryListEntryLine,
@@ -21,6 +22,7 @@ import {
   parsePersonListEntry,
   PERSON_LIST_FIELD_KEYS,
   presetPersonListAnswers,
+  readListCardSeedTitle,
   serializeHistoryListEntry,
   serializePersonListEntry,
   setPersonPassedAway,
@@ -55,6 +57,7 @@ export function ListEntryInput({
   disabled,
   error,
   presentation = "inline",
+  showConditionHint = false,
 }: {
   id: string
   mode: Mode
@@ -64,6 +67,8 @@ export function ListEntryInput({
   disabled?: boolean
   error?: boolean
   presentation?: ListEntryPresentation
+  /** CP-11 muted line on a seeded card until the client touches it. */
+  showConditionHint?: boolean
 }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const [draft, setDraft] = useState<PersonListEntry | HistoryListEntry>({})
@@ -672,6 +677,9 @@ export function ListEntryInput({
         {values.map((raw, index) => {
           if (mode === "person") {
             const person = readPersonCard(raw)
+            const seedTitle = readListCardSeedTitle(raw)
+            const showSeedHint =
+              showConditionHint && index === 0 && Boolean(seedTitle)
             return (
               <div
                 key={`${id}-card-${index}`}
@@ -682,7 +690,9 @@ export function ListEntryInput({
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold">
-                    {listCardTitle("person", person, config, index)}
+                    {listCardTitle("person", person, config, index, {
+                      seedTitle,
+                    })}
                   </p>
                   {!disabled ? (
                     <button
@@ -694,6 +704,11 @@ export function ListEntryInput({
                     </button>
                   ) : null}
                 </div>
+                {showSeedHint ? (
+                  <p className="text-xs text-muted-foreground">
+                    {CONDITION_PREFILL_HINT}
+                  </p>
+                ) : null}
                 {renderPersonFieldsFor(
                   person,
                   (next) => updateCard(index, next),

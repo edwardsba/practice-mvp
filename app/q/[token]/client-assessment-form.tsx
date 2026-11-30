@@ -16,9 +16,13 @@ import {
   writeAssessmentDraft,
 } from "@/lib/assessments/draft-storage"
 import {
+  applyConditionPrefills,
+  dismissConditionPrefillHint,
+  emptyConditionPrefillState,
   sectionStatuses,
   showSectionProgressBar,
   validateAnswers,
+  type ConditionPrefillState,
   type FormAnswers,
   type FormElement,
   type FormValidationError,
@@ -59,6 +63,9 @@ export function ClientAssessmentForm({
   elements: FormElement[]
 }) {
   const [answers, setAnswers] = useState<FormAnswers>({})
+  const [conditionPrefill, setConditionPrefill] = useState<ConditionPrefillState>(
+    emptyConditionPrefillState
+  )
   const [errors, setErrors] = useState<FormValidationError[]>([])
   const [banner, setBanner] = useState<string | null>(null)
   const [finishLaterMessage, setFinishLaterMessage] = useState<string | null>(
@@ -72,6 +79,10 @@ export function ClientAssessmentForm({
   const [dirty, setDirty] = useState(false)
   const [sectionIndex, setSectionIndex] = useState(0)
   const [visitedSectionKeys, setVisitedSectionKeys] = useState<string[]>([])
+  const conditionHintKeys = useMemo(
+    () => new Set(conditionPrefill.hintKeys),
+    [conditionPrefill.hintKeys]
+  )
 
   const baseSections = useMemo(() => {
     // Client forms (CP-10): left = every visible unanswered question, not only required.
@@ -108,7 +119,8 @@ export function ClientAssessmentForm({
 
   function persistDraft(
     nextAnswers: FormAnswers,
-    nextVisited: string[] = visitedSectionKeys
+    nextVisited: string[] = visitedSectionKeys,
+    nextPrefill: ConditionPrefillState = conditionPrefill
   ) {
     writeAssessmentDraft({
       clientId,
@@ -119,6 +131,7 @@ export function ClientAssessmentForm({
         assessmentDate: "",
         savedAt: new Date().toISOString(),
         visitedSectionKeys: nextVisited,
+        conditionPrefill: nextPrefill,
       },
     })
   }
@@ -129,32 +142,67 @@ export function ClientAssessmentForm({
       assessmentCode,
       instanceId,
     })
+    let nextAnswers: FormAnswers = {}
+    let nextPrefill = emptyConditionPrefillState()
+    const hasDraftAnswers = Boolean(draft?.answers)
     if (draft?.answers) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional hydrate from localStorage
-      setAnswers(draft.answers)
-      setDirty(true)
+      nextAnswers = draft.answers
     }
-    if (Array.isArray(draft?.visitedSectionKeys)) {
-      setVisitedSectionKeys(
-        draft.visitedSectionKeys.filter((key) => typeof key === "string")
-      )
+    if (
+      draft?.conditionPrefill &&
+      typeof draft.conditionPrefill === "object" &&
+      Array.isArray(draft.conditionPrefill.hintKeys) &&
+      draft.conditionPrefill.conditionHeld &&
+      typeof draft.conditionPrefill.conditionHeld === "object"
+    ) {
+      nextPrefill = {
+        hintKeys: draft.conditionPrefill.hintKeys.filter(
+          (key) => typeof key === "string"
+        ),
+        conditionHeld: draft.conditionPrefill.conditionHeld,
+      }
     }
+    const applied = applyConditionPrefills(elements, nextAnswers, nextPrefill)
+    const nextVisited = Array.isArray(draft?.visitedSectionKeys)
+      ? draft.visitedSectionKeys.filter((key) => typeof key === "string")
+      : []
+    /* Intentional hydrate from localStorage (and CP-11 apply on load). */
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setAnswers(applied.answers)
+    setConditionPrefill(applied.state)
+    if (hasDraftAnswers) setDirty(true)
+    if (nextVisited.length > 0) setVisitedSectionKeys(nextVisited)
     setHydrated(true)
-  }, [clientId, assessmentCode, instanceId])
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [clientId, assessmentCode, instanceId, elements])
 
   useEffect(() => {
     if (!hydrated || !dirty) return
-    persistDraft(answers, visitedSectionKeys)
-    // persistDraft closes over ids; answers/visited/dirty drive writes
+    persistDraft(answers, visitedSectionKeys, conditionPrefill)
+    // persistDraft closes over ids; answers/visited/prefill/dirty drive writes
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional draft sync
-  }, [answers, visitedSectionKeys, hydrated, dirty, clientId, assessmentCode, instanceId])
+  }, [
+    answers,
+    visitedSectionKeys,
+    conditionPrefill,
+    hydrated,
+    dirty,
+    clientId,
+    assessmentCode,
+    instanceId,
+  ])
 
-  function updateAnswers(next: FormAnswers) {
-    setAnswers(next)
+  function updateAnswers(next: FormAnswers, touchedKey?: string) {
+    const dismissed = touchedKey
+      ? dismissConditionPrefillHint(conditionPrefill, touchedKey)
+      : conditionPrefill
+    const applied = applyConditionPrefills(elements, next, dismissed)
+    setAnswers(applied.answers)
+    setConditionPrefill(applied.state)
     setDirty(true)
     setFinishLaterMessage(null)
     if (errors.length > 0) {
-      setErrors(validateAnswers(elements, next))
+      setErrors(validateAnswers(elements, applied.answers))
     }
   }
 
@@ -302,11 +350,21 @@ export function ClientAssessmentForm({
               elements={elements}
               groupLabel={ungrouped ? undefined : currentSection.groupLabel}
               answers={answers}
-              onAnswersChange={updateAnswers}
+              onAnswersChange={(next) => {
+                // Find which key changed so CP-11 hints dismiss on touch.
+                const touchedKey = elements.find((el) => {
+                  const before = answers[el.elementKey] ?? []
+                  const after = next[el.elementKey] ?? []
+                  if (before.length !== after.length) return true
+                  return before.some((value, index) => value !== after[index])
+                })?.elementKey
+                updateAnswers(next, touchedKey)
+              }}
               errors={errors}
               disabled={loading}
               listPresentation="cards"
               subgroupAsCards
+              conditionHintKeys={conditionHintKeys}
             />
           )}
         </section>

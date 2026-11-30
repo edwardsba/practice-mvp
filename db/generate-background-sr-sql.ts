@@ -1,8 +1,10 @@
 /**
  * Offline generator: full BACKGROUND_SR definition SQL from BACKGROUND_SR_ELEMENTS.
- * Round AY.7 incremental updates live in db/migrations/0095_bsr_people_cards.sql
- * (hand-written, compact). This script is for a full recreate only — do not
- * overwrite applied migrations casually. Never connects to the database.
+ * Round AY.7 / AY.8 incremental updates live in
+ * db/migrations/0095_bsr_people_cards.sql and
+ * db/migrations/0096_bsr_former_partner.sql (hand-written, compact). This script
+ * is for a full recreate only — do not overwrite applied migrations casually.
+ * Never connects to the database.
  *
  * Run: npx tsx db/generate-background-sr-sql.ts
  */

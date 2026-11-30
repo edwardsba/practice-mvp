@@ -229,6 +229,7 @@ What clients see (assessment links and, later, the pre-session form) is calm, pl
 - **CP-8 Keep it simple.** Client forms collect the simple case. When an answer shows the situation is complicated (e.g. raised by someone other than their biological parents), the form stops asking and leaves it for the interview, with a short note to the client. Free-text detail is asked in the interview, not the client form.
 - **CP-9 Panels.** On client forms, each subgroup is its own card, titled by the subgroup label. Every question can be answered, if only with "No", "None of these", "Not sure" or "I'd rather talk about it in person". Nothing is indented on client forms.
 - **CP-10 Progress chips** on client forms: the current page is dark; not opened is grey; visited with any visible question unanswered is amber, with the count; visited with everything answered is green. "Answered" includes No, None of these, Not sure and I'd rather talk about it in person.
+- **CP-11 Helpful pre-fills.** A client form may fill in an answer or add a first card from an earlier answer (e.g. Divorced → "Yes" to past relationships and a "Your former partner" card). It only fills what's unanswered, never overwrites the client, and shows "Filled in from your relationship status. Change it if it's not right." until they change it.
 
 ## 11. Assessments and results (AS)
 
@@ -484,6 +485,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 30 Nov 2026 | CP-11 | Added: client forms may pre-fill from earlier answers, never overwriting the client | Round AY.8 (phone testing) |
 | 30 Nov 2026 | PN-1, PN-5 | Added: one shared ConfirmDialog for every confirmation, with standard wording and button order | Round PN.1 |
 | 30 Nov 2026 | CP-7, CP-9, FM-1 | People and history entries are cards on the page (no pop-up); nothing indented on client forms | Round AY.7 (phone testing) |
 | 29 Nov 2026 | CP-2, CP-10 | Client-form chips: current page dark, amber until every visible question is answered; final button "Submit" | Round AY.6 (phone testing) |

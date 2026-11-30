@@ -51,7 +51,8 @@ export const assessmentDefinitions = pgTable('assessment_definitions', {
  * help_text: optional short guidance under a question.
  * allow_in_person: on yes_no / radio / checkbox, append "I'd rather talk about it in person".
  * list_config_json: person_list / history_list field config (add label, fields, choices,
- *   allowAdd, presetEntries); checkbox may use exclusiveValues.
+ *   allowAdd, presetEntries); checkbox may use exclusiveValues; any element may use
+ *   prefill / person_list seedEntry for CP-11 helpful pre-fills on client forms.
  */
 export const assessmentElements = pgTable('assessment_elements', {
   assessmentElementId: uuid('assessment_element_id').primaryKey().defaultRandom(),

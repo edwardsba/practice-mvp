@@ -17,11 +17,8 @@ const AGENTS_HINT =
  * Known gaps (Appendix A) PH-7: Background interview still uses vh.
  */
 const ALLOWLIST: Record<string, string> = {
-  // Known gaps row PH-7 — Background interview still uses vh heights
+  // Known gaps row PH-7 — Background interview page still uses vh heights
   "components/client-background/interview-page.tsx":
-    "Known gaps PH-7: Background interview still uses vh; change with Ben when next worked on",
-  // Known gaps row PH-7 — Background interview still uses vh heights
-  "components/client-background/history-section.tsx":
     "Known gaps PH-7: Background interview still uses vh; change with Ben when next worked on",
 }
 

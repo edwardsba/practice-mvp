@@ -5,7 +5,9 @@
 
 import { LIVES_WITH_SELF_REPORT_LABELS } from "@/lib/assessments/definitions/background-sr"
 import type { BackgroundSelfReportV2 } from "@/lib/background-questionnaire/types"
+import type { HistoryListEntry } from "@/lib/assessments/form-lists"
 import type { PromptOnlyAnswer } from "@/lib/client-background/interview-in-person"
+import type { YnClientSource } from "@/lib/client-background/interview-yn-line"
 import {
   EMPLOYED_WORK_STATUSES,
   WORK_STATUS_LABELS,
@@ -62,7 +64,7 @@ export type ClientBackgroundSuggestions = {
     whoLivesWithLabel?: string
   }
   /**
-   * Deferred (sections 5/6/8/9) — not populated from v2 yet.
+   * Deferred (sections 5/6/9) — not populated from v2 yet.
    * Optional so existing UI prop types still compile.
    */
   relationshipStatus?: AppliedAnswer<{
@@ -70,7 +72,22 @@ export type ClientBackgroundSuggestions = {
     relationshipStatusOther: string
   }>
   numberOfChildren?: { label: string; count: number }
-  history?: Partial<Record<string, AppliedAnswer<"yes" | "no">>>
+  /**
+   * Section 8 client history (AZ.2). Keys are screening keys
+   * (`illness_injury`, …). `source` drives the FM-9 Yes / No line;
+   * `entries` are hist_*_list rows for FM-10 tick / cross.
+   */
+  history?: Partial<
+    Record<
+      string,
+      {
+        source: YnClientSource
+        /** Yes/No with apply when the client answered Yes or No. */
+        answer?: AppliedAnswer<"yes" | "no">
+        entries?: HistoryListEntry[]
+      }
+    >
+  >
   medication?: {
     currentlyTaking?: AppliedAnswer<"yes" | "no">
     previouslyTaken?: AppliedAnswer<"yes" | "no">
@@ -207,5 +224,38 @@ export function backgroundSelfReportToClientBackground(
   const whoLivesWithLabel = formatWhoLivesWithClientLabel(report.livesWith, report.livesWithOthers)
   if (whoLivesWithLabel) living.whoLivesWithLabel = whoLivesWithLabel
 
-  return { identity, education, occupation, living }
+  const history: NonNullable<ClientBackgroundSuggestions["history"]> = {}
+  function historyFrom(
+    screeningKey: string,
+    value: "yes" | "no" | "in_person" | null,
+    entries?: HistoryListEntry[]
+  ) {
+    let source: YnClientSource
+    let answer: AppliedAnswer<"yes" | "no"> | undefined
+    if (value === "yes") {
+      source = { kind: "yes" }
+      answer = { label: "Yes", apply: "yes" }
+    } else if (value === "no") {
+      source = { kind: "no" }
+      answer = { label: "No", apply: "no" }
+    } else if (value === "in_person") {
+      source = { kind: "in_person" }
+    } else {
+      source = { kind: "blank" }
+    }
+    const list = (entries ?? []).filter((entry) => (entry.what ?? "").trim() || (entry.when ?? "").trim())
+    history[screeningKey] = {
+      source,
+      ...(answer ? { answer } : {}),
+      ...(list.length > 0 ? { entries: list } : {}),
+    }
+  }
+  historyFrom("illness_injury", report.histPhysical, report.histPhysicalList)
+  historyFrom("substance_use", report.histSubstance)
+  historyFrom("emotional_problems", report.histMental, report.histMentalList)
+  historyFrom("self_harm", report.histSelfharm)
+  historyFrom("traumatic_events", report.histTrauma)
+  // other_significant_events is not on the self-report — interview page uses not_in_self_report.
+
+  return { identity, education, occupation, living, history }
 }

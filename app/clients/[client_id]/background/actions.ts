@@ -20,12 +20,15 @@ import {
 } from "@/lib/client-background/block-mutations"
 import {
   acceptInterviewClientChangesAndConfirm,
+  acceptSection8ClientChangesAndConfirm,
   completeBackgroundInterview,
   confirmInterviewSection,
   createEvent,
   createHistoryIssue,
+  decideHistoryEntry,
   decideInterviewClientAnswer,
   deleteEvent,
+  deleteHistoryIssue,
   saveDemographics,
   saveEducation,
   saveIdentity,
@@ -36,6 +39,8 @@ import {
   saveStressors,
   saveInterviewScreening,
   startBackgroundInterview,
+  tickHistoryEntry,
+  undoTickedHistoryEntry,
   updateEvent,
   updateHistoryIssue,
   updateHistoryIssueTreatmentAnswer,
@@ -297,6 +302,17 @@ export async function acceptInterviewClientChangesAction(
   selfReportId: string | null
 ) {
   const context = await requirePractitionerContext()
+  if (sectionNumber === 8) {
+    const result = await acceptSection8ClientChangesAndConfirm({
+      clientId,
+      practiceId: context.practiceId,
+      userId: context.userId,
+      fieldKeys,
+      selfReportId,
+    })
+    if (!result.error) refresh(clientId)
+    return result
+  }
   const result = await acceptInterviewClientChangesAndConfirm({
     clientId,
     practiceId: context.practiceId,
@@ -304,6 +320,73 @@ export async function acceptInterviewClientChangesAction(
     sectionNumber,
     fieldKeys,
     selfReportId,
+  })
+  if (!result.error) refresh(clientId)
+  return result
+}
+
+export async function tickHistoryEntryAction(
+  clientId: string,
+  fieldKey: string,
+  selfReportId: string | null
+) {
+  const context = await requirePractitionerContext()
+  const result = await tickHistoryEntry({
+    clientId,
+    practiceId: context.practiceId,
+    userId: context.userId,
+    fieldKey,
+    selfReportId,
+  })
+  if (!result.error) refresh(clientId)
+  return result
+}
+
+export async function decideHistoryEntryAction(
+  clientId: string,
+  fieldKey: string,
+  choice: "kept" | "clear",
+  selfReportId: string | null
+) {
+  const context = await requirePractitionerContext()
+  const result = await decideHistoryEntry({
+    clientId,
+    practiceId: context.practiceId,
+    userId: context.userId,
+    fieldKey,
+    choice,
+    selfReportId,
+  })
+  if (!result.error) refresh(clientId)
+  return result
+}
+
+export async function undoTickedHistoryEntryAction(
+  clientId: string,
+  fieldKey: string,
+  issueId: string | null,
+  selfReportId: string | null
+) {
+  const context = await requirePractitionerContext()
+  const result = await undoTickedHistoryEntry({
+    clientId,
+    practiceId: context.practiceId,
+    userId: context.userId,
+    fieldKey,
+    issueId,
+    selfReportId,
+  })
+  if (!result.error) refresh(clientId)
+  return result
+}
+
+export async function deleteHistoryIssueAction(clientId: string, issueId: string) {
+  const context = await requirePractitionerContext()
+  const result = await deleteHistoryIssue({
+    clientId,
+    practiceId: context.practiceId,
+    userId: context.userId,
+    issueId,
   })
   if (!result.error) refresh(clientId)
   return result

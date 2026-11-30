@@ -40,6 +40,7 @@ import { sanitizeHistoryIssue } from "@/lib/client-background/history-issues"
 import {
   answerQuestionsFirstLabel,
   blockAnswersFromInterview,
+  clearClientDecision,
   confirmSectionAnswers,
   emptyInterviewAnswers,
   INTERVIEW_SECTIONS,
@@ -49,6 +50,7 @@ import {
   prefillAnswersForReview,
   sanitizeInterviewAnswers,
   sectionsNotConfirmed,
+  setClientDecision,
   setItemAnswer,
   S4_EC_PREFIX,
   S4_MC_PREFIX,
@@ -67,8 +69,20 @@ import { loadInterviewConfirmFile } from "@/lib/client-background/interview-conf
 import { confirmDetailHasValue } from "@/lib/client-background/interview-confirm-presence"
 import { pendingInPersonAskCount } from "@/lib/client-background/interview-in-person"
 import {
+  firstEpisodeFromWhen,
+  historyEntryLabel,
+  parseHistoryEntryFieldKey,
+} from "@/lib/client-background/interview-history-entries"
+import {
+  finishAcceptSection8,
+  prepareAcceptSection8,
+  section8ConfirmCounts,
+} from "@/lib/client-background/interview-section-8"
+import {
   finalScreeningAnswers,
+  HISTORY_QUESTIONS,
   sanitizeScreening,
+  type HistoryQuestionKey,
   type ScreeningAnswers,
 } from "@/lib/client-background/interview-history"
 import { loadLatestBackgroundSelfReport } from "@/lib/client-background/load"
@@ -967,6 +981,78 @@ export async function createHistoryIssue(input: {
   }
 }
 
+/** Delete an issue and every event linked to it (episodes / treatments / nested). */
+export async function deleteHistoryIssue(input: {
+  clientId: string
+  practiceId: string
+  userId: string
+  issueId: string
+}): Promise<MutationResult<{ deletedIssueId?: string }>> {
+  const client = await assertClient(input.clientId, input.practiceId)
+  if (!client) return { error: "Client was not found." }
+  if (!input.issueId.trim()) return { error: "That issue was not found." }
+  try {
+    return await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(clientHistoryIssues)
+        .where(
+          and(
+            eq(clientHistoryIssues.issueId, input.issueId),
+            eq(clientHistoryIssues.clientId, input.clientId),
+            eq(clientHistoryIssues.practiceId, input.practiceId)
+          )
+        )
+        .limit(1)
+      if (!existing) return { error: "That issue was not found." }
+
+      const linked = await tx
+        .select({ eventRecordId: clientEventRecords.eventRecordId })
+        .from(clientEventRecords)
+        .where(
+          and(
+            eq(clientEventRecords.clientId, input.clientId),
+            eq(clientEventRecords.practiceId, input.practiceId),
+            eq(clientEventRecords.conditionGroupId, input.issueId)
+          )
+        )
+      const eventIds = linked.map((row) => row.eventRecordId)
+      if (eventIds.length > 0) {
+        await tx
+          .update(clientEventRecords)
+          .set({ parentEventId: null, updatedAt: new Date() })
+          .where(inArray(clientEventRecords.parentEventId, eventIds))
+        for (const eventRecordId of eventIds) {
+          await writeAudit(tx, {
+            practiceId: input.practiceId,
+            userId: input.userId,
+            clientId: input.clientId,
+            eventType: "client_event.deleted",
+            entityType: "client_event",
+            entityId: eventRecordId,
+          })
+        }
+        await tx
+          .delete(clientEventRecords)
+          .where(inArray(clientEventRecords.eventRecordId, eventIds))
+      }
+
+      await writeAudit(tx, {
+        practiceId: input.practiceId,
+        userId: input.userId,
+        clientId: input.clientId,
+        eventType: "client_history_issue.deleted",
+        entityType: "client_history_issue",
+        entityId: existing.issueId,
+      })
+      await tx.delete(clientHistoryIssues).where(eq(clientHistoryIssues.issueId, existing.issueId))
+      return { deletedIssueId: existing.issueId }
+    })
+  } catch {
+    return { error: "Could not remove this issue." }
+  }
+}
+
 export async function updateHistoryIssue(input: {
   clientId: string
   practiceId: string
@@ -1470,11 +1556,33 @@ export async function confirmInterviewSection(input: {
         ? backgroundSelfReportToClientBackground(selfReport.report)
         : null
       const section = INTERVIEW_SECTIONS.find((item) => item.number === input.sectionNumber)
-      const pendingInPerson = pendingInPersonAskCount(input.sectionNumber, suggestions, demographics)
-      if (section && pendingInPerson > 0) {
-        const unanswered =
-          unansweredQuestionCount(section, current, extraItems) + pendingInPerson
-        return { error: answerQuestionsFirstLabel(unanswered) }
+      if (section?.number === 8) {
+        const issueRows = await tx
+          .select()
+          .from(clientHistoryIssues)
+          .where(
+            and(
+              eq(clientHistoryIssues.clientId, input.clientId),
+              eq(clientHistoryIssues.practiceId, input.practiceId)
+            )
+          )
+        const counts = section8ConfirmCounts(current, suggestions, issueRows.map(toHistoryIssue))
+        if (counts.unanswered > 0) {
+          return { error: answerQuestionsFirstLabel(counts.unanswered) }
+        }
+        if (counts.clientChanges > 0) {
+          return {
+            error:
+              "The client's answers waiting in this section have changed. Reload the page and try again.",
+          }
+        }
+      } else {
+        const pendingInPerson = pendingInPersonAskCount(input.sectionNumber, suggestions, demographics)
+        if (section && pendingInPerson > 0) {
+          const unanswered =
+            unansweredQuestionCount(section, current, extraItems) + pendingInPerson
+          return { error: answerQuestionsFirstLabel(unanswered) }
+        }
       }
       const confirmed = confirmSectionAnswers(
         current,
@@ -1709,6 +1817,315 @@ export async function acceptInterviewClientChangesAndConfirm(input: {
       })
   } catch {
     return { error: "Could not confirm the interview section." }
+  }
+}
+
+/**
+ * Section 8: Accept purple Yes/No lines and waiting history entries, then confirm.
+ * Creates issues for ticked entries (name only; year episode when the when-text has one).
+ */
+export async function acceptSection8ClientChangesAndConfirm(input: {
+  clientId: string
+  practiceId: string
+  userId: string
+  fieldKeys: unknown
+  selfReportId: unknown
+}): Promise<{
+  error?: string
+  answers?: InterviewAnswersJson
+  screening?: ScreeningAnswers
+  issues?: HistoryIssue[]
+  events?: EventRecord[]
+}> {
+  const client = await assertClient(input.clientId, input.practiceId)
+  if (!client) return { error: "Client was not found." }
+  const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
+  if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
+  try {
+    const [interview] = await db
+      .select({
+        clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId,
+        answersJson: clientBackgroundInterviews.answersJson,
+        screeningJson: clientBackgroundInterviews.screeningJson,
+      })
+      .from(clientBackgroundInterviews)
+      .where(
+        and(
+          eq(clientBackgroundInterviews.clientId, input.clientId),
+          eq(clientBackgroundInterviews.practiceId, input.practiceId),
+          eq(clientBackgroundInterviews.status, "in_progress")
+        )
+      )
+      .limit(1)
+    if (!interview) return { error: "There is no background interview in progress." }
+
+    const issueRows = await db
+      .select()
+      .from(clientHistoryIssues)
+      .where(
+        and(
+          eq(clientHistoryIssues.clientId, input.clientId),
+          eq(clientHistoryIssues.practiceId, input.practiceId)
+        )
+      )
+    const existingIssues = issueRows.map(toHistoryIssue)
+    const at = new Date().toISOString()
+    const prepared = prepareAcceptSection8({
+      answers: sanitizeInterviewAnswers(interview.answersJson),
+      suggestions,
+      issues: existingIssues,
+      expectedFieldKeys: Array.isArray(input.fieldKeys) ? input.fieldKeys : [],
+      at,
+    })
+    if (!prepared.ok) return { error: prepared.error }
+
+    const created: Array<{ fieldKey: string; recordId: string }> = []
+    const newIssues: HistoryIssue[] = []
+    const newEvents: EventRecord[] = []
+    for (const row of prepared.issuesToCreate) {
+      const createdIssue = await createHistoryIssue({
+        clientId: input.clientId,
+        practiceId: input.practiceId,
+        userId: input.userId,
+        issue: {
+          issueId: "",
+          category: row.category,
+          about: "self",
+          relationshipRecordId: null,
+          aboutOther: "",
+          title: row.title,
+          treatmentAnswer: "",
+          displayOrder: 0,
+        },
+        firstEpisode: row.firstEpisode,
+      })
+      if (createdIssue.error || !createdIssue.issue) {
+        return { error: createdIssue.error ?? "Could not add this issue." }
+      }
+      created.push({ fieldKey: row.fieldKey, recordId: createdIssue.issue.issueId })
+      newIssues.push(createdIssue.issue)
+      if (createdIssue.event) newEvents.push(createdIssue.event)
+    }
+
+    const finished = finishAcceptSection8({
+      answers: prepared.answers,
+      created,
+      at,
+    })
+    if (!finished.ok) return { error: finished.error }
+
+    const screening = mergeScreeningMirror(sanitizeScreening(interview.screeningJson), finished.answers)
+    await db.transaction(async (tx) => {
+      await tx
+        .update(clientBackgroundInterviews)
+        .set({ answersJson: finished.answers, screeningJson: screening, updatedAt: new Date() })
+        .where(
+          eq(clientBackgroundInterviews.clientBackgroundInterviewId, interview.clientBackgroundInterviewId)
+        )
+      const audit = {
+        practiceId: input.practiceId,
+        userId: input.userId,
+        clientId: input.clientId,
+        entityType: "client_background_interview",
+        entityId: interview.clientBackgroundInterviewId,
+      }
+      await writeAudit(tx, {
+        ...audit,
+        eventType: "client_background_interview.client_changes_accepted",
+      })
+      await writeAudit(tx, { ...audit, eventType: "client_background_interview.section_confirmed" })
+    })
+    return {
+      answers: finished.answers,
+      screening,
+      issues: [...existingIssues, ...newIssues],
+      events: newEvents,
+    }
+  } catch {
+    return { error: "Could not confirm the interview section." }
+  }
+}
+
+/** Tick one client history entry: create the issue and record the decision. */
+export async function tickHistoryEntry(input: {
+  clientId: string
+  practiceId: string
+  userId: string
+  fieldKey: string
+  selfReportId: unknown
+}): Promise<{
+  error?: string
+  answers?: InterviewAnswersJson
+  issue?: HistoryIssue
+  event?: EventRecord
+}> {
+  const client = await assertClient(input.clientId, input.practiceId)
+  if (!client) return { error: "Client was not found." }
+  const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
+  if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
+  const parsed = parseHistoryEntryFieldKey(input.fieldKey)
+  if (!parsed) return { error: "Unknown client answer." }
+  const entry = suggestions.history?.[parsed.screeningKey]?.entries?.[parsed.index]
+  if (!entry) {
+    return {
+      error: "The client's answers waiting in this section have changed. Reload the page and try again.",
+    }
+  }
+  const question = HISTORY_QUESTIONS[parsed.screeningKey as HistoryQuestionKey]
+  if (!question?.eventType) return { error: "Unknown client answer." }
+  const title = (entry.what ?? "").trim() || historyEntryLabel(entry)
+  if (!title) return { error: "Enter an issue name." }
+
+  try {
+    const created = await createHistoryIssue({
+      clientId: input.clientId,
+      practiceId: input.practiceId,
+      userId: input.userId,
+      issue: {
+        issueId: "",
+        category: question.eventType,
+        about: "self",
+        relationshipRecordId: null,
+        aboutOther: "",
+        title,
+        treatmentAnswer: "",
+        displayOrder: 0,
+      },
+      firstEpisode: firstEpisodeFromWhen(entry.when ?? ""),
+    })
+    if (created.error || !created.issue) {
+      return { error: created.error ?? "Could not add this issue." }
+    }
+    const [interview] = await db
+      .select({
+        clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId,
+        answersJson: clientBackgroundInterviews.answersJson,
+      })
+      .from(clientBackgroundInterviews)
+      .where(
+        and(
+          eq(clientBackgroundInterviews.clientId, input.clientId),
+          eq(clientBackgroundInterviews.practiceId, input.practiceId),
+          eq(clientBackgroundInterviews.status, "in_progress")
+        )
+      )
+      .limit(1)
+    if (!interview) return { error: "There is no background interview in progress." }
+    const answers = setClientDecision(
+      sanitizeInterviewAnswers(interview.answersJson),
+      input.fieldKey,
+      "used",
+      new Date().toISOString(),
+      created.issue.issueId
+    )
+    await db.transaction(async (tx) => {
+      await tx
+        .update(clientBackgroundInterviews)
+        .set({ answersJson: answers, updatedAt: new Date() })
+        .where(
+          eq(clientBackgroundInterviews.clientBackgroundInterviewId, interview.clientBackgroundInterviewId)
+        )
+      await writeAudit(tx, {
+        practiceId: input.practiceId,
+        userId: input.userId,
+        clientId: input.clientId,
+        eventType: "client_background_interview.client_answer_used",
+        entityType: "client_background_interview",
+        entityId: interview.clientBackgroundInterviewId,
+      })
+    })
+    return { answers, issue: created.issue, event: created.event }
+  } catch {
+    return { error: "Could not save your choice." }
+  }
+}
+
+/** Cross (don't add) or Undo a crossed history entry decision. */
+export async function decideHistoryEntry(input: {
+  clientId: string
+  practiceId: string
+  userId: string
+  fieldKey: string
+  choice: "kept" | "clear"
+  selfReportId: unknown
+}): Promise<{ error?: string; answers?: InterviewAnswersJson }> {
+  const client = await assertClient(input.clientId, input.practiceId)
+  if (!client) return { error: "Client was not found." }
+  const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
+  if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
+  try {
+    return await db.transaction(async (tx) => {
+      const interview = await inProgressInterviewInTx(tx, input.clientId, input.practiceId)
+      if (!interview) return { error: "There is no background interview in progress." }
+      const current = sanitizeInterviewAnswers(interview.answersJson)
+      const answers =
+        input.choice === "clear"
+          ? clearClientDecision(current, input.fieldKey)
+          : setClientDecision(current, input.fieldKey, "kept", new Date().toISOString())
+      await tx
+        .update(clientBackgroundInterviews)
+        .set({ answersJson: answers, updatedAt: new Date() })
+        .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, interview.clientBackgroundInterviewId))
+      await writeAudit(tx, {
+        practiceId: input.practiceId,
+        userId: input.userId,
+        clientId: input.clientId,
+        eventType:
+          input.choice === "clear"
+            ? "client_background_interview.client_answer_kept"
+            : "client_background_interview.client_answer_kept",
+        entityType: "client_background_interview",
+        entityId: interview.clientBackgroundInterviewId,
+      })
+      return { answers }
+    })
+  } catch {
+    return { error: "Could not save your choice." }
+  }
+}
+
+/**
+ * Undo a ticked history entry: delete the issue it created (when known) and clear the decision.
+ */
+export async function undoTickedHistoryEntry(input: {
+  clientId: string
+  practiceId: string
+  userId: string
+  fieldKey: string
+  issueId: string | null
+  selfReportId: unknown
+}): Promise<{ error?: string; answers?: InterviewAnswersJson; deletedIssueId?: string }> {
+  const client = await assertClient(input.clientId, input.practiceId)
+  if (!client) return { error: "Client was not found." }
+  const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
+  if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
+  try {
+    let deletedIssueId: string | undefined
+    if (input.issueId) {
+      const deleted = await deleteHistoryIssue({
+        clientId: input.clientId,
+        practiceId: input.practiceId,
+        userId: input.userId,
+        issueId: input.issueId,
+      })
+      if (deleted.error) return { error: deleted.error }
+      deletedIssueId = deleted.deletedIssueId
+    }
+    return await db.transaction(async (tx) => {
+      const interview = await inProgressInterviewInTx(tx, input.clientId, input.practiceId)
+      if (!interview) return { error: "There is no background interview in progress." }
+      const answers = clearClientDecision(
+        sanitizeInterviewAnswers(interview.answersJson),
+        input.fieldKey
+      )
+      await tx
+        .update(clientBackgroundInterviews)
+        .set({ answersJson: answers, updatedAt: new Date() })
+        .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, interview.clientBackgroundInterviewId))
+      return { answers, deletedIssueId }
+    })
+  } catch {
+    return { error: "Could not undo this choice." }
   }
 }
 

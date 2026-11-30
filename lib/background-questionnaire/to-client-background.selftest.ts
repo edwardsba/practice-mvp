@@ -18,6 +18,13 @@ assert.deepEqual(empty, {
   education: {},
   occupation: {},
   living: {},
+  history: {
+    illness_injury: { source: { kind: "blank" } },
+    substance_use: { source: { kind: "blank" } },
+    emotional_problems: { source: { kind: "blank" } },
+    self_harm: { source: { kind: "blank" } },
+    traumatic_events: { source: { kind: "blank" } },
+  },
 })
 
 const skipped = emptyBackgroundSelfReportV2()
@@ -156,7 +163,7 @@ const alone = emptyBackgroundSelfReportV2()
 alone.livesWith = ["alone"]
 assert.equal(backgroundSelfReportToClientBackground(alone).living.whoLivesWithLabel, "I live alone")
 
-// Sections 5/6/8/9 are not mapped yet — relationship/history stay off the suggestions object.
+// Sections 5/6/9 are not mapped yet; section 8 history is (AZ.2).
 const withLists: BackgroundSelfReportV2 = emptyBackgroundSelfReportV2()
 withLists.relationshipStatus = "married"
 withLists.partner = [{ firstName: "Alex" }]
@@ -164,7 +171,8 @@ withLists.histMental = "yes"
 withLists.famSubstance = "no"
 const listsMapped = backgroundSelfReportToClientBackground(withLists)
 assert.equal("relationshipStatus" in listsMapped, false)
-assert.equal("history" in listsMapped, false)
+assert.equal(listsMapped.history?.emotional_problems?.source.kind, "yes")
+assert.equal(listsMapped.history?.emotional_problems?.answer?.apply, "yes")
 assert.equal("medication" in listsMapped, false)
 assert.equal("stressors" in listsMapped, false)
 assert.equal("numberOfChildren" in listsMapped, false)

@@ -10,6 +10,7 @@ import {
   deleteEventAction,
   updateEventAction,
 } from "@/app/clients/[client_id]/background/actions"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { ContextStrip } from "@/components/client-background/context-strip"
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
 import { ClientAnswer, SelectField } from "@/components/client-background/fields"
@@ -208,6 +209,7 @@ export function HistoryTreeSection({
   const [unplacedDraftSaving, setUnplacedDraftSaving] = useState(false)
   const [unplacedDraftError, setUnplacedDraftError] = useState<string | null>(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [confirmRemove, setConfirmRemove] = useState(false)
   useEffect(() => setReady(true), [])
 
   function publishEvents(next: EventRecord[]) {
@@ -444,7 +446,11 @@ export function HistoryTreeSection({
 
   async function remove() {
     if (!draft?.eventRecordId) return
-    if (!window.confirm("Remove this history entry?")) return
+    setConfirmRemove(true)
+  }
+
+  async function confirmRemoveEntry() {
+    if (!draft?.eventRecordId) return
     setPending(true)
     const result = await deleteEventAction(clientId, draft.eventRecordId)
     setPending(false)
@@ -452,7 +458,12 @@ export function HistoryTreeSection({
       setError(result.error)
       return
     }
-    publishEvents(shown.filter((event) => event.eventRecordId !== draft.eventRecordId && event.parentEventId !== draft.eventRecordId))
+    publishEvents(
+      shown.filter(
+        (event) =>
+          event.eventRecordId !== draft.eventRecordId && event.parentEventId !== draft.eventRecordId
+      )
+    )
     close()
   }
 
@@ -861,6 +872,14 @@ export function HistoryTreeSection({
         open={confirmDiscard}
         onKeepEditing={() => setConfirmDiscard(false)}
         onDiscard={close}
+      />
+      <ConfirmDialog
+        open={confirmRemove}
+        onOpenChange={setConfirmRemove}
+        title="Remove this history entry?"
+        description="This removes the entry from the client's history. This can't be undone."
+        confirmLabel="Remove"
+        onConfirm={() => confirmRemoveEntry()}
       />
     </div>
   )

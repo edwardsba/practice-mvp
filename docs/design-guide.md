@@ -476,7 +476,6 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PV-7 | Third-party services | Where Vercel and Resend store and process data, and their agreements, not yet checked | Check before real client data |
 | PV-8 | Repo | The repo is public | Make it private before real client data (with the other pre-real-data steps) |
 | CP-8 | Background interview | The self-report now asks "Who raised you?" and leaves non-biological families to the interview; the interview doesn't yet ask who raised the client or record other relatives, adoptive parents, or foster and kinship carers | Discuss with Ben before AZ |
-| CP-8 | Background interview: money | The self-report asks one Yes / No about affording everyday things; the interview still asks a tick list | Make the interview a single Yes / No too (with Ben, AZ) |
 | CP-8 | Background interview: people | The self-report now collects only first names or initials; ages, deaths and years, the kind of past relationship and how it ended, and whether children live with the client must all be asked in the interview | Check the interview asks each of these (with Ben, AZ) |
 
 ## Appendix B: Change log
@@ -485,6 +484,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 1 Dec 2026 | CP-8, IV-3, IV-5, PV-1 | Interview money is one Yes / No naming the items; necessity ticks and Employer removed; "in person" client answer shows "Ask in session" | Round AZ.1 |
 | 30 Nov 2026 | CP-11 | Added: client forms may pre-fill from earlier answers, never overwriting the client | Round AY.8 (phone testing) |
 | 30 Nov 2026 | PN-1, PN-5 | Added: one shared ConfirmDialog for every confirmation, with standard wording and button order | Round PN.1 |
 | 30 Nov 2026 | CP-7, CP-9, FM-1 | People and history entries are cards on the page (no pop-up); nothing indented on client forms | Round AY.7 (phone testing) |

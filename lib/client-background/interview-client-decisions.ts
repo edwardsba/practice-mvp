@@ -28,6 +28,7 @@ import {
   confirmDetailHasValue,
   type InterviewConfirmFile,
 } from "@/lib/client-background/interview-confirm-presence"
+import { pendingInPersonAskCount } from "@/lib/client-background/interview-in-person"
 import type { Demographics, RelationshipRecord } from "@/lib/client-background/types"
 
 export const SELF_REPORT_CHANGED_ERROR =
@@ -111,7 +112,9 @@ export function acceptClientChangesAndConfirm(input: {
   if (!section || !sectionNumbersForClientFields().includes(section.number)) {
     return { ok: false, error: "Unknown interview section." }
   }
-  const unanswered = unansweredQuestionCount(section, input.answers)
+  const unanswered =
+    unansweredQuestionCount(section, input.answers) +
+    pendingInPersonAskCount(section.number, input.suggestions, input.demographics)
   if (unanswered > 0) return { ok: false, error: answerQuestionsFirstLabel(unanswered) }
 
   const waiting = waitingClientFieldsForSection(

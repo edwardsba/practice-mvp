@@ -514,10 +514,11 @@ export function interviewSectionStatus(
   section: InterviewSectionDef,
   answers: InterviewAnswersJson,
   extraItems: readonly InterviewItemDef[] = [],
-  options?: { waitingClientChanges?: number }
+  options?: { waitingClientChanges?: number; extraUnanswered?: number }
 ): SectionStatus {
   const allItems = [...section.items, ...extraItems]
-  const unanswered = unansweredQuestionCount(section, answers, extraItems)
+  const unanswered =
+    unansweredQuestionCount(section, answers, extraItems) + Math.max(0, options?.extraUnanswered ?? 0)
   const confirmed = isSectionConfirmed(answers, section.number)
   const waitingClientChanges = Math.max(0, options?.waitingClientChanges ?? 0)
   const anyPrefilled = allItems.some((item) => {

@@ -38,9 +38,11 @@ import {
 } from "@/lib/client-background/types"
 import { sanitizeHistoryIssue } from "@/lib/client-background/history-issues"
 import {
+  answerQuestionsFirstLabel,
   blockAnswersFromInterview,
   confirmSectionAnswers,
   emptyInterviewAnswers,
+  INTERVIEW_SECTIONS,
   isPerRecordContactKey,
   mergeScreeningMirror,
   perRecordContactId,
@@ -50,6 +52,7 @@ import {
   setItemAnswer,
   S4_EC_PREFIX,
   S4_MC_PREFIX,
+  unansweredQuestionCount,
   validateItemAnswer,
   type InterviewAnswerValue,
   type InterviewAnswersJson,
@@ -62,6 +65,7 @@ import {
 import type { ClientFieldSection } from "@/lib/client-background/interview-client-fields"
 import { loadInterviewConfirmFile } from "@/lib/client-background/interview-confirm-load"
 import { confirmDetailHasValue } from "@/lib/client-background/interview-confirm-presence"
+import { pendingInPersonAskCount } from "@/lib/client-background/interview-in-person"
 import {
   finalScreeningAnswers,
   sanitizeScreening,
@@ -1453,12 +1457,25 @@ export async function confirmInterviewSection(input: {
       const current = sanitizeInterviewAnswers(existing.answersJson)
       // Presence from the stored file (not the browser). Demographics refreshed in this tx.
       const family = await loadFamily(tx, input.clientId, input.practiceId)
+      const demographics = await demographicsInTx(tx, input.clientId, input.practiceId)
       const file = {
         ...confirmFile,
-        demographics: await demographicsInTx(tx, input.clientId, input.practiceId),
+        demographics,
         relationships: family.people,
       }
       const { detailHasValue, extraItems } = confirmDetailHasValue(input.sectionNumber, file, current)
+      // In-person client answers block Confirm until the file has a Yes / No (IV-5 / AZ.1).
+      const selfReport = await loadLatestBackgroundSelfReport(input.clientId, input.practiceId)
+      const suggestions = selfReport
+        ? backgroundSelfReportToClientBackground(selfReport.report)
+        : null
+      const section = INTERVIEW_SECTIONS.find((item) => item.number === input.sectionNumber)
+      const pendingInPerson = pendingInPersonAskCount(input.sectionNumber, suggestions, demographics)
+      if (section && pendingInPerson > 0) {
+        const unanswered =
+          unansweredQuestionCount(section, current, extraItems) + pendingInPerson
+        return { error: answerQuestionsFirstLabel(unanswered) }
+      }
       const confirmed = confirmSectionAnswers(
         current,
         input.sectionNumber,

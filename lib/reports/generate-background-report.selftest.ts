@@ -420,6 +420,18 @@ const clearText = numberedLetterOutline(generateBackgroundReport(clearNecessitie
 assert.match(clearText, /He reported no difficulty affording basic necessities\./)
 assert.doesNotMatch(clearText, /difficulty affording food/)
 
+const hardshipYes = benSource()
+for (const key of Object.keys(hardshipYes.data.demographics.occupation.necessities) as Array<
+  keyof typeof hardshipYes.data.demographics.occupation.necessities
+>) {
+  hardshipYes.data.demographics.occupation.necessities[key] = false
+}
+hardshipYes.data.demographics.occupation.financialConcerns = true
+assert.match(
+  numberedLetterOutline(generateBackgroundReport(hardshipYes).document).join("\n"),
+  /He reported difficulty affording everyday things such as food, medicine, transport or bills\./
+)
+
 const unknownNecessities = benSource()
 unknownNecessities.selfReportDate = null
 unknownNecessities.data.demographics.occupation.workStatus = ""

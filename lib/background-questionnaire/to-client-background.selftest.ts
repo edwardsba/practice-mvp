@@ -86,7 +86,11 @@ const employedMapped = backgroundSelfReportToClientBackground(employed)
 assert.equal(employedMapped.occupation.workStatus?.apply.workStatus, "full_time")
 assert.equal(employedMapped.occupation.workStatus?.label, "Full-time")
 assert.deepEqual(employedMapped.occupation.role, { label: "Nurse", apply: "Nurse" })
-assert.deepEqual(employedMapped.occupation.employer, { label: "City Hospital", apply: "City Hospital" })
+assert.equal(
+  "employer" in employedMapped.occupation,
+  false,
+  "employer is no longer suggested"
+)
 assert.equal(employedMapped.occupation.previousJob, undefined)
 
 const unemployed = emptyBackgroundSelfReportV2()
@@ -96,10 +100,9 @@ unemployed.employer = "Should not apply"
 unemployed.recentJob = "Teacher"
 const unemployedMapped = backgroundSelfReportToClientBackground(unemployed)
 assert.equal(unemployedMapped.occupation.role, undefined)
-assert.equal(unemployedMapped.occupation.employer, undefined)
 assert.deepEqual(unemployedMapped.occupation.previousJob, {
   label: "Teacher",
-  apply: { role: "Teacher", employer: "" },
+  apply: { role: "Teacher" },
 })
 
 const unable = emptyBackgroundSelfReportV2()
@@ -107,16 +110,32 @@ unable.workStatus = "unable_to_work"
 unable.recentJob = "Driver"
 assert.deepEqual(backgroundSelfReportToClientBackground(unable).occupation.previousJob, {
   label: "Driver",
-  apply: { role: "Driver", employer: "" },
+  apply: { role: "Driver" },
 })
 
 const hardYes = emptyBackgroundSelfReportV2()
 hardYes.hardToAfford = "yes"
-const hardMapped = backgroundSelfReportToClientBackground(hardYes)
+assert.deepEqual(backgroundSelfReportToClientBackground(hardYes).occupation.financialConcerns, {
+  label: "Yes",
+  apply: true,
+})
+
+const hardNo = emptyBackgroundSelfReportV2()
+hardNo.hardToAfford = "no"
+assert.deepEqual(backgroundSelfReportToClientBackground(hardNo).occupation.financialConcerns, {
+  label: "No",
+  apply: false,
+})
+
+const hardInPerson = emptyBackgroundSelfReportV2()
+hardInPerson.hardToAfford = "in_person"
+assert.deepEqual(backgroundSelfReportToClientBackground(hardInPerson).occupation.financialConcerns, {
+  label: "I'd rather talk about it in person",
+})
 assert.equal(
-  hardMapped.occupation.necessities,
-  undefined,
-  "v4 yes/no money does not pre-fill necessity ticks"
+  "apply" in (backgroundSelfReportToClientBackground(hardInPerson).occupation.financialConcerns ?? {}),
+  false,
+  "in_person money answer is prompt-only"
 )
 
 const who = formatWhoLivesWithClientLabel(

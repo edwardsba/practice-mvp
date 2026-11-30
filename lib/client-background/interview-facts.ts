@@ -11,8 +11,6 @@ import {
   CONDITION_CATEGORY_LABELS,
   EVENT_TYPE_LABELS,
   HOUSEHOLD_LABELS,
-  NECESSITY_KEYS,
-  NECESSITY_LABELS,
   SEXUAL_ORIENTATION_LABELS,
   WORK_STATUS_LABELS,
   type ClientRelationshipStatusValue,
@@ -150,15 +148,15 @@ export function formatEducationFactLines(education: Demographics["education"]): 
   return texts(educationValueLines(education))
 }
 
-function jobText(job: { role: string; employer: string }): string {
-  return [job.role.trim(), job.employer.trim()].filter(Boolean).join(" · ")
+function jobText(job: { role: string }): string {
+  return job.role.trim()
 }
 
 export function occupationValueLines(occupation: Demographics["occupation"]): InterviewValueLine[] {
   const lines = tagged(line("Work status", workStatusText(occupation)), ["occupation.workStatus"])
-  const roleAndEmployer = jobText(occupation)
-  if (roleAndEmployer) {
-    lines.push(...tagged(`Role and employer: ${roleAndEmployer}`, ["occupation.role", "occupation.employer"]))
+  const role = jobText(occupation)
+  if (role) {
+    lines.push(...tagged(`Role: ${role}`, ["occupation.role"]))
   } else if (occupation.previousJobs[0]) {
     const recent = jobText(occupation.previousJobs[0])
     lines.push(...tagged(recent ? `Most recent job: ${recent}` : null, ["occupation.previousJob"], false))
@@ -171,12 +169,8 @@ export function formatOccupationFactLines(occupation: Demographics["occupation"]
 }
 
 export function financialValueLines(occupation: Demographics["occupation"]): InterviewValueLine[] {
-  const concerns = yesNoDetail(occupation.financialConcerns, occupation.financialConcernsDetail)
-  const hard = NECESSITY_KEYS.filter((key) => occupation.necessities[key]).map((key) => NECESSITY_LABELS[key])
-  return [
-    ...tagged(concerns ? `Financial concerns: ${concerns}` : null),
-    ...tagged(hard.length > 0 ? `Hard to afford: ${hard.join(", ")}` : null, ["occupation.necessities"]),
-  ]
+  if (occupation.financialConcerns === null) return []
+  return tagged(occupation.financialConcerns ? "Yes" : "No", ["occupation.financialConcerns"])
 }
 
 export function formatFinancialFactLines(occupation: Demographics["occupation"]): string[] {
@@ -224,13 +218,11 @@ export function clientFieldFileText(fieldKey: ClientFieldKey, demographics: Demo
       return only(occupationValueLines(occupation))
     case "occupation.role":
       return line("Role", occupation.role) ?? ""
-    case "occupation.employer":
-      return line("Employer", occupation.employer) ?? ""
     case "occupation.previousJob": {
       const jobs = occupation.previousJobs.map(jobText).filter(Boolean)
       return jobs.length > 0 ? `Previous jobs: ${jobs.join("; ")}` : ""
     }
-    case "occupation.necessities":
+    case "occupation.financialConcerns":
       return only(financialValueLines(occupation))
     case "identity.accessibilityNeeds":
       return only(disabilityValueLines(identity))

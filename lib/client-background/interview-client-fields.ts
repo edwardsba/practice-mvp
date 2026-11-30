@@ -5,12 +5,11 @@
  */
 
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
+import { hasClientApply } from "@/lib/client-background/interview-in-person"
 import {
   EMPLOYED_WORK_STATUSES,
-  NECESSITY_KEYS,
   type Demographics,
   type IdentityFields,
-  type NecessityAccess,
 } from "@/lib/client-background/types"
 import {
   sanitizeEducation,
@@ -59,9 +58,8 @@ export const CLIENT_FIELD_KEYS = [
   "education.disruption",
   "occupation.workStatus",
   "occupation.role",
-  "occupation.employer",
   "occupation.previousJob",
-  "occupation.necessities",
+  "occupation.financialConcerns",
   "living.housingType",
   "living.housingStability",
 ] as const
@@ -84,9 +82,8 @@ const ITEM_FOR_FIELD: Record<ClientFieldKey, string> = {
   "education.disruption": "s3_education",
   "occupation.workStatus": "s3_occupation",
   "occupation.role": "s3_occupation",
-  "occupation.employer": "s3_occupation",
   "occupation.previousJob": "s3_occupation",
-  "occupation.necessities": "s3_financial",
+  "occupation.financialConcerns": "s3_financial",
   "living.housingType": "s7_housing_type",
   "living.housingStability": "s7_housing_security",
 }
@@ -120,17 +117,11 @@ function yesNoDetailMatches(
   return file.detail.trim() === apply.detail.trim()
 }
 
-function necessitiesMatch(file: NecessityAccess, apply: NecessityAccess): boolean {
-  return (Object.keys(apply) as (keyof NecessityAccess)[]).every((key) => file[key] === apply[key])
-}
-
-function fileEmptyNecessities(file: NecessityAccess): boolean {
-  return (Object.keys(file) as (keyof NecessityAccess)[]).every((key) => !file[key])
-}
-
 /**
  * Compare one self-report suggestion to the living demographics file.
  * Returns null when there is no client answer for that field.
+ * Stale keys (e.g. occupation.necessities, occupation.employer) are not in
+ * CLIENT_FIELD_KEYS and never reach here.
  */
 export function compareClientField(
   fieldKey: ClientFieldKey,
@@ -283,30 +274,20 @@ export function compareClientField(
       if (fileEmptyString(occupation.role)) return { label: s.label, kind: "empty" }
       return { label: s.label, kind: occupation.role === s.apply ? "same" : "different" }
     }
-    case "occupation.employer": {
-      const s = suggestions.occupation.employer
-      if (!s) return null
-      if (fileEmptyString(occupation.employer)) return { label: s.label, kind: "empty" }
-      return { label: s.label, kind: occupation.employer === s.apply ? "same" : "different" }
-    }
     case "occupation.previousJob": {
       const s = suggestions.occupation.previousJob
       if (!s) return null
       if (occupation.previousJobs.length === 0) return { label: s.label, kind: "empty" }
-      const same = occupation.previousJobs.some(
-        (job) =>
-          job.role.trim() === s.apply.role.trim() &&
-          job.employer.trim() === s.apply.employer.trim()
-      )
+      const same = occupation.previousJobs.some((job) => job.role.trim() === s.apply.role.trim())
       return { label: s.label, kind: same ? "same" : "different" }
     }
-    case "occupation.necessities": {
-      const s = suggestions.occupation.necessities
-      if (!s) return null
-      if (fileEmptyNecessities(occupation.necessities)) return { label: s.label, kind: "empty" }
+    case "occupation.financialConcerns": {
+      const s = suggestions.occupation.financialConcerns
+      if (!hasClientApply(s)) return null
+      if (occupation.financialConcerns === null) return { label: s.label, kind: "empty" }
       return {
         label: s.label,
-        kind: necessitiesMatch(occupation.necessities, s.apply) ? "same" : "different",
+        kind: occupation.financialConcerns === s.apply ? "same" : "different",
       }
     }
     case "living.housingType": {
@@ -388,9 +369,8 @@ const CLIENT_FIELD_TITLES: Record<ClientFieldKey, string> = {
   "education.disruption": "Study interrupted",
   "occupation.workStatus": "Work status",
   "occupation.role": "Role",
-  "occupation.employer": "Employer",
   "occupation.previousJob": "Previous job",
-  "occupation.necessities": "Hard to afford",
+  "occupation.financialConcerns": "Trouble affording everyday things",
   "living.housingType": "Housing type",
   "living.housingStability": "Housing security",
 }
@@ -403,6 +383,7 @@ export function clientFieldTitle(fieldKey: ClientFieldKey): string {
 const PLAIN_LABEL_FIELDS: ReadonlySet<ClientFieldKey> = new Set([
   "identity.disability",
   "identity.accessibilityNeeds",
+  "occupation.financialConcerns",
   "living.housingType",
   "living.housingStability",
 ])
@@ -442,7 +423,7 @@ function withIdentity(demographics: Demographics, patch: Partial<IdentityFields>
 /**
  * The record after Use client's for one field: the self-report answer written in, and the changed
  * section sanitized the way its save path does. Fails when there is no client answer, or when the
- * answer can't be kept (role / employer need an employed work status on file).
+ * answer can't be kept (role needs an employed work status on file).
  */
 export function applyClientField(
   fieldKey: ClientFieldKey,
@@ -529,9 +510,8 @@ export function applyClientField(
     }
     case "occupation.workStatus":
     case "occupation.role":
-    case "occupation.employer":
     case "occupation.previousJob":
-    case "occupation.necessities": {
+    case "occupation.financialConcerns": {
       const current = demographics.occupation
       let patch: Partial<Demographics["occupation"]> | null = null
       if (fieldKey === "occupation.workStatus" && occupation.workStatus) {
@@ -541,9 +521,6 @@ export function applyClientField(
         }
       }
       if (fieldKey === "occupation.role" && occupation.role) patch = { role: occupation.role.apply }
-      if (fieldKey === "occupation.employer" && occupation.employer) {
-        patch = { employer: occupation.employer.apply }
-      }
       if (fieldKey === "occupation.previousJob" && occupation.previousJob) {
         patch = {
           previousJobs: [
@@ -551,26 +528,17 @@ export function applyClientField(
             {
               id: crypto.randomUUID(),
               role: occupation.previousJob.apply.role,
-              employer: occupation.previousJob.apply.employer,
+              employer: "",
               started: "",
               ended: "",
             },
           ],
         }
       }
-      if (fieldKey === "occupation.necessities" && occupation.necessities) {
-        const necessities = { ...occupation.necessities.apply }
-        const anyHard = NECESSITY_KEYS.some((key) => necessities[key])
-        patch = {
-          necessities,
-          ...(anyHard ? { financialConcerns: true as const } : {}),
-        }
+      if (fieldKey === "occupation.financialConcerns" && hasClientApply(occupation.financialConcerns)) {
+        patch = { financialConcerns: occupation.financialConcerns.apply }
       }
-      if (
-        patch &&
-        (fieldKey === "occupation.role" || fieldKey === "occupation.employer") &&
-        !employedStatus(current.workStatus)
-      ) {
+      if (patch && fieldKey === "occupation.role" && !employedStatus(current.workStatus)) {
         return {
           ok: false,
           error: `The work status on file isn't employed, so the client's ${clientFieldTitle(fieldKey).toLowerCase()} can't be saved. Use the client's work status first, or Keep this.`,

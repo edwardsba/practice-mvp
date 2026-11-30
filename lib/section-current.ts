@@ -24,7 +24,8 @@ export type CurrentSectionPositions = {
  * - Top of page → first section.
  * - Mid-scroll → last section whose top has reached the line under the sticky header.
  * - Pinned chip → that index until the pin clears.
- * - Bottom of page → last section still on screen.
+ * - Bottom of a scrollable page → last section still on screen
+ *   (only when the page can scroll and scrollY > 0).
  */
 export function currentSectionFromPositions(input: CurrentSectionPositions): number {
   const tops = input.sectionTops
@@ -41,8 +42,11 @@ export function currentSectionFromPositions(input: CurrentSectionPositions): num
   const documentHeight = Math.max(viewportHeight, input.documentHeight)
   const headerHeight = Math.max(0, input.headerHeight)
 
-  // At the very bottom: last section whose top is above the viewport bottom.
-  if (scrollY + viewportHeight >= documentHeight - 1) {
+  // At the very bottom of a scrollable page: last section still on screen.
+  // Skip when the page fits in the viewport (folded short form) — otherwise
+  // every position looks like "bottom" and we'd always pick the last section.
+  const canScroll = documentHeight > viewportHeight + 1
+  if (canScroll && scrollY > 0 && scrollY + viewportHeight >= documentHeight - 1) {
     const viewportBottom = scrollY + viewportHeight
     let lastOnScreen = 0
     for (let i = 0; i < count; i++) {

@@ -99,6 +99,11 @@ import {
   type ClientFieldKey,
 } from "@/lib/client-background/interview-client-fields"
 import {
+  isPromptOnlyAnswer,
+  inPersonLinedRowPrompt,
+  pendingInPersonAskCount,
+} from "@/lib/client-background/interview-in-person"
+import {
   householdAloneContradiction,
   interviewContradictionNotes,
 } from "@/lib/client-background/interview-contradictions"
@@ -659,6 +664,7 @@ export function InterviewPage({
     const extras = section.number === 4 ? section4Extras : []
     return interviewSectionStatus(section, interviewAnswers, extras, {
       waitingClientChanges: waitingFieldsFor(section.number).length,
+      extraUnanswered: pendingInPersonAskCount(section.number, suggestions, demographics),
     })
   })
 
@@ -804,6 +810,11 @@ export function InterviewPage({
   })
   const contradictionByKey: Record<string, string> = {}
   for (const note of contradictionNotes) contradictionByKey[note.itemKey] = note.message
+  const moneyAnswer = suggestions?.occupation.financialConcerns
+  const moneyInPerson = isPromptOnlyAnswer(moneyAnswer)
+    ? inPersonLinedRowPrompt(moneyAnswer, demographics.occupation.financialConcerns !== null)
+    : null
+  if (moneyInPerson?.note) contradictionByKey.s3_financial = moneyInPerson.note
 
   function detailLabel(item: InterviewItemDef): string {
     if (item.key.startsWith(S4_EC_PREFIX)) return "Emergency contact"
@@ -836,6 +847,12 @@ export function InterviewPage({
           { kind: "client_info", text: suggestions.living.whoLivesWithLabel },
           ...model.value,
         ],
+      }
+    }
+    if (itemKey === "s3_financial" && moneyInPerson) {
+      return {
+        ...model,
+        value: [{ kind: "client_info", text: moneyInPerson.clientLabel }, ...model.value],
       }
     }
     return model
@@ -1119,7 +1136,10 @@ export function InterviewPage({
                 ? renderTreeSection(section.number)
                 : renderItemRows(section)}
               <InterviewConfirmSection
-                unansweredQuestions={unansweredQuestionCount(section, interviewAnswers, sectionExtras)}
+                unansweredQuestions={
+                  unansweredQuestionCount(section, interviewAnswers, sectionExtras) +
+                  pendingInPersonAskCount(section.number, suggestions, demographics)
+                }
                 waitingClientChanges={waitingFieldsFor(section.number).length}
                 showNothingToRecord={section.nothingToRecord}
                 confirming={confirmingSection === section.number}

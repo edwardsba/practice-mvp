@@ -10,7 +10,6 @@ import {
 import { AddButton, ClientAnswer, PartialDatePicker, ReadOnlyField, SaveRow, SelectField, TextField, YesNoDetail } from "@/components/client-background/fields"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Label } from "@/components/ui/label"
 import {
   dependantTickFromDependency,
   dependencyAfterDependantTick,
@@ -28,8 +27,6 @@ import {
   HOUSING_TYPE_OPTIONS,
   HOUSEHOLD_LABELS,
   HOUSEHOLD_OPTIONS,
-  NECESSITY_KEYS,
-  NECESSITY_LABELS,
   SEX_OPTIONS,
   SEXUAL_ORIENTATION_LABELS,
   SEXUAL_ORIENTATIONS,
@@ -278,7 +275,12 @@ function DemographicsReadOnly({
   value: Demographics
 }) {
   const pronouns = value.identity.pronouns
-  const limited = NECESSITY_KEYS.filter((key) => value.occupation.necessities[key])
+  const financial =
+    value.occupation.financialConcerns === true
+      ? "Yes"
+      : value.occupation.financialConcerns === false
+        ? "No"
+        : ""
 
   return (
     <div className="max-w-xl space-y-6">
@@ -311,7 +313,6 @@ function DemographicsReadOnly({
       <Subsection title="Occupation and financial" divided id="check-occupation">
         <ReadOnlyField label="Work status" value={workStatusText(value.occupation)} />
         {value.occupation.role.trim() ? <ReadOnlyField label="Role" value={value.occupation.role} /> : null}
-        {value.occupation.employer.trim() ? <ReadOnlyField label="Employer" value={value.occupation.employer} /> : null}
         <div className="space-y-1">
           <p className="text-xs text-muted-foreground">Previous jobs</p>
           {value.occupation.previousJobs.length === 0 ? (
@@ -319,19 +320,12 @@ function DemographicsReadOnly({
           ) : (
             value.occupation.previousJobs.map((job) => (
               <p key={job.id} className="text-sm">
-                {[job.role, job.employer, jobDateRange(job)].filter(Boolean).join(" · ") || "Not recorded"}
+                {[job.role, jobDateRange(job)].filter(Boolean).join(" · ") || "Not recorded"}
               </p>
             ))
           )}
         </div>
-        <ReadOnlyField
-          label="Financial concerns"
-          value={yesNoText(value.occupation.financialConcerns, value.occupation.financialConcernsDetail)}
-        />
-        <ReadOnlyField
-          label="Access to necessities"
-          value={limited.length ? `Limited: ${limited.map((key) => NECESSITY_LABELS[key]).join(", ")}` : "No limits recorded"}
-        />
+        <ReadOnlyField label="Financial hardship" value={financial} />
       </Subsection>
     </div>
   )
@@ -375,7 +369,7 @@ function withWorkStatus(value: OccupationFields, workStatus: WorkStatus | ""): O
     ...value,
     workStatus,
     role: employed ? value.role : "",
-    employer: employed ? value.employer : "",
+    employer: "",
     workStatusOther: workStatus === "other" ? value.workStatusOther : "",
   }
 }
@@ -950,14 +944,10 @@ export function OccupationFieldsEditor({
 
   const workStatus = client?.workStatus
   const role = client?.role
-  const employer = client?.employer
   const previousJob = client?.previousJob
-  const necessities = client?.necessities
   const previousJobMatches =
     previousJob != null &&
-    value.previousJobs.some(
-      (job) => job.role === previousJob.apply.role && job.employer === previousJob.apply.employer
-    )
+    value.previousJobs.some((job) => job.role === previousJob.apply.role)
 
   return (
     <>
@@ -992,38 +982,21 @@ export function OccupationFieldsEditor({
         ))}
       </SelectField>
       {employedWorkStatus(value.workStatus) ? (
-        <>
-          <TextField
-            id="work_role"
-            label="Role"
-            value={value.role}
-            client={
-              role ? (
-                <ClientAnswer
-                  label={role.label}
-                  matches={value.role === role.apply}
-                  onUse={() => apply({ ...value, role: role.apply })}
-                />
-              ) : undefined
-            }
-            onChange={(next) => onChange({ ...value, role: next })}
-          />
-          <TextField
-            id="work_employer"
-            label="Employer"
-            value={value.employer}
-            client={
-              employer ? (
-                <ClientAnswer
-                  label={employer.label}
-                  matches={value.employer === employer.apply}
-                  onUse={() => apply({ ...value, employer: employer.apply })}
-                />
-              ) : undefined
-            }
-            onChange={(next) => onChange({ ...value, employer: next })}
-          />
-        </>
+        <TextField
+          id="work_role"
+          label="Role"
+          value={value.role}
+          client={
+            role ? (
+              <ClientAnswer
+                label={role.label}
+                matches={value.role === role.apply}
+                onUse={() => apply({ ...value, role: role.apply })}
+              />
+            ) : undefined
+          }
+          onChange={(next) => onChange({ ...value, role: next })}
+        />
       ) : null}
       {value.workStatus === "other" ? (
         <TextField
@@ -1051,7 +1024,7 @@ export function OccupationFieldsEditor({
                           {
                             id: crypto.randomUUID(),
                             role: previousJob.apply.role,
-                            employer: previousJob.apply.employer,
+                            employer: "",
                             started: "",
                             ended: "",
                           },
@@ -1064,12 +1037,6 @@ export function OccupationFieldsEditor({
         {value.previousJobs.map((job, index) => (
           <div key={job.id} className="space-y-4 rounded-md border p-4">
             <TextField id={`job_role_${job.id}`} label="Role" value={job.role} onChange={(role) => updateJob(job.id, { role })} />
-            <TextField
-              id={`job_employer_${job.id}`}
-              label="Employer"
-              value={job.employer}
-              onChange={(employer) => updateJob(job.id, { employer })}
-            />
             <PartialDatePicker
               id={`job_start_${job.id}`}
               dateLabel="Start"
@@ -1108,45 +1075,22 @@ export function OccupationFieldsEditor({
           }}
         />
       </div>
-      <YesNoDetail
+      <SelectField
         id="financial_concerns"
-        label="Financial concerns"
-        value={value.financialConcerns}
-        detail={value.financialConcernsDetail}
-        onChange={(financialConcerns) => onChange({ ...value, financialConcerns })}
-        onDetail={(financialConcernsDetail) => onChange({ ...value, financialConcernsDetail })}
-      />
-      <div className="space-y-2">
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium">Access to necessities</p>
-          {necessities ? (
-            <ClientAnswer
-              label={necessities.label}
-              matches={NECESSITY_KEYS.every((key) => value.necessities[key] === necessities.apply[key])}
-              onUse={() => apply({ ...value, necessities: necessities.apply })}
-            />
-          ) : null}
-        </div>
-        <p className="text-xs text-muted-foreground">Tick any area where access is limited.</p>
-        {NECESSITY_KEYS.map((key) => (
-          <div key={key} className="flex items-start gap-3">
-            <Checkbox
-              id={`necessity_${key}`}
-              checked={value.necessities[key]}
-              onCheckedChange={(checked) => {
-                onChange({
-                  ...value,
-                  necessities: { ...value.necessities, [key]: checked === true },
-                })
-                onCommit?.()
-              }}
-            />
-            <Label htmlFor={`necessity_${key}`} className="cursor-pointer font-normal">
-              {NECESSITY_LABELS[key]}
-            </Label>
-          </div>
-        ))}
-      </div>
+        label="Does the client have trouble affording everyday things, like food, medicine, transport or bills?"
+        value={value.financialConcerns === true ? "yes" : value.financialConcerns === false ? "no" : ""}
+        onChange={(next) =>
+          onChange({
+            ...value,
+            financialConcerns: next === "yes" ? true : next === "no" ? false : null,
+            financialConcernsDetail: "",
+          })
+        }
+      >
+        <option value="">Not recorded</option>
+        <option value="yes">Yes</option>
+        <option value="no">No</option>
+      </SelectField>
     </>
   )
 }

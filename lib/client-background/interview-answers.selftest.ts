@@ -386,11 +386,9 @@ demo.education.fieldOfStudy = ""
 demo.education.currentlyStudying = false
 demo.occupation.workStatus = "full_time"
 demo.occupation.role = "Nurse"
-demo.occupation.employer = "Local Health"
+demo.occupation.employer = ""
 demo.occupation.financialConcerns = true
-demo.occupation.financialConcernsDetail = "Rent"
-demo.occupation.necessities.food = true
-demo.occupation.necessities.transport = true
+demo.occupation.financialConcernsDetail = ""
 
 const facts = formatSection3FactLines(demo)
 check("section3 identity omits empty religion", facts.s3_identity, [
@@ -411,12 +409,9 @@ check("section3 education omits empty field", facts.s3_education, [
 ])
 check("section3 occupation", facts.s3_occupation, [
   "Work status: Full-time",
-  "Role and employer: Nurse · Local Health",
+  "Role: Nurse",
 ])
-check("section3 financial", facts.s3_financial, [
-  "Financial concerns: Yes — Rent",
-  "Hard to afford: Food, Transport",
-])
+check("section3 financial", facts.s3_financial, ["Yes"])
 
 const blankFacts = formatSection3FactLines(emptyDemographics())
 check("section3 empty identity → []", blankFacts.s3_identity, [])

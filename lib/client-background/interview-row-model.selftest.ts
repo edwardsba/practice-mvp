@@ -19,7 +19,7 @@ import {
   plainValueLines,
   valuePartsText,
 } from "@/lib/client-background/interview-row-model"
-import { emptyDemographics, emptyNecessities, type Demographics } from "@/lib/client-background/types"
+import { emptyDemographics, type Demographics } from "@/lib/client-background/types"
 
 function check(name: string, actual: unknown, expected: unknown) {
   assert.deepEqual(actual, expected, name)
@@ -36,8 +36,8 @@ const suggestions: ClientBackgroundSuggestions = {
   occupation: {
     workStatus: { label: "Full-time", apply: { workStatus: "full_time", workStatusOther: "" } },
     role: { label: "Nurse", apply: "Nurse" },
-    previousJob: { label: "Chef · Bistro", apply: { role: "Chef", employer: "Bistro" } },
-    necessities: { label: "Food", apply: { ...emptyNecessities(), food: true } },
+    previousJob: { label: "Chef", apply: { role: "Chef" } },
+    financialConcerns: { label: "Yes", apply: true },
   },
   living: {
     housingType: { label: "Private rental", apply: "Private rental" },
@@ -135,14 +135,14 @@ check(
 )
 check("aria-label when nothing is recorded", editValueAriaLabel("Identity", ""), "Edit Identity, not recorded")
 
-// Occupation: combined role line, and the "Most recent job" line that isn't the client's job.
+// Occupation: role line, and the "Most recent job" line that isn't the client's job.
 const nurse: Demographics = {
   ...empty,
-  occupation: { ...empty.occupation, workStatus: "full_time", role: "Nurse", employer: "Local Health" },
+  occupation: { ...empty.occupation, workStatus: "full_time", role: "Nurse", employer: "" },
 }
-check("role same but employer not asked → combined line stays on file", rowFor("s3_occupation", nurse).value, [
+check("role same → client line for work status and role", rowFor("s3_occupation", nurse).value, [
   { kind: "client", fieldKey: "occupation.workStatus", text: "Work status · Full-time" },
-  { kind: "file", text: "Role and employer: Nurse · Local Health" },
+  { kind: "client", fieldKey: "occupation.role", text: "Role · Nurse" },
 ])
 const unemployed: Demographics = {
   ...empty,
@@ -150,8 +150,8 @@ const unemployed: Demographics = {
     ...empty.occupation,
     workStatus: "unemployed",
     previousJobs: [
-      { id: "a", role: "Barista", employer: "Café", started: "", ended: "" },
-      { id: "b", role: "Chef", employer: "Bistro", started: "", ended: "" },
+      { id: "a", role: "Barista", employer: "", started: "", ended: "" },
+      { id: "b", role: "Chef", employer: "", started: "", ended: "" },
     ],
   },
 }
@@ -160,8 +160,8 @@ check(
   "previous job on file but not first → Most recent job stays, client line added",
   unemployedRow.value,
   [
-    { kind: "file", text: "Most recent job: Barista · Café" },
-    { kind: "client", fieldKey: "occupation.previousJob", text: "Previous job · Chef · Bistro" },
+    { kind: "file", text: "Most recent job: Barista" },
+    { kind: "client", fieldKey: "occupation.previousJob", text: "Previous job · Chef" },
   ]
 )
 const otherJob: Demographics = {
@@ -172,7 +172,7 @@ const otherJobRow = rowFor("s3_occupation", otherJob)
 check(
   "previous job different → Most recent job moves into the pair",
   otherJobRow.choices.find((choice) => choice.fieldKey === "occupation.previousJob")?.fileText,
-  "Previous jobs: Barista · Café"
+  "Previous jobs: Barista"
 )
 assert.ok(
   !otherJobRow.value.some((part) => part.kind === "file" && part.text.startsWith("Most recent job")),
@@ -180,19 +180,25 @@ assert.ok(
 )
 console.log("ok — different previous job not shown twice")
 
-// Financial: question row with one client field among two lines.
+// Financial: single Yes / No row.
 const strained: Demographics = {
   ...empty,
   occupation: {
     ...empty.occupation,
     financialConcerns: true,
-    financialConcernsDetail: "rent",
-    necessities: { ...emptyNecessities(), food: true },
   },
 }
-check("financial: client line replaces Hard to afford; concerns stay", rowFor("s3_financial", strained).value, [
-  { kind: "file", text: "Financial concerns: Yes — rent" },
-  { kind: "client", fieldKey: "occupation.necessities", text: "Hard to afford · Food" },
+check("financial: same Yes → only the client line", rowFor("s3_financial", strained).value, [
+  { kind: "client", fieldKey: "occupation.financialConcerns", text: "Yes" },
+])
+check("financial: empty file → Use client's / Keep choice", rowFor("s3_financial", empty).choices, [
+  {
+    fieldKey: "occupation.financialConcerns",
+    clientLabel: "Yes",
+    fileText: "",
+    emptyText: "Not recorded",
+    title: "Trouble affording everyday things",
+  },
 ])
 
 // Plain rows (sections 1, 2, 4).

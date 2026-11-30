@@ -8,12 +8,13 @@ import {
   clientFieldStates,
   clientFieldStatesForItem,
   compareClientField,
+  isClientFieldKey,
   waitingClientFields,
   waitingClientFieldsForSection,
   type ClientFieldKey,
 } from "@/lib/client-background/interview-client-fields"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
-import { emptyDemographics, emptyNecessities, type Demographics } from "@/lib/client-background/types"
+import { emptyDemographics, type Demographics } from "@/lib/client-background/types"
 import {
   emptyInterviewAnswers,
   prefillAnswersForReview,
@@ -35,10 +36,7 @@ const suggestions: ClientBackgroundSuggestions = {
   },
   education: {},
   occupation: {
-    necessities: {
-      label: "Food, Phone",
-      apply: { ...emptyNecessities(), food: true, phoneInternet: true },
-    },
+    financialConcerns: { label: "Yes", apply: true },
   },
   living: {
     housingType: { label: "Own home", apply: "Own home" },
@@ -108,6 +106,11 @@ check(
   "display label multi-field",
   clientFieldDisplayLabel("identity.pronouns", "he/him"),
   "Pronouns · he/him"
+)
+check(
+  "display label financial is plain (row names it)",
+  clientFieldDisplayLabel("occupation.financialConcerns", "Yes"),
+  "Yes"
 )
 check("accept button singular", acceptClientChangesButtonLabel(1), "Accept 1 client change and confirm")
 check(
@@ -195,7 +198,7 @@ check(
 check(
   "states for one item",
   clientFieldStatesForItem(clientFieldStates(suggestions, fileWithSex, {}), "s3_financial").map((s) => s.fieldKey),
-  ["occupation.necessities"]
+  ["occupation.financialConcerns"]
 )
 check(
   "section 7 waiting: housing type empty",
@@ -208,7 +211,7 @@ check(
     clientFieldStates(suggestions, differentPronouns, {
       "identity.sex": { choice: "used", at: "x" },
       "identity.pronouns": { choice: "kept", at: "x" },
-      "occupation.necessities": { choice: "kept", at: "x" },
+      "occupation.financialConcerns": { choice: "kept", at: "x" },
     }),
     3
   ),
@@ -220,6 +223,65 @@ check(
   "who lives with is not a client field key",
   (CLIENT_FIELD_KEYS as readonly string[]).includes("living.livesWith"),
   false
+)
+
+// Stale AZ.0 keys are ignored safely.
+check("stale necessities key is not a client field", isClientFieldKey("occupation.necessities"), false)
+check("stale employer key is not a client field", isClientFieldKey("occupation.employer"), false)
+const staleDecisions = clientFieldStates(suggestions, fileWithSex, {
+  "occupation.necessities": { choice: "kept", at: "x" },
+  "occupation.employer": { choice: "used", at: "x" },
+})
+check(
+  "stale necessities/employer decisions produce no stray waiting lines",
+  waitingClientFields(staleDecisions)
+    .map((s) => s.fieldKey as string)
+    .filter((key) => key === "occupation.necessities" || key === "occupation.employer"),
+  []
+)
+
+// Client Yes / No → purple line with Use client's / Keep.
+check(
+  "client Yes with empty file → empty (Use client's / Keep)",
+  compareClientField("occupation.financialConcerns", suggestions, emptyDemo),
+  { label: "Yes", kind: "empty" }
+)
+check(
+  "client Yes with file No → different",
+  compareClientField("occupation.financialConcerns", suggestions, {
+    ...emptyDemo,
+    occupation: { ...emptyDemo.occupation, financialConcerns: false },
+  }),
+  { label: "Yes", kind: "different" }
+)
+check(
+  "client Yes with file Yes → same",
+  compareClientField("occupation.financialConcerns", suggestions, {
+    ...emptyDemo,
+    occupation: { ...emptyDemo.occupation, financialConcerns: true },
+  }),
+  { label: "Yes", kind: "same" }
+)
+const noSuggestions: ClientBackgroundSuggestions = {
+  ...suggestions,
+  occupation: { financialConcerns: { label: "No", apply: false } },
+}
+check(
+  "client No with empty file → empty",
+  compareClientField("occupation.financialConcerns", noSuggestions, emptyDemo),
+  { label: "No", kind: "empty" }
+)
+check(
+  "prompt-only in_person is not a Use client's field",
+  compareClientField(
+    "occupation.financialConcerns",
+    {
+      ...suggestions,
+      occupation: { financialConcerns: { label: "I'd rather talk about it in person" } },
+    },
+    emptyDemo
+  ),
+  null
 )
 
 // --- applyClientField: values come from the self-report; result matches the client ---
@@ -245,9 +307,8 @@ const full: ClientBackgroundSuggestions = {
   occupation: {
     workStatus: { label: "Full-time", apply: { workStatus: "full_time", workStatusOther: "" } },
     role: { label: "Nurse", apply: "Nurse" },
-    employer: { label: "Local Health", apply: "Local Health" },
-    previousJob: { label: "Barista · Café", apply: { role: "Barista", employer: "Café" } },
-    necessities: { label: "Food", apply: { ...emptyNecessities(), food: true } },
+    previousJob: { label: "Barista", apply: { role: "Barista" } },
+    financialConcerns: { label: "Yes", apply: true },
   },
   living: {
     housingType: { label: "Private rental", apply: "Private rental" },
@@ -273,9 +334,8 @@ for (const fieldKey of [
   "education.disruption",
   "occupation.workStatus",
   "occupation.role",
-  "occupation.employer",
   "occupation.previousJob",
-  "occupation.necessities",
+  "occupation.financialConcerns",
   "living.housingType",
   "living.housingStability",
 ] as const) {
@@ -289,9 +349,9 @@ check("apply writes the self-report value", applied.identity.pronouns, "they/the
 check("apply gender keeps genderDiffersFromSex in step", applied.identity.genderDiffersFromSex, true)
 check("apply yes/no detail", [applied.identity.disability, applied.identity.disabilityDetail], [true, "ADHD"])
 check("apply access needs", applied.identity.accessibilityNeeds, "Ramp")
-check("apply necessities also sets financial hardship", applied.occupation.financialConcerns, true)
-check("apply previous job appends", applied.occupation.previousJobs.map((job) => [job.role, job.employer]), [
-  ["Barista", "Café"],
+check("apply financialConcerns", applied.occupation.financialConcerns, true)
+check("apply previous job appends role only", applied.occupation.previousJobs.map((job) => [job.role, job.employer]), [
+  ["Barista", ""],
 ])
 applyClientField("identity.sex", full, emptyDemo)
 check("apply doesn't change the record it was given", emptyDemo.identity.sex, "")

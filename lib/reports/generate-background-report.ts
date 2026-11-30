@@ -789,19 +789,26 @@ function workItem(source: BackgroundReportSource, who: Speaker): string | null {
 function necessitiesKnown(source: BackgroundReportSource): boolean {
   const occupation = source.data.demographics.occupation
   if (occupation.workStatus || occupation.role.trim() || occupation.previousJobs.length > 0) return true
+  if (occupation.financialConcerns !== null) return true
   if (source.selfReportDate) return true
   return NECESSITY_KEYS.some((key) => occupation.necessities[key])
 }
 
 function necessitiesItem(source: BackgroundReportSource, who: Speaker): string | null {
   if (!necessitiesKnown(source)) return null
-  const ticked = NECESSITY_KEYS.filter((key) => source.data.demographics.occupation.necessities[key]).map((key) =>
+  const occupation = source.data.demographics.occupation
+  const ticked = NECESSITY_KEYS.filter((key) => occupation.necessities[key]).map((key) =>
     lowerKeepingTypedCase(NECESSITY_LABELS[key])
   )
-  if (ticked.length === 0) {
-    return `${who.text} reported no difficulty affording basic necessities.`
+  // Legacy ticks: keep listing them as before. financialConcerns true with no ticks
+  // uses the everyday-things sentence (AZ.1).
+  if (occupation.financialConcerns === true || ticked.length > 0) {
+    if (ticked.length > 0) {
+      return `${who.text} reported difficulty affording ${joinList(ticked, "and")}.`
+    }
+    return `${who.text} reported difficulty affording everyday things such as food, medicine, transport or bills.`
   }
-  return `${who.text} reported difficulty affording ${joinList(ticked, "and")}.`
+  return `${who.text} reported no difficulty affording basic necessities.`
 }
 
 function disabilityItem(source: BackgroundReportSource, voice: Voice, name: string): string | null {

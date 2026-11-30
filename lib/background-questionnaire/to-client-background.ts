@@ -5,22 +5,24 @@
 
 import { LIVES_WITH_SELF_REPORT_LABELS } from "@/lib/assessments/definitions/background-sr"
 import type { BackgroundSelfReportV2 } from "@/lib/background-questionnaire/types"
+import type { PromptOnlyAnswer } from "@/lib/client-background/interview-in-person"
 import {
   EMPLOYED_WORK_STATUSES,
   WORK_STATUS_LABELS,
-  type NecessityAccess,
   type WorkStatus,
 } from "@/lib/client-background/types"
 
 /**
  * One client answer the interview can show.
  * `label` is the text after "Client: ".
- * `apply` is what Use writes. Prompt-only answers omit it.
+ * `apply` is what Use writes. Prompt-only answers omit it (see PromptOnlyAnswer).
  */
 export type AppliedAnswer<T> = {
   label: string
   apply: T
 }
+
+export type { PromptOnlyAnswer }
 
 export type YesNoDetailApply = {
   value: boolean
@@ -49,9 +51,9 @@ export type ClientBackgroundSuggestions = {
   occupation: {
     workStatus?: AppliedAnswer<{ workStatus: WorkStatus; workStatusOther: string }>
     role?: AppliedAnswer<string>
-    employer?: AppliedAnswer<string>
-    previousJob?: AppliedAnswer<{ role: string; employer: string }>
-    necessities?: AppliedAnswer<NecessityAccess>
+    previousJob?: AppliedAnswer<{ role: string }>
+    /** Yes / No with apply, or prompt-only when the client chose "in person". */
+    financialConcerns?: AppliedAnswer<boolean> | PromptOnlyAnswer
   }
   living: {
     housingType?: AppliedAnswer<string>
@@ -174,19 +176,23 @@ export function backgroundSelfReportToClientBackground(
   if (employed(report.workStatus)) {
     const role = textAnswer(report.jobRole)
     if (role) occupation.role = role
-    const employer = textAnswer(report.employer)
-    if (employer) occupation.employer = employer
   }
   if (report.workStatus === "unemployed" || report.workStatus === "unable_to_work") {
     const role = report.recentJob.trim()
     if (role) {
       occupation.previousJob = {
         label: role,
-        apply: { role, employer: "" },
+        apply: { role },
       }
     }
   }
-  // v4: hard_to_afford is yes/no only — necessity ticks stay empty for the interview (CP-8).
+  if (report.hardToAfford === "yes") {
+    occupation.financialConcerns = { label: "Yes", apply: true }
+  } else if (report.hardToAfford === "no") {
+    occupation.financialConcerns = { label: "No", apply: false }
+  } else if (report.hardToAfford === "in_person") {
+    occupation.financialConcerns = { label: "I'd rather talk about it in person" }
+  }
 
   const living: ClientBackgroundSuggestions["living"] = {}
   if (report.housingType) {

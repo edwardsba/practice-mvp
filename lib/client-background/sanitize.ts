@@ -7,7 +7,6 @@ import {
   EVENT_TYPES,
   HEALTH_STATUSES,
   isOneOf,
-  NECESSITY_KEYS,
   RELATIONSHIP_TO_CLIENT,
   RELATIONSHIP_LIVING_SITUATIONS,
   RELATIONSHIP_LIVING_SITUATION_LABELS,
@@ -222,11 +221,12 @@ function sanitizeJob(value: unknown): PreviousJob | null {
   const job: PreviousJob = {
     id: str(value.id) || crypto.randomUUID(),
     role: str(value.role),
-    employer: str(value.employer),
+    employer: "",
     started,
     ended: canonicalPartialDate(str(value.ended)),
   }
-  if (!job.role && !job.employer && !job.started && !job.ended) return null
+  // Employer is no longer collected; ignore a stored employer when deciding emptiness.
+  if (!job.role && !job.started && !job.ended) return null
   return job
 }
 
@@ -236,7 +236,6 @@ function workStatusFrom(raw: Record<string, unknown>): Pick<
 > {
   let workStatus = oneOf<WorkStatus>(raw.workStatus, WORK_STATUSES)
   let role = str(raw.role)
-  const employer = str(raw.employer)
   if (!workStatus && boolOrNull(raw.currentlyEmployed) === true) {
     workStatus = "full_time"
     if (!role) role = str(raw.currentlyEmployedDetail)
@@ -246,30 +245,28 @@ function workStatusFrom(raw: Record<string, unknown>): Pick<
     workStatus,
     workStatusOther: workStatus === "other" ? str(raw.workStatusOther) : "",
     role: employed ? role : "",
-    employer: employed ? employer : "",
+    employer: "",
   }
 }
 
 export function sanitizeOccupation(value: unknown): OccupationFields {
   const raw = isRecord(value) ? value : {}
   const financialConcerns = boolOrNull(raw.financialConcerns)
-  const necessitiesRaw = isRecord(raw.necessities) ? raw.necessities : {}
-  const necessities = emptyNecessities()
-  for (const key of NECESSITY_KEYS) {
-    necessities[key] = bool(necessitiesRaw[key])
-  }
   const jobs = Array.isArray(raw.previousJobs)
     ? raw.previousJobs.flatMap((job) => {
         const parsed = sanitizeJob(job)
         return parsed ? [parsed] : []
       })
     : []
+  // Necessities ticks and financial detail are no longer collected (AZ.1). Reading old
+  // keys must not break; write empty values. Report may still see legacy ticks on
+  // unsanitized fixtures until migration 0097 clears stored JSON.
   return {
     ...workStatusFrom(raw),
     previousJobs: jobs,
     financialConcerns,
-    financialConcernsDetail: financialConcerns === true ? str(raw.financialConcernsDetail) : "",
-    necessities,
+    financialConcernsDetail: "",
+    necessities: emptyNecessities(),
   }
 }
 

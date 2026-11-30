@@ -1,5 +1,5 @@
 /**
- * Section 8 Confirm counts, Accept, and sections 5/6/9 still yna (Round AZ.2).
+ * Sections 8–9 FM-9 Confirm counts / Accept (AZ.2 / AZ.3). Sections 5–6 stay yna.
  */
 
 import assert from "node:assert/strict"
@@ -9,13 +9,18 @@ import {
   emptyInterviewAnswers,
   INTERVIEW_SECTIONS,
   optionsForKind,
+  sanitizeInterviewAnswers,
   setItemAnswer,
 } from "@/lib/client-background/interview-answers"
 import {
   finishAcceptSection8,
+  finishAcceptSection9,
   prepareAcceptSection8,
+  prepareAcceptSection9,
   section8ConfirmCounts,
   section8WaitingFieldKeys,
+  section9ConfirmCounts,
+  section9WaitingFieldKeys,
 } from "@/lib/client-background/interview-section-8"
 
 function check(label: string, actual: unknown, expected: unknown) {
@@ -115,8 +120,8 @@ const after = section8ConfirmCounts(finished.answers, suggestions, [
 assert.equal(after.unanswered, 0)
 assert.equal(after.clientChanges, 0)
 
-// Sections 5, 6 and 9 still offer Yes / No / Not applicable.
-for (const number of [5, 6, 9]) {
+// Sections 5 and 6 still offer Yes / No / Not applicable.
+for (const number of [5, 6]) {
   const section = INTERVIEW_SECTIONS.find((item) => item.number === number)!
   for (const item of section.items) {
     if (item.kind !== "yna") continue
@@ -138,5 +143,87 @@ for (const item of section8.items) {
     ["yes", "no"]
   )
 }
+
+const section9 = INTERVIEW_SECTIONS.find((item) => item.number === 9)!
+assert.equal(section9.nothingToRecord, false, "section 9 has no Nothing to record")
+for (const item of section9.items) {
+  assert.equal(item.kind, "yn", `${item.key} is yn`)
+}
+
+const familySuggestions: ClientBackgroundSuggestions = {
+  identity: {},
+  education: {},
+  occupation: {},
+  living: {},
+  history: {
+    family_illness: { source: { kind: "yes" }, answer: { label: "Yes", apply: "yes" } },
+    family_substance_use: { source: { kind: "not_sure" } },
+    family_emotional_problems: { source: { kind: "no" }, answer: { label: "No", apply: "no" } },
+    family_significant_events: { source: { kind: "in_person" } },
+  },
+}
+
+const s9Empty = emptyInterviewAnswers()
+const s9Open = section9ConfirmCounts(s9Empty, familySuggestions)
+assert.equal(s9Open.unanswered, 3, "not_sure + in_person + family_self_harm are yellow")
+assert.equal(s9Open.clientChanges, 2, "two purple Yes/No; not_sure is never a client change")
+check("section 9 waiting keys", section9WaitingFieldKeys(s9Empty, familySuggestions), [
+  "history.family_illness",
+  "history.family_emotional_problems",
+])
+
+const notSureRow = s9Open.ynRows.find((row) => row.screeningKey === "family_substance_use")
+assert.equal(notSureRow?.model.isClientChange, false)
+assert.equal(notSureRow?.model.needsAnswer, true)
+assert.equal(notSureRow?.model.leftText, "Client: Not sure")
+
+const selfHarmRow = s9Open.ynRows.find((row) => row.screeningKey === "family_self_harm")
+assert.equal(selfHarmRow?.model.leftText, "Not in the self-report")
+assert.equal(selfHarmRow?.model.needsAnswer, true)
+
+check(
+  "accept section 9 refused while yellow",
+  prepareAcceptSection9({
+    answers: s9Empty,
+    suggestions: familySuggestions,
+    expectedFieldKeys: section9WaitingFieldKeys(s9Empty, familySuggestions),
+    at: "2026-12-01T00:00:00.000Z",
+  }).ok,
+  false
+)
+
+let s9Settled = s9Empty
+s9Settled = setItemAnswer(s9Settled, "s9_family_substance_use", "no")
+s9Settled = setItemAnswer(s9Settled, "s9_family_self_harm", "no")
+s9Settled = setItemAnswer(s9Settled, "s9_family_significant_events", "no")
+const s9Ready = section9ConfirmCounts(s9Settled, familySuggestions)
+assert.equal(s9Ready.unanswered, 0)
+assert.equal(s9Ready.clientChanges, 2)
+
+const s9Prepared = prepareAcceptSection9({
+  answers: s9Settled,
+  suggestions: familySuggestions,
+  expectedFieldKeys: section9WaitingFieldKeys(s9Settled, familySuggestions),
+  at: "2026-12-01T00:00:00.000Z",
+})
+assert.equal(s9Prepared.ok, true)
+if (!s9Prepared.ok) throw new Error("expected section 9 prepare ok")
+assert.equal(s9Prepared.issuesToCreate.length, 0)
+assert.equal(s9Prepared.answers.items.s9_family_illness?.value, "yes")
+assert.equal(s9Prepared.answers.items.s9_family_emotional_problems?.value, "no")
+
+const s9Finished = finishAcceptSection9({
+  answers: s9Prepared.answers,
+  at: "2026-12-01T00:00:00.000Z",
+})
+assert.equal(s9Finished.ok, true)
+if (!s9Finished.ok) throw new Error("expected section 9 finish ok")
+assert.equal(s9Finished.answers.sections["9"]?.confirmed, true)
+
+const s9Na = sanitizeInterviewAnswers({
+  version: 1,
+  items: { s9_family_illness: { value: "not_applicable", confirmed: true } },
+})
+check("section 9 stored not_applicable reads unanswered", s9Na.items.s9_family_illness, undefined)
 
 console.log("interview-section-8 selftest passed")

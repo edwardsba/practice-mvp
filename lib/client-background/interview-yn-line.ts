@@ -10,6 +10,7 @@ export type YnClientSource =
   | { kind: "yes" }
   | { kind: "no" }
   | { kind: "blank" }
+  | { kind: "not_sure" }
   | { kind: "in_person" }
   | { kind: "not_in_self_report" }
   | { kind: "no_self_report" }
@@ -36,8 +37,8 @@ export const DIFFERENT_FROM_CLIENT =
   "Different from the client. Check and tap the right answer."
 
 /**
- * Stored interview answers for section 8: `not_applicable` reads as unanswered
- * so the question is asked again (yellow).
+ * Stored interview answers for FM-9 sections (8 / 9): `not_applicable` reads as
+ * unanswered so the question is asked again (yellow).
  */
 export function ynRecordedFromStored(
   value: string | null | undefined
@@ -55,6 +56,8 @@ function leftTextFor(source: YnClientSource): string {
       return "Client: No"
     case "blank":
       return "Client: not answered"
+    case "not_sure":
+      return "Client: Not sure"
     case "in_person":
       return "Client: I'd rather talk about it in person"
     case "not_in_self_report":

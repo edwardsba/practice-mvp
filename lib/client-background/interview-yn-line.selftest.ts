@@ -91,6 +91,34 @@ check(
 )
 
 check(
+  "yellow: not sure (never a client change)",
+  ynLineModel({ source: { kind: "not_sure" }, recorded: null, confirmed: false }),
+  {
+    leftText: "Client: Not sure",
+    clientYesNo: null,
+    recorded: null,
+    tone: "attention",
+    note: ASK_IN_SESSION,
+    needsAnswer: true,
+    isClientChange: false,
+  }
+)
+
+check(
+  "yellow: not sure with carried file answer",
+  ynLineModel({ source: { kind: "not_sure" }, recorded: "yes", confirmed: false }),
+  {
+    leftText: "Client: Not sure",
+    clientYesNo: null,
+    recorded: "yes",
+    tone: "attention",
+    note: ASK_IN_SESSION,
+    needsAnswer: true,
+    isClientChange: false,
+  }
+)
+
+check(
   "yellow: in person",
   ynLineModel({ source: { kind: "in_person" }, recorded: null, confirmed: false }),
   {

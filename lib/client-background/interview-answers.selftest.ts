@@ -473,6 +473,7 @@ check("yn keeps yes", ynNaDropped.items.s8_substance_use, {
 })
 check("section 8 items are yn", section8.items.every((item) => item.kind === "yn"), true)
 check("section 8 nothingToRecord off", section8.nothingToRecord, false)
-check("section 9 items stay yna", section9.items.every((item) => item.kind === "yna"), true)
+check("section 9 items are yn", section9.items.every((item) => item.kind === "yn"), true)
+check("section 9 nothingToRecord off", section9.nothingToRecord, false)
 
 console.log("\ninterview-answers.selftest.ts: ok")

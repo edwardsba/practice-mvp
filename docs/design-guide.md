@@ -472,7 +472,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PG-1 | Page headers | Dashboard, calendar, communications, three "new" settings pages, assessment new / edit pages | Add the shared headers |
 | DT-1 | Dates | About 38 files format dates themselves; three separate `formatDisplayDate` helpers | One date helper in `lib/dates/` |
 | PN-1 | Dialogs | 16 dialogs and 4 side panels, chosen without a rule | Review each against PN-1 |
-| IV-2, IV-3, IV-5 | Interview trees | Section 8 done (FM-9, FM-10); sections 5, 6 and 9 still have Yes / No / N/A buttons and no client lines | Later AZ rounds |
+| IV-2, IV-3, IV-5 | Interview trees | Sections 8–9 done (FM-9, FM-10 on 8); sections 5 and 6 still have Yes / No / N/A buttons and no client lines | Later AZ rounds |
 | AS-6 | Background self-report | Its 42 element keys have no prefix (`sex`, `partner`, `employer`) | Rename to `bsr_` keys in a clean-up round |
 | NV-2 | Treatment plan, crisis plan | Record details with no Sub-list above them; default parent is the client for now | To decide with Ben: a versions Sub-list, or allow one-current-record pages under an entity |
 | NV-2 | Funding approvals | Hang off a Claim (Record details), not a Sub-list; default parent is the claim for now | To decide with Ben: treat Claim as an entity, or allow a record to own records |
@@ -495,6 +495,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 1 Dec 2026 | FM-9, IV-3, IV-5 | Section 9 shows the client's family history answers on Yes / No lines; "Not sure" is yellow and asked in session; no "Not known" | Round AZ.3 |
 | 1 Dec 2026 | FM-9, FM-10, IV-3, IV-5, IV-6, PN-5, PH-7 | New Yes / No line and tick-or-cross entries; section 8 shows the client's history answers; history remove uses ConfirmDialog | Round AZ.2 |
 | 1 Dec 2026 | CP-8, IV-3, IV-5, PV-1 | Interview money is one Yes / No naming the items; necessity ticks and Employer removed; "in person" client answer shows "Ask in session" | Round AZ.1 |
 | 30 Nov 2026 | CP-11 | Added: client forms may pre-fill from earlier answers, never overwriting the client | Round AY.8 (phone testing) |

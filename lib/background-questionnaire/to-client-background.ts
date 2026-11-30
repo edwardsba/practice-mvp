@@ -64,7 +64,7 @@ export type ClientBackgroundSuggestions = {
     whoLivesWithLabel?: string
   }
   /**
-   * Deferred (sections 5/6/9) — not populated from v2 yet.
+   * Deferred (sections 5/6) — not populated from v2 yet.
    * Optional so existing UI prop types still compile.
    */
   relationshipStatus?: AppliedAnswer<{
@@ -73,9 +73,10 @@ export type ClientBackgroundSuggestions = {
   }>
   numberOfChildren?: { label: string; count: number }
   /**
-   * Section 8 client history (AZ.2). Keys are screening keys
-   * (`illness_injury`, …). `source` drives the FM-9 Yes / No line;
-   * `entries` are hist_*_list rows for FM-10 tick / cross.
+   * Sections 8–9 history (AZ.2 / AZ.3). Keys are screening keys
+   * (`illness_injury`, `family_illness`, …). `source` drives the FM-9
+   * Yes / No line; `entries` are hist_*_list rows for FM-10 tick / cross
+   * (section 8 only).
    */
   history?: Partial<
     Record<
@@ -227,7 +228,7 @@ export function backgroundSelfReportToClientBackground(
   const history: NonNullable<ClientBackgroundSuggestions["history"]> = {}
   function historyFrom(
     screeningKey: string,
-    value: "yes" | "no" | "in_person" | null,
+    value: "yes" | "no" | "not_sure" | "in_person" | null,
     entries?: HistoryListEntry[]
   ) {
     let source: YnClientSource
@@ -238,6 +239,8 @@ export function backgroundSelfReportToClientBackground(
     } else if (value === "no") {
       source = { kind: "no" }
       answer = { label: "No", apply: "no" }
+    } else if (value === "not_sure") {
+      source = { kind: "not_sure" }
     } else if (value === "in_person") {
       source = { kind: "in_person" }
     } else {
@@ -255,7 +258,11 @@ export function backgroundSelfReportToClientBackground(
   historyFrom("emotional_problems", report.histMental, report.histMentalList)
   historyFrom("self_harm", report.histSelfharm)
   historyFrom("traumatic_events", report.histTrauma)
-  // other_significant_events is not on the self-report — interview page uses not_in_self_report.
+  // other_significant_events / family_self_harm are not on the self-report.
+  historyFrom("family_illness", report.famPhysical)
+  historyFrom("family_substance_use", report.famSubstance)
+  historyFrom("family_emotional_problems", report.famMental)
+  historyFrom("family_significant_events", report.famOtherEvents)
 
   return { identity, education, occupation, living, history }
 }

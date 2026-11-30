@@ -74,9 +74,10 @@ import {
   parseHistoryEntryFieldKey,
 } from "@/lib/client-background/interview-history-entries"
 import {
-  finishAcceptSection8,
-  prepareAcceptSection8,
-  section8ConfirmCounts,
+  finishAcceptHistoryYnSection,
+  historyYnConfirmCounts,
+  prepareAcceptHistoryYnSection,
+  type HistoryYnSectionNumber,
 } from "@/lib/client-background/interview-section-8"
 import {
   finalScreeningAnswers,
@@ -1556,17 +1557,25 @@ export async function confirmInterviewSection(input: {
         ? backgroundSelfReportToClientBackground(selfReport.report)
         : null
       const section = INTERVIEW_SECTIONS.find((item) => item.number === input.sectionNumber)
-      if (section?.number === 8) {
-        const issueRows = await tx
-          .select()
-          .from(clientHistoryIssues)
-          .where(
-            and(
-              eq(clientHistoryIssues.clientId, input.clientId),
-              eq(clientHistoryIssues.practiceId, input.practiceId)
-            )
-          )
-        const counts = section8ConfirmCounts(current, suggestions, issueRows.map(toHistoryIssue))
+      if (section?.number === 8 || section?.number === 9) {
+        const issueRows =
+          section.number === 8
+            ? await tx
+                .select()
+                .from(clientHistoryIssues)
+                .where(
+                  and(
+                    eq(clientHistoryIssues.clientId, input.clientId),
+                    eq(clientHistoryIssues.practiceId, input.practiceId)
+                  )
+                )
+            : []
+        const counts = historyYnConfirmCounts(
+          section.number as HistoryYnSectionNumber,
+          current,
+          suggestions,
+          issueRows.map(toHistoryIssue)
+        )
         if (counts.unanswered > 0) {
           return { error: answerQuestionsFirstLabel(counts.unanswered) }
         }
@@ -1821,13 +1830,14 @@ export async function acceptInterviewClientChangesAndConfirm(input: {
 }
 
 /**
- * Section 8: Accept purple Yes/No lines and waiting history entries, then confirm.
- * Creates issues for ticked entries (name only; year episode when the when-text has one).
+ * Sections 8–9: Accept purple Yes/No lines (and section 8 waiting entries), then confirm.
+ * Section 8 creates issues for ticked entries (name only; year episode when when-text has one).
  */
-export async function acceptSection8ClientChangesAndConfirm(input: {
+export async function acceptHistoryYnSectionClientChangesAndConfirm(input: {
   clientId: string
   practiceId: string
   userId: string
+  sectionNumber: HistoryYnSectionNumber
   fieldKeys: unknown
   selfReportId: unknown
 }): Promise<{
@@ -1859,18 +1869,22 @@ export async function acceptSection8ClientChangesAndConfirm(input: {
       .limit(1)
     if (!interview) return { error: "There is no background interview in progress." }
 
-    const issueRows = await db
-      .select()
-      .from(clientHistoryIssues)
-      .where(
-        and(
-          eq(clientHistoryIssues.clientId, input.clientId),
-          eq(clientHistoryIssues.practiceId, input.practiceId)
-        )
-      )
+    const issueRows =
+      input.sectionNumber === 8
+        ? await db
+            .select()
+            .from(clientHistoryIssues)
+            .where(
+              and(
+                eq(clientHistoryIssues.clientId, input.clientId),
+                eq(clientHistoryIssues.practiceId, input.practiceId)
+              )
+            )
+        : []
     const existingIssues = issueRows.map(toHistoryIssue)
     const at = new Date().toISOString()
-    const prepared = prepareAcceptSection8({
+    const prepared = prepareAcceptHistoryYnSection({
+      sectionNumber: input.sectionNumber,
       answers: sanitizeInterviewAnswers(interview.answersJson),
       suggestions,
       issues: existingIssues,
@@ -1907,7 +1921,8 @@ export async function acceptSection8ClientChangesAndConfirm(input: {
       if (createdIssue.event) newEvents.push(createdIssue.event)
     }
 
-    const finished = finishAcceptSection8({
+    const finished = finishAcceptHistoryYnSection({
+      sectionNumber: input.sectionNumber,
       answers: prepared.answers,
       created,
       at,
@@ -1944,6 +1959,17 @@ export async function acceptSection8ClientChangesAndConfirm(input: {
   } catch {
     return { error: "Could not confirm the interview section." }
   }
+}
+
+/** @deprecated Prefer acceptHistoryYnSectionClientChangesAndConfirm({ sectionNumber: 8, … }). */
+export async function acceptSection8ClientChangesAndConfirm(input: {
+  clientId: string
+  practiceId: string
+  userId: string
+  fieldKeys: unknown
+  selfReportId: unknown
+}) {
+  return acceptHistoryYnSectionClientChangesAndConfirm({ ...input, sectionNumber: 8 })
 }
 
 /** Tick one client history entry: create the issue and record the decision. */

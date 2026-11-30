@@ -191,6 +191,17 @@ assert.equal(
   "done uses done chip"
 )
 
+assert.equal(
+  sectionProgressClass({ status: "left", isCurrent: true }),
+  sectionProgressClass({ status: "done", isCurrent: true }),
+  "current wins over status colours"
+)
+assert.ok(
+  sectionProgressClass({ status: "left", isCurrent: true }) !==
+    statusColours.attention.chip,
+  "current is not the amber left chip"
+)
+
 const aria = progressChipAriaLabel({
   groupLabel: "contact",
   letter: "1",

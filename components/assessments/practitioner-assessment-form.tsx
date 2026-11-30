@@ -3,8 +3,10 @@
 import { useRouter } from "next/navigation"
 import {
   Suspense,
+  useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useTransition,
   type ComponentProps,
@@ -40,6 +42,7 @@ import {
 } from "@/lib/assessments/form-rules"
 import type { SavePractitionerAssessmentState } from "@/lib/assessments/save-practitioner-assessment"
 import { UNGROUPED_SECTION_KEY } from "@/lib/assessments/section-presentation"
+import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
 import { attentionSaveBannerClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
@@ -108,9 +111,30 @@ function PractitionerAssessmentFormInner({
   const [pending, startTransition] = useTransition()
   const [hydrated, setHydrated] = useState(false)
 
-  const sections = useMemo(
+  const baseSections = useMemo(
     () => sectionStatuses(elements, answers, confirmedKeys),
     [elements, answers, confirmedKeys]
+  )
+  const stickyHeaderRef = useRef<HTMLDivElement | null>(null)
+  const sectionIdAt = useCallback(
+    (index: number) => {
+      const section = baseSections[index]
+      return section ? `section-${section.letter}` : ""
+    },
+    [baseSections]
+  )
+  const { currentIndex, pinCurrent, remeasure } = useScrollCurrentSection({
+    sectionCount: baseSections.length,
+    sectionIdAt,
+    headerRef: stickyHeaderRef,
+  })
+  const sections = useMemo(
+    () =>
+      baseSections.map((section, index) => ({
+        ...section,
+        isCurrent: index === currentIndex,
+      })),
+    [baseSections, currentIndex]
   )
   const showProgress = useMemo(
     () => showSectionProgressBar(elements),
@@ -137,12 +161,14 @@ function PractitionerAssessmentFormInner({
   )
 
   useEffect(() => {
+    // localStorage draft hydrate after mount (same pattern as interview section open).
     const draft = readAssessmentDraft({
       clientId,
       assessmentCode,
       instanceId,
     })
     if (draft) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional hydrate from localStorage
       setAnswers(draft.answers)
       setAssessmentDate(draft.assessmentDate)
       if (Array.isArray(draft.confirmedKeys)) {
@@ -199,12 +225,16 @@ function PractitionerAssessmentFormInner({
       ...prev,
       [groupLabel]: !prev[groupLabel],
     }))
+    requestAnimationFrame(() => remeasure())
   }
 
   function openSectionAndScroll(groupLabel: string, letter: string) {
+    const index = baseSections.findIndex((section) => section.groupLabel === groupLabel)
+    if (index >= 0) pinCurrent(index)
     setOpenSections((prev) => ({ ...prev, [groupLabel]: true }))
     const el = document.getElementById(`section-${letter}`)
     el?.scrollIntoView({ behavior: "smooth", block: "start" })
+    requestAnimationFrame(() => remeasure())
   }
 
   function requestLeave(href: string) {
@@ -350,7 +380,10 @@ function PractitionerAssessmentFormInner({
         </div>
       </div>
 
-      <div className="sticky top-0 z-20 -mx-4 border-b bg-background/95 px-4 py-3 backdrop-blur">
+      <div
+        ref={stickyHeaderRef}
+        className="sticky top-0 z-20 -mx-4 border-b bg-background/95 px-4 py-3 backdrop-blur"
+      >
         {showProgress ? (
           <SectionProgressChips
             sections={sections}

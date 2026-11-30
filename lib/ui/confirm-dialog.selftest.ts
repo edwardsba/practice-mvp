@@ -17,14 +17,7 @@ const AGENTS_HINT =
  * Paths relative to repo root → one-line reason pointing at Known gaps.
  * Keep this list short; clear entries when those files switch to ConfirmDialog.
  */
-const ALLOWLIST: Record<string, string> = {
-  // Known gaps PN-4, PN-5 — Interview and Client Background still use window.confirm
-  "components/client-background/history-section.tsx":
-    "Known gaps PN-4, PN-5: window.confirm in history section; switch with Ben when interview next worked on",
-  // Known gaps PN-4, PN-5 — Interview and Client Background still use window.confirm
-  "components/client-background/history-tree-section.tsx":
-    "Known gaps PN-4, PN-5: window.confirm in history tree; switch with Ben when interview next worked on",
-}
+const ALLOWLIST: Record<string, string> = {}
 
 /** Actual calls only — comments that mention window.confirm without "(" are fine. */
 const BROWSER_POPUP = /\bwindow\.(confirm|alert)\s*\(/g

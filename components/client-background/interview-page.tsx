@@ -8,6 +8,7 @@ import {
   acceptInterviewClientChangesAction,
   completeBackgroundInterviewAction,
   confirmInterviewSectionAction,
+  decideHistoryEntryAction,
   decideInterviewClientAnswerAction,
   saveEducationAction,
   saveIdentityAction,
@@ -15,8 +16,13 @@ import {
   saveInterviewItemAnswerAction,
   saveLivingSituationAction,
   saveOccupationAction,
+  tickHistoryEntryAction,
+  undoTickedHistoryEntryAction,
   updateBlockMemberAction,
 } from "@/app/clients/[client_id]/background/actions"
+import { InterviewClientEntryRow } from "@/components/client-background/interview-client-entry-row"
+import { InterviewYnLine } from "@/components/client-background/interview-yn-line"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   EducationFieldsEditor,
   IdentityFieldsEditor,
@@ -103,6 +109,11 @@ import {
   inPersonLinedRowPrompt,
   pendingInPersonAskCount,
 } from "@/lib/client-background/interview-in-person"
+import { issueHasExtraPractitionerDetail } from "@/lib/client-background/interview-history-entries"
+import {
+  section8ConfirmCounts,
+  section8WaitingFieldKeys,
+} from "@/lib/client-background/interview-section-8"
 import {
   householdAloneContradiction,
   interviewContradictionNotes,
@@ -295,6 +306,12 @@ export function InterviewPage({
   const [completeError, setCompleteError] = useState<string | null>(null)
   const [decidingClientAnswer, setDecidingClientAnswer] = useState(false)
   const [clientAnswerErrors, setClientAnswerErrors] = useState<Record<string, string>>({})
+  const [historyEntryBusy, setHistoryEntryBusy] = useState(false)
+  const [undoEntryConfirm, setUndoEntryConfirm] = useState<{
+    fieldKey: string
+    issueId: string | null
+    what: string
+  } | null>(null)
   const answerToken = useRef(0)
 
   const age = clientAge(data.dateOfBirth)
@@ -535,8 +552,18 @@ export function InterviewPage({
   }
 
   function waitingFieldsFor(sectionNumber: number) {
+    if (sectionNumber === 8) {
+      return section8WaitingFieldKeys(interviewAnswers, suggestions, issues).map((fieldKey) => ({
+        fieldKey,
+      }))
+    }
     return waitingClientFieldsForSection(clientStates, sectionNumber)
   }
+
+  const section8Counts = useMemo(
+    () => section8ConfirmCounts(interviewAnswers, suggestions, issues),
+    [interviewAnswers, suggestions, issues]
+  )
 
   async function confirmSection(sectionNumber: number) {
     const section = sectionByNumber(sectionNumber)
@@ -554,16 +581,38 @@ export function InterviewPage({
     const waiting = waitingFieldsFor(sectionNumber).map((state) => state.fieldKey)
     onPhase("answers", "saving", null)
     let changed: Partial<Demographics> | undefined
-    let result: { error?: string; answers?: InterviewAnswersJson; screening?: ScreeningAnswers }
+    let result: {
+      error?: string
+      answers?: InterviewAnswersJson
+      screening?: ScreeningAnswers
+      demographics?: Partial<Demographics>
+      issues?: HistoryIssue[]
+      events?: EventRecord[]
+    }
     if (waiting.length > 0 && selfReport) {
-      const accepted = await acceptInterviewClientChangesAction(
+      const accepted = (await acceptInterviewClientChangesAction(
         clientId,
         sectionNumber,
         waiting,
         selfReport.resultId
-      )
+      )) as {
+        error?: string
+        answers?: InterviewAnswersJson
+        screening?: ScreeningAnswers
+        demographics?: Partial<Demographics>
+        issues?: HistoryIssue[]
+        events?: EventRecord[]
+      }
       changed = accepted.demographics
       result = accepted
+      if (accepted.issues) setIssues(accepted.issues)
+      if (accepted.events?.length) {
+        const newEvents = accepted.events
+        setEvents((current) => {
+          const ids = new Set(newEvents.map((event) => event.eventRecordId))
+          return [...current.filter((event) => !ids.has(event.eventRecordId)), ...newEvents]
+        })
+      }
     } else {
       result = await confirmInterviewSectionAction(clientId, sectionNumber)
     }
@@ -662,6 +711,12 @@ export function InterviewPage({
 
   const sectionStatuses: SectionStatus[] = INTERVIEW_SECTIONS.map((section) => {
     const extras = section.number === 4 ? section4Extras : []
+    if (section.number === 8) {
+      return interviewSectionStatus(section, interviewAnswers, extras, {
+        waitingClientChanges: section8Counts.clientChanges,
+        unansweredCount: section8Counts.unanswered,
+      })
+    }
     return interviewSectionStatus(section, interviewAnswers, extras, {
       waitingClientChanges: waitingFieldsFor(section.number).length,
       extraUnanswered: pendingInPersonAskCount(section.number, suggestions, demographics),
@@ -988,10 +1043,125 @@ export function InterviewPage({
     )
   }
 
+  async function onHistoryEntryTick(fieldKey: string) {
+    if (!selfReport || historyEntryBusy) return
+    setHistoryEntryBusy(true)
+    onPhase("answers", "saving", null)
+    const result = await tickHistoryEntryAction(clientId, fieldKey, selfReport.resultId)
+    setHistoryEntryBusy(false)
+    if (result.error || !result.answers) {
+      onPhase("answers", "error", () => void onHistoryEntryTick(fieldKey))
+      return
+    }
+    applyLocalMirrors(result.answers)
+    if (result.issue) setIssues((current) => [...current, result.issue!])
+    if (result.event) setEvents((current) => [...current, result.event!])
+    onPhase("answers", "saved", null)
+  }
+
+  async function onHistoryEntryCross(fieldKey: string) {
+    if (!selfReport || historyEntryBusy) return
+    setHistoryEntryBusy(true)
+    onPhase("answers", "saving", null)
+    const result = await decideHistoryEntryAction(clientId, fieldKey, "kept", selfReport.resultId)
+    setHistoryEntryBusy(false)
+    if (result.error || !result.answers) {
+      onPhase("answers", "error", () => void onHistoryEntryCross(fieldKey))
+      return
+    }
+    applyLocalMirrors(result.answers)
+    onPhase("answers", "saved", null)
+  }
+
+  async function onHistoryEntryUndo(row: (typeof section8Counts.entryRows)[number]) {
+    if (!selfReport || historyEntryBusy) return
+    if (row.status === "crossed") {
+      setHistoryEntryBusy(true)
+      onPhase("answers", "saving", null)
+      const result = await decideHistoryEntryAction(clientId, row.fieldKey, "clear", selfReport.resultId)
+      setHistoryEntryBusy(false)
+      if (result.error || !result.answers) {
+        onPhase("answers", "error", () => void onHistoryEntryUndo(row))
+        return
+      }
+      applyLocalMirrors(result.answers)
+      onPhase("answers", "saved", null)
+      return
+    }
+    if (row.status !== "ticked") return
+    const issueId = row.recordId
+    const issue = issueId ? issues.find((item) => item.issueId === issueId) : null
+    const linkedEventCount = issueId
+      ? events.filter((event) => event.conditionGroupId === issueId).length
+      : 0
+    if (
+      issue &&
+      issueHasExtraPractitionerDetail({
+        issue,
+        linkedEventCount,
+        originalWhat: row.what,
+      })
+    ) {
+      setUndoEntryConfirm({ fieldKey: row.fieldKey, issueId, what: row.what || row.label })
+      return
+    }
+    setHistoryEntryBusy(true)
+    onPhase("answers", "saving", null)
+    const result = await undoTickedHistoryEntryAction(
+      clientId,
+      row.fieldKey,
+      issueId,
+      selfReport.resultId
+    )
+    setHistoryEntryBusy(false)
+    if (result.error || !result.answers) {
+      onPhase("answers", "error", () => void onHistoryEntryUndo(row))
+      return
+    }
+    applyLocalMirrors(result.answers)
+    if (result.deletedIssueId) {
+      setIssues((current) => current.filter((item) => item.issueId !== result.deletedIssueId))
+      setEvents((current) =>
+        current.filter((event) => event.conditionGroupId !== result.deletedIssueId)
+      )
+    }
+    onPhase("answers", "saved", null)
+  }
+
   function headingAnswer(ref: TreeHeadingRef): ReactNode {
     const key = interviewItemKeyForTreeHeading(ref)
     const item = key ? interviewItemDef(key) : undefined
     if (!key || !item) return null
+
+    // Section 8: FM-9 Yes / No line + FM-10 entry rows (not the old yna buttons).
+    if (ref.tree === "history" && key.startsWith("s8_") && item.kind === "yn") {
+      const ynRow = section8Counts.ynRows.find((row) => row.itemKey === key)
+      if (!ynRow) return null
+      const entryRows = section8Counts.entryRows.filter(
+        (row) => row.screeningKey === ynRow.screeningKey
+      )
+      return (
+        <div id={`check-contradiction-${item.key}`} className="scroll-mt-36 space-y-1.5">
+          <InterviewYnLine
+            model={ynRow.model}
+            name={item.label}
+            busy={confirmingSection === 8}
+            onSelect={(value) => void selectAnswer(key, value)}
+          />
+          {entryRows.map((row) => (
+            <InterviewClientEntryRow
+              key={row.fieldKey}
+              model={row}
+              busy={historyEntryBusy}
+              onTick={() => void onHistoryEntryTick(row.fieldKey)}
+              onCross={() => void onHistoryEntryCross(row.fieldKey)}
+              onUndo={() => void onHistoryEntryUndo(row)}
+            />
+          ))}
+        </div>
+      )
+    }
+
     const answer = interviewAnswers.items[key]
     const note = contradictionByKey[key] ?? null
     if (!headingAnswerHasContent(item, answer, note)) return null
@@ -1137,10 +1307,16 @@ export function InterviewPage({
                 : renderItemRows(section)}
               <InterviewConfirmSection
                 unansweredQuestions={
-                  unansweredQuestionCount(section, interviewAnswers, sectionExtras) +
-                  pendingInPersonAskCount(section.number, suggestions, demographics)
+                  section.number === 8
+                    ? section8Counts.unanswered
+                    : unansweredQuestionCount(section, interviewAnswers, sectionExtras) +
+                      pendingInPersonAskCount(section.number, suggestions, demographics)
                 }
-                waitingClientChanges={waitingFieldsFor(section.number).length}
+                waitingClientChanges={
+                  section.number === 8
+                    ? section8Counts.clientChanges
+                    : waitingFieldsFor(section.number).length
+                }
                 showNothingToRecord={section.nothingToRecord}
                 confirming={confirmingSection === section.number}
                 error={confirmErrors[section.number] ?? null}
@@ -1271,6 +1447,46 @@ export function InterviewPage({
           onClose={closeEditor}
         />
       ) : null}
+
+      <ConfirmDialog
+        open={undoEntryConfirm != null}
+        onOpenChange={(next) => {
+          if (!next) setUndoEntryConfirm(null)
+        }}
+        title={
+          undoEntryConfirm
+            ? `Remove ${undoEntryConfirm.what.trim() || "this issue"}?`
+            : "Remove this issue?"
+        }
+        description="You've added more to this issue since it was created from the client's answer. Removing it deletes that record. This can't be undone."
+        confirmLabel="Remove"
+        onConfirm={async () => {
+          if (!undoEntryConfirm || !selfReport) return
+          const pending = undoEntryConfirm
+          setUndoEntryConfirm(null)
+          setHistoryEntryBusy(true)
+          onPhase("answers", "saving", null)
+          const result = await undoTickedHistoryEntryAction(
+            clientId,
+            pending.fieldKey,
+            pending.issueId,
+            selfReport.resultId
+          )
+          setHistoryEntryBusy(false)
+          if (result.error || !result.answers) {
+            onPhase("answers", "error", null)
+            return
+          }
+          applyLocalMirrors(result.answers)
+          if (result.deletedIssueId) {
+            setIssues((current) => current.filter((item) => item.issueId !== result.deletedIssueId))
+            setEvents((current) =>
+              current.filter((event) => event.conditionGroupId !== result.deletedIssueId)
+            )
+          }
+          onPhase("answers", "saved", null)
+        }}
+      />
 
       <Dialog
         open={notFinishedOpen}

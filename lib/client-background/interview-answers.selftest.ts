@@ -459,4 +459,20 @@ check("sanitize drops s8_other_treatment", droppedOtherTreatment, {
   clientDecisions: {},
 })
 
+const ynNaDropped = sanitizeInterviewAnswers({
+  version: 1,
+  items: {
+    s8_illness_injury: { value: "not_applicable", confirmed: true },
+    s8_substance_use: { value: "yes", confirmed: false },
+  },
+})
+check("yn stored not_applicable reads as unanswered", ynNaDropped.items.s8_illness_injury, undefined)
+check("yn keeps yes", ynNaDropped.items.s8_substance_use, {
+  value: "yes",
+  confirmed: false,
+})
+check("section 8 items are yn", section8.items.every((item) => item.kind === "yn"), true)
+check("section 8 nothingToRecord off", section8.nothingToRecord, false)
+check("section 9 items stay yna", section9.items.every((item) => item.kind === "yna"), true)
+
 console.log("\ninterview-answers.selftest.ts: ok")

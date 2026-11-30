@@ -34,10 +34,12 @@ export type InterviewSectionConfirm = {
   confirmedAt: string
 }
 
-/** Self-report Use client's / Keep decisions (Round AR). */
+/** Self-report Use client's / Keep / tick / cross decisions (Round AR / AZ.2). */
 export type InterviewClientDecision = {
   choice: "used" | "kept"
   at: string
+  /** Issue id created by a tick (FM-10); optional on older decisions. */
+  recordId?: string
 }
 
 export type InterviewAnswersJson = {
@@ -49,9 +51,9 @@ export type InterviewAnswersJson = {
   clientDecisions: Record<string, InterviewClientDecision>
 }
 
-/** Yes/No/N/A and Yes/N/A items keep their own answer buttons (tree headings). */
+/** Yes/No/N/A, Yes/No (FM-9), and Yes/N/A items keep their own answer controls. */
 export function isQuestionKind(kind: InterviewAnswerKind): boolean {
-  return kind === "yna" || kind === "ya"
+  return kind === "yna" || kind === "ya" || kind === "yn"
 }
 
 /**
@@ -62,7 +64,8 @@ export function isDetailsKind(kind: InterviewAnswerKind): boolean {
   return kind === "cna" || kind === "presence"
 }
 
-export type InterviewAnswerKind = "yna" | "cna" | "ya" | "living" | "presence"
+/** `yn` = Yes / No only (FM-9); `yna` keeps Not applicable for sections 5/6/9. */
+export type InterviewAnswerKind = "yna" | "yn" | "cna" | "ya" | "living" | "presence"
 
 export type InterviewSectionDef = {
   number: number
@@ -84,18 +87,20 @@ const FAMILY_HISTORY_KEYS = HISTORY_QUESTION_GROUPS[1].keys
 
 function numberedHistoryItems(
   prefix: "s8" | "s9",
-  keys: readonly HistoryQuestionKey[]
+  keys: readonly HistoryQuestionKey[],
+  kind: InterviewAnswerKind
 ): InterviewItemDef[] {
   return keys.map((key, index) => ({
     key: `${prefix}_${key}`,
     label: `${index + 1}. ${HISTORY_QUESTIONS[key].label}`,
-    kind: "yna" as const,
+    kind,
   }))
 }
 
 /** Allowed answer values for each item kind — single source of truth for save + sanitize. */
 export function allowedValuesForKind(kind: InterviewAnswerKind): readonly InterviewAnswerValue[] {
   if (kind === "yna") return ["yes", "no", "not_applicable"]
+  if (kind === "yn") return ["yes", "no"]
   if (kind === "cna") return ["confirmed", "not_applicable"]
   if (kind === "ya" || kind === "presence") return ["yes", "not_applicable"]
   return ["lives_with_others", "lives_alone"]
@@ -107,6 +112,8 @@ export function allowedValuesForKind(kind: InterviewAnswerKind): readonly Interv
  */
 export function readableValuesForKind(kind: InterviewAnswerKind): readonly InterviewAnswerValue[] {
   if (kind === "presence") return ["yes", "no", "not_applicable"]
+  // Section 8 may still hold legacy not_applicable from before FM-9; treat as readable then clear.
+  if (kind === "yn") return ["yes", "no", "not_applicable"]
   return allowedValuesForKind(kind)
 }
 
@@ -207,15 +214,16 @@ export const INTERVIEW_SECTIONS: InterviewSectionDef[] = [
     number: 8,
     id: "client-history",
     title: "Client history",
-    nothingToRecord: true,
-    items: numberedHistoryItems("s8", CLIENT_HISTORY_KEYS),
+    // FM-9: every question is answered on its Yes / No line — no "Nothing to record".
+    nothingToRecord: false,
+    items: numberedHistoryItems("s8", CLIENT_HISTORY_KEYS, "yn"),
   },
   {
     number: 9,
     id: "significant-other-history",
     title: HISTORY_QUESTION_GROUPS[1].title,
     nothingToRecord: true,
-    items: numberedHistoryItems("s9", FAMILY_HISTORY_KEYS),
+    items: numberedHistoryItems("s9", FAMILY_HISTORY_KEYS, "yna"),
   },
 ]
 
@@ -383,6 +391,8 @@ function readAnswerEntry(
   if (!(readableValuesForKind(kind) as readonly string[]).includes(row.value as string)) {
     return null
   }
+  // FM-9: stored not_applicable on yn items reads as unanswered (asked again).
+  if (kind === "yn" && row.value === "not_applicable") return null
   return { value: row.value as InterviewAnswerValue, confirmed: row.confirmed === true }
 }
 
@@ -433,7 +443,11 @@ export function sanitizeInterviewAnswers(value: unknown): InterviewAnswersJson {
     const row = entry as Record<string, unknown>
     if (row.choice !== "used" && row.choice !== "kept") continue
     if (typeof row.at !== "string" || !row.at.trim()) continue
-    clientDecisions[key] = { choice: row.choice, at: row.at }
+    const decision: InterviewClientDecision = { choice: row.choice, at: row.at }
+    if (typeof row.recordId === "string" && row.recordId.trim()) {
+      decision.recordId = row.recordId
+    }
+    clientDecisions[key] = decision
   }
   return { version: 1, items, sections, clientDecisions }
 }
@@ -483,16 +497,30 @@ export function setClientDecision(
   answers: InterviewAnswersJson,
   fieldKey: string,
   choice: "used" | "kept",
-  at: string = new Date().toISOString()
+  at: string = new Date().toISOString(),
+  recordId?: string | null
 ): InterviewAnswersJson {
   if (!fieldKey.trim()) return answers
+  const decision: InterviewClientDecision = { choice, at }
+  if (typeof recordId === "string" && recordId.trim()) decision.recordId = recordId
   return {
     ...answers,
     clientDecisions: {
       ...answers.clientDecisions,
-      [fieldKey]: { choice, at },
+      [fieldKey]: decision,
     },
   }
+}
+
+/** Clear one client decision (Undo on cross, or after deleting a ticked issue). */
+export function clearClientDecision(
+  answers: InterviewAnswersJson,
+  fieldKey: string
+): InterviewAnswersJson {
+  if (!fieldKey.trim() || !(fieldKey in (answers.clientDecisions ?? {}))) return answers
+  const clientDecisions = { ...answers.clientDecisions }
+  delete clientDecisions[fieldKey]
+  return { ...answers, clientDecisions }
 }
 
 export function statusItemForAnswer(answer: InterviewItemAnswer | undefined): StatusItem {
@@ -514,11 +542,19 @@ export function interviewSectionStatus(
   section: InterviewSectionDef,
   answers: InterviewAnswersJson,
   extraItems: readonly InterviewItemDef[] = [],
-  options?: { waitingClientChanges?: number; extraUnanswered?: number }
+  options?: {
+    waitingClientChanges?: number
+    extraUnanswered?: number
+    /** When set (section 8 FM-9), replaces the computed unanswered count. */
+    unansweredCount?: number
+  }
 ): SectionStatus {
   const allItems = [...section.items, ...extraItems]
   const unanswered =
-    unansweredQuestionCount(section, answers, extraItems) + Math.max(0, options?.extraUnanswered ?? 0)
+    options?.unansweredCount != null
+      ? Math.max(0, options.unansweredCount)
+      : unansweredQuestionCount(section, answers, extraItems) +
+        Math.max(0, options?.extraUnanswered ?? 0)
   const confirmed = isSectionConfirmed(answers, section.number)
   const waitingClientChanges = Math.max(0, options?.waitingClientChanges ?? 0)
   const anyPrefilled = allItems.some((item) => {

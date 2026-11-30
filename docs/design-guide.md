@@ -121,6 +121,16 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 - **FM-7 Dates** use Year / Month / Day on one line (`PartialDatePicker`), the only side-by-side exception.
 - **FM-8 Manual save.** Nothing saves until Save is pressed. No autosave, no background updates.
 
+### 4C. Confirming a client's answers
+
+- **FM-9 The Yes / No line.** Wherever a practitioner confirms a Yes / No answer, it is one line: the client's answer, then Yes / No buttons. There is no "Not applicable". The colour says what to do:
+  - **Purple:** the client answered and nothing is recorded. Their answer is outlined; one tap confirms it.
+  - **Green:** settled. It matches the client, or the practitioner chose it in this session. The practitioner's answer is final; the client's stays in their self-report.
+  - **Yellow:** check it. The recorded answer differs and isn't confirmed; the client didn't answer or chose "in person"; or the self-report doesn't ask it. The note says "Ask in session." or "Different from the client. Check and tap the right answer."
+
+  A section can't be confirmed until every line is green. Purple lines can be accepted all at once ("Accept N client changes and confirm"); yellow lines can't. No "Nothing to record" button where Yes / No lines are used.
+- **FM-10 Client entries: tick or cross.** Each entry a client wrote (a person, a condition) is one line with ✓ (add it now, name only; details are added from the tree) and ✗ (don't add). Both turn the line green, with Undo. An entry already on file with the same name shows green as "Already recorded".
+
 ## 5. Panels, dialogs and confirmations (PN)
 
 Use the side panel to look at or edit one item, and a dialog only to ask a short question.
@@ -253,8 +263,9 @@ The interview fills in the client's record, one numbered section at a time, and 
   - file empty: the purple line with Use client's;
   - different: the purple line, the file value, then Use client's and Keep;
   - possible match (trees): the purple line, the file line, then Use client's, Keep, or Add as new person.
+  - Yes / No questions use FM-9; client entries use FM-10.
 - **IV-4 Use client's on a person or item** opens the full Add form, pre-filled. Save shows the info page.
-- **IV-5 Blank or "in person".** If the client left it blank or chose "in person", the heading is highlighted amber, with "Ask in session: add with ⊕, or Nothing to report". Confirm waits until each one is done.
+- **IV-5 Blank or "in person".** Blank or "in person" answers are yellow lines (FM-9) with "Ask in session"; Confirm waits until each is answered.
 - **IV-6 Confirm** reads "Accept N client changes and confirm" while client answers are waiting. It creates the remaining entries from the client's details.
 - **IV-7 Server values.** The server always reads values from the stored self-report and the stored file, never from the page.
 - **IV-8 A confirmed section** turns green and folds away.
@@ -456,19 +467,19 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | CP-2 | Scored client questionnaires | PHQ-9, GAD-7 and others still use the old radio-only client page | Move onto the shared client form |
 | PH-1, BT-1 | Buttons | The default button is 32 px tall, below the 44 px touch target | Raise the default size |
 | AS-1 | Results page | Special layouts for PSF, SAGE-SR (3 reports), PHQ-9 and GAD-7 | Move each onto the shared results view with a summary box |
-| PN-4, PN-5 | Interview and Client Background | `window.confirm` in the history tree and history section; own "Discard changes?" and remove dialogs in the interview editors, relationship panels and trees | Switch to `ConfirmDialog` when the interview is next worked on (with Ben) |
+| PN-4, PN-5 | Interview editors and relationship panels | Own "Discard changes?" and remove dialogs in the interview editors, relationship panels and trees | Switch to `ConfirmDialog` when those areas are next worked on (with Ben) |
 | CL-1 | Colours | Three relationship components hard-code hex colours | Use `treeBarColours` |
 | PG-1 | Page headers | Dashboard, calendar, communications, three "new" settings pages, assessment new / edit pages | Add the shared headers |
 | DT-1 | Dates | About 38 files format dates themselves; three separate `formatDisplayDate` helpers | One date helper in `lib/dates/` |
 | PN-1 | Dialogs | 16 dialogs and 4 side panels, chosen without a rule | Review each against PN-1 |
-| IV-2, IV-3, IV-5 | Interview trees | Tree headings still have Yes / No / N/A buttons; no tree client suggestions yet | Round AZ |
+| IV-2, IV-3, IV-5 | Interview trees | Section 8 done (FM-9, FM-10); sections 5, 6 and 9 still have Yes / No / N/A buttons and no client lines | Later AZ rounds |
 | AS-6 | Background self-report | Its 42 element keys have no prefix (`sex`, `partner`, `employer`) | Rename to `bsr_` keys in a clean-up round |
 | NV-2 | Treatment plan, crisis plan | Record details with no Sub-list above them; default parent is the client for now | To decide with Ben: a versions Sub-list, or allow one-current-record pages under an entity |
 | NV-2 | Funding approvals | Hang off a Claim (Record details), not a Sub-list; default parent is the claim for now | To decide with Ben: treat Claim as an entity, or allow a record to own records |
 | NV-1 | Professionals, organisations | Entity details with no Sub-lists, unlike Client | To decide with Ben (e.g. clients referred) |
 | NV-7 | Background interview | Has its own LRAMP button, but the interview is one assessment in a battery | A battery page that launches each assessment (to design with Ben) |
 | NV-7 | Session note | "Schedule appointment" opens the Calendar | Show the next appointment on the note; book in a side panel (mockup first) |
-| PH-7 | Background interview | The interview page and history section still use `vh` heights | Change to `dvh` when the interview is next worked on (with Ben) |
+| PH-7 | Background interview | The interview page still uses `vh` heights | Change to `dvh` when the interview is next worked on (with Ben) |
 | PV-4 | Client form drafts | "Save and finish later" keeps answers in the phone's browser storage | Server-side drafts, deleted on Submit and expiry (round after v3) |
 | PV-9 | Client forms | No collection notice yet | Add to the shared client form |
 | PV-5 | Retention | No retention period set; no deletion of expired drafts or links | Ben to set the policy; then a clean-up job |
@@ -484,6 +495,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 1 Dec 2026 | FM-9, FM-10, IV-3, IV-5, IV-6, PN-5, PH-7 | New Yes / No line and tick-or-cross entries; section 8 shows the client's history answers; history remove uses ConfirmDialog | Round AZ.2 |
 | 1 Dec 2026 | CP-8, IV-3, IV-5, PV-1 | Interview money is one Yes / No naming the items; necessity ticks and Employer removed; "in person" client answer shows "Ask in session" | Round AZ.1 |
 | 30 Nov 2026 | CP-11 | Added: client forms may pre-fill from earlier answers, never overwriting the client | Round AY.8 (phone testing) |
 | 30 Nov 2026 | PN-1, PN-5 | Added: one shared ConfirmDialog for every confirmation, with standard wording and button order | Round PN.1 |

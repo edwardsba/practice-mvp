@@ -7,6 +7,7 @@ import {
   deleteEventAction,
   updateEventAction,
 } from "@/app/clients/[client_id]/background/actions"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   PartialDatePicker,
   ReadOnlyField,
@@ -95,6 +96,7 @@ export function HistorySection({
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [confirmRemove, setConfirmRemove] = useState(false)
 
   function select(entry: EventRecord, startEditing = false) {
     setIsNew(false)
@@ -167,7 +169,11 @@ export function HistorySection({
 
   async function remove() {
     if (!draft) return
-    if (!window.confirm("Remove this history entry?")) return
+    setConfirmRemove(true)
+  }
+
+  async function confirmRemoveEntry() {
+    if (!draft) return
     setPending(true)
     setError(null)
     const result = await deleteEventAction(clientId, draft.eventRecordId)
@@ -227,7 +233,7 @@ export function HistorySection({
         <HistoryViewSwitch view={view} onChange={setView} />
       </div>
       <div className="lg:grid lg:grid-cols-2 lg:gap-4">
-        <div className={mobileScreen === "list" ? "min-w-0 space-y-5 lg:max-h-[75vh] lg:overflow-y-auto lg:pr-1" : "hidden min-w-0 space-y-5 lg:block lg:max-h-[75vh] lg:overflow-y-auto lg:pr-1"}>
+        <div className={mobileScreen === "list" ? "min-w-0 space-y-5 lg:max-h-[75dvh] lg:overflow-y-auto lg:pr-1" : "hidden min-w-0 space-y-5 lg:block lg:max-h-[75dvh] lg:overflow-y-auto lg:pr-1"}>
           {error && !draft ? <p className="text-sm text-destructive">{error}</p> : null}
           {view === "chronological" ? (
             <section className="space-y-2">
@@ -298,6 +304,14 @@ export function HistorySection({
           </div>
         </DialogContent>
       </Dialog>
+      <ConfirmDialog
+        open={confirmRemove}
+        onOpenChange={setConfirmRemove}
+        title="Remove this history entry?"
+        description="This removes the entry from the client's history. This can't be undone."
+        confirmLabel="Remove"
+        onConfirm={() => confirmRemoveEntry()}
+      />
     </div>
   )
 }

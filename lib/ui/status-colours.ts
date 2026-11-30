@@ -110,6 +110,20 @@ export const attentionPrefilledTagClass =
   "ml-2 align-middle text-xs font-normal text-amber-950 dark:text-amber-100"
 
 /**
+ * FM-9 Yes / No button outline when it matches the client's answer
+ * (violet on purple lines; amber on yellow check lines).
+ */
+export const clientAnswerOutlineClass =
+  "border-2 border-violet-600 bg-background text-foreground dark:border-violet-400"
+
+export const attentionAnswerOutlineClass =
+  "border-2 border-amber-600 bg-background text-foreground dark:border-amber-400"
+
+/** FM-10 tick / cross round controls on a waiting client entry line. */
+export const clientEntryActionButtonClass =
+  "inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-violet-400 text-violet-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-violet-100"
+
+/**
  * Client-form progress chip / number badge for the page you're on (CP-10).
  * Solid primary with light text and a soft ring — wins over status colours.
  */

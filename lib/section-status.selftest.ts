@@ -72,12 +72,12 @@ check(
   "to_confirm"
 )
 
-const section2 = INTERVIEW_SECTIONS[1]
-const section2Partial = setItemAnswer(emptyInterviewAnswers(), "s2_medicare", "yes")
-check("interview section with questions left → left", interviewSectionStatus(section2, section2Partial), {
-  groupLabel: section2.id,
-  letter: "2",
-  title: section2.title,
+const section5 = INTERVIEW_SECTIONS.find((section) => section.number === 5)!
+const section5Partial = setItemAnswer(emptyInterviewAnswers(), "s5_current", "yes")
+check("interview section with questions left → left", interviewSectionStatus(section5, section5Partial), {
+  groupLabel: section5.id,
+  letter: "5",
+  title: section5.title,
   status: "left",
   left: 2,
   toConfirm: 0,
@@ -145,21 +145,30 @@ check(
 const section3 = INTERVIEW_SECTIONS.find((section) => section.number === 3)!
 const section7 = INTERVIEW_SECTIONS.find((section) => section.number === 7)!
 const section3Answered = setItemAnswer(
-  setItemAnswer(emptyInterviewAnswers(), "s3_disability", "no"),
+  setItemAnswer(emptyInterviewAnswers(), "s3_disability", "yes"),
   "s3_financial",
-  "no"
+  "yes"
 )
 const s3Waiting = interviewSectionStatus(section3, section3Answered, [], { waitingClientChanges: 2 })
 check("questions done + waiting client fields → to_confirm", s3Waiting.status, "to_confirm")
 check("questions done + waiting → pill N client changes", statusPillLabel(s3Waiting), "2 client changes")
-const s3Unanswered = interviewSectionStatus(section3, emptyInterviewAnswers(), [], { waitingClientChanges: 2 })
-check("questions left wins over client changes", statusPillLabel(s3Unanswered), "2 to answer")
-check("client changes only count once questions are done", s3Unanswered.clientChanges, 0)
+const s5Unanswered = interviewSectionStatus(section5, section5Partial, [], { waitingClientChanges: 2 })
+check("questions left wins over client changes", statusPillLabel(s5Unanswered), "2 to answer")
+check("client changes only count once questions are done", s5Unanswered.clientChanges, 0)
 const s7Waiting = interviewSectionStatus(section7, emptyInterviewAnswers(), [], { waitingClientChanges: 1 })
 check("details-only section with a waiting client field is started", s7Waiting.status, "to_confirm")
 check("details-only section pill shows the client change", statusPillLabel(s7Waiting), "1 client change")
 assert.match(progressChipAriaLabel(s7Waiting), /1 client change/)
 console.log("ok — chip aria-label includes client changes")
+
+const s8Override = interviewSectionStatus(
+  INTERVIEW_SECTIONS.find((section) => section.number === 8)!,
+  emptyInterviewAnswers(),
+  [],
+  { unansweredCount: 2, waitingClientChanges: 3 }
+)
+check("section 8 unansweredCount override", s8Override.left, 2)
+check("section 8 override keeps client changes hidden while yellow", s8Override.clientChanges, 0)
 
 assert.equal(
   sectionProgressClass({ status: "not_started" }),

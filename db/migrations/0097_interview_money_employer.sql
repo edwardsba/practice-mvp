@@ -28,16 +28,16 @@
 --   WHERE occupation_json ? 'necessities'
 --      OR occupation_json ? 'financialConcernsDetail';
 
--- 1. Where any necessity was true and financialConcerns is null, set financialConcerns to true
---    so no Yes is lost before ticks are removed.
+-- 1. Where any necessity was true and financialConcerns is not a boolean, set financialConcerns
+--    to true so no Yes is lost before ticks are removed.
+--    jsonb_typeof(... IS DISTINCT FROM 'boolean') also catches JSON null: ->> returns SQL NULL
+--    for JSON null, so comparing to the string 'null' missed those rows. The one affected test
+--    record was corrected by hand on 1 Dec 2026.
 UPDATE client_backgrounds
 SET occupation_json = jsonb_set(occupation_json, '{financialConcerns}', 'true'::jsonb, true)
 WHERE occupation_json IS NOT NULL
   AND jsonb_typeof(occupation_json) = 'object'
-  AND (
-    occupation_json->'financialConcerns' IS NULL
-    OR occupation_json->>'financialConcerns' = 'null'
-  )
+  AND jsonb_typeof(occupation_json->'financialConcerns') IS DISTINCT FROM 'boolean'
   AND occupation_json ? 'necessities'
   AND jsonb_typeof(occupation_json->'necessities') = 'object'
   AND EXISTS (

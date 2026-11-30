@@ -1,0 +1,150 @@
+/**
+ * PG-1: current section from scroll positions (one-page long forms).
+ */
+
+import assert from "node:assert/strict"
+
+import { currentSectionFromPositions } from "@/lib/section-current"
+
+function check(label: string, actual: unknown, expected: unknown) {
+  assert.equal(actual, expected, label)
+}
+
+const tops = [120, 600, 1100, 1600] as const
+
+check(
+  "top of page → first",
+  currentSectionFromPositions({
+    sectionTops: tops,
+    headerHeight: 96,
+    scrollY: 0,
+    viewportHeight: 700,
+    documentHeight: 2400,
+  }),
+  0
+)
+
+check(
+  "look line still above first section top → first",
+  currentSectionFromPositions({
+    sectionTops: tops,
+    headerHeight: 96,
+    scrollY: 10,
+    viewportHeight: 700,
+    documentHeight: 2400,
+  }),
+  0
+)
+
+check(
+  "mid-scroll → section under the header",
+  currentSectionFromPositions({
+    sectionTops: tops,
+    headerHeight: 96,
+    scrollY: 520,
+    viewportHeight: 700,
+    documentHeight: 2400,
+  }),
+  1
+)
+
+check(
+  "further mid-scroll → third section",
+  currentSectionFromPositions({
+    sectionTops: tops,
+    headerHeight: 96,
+    scrollY: 1020,
+    viewportHeight: 700,
+    documentHeight: 2400,
+  }),
+  2
+)
+
+check(
+  "tapped chip wins while pinned (even at top)",
+  currentSectionFromPositions({
+    sectionTops: tops,
+    headerHeight: 96,
+    scrollY: 0,
+    viewportHeight: 700,
+    documentHeight: 2400,
+    pinnedIndex: 3,
+  }),
+  3
+)
+
+check(
+  "pin ignored when out of range → derive from scroll",
+  currentSectionFromPositions({
+    sectionTops: tops,
+    headerHeight: 96,
+    scrollY: 520,
+    viewportHeight: 700,
+    documentHeight: 2400,
+    pinnedIndex: 99,
+  }),
+  1
+)
+
+check(
+  "after pin cleared, mid-scroll wins again",
+  currentSectionFromPositions({
+    sectionTops: tops,
+    headerHeight: 96,
+    scrollY: 520,
+    viewportHeight: 700,
+    documentHeight: 2400,
+    pinnedIndex: null,
+  }),
+  1
+)
+
+check(
+  "bottom of page → last on screen",
+  currentSectionFromPositions({
+    sectionTops: tops,
+    headerHeight: 96,
+    scrollY: 1700,
+    viewportHeight: 700,
+    documentHeight: 2400,
+  }),
+  3
+)
+
+check(
+  "bottom with only later sections on screen → last of those",
+  currentSectionFromPositions({
+    sectionTops: [100, 2000, 2800],
+    headerHeight: 80,
+    scrollY: 2500,
+    viewportHeight: 700,
+    documentHeight: 3200,
+  }),
+  2
+)
+
+check(
+  "single section → 0",
+  currentSectionFromPositions({
+    sectionTops: [200],
+    headerHeight: 80,
+    scrollY: 400,
+    viewportHeight: 700,
+    documentHeight: 1200,
+  }),
+  0
+)
+
+check(
+  "empty tops → 0",
+  currentSectionFromPositions({
+    sectionTops: [],
+    headerHeight: 80,
+    scrollY: 0,
+    viewportHeight: 700,
+    documentHeight: 700,
+  }),
+  0
+)
+
+console.log("section-current.selftest.ts: ok")

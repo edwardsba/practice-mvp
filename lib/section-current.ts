@@ -1,0 +1,62 @@
+/**
+ * Which section is "current" (dark progress chip) on a one-page long form.
+ * Pure — no DOM. Callers measure tops / scroll and pass numbers.
+ */
+
+export type CurrentSectionPositions = {
+  /** Document Y of each section's top edge, in display order. */
+  sectionTops: readonly number[]
+  /** Sticky header height (look line is scrollY + headerHeight). */
+  headerHeight: number
+  scrollY: number
+  viewportHeight: number
+  /** Full scrollable document height (e.g. documentElement.scrollHeight). */
+  documentHeight: number
+  /**
+   * While a chip tap scroll is in flight, keep this index current
+   * (before and during the scroll). Null/undefined → derive from positions.
+   */
+  pinnedIndex?: number | null
+}
+
+/**
+ * Pick the current section index from measured positions.
+ * - Top of page → first section.
+ * - Mid-scroll → last section whose top has reached the line under the sticky header.
+ * - Pinned chip → that index until the pin clears.
+ * - Bottom of page → last section still on screen.
+ */
+export function currentSectionFromPositions(input: CurrentSectionPositions): number {
+  const tops = input.sectionTops
+  const count = tops.length
+  if (count === 0) return 0
+
+  const pinned = input.pinnedIndex
+  if (pinned != null && pinned >= 0 && pinned < count) {
+    return pinned
+  }
+
+  const scrollY = Math.max(0, input.scrollY)
+  const viewportHeight = Math.max(0, input.viewportHeight)
+  const documentHeight = Math.max(viewportHeight, input.documentHeight)
+  const headerHeight = Math.max(0, input.headerHeight)
+
+  // At the very bottom: last section whose top is above the viewport bottom.
+  if (scrollY + viewportHeight >= documentHeight - 1) {
+    const viewportBottom = scrollY + viewportHeight
+    let lastOnScreen = 0
+    for (let i = 0; i < count; i++) {
+      if (tops[i]! < viewportBottom) lastOnScreen = i
+    }
+    return lastOnScreen
+  }
+
+  // Section under the sticky header (last top at or above the look line).
+  const lookLine = scrollY + headerHeight
+  let current = 0
+  for (let i = 0; i < count; i++) {
+    if (tops[i]! <= lookLine) current = i
+    else break
+  }
+  return current
+}

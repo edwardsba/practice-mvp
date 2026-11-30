@@ -172,6 +172,7 @@ import { emptyBlockAnswers } from "@/lib/client-background/types"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 import { todayDateString } from "@/lib/dates/practice-time"
 import type { SectionStatus } from "@/lib/section-status"
+import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
@@ -333,12 +334,25 @@ export function InterviewPage({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional hydrate from sessionStorage
     setSectionOpen(readSectionOpenState(clientId, "interview"))
   }, [clientId])
+  const headerRef = useRef<HTMLElement | null>(null)
+  const sectionIdAt = useCallback((index: number) => {
+    const section = INTERVIEW_SECTIONS[index]
+    return section ? `interview-section-${section.number}` : ""
+  }, [])
+  const { currentIndex, pinCurrent, remeasure } = useScrollCurrentSection({
+    sectionCount: INTERVIEW_SECTIONS.length,
+    sectionIdAt,
+    headerRef,
+  })
+
   function setSection(id: string, open: boolean) {
     setSectionOpen((current) => {
       const next = { ...current, [id]: open }
       writeSectionOpenState(clientId, "interview", next)
       return next
     })
+    // Open/close changes section heights — remeasure after paint.
+    requestAnimationFrame(() => remeasure())
   }
 
   function toggleSection(id: string) {
@@ -743,24 +757,28 @@ export function InterviewPage({
   }
   const section4Extras = section4ExtraItems(section4ExtraInput)
 
-  const sectionStatuses: SectionStatus[] = INTERVIEW_SECTIONS.map((section) => {
+  const sectionStatuses: SectionStatus[] = INTERVIEW_SECTIONS.map((section, index) => {
     const extras = section.number === 4 ? section4Extras : []
-    if (section.number === 8) {
-      return interviewSectionStatus(section, interviewAnswers, extras, {
-        waitingClientChanges: section8Counts.clientChanges,
-        unansweredCount: section8Counts.unanswered,
-      })
-    }
-    if (section.number === 9) {
-      return interviewSectionStatus(section, interviewAnswers, extras, {
-        waitingClientChanges: section9Counts.clientChanges,
-        unansweredCount: section9Counts.unanswered,
-      })
-    }
-    return interviewSectionStatus(section, interviewAnswers, extras, {
-      waitingClientChanges: waitingFieldsFor(section.number).length,
-      extraUnanswered: pendingInPersonAskCount(section.number, suggestions, demographics),
-    })
+    const base =
+      section.number === 8
+        ? interviewSectionStatus(section, interviewAnswers, extras, {
+            waitingClientChanges: section8Counts.clientChanges,
+            unansweredCount: section8Counts.unanswered,
+          })
+        : section.number === 9
+          ? interviewSectionStatus(section, interviewAnswers, extras, {
+              waitingClientChanges: section9Counts.clientChanges,
+              unansweredCount: section9Counts.unanswered,
+            })
+          : interviewSectionStatus(section, interviewAnswers, extras, {
+              waitingClientChanges: waitingFieldsFor(section.number).length,
+              extraUnanswered: pendingInPersonAskCount(
+                section.number,
+                suggestions,
+                demographics
+              ),
+            })
+    return { ...base, isCurrent: index === currentIndex }
   })
 
   const contactComms = {
@@ -1290,7 +1308,7 @@ export function InterviewPage({
 
   return (
     <div className="mx-auto min-w-0 max-w-2xl pb-28">
-      <header className="sticky top-0 z-30 -mx-4 border-b bg-background px-4">
+      <header ref={headerRef} className="sticky top-0 z-30 -mx-4 border-b bg-background px-4">
         <div className="flex items-start justify-between gap-3 py-2">
           <div className="min-w-0">
             <p className="text-sm font-medium">Background interview</p>
@@ -1312,6 +1330,10 @@ export function InterviewPage({
           <SectionProgressChips
             sections={sectionStatuses}
             onSelect={(section) => {
+              const index = INTERVIEW_SECTIONS.findIndex(
+                (item) => String(item.number) === section.letter
+              )
+              if (index >= 0) pinCurrent(index)
               setSection(section.letter, true)
               scrollToSection(Number(section.letter))
             }}

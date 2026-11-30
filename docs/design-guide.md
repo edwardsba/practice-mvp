@@ -51,7 +51,7 @@ Every signed-in page uses `AppShell` and one of two shared headers, with content
 - **PG-3 Width.** The content column is `max-w-3xl`, centred. Wide tables and the calendar may go wider; nothing else does.
 - **PG-4 Sections.** A page is a stack of section cards (white, thin border, rounded, 16 px padding), 16 px apart. Each card has a short heading and, when relevant, a status pill on the right.
 - **PG-5 Actions.** One primary action per page, top right in the header. Actions for one section sit in that section's header or footer, never floating.
-- **PG-6 Long forms** (assessments, the interview) use numbered, foldable sections, with progress chips at the top and one Save or Confirm per section.
+- **PG-6 Long forms** (assessments, the interview) use numbered, foldable sections, with progress chips at the top and one Save or Confirm per section. **Progress chips** show where you are: the current section is dark; not started is grey; started with work left is amber; done is green. On paged forms (client forms) the current chip is the page you're on; on one-page forms (the interview, MSE, LRAMP) it's the section you're looking at, and it follows as you scroll.
 
 ## 2. Text and spacing (TX)
 
@@ -240,7 +240,7 @@ What clients see (assessment links and, later, the pre-session form) is calm, pl
 - **CP-7 People and history entries** on client forms are cards on the page, never a pop-up: one full-width card per entry, titled by what's typed (or "Child 2" until then), with its fields open and "+ Add another …" under the last card. A "Yes" that opens a list adds the first card. Remove asks first, with the shared confirm dialog, only when the card has something typed in.
 - **CP-8 Keep it simple.** Client forms collect the simple case. When an answer shows the situation is complicated (e.g. raised by someone other than their biological parents), the form stops asking and leaves it for the interview, with a short note to the client. Free-text detail is asked in the interview, not the client form.
 - **CP-9 Panels.** On client forms, each subgroup is its own card, titled by the subgroup label. Every question can be answered, if only with "No", "None of these", "Not sure" or "I'd rather talk about it in person". Nothing is indented on client forms.
-- **CP-10 Progress chips** on client forms: the current page is dark; not opened is grey; visited with any visible question unanswered is amber, with the count; visited with everything answered is green. "Answered" includes No, None of these, Not sure and I'd rather talk about it in person.
+- **CP-10 Progress chips** follow PG-6. On client forms: the current page is dark; not opened is grey; visited with any visible question unanswered is amber, with the count; visited with everything answered is green. "Answered" includes No, None of these, Not sure and I'd rather talk about it in person.
 - **CP-11 Helpful pre-fills.** A client form may fill in an answer or add a first card from an earlier answer (e.g. Divorced → "Yes" to past relationships and a "Your former partner" card). It only fills what's unanswered, never overwrites the client, and shows "Filled in from your relationship status. Change it if it's not right." until they change it.
 
 ## 11. Assessments and results (AS)
@@ -497,6 +497,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 1 Dec 2026 | PG-6, CP-10 | Progress chips show the current section on every long form; on one-page forms it follows the section in view | Round PG.1 (phone testing) |
 | 1 Dec 2026 | FM-9, IV-5 | No "Ask in session" note (the yellow says it); a question with entries reads Yes | Round AZ.3 (phone testing) |
 | 1 Dec 2026 | FM-9, IV-3, IV-5 | Section 9 shows the client's family history answers on Yes / No lines; "Not sure" is yellow and asked in session; no "Not known" | Round AZ.3 |
 | 1 Dec 2026 | FM-9, FM-10, IV-3, IV-5, IV-6, PN-5, PH-7 | New Yes / No line and tick-or-cross entries; section 8 shows the client's history answers; history remove uses ConfirmDialog | Round AZ.2 |

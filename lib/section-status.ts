@@ -36,8 +36,8 @@ export type SectionStatus = {
    */
   hasDefaults: boolean
   /**
-   * Client forms (CP-10): the page you're on. Chip/badge use the dark current
-   * style and win over status colours.
+   * Progress chips (PG-6): the section you're on. Dark current style wins over
+   * status colours. Client forms: the page; one-page forms: the section in view.
    */
   isCurrent?: boolean
 }

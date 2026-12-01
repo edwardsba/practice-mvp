@@ -31,10 +31,11 @@ export const RELATIONSHIP_TREE_HEADINGS = [
 
 export type RelationshipTreeHeading = (typeof RELATIONSHIP_TREE_HEADINGS)[number]
 
-const RELATIONSHIP_HEADING_ITEM_KEYS: Record<RelationshipTreeHeading, string> = {
-  current: "s5_current",
-  previous: "s5_previous",
-  children: "s5_children",
+/** AZ.4 fix: section 5 has no Yes/No items (all three are coloured comparison lines). */
+const RELATIONSHIP_HEADING_ITEM_KEYS: Record<RelationshipTreeHeading, string | null> = {
+  current: null,
+  previous: null,
+  children: null,
   biological_parents: "s6_biological_parents",
   mother_other: "s6_mother_other",
   father_other: "s6_father_other",

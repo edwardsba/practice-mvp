@@ -179,12 +179,10 @@ export const INTERVIEW_SECTIONS: InterviewSectionDef[] = [
     number: 5,
     id: "intimate",
     title: "Intimate relationships and children",
-    nothingToRecord: true,
-    items: [
-      { key: "s5_current", label: "Current relationship", kind: "yna" },
-      { key: "s5_previous", label: "Previous relationships", kind: "yna" },
-      { key: "s5_children", label: "Children", kind: "yna" },
-    ],
+    nothingToRecord: false,
+    // AZ.4 fix: section 5 has no Yes / No questions — status, past relationships
+    // and children are three coloured comparison lines.
+    items: [],
   },
   {
     number: 6,
@@ -310,9 +308,11 @@ export function unansweredQuestionCount(
 }
 
 /**
- * Confirm a section: refuse if any question is unanswered; set each details item
- * to confirmed (has data) or not_applicable (empty); mark every item confirmed;
- * set sections[n].
+ * Confirm a section (FM-11: warn, never block on open items):
+ * - sets each details/presence item to confirmed/yes or not_applicable;
+ * - leaves unanswered questions untouched and leaves FM-9 (`yn`) items untouched
+ *   so yellow warnings stay yellow;
+ * - sets sections[n].
  */
 export function confirmSectionAnswers(
   answers: InterviewAnswersJson,
@@ -325,10 +325,6 @@ export function confirmSectionAnswers(
   | { ok: false; error: string; unanswered: number } {
   const section = INTERVIEW_SECTIONS.find((item) => item.number === sectionNumber)
   if (!section) return { ok: false, error: "Unknown interview section.", unanswered: 0 }
-  const unanswered = unansweredQuestionCount(section, answers, extraItems)
-  if (unanswered > 0) {
-    return { ok: false, error: answerQuestionsFirstLabel(unanswered), unanswered }
-  }
   const items = { ...answers.items }
   for (const item of [...section.items, ...extraItems]) {
     if (item.kind === "presence") {
@@ -347,6 +343,8 @@ export function confirmSectionAnswers(
       }
       continue
     }
+    // FM-9 (`yn`): leave existing unconfirmed answers alone so yellow mismatches stay yellow.
+    if (item.kind === "yn") continue
     const existing = items[item.key]
     if (existing) {
       items[item.key] = { value: existing.value, confirmed: true }
@@ -419,6 +417,12 @@ export function sanitizeInterviewAnswers(value: unknown): InterviewAnswersJson {
     if (parsed) items[key] = parsed
   }
   for (const key of Object.keys(itemsRaw)) {
+    if (key === "s5_previous") {
+      // Leave legacy stored s5_previous data alone even though section 5 no longer asks it.
+      const parsed = readAnswerEntry(itemsRaw[key], "yna")
+      if (parsed) items[key] = parsed
+      continue
+    }
     if (!isPerRecordContactKey(key) || !perRecordContactId(key)) continue
     const parsed = readAnswerEntry(itemsRaw[key], "cna")
     if (parsed) items[key] = parsed
@@ -546,8 +550,10 @@ export function interviewSectionStatus(
   options?: {
     waitingClientChanges?: number
     extraUnanswered?: number
-    /** When set (section 8 FM-9), replaces the computed unanswered count. */
+    /** When set (sections 5, 8, 9), replaces the computed unanswered count. */
     unansweredCount?: number
+    /** Open warnings count (FM-11). Defaults to unanswered when omitted. */
+    warningCount?: number
   }
 ): SectionStatus {
   const allItems = [...section.items, ...extraItems]
@@ -556,6 +562,8 @@ export function interviewSectionStatus(
       ? Math.max(0, options.unansweredCount)
       : unansweredQuestionCount(section, answers, extraItems) +
         Math.max(0, options?.extraUnanswered ?? 0)
+  const warningCount =
+    options?.warningCount != null ? Math.max(0, options.warningCount) : unanswered
   const confirmed = isSectionConfirmed(answers, section.number)
   const waitingClientChanges = Math.max(0, options?.waitingClientChanges ?? 0)
   const anyPrefilled = allItems.some((item) => {
@@ -565,21 +573,22 @@ export function interviewSectionStatus(
   const anyQuestionAnswered = questionItemsInSection(section, extraItems).some(
     (item) => Boolean(answers.items[item.key])
   )
-  const anyDetailsTouched = detailsItemsInSection(section, extraItems).some((item) =>
-    Boolean(answers.items[item.key])
-  )
+  const anyDetailsTouched =
+    detailsItemsInSection(section, extraItems).some((item) => Boolean(answers.items[item.key])) ||
+    (section.number === 5 &&
+      Object.keys(answers.clientDecisions ?? {}).some((key) => key.startsWith("relationships.")))
 
   let status: SectionStatus["status"]
   let left = unanswered
   let toConfirm = 0
-  if (confirmed && unanswered === 0) {
+  if (confirmed) {
     status = "done"
+    left = 0
   } else if (
     !anyQuestionAnswered &&
     !anyPrefilled &&
     !anyDetailsTouched &&
-    waitingClientChanges === 0 &&
-    !confirmed
+    waitingClientChanges === 0
   ) {
     status = "not_started"
     left = unanswered
@@ -598,8 +607,9 @@ export function interviewSectionStatus(
     status,
     left,
     toConfirm,
-    clientChanges: waitingClientChanges > 0 && unanswered === 0 ? waitingClientChanges : 0,
+    clientChanges: !confirmed && waitingClientChanges > 0 && unanswered === 0 ? waitingClientChanges : 0,
     hasDefaults: false,
+    ...(confirmed && warningCount > 0 ? { warnings: warningCount } : {}),
   }
 }
 

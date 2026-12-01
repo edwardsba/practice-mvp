@@ -82,27 +82,29 @@ check("section confirmed → done", interviewSectionStatus(section1, done).statu
 
 const section4 = INTERVIEW_SECTIONS.find((s) => s.number === 4)!
 const section5 = INTERVIEW_SECTIONS.find((s) => s.number === 5)!
+const section6ForNothing = INTERVIEW_SECTIONS.find((s) => s.number === 6)!
 const partial: InterviewAnswersJson = {
   version: 1,
   items: {
-    s5_current: { value: "yes", confirmed: true },
+    s6_mother_other: { value: "yes", confirmed: true },
   },
   sections: {},
   clientDecisions: {},
 }
-const afterNothing = applyNothingToRecord(partial, 5)
-check("nothing to record keeps existing", afterNothing.items.s5_current, {
+const afterNothing = applyNothingToRecord(partial, 6)
+check("nothing to record keeps existing", afterNothing.items.s6_mother_other, {
   value: "yes",
   confirmed: true,
 })
-check("nothing to record fills unanswered tree questions", afterNothing.items.s5_previous, {
+check("nothing to record fills unanswered tree questions", afterNothing.items.s6_father_other, {
   value: "not_applicable",
   confirmed: true,
 })
-check("nothing to record fills remaining tree questions", afterNothing.items.s5_children, {
+check("nothing to record fills remaining tree questions", afterNothing.items.s6_caregiver, {
   value: "not_applicable",
   confirmed: true,
 })
+void section6ForNothing
 const afterNothingS4 = applyNothingToRecord(
   {
     version: 1,
@@ -118,7 +120,8 @@ check(
   undefined
 )
 assert.equal(section4.items.length, 3)
-assert.equal(section5.items.length, 3)
+assert.equal(section5.items.length, 0)
+assert.equal(section5.nothingToRecord, false)
 
 const source: InterviewAnswersJson = {
   version: 1,

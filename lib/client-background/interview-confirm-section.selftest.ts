@@ -8,7 +8,6 @@ import {
   prefillAnswersForReview,
   sanitizeInterviewAnswers,
   section4ExtraItems,
-  setItemAnswer,
   unansweredQuestionCount,
   type InterviewAnswersJson,
 } from "@/lib/client-background/interview-answers"
@@ -90,13 +89,11 @@ const done: InterviewAnswersJson = {
 }
 check("status confirmed → done", interviewSectionStatus(section2, done).status, "done")
 
-// Tree section still refuses while questions unanswered
-const refusedTree = confirmSectionAnswers(emptyInterviewAnswers(), 5, {})
-assert.equal(refusedTree.ok, false, "confirm refused while tree questions unanswered")
-if (!refusedTree.ok) {
-  check("refuse unanswered count", refusedTree.unanswered, 3)
-  assert.match(refusedTree.error, /Answer 3 questions first/)
-  console.log("ok — refuse error message")
+// FM-11: open tree questions are warnings and never block Confirm; unanswered stay empty.
+const confirmedTree = confirmSectionAnswers(emptyInterviewAnswers(), 6, {})
+assert.equal(confirmedTree.ok, true, "confirm succeeds with unanswered tree questions")
+if (confirmedTree.ok) {
+  check("unanswered question stays empty after confirm", confirmedTree.answers.items.s6_siblings, undefined)
 }
 
 // Section 2 confirms immediately; presence from data
@@ -196,16 +193,16 @@ if (confirmedS1.ok) {
   })
 }
 
-// Tree section still needs questions answered
-let s5 = emptyInterviewAnswers()
-s5 = setItemAnswer(s5, "s5_current", "yes")
-s5 = setItemAnswer(s5, "s5_previous", "no")
-s5 = setItemAnswer(s5, "s5_children", "not_applicable")
-check(
-  "section 5 all questions answered → ready",
-  interviewSectionStatus(section5, s5).status,
-  "to_confirm"
-)
+// Section 5 (AZ.4 fix): no Yes/No items; confirms straight away
+const s5Confirmed = confirmSectionAnswers(emptyInterviewAnswers(), 5, {}, [], "2026-06-01T12:00:00.000Z")
+assert.equal(s5Confirmed.ok, true, "section 5 confirms")
+if (s5Confirmed.ok) {
+  check(
+    "section 5 confirmed → done",
+    interviewSectionStatus(section5, s5Confirmed.answers).status,
+    "done"
+  )
+}
 
 // --- Review prefill ---
 const source: InterviewAnswersJson = {

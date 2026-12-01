@@ -1,19 +1,20 @@
 "use client"
 
-import { useId } from "react"
+import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { answerQuestionsFirstLabel } from "@/lib/client-background/interview-answers"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { acceptClientChangesButtonLabel } from "@/lib/client-background/interview-client-fields"
+import { confirmWithWarningsTitle } from "@/lib/client-background/interview-warnings"
 
 /**
- * Foot of a Background interview section: Nothing to record (where the section has it
- * and questions are unanswered), then Confirm section. Confirm stays disabled until every
- * question in the section is answered. While client answers wait for Use client's / Keep, the
- * button accepts them all and confirms.
+ * Foot of a Background interview section (FM-11: warn, don't block).
+ * Confirm is always enabled. Pressing Confirm (or "Accept N client changes and confirm")
+ * with open warnings opens the shared ConfirmDialog (PN-5) listing them.
  */
 export function InterviewConfirmSection({
-  unansweredQuestions,
+  warnings,
+  hasUnansweredQuestions = false,
   waitingClientChanges = 0,
   showNothingToRecord,
   confirming = false,
@@ -21,20 +22,31 @@ export function InterviewConfirmSection({
   onNothingToRecord,
   onConfirm,
 }: {
-  unansweredQuestions: number
+  /** Open warning lines for this section (empty = confirm straight away). */
+  warnings: readonly string[]
+  /** True when the section still has unanswered question items (for Nothing to record). */
+  hasUnansweredQuestions?: boolean
   waitingClientChanges?: number
   showNothingToRecord: boolean
   confirming?: boolean
   error?: string | null
   onNothingToRecord: () => void
-  onConfirm: () => void
+  onConfirm: () => void | Promise<void>
 }) {
-  const helperId = useId()
-  const blocked = unansweredQuestions > 0
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const accepting = waitingClientChanges > 0
+
+  function handleClick() {
+    if (warnings.length > 0) {
+      setConfirmOpen(true)
+      return
+    }
+    void onConfirm()
+  }
+
   return (
     <div className="space-y-2 border-t pt-4">
-      {showNothingToRecord && blocked ? (
+      {showNothingToRecord && hasUnansweredQuestions && !accepting ? (
         <button
           type="button"
           className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-dashed px-3 text-sm"
@@ -47,9 +59,8 @@ export function InterviewConfirmSection({
       <Button
         type="button"
         className="min-h-11 w-full"
-        disabled={blocked || confirming}
-        aria-describedby={blocked || accepting ? helperId : undefined}
-        onClick={onConfirm}
+        disabled={confirming}
+        onClick={handleClick}
       >
         {confirming
           ? "Confirming…"
@@ -57,20 +68,21 @@ export function InterviewConfirmSection({
             ? acceptClientChangesButtonLabel(waitingClientChanges)
             : "Confirm section"}
       </Button>
-      {blocked ? (
-        <p id={helperId} className="text-center text-sm text-muted-foreground">
-          {answerQuestionsFirstLabel(unansweredQuestions)}
-        </p>
-      ) : accepting ? (
-        <p id={helperId} className="text-center text-sm text-muted-foreground">
-          Or choose row by row with Use client&apos;s / Keep.
-        </p>
-      ) : null}
       {error ? (
         <p className="text-center text-sm text-destructive" role="alert">
           {error}
         </p>
       ) : null}
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={confirmWithWarningsTitle(warnings.length)}
+        items={warnings}
+        confirmLabel="Confirm anyway"
+        cancelLabel="Go back"
+        tone="default"
+        onConfirm={() => onConfirm()}
+      />
     </div>
   )
 }

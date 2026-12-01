@@ -7,11 +7,9 @@
 
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import {
-  answerQuestionsFirstLabel,
   confirmSectionAnswers,
   INTERVIEW_SECTIONS,
   setClientDecision,
-  unansweredQuestionCount,
   type InterviewAnswersJson,
 } from "@/lib/client-background/interview-answers"
 import {
@@ -28,7 +26,6 @@ import {
   confirmDetailHasValue,
   type InterviewConfirmFile,
 } from "@/lib/client-background/interview-confirm-presence"
-import { pendingInPersonAskCount } from "@/lib/client-background/interview-in-person"
 import type { Demographics, RelationshipRecord } from "@/lib/client-background/types"
 
 export const SELF_REPORT_CHANGED_ERROR =
@@ -112,10 +109,7 @@ export function acceptClientChangesAndConfirm(input: {
   if (!section || !sectionNumbersForClientFields().includes(section.number)) {
     return { ok: false, error: "Unknown interview section." }
   }
-  const unanswered =
-    unansweredQuestionCount(section, input.answers) +
-    pendingInPersonAskCount(section.number, input.suggestions, input.demographics)
-  if (unanswered > 0) return { ok: false, error: answerQuestionsFirstLabel(unanswered) }
+  // FM-11: open items (e.g. section 3 in-person money row) are warnings and never block Accept + Confirm.
 
   const waiting = waitingClientFieldsForSection(
     clientFieldStates(input.suggestions, input.demographics, input.answers.clientDecisions),

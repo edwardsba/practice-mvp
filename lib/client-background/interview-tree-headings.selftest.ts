@@ -23,9 +23,9 @@ check(
     ])
   ),
   {
-    current: "s5_current",
-    previous: "s5_previous",
-    children: "s5_children",
+    current: null,
+    previous: null,
+    children: null,
     biological_parents: "s6_biological_parents",
     mother_other: "s6_mother_other",
     father_other: "s6_father_other",
@@ -49,10 +49,11 @@ function sectionItemKeys(number: number): string[] {
   return INTERVIEW_SECTIONS.find((section) => section.number === number)!.items.map((item) => item.key)
 }
 
-// Sections 5, 6, 8 and 9 have no flat item list: every item needs a heading.
+// Section 5 (AZ.4): only s5_previous maps to a heading; current/children are null.
+// Section 6: every item still has a heading.
 const relationshipKeys = RELATIONSHIP_TREE_HEADINGS.map((heading) =>
   interviewItemKeyForTreeHeading({ tree: "relationships", heading })
-)
+).filter((key): key is string => Boolean(key))
 check(
   "every section 5 and 6 item has a relationship heading",
   [...sectionItemKeys(5), ...sectionItemKeys(6)].sort(),
@@ -68,9 +69,9 @@ check(
 )
 
 check(
-  "⊕ under Current answers s5_current",
+  "⊕ under Current has no Yes item (AZ.4 status line)",
   interviewYesItemForTreeHeading({ tree: "relationships", heading: "current" }),
-  "s5_current"
+  null
 )
 check(
   "⊕ under Mother · other answers s6_mother_other",
@@ -89,7 +90,8 @@ check(
 )
 
 for (const heading of RELATIONSHIP_TREE_HEADINGS) {
-  const key = interviewItemKeyForTreeHeading({ tree: "relationships", heading })!
+  const key = interviewItemKeyForTreeHeading({ tree: "relationships", heading })
+  if (!key) continue
   const item = INTERVIEW_SECTIONS.flatMap((section) => section.items).find((row) => row.key === key)!
   const yes = interviewYesItemForTreeHeading({ tree: "relationships", heading })
   assert.equal(yes !== null, isQuestionKind(item.kind), `Yes item only for questions (${heading})`)

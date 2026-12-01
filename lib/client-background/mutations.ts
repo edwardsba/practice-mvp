@@ -38,7 +38,6 @@ import {
 } from "@/lib/client-background/types"
 import { sanitizeHistoryIssue } from "@/lib/client-background/history-issues"
 import {
-  answerQuestionsFirstLabel,
   blockAnswersFromInterview,
   clearClientDecision,
   confirmSectionAnswers,
@@ -54,7 +53,6 @@ import {
   setItemAnswer,
   S4_EC_PREFIX,
   S4_MC_PREFIX,
-  unansweredQuestionCount,
   validateItemAnswer,
   type InterviewAnswerValue,
   type InterviewAnswersJson,
@@ -67,7 +65,6 @@ import {
 import type { ClientFieldSection } from "@/lib/client-background/interview-client-fields"
 import { loadInterviewConfirmFile } from "@/lib/client-background/interview-confirm-load"
 import { confirmDetailHasValue } from "@/lib/client-background/interview-confirm-presence"
-import { pendingInPersonAskCount } from "@/lib/client-background/interview-in-person"
 import {
   firstEpisodeFromWhen,
   historyEntryLabel,
@@ -81,6 +78,19 @@ import {
   settleHistoryYnEntriesAsYes,
   type HistoryYnSectionNumber,
 } from "@/lib/client-background/interview-section-8"
+import {
+  parsePersonFieldKey,
+  personListDisplayName,
+  prepareAcceptSection5,
+  RELATIONSHIP_STATUS_FIELD_KEY,
+  recordUnplacedPersonDecision,
+  section5ConfirmCounts,
+} from "@/lib/client-background/interview-section-5"
+import {
+  saveRelationshipPersonDraft,
+  saveRelationshipStatusWithCurrentBlock,
+  type SaveRelationshipPersonDraftInput,
+} from "@/lib/client-background/block-mutations"
 import {
   finalScreeningAnswers,
   HISTORY_QUESTIONS,
@@ -1589,7 +1599,8 @@ export async function confirmInterviewSection(input: {
         answersForConfirm = settleHistoryYnEntriesAsYes(
           sectionNumber,
           answersForConfirm,
-          hasEntries
+          hasEntries,
+          suggestions
         )
         const counts = historyYnConfirmCounts(
           sectionNumber,
@@ -1598,21 +1609,38 @@ export async function confirmInterviewSection(input: {
           issues,
           hasEntries
         )
-        if (counts.unanswered > 0) {
-          return { error: answerQuestionsFirstLabel(counts.unanswered) }
-        }
+        // FM-11: open yellow warnings never block Confirm; stale client changes still refuse.
         if (counts.clientChanges > 0) {
           return {
             error:
               "The client's answers waiting in this section have changed. Reload the page and try again.",
           }
         }
-      } else {
-        const pendingInPerson = pendingInPersonAskCount(input.sectionNumber, suggestions, demographics)
-        if (section && pendingInPerson > 0) {
-          const unanswered =
-            unansweredQuestionCount(section, answersForConfirm, extraItems) + pendingInPerson
-          return { error: answerQuestionsFirstLabel(unanswered) }
+      } else if (section?.number === 5) {
+        const [backgroundRow] = await tx
+          .select()
+          .from(clientBackgrounds)
+          .where(
+            and(
+              eq(clientBackgrounds.clientId, input.clientId),
+              eq(clientBackgrounds.practiceId, input.practiceId)
+            )
+          )
+          .limit(1)
+        const recordedStatus = toClientRelationshipStatus(backgroundRow ?? null)
+        const counts = section5ConfirmCounts({
+          answers: answersForConfirm,
+          suggestions,
+          recordedStatus,
+          blocks: file.blocks,
+          people: file.relationships,
+        })
+        // FM-11: open yellow warnings never block Confirm; stale client changes still refuse.
+        if (counts.clientChanges > 0) {
+          return {
+            error:
+              "The client's answers waiting in this section have changed. Reload the page and try again.",
+          }
         }
       }
       const confirmed = confirmSectionAnswers(
@@ -1848,6 +1876,376 @@ export async function acceptInterviewClientChangesAndConfirm(input: {
       })
   } catch {
     return { error: "Could not confirm the interview section." }
+  }
+}
+
+/**
+ * Section 5: Accept purple status + previous Yes/No, then confirm. Never places names.
+ */
+export async function acceptSection5ClientChangesAndConfirm(input: {
+  clientId: string
+  practiceId: string
+  userId: string
+  fieldKeys: unknown
+  selfReportId: unknown
+}): Promise<{
+  error?: string
+  answers?: InterviewAnswersJson
+  screening?: ScreeningAnswers
+  relationshipStatus?: ClientRelationshipStatusValue
+}> {
+  const client = await assertClient(input.clientId, input.practiceId)
+  if (!client) return { error: "Client was not found." }
+  const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
+  if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
+  const confirmFile = await loadInterviewConfirmFile(input.clientId, input.practiceId)
+  if (!confirmFile) return { error: "Client was not found." }
+  try {
+    const [interview] = await db
+      .select({
+        clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId,
+        answersJson: clientBackgroundInterviews.answersJson,
+        screeningJson: clientBackgroundInterviews.screeningJson,
+      })
+      .from(clientBackgroundInterviews)
+      .where(
+        and(
+          eq(clientBackgroundInterviews.clientId, input.clientId),
+          eq(clientBackgroundInterviews.practiceId, input.practiceId),
+          eq(clientBackgroundInterviews.status, "in_progress")
+        )
+      )
+      .limit(1)
+    if (!interview) return { error: "There is no background interview in progress." }
+
+    const [backgroundRow] = await db
+      .select()
+      .from(clientBackgrounds)
+      .where(
+        and(
+          eq(clientBackgrounds.clientId, input.clientId),
+          eq(clientBackgrounds.practiceId, input.practiceId)
+        )
+      )
+      .limit(1)
+    const recordedStatus = toClientRelationshipStatus(backgroundRow ?? null)
+    const at = new Date().toISOString()
+    const prepared = prepareAcceptSection5({
+      answers: sanitizeInterviewAnswers(interview.answersJson),
+      suggestions,
+      recordedStatus,
+      blocks: confirmFile.blocks,
+      people: confirmFile.relationships,
+      expectedFieldKeys: Array.isArray(input.fieldKeys) ? input.fieldKeys : [],
+      at,
+    })
+    if (!prepared.ok) return { error: prepared.error }
+
+    let relationshipStatus: ClientRelationshipStatusValue | undefined
+    if (prepared.applyStatus) {
+      const saved = await saveRelationshipStatusWithCurrentBlock({
+        clientId: input.clientId,
+        practiceId: input.practiceId,
+        userId: input.userId,
+        relationshipStatus: prepared.applyStatus,
+      })
+      if (saved && "error" in saved && saved.error) return { error: saved.error }
+      relationshipStatus = prepared.applyStatus
+    }
+
+    const screening = mergeScreeningMirror(sanitizeScreening(interview.screeningJson), prepared.answers)
+    await db.transaction(async (tx) => {
+      await tx
+        .update(clientBackgroundInterviews)
+        .set({ answersJson: prepared.answers, screeningJson: screening, updatedAt: new Date() })
+        .where(
+          eq(clientBackgroundInterviews.clientBackgroundInterviewId, interview.clientBackgroundInterviewId)
+        )
+      const audit = {
+        practiceId: input.practiceId,
+        userId: input.userId,
+        clientId: input.clientId,
+        entityType: "client_background_interview",
+        entityId: interview.clientBackgroundInterviewId,
+      }
+      await writeAudit(tx, {
+        ...audit,
+        eventType: "client_background_interview.client_changes_accepted",
+      })
+      await writeAudit(tx, { ...audit, eventType: "client_background_interview.section_confirmed" })
+    })
+    await writeBlockAnswerMirrors(input.clientId, input.practiceId, prepared.answers)
+    return { answers: prepared.answers, screening, relationshipStatus }
+  } catch {
+    return { error: "Could not confirm the interview section." }
+  }
+}
+
+/**
+ * Interview section 5: place a self-report person into a relationship, then record
+ * clientDecisions[fieldKey] = used with the new recordId. Name comes from the stored
+ * self-report (IV-7), not the browser.
+ */
+export async function placeInterviewUnplacedPerson(input: {
+  clientId: string
+  practiceId: string
+  userId: string
+  fieldKey: unknown
+  placementId: unknown
+  person: SaveRelationshipPersonDraftInput["person"]
+  selfReportId: unknown
+}): Promise<{
+  error?: string
+  answers?: InterviewAnswersJson
+  relationships?: import("@/lib/client-background/types").RelationshipRecord[]
+  blocks?: import("@/lib/client-background/types").RelationshipBlock[]
+  blockAnswers?: import("@/lib/client-background/types").RelationshipBlockAnswers
+}> {
+  const client = await assertClient(input.clientId, input.practiceId)
+  if (!client) return { error: "Client was not found." }
+  if (typeof input.fieldKey !== "string" || !input.fieldKey.trim()) {
+    return { error: "Choose a person to place." }
+  }
+  if (typeof input.placementId !== "string" || !input.placementId.trim()) {
+    return { error: "Choose a relationship." }
+  }
+  const parsed = parsePersonFieldKey(input.fieldKey)
+  if (!parsed) return { error: "That person was not found in the self-report." }
+  const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
+  if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
+  const list =
+    parsed.kind === "partner"
+      ? suggestions.partnerPeople
+      : parsed.kind === "past"
+        ? suggestions.pastPartnerPeople
+        : suggestions.childPeople
+  const entry = list?.[parsed.index]
+  if (!entry) return { error: "That person was not found in the self-report." }
+  const reportName = personListDisplayName(entry)
+  const givenName = (input.person.givenName ?? "").trim() || reportName
+  if (!givenName || givenName === "Unnamed") {
+    return { error: "Enter a name before saving." }
+  }
+
+  const placementId = input.placementId.trim()
+  let draft: Omit<SaveRelationshipPersonDraftInput, "clientId" | "practiceId" | "userId">
+  if (placementId === "current") {
+    // Status from the file, or the client's self-report while the status line is still purple.
+    const [backgroundRow] = await db
+      .select({
+        relationshipStatus: clientBackgrounds.relationshipStatus,
+        relationshipStatusOther: clientBackgrounds.relationshipStatusOther,
+      })
+      .from(clientBackgrounds)
+      .where(
+        and(
+          eq(clientBackgrounds.clientId, input.clientId),
+          eq(clientBackgrounds.practiceId, input.practiceId)
+        )
+      )
+      .limit(1)
+    const recorded = toClientRelationshipStatus(backgroundRow ?? null)
+    const fromClient = suggestions.relationshipStatus?.apply
+    const blockStatus =
+      recorded.relationshipStatus ||
+      (fromClient?.relationshipStatus as string | undefined) ||
+      ""
+    const blockStatusDetail =
+      blockStatus === "other"
+        ? recorded.relationshipStatusOther || fromClient?.relationshipStatusOther || ""
+        : ""
+    draft = {
+      kind: "client_current",
+      block: blockStatus
+        ? { status: blockStatus, statusDetail: blockStatusDetail }
+        : undefined,
+      person: { ...input.person, givenName, blockRole: "partner" },
+    }
+  } else if (placementId === "new_previous") {
+    // Empty status → arrives yellow ("Status not recorded" / Tap to set how it ended).
+    draft = {
+      kind: "client_previous",
+      person: { ...input.person, givenName, blockRole: "partner" },
+    }
+  } else if (placementId === "other_children") {
+    draft = {
+      kind: "client_other_children",
+      person: { ...input.person, givenName, blockRole: "child" },
+    }
+  } else if (placementId.startsWith("block:")) {
+    const blockId = placementId.slice("block:".length)
+    draft = {
+      relationshipBlockId: blockId,
+      person: {
+        ...input.person,
+        givenName,
+        blockRole: parsed.kind === "child" ? "child" : "partner",
+      },
+    }
+  } else {
+    return { error: "Choose a relationship." }
+  }
+
+  try {
+    const created = await saveRelationshipPersonDraft({
+      clientId: input.clientId,
+      practiceId: input.practiceId,
+      userId: input.userId,
+      ...draft,
+    })
+    if (!created || ("error" in created && created.error)) {
+      return { error: (created && "error" in created && created.error) || "Could not save." }
+    }
+    if (!("createdMemberId" in created) || !created.createdMemberId) {
+      return { error: "Could not save." }
+    }
+    const recordId = created.createdMemberId
+
+    const [interview] = await db
+      .select({
+        clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId,
+        answersJson: clientBackgroundInterviews.answersJson,
+      })
+      .from(clientBackgroundInterviews)
+      .where(
+        and(
+          eq(clientBackgroundInterviews.clientId, input.clientId),
+          eq(clientBackgroundInterviews.practiceId, input.practiceId),
+          eq(clientBackgroundInterviews.status, "in_progress")
+        )
+      )
+      .limit(1)
+    if (!interview) return { error: "There is no background interview in progress." }
+
+    const answers = recordUnplacedPersonDecision(
+      sanitizeInterviewAnswers(interview.answersJson),
+      String(input.fieldKey),
+      "used",
+      new Date().toISOString(),
+      recordId
+    )
+    await db.transaction(async (tx) => {
+      await tx
+        .update(clientBackgroundInterviews)
+        .set({ answersJson: answers, updatedAt: new Date() })
+        .where(
+          eq(clientBackgroundInterviews.clientBackgroundInterviewId, interview.clientBackgroundInterviewId)
+        )
+      await writeAudit(tx, {
+        practiceId: input.practiceId,
+        userId: input.userId,
+        clientId: input.clientId,
+        eventType: "client_background_interview.client_answer_used",
+        entityType: "client_background_interview",
+        entityId: interview.clientBackgroundInterviewId,
+      })
+    })
+    return {
+      answers,
+      relationships: "relationships" in created ? created.relationships : undefined,
+      blocks: "blocks" in created ? created.blocks : undefined,
+      blockAnswers: "blockAnswers" in created ? created.blockAnswers : undefined,
+    }
+  } catch {
+    return { error: "Could not place this person." }
+  }
+}
+
+/**
+ * Interview section 5: delete (don't place) an unplaced self-report person — kept decision.
+ * Confirms the person still exists on the stored self-report (IV-7).
+ */
+export async function deleteInterviewUnplacedPerson(input: {
+  clientId: string
+  practiceId: string
+  userId: string
+  fieldKey: unknown
+  selfReportId: unknown
+}): Promise<{ error?: string; answers?: InterviewAnswersJson }> {
+  const client = await assertClient(input.clientId, input.practiceId)
+  if (!client) return { error: "Client was not found." }
+  if (typeof input.fieldKey !== "string" || !input.fieldKey.trim()) {
+    return { error: "Choose a person to delete from this list." }
+  }
+  const parsed = parsePersonFieldKey(input.fieldKey)
+  if (!parsed) return { error: "That person was not found in the self-report." }
+  const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
+  if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
+  const list =
+    parsed.kind === "partner"
+      ? suggestions.partnerPeople
+      : parsed.kind === "past"
+        ? suggestions.pastPartnerPeople
+        : suggestions.childPeople
+  if (!list?.[parsed.index]) return { error: "That person was not found in the self-report." }
+
+  try {
+    return await db.transaction(async (tx) => {
+      const interview = await inProgressInterviewInTx(tx, input.clientId, input.practiceId)
+      if (!interview) return { error: "There is no background interview in progress." }
+      const answers = recordUnplacedPersonDecision(
+        sanitizeInterviewAnswers(interview.answersJson),
+        String(input.fieldKey),
+        "kept",
+        new Date().toISOString()
+      )
+      await tx
+        .update(clientBackgroundInterviews)
+        .set({ answersJson: answers, updatedAt: new Date() })
+        .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, interview.clientBackgroundInterviewId))
+      await writeAudit(tx, {
+        practiceId: input.practiceId,
+        userId: input.userId,
+        clientId: input.clientId,
+        eventType: "client_background_interview.client_answer_kept",
+        entityType: "client_background_interview",
+        entityId: interview.clientBackgroundInterviewId,
+      })
+      return { answers }
+    })
+  } catch {
+    return { error: "Could not update this list." }
+  }
+}
+
+/**
+ * Record that the practitioner chose a relationship status in section 5 (marks decision).
+ * Status itself is saved via saveRelationshipStatusWithCurrentBlock.
+ */
+export async function markInterviewRelationshipStatusDecision(input: {
+  clientId: string
+  practiceId: string
+  userId: string
+  choice?: "used" | "kept"
+}): Promise<{ error?: string; answers?: InterviewAnswersJson }> {
+  const client = await assertClient(input.clientId, input.practiceId)
+  if (!client) return { error: "Client was not found." }
+  try {
+    return await db.transaction(async (tx) => {
+      const interview = await inProgressInterviewInTx(tx, input.clientId, input.practiceId)
+      if (!interview) return { error: "There is no background interview in progress." }
+      const answers = setClientDecision(
+        sanitizeInterviewAnswers(interview.answersJson),
+        RELATIONSHIP_STATUS_FIELD_KEY,
+        input.choice ?? "used",
+        new Date().toISOString()
+      )
+      await tx
+        .update(clientBackgroundInterviews)
+        .set({ answersJson: answers, updatedAt: new Date() })
+        .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, interview.clientBackgroundInterviewId))
+      await writeAudit(tx, {
+        practiceId: input.practiceId,
+        userId: input.userId,
+        clientId: input.clientId,
+        eventType: "client_background_interview.client_answer_used",
+        entityType: "client_background_interview",
+        entityId: interview.clientBackgroundInterviewId,
+      })
+      return { answers }
+    })
+  } catch {
+    return { error: "Could not save relationship status." }
   }
 }
 

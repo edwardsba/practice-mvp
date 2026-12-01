@@ -82,7 +82,7 @@ export type BackgroundSelfReportV2 = {
   /** Yes / no / in person (v4). Necessity tick list moved to the interview. */
   hardToAfford: YesNoInPerson | null
   // 3. Your relationships
-  relationshipStatus: ClientRelationshipStatus | null
+  relationshipStatus: ClientRelationshipStatus | "in_person" | null
   partner: PersonListEntry[]
   hasPastRelationships: YesNoInPerson | null
   previousRelationships: PersonListEntry[]

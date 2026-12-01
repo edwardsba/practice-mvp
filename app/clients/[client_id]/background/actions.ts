@@ -21,6 +21,7 @@ import {
 import {
   acceptInterviewClientChangesAndConfirm,
   acceptHistoryYnSectionClientChangesAndConfirm,
+  acceptSection5ClientChangesAndConfirm,
   completeBackgroundInterview,
   confirmInterviewSection,
   createEvent,
@@ -29,6 +30,9 @@ import {
   decideInterviewClientAnswer,
   deleteEvent,
   deleteHistoryIssue,
+  deleteInterviewUnplacedPerson,
+  markInterviewRelationshipStatusDecision,
+  placeInterviewUnplacedPerson,
   saveDemographics,
   saveEducation,
   saveIdentity,
@@ -314,6 +318,17 @@ export async function acceptInterviewClientChangesAction(
     if (!result.error) refresh(clientId)
     return result
   }
+  if (sectionNumber === 5) {
+    const result = await acceptSection5ClientChangesAndConfirm({
+      clientId,
+      practiceId: context.practiceId,
+      userId: context.userId,
+      fieldKeys,
+      selfReportId,
+    })
+    if (!result.error) refresh(clientId)
+    return result
+  }
   const result = await acceptInterviewClientChangesAndConfirm({
     clientId,
     practiceId: context.practiceId,
@@ -360,6 +375,71 @@ export async function decideHistoryEntryAction(
   })
   if (!result.error) refresh(clientId)
   return result
+}
+
+/** Section 5: place a self-report person into a relationship and settle the unplaced row. */
+export async function placeInterviewUnplacedPersonAction(
+  clientId: string,
+  fieldKey: string,
+  placementId: string,
+  person: SaveRelationshipPersonDraftInput["person"],
+  selfReportId: string | null
+) {
+  const context = await requirePractitionerContext()
+  const result = await placeInterviewUnplacedPerson({
+    clientId,
+    practiceId: context.practiceId,
+    userId: context.userId,
+    fieldKey,
+    placementId,
+    person,
+    selfReportId,
+  })
+  if (!result.error) refresh(clientId)
+  return result
+}
+
+/** Section 5: delete an unplaced self-report name from the list (kept). */
+export async function deleteInterviewUnplacedPersonAction(
+  clientId: string,
+  fieldKey: string,
+  selfReportId: string | null
+) {
+  const context = await requirePractitionerContext()
+  const result = await deleteInterviewUnplacedPerson({
+    clientId,
+    practiceId: context.practiceId,
+    userId: context.userId,
+    fieldKey,
+    selfReportId,
+  })
+  if (!result.error) refresh(clientId)
+  return result
+}
+
+/** Section 5: save relationship status and mark the interview decision. */
+export async function saveInterviewRelationshipStatusAction(
+  clientId: string,
+  relationshipStatus: unknown
+) {
+  const context = await requirePractitionerContext()
+  const saved = await saveRelationshipStatusWithCurrentBlock({
+    ...scope(clientId, context),
+    relationshipStatus,
+  })
+  if (saved && "error" in saved && saved.error) return saved
+  const marked = await markInterviewRelationshipStatusDecision({
+    clientId,
+    practiceId: context.practiceId,
+    userId: context.userId,
+    choice: "used",
+  })
+  if (!marked.error) refresh(clientId)
+  return {
+    ...saved,
+    answers: marked.answers,
+    error: marked.error,
+  }
 }
 
 export async function undoTickedHistoryEntryAction(

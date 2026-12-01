@@ -45,9 +45,6 @@ export function interviewContradictionNotes(input: ContradictionInput): Contradi
   // Tree sections 5, 6, 8, 9 keep theirs.
 
   const relationshipPairs: Array<[string, string]> = [
-    ["s5_current", "Current relationship entries are on file."],
-    ["s5_previous", "Previous relationship entries are on file."],
-    ["s5_children", "Children entries are on file."],
     ["s6_mother_other", "Mother's other relationship entries are on file."],
     ["s6_father_other", "Father's other relationship entries are on file."],
     ["s6_caregiver", "Caregiver arrangement entries are on file."],

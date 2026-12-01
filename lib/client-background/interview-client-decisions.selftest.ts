@@ -302,20 +302,19 @@ const inPersonSuggestions: ClientBackgroundSuggestions = {
   occupation: { financialConcerns: { label: "I'd rather talk about it in person" } },
   living: {},
 }
-check(
-  "in-person money blocks accept/confirm while file empty",
-  acceptClientChangesAndConfirm({
-    answers: emptyInterviewAnswers(),
-    demographics: empty,
-    suggestions: inPersonSuggestions,
-    relationships: [],
-    sectionNumber: 3,
-    confirmFile: emptyConfirmFile,
-    expectedFieldKeys: [],
-    at: AT,
-  }),
-  { ok: false, error: "Answer 1 question first" }
-)
+// FM-11: in-person money is a warning, not a blocker on Accept / Confirm.
+const inPersonAccepted = acceptClientChangesAndConfirm({
+  answers: emptyInterviewAnswers(),
+  demographics: empty,
+  suggestions: inPersonSuggestions,
+  relationships: [],
+  sectionNumber: 3,
+  confirmFile: emptyConfirmFile,
+  expectedFieldKeys: [],
+  at: AT,
+})
+assert.ok(inPersonAccepted.ok, inPersonAccepted.ok ? "" : inPersonAccepted.error)
+check("in-person money stays null when confirmed with warning", inPersonAccepted.demographics.occupation.financialConcerns, null)
 const inPersonResolved = acceptClientChangesAndConfirm({
   answers: emptyInterviewAnswers(),
   demographics: { ...empty, occupation: { ...empty.occupation, financialConcerns: false } },

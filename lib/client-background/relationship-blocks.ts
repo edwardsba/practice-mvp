@@ -27,8 +27,27 @@ import {
 } from "@/lib/client-background/types"
 
 
+/**
+ * Statuses that keep / open a current relationship block.
+ * Includes Separated (AZ.4): Ben treats it as current; the practitioner can
+ * delete the block and add a previous one instead.
+ * Self-report partner showWhen still uses PARTNERED_CLIENT_STATUSES only.
+ */
 export function isPartneredClientStatus(status: string): boolean {
-  return (PARTNERED_CLIENT_STATUSES as readonly string[]).includes(status)
+  return (
+    (PARTNERED_CLIENT_STATUSES as readonly string[]).includes(status) ||
+    status === "separated"
+  )
+}
+
+/** Client statuses that expect a recorded current partner (yellow if missing). */
+export function statusExpectsCurrentPartner(status: string): boolean {
+  return isPartneredClientStatus(status)
+}
+
+/** Client statuses that expect a previous relationship (Divorced / Widowed). */
+export function statusExpectsPreviousPartner(status: string): boolean {
+  return status === "divorced" || status === "widowed"
 }
 
 /**

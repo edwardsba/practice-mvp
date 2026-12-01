@@ -130,8 +130,9 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 
   A question with entries recorded under it reads Yes (No is disabled until they're removed).
 
-  A section can't be confirmed until every line is green. Purple lines can be accepted all at once ("Accept N client changes and confirm"); yellow lines can't. No "Nothing to record" button where Yes / No lines are used.
-- **FM-10 Client entries: tick or cross.** Each entry a client wrote (a person, a condition) is one line with ✓ (add it now, name only; details are added from the tree) and ✗ (don't add). Both turn the line green, with Undo. An entry already on file with the same name shows green as "Already recorded".
+  Yellow lines are warnings (FM-11). Purple lines can be accepted all at once ("Accept N client changes and confirm"); yellow lines can't. No "Nothing to record" button where Yes / No lines are used.
+- **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). **People** a client named are listed at the top of their section, in purple, "From the self-report, not placed yet"; tapping one places them in a relationship or deletes them from the list. Both settle the entry.
+- **FM-11 Confirm with warnings.** Confirm is never blocked by open items. Unanswered questions and yellow lines are warnings: Confirm asks "Confirm with N warning(s)?", listing them, with Confirm anyway or Go back. Confirming leaves yellow items yellow, and the section shows "Confirmed · N warnings". One confirmation process throughout.
 
 ## 5. Panels, dialogs and confirmations (PN)
 
@@ -259,16 +260,18 @@ Every assessment, client or practitioner, is data in the database, filled in on 
 The interview fills in the client's record, one numbered section at a time, and every section ends with one Confirm.
 
 - **IV-1 Sections 1–4 and 7** are lined rows. The value is the edit link; empty shows grey italic "Not recorded" or "None recorded". There are no Yes / No / N/A boxes.
-- **IV-2 Sections 5, 6, 8 and 9** show the shared trees inline, with no Yes / No boxes on headings. ⊕ adds an item. Empty headings show "None recorded".
+- **IV-2 Sections 5, 6, 8 and 9** show the shared trees inline, with no Yes / No boxes on headings. ⊕ adds an item. Empty headings show "None recorded". The interview's trees are the Client Background page's trees: the same component (`RelationshipTreeSection`, the history tree), with the interview's checks added as slots. Never a separate copy.
 - **IV-3 Client answers** are purple "Client:" lines:
   - same as the file: the purple line only;
   - file empty: the purple line with Use client's;
   - different: the purple line, the file value, then Use client's and Keep;
   - possible match (trees): the purple line, the file line, then Use client's, Keep, or Add as new person.
   - Yes / No questions use FM-9; client entries use FM-10.
+  - Relationship status is a status line (FM-9 colours, tap to choose); the status says whether a partner is expected, and a missing partner is yellow. With no client answer, it is green when the recorded status agrees with the tree (e.g. De facto with a current de facto partner); otherwise yellow, with "tap to confirm or change".
+  - Section 5 has no Yes / No questions. The self-report's three relationship questions (status, past relationships, children) each show as one coloured line comparing the client's answer with the tree: green when they agree, yellow when not. Nothing in section 5 blocks Confirm: every yellow item is a warning, and Confirm asks "Confirm with N warning(s)?".
 - **IV-4 Use client's on a person or item** opens the full Add form, pre-filled. Save shows the info page.
-- **IV-5 Blank or "in person".** Blank or "in person" answers are yellow lines (FM-9); Confirm waits until each is answered.
-- **IV-6 Confirm** reads "Accept N client changes and confirm" while client answers are waiting. It creates the remaining entries from the client's details.
+- **IV-5 Blank or "in person".** Blank or "in person" answers are yellow lines (FM-9), warnings under FM-11.
+- **IV-6 Confirm** reads "Accept N client changes and confirm" while client answers are waiting. It creates the remaining entries from the client's details. Confirm follows FM-11.
 - **IV-7 Server values.** The server always reads values from the stored self-report and the stored file, never from the page.
 - **IV-8 A confirmed section** turns green and folds away.
 
@@ -474,7 +477,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PG-1 | Page headers | Dashboard, calendar, communications, three "new" settings pages, assessment new / edit pages | Add the shared headers |
 | DT-1 | Dates | About 38 files format dates themselves; three separate `formatDisplayDate` helpers | One date helper in `lib/dates/` |
 | PN-1 | Dialogs | 16 dialogs and 4 side panels, chosen without a rule | Review each against PN-1 |
-| IV-2, IV-3, IV-5 | Interview trees | Sections 8–9 done (FM-9, FM-10 on 8); sections 5 and 6 still have Yes / No / N/A buttons and no client lines | Later AZ rounds |
+| IV-2, IV-3, IV-5 | Interview trees | Section 5 done (unplaced names, status line, Background page tree); section 6 still uses `RelationshipBlocksSection` (Yes / No / N/A, no client lines) until AZ.5 | Round AZ.5 |
 | AS-6 | Background self-report | Its 42 element keys have no prefix (`sex`, `partner`, `employer`) | Rename to `bsr_` keys in a clean-up round |
 | NV-2 | Treatment plan, crisis plan | Record details with no Sub-list above them; default parent is the client for now | To decide with Ben: a versions Sub-list, or allow one-current-record pages under an entity |
 | NV-2 | Funding approvals | Hang off a Claim (Record details), not a Sub-list; default parent is the claim for now | To decide with Ben: treat Claim as an entity, or allow a record to own records |
@@ -490,6 +493,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PV-8 | Repo | The repo is public | Make it private before real client data (with the other pre-real-data steps) |
 | CP-8 | Background interview | The self-report now asks "Who raised you?" and leaves non-biological families to the interview; the interview doesn't yet ask who raised the client or record other relatives, adoptive parents, or foster and kinship carers | Discuss with Ben before AZ |
 | CP-8 | Background interview: people | The self-report now collects only first names or initials; ages, deaths and years, the kind of past relationship and how it ended, and whether children live with the client must all be asked in the interview | Check the interview asks each of these (with Ben, AZ) |
+| FM-11 | Other forms (MSE, LRAMP, scored questionnaires, client forms) | Not yet on the one confirmation process | When each is next worked on |
 
 ## Appendix B: Change log
 
@@ -497,6 +501,9 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 2 Dec 2026 | FM-9, FM-11, IV-5, IV-6 | One confirmation process: Confirm is never blocked; open items are warnings with "Confirm with N warning(s)?" | Round AZ.4 (phone testing) |
+| 2 Dec 2026 | IV-3, FM-9, PN-5 | Status line is green when it agrees with the tree; non-green lines say why and "tap to confirm or change"; the panel shows the recorded status selected; status, past relationships and children are three matching coloured lines (no Yes / No); nothing in section 5 blocks Confirm (warnings dialog) | Round AZ.4 (phone testing) |
+| 2 Dec 2026 | FM-9, FM-10, IV-2, IV-3, IV-5 | Section 5: unplaced names first, status line, place or delete, Background page tree, yellow prompts for missing partner, how it ended and children; interview trees are the Background page components with slots | Round AZ.4 |
 | 1 Dec 2026 | PG-6, CP-10 | Progress chips show the current section on every long form; on one-page forms it follows the section in view | Round PG.1 (phone testing) |
 | 1 Dec 2026 | FM-9, IV-5 | No "Ask in session" note (the yellow says it); a question with entries reads Yes | Round AZ.3 (phone testing) |
 | 1 Dec 2026 | FM-9, IV-3, IV-5 | Section 9 shows the client's family history answers on Yes / No lines; "Not sure" is yellow and asked in session; no "Not known" | Round AZ.3 |

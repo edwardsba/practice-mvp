@@ -333,6 +333,7 @@ export const CURRENT_BLOCK_STATUSES = [
   "engaged",
   "dating",
   "in_relationship_not_living_together",
+  "separated",
   "other",
 ] as const
 export type CurrentBlockStatus = (typeof CURRENT_BLOCK_STATUSES)[number]
@@ -374,6 +375,7 @@ export const CURRENT_BLOCK_STATUS_LABELS: Record<CurrentBlockStatus, string> = {
   engaged: "Engaged",
   dating: "Dating",
   in_relationship_not_living_together: "In a relationship, not living together",
+  separated: "Separated",
   other: "Other",
 }
 

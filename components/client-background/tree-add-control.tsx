@@ -197,6 +197,7 @@ export function TreeLineRow({
   addChoices,
   onAdd,
   addAriaLabel,
+  surfaceClassName,
   children,
 }: {
   layer: 2 | 3 | 4
@@ -206,6 +207,8 @@ export function TreeLineRow({
   addChoices?: TreeAddChoice[] | null
   onAdd?: (choiceId: string) => void
   addAriaLabel?: string
+  /** Optional fill (e.g. attention soft on previous blocks missing status). */
+  surfaceClassName?: string
   children: ReactNode
 }) {
   const shell =
@@ -216,7 +219,12 @@ export function TreeLineRow({
     <button
       type="button"
       aria-current={selected ? "true" : undefined}
-      className={cn("min-w-0 flex-1", shell, treeItemStateClassName({ selected }))}
+      className={cn(
+        "min-w-0 flex-1",
+        shell,
+        treeItemStateClassName({ selected }),
+        !selected && surfaceClassName
+      )}
       onClick={onOpen}
     >
       {children}
@@ -226,7 +234,8 @@ export function TreeLineRow({
       className={cn(
         "min-w-0 flex-1",
         shell,
-        treeItemStateClassName({ interactive: false, selected })
+        treeItemStateClassName({ interactive: false, selected }),
+        !selected && surfaceClassName
       )}
     >
       {children}

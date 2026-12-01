@@ -58,6 +58,7 @@ assert.deepEqual(
 assert.equal(clientStatusFromCurrentBlockEdit("client_previous", "divorced"), null)
 assert.equal(clientStatusFromCurrentBlockEdit("biological_parents", "married"), null)
 assert.equal(currentBlockStatusFromClientStatus("married"), "married")
+assert.equal(currentBlockStatusFromClientStatus("separated"), "separated")
 assert.equal(currentBlockStatusFromClientStatus("other"), "other")
 assert.equal(currentBlockStatusFromClientStatus("single"), null)
 assert.equal(currentBlockStatusFromClientStatus("divorced"), null)
@@ -68,6 +69,7 @@ assert.deepEqual(statusesForBlock("client_current"), [
   "engaged",
   "dating",
   "in_relationship_not_living_together",
+  "separated",
   "other",
 ])
 assert.ok(statusesForBlock("client_previous").includes("divorced"))

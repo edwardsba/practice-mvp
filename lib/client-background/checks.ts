@@ -54,7 +54,8 @@ const ENDED_STATUS_CODE: Partial<Record<ClientRelationshipStatus, "separated" | 
   widowed: "partner_died",
 }
 
-const PARTNER_UNEXPECTED: readonly ClientRelationshipStatus[] = ["single", "separated", "divorced", "widowed"]
+/** Separated expects a current partner (AZ.4); only Single / Divorced / Widowed do not. */
+const PARTNER_UNEXPECTED: readonly ClientRelationshipStatus[] = ["single", "divorced", "widowed"]
 
 /** Client Background accordion that holds this check's interview section. */
 export function backgroundSectionForCheck(

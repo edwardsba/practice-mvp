@@ -54,16 +54,16 @@ check(
 )
 
 check(
-  "relationship children",
+  "relationship caregiver",
   interviewContradictionNotes({
     ...base,
-    answers: { s5_children: { value: "no" } },
-    relationshipHasEntries: { s5_children: true },
+    answers: { s6_siblings: { value: "no" } },
+    relationshipHasEntries: { s6_siblings: true },
   }).map((n) => ({ key: n.itemKey, message: n.message, target: n.target })),
   [
     {
-      key: "s5_children",
-      message: "Children entries are on file.",
+      key: "s6_siblings",
+      message: "Sibling entries are on file.",
       target: "relationships",
     },
   ]
@@ -83,8 +83,8 @@ check(
   "yes answer does not contradict",
   interviewContradictionNotes({
     ...base,
-    answers: { s5_current: { value: "yes" } },
-    relationshipHasEntries: { s5_current: true },
+    answers: { s6_siblings: { value: "yes" } },
+    relationshipHasEntries: { s6_siblings: true },
   }),
   []
 )

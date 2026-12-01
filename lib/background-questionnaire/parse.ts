@@ -200,7 +200,8 @@ function parsePersonList(
       continue
     }
     // Preset-only relationship rows without a first name are not stored answers.
-    if (config?.presetEntries?.length && !entry.firstName?.trim()) {
+    // CP-11 seed-title cards (e.g. "Your former partner") are kept for interview placement.
+    if (config?.presetEntries?.length && !entry.firstName?.trim() && !entry.seedTitle?.trim()) {
       continue
     }
     out.push(entry)
@@ -358,12 +359,16 @@ export function parseBackgroundSelfReport(
 
   const relRaw = firstOrNull(valuesForKey(list, "relationship_status"))
   if (relRaw != null) {
-    report.relationshipStatus = parseSingleChoice(
-      relRaw,
-      CLIENT_RELATIONSHIP_STATUSES as readonly ClientRelationshipStatus[],
-      droppedValues,
-      "relationship_status"
-    )
+    if (asTrimmed(relRaw) === IN_PERSON_VALUE) {
+      report.relationshipStatus = IN_PERSON_VALUE
+    } else {
+      report.relationshipStatus = parseSingleChoice(
+        relRaw,
+        CLIENT_RELATIONSHIP_STATUSES as readonly ClientRelationshipStatus[],
+        droppedValues,
+        "relationship_status"
+      )
+    }
   }
   report.partner = parsePersonList(valuesForKey(list, "partner"), "partner", droppedValues)
 

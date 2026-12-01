@@ -31,6 +31,11 @@ export type SectionStatus = {
    */
   clientChanges?: number
   /**
+   * Open warnings on a confirmed section (FM-11).
+   * When status === "done" and warnings > 0, pill reads "Confirmed · N warning(s)".
+   */
+  warnings?: number
+  /**
    * True when any element in the section has a default-selection option
    * (used for "Confirmed" vs "Complete" done wording).
    */
@@ -99,7 +104,7 @@ export function aggregateSectionStatus(
 
 /** Short pill text for a section header. */
 export function statusPillLabel(
-  section: Pick<SectionStatus, "status" | "left" | "toConfirm" | "hasDefaults" | "clientChanges">
+  section: Pick<SectionStatus, "status" | "left" | "toConfirm" | "hasDefaults" | "clientChanges" | "warnings">
 ): string {
   if (section.status === "skipped") return "Skipped"
   if (section.status === "not_started") return "Not started"
@@ -113,6 +118,10 @@ export function statusPillLabel(
     }
     if (section.toConfirm === 0) return "Ready to confirm"
     return `${section.toConfirm} to confirm`
+  }
+  const warnings = section.warnings ?? 0
+  if (warnings > 0) {
+    return warnings === 1 ? "Confirmed · 1 warning" : `Confirmed · ${warnings} warnings`
   }
   if (section.hasDefaults) return "Confirmed"
   return "Done"
@@ -149,9 +158,15 @@ export function progressChipAriaLabel(section: SectionStatus): string {
         }
         break
       }
-      case "done":
-        detail = section.hasDefaults ? "confirmed" : "complete"
+      case "done": {
+        const warnings = section.warnings ?? 0
+        if (warnings > 0) {
+          detail = warnings === 1 ? "confirmed, 1 warning" : `confirmed, ${warnings} warnings`
+        } else {
+          detail = section.hasDefaults ? "confirmed" : "complete"
+        }
         break
+      }
     }
   }
   return `Section ${section.letter}, ${section.title}: ${detail}`

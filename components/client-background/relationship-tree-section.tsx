@@ -84,6 +84,7 @@ import {
   type RelationshipBlockAnswers,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
+import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 type EditorState = {
@@ -110,6 +111,21 @@ export function RelationshipTreeSection({
   relationshipStatus,
   dateOfBirth,
   events,
+  cards = "both",
+  hideClientStatusRow = false,
+  sectionTitleOverrides,
+  hidePartnersCardChrome = false,
+  onBlockAddRequest,
+  attentionBlockIds,
+  renderAfterCurrentHeading,
+  renderAfterCurrentSection,
+  renderBeforePreviousBlocks,
+  hideCurrentSectionAdd = false,
+  forcePreviousSection = false,
+  onRelationships,
+  onBlocks,
+  onBlockAnswers,
+  onSectionAdd,
 }: {
   clientId: string
   clientName?: string
@@ -119,6 +135,32 @@ export function RelationshipTreeSection({
   relationshipStatus: ClientRelationshipStatusValue
   dateOfBirth: string | null
   events: EventRecord[]
+  /** Which cards to show (interview section 5 passes "partners"). */
+  cards?: "partners" | "parents" | "both"
+  /** Interview: status line is separate — hide the tree's status-only row. */
+  hideClientStatusRow?: boolean
+  sectionTitleOverrides?: { current?: string; previous?: string }
+  /** Interview: skip outer Card title "Intimate relationships and children". */
+  hidePartnersCardChrome?: boolean
+  /** When set, ⊕ on a block calls this instead of Partner/Child menu. */
+  onBlockAddRequest?: (blockId: string) => void
+  /** Previous blocks missing status — attention colours + hint. */
+  attentionBlockIds?: Set<string>
+  /** Status line under the current heading (interview). */
+  renderAfterCurrentHeading?: ReactNode
+  /** Yellow prompts after current blocks. */
+  renderAfterCurrentSection?: ReactNode
+  /** FM-9 previous Yes/No before previous blocks. */
+  renderBeforePreviousBlocks?: ReactNode
+  /** Interview: no ⊕ on Current intimate relationships. */
+  hideCurrentSectionAdd?: boolean
+  /** Interview: always show the previous heading even when empty. */
+  forcePreviousSection?: boolean
+  onRelationships?: (relationships: RelationshipRecord[]) => void
+  onBlocks?: (blocks: RelationshipBlock[]) => void
+  onBlockAnswers?: (answers: RelationshipBlockAnswers) => void
+  /** Fires when ⊕ under a section opens a new relationship draft. */
+  onSectionAdd?: (spec: RelationshipSectionAddSpec) => void
 }) {
   const [local, setLocal] = useState<EditorState | null>(null)
   const incoming = snapshot(relationships, blocks)
@@ -128,13 +170,18 @@ export function RelationshipTreeSection({
   const people = local?.relationships ?? relationships
   const shownBlocks = local?.blocks ?? blocks
   const answers = local?.blockAnswers ?? blockAnswers
-  const tree = buildRelationshipTree({
+  const rawTree = buildRelationshipTree({
     blocks: shownBlocks,
     relationships: people,
     blockAnswers: answers,
     dateOfBirth,
     asOf: todayDateString(),
     relationshipStatus,
+  })
+  const tree = tweakPartnersTree(rawTree, {
+    hideClientStatusRow,
+    sectionTitleOverrides,
+    forcePreviousSection,
   })
   const [selection, setSelection] = useState<Selection | null>(null)
   const [mode, setMode] = useState<"view" | "edit" | "move">("view")
@@ -200,7 +247,12 @@ export function RelationshipTreeSection({
         setError(result.error)
         return null
       }
-      if (result.relationships && result.blocks && result.blockAnswers) setLocal(result)
+      if (result.relationships && result.blocks && result.blockAnswers) {
+        setLocal(result)
+        onRelationships?.(result.relationships)
+        onBlocks?.(result.blocks)
+        onBlockAnswers?.(result.blockAnswers)
+      }
       return result
     } finally {
       setSaving(false)
@@ -223,6 +275,7 @@ export function RelationshipTreeSection({
 
   /** Browser-only — no database write until Save. */
   function startNewRelationship(spec: RelationshipSectionAddSpec) {
+    onSectionAdd?.(spec)
     setSelection({
       type: "new_relationship_draft",
       kind: spec.kind,
@@ -233,6 +286,10 @@ export function RelationshipTreeSection({
   }
 
   function startAddToRelationship(blockId: string, role: BlockRole) {
+    if (onBlockAddRequest) {
+      onBlockAddRequest(blockId)
+      return
+    }
     setSelection({ type: "new_person_draft", blockId, role })
     setMode("edit")
     setError("")
@@ -347,28 +404,42 @@ export function RelationshipTreeSection({
     }
   })()
 
+  const showPartners = cards === "both" || cards === "partners"
+  const showParents = cards === "both" || cards === "parents"
+
   return (
     <div className="space-y-4" data-entry-point={NEW_RELATIONSHIP_ENTRY_POINTS.clientBackground}>
-      <TreeCard
-        title={tree.partners.title}
-        nodes={tree.partners.children}
-        blocks={shownBlocks}
-        onAddSection={startNewRelationship}
-        onPerson={openPerson}
-        onBlock={openBlock}
-        onAddToRelationship={startAddToRelationship}
-        selectedId={selectedId}
-      />
-      <TreeCard
-        title={tree.parents.title}
-        nodes={tree.parents.children}
-        blocks={shownBlocks}
-        onAddSection={startNewRelationship}
-        onPerson={openPerson}
-        onBlock={openBlock}
-        onAddToRelationship={startAddToRelationship}
-        selectedId={selectedId}
-      />
+      {showPartners ? (
+        <TreeCard
+          title={tree.partners.title}
+          nodes={tree.partners.children}
+          blocks={shownBlocks}
+          onAddSection={startNewRelationship}
+          onPerson={openPerson}
+          onBlock={openBlock}
+          onAddToRelationship={startAddToRelationship}
+          selectedId={selectedId}
+          hideChrome={hidePartnersCardChrome}
+          hideCurrentSectionAdd={hideCurrentSectionAdd}
+          attentionBlockIds={attentionBlockIds}
+          onBlockAddRequest={onBlockAddRequest}
+          renderAfterCurrentHeading={renderAfterCurrentHeading}
+          renderAfterCurrentSection={renderAfterCurrentSection}
+          renderBeforePreviousBlocks={renderBeforePreviousBlocks}
+        />
+      ) : null}
+      {showParents ? (
+        <TreeCard
+          title={tree.parents.title}
+          nodes={tree.parents.children}
+          blocks={shownBlocks}
+          onAddSection={startNewRelationship}
+          onPerson={openPerson}
+          onBlock={openBlock}
+          onAddToRelationship={startAddToRelationship}
+          selectedId={selectedId}
+        />
+      ) : null}
       {ready && selection
         ? createPortal(
             <RelationshipPanelShell
@@ -492,6 +563,13 @@ function TreeCard({
   onBlock,
   onAddToRelationship,
   selectedId,
+  hideChrome = false,
+  hideCurrentSectionAdd = false,
+  attentionBlockIds,
+  onBlockAddRequest,
+  renderAfterCurrentHeading,
+  renderAfterCurrentSection,
+  renderBeforePreviousBlocks,
 }: {
   title: string
   nodes: RelationshipTreeNode[]
@@ -501,80 +579,106 @@ function TreeCard({
   onBlock: (id: string) => void
   onAddToRelationship: (blockId: string, role: BlockRole) => void
   selectedId: string | null
+  hideChrome?: boolean
+  hideCurrentSectionAdd?: boolean
+  attentionBlockIds?: Set<string>
+  onBlockAddRequest?: (blockId: string) => void
+  renderAfterCurrentHeading?: ReactNode
+  renderAfterCurrentSection?: ReactNode
+  renderBeforePreviousBlocks?: ReactNode
 }) {
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base">{title}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {nodes.some((node) => node.kind === "section") ? (
-          <div className="space-y-6">
-            {nodes.map((node, index) =>
-              node.kind === "section" ? (
-                <div key={node.title} className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <h3 className={cn(treeLayer1ClassName, "min-w-0 flex-1")}>{node.title}</h3>
-                    {(() => {
-                      const spec = relationshipSectionAddSpec(node.title)
-                      if (!spec || !relationshipSectionAllowsAdd(node.children, { kind: spec.kind })) {
-                        return null
-                      }
-                      const section =
-                        spec.kind === "caregiver_arrangement"
-                          ? "arrangement"
-                          : spec.kind === "client_other_children"
-                            ? "other_children"
-                            : "relationship"
-                      const choices = relationshipTreeAddChoices({ type: "heading", section })
-                      if (!choices) return null
-                      return (
-                        <TreeAddControl
-                          choices={choices}
-                          aria-label={`Add under ${node.title}`}
-                          onSelect={() => onAddSection(spec)}
-                        />
-                      )
-                    })()}
-                  </div>
-                  {node.children.length > 0 ? (
-                    <ConnectedList
-                      nodes={node.children}
-                      blocks={blocks}
-                      personLayer={3}
-                      onPerson={onPerson}
-                      onBlock={onBlock}
-                      onAddToRelationship={onAddToRelationship}
-                      selectedId={selectedId}
-                    />
-                  ) : null}
-                </div>
-              ) : (
-                <ConnectedList
-                  key={nodeKey(node, index)}
-                  nodes={[node]}
-                  blocks={blocks}
-                  personLayer={3}
-                  onPerson={onPerson}
-                  onBlock={onBlock}
-                  onAddToRelationship={onAddToRelationship}
-                  selectedId={selectedId}
-                />
-              )
-            )}
+  const body = nodes.some((node) => node.kind === "section") ? (
+    <div className="space-y-6">
+      {nodes.map((node, index) =>
+        node.kind === "section" ? (
+          <div key={node.title} className="space-y-2">
+            <div className="flex items-center gap-2">
+              <h3 className={cn(treeLayer1ClassName, "min-w-0 flex-1")}>{node.title}</h3>
+              {(() => {
+                const spec = relationshipSectionAddSpec(node.title)
+                if (!spec || !relationshipSectionAllowsAdd(node.children, { kind: spec.kind })) {
+                  return null
+                }
+                if (
+                  hideCurrentSectionAdd &&
+                  (spec.kind === "client_current" || isCurrentSectionTitle(node.title))
+                ) {
+                  return null
+                }
+                const section =
+                  spec.kind === "caregiver_arrangement"
+                    ? "arrangement"
+                    : spec.kind === "client_other_children"
+                      ? "other_children"
+                      : "relationship"
+                const choices = relationshipTreeAddChoices({ type: "heading", section })
+                if (!choices) return null
+                return (
+                  <TreeAddControl
+                    choices={choices}
+                    aria-label={`Add under ${node.title}`}
+                    onSelect={() => onAddSection(spec)}
+                  />
+                )
+              })()}
+            </div>
+            {isCurrentSectionTitle(node.title) ? renderAfterCurrentHeading : null}
+            {isPreviousSectionTitle(node.title) ? renderBeforePreviousBlocks : null}
+            {node.children.length > 0 ? (
+              <ConnectedList
+                nodes={node.children}
+                blocks={blocks}
+                personLayer={3}
+                onPerson={onPerson}
+                onBlock={onBlock}
+                onAddToRelationship={onAddToRelationship}
+                selectedId={selectedId}
+                attentionBlockIds={attentionBlockIds}
+                onBlockAddRequest={onBlockAddRequest}
+              />
+            ) : null}
+            {isCurrentSectionTitle(node.title) ? renderAfterCurrentSection : null}
           </div>
         ) : (
           <ConnectedList
-            nodes={nodes}
+            key={nodeKey(node, index)}
+            nodes={[node]}
             blocks={blocks}
             personLayer={3}
             onPerson={onPerson}
             onBlock={onBlock}
             onAddToRelationship={onAddToRelationship}
             selectedId={selectedId}
+            attentionBlockIds={attentionBlockIds}
+            onBlockAddRequest={onBlockAddRequest}
           />
-        )}
-      </CardContent>
+        )
+      )}
+    </div>
+  ) : (
+    <ConnectedList
+      nodes={nodes}
+      blocks={blocks}
+      personLayer={3}
+      onPerson={onPerson}
+      onBlock={onBlock}
+      onAddToRelationship={onAddToRelationship}
+      selectedId={selectedId}
+      attentionBlockIds={attentionBlockIds}
+      onBlockAddRequest={onBlockAddRequest}
+    />
+  )
+
+  if (hideChrome) {
+    return <div className="space-y-2">{body}</div>
+  }
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardTitle className="text-base">{title}</CardTitle>
+      </CardHeader>
+      <CardContent>{body}</CardContent>
     </Card>
   )
 }
@@ -588,6 +692,8 @@ function BranchList({
   onBlock,
   onAddToRelationship,
   selectedId,
+  attentionBlockIds,
+  onBlockAddRequest,
 }: {
   nodes: RelationshipTreeNode[]
   blocks: RelationshipBlock[]
@@ -597,6 +703,8 @@ function BranchList({
   onBlock: (id: string) => void
   onAddToRelationship: (blockId: string, role: BlockRole) => void
   selectedId: string | null
+  attentionBlockIds?: Set<string>
+  onBlockAddRequest?: (blockId: string) => void
 }) {
   if (!plainNotes) {
     return (
@@ -608,6 +716,8 @@ function BranchList({
         onBlock={onBlock}
         onAddToRelationship={onAddToRelationship}
         selectedId={selectedId}
+        attentionBlockIds={attentionBlockIds}
+        onBlockAddRequest={onBlockAddRequest}
       />
     )
   }
@@ -638,6 +748,8 @@ function BranchList({
             onBlock={onBlock}
             onAddToRelationship={onAddToRelationship}
             selectedId={selectedId}
+            attentionBlockIds={attentionBlockIds}
+            onBlockAddRequest={onBlockAddRequest}
           />
         )
       )}
@@ -653,6 +765,8 @@ function ConnectedList({
   onBlock,
   onAddToRelationship,
   selectedId,
+  attentionBlockIds,
+  onBlockAddRequest,
 }: {
   nodes: RelationshipTreeNode[]
   blocks: RelationshipBlock[]
@@ -661,6 +775,8 @@ function ConnectedList({
   onBlock: (id: string) => void
   onAddToRelationship: (blockId: string, role: BlockRole) => void
   selectedId: string | null
+  attentionBlockIds?: Set<string>
+  onBlockAddRequest?: (blockId: string) => void
 }) {
   return (
     <ul>
@@ -680,6 +796,8 @@ function ConnectedList({
                 onBlock={onBlock}
                 onAddToRelationship={onAddToRelationship}
                 selectedId={selectedId}
+                attentionBlockIds={attentionBlockIds}
+                onBlockAddRequest={onBlockAddRequest}
               />
             )}
           </TreeBranch>
@@ -697,6 +815,8 @@ function TreeNode({
   onBlock,
   onAddToRelationship,
   selectedId,
+  attentionBlockIds,
+  onBlockAddRequest,
 }: {
   node: Exclude<RelationshipTreeNode, { kind: "note" }>
   blocks: RelationshipBlock[]
@@ -705,6 +825,8 @@ function TreeNode({
   onBlock: (id: string) => void
   onAddToRelationship: (blockId: string, role: BlockRole) => void
   selectedId: string | null
+  attentionBlockIds?: Set<string>
+  onBlockAddRequest?: (blockId: string) => void
 }) {
   if (node.kind === "person") {
     const [name, ...rest] = node.line.split(" · ")
@@ -755,6 +877,8 @@ function TreeNode({
             onBlock={onBlock}
             onAddToRelationship={onAddToRelationship}
             selectedId={selectedId}
+            attentionBlockIds={attentionBlockIds}
+            onBlockAddRequest={onBlockAddRequest}
           />
         ) : null}
       </>
@@ -766,8 +890,13 @@ function TreeNode({
     const realBlock = node.id ? blocks.find((item) => item.relationshipBlockId === node.id) : undefined
     const blockKind = realBlock?.kind ?? node.blockKind
     const showAdd = Boolean(node.id && blockKind && relationshipLineSupportsAddMenu(blockKind))
+    const needsAttention = Boolean(node.id && attentionBlockIds?.has(node.id))
     const addChoices =
-      showAdd && blockKind ? addChoicesForBlockKind(blockKind) : null
+      showAdd && blockKind
+        ? onBlockAddRequest
+          ? [{ id: "add", label: "Add" }]
+          : addChoicesForBlockKind(blockKind)
+        : null
     return (
       <>
         <TreeLineRow
@@ -777,9 +906,16 @@ function TreeNode({
           onOpen={node.id ? () => onBlock(node.id) : undefined}
           addChoices={addChoices}
           addAriaLabel="Add to this relationship"
+          surfaceClassName={needsAttention ? statusColours.attention.soft : undefined}
           onAdd={
             node.id
-              ? (choiceId) => onAddToRelationship(node.id, choiceId as BlockRole)
+              ? (choiceId) => {
+                  if (onBlockAddRequest) {
+                    onBlockAddRequest(node.id)
+                    return
+                  }
+                  onAddToRelationship(node.id, choiceId as BlockRole)
+                }
               : undefined
           }
         >
@@ -789,6 +925,11 @@ function TreeNode({
           {node.meta ? (
             <span className={cn(treeLayer2MetaClassName, treeSelectedTitleClassName(selected))}>
               {node.meta}
+            </span>
+          ) : null}
+          {needsAttention ? (
+            <span className={cn(treeLayer2MetaClassName, treeSelectedTitleClassName(selected))}>
+              Tap to edit
             </span>
           ) : null}
         </TreeLineRow>
@@ -801,6 +942,8 @@ function TreeNode({
             onBlock={onBlock}
             onAddToRelationship={onAddToRelationship}
             selectedId={selectedId}
+            attentionBlockIds={attentionBlockIds}
+            onBlockAddRequest={onBlockAddRequest}
           />
         ) : null}
       </>
@@ -820,6 +963,8 @@ function TreeNode({
         onBlock={onBlock}
         onAddToRelationship={onAddToRelationship}
         selectedId={selectedId}
+        attentionBlockIds={attentionBlockIds}
+        onBlockAddRequest={onBlockAddRequest}
       />
     </>
   )
@@ -1112,6 +1257,82 @@ function nodeKey(node: RelationshipTreeNode, index: number): string {
   if (node.kind === "note") return `${node.text}-${index}`
   if (node.kind === "section") return node.title
   return `${node.label}-${index}`
+}
+
+function isCurrentSectionTitle(title: string): boolean {
+  return (
+    title === "Current intimate relationship and children" ||
+    title === "Current intimate relationships"
+  )
+}
+
+function isPreviousSectionTitle(title: string): boolean {
+  return (
+    title === "Previous intimate relationships and children" ||
+    title === "Previous intimate relationships"
+  )
+}
+
+function tweakPartnersTree(
+  tree: ReturnType<typeof buildRelationshipTree>,
+  options: {
+    hideClientStatusRow?: boolean
+    sectionTitleOverrides?: { current?: string; previous?: string }
+    forcePreviousSection?: boolean
+  }
+): ReturnType<typeof buildRelationshipTree> {
+  const currentTitle = options.sectionTitleOverrides?.current
+  const previousTitle = options.sectionTitleOverrides?.previous
+  let children = tree.partners.children.map((node) => {
+    if (node.kind !== "section") return node
+    if (isCurrentSectionTitle(node.title)) {
+      let sectionChildren = node.children
+      if (options.hideClientStatusRow) {
+        const onlyStatusRow =
+          sectionChildren.length === 1 &&
+          sectionChildren[0]?.kind === "block" &&
+          !sectionChildren[0].id
+        sectionChildren = onlyStatusRow ? [] : sectionChildren.filter((child) => !(child.kind === "block" && !child.id))
+      }
+      return {
+        ...node,
+        title: currentTitle ?? node.title,
+        children: sectionChildren,
+      }
+    }
+    if (isPreviousSectionTitle(node.title)) {
+      return {
+        ...node,
+        title: previousTitle ?? node.title,
+      }
+    }
+    return node
+  })
+
+  if (options.forcePreviousSection && !children.some((node) => node.kind === "section" && isPreviousSectionTitle(node.title))) {
+    const currentIndex = children.findIndex(
+      (node) => node.kind === "section" && isCurrentSectionTitle(node.title)
+    )
+    const previousSection = {
+      kind: "section" as const,
+      title: previousTitle ?? "Previous intimate relationships and children",
+      children: [] as RelationshipTreeNode[],
+    }
+    if (currentIndex >= 0) {
+      children = [
+        ...children.slice(0, currentIndex + 1),
+        previousSection,
+        ...children.slice(currentIndex + 1),
+      ]
+    } else {
+      children = [...children, previousSection]
+    }
+  }
+
+  return {
+    ...tree,
+    partners: { ...tree.partners, children },
+  }
 }
 
 function snapshot(relationships: RelationshipRecord[], blocks: RelationshipBlock[]): string {

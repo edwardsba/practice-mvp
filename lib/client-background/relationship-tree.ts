@@ -641,10 +641,16 @@ export type RelationshipSectionAddSpec = {
 }
 
 export function relationshipSectionAddSpec(sectionTitle: string): RelationshipSectionAddSpec | null {
-  if (sectionTitle === "Current intimate relationship and children") {
+  if (
+    sectionTitle === "Current intimate relationship and children" ||
+    sectionTitle === "Current intimate relationships"
+  ) {
     return { label: "+ Add relationship", kind: "client_current" }
   }
-  if (sectionTitle === "Previous intimate relationships and children") {
+  if (
+    sectionTitle === "Previous intimate relationships and children" ||
+    sectionTitle === "Previous intimate relationships"
+  ) {
     return { label: "+ Add relationship", kind: "client_previous" }
   }
   if (sectionTitle.includes("· other relationships")) {

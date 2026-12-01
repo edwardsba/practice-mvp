@@ -123,6 +123,10 @@ export const attentionAnswerOutlineClass =
 export const clientEntryActionButtonClass =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-violet-400 text-violet-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-violet-100"
 
+/** FM-10 unplaced-person row on the purple "not placed yet" panel. */
+export const clientUnplacedRowClass =
+  "flex min-h-12 w-full items-center gap-2 rounded-md border border-violet-300 bg-background px-3 py-2 text-left text-sm font-medium text-violet-950 dark:border-violet-600 dark:text-violet-100"
+
 /**
  * Client-form progress chip / number badge for the page you're on (CP-10).
  * Solid primary with light text and a soft ring — wins over status colours.

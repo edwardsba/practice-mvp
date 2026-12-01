@@ -73,17 +73,19 @@ check(
 )
 
 const section5 = INTERVIEW_SECTIONS.find((section) => section.number === 5)!
-const section5Partial = setItemAnswer(emptyInterviewAnswers(), "s5_current", "yes")
-check("interview section with questions left → left", interviewSectionStatus(section5, section5Partial), {
-  groupLabel: section5.id,
-  letter: "5",
-  title: section5.title,
+const section6 = INTERVIEW_SECTIONS.find((section) => section.number === 6)!
+const section6Partial = setItemAnswer(emptyInterviewAnswers(), "s6_mother_other", "yes")
+check("interview section with questions left → left", interviewSectionStatus(section6, section6Partial), {
+  groupLabel: section6.id,
+  letter: "6",
+  title: section6.title,
   status: "left",
-  left: 2,
+  left: 3,
   toConfirm: 0,
   clientChanges: 0,
   hasDefaults: false,
 })
+check("interview section 5 unanswered → not started", interviewSectionStatus(section5, emptyInterviewAnswers()).status, "not_started")
 
 const toConfirmAnswers = {
   version: 1 as const,
@@ -152,7 +154,10 @@ const section3Answered = setItemAnswer(
 const s3Waiting = interviewSectionStatus(section3, section3Answered, [], { waitingClientChanges: 2 })
 check("questions done + waiting client fields → to_confirm", s3Waiting.status, "to_confirm")
 check("questions done + waiting → pill N client changes", statusPillLabel(s3Waiting), "2 client changes")
-const s5Unanswered = interviewSectionStatus(section5, section5Partial, [], { waitingClientChanges: 2 })
+const s5Unanswered = interviewSectionStatus(section5, emptyInterviewAnswers(), [], {
+  waitingClientChanges: 2,
+  unansweredCount: 2,
+})
 check("questions left wins over client changes", statusPillLabel(s5Unanswered), "2 to answer")
 check("client changes only count once questions are done", s5Unanswered.clientChanges, 0)
 const s7Waiting = interviewSectionStatus(section7, emptyInterviewAnswers(), [], { waitingClientChanges: 1 })

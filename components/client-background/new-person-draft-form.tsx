@@ -3,17 +3,20 @@
 import { useMemo, useState } from "react"
 
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
+import { ChoiceButtons, SelectField } from "@/components/client-background/fields"
 import {
   PersonFields,
   emptyPersonDraft,
   type PersonDraft,
 } from "@/components/client-background/relationship-panel-shared"
 import { RelationshipEditFooter } from "@/components/client-background/relationship-edit-footer"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   addingToContextLine,
   childTypeOptionLabel,
   firstPartnerGivenName,
 } from "@/lib/client-background/add-to-relationship"
+import type { PlacementOption } from "@/lib/client-background/interview-section-5"
 import { personDraftHasRequiredContent } from "@/lib/client-background/person-draft"
 import { siblingTypesForBlock } from "@/lib/client-background/relationship-blocks"
 import {
@@ -37,6 +40,14 @@ export function NewPersonDraftForm({
   saving = false,
   contextLine,
   title: titleOverride,
+  initialDraft,
+  placementOptions,
+  placementValue = "",
+  onPlacementChange,
+  onDelete,
+  deleteLabel = "Delete",
+  hideContextStrip,
+  name: confirmName,
   onSave,
   onCancel,
 }: {
@@ -49,19 +60,36 @@ export function NewPersonDraftForm({
   /** Override the default "Adding to: …" context strip. */
   contextLine?: string
   title?: string
+  /** Prefill fields (e.g. self-report person). */
+  initialDraft?: Partial<PersonDraft>
+  /** Interview place-person: Relationship field at the top. */
+  placementOptions?: PlacementOption[]
+  placementValue?: string
+  onPlacementChange?: (value: string) => void
+  /** When set, shows Delete under "Not needed, or a duplicate?". */
+  onDelete?: () => void
+  deleteLabel?: string
+  /** Hide the grey context strip (default when placementOptions are provided). */
+  hideContextStrip?: boolean
+  /** When set with onDelete, form owns ConfirmDialog titled `Delete ${name} from this list?`. */
+  name?: string
   onSave: (draft: PersonDraft) => void | Promise<void>
   onCancel: () => void
 }) {
   const siblingDefault =
     role === "sibling" && block ? siblingTypesForBlock(block.kind)[0] ?? "" : ""
-  const [draft, setDraft] = useState<PersonDraft>(() => ({
+  const seed: PersonDraft = {
     ...emptyPersonDraft,
-    blockRoleType: siblingDefault,
-  }))
+    ...initialDraft,
+    blockRoleType: initialDraft?.blockRoleType ?? siblingDefault,
+  }
+  const [draft, setDraft] = useState<PersonDraft>(() => seed)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const partnerName = block ? firstPartnerGivenName(people, block.relationshipBlockId) : ""
-  const dirty = JSON.stringify(draft) !== JSON.stringify({ ...emptyPersonDraft, blockRoleType: siblingDefault })
+  const dirty = JSON.stringify(draft) !== JSON.stringify(seed)
   const canSave = personDraftHasRequiredContent(draft)
+  const showContext = !(hideContextStrip ?? Boolean(placementOptions?.length))
   void titleOverride
 
   const syntheticPerson = useMemo((): RelationshipRecord => {
@@ -101,14 +129,82 @@ export function NewPersonDraftForm({
     onCancel()
   }
 
+  function requestDelete() {
+    if (!onDelete) return
+    if (confirmName) {
+      setConfirmDelete(true)
+      return
+    }
+    onDelete()
+  }
+
   const resolvedContext =
     contextLine ??
     (block ? addingToContextLine(block, people) : "Adding an unplaced person (History Who)")
 
+  const placementChoices =
+    placementOptions?.map((option) => ({
+      value: option.id,
+      label: option.label,
+      disabled: option.disabled,
+      note: option.note,
+    })) ?? []
+
+  const selectedPlacement = placementOptions?.find((option) => option.id === placementValue)
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
-        <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">{resolvedContext}</p>
+        {showContext ? (
+          <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">{resolvedContext}</p>
+        ) : null}
+        {placementOptions && placementOptions.length > 0 ? (
+          <div className="space-y-2">
+            {placementOptions.length <= 4 ? (
+              <ChoiceButtons
+                id="person-placement"
+                label="Relationship"
+                value={placementValue}
+                onChange={(value) => {
+                  const option = placementOptions.find((item) => item.id === value)
+                  if (option?.disabled) return
+                  onPlacementChange?.(value)
+                }}
+                options={placementChoices.map((option) => ({
+                  value: option.value,
+                  label: option.label,
+                }))}
+              />
+            ) : (
+              <SelectField
+                id="person-placement"
+                label="Relationship"
+                value={placementValue}
+                onChange={(value) => onPlacementChange?.(value)}
+              >
+                <option value="">Choose…</option>
+                {placementOptions.map((option) => (
+                  <option key={option.id} value={option.id} disabled={option.disabled}>
+                    {option.label}
+                  </option>
+                ))}
+              </SelectField>
+            )}
+            {selectedPlacement?.note ? (
+              <p className="text-sm text-muted-foreground">{selectedPlacement.note}</p>
+            ) : null}
+            {placementOptions.some((option) => option.disabled && option.note) &&
+            !selectedPlacement?.note ? (
+              <ul className="space-y-1 text-sm text-muted-foreground">
+                {placementOptions
+                  .filter((option) => option.disabled && option.note)
+                  .map((option) => (
+                    <li key={option.id}>{option.note}</li>
+                  ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
         <PersonFields
           idPrefix={`new-person-${block?.relationshipBlockId ?? "unplaced"}`}
           person={syntheticPerson}
@@ -119,11 +215,24 @@ export function NewPersonDraftForm({
             role === "child" ? (type) => childTypeOptionLabel(type, partnerName) : undefined
           }
         />
+        {onDelete ? (
+          <div className="space-y-2 border-t pt-4">
+            <p className="text-sm text-muted-foreground">Not needed, or a duplicate?</p>
+            <button
+              type="button"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-destructive px-3 text-sm font-medium text-destructive"
+              disabled={saving}
+              onClick={requestDelete}
+            >
+              {deleteLabel}
+            </button>
+          </div>
+        ) : null}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </div>
       <RelationshipEditFooter
         saving={saving}
-        saveDisabled={!canSave}
+        saveDisabled={!canSave || (Boolean(placementOptions?.length) && !placementValue)}
         onCancel={requestClose}
         onSave={() => void onSave(draft)}
       />
@@ -135,6 +244,19 @@ export function NewPersonDraftForm({
           onCancel()
         }}
       />
+      {confirmName && onDelete ? (
+        <ConfirmDialog
+          open={confirmDelete}
+          onOpenChange={setConfirmDelete}
+          title={`Delete ${confirmName} from this list?`}
+          description="They stay on the self-report, but won't be listed as unplaced here."
+          confirmLabel="Delete"
+          onConfirm={() => {
+            setConfirmDelete(false)
+            onDelete()
+          }}
+        />
+      ) : null}
     </div>
   )
 }

@@ -179,11 +179,11 @@ export const INTERVIEW_SECTIONS: InterviewSectionDef[] = [
     number: 5,
     id: "intimate",
     title: "Intimate relationships and children",
-    nothingToRecord: true,
+    nothingToRecord: false,
     items: [
-      { key: "s5_current", label: "Current relationship", kind: "yna" },
-      { key: "s5_previous", label: "Previous relationships", kind: "yna" },
-      { key: "s5_children", label: "Children", kind: "yna" },
+      // AZ.4: status line + unplaced people + tree replace s5_current / s5_children.
+      // Previous relationships stays as FM-9 Yes / No under the Previous heading.
+      { key: "s5_previous", label: "Previous relationships", kind: "yn" },
     ],
   },
   {

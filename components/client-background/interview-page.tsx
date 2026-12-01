@@ -10,10 +10,13 @@ import {
   confirmInterviewSectionAction,
   decideHistoryEntryAction,
   decideInterviewClientAnswerAction,
+  deleteInterviewUnplacedPersonAction,
+  placeInterviewUnplacedPersonAction,
   saveEducationAction,
   saveIdentityAction,
   saveInterviewAnswersBulkAction,
   saveInterviewItemAnswerAction,
+  saveInterviewRelationshipStatusAction,
   saveLivingSituationAction,
   saveOccupationAction,
   tickHistoryEntryAction,
@@ -31,6 +34,7 @@ import {
 import { HistoryTreeSection } from "@/components/client-background/history-tree-section"
 import type { SavePhase } from "@/components/client-background/interview-autosave"
 import { InterviewConfirmSection } from "@/components/client-background/interview-confirm-section"
+import { InterviewIntimateSection } from "@/components/client-background/interview-intimate-section"
 import {
   headingAnswerHasContent,
   InterviewHeadingAnswer,
@@ -111,6 +115,9 @@ import {
 } from "@/lib/client-background/interview-in-person"
 import { issueHasExtraPractitionerDetail } from "@/lib/client-background/interview-history-entries"
 import {
+  section5ConfirmCounts,
+} from "@/lib/client-background/interview-section-5"
+import {
   section8ConfirmCounts,
   section8WaitingFieldKeys,
   section9ConfirmCounts,
@@ -136,12 +143,9 @@ import {
   clientFieldFileText,
   formatBiologicalParentsFacts,
   formatCaregiverFacts,
-  formatChildrenFacts,
-  formatCurrentRelationshipFacts,
   formatHistoryCategoryFacts,
   formatLivingMemberLines,
   formatParentOtherFacts,
-  formatPreviousRelationshipFacts,
   formatSiblingFacts,
   section3ValueLines,
   section7ValueLines,
@@ -366,11 +370,7 @@ export function InterviewPage({
     setPhases((current) => ({ ...current, [id]: { phase, retry } }))
   }, [])
 
-  // Sections 5 and 6 each mount a relationship tree; keep their save states apart.
-  const onIntimatePhase = useCallback(
-    (id: string, phase: SavePhase, retry: (() => void) | null) => onPhase(`${id}:intimate`, phase, retry),
-    [onPhase]
-  )
+  // Section 6 mounts a relationship tree; keep its save state apart from other flushes.
   const onCaregiversPhase = useCallback(
     (id: string, phase: SavePhase, retry: (() => void) | null) => onPhase(`${id}:caregivers`, phase, retry),
     [onPhase]
@@ -587,6 +587,15 @@ export function InterviewPage({
   }, [issues, events])
 
   function waitingFieldsFor(sectionNumber: number) {
+    if (sectionNumber === 5) {
+      return section5ConfirmCounts({
+        answers: interviewAnswers,
+        suggestions,
+        recordedStatus: relationshipStatus,
+        blocks,
+        people: relationships,
+      }).waitingFieldKeys.map((fieldKey) => ({ fieldKey }))
+    }
     if (sectionNumber === 8) {
       return section8WaitingFieldKeys(
         interviewAnswers,
@@ -607,6 +616,17 @@ export function InterviewPage({
     return waitingClientFieldsForSection(clientStates, sectionNumber)
   }
 
+  const section5Counts = useMemo(
+    () =>
+      section5ConfirmCounts({
+        answers: interviewAnswers,
+        suggestions,
+        recordedStatus: relationshipStatus,
+        blocks,
+        people: relationships,
+      }),
+    [interviewAnswers, suggestions, relationshipStatus, blocks, relationships]
+  )
   const section8Counts = useMemo(
     () => section8ConfirmCounts(interviewAnswers, suggestions, issues, historyHasEntries),
     [interviewAnswers, suggestions, issues, historyHasEntries]
@@ -657,6 +677,13 @@ export function InterviewPage({
       changed = accepted.demographics
       result = accepted
       if (accepted.issues) setIssues(accepted.issues)
+      if (
+        sectionNumber === 5 &&
+        "relationshipStatus" in accepted &&
+        accepted.relationshipStatus
+      ) {
+        onRelationshipStatus(accepted.relationshipStatus as typeof relationshipStatus)
+      }
       if (accepted.events?.length) {
         const newEvents = accepted.events
         setEvents((current) => {
@@ -763,24 +790,29 @@ export function InterviewPage({
   const sectionStatuses: SectionStatus[] = INTERVIEW_SECTIONS.map((section, index) => {
     const extras = section.number === 4 ? section4Extras : []
     const base =
-      section.number === 8
+      section.number === 5
         ? interviewSectionStatus(section, interviewAnswers, extras, {
-            waitingClientChanges: section8Counts.clientChanges,
-            unansweredCount: section8Counts.unanswered,
+            waitingClientChanges: section5Counts.clientChanges,
+            unansweredCount: section5Counts.unanswered,
           })
-        : section.number === 9
+        : section.number === 8
           ? interviewSectionStatus(section, interviewAnswers, extras, {
-              waitingClientChanges: section9Counts.clientChanges,
-              unansweredCount: section9Counts.unanswered,
+              waitingClientChanges: section8Counts.clientChanges,
+              unansweredCount: section8Counts.unanswered,
             })
-          : interviewSectionStatus(section, interviewAnswers, extras, {
-              waitingClientChanges: waitingFieldsFor(section.number).length,
-              extraUnanswered: pendingInPersonAskCount(
-                section.number,
-                suggestions,
-                demographics
-              ),
-            })
+          : section.number === 9
+            ? interviewSectionStatus(section, interviewAnswers, extras, {
+                waitingClientChanges: section9Counts.clientChanges,
+                unansweredCount: section9Counts.unanswered,
+              })
+            : interviewSectionStatus(section, interviewAnswers, extras, {
+                waitingClientChanges: waitingFieldsFor(section.number).length,
+                extraUnanswered: pendingInPersonAskCount(
+                  section.number,
+                  suggestions,
+                  demographics
+                ),
+              })
     return { ...base, isCurrent: index === currentIndex }
   })
 
@@ -849,17 +881,8 @@ export function InterviewPage({
     return []
   }
 
-  /** Facts under the tree headings (sections 5, 6, 8 and 9). */
+  /** Facts under the tree headings (sections 6, 8 and 9). Section 5 uses its own UI. */
   function treeFactLines(itemKey: string): string[] | null {
-    if (itemKey === "s5_current") {
-      return factsIfAny(formatCurrentRelationshipFacts(relationshipStatus, blocks, relationships))
-    }
-    if (itemKey === "s5_previous") {
-      return factsIfAny(formatPreviousRelationshipFacts(blocks, relationships))
-    }
-    if (itemKey === "s5_children") {
-      return factsIfAny(formatChildrenFacts(blocks, relationships, data.dateOfBirth))
-    }
     if (itemKey === "s6_biological_parents") {
       return factsIfAny(formatBiologicalParentsFacts(blocks, relationships))
     }
@@ -891,9 +914,7 @@ export function InterviewPage({
     (line) => !isGpProfession(line.professionName)
   ).length
   const relationshipHasEntries: Record<string, boolean> = {
-    s5_current: Boolean(treeFactLines("s5_current")?.length),
-    s5_previous: Boolean(treeFactLines("s5_previous")?.length),
-    s5_children: Boolean(treeFactLines("s5_children")?.length),
+    s5_previous: blocks.some((block) => block.kind === "client_previous"),
     s6_mother_other: Boolean(treeFactLines("s6_mother_other")?.length),
     s6_father_other: Boolean(treeFactLines("s6_father_other")?.length),
     s6_caregiver: Boolean(treeFactLines("s6_caregiver")?.length),
@@ -1279,12 +1300,88 @@ export function InterviewPage({
   function renderTreeSection(sectionNumber: number) {
     if (sectionNumber === 5) {
       return (
-        <RelationshipBlocksSection
-          {...relationshipTreeProps}
-          onPhase={onIntimatePhase}
-          relationshipClient={undefined}
-          childrenPrompt={null}
-          visibleSections={["intimate"]}
+        <InterviewIntimateSection
+          clientId={clientId}
+          relationships={relationships}
+          blocks={blocks}
+          blockAnswers={blockAnswers}
+          relationshipStatus={relationshipStatus}
+          dateOfBirth={data.dateOfBirth}
+          events={events}
+          suggestions={suggestions}
+          interviewAnswers={interviewAnswers}
+          confirming={confirmingSection === 5}
+          onRelationships={onRelationships}
+          onBlocks={onBlocks}
+          onBlockAnswers={onBlockAnswers}
+          onRelationshipStatus={onRelationshipStatus}
+          onInterviewAnswers={setInterviewAnswers}
+          onSelectPrevious={async (value) => {
+            const result = await saveInterviewItemAnswerAction(clientId, "s5_previous", value)
+            if (result.answers) setInterviewAnswers(result.answers)
+          }}
+          onSaveStatus={async (status) => {
+            const result = await saveInterviewRelationshipStatusAction(clientId, status)
+            if (result && "error" in result && result.error) return { error: String(result.error) }
+            if (result && "relationships" in result && result.relationships) {
+              onRelationships(result.relationships)
+            }
+            if (result && "blocks" in result && result.blocks) onBlocks(result.blocks)
+            if (result && "blockAnswers" in result && result.blockAnswers) {
+              onBlockAnswers(result.blockAnswers)
+            }
+            if (result && "relationshipStatus" in result && result.relationshipStatus) {
+              onRelationshipStatus({
+                relationshipStatus: (result.relationshipStatus.relationshipStatus ||
+                  status.relationshipStatus) as typeof status.relationshipStatus,
+                relationshipStatusOther:
+                  result.relationshipStatus.relationshipStatusOther ?? status.relationshipStatusOther,
+              })
+            } else {
+              onRelationshipStatus(status)
+            }
+            return {
+              answers: result && "answers" in result ? result.answers : undefined,
+            }
+          }}
+          onPlacePerson={async ({ row, draft, placementId }) => {
+            const result = await placeInterviewUnplacedPersonAction(
+              clientId,
+              row.fieldKey,
+              placementId,
+              {
+                givenName: draft.givenName,
+                sex: draft.sex,
+                dateOfBirth: draft.dateOfBirth,
+                blockRole: row.kind === "child" ? "child" : "partner",
+                blockRoleType: draft.blockRoleType,
+                livingSituation: draft.livingSituation,
+                healthStatus: draft.healthStatus,
+                deceased: draft.deceased,
+                dateOfDeath: draft.dateOfDeath,
+                supportive: draft.supportive,
+                conflict: draft.conflict,
+                qualityOfRelationship: draft.qualityOfRelationship,
+                dependency: draft.dependency,
+                notKnown: draft.notKnown,
+              },
+              selfReport?.resultId ?? null
+            )
+            if (result.error) return { error: result.error }
+            if (result.relationships) onRelationships(result.relationships)
+            if (result.blocks) onBlocks(result.blocks)
+            if (result.blockAnswers) onBlockAnswers(result.blockAnswers)
+            return { answers: result.answers }
+          }}
+          onDeleteUnplaced={async (row) => {
+            const result = await deleteInterviewUnplacedPersonAction(
+              clientId,
+              row.fieldKey,
+              selfReport?.resultId ?? null
+            )
+            if (result.error) return { error: result.error }
+            return { answers: result.answers }
+          }}
         />
       )
     }
@@ -1368,21 +1465,26 @@ export function InterviewPage({
                 : renderItemRows(section)}
               <InterviewConfirmSection
                 unansweredQuestions={
-                  section.number === 8
-                    ? section8Counts.unanswered
-                    : section.number === 9
-                      ? section9Counts.unanswered
-                      : unansweredQuestionCount(section, interviewAnswers, sectionExtras) +
-                        pendingInPersonAskCount(section.number, suggestions, demographics)
+                  section.number === 5
+                    ? section5Counts.unanswered
+                    : section.number === 8
+                      ? section8Counts.unanswered
+                      : section.number === 9
+                        ? section9Counts.unanswered
+                        : unansweredQuestionCount(section, interviewAnswers, sectionExtras) +
+                          pendingInPersonAskCount(section.number, suggestions, demographics)
                 }
                 waitingClientChanges={
-                  section.number === 8
-                    ? section8Counts.clientChanges
-                    : section.number === 9
-                      ? section9Counts.clientChanges
-                      : waitingFieldsFor(section.number).length
+                  section.number === 5
+                    ? section5Counts.clientChanges
+                    : section.number === 8
+                      ? section8Counts.clientChanges
+                      : section.number === 9
+                        ? section9Counts.clientChanges
+                        : waitingFieldsFor(section.number).length
                 }
-                showNothingToRecord={section.nothingToRecord}
+                helperLabel={section.number === 5 ? section5Counts.helperLabel : null}
+                showNothingToRecord={section.number === 5 ? false : section.nothingToRecord}
                 confirming={confirmingSection === section.number}
                 error={confirmErrors[section.number] ?? null}
                 onNothingToRecord={() => void nothingToRecord(section.number)}

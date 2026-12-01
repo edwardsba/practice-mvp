@@ -131,7 +131,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
   A question with entries recorded under it reads Yes (No is disabled until they're removed).
 
   A section can't be confirmed until every line is green. Purple lines can be accepted all at once ("Accept N client changes and confirm"); yellow lines can't. No "Nothing to record" button where Yes / No lines are used.
-- **FM-10 Client entries: tick or cross.** Each entry a client wrote (a person, a condition) is one line with ✓ (add it now, name only; details are added from the tree) and ✗ (don't add). Both turn the line green, with Undo. An entry already on file with the same name shows green as "Already recorded".
+- **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). **People** a client named are listed at the top of their section, in purple, "From the self-report, not placed yet"; tapping one places them in a relationship or deletes them from the list. Both settle the entry.
 
 ## 5. Panels, dialogs and confirmations (PN)
 
@@ -266,6 +266,7 @@ The interview fills in the client's record, one numbered section at a time, and 
   - different: the purple line, the file value, then Use client's and Keep;
   - possible match (trees): the purple line, the file line, then Use client's, Keep, or Add as new person.
   - Yes / No questions use FM-9; client entries use FM-10.
+  - Relationship status is a status line (FM-9 colours, tap to choose); the status says whether a partner is expected, and a missing partner is yellow.
 - **IV-4 Use client's on a person or item** opens the full Add form, pre-filled. Save shows the info page.
 - **IV-5 Blank or "in person".** Blank or "in person" answers are yellow lines (FM-9); Confirm waits until each is answered.
 - **IV-6 Confirm** reads "Accept N client changes and confirm" while client answers are waiting. It creates the remaining entries from the client's details.
@@ -474,7 +475,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PG-1 | Page headers | Dashboard, calendar, communications, three "new" settings pages, assessment new / edit pages | Add the shared headers |
 | DT-1 | Dates | About 38 files format dates themselves; three separate `formatDisplayDate` helpers | One date helper in `lib/dates/` |
 | PN-1 | Dialogs | 16 dialogs and 4 side panels, chosen without a rule | Review each against PN-1 |
-| IV-2, IV-3, IV-5 | Interview trees | Sections 8–9 done (FM-9, FM-10 on 8); sections 5 and 6 still have Yes / No / N/A buttons and no client lines | Later AZ rounds |
+| IV-2, IV-3, IV-5 | Interview trees | Section 5 done (unplaced names, status line, Background page tree); section 6 still has Yes / No / N/A buttons and no client lines | Later AZ rounds |
 | AS-6 | Background self-report | Its 42 element keys have no prefix (`sex`, `partner`, `employer`) | Rename to `bsr_` keys in a clean-up round |
 | NV-2 | Treatment plan, crisis plan | Record details with no Sub-list above them; default parent is the client for now | To decide with Ben: a versions Sub-list, or allow one-current-record pages under an entity |
 | NV-2 | Funding approvals | Hang off a Claim (Record details), not a Sub-list; default parent is the claim for now | To decide with Ben: treat Claim as an entity, or allow a record to own records |
@@ -497,6 +498,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 2 Dec 2026 | FM-9, FM-10, IV-3, IV-5 | Section 5: unplaced names first, status line, place or delete, Background page tree, yellow prompts for missing partner, how it ended and children | Round AZ.4 |
 | 1 Dec 2026 | PG-6, CP-10 | Progress chips show the current section on every long form; on one-page forms it follows the section in view | Round PG.1 (phone testing) |
 | 1 Dec 2026 | FM-9, IV-5 | No "Ask in session" note (the yellow says it); a question with entries reads Yes | Round AZ.3 (phone testing) |
 | 1 Dec 2026 | FM-9, IV-3, IV-5 | Section 9 shows the client's family history answers on Yes / No lines; "Not sure" is yellow and asked in session; no "Not known" | Round AZ.3 |

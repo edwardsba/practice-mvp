@@ -90,12 +90,12 @@ const done: InterviewAnswersJson = {
 }
 check("status confirmed → done", interviewSectionStatus(section2, done).status, "done")
 
-// Tree section still refuses while questions unanswered
+// Section 5 refuses while s5_previous unanswered (AZ.4)
 const refusedTree = confirmSectionAnswers(emptyInterviewAnswers(), 5, {})
 assert.equal(refusedTree.ok, false, "confirm refused while tree questions unanswered")
 if (!refusedTree.ok) {
-  check("refuse unanswered count", refusedTree.unanswered, 3)
-  assert.match(refusedTree.error, /Answer 3 questions first/)
+  check("refuse unanswered count", refusedTree.unanswered, 1)
+  assert.match(refusedTree.error, /Answer 1 question first/)
   console.log("ok — refuse error message")
 }
 
@@ -196,13 +196,11 @@ if (confirmedS1.ok) {
   })
 }
 
-// Tree section still needs questions answered
+// Section 5 (AZ.4): only s5_previous remains as a Yes/No question
 let s5 = emptyInterviewAnswers()
-s5 = setItemAnswer(s5, "s5_current", "yes")
 s5 = setItemAnswer(s5, "s5_previous", "no")
-s5 = setItemAnswer(s5, "s5_children", "not_applicable")
 check(
-  "section 5 all questions answered → ready",
+  "section 5 previous answered → ready",
   interviewSectionStatus(section5, s5).status,
   "to_confirm"
 )

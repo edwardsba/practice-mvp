@@ -1,16 +1,18 @@
 /**
- * Map BACKGROUND_SR v2 → interview pre-fill suggestions (sections 3 and 7).
- * Sections 5, 6, 8, 9 are deferred — the v2 model still exposes those fields.
+ * Map BACKGROUND_SR v2 → interview pre-fill suggestions (sections 3, 5, 7, 8, 9).
+ * Section 6 caregiver trees are still deferred.
  */
 
 import { LIVES_WITH_SELF_REPORT_LABELS } from "@/lib/assessments/definitions/background-sr"
 import type { BackgroundSelfReportV2 } from "@/lib/background-questionnaire/types"
-import type { HistoryListEntry } from "@/lib/assessments/form-lists"
+import type { HistoryListEntry, PersonListEntry } from "@/lib/assessments/form-lists"
 import type { PromptOnlyAnswer } from "@/lib/client-background/interview-in-person"
 import type { YnClientSource } from "@/lib/client-background/interview-yn-line"
 import {
+  CLIENT_RELATIONSHIP_STATUS_LABELS,
   EMPLOYED_WORK_STATUSES,
   WORK_STATUS_LABELS,
+  type ClientRelationshipStatus,
   type WorkStatus,
 } from "@/lib/client-background/types"
 
@@ -63,14 +65,21 @@ export type ClientBackgroundSuggestions = {
     /** Display-only who-lives-with line — no Use client's / Keep. */
     whoLivesWithLabel?: string
   }
-  /**
-   * Deferred (sections 5/6) — not populated from v2 yet.
-   * Optional so existing UI prop types still compile.
-   */
+  /** Section 5 — intimate relationships (AZ.4). */
   relationshipStatus?: AppliedAnswer<{
     relationshipStatus: string
     relationshipStatusOther: string
   }>
+  /** Partner people from the self-report (first name / initials only). */
+  partnerPeople?: PersonListEntry[]
+  /** Past partner people, including CP-11 seed-title-only cards. */
+  pastPartnerPeople?: PersonListEntry[]
+  /** Children named on the self-report. */
+  childPeople?: PersonListEntry[]
+  /** FM-9 source for "Previous relationships". */
+  hasPastRelationships?: { source: YnClientSource; answer?: AppliedAnswer<"yes" | "no"> }
+  /** Drives the children yellow warning (yes / in_person). */
+  hasChildren?: { source: YnClientSource; answer?: AppliedAnswer<"yes" | "no"> }
   numberOfChildren?: { label: string; count: number }
   /**
    * Sections 8–9 history (AZ.2 / AZ.3). Keys are screening keys
@@ -264,5 +273,53 @@ export function backgroundSelfReportToClientBackground(
   historyFrom("family_emotional_problems", report.famMental)
   historyFrom("family_significant_events", report.famOtherEvents)
 
-  return { identity, education, occupation, living, history }
+  function ynFrom(value: "yes" | "no" | "in_person" | null): {
+    source: YnClientSource
+    answer?: AppliedAnswer<"yes" | "no">
+  } {
+    if (value === "yes") return { source: { kind: "yes" }, answer: { label: "Yes", apply: "yes" } }
+    if (value === "no") return { source: { kind: "no" }, answer: { label: "No", apply: "no" } }
+    if (value === "in_person") return { source: { kind: "in_person" } }
+    return { source: { kind: "blank" } }
+  }
+
+  let relationshipStatus: ClientBackgroundSuggestions["relationshipStatus"]
+  if (report.relationshipStatus) {
+    const status = report.relationshipStatus as ClientRelationshipStatus
+    const label =
+      status === "other"
+        ? "Other"
+        : CLIENT_RELATIONSHIP_STATUS_LABELS[status] ?? status
+    relationshipStatus = {
+      label,
+      apply: { relationshipStatus: status, relationshipStatusOther: "" },
+    }
+  }
+
+  const partnerPeople = report.partner.filter(
+    (entry) => entry.firstName?.trim() || entry.seedTitle?.trim()
+  )
+  const pastPartnerPeople = report.previousRelationships.filter(
+    (entry) => entry.firstName?.trim() || entry.seedTitle?.trim()
+  )
+  const childPeople = report.children.filter(
+    (entry) => entry.firstName?.trim() || entry.seedTitle?.trim()
+  )
+  const hasPastRelationships = ynFrom(report.hasPastRelationships)
+  const hasChildren = ynFrom(report.hasChildren)
+
+  return {
+    identity,
+    education,
+    occupation,
+    living,
+    history,
+    ...(relationshipStatus ? { relationshipStatus } : {}),
+    ...(partnerPeople.length > 0 ? { partnerPeople } : {}),
+    ...(pastPartnerPeople.length > 0 ? { pastPartnerPeople } : {}),
+    ...(childPeople.length > 0 ? { childPeople } : {}),
+    // Always expose these so section 5 can show yellow "blank" / in-person states.
+    hasPastRelationships,
+    hasChildren,
+  }
 }

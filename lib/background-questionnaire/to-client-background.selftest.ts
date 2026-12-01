@@ -29,6 +29,8 @@ assert.deepEqual(empty, {
     family_emotional_problems: { source: { kind: "blank" } },
     family_significant_events: { source: { kind: "blank" } },
   },
+  hasPastRelationships: { source: { kind: "blank" } },
+  hasChildren: { source: { kind: "blank" } },
 })
 
 const skipped = emptyBackgroundSelfReportV2()
@@ -167,15 +169,30 @@ const alone = emptyBackgroundSelfReportV2()
 alone.livesWith = ["alone"]
 assert.equal(backgroundSelfReportToClientBackground(alone).living.whoLivesWithLabel, "I live alone")
 
-// Sections 5/6 are not mapped yet; sections 8–9 history are (AZ.2 / AZ.3).
+// Section 5 relationship fields (AZ.4); sections 8–9 history (AZ.2 / AZ.3). Section 6 still deferred.
 const withLists: BackgroundSelfReportV2 = emptyBackgroundSelfReportV2()
 withLists.relationshipStatus = "married"
 withLists.partner = [{ firstName: "Alex" }]
+withLists.hasPastRelationships = "yes"
+withLists.previousRelationships = [{ seedTitle: "Your former partner" }]
+withLists.hasChildren = "in_person"
+withLists.children = [{ firstName: "Sam" }]
 withLists.histMental = "yes"
 withLists.famSubstance = "no"
 withLists.famPhysical = "not_sure"
 const listsMapped = backgroundSelfReportToClientBackground(withLists)
-assert.equal("relationshipStatus" in listsMapped, false)
+assert.deepEqual(listsMapped.relationshipStatus, {
+  label: "Married",
+  apply: { relationshipStatus: "married", relationshipStatusOther: "" },
+})
+assert.deepEqual(listsMapped.partnerPeople, [{ firstName: "Alex" }])
+assert.deepEqual(listsMapped.pastPartnerPeople, [{ seedTitle: "Your former partner" }])
+assert.deepEqual(listsMapped.childPeople, [{ firstName: "Sam" }])
+assert.deepEqual(listsMapped.hasPastRelationships, {
+  source: { kind: "yes" },
+  answer: { label: "Yes", apply: "yes" },
+})
+assert.deepEqual(listsMapped.hasChildren, { source: { kind: "in_person" } })
 assert.equal(listsMapped.history?.emotional_problems?.source.kind, "yes")
 assert.equal(listsMapped.history?.emotional_problems?.answer?.apply, "yes")
 assert.equal(listsMapped.history?.family_substance_use?.source.kind, "no")

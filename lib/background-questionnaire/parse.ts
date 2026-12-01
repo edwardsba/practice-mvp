@@ -200,7 +200,8 @@ function parsePersonList(
       continue
     }
     // Preset-only relationship rows without a first name are not stored answers.
-    if (config?.presetEntries?.length && !entry.firstName?.trim()) {
+    // CP-11 seed-title cards (e.g. "Your former partner") are kept for interview placement.
+    if (config?.presetEntries?.length && !entry.firstName?.trim() && !entry.seedTitle?.trim()) {
       continue
     }
     out.push(entry)

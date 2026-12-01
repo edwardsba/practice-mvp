@@ -18,6 +18,7 @@ export function InterviewConfirmSection({
   showNothingToRecord,
   confirming = false,
   error,
+  helperLabel,
   onNothingToRecord,
   onConfirm,
 }: {
@@ -26,6 +27,8 @@ export function InterviewConfirmSection({
   showNothingToRecord: boolean
   confirming?: boolean
   error?: string | null
+  /** Override the blocked helper (e.g. section 5 "Place N people…"). */
+  helperLabel?: string | null
   onNothingToRecord: () => void
   onConfirm: () => void
 }) {
@@ -59,7 +62,7 @@ export function InterviewConfirmSection({
       </Button>
       {blocked ? (
         <p id={helperId} className="text-center text-sm text-muted-foreground">
-          {answerQuestionsFirstLabel(unansweredQuestions)}
+          {helperLabel?.trim() || answerQuestionsFirstLabel(unansweredQuestions)}
         </p>
       ) : accepting ? (
         <p id={helperId} className="text-center text-sm text-muted-foreground">

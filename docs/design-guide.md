@@ -259,7 +259,7 @@ Every assessment, client or practitioner, is data in the database, filled in on 
 The interview fills in the client's record, one numbered section at a time, and every section ends with one Confirm.
 
 - **IV-1 Sections 1–4 and 7** are lined rows. The value is the edit link; empty shows grey italic "Not recorded" or "None recorded". There are no Yes / No / N/A boxes.
-- **IV-2 Sections 5, 6, 8 and 9** show the shared trees inline, with no Yes / No boxes on headings. ⊕ adds an item. Empty headings show "None recorded".
+- **IV-2 Sections 5, 6, 8 and 9** show the shared trees inline, with no Yes / No boxes on headings. ⊕ adds an item. Empty headings show "None recorded". The interview's trees are the Client Background page's trees: the same component (`RelationshipTreeSection`, the history tree), with the interview's checks added as slots. Never a separate copy.
 - **IV-3 Client answers** are purple "Client:" lines:
   - same as the file: the purple line only;
   - file empty: the purple line with Use client's;
@@ -475,7 +475,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PG-1 | Page headers | Dashboard, calendar, communications, three "new" settings pages, assessment new / edit pages | Add the shared headers |
 | DT-1 | Dates | About 38 files format dates themselves; three separate `formatDisplayDate` helpers | One date helper in `lib/dates/` |
 | PN-1 | Dialogs | 16 dialogs and 4 side panels, chosen without a rule | Review each against PN-1 |
-| IV-2, IV-3, IV-5 | Interview trees | Section 5 done (unplaced names, status line, Background page tree); section 6 still has Yes / No / N/A buttons and no client lines | Later AZ rounds |
+| IV-2, IV-3, IV-5 | Interview trees | Section 5 done (unplaced names, status line, Background page tree); section 6 still uses `RelationshipBlocksSection` (Yes / No / N/A, no client lines) until AZ.5 | Round AZ.5 |
 | AS-6 | Background self-report | Its 42 element keys have no prefix (`sex`, `partner`, `employer`) | Rename to `bsr_` keys in a clean-up round |
 | NV-2 | Treatment plan, crisis plan | Record details with no Sub-list above them; default parent is the client for now | To decide with Ben: a versions Sub-list, or allow one-current-record pages under an entity |
 | NV-2 | Funding approvals | Hang off a Claim (Record details), not a Sub-list; default parent is the claim for now | To decide with Ben: treat Claim as an entity, or allow a record to own records |
@@ -498,7 +498,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
-| 2 Dec 2026 | FM-9, FM-10, IV-3, IV-5 | Section 5: unplaced names first, status line, place or delete, Background page tree, yellow prompts for missing partner, how it ended and children | Round AZ.4 |
+| 2 Dec 2026 | FM-9, FM-10, IV-2, IV-3, IV-5 | Section 5: unplaced names first, status line, place or delete, Background page tree, yellow prompts for missing partner, how it ended and children; interview trees are the Background page components with slots | Round AZ.4 |
 | 1 Dec 2026 | PG-6, CP-10 | Progress chips show the current section on every long form; on one-page forms it follows the section in view | Round PG.1 (phone testing) |
 | 1 Dec 2026 | FM-9, IV-5 | No "Ask in session" note (the yellow says it); a question with entries reads Yes | Round AZ.3 (phone testing) |
 | 1 Dec 2026 | FM-9, IV-3, IV-5 | Section 9 shows the client's family history answers on Yes / No lines; "Not sure" is yellow and asked in session; no "Not known" | Round AZ.3 |

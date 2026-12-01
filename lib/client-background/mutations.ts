@@ -38,7 +38,6 @@ import {
 } from "@/lib/client-background/types"
 import { sanitizeHistoryIssue } from "@/lib/client-background/history-issues"
 import {
-  answerQuestionsFirstLabel,
   blockAnswersFromInterview,
   clearClientDecision,
   confirmSectionAnswers,
@@ -54,7 +53,6 @@ import {
   setItemAnswer,
   S4_EC_PREFIX,
   S4_MC_PREFIX,
-  unansweredQuestionCount,
   validateItemAnswer,
   type InterviewAnswerValue,
   type InterviewAnswersJson,
@@ -67,7 +65,6 @@ import {
 import type { ClientFieldSection } from "@/lib/client-background/interview-client-fields"
 import { loadInterviewConfirmFile } from "@/lib/client-background/interview-confirm-load"
 import { confirmDetailHasValue } from "@/lib/client-background/interview-confirm-presence"
-import { pendingInPersonAskCount } from "@/lib/client-background/interview-in-person"
 import {
   firstEpisodeFromWhen,
   historyEntryLabel,
@@ -88,7 +85,6 @@ import {
   RELATIONSHIP_STATUS_FIELD_KEY,
   recordUnplacedPersonDecision,
   section5ConfirmCounts,
-  settleSection5PreviousAsYes,
 } from "@/lib/client-background/interview-section-5"
 import {
   saveRelationshipPersonDraft,
@@ -1603,7 +1599,8 @@ export async function confirmInterviewSection(input: {
         answersForConfirm = settleHistoryYnEntriesAsYes(
           sectionNumber,
           answersForConfirm,
-          hasEntries
+          hasEntries,
+          suggestions
         )
         const counts = historyYnConfirmCounts(
           sectionNumber,
@@ -1612,9 +1609,7 @@ export async function confirmInterviewSection(input: {
           issues,
           hasEntries
         )
-        if (counts.unanswered > 0) {
-          return { error: answerQuestionsFirstLabel(counts.unanswered) }
-        }
+        // FM-11: open yellow warnings never block Confirm; stale client changes still refuse.
         if (counts.clientChanges > 0) {
           return {
             error:
@@ -1633,10 +1628,6 @@ export async function confirmInterviewSection(input: {
           )
           .limit(1)
         const recordedStatus = toClientRelationshipStatus(backgroundRow ?? null)
-        answersForConfirm = settleSection5PreviousAsYes(
-          answersForConfirm,
-          file.blocks.some((block) => block.kind === "client_previous")
-        )
         const counts = section5ConfirmCounts({
           answers: answersForConfirm,
           suggestions,
@@ -1644,21 +1635,12 @@ export async function confirmInterviewSection(input: {
           blocks: file.blocks,
           people: file.relationships,
         })
-        if (counts.unanswered > 0) {
-          return { error: counts.helperLabel ?? answerQuestionsFirstLabel(counts.unanswered) }
-        }
+        // FM-11: open yellow warnings never block Confirm; stale client changes still refuse.
         if (counts.clientChanges > 0) {
           return {
             error:
               "The client's answers waiting in this section have changed. Reload the page and try again.",
           }
-        }
-      } else {
-        const pendingInPerson = pendingInPersonAskCount(input.sectionNumber, suggestions, demographics)
-        if (section && pendingInPerson > 0) {
-          const unanswered =
-            unansweredQuestionCount(section, answersForConfirm, extraItems) + pendingInPerson
-          return { error: answerQuestionsFirstLabel(unanswered) }
         }
       }
       const confirmed = confirmSectionAnswers(

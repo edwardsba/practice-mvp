@@ -31,10 +31,10 @@ export const RELATIONSHIP_TREE_HEADINGS = [
 
 export type RelationshipTreeHeading = (typeof RELATIONSHIP_TREE_HEADINGS)[number]
 
-/** AZ.4: current / children have no Yes/No item (status line + yellow prompts instead). */
+/** AZ.4 fix: section 5 has no Yes/No items (all three are coloured comparison lines). */
 const RELATIONSHIP_HEADING_ITEM_KEYS: Record<RelationshipTreeHeading, string | null> = {
   current: null,
-  previous: "s5_previous",
+  previous: null,
   children: null,
   biological_parents: "s6_biological_parents",
   mother_other: "s6_mother_other",

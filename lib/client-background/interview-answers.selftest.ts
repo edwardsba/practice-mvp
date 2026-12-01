@@ -120,10 +120,8 @@ check(
   undefined
 )
 assert.equal(section4.items.length, 3)
-assert.equal(section5.items.length, 1)
+assert.equal(section5.items.length, 0)
 assert.equal(section5.nothingToRecord, false)
-assert.equal(section5.items[0]?.key, "s5_previous")
-assert.equal(section5.items[0]?.kind, "yn")
 
 const source: InterviewAnswersJson = {
   version: 1,

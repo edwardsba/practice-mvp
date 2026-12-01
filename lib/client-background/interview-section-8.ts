@@ -264,13 +264,15 @@ export function section9WaitingFieldKeys(
 }
 
 /**
- * Before Confirm: headings with entries on file are Yes (confirmed), so
- * confirmSectionAnswers doesn't see them as unanswered.
+ * Before Confirm: headings with entries on file are Yes (confirmed), except when
+ * the client answered No and the practitioner hasn't confirmed Yes yet (FM-11:
+ * confirming with warnings leaves yellow items yellow).
  */
 export function settleHistoryYnEntriesAsYes(
   sectionNumber: HistoryYnSectionNumber,
   answers: InterviewAnswersJson,
-  hasEntries: HistoryYnEntriesMap
+  hasEntries: HistoryYnEntriesMap,
+  suggestions?: ClientBackgroundSuggestions | null
 ): InterviewAnswersJson {
   const section = sectionNumber === 8 ? SECTION_8 : SECTION_9
   let next = answers
@@ -279,6 +281,7 @@ export function settleHistoryYnEntriesAsYes(
     if (!headingHasEntries(screeningKey, item.key, hasEntries)) continue
     const existing = next.items[item.key]
     if (existing?.value === "yes" && existing.confirmed) continue
+    if (suggestions && clientSourceFor(screeningKey, suggestions).kind === "no") continue
     next = setItemAnswer(next, item.key, "yes")
   }
   return next
@@ -313,7 +316,12 @@ export function prepareAcceptHistoryYnSection(input: {
   hasEntries?: HistoryYnEntriesMap
 }): AcceptSection8Result {
   const hasEntries = input.hasEntries ?? {}
-  const settled = settleHistoryYnEntriesAsYes(input.sectionNumber, input.answers, hasEntries)
+  const settled = settleHistoryYnEntriesAsYes(
+    input.sectionNumber,
+    input.answers,
+    hasEntries,
+    input.suggestions
+  )
   const counts = historyYnConfirmCounts(
     input.sectionNumber,
     settled,
@@ -321,15 +329,7 @@ export function prepareAcceptHistoryYnSection(input: {
     input.issues,
     hasEntries
   )
-  if (counts.unanswered > 0) {
-    return {
-      ok: false,
-      error:
-        counts.unanswered === 1
-          ? "Answer 1 question first"
-          : `Answer ${counts.unanswered} questions first`,
-    }
-  }
+  // FM-11: open yellow items are warnings and never block Accept + Confirm.
   const waiting = historyYnWaitingFieldKeys(
     input.sectionNumber,
     settled,

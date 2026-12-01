@@ -929,7 +929,7 @@ function TreeNode({
           ) : null}
           {needsAttention ? (
             <span className={cn(treeLayer2MetaClassName, treeSelectedTitleClassName(selected))}>
-              Tap to set how it ended
+              Tap to edit
             </span>
           ) : null}
         </TreeLineRow>

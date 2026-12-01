@@ -70,6 +70,8 @@ export type ClientBackgroundSuggestions = {
     relationshipStatus: string
     relationshipStatusOther: string
   }>
+  /** True when the client chose "I'd rather talk about it in person" for relationship status. */
+  relationshipStatusInPerson?: boolean
   /** Partner people from the self-report (first name / initials only). */
   partnerPeople?: PersonListEntry[]
   /** Past partner people, including CP-11 seed-title-only cards. */
@@ -284,7 +286,10 @@ export function backgroundSelfReportToClientBackground(
   }
 
   let relationshipStatus: ClientBackgroundSuggestions["relationshipStatus"]
-  if (report.relationshipStatus) {
+  let relationshipStatusInPerson = false
+  if (report.relationshipStatus === "in_person") {
+    relationshipStatusInPerson = true
+  } else if (report.relationshipStatus) {
     const status = report.relationshipStatus as ClientRelationshipStatus
     const label =
       status === "other"
@@ -315,6 +320,7 @@ export function backgroundSelfReportToClientBackground(
     living,
     history,
     ...(relationshipStatus ? { relationshipStatus } : {}),
+    ...(relationshipStatusInPerson ? { relationshipStatusInPerson: true } : {}),
     ...(partnerPeople.length > 0 ? { partnerPeople } : {}),
     ...(pastPartnerPeople.length > 0 ? { pastPartnerPeople } : {}),
     ...(childPeople.length > 0 ? { childPeople } : {}),

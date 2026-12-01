@@ -60,18 +60,19 @@ check("waiting keys", section8WaitingFieldKeys(empty, suggestions, []), [
   "history.entry.illness_injury.0",
 ])
 
-// Yellow blocks Accept.
-check(
-  "accept refused while yellow",
-  prepareAcceptSection8({
-    answers: empty,
-    suggestions,
-    issues: [],
-    expectedFieldKeys: section8WaitingFieldKeys(empty, suggestions, []),
-    at: "2026-12-01T00:00:00.000Z",
-  }).ok,
-  false
-)
+// FM-11: yellow lines are warnings and do not block Accept + Confirm.
+const acceptWithYellow = prepareAcceptSection8({
+  answers: empty,
+  suggestions,
+  issues: [],
+  expectedFieldKeys: section8WaitingFieldKeys(empty, suggestions, []),
+  at: "2026-12-01T00:00:00.000Z",
+})
+check("accept succeeds while yellow warnings remain", acceptWithYellow.ok, true)
+if (acceptWithYellow.ok) {
+  assert.equal(acceptWithYellow.answers.items.s8_emotional_problems, undefined, "yellow blank untouched")
+  assert.equal(acceptWithYellow.answers.items.s8_self_harm, undefined, "yellow in_person untouched")
+}
 
 // Settle yellow lines, then Accept purple + entry.
 let settled = empty
@@ -185,15 +186,16 @@ const selfHarmRow = s9Open.ynRows.find((row) => row.screeningKey === "family_sel
 assert.equal(selfHarmRow?.model.leftText, "Not in the self-report")
 assert.equal(selfHarmRow?.model.needsAnswer, true)
 
+// FM-11: section 9 yellow lines are warnings and do not block Accept + Confirm.
 check(
-  "accept section 9 refused while yellow",
+  "accept section 9 succeeds while yellow warnings remain",
   prepareAcceptSection9({
     answers: s9Empty,
     suggestions: familySuggestions,
     expectedFieldKeys: section9WaitingFieldKeys(s9Empty, familySuggestions),
     at: "2026-12-01T00:00:00.000Z",
   }).ok,
-  false
+  true
 )
 
 let s9Settled = s9Empty

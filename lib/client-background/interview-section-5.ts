@@ -1,6 +1,7 @@
 /**
- * Interview section 5 (Intimate relationships and children) — AZ.4.
- * Pure helpers: status line, unplaced names, yellow prompts, Confirm counts.
+ * Interview section 5 (Intimate relationships and children) — AZ.4 + AZ.4 fix.
+ * Pure helpers: status line (with tree agreement), past relationships & children
+ * comparison lines, unplaced names, yellow prompts, warnings & Accept (FM-11).
  */
 
 import type { PersonListEntry } from "@/lib/assessments/form-lists"
@@ -10,17 +11,10 @@ import {
   confirmSectionAnswers,
   INTERVIEW_SECTIONS,
   setClientDecision,
-  setItemAnswer,
   type InterviewAnswersJson,
   type InterviewClientDecision,
 } from "@/lib/client-background/interview-answers"
-import {
-  ynLineModel,
-  ynRecordedFromStored,
-  type YnClientSource,
-  type YnLineModel,
-  type YnLineTone,
-} from "@/lib/client-background/interview-yn-line"
+import type { YnLineTone } from "@/lib/client-background/interview-yn-line"
 import {
   statusExpectsCurrentPartner,
   statusExpectsPreviousPartner,
@@ -38,7 +32,6 @@ import {
 const SECTION_5 = INTERVIEW_SECTIONS.find((section) => section.number === 5)!
 
 export const RELATIONSHIP_STATUS_FIELD_KEY = "relationships.status"
-export const S5_PREVIOUS_FIELD_KEY = "relationships.s5_previous"
 
 export type UnplacedPersonKind = "partner" | "past" | "child"
 
@@ -56,34 +49,45 @@ export type UnplacedPersonRow = {
 
 export type StatusLineModel = {
   tone: YnLineTone
-  /** Recorded status label, or "Not recorded". */
+  /** Recorded status label, or "Not recorded" (client status when purple). */
   recordedLabel: string
-  /** "Client: …" line, or null when the client didn't answer. */
+  /** Second line of the status button (always present unless green with blank/in_person). */
   clientLine: string | null
-  /** Hint under the client line when purple. */
-  tapHint: string | null
   needsAnswer: boolean
   isClientChange: boolean
   clientStatus: ClientRelationshipStatus | null
   recordedStatus: ClientRelationshipStatus | ""
 }
 
+export type RelationshipComparisonLineModel = {
+  tone: "done" | "attention"
+  text: string
+  isWarning: boolean
+  warningLabel: string | null
+  /** Only true for yellow Children "Client: Yes · none recorded". */
+  showAddAction: boolean
+}
+
 export type Section5Prompt =
   | { id: "partner_needed"; label: string; action: "add_partner" }
   | { id: "former_partner_needed"; label: string; action: "add_previous" }
   | { id: "previous_status_missing"; label: string; blockId: string }
-  | { id: "children_warning"; label: string; action: "add_child" }
 
 export type Section5ConfirmCounts = {
+  /** Warning count after accepting any purple status (drives pre-confirm counts & dialog). */
   unanswered: number
+  warningCount: number
   clientChanges: number
   unplacedCount: number
-  questionCount: number
-  helperLabel: string | null
   statusLine: StatusLineModel
-  previousLine: YnLineModel
+  pastLine: RelationshipComparisonLineModel
+  childrenLine: RelationshipComparisonLineModel
   unplaced: UnplacedPersonRow[]
   prompts: Section5Prompt[]
+  /** Warnings shown in the ConfirmDialog (purple status excluded because Accept settles it). */
+  warnings: string[]
+  /** Warnings including a purple status line (used when already confirmed without accepting). */
+  warningsIncludingPurple: string[]
   waitingFieldKeys: string[]
 }
 
@@ -123,60 +127,135 @@ function statusLabel(status: string, other = ""): string {
   return status
 }
 
+function decisionFor(
+  answers: InterviewAnswersJson,
+  fieldKey: string
+): InterviewClientDecision | null {
+  return answers.clientDecisions?.[fieldKey] ?? null
+}
+
+function isSettledDecision(decision: InterviewClientDecision | null): boolean {
+  if (!decision) return false
+  if (decision.choice === "kept") return true
+  if (decision.choice === "used" && decision.recordId) return true
+  return false
+}
+
+type ClientStatusSource =
+  | { kind: "no_self_report" }
+  | { kind: "blank" }
+  | { kind: "in_person" }
+  | { kind: "answered"; status: ClientRelationshipStatus; other: string }
+
 function clientStatusSource(
   suggestions: ClientBackgroundSuggestions | null | undefined
-): {
-  source: YnClientSource
-  status: ClientRelationshipStatus | null
-  other: string
-} {
-  if (!suggestions) return { source: { kind: "no_self_report" }, status: null, other: "" }
+): ClientStatusSource {
+  if (!suggestions) return { kind: "no_self_report" }
+  if (suggestions.relationshipStatusInPerson) return { kind: "in_person" }
   const row = suggestions.relationshipStatus
-  if (!row) return { source: { kind: "not_in_self_report" }, status: null, other: "" }
-  const apply = row.apply
-  const status = (apply.relationshipStatus || "") as ClientRelationshipStatus | ""
-  if (!status) return { source: { kind: "blank" }, status: null, other: "" }
+  if (!row) return { kind: "blank" }
+  const raw = row.apply.relationshipStatus || ""
+  if (raw === "in_person") return { kind: "in_person" }
+  if (!raw) return { kind: "blank" }
   return {
-    source: { kind: "yes" },
-    status: status as ClientRelationshipStatus,
-    other: apply.relationshipStatusOther ?? "",
+    kind: "answered",
+    status: raw as ClientRelationshipStatus,
+    other: row.apply.relationshipStatusOther ?? "",
   }
 }
 
 /**
+ * When there is no client status (no self-report, blank, or in person),
+ * a recorded status turns green if it agrees with the section 5 tree:
+ * - Partnered + Separated: current block exists with a partner and matching block status.
+ * - Single: no current block.
+ * - Divorced / Widowed: no current block and at least one previous block.
+ * - Other: never (stays yellow until tapped).
+ */
+export function statusAgreesWithTree(
+  recordedStatus: ClientRelationshipStatus | "",
+  blocks: readonly RelationshipBlock[],
+  people: readonly RelationshipRecord[]
+): boolean {
+  if (!recordedStatus || recordedStatus === "other") return false
+  const currentBlocks = blocks.filter((block) => block.kind === "client_current")
+  if (statusExpectsCurrentPartner(recordedStatus)) {
+    return currentBlocks.some(
+      (block) =>
+        block.status === recordedStatus &&
+        people.some(
+          (person) =>
+            person.relationshipBlockId === block.relationshipBlockId &&
+            person.blockRole === "partner"
+        )
+    )
+  }
+  if (recordedStatus === "single") {
+    return currentBlocks.length === 0
+  }
+  if (statusExpectsPreviousPartner(recordedStatus)) {
+    return currentBlocks.length === 0 && blocks.some((block) => block.kind === "client_previous")
+  }
+  return false
+}
+
+function greenSecondLine(source: ClientStatusSource): string | null {
+  if (source.kind === "answered") {
+    return `Client: ${statusLabel(source.status, source.other)}`
+  }
+  if (source.kind === "no_self_report") return "No self-report"
+  return null
+}
+
+function yellowSecondLine(source: ClientStatusSource): string {
+  if (source.kind === "answered") {
+    return `Client: ${statusLabel(source.status, source.other)} · tap to confirm or change`
+  }
+  if (source.kind === "no_self_report") {
+    return "No self-report · tap to confirm or change"
+  }
+  if (source.kind === "in_person") {
+    return "Client: I'd rather talk about it in person · tap to confirm or change"
+  }
+  return "Client: not answered · tap to confirm or change"
+}
+
+/**
  * FM-9 colours for the relationship status line.
- * Recorded value is the client's relationshipStatus on file; confirmed via
- * clientDecisions[relationships.status] when the practitioner chose in-session.
+ * - Purple: client answered and nothing recorded.
+ * - Green: practitioner confirmed in this interview, OR matches client, OR
+ *   no client status and recorded status agrees with the tree.
+ * - Yellow: differs from client (unconfirmed), OR no client status and
+ *   recorded status is missing / disagrees with the tree / is Other.
  */
 export function relationshipStatusLineModel(input: {
   recorded: ClientRelationshipStatusValue
   suggestions: ClientBackgroundSuggestions | null | undefined
   answers: InterviewAnswersJson
+  blocks?: readonly RelationshipBlock[]
+  people?: readonly RelationshipRecord[]
 }): StatusLineModel {
-  const { source, status: clientStatus, other: clientOther } = clientStatusSource(input.suggestions)
+  const source = clientStatusSource(input.suggestions)
   const recordedStatus = (input.recorded.relationshipStatus || "") as ClientRelationshipStatus | ""
   const recordedOther = input.recorded.relationshipStatusOther ?? ""
-  const decision = input.answers.clientDecisions?.[RELATIONSHIP_STATUS_FIELD_KEY]
-  const confirmed = decision?.choice === "used" || decision?.choice === "kept"
-
   const recordedLabel = statusLabel(recordedStatus, recordedOther)
-  const clientLabel =
-    clientStatus != null ? statusLabel(clientStatus, clientOther) : null
-  const clientLine = clientLabel ? `Client: ${clientLabel}` : null
+  const decision = decisionFor(input.answers, RELATIONSHIP_STATUS_FIELD_KEY)
+  const confirmed = decision?.choice === "used" || decision?.choice === "kept"
+  const clientStatus = source.kind === "answered" ? source.status : null
+  const clientOther = source.kind === "answered" ? source.other : ""
 
   const recordedEmpty = !recordedStatus
   const matchesClient =
-    clientStatus != null &&
-    recordedStatus === clientStatus &&
-    (clientStatus !== "other" || recordedOther.trim() === clientOther.trim())
+    source.kind === "answered" &&
+    recordedStatus === source.status &&
+    (source.status !== "other" || recordedOther.trim() === clientOther.trim())
 
-  // Practitioner chose in this interview → green.
+  // Practitioner confirmed in this interview → green.
   if (confirmed && !recordedEmpty) {
     return {
       tone: "done",
       recordedLabel,
-      clientLine,
-      tapHint: null,
+      clientLine: greenSecondLine(source),
       needsAnswer: false,
       isClientChange: false,
       clientStatus,
@@ -184,113 +263,198 @@ export function relationshipStatusLineModel(input: {
     }
   }
 
-  // Matches the client → green.
-  if (matchesClient) {
+  // Client answered: client's answer decides.
+  if (source.kind === "answered") {
+    const clientLabel = statusLabel(source.status, source.other)
+    if (matchesClient) {
+      return {
+        tone: "done",
+        recordedLabel,
+        clientLine: `Client: ${clientLabel}`,
+        needsAnswer: false,
+        isClientChange: false,
+        clientStatus,
+        recordedStatus,
+      }
+    }
+    if (recordedEmpty) {
+      return {
+        tone: "client",
+        recordedLabel: clientLabel,
+        clientLine: `Client: ${clientLabel} · tap to confirm or change`,
+        needsAnswer: false,
+        isClientChange: true,
+        clientStatus,
+        recordedStatus,
+      }
+    }
+    return {
+      tone: "attention",
+      recordedLabel,
+      clientLine: `Client: ${clientLabel} · tap to confirm or change`,
+      needsAnswer: true,
+      isClientChange: false,
+      clientStatus,
+      recordedStatus,
+    }
+  }
+
+  // No client status (no self-report, blank, or in person): green when recorded agrees with tree.
+  if (
+    !recordedEmpty &&
+    statusAgreesWithTree(recordedStatus, input.blocks ?? [], input.people ?? [])
+  ) {
     return {
       tone: "done",
       recordedLabel,
-      clientLine,
-      tapHint: null,
+      clientLine: greenSecondLine(source),
       needsAnswer: false,
-      isClientChange: false,
-      clientStatus,
-      recordedStatus,
-    }
-  }
-
-  // Client answered, nothing recorded → purple.
-  if (clientStatus != null && recordedEmpty) {
-    return {
-      tone: "client",
-      recordedLabel: clientLabel ?? "Not recorded",
-      clientLine: clientLine ? `${clientLine} · tap to confirm or change` : null,
-      tapHint: null,
-      needsAnswer: false,
-      isClientChange: true,
-      clientStatus,
-      recordedStatus,
-    }
-  }
-
-  // Differ and not confirmed → yellow.
-  if (clientStatus != null && !recordedEmpty && !matchesClient && !confirmed) {
-    return {
-      tone: "attention",
-      recordedLabel,
-      clientLine,
-      tapHint: null,
-      needsAnswer: true,
-      isClientChange: false,
-      clientStatus,
-      recordedStatus,
-    }
-  }
-
-  // No client answer / no self-report, and nothing recorded → yellow.
-  if (recordedEmpty) {
-    return {
-      tone: "attention",
-      recordedLabel: "Not recorded",
-      clientLine:
-        source.kind === "no_self_report"
-          ? "No self-report"
-          : source.kind === "not_in_self_report"
-            ? "Not in the self-report"
-            : "Client: not answered",
-      tapHint: null,
-      needsAnswer: true,
       isClientChange: false,
       clientStatus: null,
       recordedStatus,
     }
   }
 
-  // File has a status but client didn't / not confirmed → yellow until tapped.
   return {
     tone: "attention",
     recordedLabel,
-    clientLine,
-    tapHint: null,
+    clientLine: yellowSecondLine(source),
     needsAnswer: true,
     isClientChange: false,
-    clientStatus,
+    clientStatus: null,
     recordedStatus,
   }
 }
 
-function pastRelationshipsSource(
-  suggestions: ClientBackgroundSuggestions | null | undefined
-): YnClientSource {
-  if (!suggestions) return { kind: "no_self_report" }
-  const row = suggestions.hasPastRelationships
-  if (!row) return { kind: "not_in_self_report" }
-  return row.source
+function countPreviousBlocks(blocks: readonly RelationshipBlock[]): number {
+  return blocks.filter((block) => block.kind === "client_previous").length
 }
 
-export function section5PreviousYnModel(
-  answers: InterviewAnswersJson,
-  suggestions: ClientBackgroundSuggestions | null | undefined,
-  hasPreviousBlocks: boolean
-): YnLineModel {
-  const answer = answers.items.s5_previous
-  const recorded = ynRecordedFromStored(answer?.value)
-  const confirmed = Boolean(answer?.confirmed)
-  return ynLineModel({
-    source: pastRelationshipsSource(suggestions),
-    recorded,
-    confirmed,
-    hasEntries: hasPreviousBlocks,
+function countIntimateChildren(
+  blocks: readonly RelationshipBlock[],
+  people: readonly RelationshipRecord[]
+): number {
+  const intimateIds = new Set(
+    blocks
+      .filter(
+        (block) =>
+          block.kind === "client_current" ||
+          block.kind === "client_previous" ||
+          block.kind === "client_other_children"
+      )
+      .map((block) => block.relationshipBlockId)
+  )
+  return people.filter(
+    (person) =>
+      person.blockRole === "child" &&
+      person.relationshipBlockId &&
+      intimateIds.has(person.relationshipBlockId)
+  ).length
+}
+
+function comparisonLine(input: {
+  label: "Past relationships" | "Children"
+  hasSelfReport: boolean
+  sourceKind: string
+  recordedCount: number
+  allowAddAction: boolean
+}): RelationshipComparisonLineModel {
+  if (!input.hasSelfReport) {
+    return {
+      tone: "done",
+      text: "No self-report",
+      isWarning: false,
+      warningLabel: null,
+      showAddAction: false,
+    }
+  }
+  if (input.sourceKind === "yes") {
+    if (input.recordedCount > 0) {
+      return {
+        tone: "done",
+        text: `Client: Yes · ${input.recordedCount} recorded`,
+        isWarning: false,
+        warningLabel: null,
+        showAddAction: false,
+      }
+    }
+    return {
+      tone: "attention",
+      text: "Client: Yes · none recorded",
+      isWarning: true,
+      warningLabel: `${input.label}: none recorded`,
+      showAddAction: input.allowAddAction,
+    }
+  }
+  if (input.sourceKind === "no") {
+    if (input.recordedCount === 0) {
+      return {
+        tone: "done",
+        text: "Client: No",
+        isWarning: false,
+        warningLabel: null,
+        showAddAction: false,
+      }
+    }
+    return {
+      tone: "attention",
+      text: `Client: No · ${input.recordedCount} recorded`,
+      isWarning: true,
+      warningLabel: `${input.label}: different from the client`,
+      showAddAction: false,
+    }
+  }
+  if (input.sourceKind === "in_person") {
+    return {
+      tone: "attention",
+      text: "Client: I'd rather talk about it in person",
+      isWarning: true,
+      warningLabel: `${input.label}: client wants to talk in person`,
+      showAddAction: false,
+    }
+  }
+  return {
+    tone: "attention",
+    text: "Client: not answered",
+    isWarning: true,
+    warningLabel: `${input.label}: not answered`,
+    showAddAction: false,
+  }
+}
+
+/** Past relationships coloured line (3c). Recorded = previous blocks in the tree. */
+export function pastRelationshipsLineModel(input: {
+  suggestions: ClientBackgroundSuggestions | null | undefined
+  blocks: readonly RelationshipBlock[]
+}): RelationshipComparisonLineModel {
+  return comparisonLine({
+    label: "Past relationships",
+    hasSelfReport: Boolean(input.suggestions),
+    sourceKind: input.suggestions?.hasPastRelationships?.source.kind ?? "blank",
+    recordedCount: countPreviousBlocks(input.blocks),
+    allowAddAction: false,
   })
 }
 
-function decisionSettled(decision: InterviewClientDecision | null | undefined): boolean {
-  return decision?.choice === "used" || decision?.choice === "kept"
+/** Children coloured line (3e). Recorded = children in any section 5 block. */
+export function childrenLineModel(input: {
+  suggestions: ClientBackgroundSuggestions | null | undefined
+  blocks: readonly RelationshipBlock[]
+  people: readonly RelationshipRecord[]
+}): RelationshipComparisonLineModel {
+  return comparisonLine({
+    label: "Children",
+    hasSelfReport: Boolean(input.suggestions),
+    sourceKind: input.suggestions?.hasChildren?.source.kind ?? "blank",
+    recordedCount: countIntimateChildren(input.blocks, input.people),
+    allowAddAction: true,
+  })
 }
 
 /**
- * Self-report people not yet placed or deleted.
- * Same name already in the tree still stays listed until a decision is recorded
- * (Ben: names already in the tree with the same name stay unplaced until placed or deleted).
+ * Unplaced self-report people still waiting to be placed or deleted.
+ * Names already in the tree with the same spelling stay listed until settled
+ * (Ben: place or delete is the only way off the list).
  */
 export function section5UnplacedPeople(input: {
   suggestions: ClientBackgroundSuggestions | null | undefined
@@ -303,59 +467,58 @@ export function section5UnplacedPeople(input: {
 
   const partners = suggestions.partnerPeople ?? []
   partners.forEach((entry, index) => {
-    const name = personListDisplayName(entry)
-    if (!name || name === "Unnamed") return
     const fieldKey = personFieldKey("partner", index)
     const decision = decisions[fieldKey] ?? null
+    if (isSettledDecision(decision)) return
+    const name = personListDisplayName(entry)
     rows.push({
       kind: "partner",
       index,
       name,
       fieldKey,
       decision,
-      settled: decisionSettled(decision),
+      settled: false,
       rowLabel: rowLabelFor("partner", name),
     })
   })
 
   const past = suggestions.pastPartnerPeople ?? []
   past.forEach((entry, index) => {
-    const name = personListDisplayName(entry)
-    if (!name || name === "Unnamed") return
     const fieldKey = personFieldKey("past", index)
     const decision = decisions[fieldKey] ?? null
+    if (isSettledDecision(decision)) return
+    const name = personListDisplayName(entry)
     rows.push({
       kind: "past",
       index,
       name,
       fieldKey,
       decision,
-      settled: decisionSettled(decision),
+      settled: false,
       rowLabel: rowLabelFor("past", name),
     })
   })
 
   const children = suggestions.childPeople ?? []
   children.forEach((entry, index) => {
-    const name = personListDisplayName(entry)
-    if (!name || name === "Unnamed") return
     const fieldKey = personFieldKey("child", index)
     const decision = decisions[fieldKey] ?? null
+    if (isSettledDecision(decision)) return
+    const name = personListDisplayName(entry)
     rows.push({
       kind: "child",
       index,
       name,
       fieldKey,
       decision,
-      settled: decisionSettled(decision),
+      settled: false,
       rowLabel: rowLabelFor("child", name),
     })
   })
 
-  return rows.filter((row) => !row.settled)
+  return rows
 }
 
-/** Unplaced children only — for ⊕ → Child list. */
 export function section5UnplacedChildren(input: {
   suggestions: ClientBackgroundSuggestions | null | undefined
   answers: InterviewAnswersJson
@@ -372,36 +535,14 @@ function hasCurrentPartner(
   )
   return people.some(
     (person) =>
+      person.blockRole === "partner" &&
       person.relationshipBlockId &&
-      currentIds.has(person.relationshipBlockId) &&
-      person.blockRole === "partner"
+      currentIds.has(person.relationshipBlockId)
   )
 }
 
 function hasPreviousBlock(blocks: readonly RelationshipBlock[]): boolean {
   return blocks.some((block) => block.kind === "client_previous")
-}
-
-function hasAnyChild(
-  blocks: readonly RelationshipBlock[],
-  people: readonly RelationshipRecord[]
-): boolean {
-  const intimateIds = new Set(
-    blocks
-      .filter(
-        (block) =>
-          block.kind === "client_current" ||
-          block.kind === "client_previous" ||
-          block.kind === "client_other_children"
-      )
-      .map((block) => block.relationshipBlockId)
-  )
-  return people.some(
-    (person) =>
-      person.blockRole === "child" &&
-      person.relationshipBlockId &&
-      intimateIds.has(person.relationshipBlockId)
-  )
 }
 
 function previousBlocksMissingStatus(blocks: readonly RelationshipBlock[]): RelationshipBlock[] {
@@ -416,6 +557,8 @@ export function effectiveStatusForPrompts(input: {
   recordedStatus: ClientRelationshipStatusValue
   suggestions: ClientBackgroundSuggestions | null | undefined
   answers: InterviewAnswersJson
+  blocks?: readonly RelationshipBlock[]
+  people?: readonly RelationshipRecord[]
 }): string {
   const recorded = input.recordedStatus.relationshipStatus || ""
   if (recorded) return recorded
@@ -423,13 +566,15 @@ export function effectiveStatusForPrompts(input: {
     recorded: input.recordedStatus,
     suggestions: input.suggestions,
     answers: input.answers,
+    blocks: input.blocks,
+    people: input.people,
   })
   return line.clientStatus ?? ""
 }
 
 /**
- * Yellow prompts for section 5 (partner needed, former partner, how it ended, children).
- * Unplaced children suppress the children warning (the unplaced panel is the flag).
+ * Yellow prompts for section 5 (partner needed, former partner, missing status on previous block).
+ * Children now use the dedicated Children coloured line (3e).
  */
 export function section5YellowPrompts(input: {
   recordedStatus: ClientRelationshipStatusValue
@@ -440,11 +585,6 @@ export function section5YellowPrompts(input: {
 }): Section5Prompt[] {
   const prompts: Section5Prompt[] = []
   const status = effectiveStatusForPrompts(input)
-  const unplaced = section5UnplacedPeople({
-    suggestions: input.suggestions,
-    answers: input.answers,
-  })
-  const unplacedChildren = unplaced.filter((row) => row.kind === "child")
 
   if (statusExpectsCurrentPartner(status) && !hasCurrentPartner(input.blocks, input.people)) {
     prompts.push({
@@ -465,50 +605,48 @@ export function section5YellowPrompts(input: {
   for (const block of previousBlocksMissingStatus(input.blocks)) {
     prompts.push({
       id: "previous_status_missing",
-      label: "Tap to set how it ended",
+      label: "Previous relationship: status not recorded",
       blockId: block.relationshipBlockId,
     })
-  }
-
-  const hasChildren = input.suggestions?.hasChildren
-  const childrenSource = hasChildren?.source
-  const noChildRecorded = !hasAnyChild(input.blocks, input.people)
-  if (noChildRecorded && unplacedChildren.length === 0) {
-    if (childrenSource?.kind === "yes") {
-      prompts.push({
-        id: "children_warning",
-        label: "The client said they have children. None recorded.",
-        action: "add_child",
-      })
-    } else if (childrenSource?.kind === "in_person") {
-      prompts.push({
-        id: "children_warning",
-        label: "The client wants to talk about children in person.",
-        action: "add_child",
-      })
-    }
   }
 
   return prompts
 }
 
-export function section5ConfirmHelperLabel(unplacedCount: number, questionCount: number): string | null {
-  if (unplacedCount <= 0 && questionCount <= 0) return null
-  const place =
-    unplacedCount <= 0
-      ? null
-      : unplacedCount === 1
-        ? "Place 1 person"
-        : `Place ${unplacedCount} people`
-  const answer =
-    questionCount <= 0
-      ? null
-      : questionCount === 1
-        ? "answer 1 question first"
-        : `answer ${questionCount} questions first`
-  if (place && answer) return `${place} and ${answer}`
-  if (place) return `${place} first`
-  return answer ? answer.charAt(0).toUpperCase() + answer.slice(1) : null
+function statusWarningLabel(statusLine: StatusLineModel, includePurple: boolean): string | null {
+  if (statusLine.tone === "done") return null
+  if (statusLine.tone === "client") {
+    return includePurple ? "Relationship status: not confirmed" : null
+  }
+  if (!statusLine.recordedStatus) return "Relationship status: not recorded"
+  if (statusLine.clientStatus != null) return "Relationship status: different from the client"
+  return "Relationship status: needs confirmation"
+}
+
+function buildSection5Warnings(input: {
+  unplaced: readonly UnplacedPersonRow[]
+  statusLine: StatusLineModel
+  prompts: readonly Section5Prompt[]
+  pastLine: RelationshipComparisonLineModel
+  childrenLine: RelationshipComparisonLineModel
+  includePurpleStatus: boolean
+}): string[] {
+  const warnings: string[] = []
+  if (input.unplaced.length > 0) {
+    warnings.push(
+      input.unplaced.length === 1
+        ? "1 person from the self-report not placed yet"
+        : `${input.unplaced.length} people from the self-report not placed yet`
+    )
+  }
+  const statusWarning = statusWarningLabel(input.statusLine, input.includePurpleStatus)
+  if (statusWarning) warnings.push(statusWarning)
+  for (const prompt of input.prompts) {
+    warnings.push(prompt.label)
+  }
+  if (input.pastLine.warningLabel) warnings.push(input.pastLine.warningLabel)
+  if (input.childrenLine.warningLabel) warnings.push(input.childrenLine.warningLabel)
+  return warnings
 }
 
 export function section5ConfirmCounts(input: {
@@ -522,51 +660,59 @@ export function section5ConfirmCounts(input: {
     recorded: input.recordedStatus,
     suggestions: input.suggestions,
     answers: input.answers,
+    blocks: input.blocks,
+    people: input.people,
   })
-  const previousBlocks = hasPreviousBlock(input.blocks)
-  const previousLine = section5PreviousYnModel(input.answers, input.suggestions, previousBlocks)
+  const pastLine = pastRelationshipsLineModel({
+    suggestions: input.suggestions,
+    blocks: input.blocks,
+  })
+  const childrenLine = childrenLineModel({
+    suggestions: input.suggestions,
+    blocks: input.blocks,
+    people: input.people,
+  })
   const unplaced = section5UnplacedPeople({
     suggestions: input.suggestions,
     answers: input.answers,
   })
   const prompts = section5YellowPrompts(input)
 
-  const unplacedCount = unplaced.length
-  const questionCount =
-    (statusLine.needsAnswer ? 1 : 0) +
-    (previousLine.needsAnswer ? 1 : 0) +
-    prompts.length
-  const unanswered = unplacedCount + questionCount
-  const clientChanges =
-    (statusLine.isClientChange ? 1 : 0) + (previousLine.isClientChange ? 1 : 0)
+  const warnings = buildSection5Warnings({
+    unplaced,
+    statusLine,
+    prompts,
+    pastLine,
+    childrenLine,
+    includePurpleStatus: false,
+  })
+  const warningsIncludingPurple = buildSection5Warnings({
+    unplaced,
+    statusLine,
+    prompts,
+    pastLine,
+    childrenLine,
+    includePurpleStatus: true,
+  })
 
+  const clientChanges = statusLine.isClientChange ? 1 : 0
   const waitingFieldKeys: string[] = []
   if (statusLine.isClientChange) waitingFieldKeys.push(RELATIONSHIP_STATUS_FIELD_KEY)
-  if (previousLine.isClientChange) waitingFieldKeys.push(S5_PREVIOUS_FIELD_KEY)
 
   return {
-    unanswered,
+    unanswered: warnings.length,
+    warningCount: warnings.length,
     clientChanges,
-    unplacedCount,
-    questionCount,
-    helperLabel: section5ConfirmHelperLabel(unplacedCount, questionCount),
+    unplacedCount: unplaced.length,
     statusLine,
-    previousLine,
+    pastLine,
+    childrenLine,
     unplaced,
     prompts,
+    warnings,
+    warningsIncludingPurple,
     waitingFieldKeys,
   }
-}
-
-/** Before Confirm: previous blocks force s5_previous = yes (confirmed). */
-export function settleSection5PreviousAsYes(
-  answers: InterviewAnswersJson,
-  hasPreviousBlocks: boolean
-): InterviewAnswersJson {
-  if (!hasPreviousBlocks) return answers
-  const existing = answers.items.s5_previous
-  if (existing?.value === "yes" && existing.confirmed) return answers
-  return setItemAnswer(answers, "s5_previous", "yes")
 }
 
 export type AcceptSection5Result =
@@ -574,7 +720,8 @@ export type AcceptSection5Result =
   | { ok: false; error: string }
 
 /**
- * Accept purple status + previous Yes/No only. Never places or deletes names.
+ * Accept purple relationship status, then confirm section 5 (FM-11: warnings never block).
+ * Never places or deletes names; leaves yellow items yellow.
  */
 export function prepareAcceptSection5(input: {
   answers: InterviewAnswersJson
@@ -585,20 +732,13 @@ export function prepareAcceptSection5(input: {
   expectedFieldKeys: readonly unknown[]
   at: string
 }): AcceptSection5Result {
-  const settled = settleSection5PreviousAsYes(input.answers, hasPreviousBlock(input.blocks))
   const counts = section5ConfirmCounts({
-    answers: settled,
+    answers: input.answers,
     suggestions: input.suggestions,
     recordedStatus: input.recordedStatus,
     blocks: input.blocks,
     people: input.people,
   })
-  if (counts.unanswered > 0) {
-    return {
-      ok: false,
-      error: counts.helperLabel ?? `Answer ${counts.unanswered} questions first`,
-    }
-  }
   const waiting = counts.waitingFieldKeys
   const expected = new Set(
     input.expectedFieldKeys.filter((key): key is string => typeof key === "string" && key.trim().length > 0)
@@ -614,7 +754,7 @@ export function prepareAcceptSection5(input: {
     }
   }
 
-  let answers = settled
+  let answers = input.answers
   let applyStatus: ClientRelationshipStatusValue | null = null
 
   if (waiting.includes(RELATIONSHIP_STATUS_FIELD_KEY) && input.suggestions?.relationshipStatus) {
@@ -624,15 +764,6 @@ export function prepareAcceptSection5(input: {
       relationshipStatusOther: apply.relationshipStatusOther ?? "",
     }
     answers = setClientDecision(answers, RELATIONSHIP_STATUS_FIELD_KEY, "used", input.at)
-  }
-
-  if (waiting.includes(S5_PREVIOUS_FIELD_KEY)) {
-    const clientYesNo = counts.previousLine.clientYesNo
-    if (clientYesNo == null) {
-      return { ok: false, error: "The client's answers waiting in this section have changed. Reload the page and try again." }
-    }
-    answers = setItemAnswer(answers, "s5_previous", clientYesNo)
-    answers = setClientDecision(answers, S5_PREVIOUS_FIELD_KEY, "used", input.at)
   }
 
   const confirmed = confirmSectionAnswers(answers, 5, {}, [], input.at)

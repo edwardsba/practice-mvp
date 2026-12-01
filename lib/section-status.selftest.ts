@@ -219,4 +219,29 @@ const aria = progressChipAriaLabel({
 assert.match(aria, /not started/)
 console.log("ok — progressChipAriaLabel includes not started")
 
+check(
+  "pill confirmed with 1 warning (FM-11)",
+  statusPillLabel({ status: "done", left: 0, toConfirm: 0, hasDefaults: false, warnings: 1 }),
+  "Confirmed · 1 warning"
+)
+check(
+  "pill confirmed with 2 warnings (FM-11)",
+  statusPillLabel({ status: "done", left: 0, toConfirm: 0, hasDefaults: false, warnings: 2 }),
+  "Confirmed · 2 warnings"
+)
+assert.match(
+  progressChipAriaLabel({
+    groupLabel: "intimate",
+    letter: "5",
+    title: "Intimate relationships and children",
+    status: "done",
+    left: 0,
+    toConfirm: 0,
+    hasDefaults: false,
+    warnings: 2,
+  }),
+  /confirmed, 2 warnings/
+)
+console.log("ok — progressChipAriaLabel includes warnings")
+
 console.log("section-status.selftest.ts: ok")

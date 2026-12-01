@@ -24,7 +24,7 @@ check(
   ),
   {
     current: null,
-    previous: "s5_previous",
+    previous: null,
     children: null,
     biological_parents: "s6_biological_parents",
     mother_other: "s6_mother_other",

@@ -42,7 +42,9 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
+  items,
   confirmLabel,
+  cancelLabel = "Cancel",
   onConfirm,
   tone = "destructive",
   requireText,
@@ -50,8 +52,11 @@ export function ConfirmDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
-  description: string
+  description?: string
+  /** Optional short lines listed in the dialog body (e.g. FM-11 warnings). */
+  items?: readonly string[]
   confirmLabel: string
+  cancelLabel?: string
   onConfirm: () => void | Promise<void>
   tone?: "destructive" | "default"
   /** User must type this exact word before the action is enabled (e.g. "DELETE"). */
@@ -105,8 +110,25 @@ export function ConfirmDialog({
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          {description ? (
+            <DialogDescription>{description}</DialogDescription>
+          ) : items && items.length > 0 ? (
+            <DialogDescription asChild>
+              <ul className="list-disc space-y-1 pl-5 text-left text-sm text-muted-foreground">
+                {items.map((item, index) => (
+                  <li key={`${index}-${item}`}>{item}</li>
+                ))}
+              </ul>
+            </DialogDescription>
+          ) : null}
         </DialogHeader>
+        {description && items && items.length > 0 ? (
+          <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            {items.map((item, index) => (
+              <li key={`${index}-${item}`}>{item}</li>
+            ))}
+          </ul>
+        ) : null}
 
         {requireText ? (
           <div className="space-y-2">
@@ -142,7 +164,7 @@ export function ConfirmDialog({
             disabled={pending}
             onClick={() => handleOpenChange(false)}
           >
-            Cancel
+            {cancelLabel}
           </Button>
           <Button
             type="button"

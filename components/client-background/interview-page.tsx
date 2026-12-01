@@ -111,18 +111,16 @@ import {
 import {
   isPromptOnlyAnswer,
   inPersonLinedRowPrompt,
-  pendingInPersonAskCount,
 } from "@/lib/client-background/interview-in-person"
 import { issueHasExtraPractitionerDetail } from "@/lib/client-background/interview-history-entries"
-import {
-  section5ConfirmCounts,
-} from "@/lib/client-background/interview-section-5"
+import { section5ConfirmCounts } from "@/lib/client-background/interview-section-5"
 import {
   section8ConfirmCounts,
   section8WaitingFieldKeys,
   section9ConfirmCounts,
   section9WaitingFieldKeys,
 } from "@/lib/client-background/interview-section-8"
+import { interviewSectionWarnings } from "@/lib/client-background/interview-warnings"
 import {
   householdAloneContradiction,
   interviewContradictionNotes,
@@ -789,30 +787,32 @@ export function InterviewPage({
 
   const sectionStatuses: SectionStatus[] = INTERVIEW_SECTIONS.map((section, index) => {
     const extras = section.number === 4 ? section4Extras : []
-    const base =
+    const warnings = interviewSectionWarnings({
+      sectionNumber: section.number,
+      answers: interviewAnswers,
+      suggestions,
+      demographics,
+      extraItems: extras,
+      recordedStatus: relationshipStatus,
+      blocks,
+      people: relationships,
+      issues,
+      historyHasEntries,
+      includePurpleStatus: Boolean(interviewAnswers.sections[String(section.number)]?.confirmed),
+    })
+    const waitingCount =
       section.number === 5
-        ? interviewSectionStatus(section, interviewAnswers, extras, {
-            waitingClientChanges: section5Counts.clientChanges,
-            unansweredCount: section5Counts.unanswered,
-          })
+        ? section5Counts.clientChanges
         : section.number === 8
-          ? interviewSectionStatus(section, interviewAnswers, extras, {
-              waitingClientChanges: section8Counts.clientChanges,
-              unansweredCount: section8Counts.unanswered,
-            })
+          ? section8Counts.clientChanges
           : section.number === 9
-            ? interviewSectionStatus(section, interviewAnswers, extras, {
-                waitingClientChanges: section9Counts.clientChanges,
-                unansweredCount: section9Counts.unanswered,
-              })
-            : interviewSectionStatus(section, interviewAnswers, extras, {
-                waitingClientChanges: waitingFieldsFor(section.number).length,
-                extraUnanswered: pendingInPersonAskCount(
-                  section.number,
-                  suggestions,
-                  demographics
-                ),
-              })
+            ? section9Counts.clientChanges
+            : waitingFieldsFor(section.number).length
+    const base = interviewSectionStatus(section, interviewAnswers, extras, {
+      waitingClientChanges: waitingCount,
+      unansweredCount: warnings.length,
+      warningCount: warnings.length,
+    })
     return { ...base, isCurrent: index === currentIndex }
   })
 
@@ -914,7 +914,6 @@ export function InterviewPage({
     (line) => !isGpProfession(line.professionName)
   ).length
   const relationshipHasEntries: Record<string, boolean> = {
-    s5_previous: blocks.some((block) => block.kind === "client_previous"),
     s6_mother_other: Boolean(treeFactLines("s6_mother_other")?.length),
     s6_father_other: Boolean(treeFactLines("s6_father_other")?.length),
     s6_caregiver: Boolean(treeFactLines("s6_caregiver")?.length),
@@ -1316,10 +1315,6 @@ export function InterviewPage({
           onBlockAnswers={onBlockAnswers}
           onRelationshipStatus={onRelationshipStatus}
           onInterviewAnswers={setInterviewAnswers}
-          onSelectPrevious={async (value) => {
-            const result = await saveInterviewItemAnswerAction(clientId, "s5_previous", value)
-            if (result.answers) setInterviewAnswers(result.answers)
-          }}
           onSaveStatus={async (status) => {
             const result = await saveInterviewRelationshipStatusAction(clientId, status)
             if (result && "error" in result && result.error) return { error: String(result.error) }
@@ -1464,15 +1459,20 @@ export function InterviewPage({
                 ? renderTreeSection(section.number)
                 : renderItemRows(section)}
               <InterviewConfirmSection
-                unansweredQuestions={
-                  section.number === 5
-                    ? section5Counts.unanswered
-                    : section.number === 8
-                      ? section8Counts.unanswered
-                      : section.number === 9
-                        ? section9Counts.unanswered
-                        : unansweredQuestionCount(section, interviewAnswers, sectionExtras) +
-                          pendingInPersonAskCount(section.number, suggestions, demographics)
+                warnings={interviewSectionWarnings({
+                  sectionNumber: section.number,
+                  answers: interviewAnswers,
+                  suggestions,
+                  demographics,
+                  extraItems: sectionExtras,
+                  recordedStatus: relationshipStatus,
+                  blocks,
+                  people: relationships,
+                  issues,
+                  historyHasEntries,
+                })}
+                hasUnansweredQuestions={
+                  unansweredQuestionCount(section, interviewAnswers, sectionExtras) > 0
                 }
                 waitingClientChanges={
                   section.number === 5
@@ -1483,8 +1483,7 @@ export function InterviewPage({
                         ? section9Counts.clientChanges
                         : waitingFieldsFor(section.number).length
                 }
-                helperLabel={section.number === 5 ? section5Counts.helperLabel : null}
-                showNothingToRecord={section.number === 5 ? false : section.nothingToRecord}
+                showNothingToRecord={section.nothingToRecord}
                 confirming={confirmingSection === section.number}
                 error={confirmErrors[section.number] ?? null}
                 onNothingToRecord={() => void nothingToRecord(section.number)}

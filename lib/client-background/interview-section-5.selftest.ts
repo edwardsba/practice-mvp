@@ -1,26 +1,37 @@
 import assert from "node:assert/strict"
 
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
-import { emptyInterviewAnswers, setItemAnswer } from "@/lib/client-background/interview-answers"
+import {
+  confirmSectionAnswers,
+  emptyInterviewAnswers,
+  INTERVIEW_SECTIONS,
+  interviewSectionStatus,
+  sanitizeInterviewAnswers,
+  setClientDecision,
+} from "@/lib/client-background/interview-answers"
 import {
   blockHeadingNeedsStatusAttention,
+  childrenLineModel,
+  pastRelationshipsLineModel,
   placementOptionsForUnplaced,
   prepareAcceptSection5,
   recordUnplacedPersonDecision,
   relationshipStatusLineModel,
   section5ConfirmCounts,
-  section5ConfirmHelperLabel,
   section5UnplacedChildren,
   section5UnplacedPeople,
   section5YellowPrompts,
+  statusAgreesWithTree,
   RELATIONSHIP_STATUS_FIELD_KEY,
-  S5_PREVIOUS_FIELD_KEY,
 } from "@/lib/client-background/interview-section-5"
 import {
   statusExpectsCurrentPartner,
   statusExpectsPreviousPartner,
 } from "@/lib/client-background/relationship-blocks"
+import { sectionProgressClass, statusPillLabel } from "@/lib/section-status"
+import { statusColours } from "@/lib/ui/status-colours"
 import type {
+  ClientRelationshipStatus,
   ClientRelationshipStatusValue,
   RelationshipBlock,
   RelationshipRecord,
@@ -34,6 +45,49 @@ function check(name: string, actual: unknown, expected: unknown) {
 const emptyStatus: ClientRelationshipStatusValue = {
   relationshipStatus: "",
   relationshipStatusOther: "",
+}
+
+const blankBlock: RelationshipBlock = {
+  relationshipBlockId: "b-0",
+  kind: "client_current",
+  parentRecordId: null,
+  parentSide: "",
+  status: "",
+  statusDetail: "",
+  arrangementType: "",
+  arrangementDetail: "",
+  startedOn: "",
+  endedOn: "",
+  childrenAnswer: "",
+  siblingsAnswer: "",
+  displayOrder: 0,
+}
+
+const blankPerson: RelationshipRecord = {
+  relationshipRecordId: "p-0",
+  relationshipBlockId: null,
+  relationshipToClient: "current_partner",
+  givenName: "Phil",
+  sex: "",
+  dateOfBirth: "",
+  dateOfDeath: "",
+  deceased: false,
+  ageAtDeath: null,
+  healthOrCauseOfDeath: "",
+  childTypeDetail: "",
+  notKnown: false,
+  healthStatus: "",
+  supportive: "",
+  conflict: "",
+  qualityOfRelationship: "",
+  dependency: "",
+  livingSituation: "",
+  blockRole: "partner",
+  blockRoleType: "",
+  caregiverRelationship: "",
+  caregiverRelationshipDetail: "",
+  displayOrder: 0,
+  placementReview: "",
 }
 
 const tomSuggestions: ClientBackgroundSuggestions = {
@@ -52,6 +106,20 @@ const tomSuggestions: ClientBackgroundSuggestions = {
   childPeople: [{ firstName: "Henry" }],
 }
 
+// —— Section 5 has no Yes/No questions (s5_previous removed; stored data preserved) ——
+const section5 = INTERVIEW_SECTIONS.find((section) => section.number === 5)!
+check("section 5 has no question items", section5.items.length, 0)
+const legacyS5 = sanitizeInterviewAnswers({
+  version: 1,
+  items: { s5_previous: { value: "yes", confirmed: true } },
+  sections: {},
+  clientDecisions: {},
+})
+check("legacy stored s5_previous preserved untouched", legacyS5.items.s5_previous, {
+  value: "yes",
+  confirmed: true,
+})
+
 // —— Status expects table (including Separated) ——
 check("Single expects nothing", statusExpectsCurrentPartner("single"), false)
 check("Dating expects partner", statusExpectsCurrentPartner("dating"), true)
@@ -62,81 +130,419 @@ check("Divorced expects previous", statusExpectsPreviousPartner("divorced"), tru
 check("Widowed expects previous", statusExpectsPreviousPartner("widowed"), true)
 check("Separated does not expect previous", statusExpectsPreviousPartner("separated"), false)
 
-// —— Status line states ——
+// —— Agreement table (Step 1): every row, with and without self-report ——
+const partneredStatuses: readonly ClientRelationshipStatus[] = [
+  "dating",
+  "in_relationship_not_living_together",
+  "engaged",
+  "defacto",
+  "married",
+  "separated",
+]
+for (const status of partneredStatuses) {
+  const cur: RelationshipBlock = {
+    ...blankBlock,
+    relationshipBlockId: `cur-${status}`,
+    kind: "client_current",
+    status,
+  }
+  const partner: RelationshipRecord = {
+    ...blankPerson,
+    relationshipRecordId: `partner-${status}`,
+    relationshipBlockId: cur.relationshipBlockId,
+    blockRole: "partner",
+  }
+  check(`agrees: ${status} with current block + partner`, statusAgreesWithTree(status, [cur], [partner]), true)
+  check(`disagrees: ${status} without partner`, statusAgreesWithTree(status, [cur], []), false)
+  check(
+    `disagrees: ${status} when block status differs`,
+    statusAgreesWithTree(status, [{ ...cur, status: "other" }], [partner]),
+    false
+  )
+  check(`disagrees: ${status} with no current block`, statusAgreesWithTree(status, [], []), false)
+
+  // No self-report: green when agrees, yellow when not.
+  const noSrGreen = relationshipStatusLineModel({
+    recorded: { relationshipStatus: status, relationshipStatusOther: "" },
+    suggestions: null,
+    answers: emptyInterviewAnswers(),
+    blocks: [cur],
+    people: [partner],
+  })
+  check(`no self-report + ${status} agrees → green`, noSrGreen.tone, "done")
+  check(`no self-report + ${status} agrees → second line`, noSrGreen.clientLine, "No self-report")
+
+  const noSrYellow = relationshipStatusLineModel({
+    recorded: { relationshipStatus: status, relationshipStatusOther: "" },
+    suggestions: null,
+    answers: emptyInterviewAnswers(),
+    blocks: [cur],
+    people: [],
+  })
+  check(`no self-report + ${status} missing partner → yellow`, noSrYellow.tone, "attention")
+  check(
+    `no self-report + ${status} missing partner → second line`,
+    noSrYellow.clientLine,
+    "No self-report · tap to confirm or change"
+  )
+}
+
+// Single: agrees when no current block
+const curDefacto: RelationshipBlock = {
+  ...blankBlock,
+  relationshipBlockId: "cur-1",
+  kind: "client_current",
+  status: "defacto",
+}
+const philPartner: RelationshipRecord = {
+  ...blankPerson,
+  relationshipRecordId: "p-1",
+  relationshipBlockId: "cur-1",
+  blockRole: "partner",
+}
+check("agrees: Single with no current block", statusAgreesWithTree("single", [], []), true)
+check("disagrees: Single with a current block", statusAgreesWithTree("single", [curDefacto], []), false)
+
+// Divorced & Widowed: agrees when no current block + >= 1 previous block
+const prevBlock: RelationshipBlock = {
+  ...blankBlock,
+  relationshipBlockId: "prev-1",
+  kind: "client_previous",
+  status: "divorced",
+}
+for (const status of ["divorced", "widowed"] as const) {
+  check(`agrees: ${status} with previous block and no current`, statusAgreesWithTree(status, [prevBlock], []), true)
+  check(`disagrees: ${status} with no previous block`, statusAgreesWithTree(status, [], []), false)
+  check(`disagrees: ${status} when current block exists`, statusAgreesWithTree(status, [curDefacto, prevBlock], []), false)
+}
+
+// Other: never auto-agrees (stays yellow until tapped)
+check("Other never auto-agrees", statusAgreesWithTree("other", [], []), false)
+check(
+  "Other stays yellow without tap even with current block",
+  relationshipStatusLineModel({
+    recorded: { relationshipStatus: "other", relationshipStatusOther: "Complicated" },
+    suggestions: null,
+    answers: emptyInterviewAnswers(),
+    blocks: [{ ...curDefacto, status: "other" }],
+    people: [philPartner],
+  }).tone,
+  "attention"
+)
+
+// Client answered overrides tree agreement (when client differs, stays yellow even if tree agrees)
+const clientDiffersEvenIfTreeAgrees = relationshipStatusLineModel({
+  recorded: { relationshipStatus: "defacto", relationshipStatusOther: "" },
+  suggestions: {
+    ...tomSuggestions,
+    relationshipStatus: {
+      label: "Married",
+      apply: { relationshipStatus: "married", relationshipStatusOther: "" },
+    },
+  },
+  answers: emptyInterviewAnswers(),
+  blocks: [curDefacto],
+  people: [philPartner],
+})
+check("client answered differs → yellow even when tree agrees", clientDiffersEvenIfTreeAgrees.tone, "attention")
+check(
+  "yellow differs second line",
+  clientDiffersEvenIfTreeAgrees.clientLine,
+  "Client: Married · tap to confirm or change"
+)
+
+// Client left status blank / in_person + tree agrees → green with no extra second line
+const blankClientAgrees = relationshipStatusLineModel({
+  recorded: { relationshipStatus: "defacto", relationshipStatusOther: "" },
+  suggestions: { identity: {}, education: {}, occupation: {}, living: {} },
+  answers: emptyInterviewAnswers(),
+  blocks: [curDefacto],
+  people: [philPartner],
+})
+check("blank client + agrees → green", blankClientAgrees.tone, "done")
+check("blank client + agrees → no second line", blankClientAgrees.clientLine, null)
+
+const inPersonClientAgrees = relationshipStatusLineModel({
+  recorded: { relationshipStatus: "defacto", relationshipStatusOther: "" },
+  suggestions: {
+    identity: {},
+    education: {},
+    occupation: {},
+    living: {},
+    relationshipStatusInPerson: true,
+  },
+  answers: emptyInterviewAnswers(),
+  blocks: [curDefacto],
+  people: [philPartner],
+})
+check("in_person client + agrees → green", inPersonClientAgrees.tone, "done")
+check("in_person client + agrees → no second line", inPersonClientAgrees.clientLine, null)
+
+// —— Second-line text for every state (Step 2) ——
 const purple = relationshipStatusLineModel({
   recorded: emptyStatus,
   suggestions: tomSuggestions,
   answers: emptyInterviewAnswers(),
 })
-check("status purple when client answered, nothing recorded", purple.tone, "client")
-check("status purple is client change", purple.isClientChange, true)
-check("status purple needsAnswer false", purple.needsAnswer, false)
-check("status purple shows client status as recordedLabel", purple.recordedLabel, "De facto")
+check("purple tone", purple.tone, "client")
+check("purple second line", purple.clientLine, "Client: De facto · tap to confirm or change")
 
 const greenMatch = relationshipStatusLineModel({
   recorded: { relationshipStatus: "defacto", relationshipStatusOther: "" },
   suggestions: tomSuggestions,
   answers: emptyInterviewAnswers(),
 })
-check("status green when matches client", greenMatch.tone, "done")
-check("status green not a client change", greenMatch.isClientChange, false)
+check("green matches client tone", greenMatch.tone, "done")
+check("green matches client second line", greenMatch.clientLine, "Client: De facto")
 
-let confirmedAnswers = emptyInterviewAnswers()
-confirmedAnswers = recordUnplacedPersonDecision(
-  confirmedAnswers,
-  RELATIONSHIP_STATUS_FIELD_KEY,
-  "used",
-  "2026-12-02T00:00:00.000Z"
-)
-const greenChosen = relationshipStatusLineModel({
-  recorded: { relationshipStatus: "married", relationshipStatusOther: "" },
-  suggestions: tomSuggestions,
-  answers: confirmedAnswers,
-})
-check("status green when practitioner chose in interview", greenChosen.tone, "done")
-
-const yellowDiff = relationshipStatusLineModel({
-  recorded: { relationshipStatus: "single", relationshipStatusOther: "" },
-  suggestions: tomSuggestions,
+const yellowNoSr = relationshipStatusLineModel({
+  recorded: emptyStatus,
+  suggestions: null,
   answers: emptyInterviewAnswers(),
 })
-check("status yellow when differs and unconfirmed", yellowDiff.tone, "attention")
-check("status yellow needsAnswer", yellowDiff.needsAnswer, true)
+check("yellow no self-report tone", yellowNoSr.tone, "attention")
+check("yellow no self-report second line", yellowNoSr.clientLine, "No self-report · tap to confirm or change")
 
 const yellowBlank = relationshipStatusLineModel({
   recorded: emptyStatus,
   suggestions: { identity: {}, education: {}, occupation: {}, living: {} },
   answers: emptyInterviewAnswers(),
 })
-check("status yellow when client did not answer", yellowBlank.tone, "attention")
-check("status yellow blank needsAnswer", yellowBlank.needsAnswer, true)
+check("yellow client blank tone", yellowBlank.tone, "attention")
+check("yellow client blank second line", yellowBlank.clientLine, "Client: not answered · tap to confirm or change")
 
-// —— Unplaced names ——
-const unplaced = section5UnplacedPeople({
+const yellowInPerson = relationshipStatusLineModel({
+  recorded: emptyStatus,
+  suggestions: {
+    identity: {},
+    education: {},
+    occupation: {},
+    living: {},
+    relationshipStatusInPerson: true,
+  },
+  answers: emptyInterviewAnswers(),
+})
+check("yellow client in person tone", yellowInPerson.tone, "attention")
+check(
+  "yellow client in person second line",
+  yellowInPerson.clientLine,
+  "Client: I'd rather talk about it in person · tap to confirm or change"
+)
+
+// —— Tapping the already-selected status confirms it; counts follow ——
+const tappedSelected = setClientDecision(
+  emptyInterviewAnswers(),
+  RELATIONSHIP_STATUS_FIELD_KEY,
+  "used",
+  "2026-12-02T00:00:00.000Z"
+)
+const greenAfterTap = relationshipStatusLineModel({
+  recorded: { relationshipStatus: "other", relationshipStatusOther: "Complicated" },
+  suggestions: null,
+  answers: tappedSelected,
+  blocks: [],
+  people: [],
+})
+check("tapping selected Other confirms it → green", greenAfterTap.tone, "done")
+check("tapping selected Other → second line No self-report", greenAfterTap.clientLine, "No self-report")
+const countsAfterTap = section5ConfirmCounts({
+  answers: tappedSelected,
+  suggestions: null,
+  recordedStatus: { relationshipStatus: "other", relationshipStatusOther: "Complicated" },
+  blocks: [],
+  people: [],
+})
+check("counts after tapping selected status → 0 warnings", countsAfterTap.warnings, [])
+
+// —— Past relationships line (3c): every row ——
+const emptySr: ClientBackgroundSuggestions = {
+  identity: {},
+  education: {},
+  occupation: {},
+  living: {},
+}
+check("past: Yes + 1 recorded → green", pastRelationshipsLineModel({
+  suggestions: { ...emptySr, hasPastRelationships: { source: { kind: "yes" } } },
+  blocks: [prevBlock],
+}), {
+  tone: "done",
+  text: "Client: Yes · 1 recorded",
+  isWarning: false,
+  warningLabel: null,
+  showAddAction: false,
+})
+check("past: Yes + none recorded → yellow (unplaced doesn't count)", pastRelationshipsLineModel({
+  suggestions: { ...emptySr, hasPastRelationships: { source: { kind: "yes" } }, pastPartnerPeople: [{ firstName: "Pam" }] },
+  blocks: [],
+}), {
+  tone: "attention",
+  text: "Client: Yes · none recorded",
+  isWarning: true,
+  warningLabel: "Past relationships: none recorded",
+  showAddAction: false,
+})
+check("past: No + none → green", pastRelationshipsLineModel({
+  suggestions: { ...emptySr, hasPastRelationships: { source: { kind: "no" } } },
+  blocks: [],
+}), {
+  tone: "done",
+  text: "Client: No",
+  isWarning: false,
+  warningLabel: null,
+  showAddAction: false,
+})
+check("past: No + 2 recorded → yellow", pastRelationshipsLineModel({
+  suggestions: { ...emptySr, hasPastRelationships: { source: { kind: "no" } } },
+  blocks: [prevBlock, { ...prevBlock, relationshipBlockId: "prev-2" }],
+}), {
+  tone: "attention",
+  text: "Client: No · 2 recorded",
+  isWarning: true,
+  warningLabel: "Past relationships: different from the client",
+  showAddAction: false,
+})
+check("past: in person → yellow", pastRelationshipsLineModel({
+  suggestions: { ...emptySr, hasPastRelationships: { source: { kind: "in_person" } } },
+  blocks: [prevBlock],
+}), {
+  tone: "attention",
+  text: "Client: I'd rather talk about it in person",
+  isWarning: true,
+  warningLabel: "Past relationships: client wants to talk in person",
+  showAddAction: false,
+})
+check("past: blank → yellow", pastRelationshipsLineModel({
+  suggestions: { ...emptySr, hasPastRelationships: { source: { kind: "blank" } } },
+  blocks: [],
+}), {
+  tone: "attention",
+  text: "Client: not answered",
+  isWarning: true,
+  warningLabel: "Past relationships: not answered",
+  showAddAction: false,
+})
+check("past: no self-report → green", pastRelationshipsLineModel({
+  suggestions: null,
+  blocks: [],
+}), {
+  tone: "done",
+  text: "No self-report",
+  isWarning: false,
+  warningLabel: null,
+  showAddAction: false,
+})
+
+// —— Children line (3e): every row ——
+const henryChild: RelationshipRecord = {
+  ...blankPerson,
+  relationshipRecordId: "c-1",
+  relationshipBlockId: "cur-1",
+  givenName: "Henry",
+  blockRole: "child",
+}
+check("children: Yes + 1 recorded → green", childrenLineModel({
+  suggestions: { ...emptySr, hasChildren: { source: { kind: "yes" } } },
+  blocks: [curDefacto],
+  people: [henryChild],
+}), {
+  tone: "done",
+  text: "Client: Yes · 1 recorded",
+  isWarning: false,
+  warningLabel: null,
+  showAddAction: false,
+})
+check("children: Yes + none recorded → yellow with Add child (unplaced doesn't count)", childrenLineModel({
+  suggestions: { ...emptySr, hasChildren: { source: { kind: "yes" } }, childPeople: [{ firstName: "Henry" }] },
+  blocks: [curDefacto],
+  people: [philPartner],
+}), {
+  tone: "attention",
+  text: "Client: Yes · none recorded",
+  isWarning: true,
+  warningLabel: "Children: none recorded",
+  showAddAction: true,
+})
+check("children: No + none → green", childrenLineModel({
+  suggestions: { ...emptySr, hasChildren: { source: { kind: "no" } } },
+  blocks: [],
+  people: [],
+}), {
+  tone: "done",
+  text: "Client: No",
+  isWarning: false,
+  warningLabel: null,
+  showAddAction: false,
+})
+check("children: No + 1 recorded → yellow (no Add button)", childrenLineModel({
+  suggestions: { ...emptySr, hasChildren: { source: { kind: "no" } } },
+  blocks: [curDefacto],
+  people: [henryChild],
+}), {
+  tone: "attention",
+  text: "Client: No · 1 recorded",
+  isWarning: true,
+  warningLabel: "Children: different from the client",
+  showAddAction: false,
+})
+check("children: in person → yellow", childrenLineModel({
+  suggestions: { ...emptySr, hasChildren: { source: { kind: "in_person" } } },
+  blocks: [],
+  people: [],
+}), {
+  tone: "attention",
+  text: "Client: I'd rather talk about it in person",
+  isWarning: true,
+  warningLabel: "Children: client wants to talk in person",
+  showAddAction: false,
+})
+check("children: blank → yellow", childrenLineModel({
+  suggestions: { ...emptySr, hasChildren: { source: { kind: "blank" } } },
+  blocks: [],
+  people: [],
+}), {
+  tone: "attention",
+  text: "Client: not answered",
+  isWarning: true,
+  warningLabel: "Children: not answered",
+  showAddAction: false,
+})
+check("children: no self-report → green", childrenLineModel({
+  suggestions: null,
+  blocks: [],
+  people: [],
+}), {
+  tone: "done",
+  text: "No self-report",
+  isWarning: false,
+  warningLabel: null,
+  showAddAction: false,
+})
+
+// —— Unplaced names (including CP-11 former partner, Delete, place, stale, same-name) ——
+const unplacedAll = section5UnplacedPeople({
   suggestions: tomSuggestions,
   answers: emptyInterviewAnswers(),
 })
 check(
   "unplaced lists partner, past, child",
-  unplaced.map((row) => row.rowLabel),
+  unplacedAll.map((row) => row.rowLabel),
   ["Partner: Phil", "Past partner: Pam", "Child: Henry"]
 )
 
-const withFormer: ClientBackgroundSuggestions = {
+const cp11Suggestions: ClientBackgroundSuggestions = {
   ...tomSuggestions,
   pastPartnerPeople: [{ seedTitle: "Your former partner" }],
-  partnerPeople: [],
-  childPeople: [],
 }
 check(
   "unplaced includes CP-11 former partner seed title",
-  section5UnplacedPeople({ suggestions: withFormer, answers: emptyInterviewAnswers() }).map(
-    (row) => row.rowLabel
-  ),
-  ["Past partner: Your former partner"]
+  section5UnplacedPeople({
+    suggestions: cp11Suggestions,
+    answers: emptyInterviewAnswers(),
+  }).find((row) => row.kind === "past")?.rowLabel,
+  "Past partner: Your former partner"
 )
 
-let deleted = recordUnplacedPersonDecision(
+const afterDelete = recordUnplacedPersonDecision(
   emptyInterviewAnswers(),
   "relationships.person.partner.0",
   "kept",
@@ -144,75 +550,37 @@ let deleted = recordUnplacedPersonDecision(
 )
 check(
   "Delete settles partner name off the list",
-  section5UnplacedPeople({ suggestions: tomSuggestions, answers: deleted }).map((row) => row.kind),
-  ["past", "child"]
+  section5UnplacedPeople({ suggestions: tomSuggestions, answers: afterDelete }).map((r) => r.name),
+  ["Pam", "Henry"]
 )
 
-let placed = recordUnplacedPersonDecision(
-  emptyInterviewAnswers(),
+const afterPlace = recordUnplacedPersonDecision(
+  afterDelete,
   "relationships.person.child.0",
   "used",
   "2026-12-02T00:00:00.000Z",
-  "person-henry"
+  "person-henry-id"
 )
 check(
   "placing a child removes them from unplaced",
-  section5UnplacedPeople({ suggestions: tomSuggestions, answers: placed }).map((row) => row.kind),
-  ["partner", "past"]
+  section5UnplacedPeople({ suggestions: tomSuggestions, answers: afterPlace }).map((r) => r.name),
+  ["Pam"]
 )
 
-// Same name already in the tree still stays unplaced until a decision is recorded.
-const peopleWithPhil: RelationshipRecord[] = [
-  {
-    relationshipRecordId: "r1",
-    relationshipBlockId: "b1",
-    relationshipToClient: "current_partner",
-    givenName: "Phil",
-    sex: "",
-    dateOfBirth: "",
-    dateOfDeath: "",
-    deceased: false,
-    ageAtDeath: null,
-    healthOrCauseOfDeath: "",
-    childTypeDetail: "",
-    notKnown: false,
-    healthStatus: "",
-    supportive: "",
-    conflict: "",
-    qualityOfRelationship: "",
-    dependency: "",
-    livingSituation: "",
-    blockRole: "partner",
-    blockRoleType: "",
-    caregiverRelationship: "",
-    caregiverRelationshipDetail: "",
-    displayOrder: 0,
-    placementReview: "",
-  },
-]
-check(
-  "same name in tree still listed until placed or deleted",
-  section5UnplacedPeople({ suggestions: tomSuggestions, answers: emptyInterviewAnswers() }).some(
-    (row) => row.name === "Phil"
-  ),
-  true
-)
-void peopleWithPhil
-
-// Stale decision for an index that no longer exists is ignored for listing.
-let stale = recordUnplacedPersonDecision(
+// Stale decision does not hide other names
+const withStale = recordUnplacedPersonDecision(
   emptyInterviewAnswers(),
-  "relationships.person.partner.9",
+  "relationships.person.child.99",
   "kept",
   "2026-12-02T00:00:00.000Z"
 )
 check(
   "stale decision does not hide other names",
-  section5UnplacedPeople({ suggestions: tomSuggestions, answers: stale }).length,
+  section5UnplacedPeople({ suggestions: tomSuggestions, answers: withStale }).length,
   3
 )
 
-// —— ⊕ Child lists only unplaced children ——
+// ⊕ → Child lists only unplaced children
 check(
   "unplaced children only",
   section5UnplacedChildren({ suggestions: tomSuggestions, answers: emptyInterviewAnswers() }).map(
@@ -222,180 +590,103 @@ check(
 )
 check(
   "unplaced children empty after place",
-  section5UnplacedChildren({ suggestions: tomSuggestions, answers: placed }).length,
+  section5UnplacedChildren({ suggestions: tomSuggestions, answers: afterPlace }).length,
   0
 )
 
-// —— Children warning ——
-const noBlocks: RelationshipBlock[] = []
-const noPeople: RelationshipRecord[] = []
-check(
-  "children warning when yes + none recorded + no unplaced",
-  section5YellowPrompts({
-    recordedStatus: emptyStatus,
-    blocks: noBlocks,
-    people: noPeople,
-    suggestions: {
-      ...tomSuggestions,
-      childPeople: [],
-      partnerPeople: [],
-      pastPartnerPeople: [],
-    },
-    answers: emptyInterviewAnswers(),
-  })
-    .filter((p) => p.id === "children_warning")
-    .map((p) => p.label),
-  ["The client said they have children. None recorded."]
-)
-
-check(
-  "children warning suppressed when unplaced children waiting",
-  section5YellowPrompts({
-    recordedStatus: emptyStatus,
-    blocks: noBlocks,
-    people: noPeople,
-    suggestions: tomSuggestions,
-    answers: emptyInterviewAnswers(),
-  }).some((p) => p.id === "children_warning"),
-  false
-)
-
-check(
-  "children warning for in person",
-  section5YellowPrompts({
-    recordedStatus: emptyStatus,
-    blocks: noBlocks,
-    people: noPeople,
-    suggestions: {
-      identity: {},
-      education: {},
-      occupation: {},
-      living: {},
-      hasChildren: { source: { kind: "in_person" } },
-    },
-    answers: emptyInterviewAnswers(),
-  })
-    .filter((p) => p.id === "children_warning")
-    .map((p) => p.label),
-  ["The client wants to talk about children in person."]
-)
-
-check(
-  "no children warning when client said no",
-  section5YellowPrompts({
-    recordedStatus: emptyStatus,
-    blocks: noBlocks,
-    people: noPeople,
-    suggestions: {
-      identity: {},
-      education: {},
-      occupation: {},
-      living: {},
-      hasChildren: { source: { kind: "no" }, answer: { label: "No", apply: "no" } },
-    },
-    answers: emptyInterviewAnswers(),
-  }).some((p) => p.id === "children_warning"),
-  false
-)
-
-// —— Previous block with no status ——
+// —— Previous block missing status is yellow warning ——
 const previousNoStatus: RelationshipBlock = {
-  relationshipBlockId: "prev-1",
+  ...blankBlock,
+  relationshipBlockId: "prev-empty",
   kind: "client_previous",
-  parentRecordId: null,
-  parentSide: "",
   status: "",
-  statusDetail: "",
-  arrangementType: "",
-  arrangementDetail: "",
-  startedOn: "",
-  endedOn: "",
-  childrenAnswer: "",
-  siblingsAnswer: "",
-  displayOrder: 0,
 }
 check("previous block with no status is attention", blockHeadingNeedsStatusAttention(previousNoStatus), true)
-check(
-  "previous missing status blocks Confirm via prompt",
-  section5YellowPrompts({
-    recordedStatus: { relationshipStatus: "single", relationshipStatusOther: "" },
-    blocks: [previousNoStatus],
-    people: noPeople,
-    suggestions: { identity: {}, education: {}, occupation: {}, living: {} },
-    answers: setItemAnswer(emptyInterviewAnswers(), "s5_previous", "yes"),
-  }).some((p) => p.id === "previous_status_missing"),
-  true
-)
-
-// Partner details needed for Separated
 check(
   "Separated with no partner → partner details needed",
   section5YellowPrompts({
     recordedStatus: { relationshipStatus: "separated", relationshipStatusOther: "" },
-    blocks: noBlocks,
-    people: noPeople,
-    suggestions: { identity: {}, education: {}, occupation: {}, living: {} },
+    blocks: [],
+    people: [],
+    suggestions: null,
     answers: emptyInterviewAnswers(),
-  })
-    .filter((p) => p.id === "partner_needed")
-    .map((p) => p.label),
-  ["Partner details needed"]
+  }).map((p) => p.id),
+  ["partner_needed"]
 )
-
 check(
   "Divorced with no previous → former partner details needed",
   section5YellowPrompts({
     recordedStatus: { relationshipStatus: "divorced", relationshipStatusOther: "" },
-    blocks: noBlocks,
-    people: noPeople,
-    suggestions: { identity: {}, education: {}, occupation: {}, living: {} },
+    blocks: [],
+    people: [],
+    suggestions: null,
     answers: emptyInterviewAnswers(),
-  })
-    .filter((p) => p.id === "former_partner_needed")
-    .map((p) => p.label),
-  ["Former partner details needed"]
+  }).map((p) => p.id),
+  ["former_partner_needed"]
 )
 
-// —— Counts and Confirm label ——
-const screen1 = section5ConfirmCounts({
+// —— Warnings & Confirm (3d: nothing blocks Confirm; confirming leaves yellow items yellow) ——
+const openTom = section5ConfirmCounts({
   answers: emptyInterviewAnswers(),
   suggestions: tomSuggestions,
   recordedStatus: emptyStatus,
-  blocks: noBlocks,
-  people: noPeople,
+  blocks: [],
+  people: [],
 })
-check("screen 1 unanswered = 3 unplaced + 1 partner prompt", screen1.unanswered, 4)
-check("screen 1 client changes = status + previous", screen1.clientChanges, 2)
-check(
-  "screen 1 helper",
-  screen1.helperLabel,
-  "Place 3 people and answer 1 question first"
-)
-check(
-  "helper label builder",
-  section5ConfirmHelperLabel(3, 1),
-  "Place 3 people and answer 1 question first"
-)
+check("open Tom clientChanges = 1 (purple status only)", openTom.clientChanges, 1)
+check("open Tom warnings list", openTom.warnings, [
+  "3 people from the self-report not placed yet",
+  "Partner details needed",
+  "Past relationships: none recorded",
+  "Children: none recorded",
+])
 
-const acceptBlocked = prepareAcceptSection5({
+// Accept purple status + confirm SUCCEEDS even with warnings (FM-11)
+const acceptWithWarnings = prepareAcceptSection5({
   answers: emptyInterviewAnswers(),
   suggestions: tomSuggestions,
   recordedStatus: emptyStatus,
-  blocks: noBlocks,
-  people: noPeople,
-  expectedFieldKeys: [RELATIONSHIP_STATUS_FIELD_KEY, S5_PREVIOUS_FIELD_KEY],
+  blocks: [],
+  people: [],
+  expectedFieldKeys: [RELATIONSHIP_STATUS_FIELD_KEY],
   at: "2026-12-02T00:00:00.000Z",
 })
-check("accept refused while unanswered", acceptBlocked.ok, false)
+check("accept section 5 succeeds with warnings", acceptWithWarnings.ok, true)
+if (acceptWithWarnings.ok) {
+  check("accept sets client status", acceptWithWarnings.applyStatus?.relationshipStatus, "defacto")
+  check("accept confirms section 5", acceptWithWarnings.answers.sections["5"]?.confirmed, true)
+  // After confirming with warnings, yellow items stay yellow and pill shows "Confirmed · 4 warnings"
+  const afterConfirm = section5ConfirmCounts({
+    answers: acceptWithWarnings.answers,
+    suggestions: tomSuggestions,
+    recordedStatus: { relationshipStatus: "defacto", relationshipStatusOther: "" },
+    blocks: [],
+    people: [],
+  })
+  check("status line turned green after accept", afterConfirm.statusLine.tone, "done")
+  check("warnings remain yellow after confirm", afterConfirm.warnings.length, 4)
+  const pillStatus = interviewSectionStatus(section5, acceptWithWarnings.answers, [], {
+    waitingClientChanges: afterConfirm.clientChanges,
+    unansweredCount: afterConfirm.warnings.length,
+    warningCount: afterConfirm.warnings.length,
+  })
+  check("confirmed with warnings → done status (green chip)", pillStatus.status, "done")
+  check("confirmed with warnings → green chip class", sectionProgressClass(pillStatus), statusColours.done.chip)
+  check("confirmed with warnings → pill text", statusPillLabel(pillStatus), "Confirmed · 4 warnings")
+}
+
+// Plain confirmSectionAnswers on section 5 also succeeds with yellow warnings untouched
+const plainConfirm = confirmSectionAnswers(emptyInterviewAnswers(), 5, {}, [], "2026-12-02T00:00:00.000Z")
+check("plain confirm section 5 succeeds", plainConfirm.ok, true)
 
 // Placement options
 check(
   "partner placement option",
   placementOptionsForUnplaced({
     kind: "partner",
-    blocks: noBlocks,
-    people: noPeople,
-    recordedStatus: { relationshipStatus: "defacto", relationshipStatusOther: "" },
+    blocks: [],
+    people: [],
+    recordedStatus: emptyStatus,
   }).map((o) => o.label),
   ["Current relationship"]
 )
@@ -403,8 +694,8 @@ check(
   "past partner placement",
   placementOptionsForUnplaced({
     kind: "past",
-    blocks: noBlocks,
-    people: noPeople,
+    blocks: [],
+    people: [],
     recordedStatus: emptyStatus,
   }).map((o) => o.label),
   ["New past relationship"]
@@ -413,11 +704,11 @@ check(
   "child placement includes no partner recorded",
   placementOptionsForUnplaced({
     kind: "child",
-    blocks: noBlocks,
-    people: noPeople,
-    recordedStatus: emptyStatus,
-  }).some((o) => o.id === "other_children"),
-  true
+    blocks: [curDefacto, prevBlock],
+    people: [philPartner],
+    recordedStatus: { relationshipStatus: "defacto", relationshipStatusOther: "" },
+  }).map((o) => o.label),
+  ["With Phil (de facto)", "Previous (divorced)", "No partner recorded"]
 )
 
 console.log("ok — interview-section-5.selftest")

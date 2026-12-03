@@ -6,7 +6,7 @@
 export type CurrentSectionPositions = {
   /** Document Y of each section's top edge, in display order. */
   sectionTops: readonly number[]
-  /** Sticky header height (look line is scrollY + headerHeight). */
+  /** Sticky header height (look line is top quarter of visible area under it). */
   headerHeight: number
   scrollY: number
   viewportHeight: number
@@ -22,7 +22,8 @@ export type CurrentSectionPositions = {
 /**
  * Pick the current section index from measured positions.
  * - Top of page → first section.
- * - Mid-scroll → last section whose top has reached the line under the sticky header.
+ * - Mid-scroll → last section whose top has entered the top quarter of the
+ *   visible area under the sticky header.
  * - Pinned chip → that index until the pin clears.
  * - Bottom of a scrollable page → last section still on screen
  *   (only when the page can scroll and scrollY > 0).
@@ -42,6 +43,9 @@ export function currentSectionFromPositions(input: CurrentSectionPositions): num
   const documentHeight = Math.max(viewportHeight, input.documentHeight)
   const headerHeight = Math.max(0, input.headerHeight)
 
+  // At the very top of the page (including folded short pages that fit in view): first section.
+  if (scrollY === 0) return 0
+
   // At the very bottom of a scrollable page: last section still on screen.
   // Skip when the page fits in the viewport (folded short form) — otherwise
   // every position looks like "bottom" and we'd always pick the last section.
@@ -55,8 +59,8 @@ export function currentSectionFromPositions(input: CurrentSectionPositions): num
     return lastOnScreen
   }
 
-  // Section under the sticky header (last top at or above the look line).
-  const lookLine = scrollY + headerHeight
+  // Section in the top quarter of the visible area under the sticky header.
+  const lookLine = scrollY + headerHeight + Math.max(0, viewportHeight - headerHeight) * 0.25
   let current = 0
   for (let i = 0; i < count; i++) {
     if (tops[i]! <= lookLine) current = i

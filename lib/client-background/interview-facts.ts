@@ -7,6 +7,7 @@ import { displayedAge, assessAge } from "@/lib/client-background/age"
 import { HISTORY_QUESTIONS, type HistoryQuestionKey } from "@/lib/client-background/interview-history"
 import { parsePartialDate } from "@/lib/client-background/partial-date"
 import {
+  ABORIGINAL_TORRES_STRAIT_LABELS,
   CLIENT_RELATIONSHIP_STATUS_LABELS,
   CONDITION_CATEGORY_LABELS,
   EVENT_TYPE_LABELS,
@@ -103,6 +104,37 @@ function workStatusText(occupation: Demographics["occupation"]): string {
 }
 
 export function identityValueLines(identity: Demographics["identity"]): InterviewValueLine[] {
+  const bornLine =
+    identity.bornInAustralia === true
+      ? "Born in Australia: Yes"
+      : identity.bornInAustralia === false
+        ? "Born in Australia: No"
+        : null
+  const atsiLine = identity.aboriginalTorresStrait
+    ? `Aboriginal or Torres Strait Islander: ${ABORIGINAL_TORRES_STRAIT_LABELS[identity.aboriginalTorresStrait]}`
+    : null
+  const culturalLines = identity.raceEthnicity.trim()
+    ? tagged(line("Cultural or ethnic background", identity.raceEthnicity), ["identity.raceEthnicity"])
+    : identity.culturalBackgroundYesNo === true
+      ? tagged("Cultural or ethnic background: Yes")
+      : identity.culturalBackgroundYesNo === false
+        ? tagged("Cultural or ethnic background: No")
+        : []
+  const languageLines = identity.primaryLanguage.trim()
+    ? tagged(line("Main language", identity.primaryLanguage), ["identity.primaryLanguage"])
+    : identity.languageOtherThanEnglish === true
+      ? tagged("Language other than English at home: Yes")
+      : identity.languageOtherThanEnglish === false
+        ? tagged("Language other than English at home: No")
+        : []
+  const religionLines = identity.religion.trim()
+    ? tagged(line("Religion", identity.religion), ["identity.religion"])
+    : identity.religionYesNo === true
+      ? tagged("Religion: Yes")
+      : identity.religionYesNo === false
+        ? tagged("Religion: No")
+        : []
+
   return [
     ...tagged(line("Sex", identity.sex), ["identity.sex"]),
     ...(identity.genderDiffersFromSex && identity.genderIdentity.trim()
@@ -110,9 +142,21 @@ export function identityValueLines(identity: Demographics["identity"]): Intervie
       : []),
     ...tagged(line("Pronouns", pronounsText(identity)), ["identity.pronouns"]),
     ...tagged(line("Sexual orientation", orientationText(identity)), ["identity.sexualOrientation"]),
-    ...tagged(line("Cultural or ethnic background", identity.raceEthnicity), ["identity.raceEthnicity"]),
-    ...tagged(line("Religion", identity.religion), ["identity.religion"]),
-    ...tagged(line("Main language", identity.primaryLanguage), ["identity.primaryLanguage"]),
+    ...tagged(bornLine),
+    ...(identity.bornInAustralia === false
+      ? [
+          ...tagged(line("Country of birth", identity.countryOfBirth)),
+          ...tagged(
+            identity.ageOnArrival != null
+              ? `Age on arrival in Australia: ${identity.ageOnArrival}`
+              : null
+          ),
+        ]
+      : []),
+    ...tagged(atsiLine),
+    ...culturalLines,
+    ...religionLines,
+    ...languageLines,
   ]
 }
 

@@ -1,5 +1,8 @@
 import { ongoingMedicationEvents } from "@/lib/client-background/medication"
-import type { EventRecord } from "@/lib/client-background/types"
+import type {
+  EventRecord,
+  MedicationSupervisionRecord,
+} from "@/lib/client-background/types"
 import {
   professionalOptionLabel,
   type ProfessionalOption,
@@ -44,21 +47,22 @@ export function ongoingMedicationsForProfessional(
 }
 
 /**
- * "Supervises" line for a medical contact row.
- * e.g. "Sertraline (ongoing)" or "No current medication".
+ * "Supervises" line for a treating professional row, reading the central
+ * medication supervision record (`client_backgrounds.medication_json`).
+ * Returns "Supervises medication" when the client is taking medication and
+ * this professional is in `supervisingProfessionalIds`; otherwise "" (nothing).
  */
 export function formatSupervisesLine(
-  events: EventRecord[],
+  medication: MedicationSupervisionRecord | null | undefined,
   professionalId: string
 ): string {
-  const meds = ongoingMedicationsForProfessional(events, professionalId)
-  if (meds.length === 0) return "No current medication"
-  return meds
-    .map((event) => {
-      const name = event.title.trim() || "Medication"
-      return `${name} (ongoing)`
-    })
-    .join("; ")
+  if (
+    medication?.takingMedication === "yes" &&
+    medication.supervisingProfessionalIds.includes(professionalId)
+  ) {
+    return "Supervises medication"
+  }
+  return ""
 }
 
 /**
@@ -77,6 +81,9 @@ export function medicalContactSupervisesHistoryMedication(
 
 export const MEDICAL_CONTACT_IN_USE_MESSAGE =
   "Supervises a medication in History. Change the medication first."
+
+export const MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE =
+  "Supervises medication. Change Medical supervision first."
 
 /** Display "Name · profession" for a medical contact row. */
 export function formatMedicalContactLabel(

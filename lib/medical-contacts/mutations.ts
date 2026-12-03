@@ -4,15 +4,18 @@ import { and, eq } from "drizzle-orm"
 
 import {
   auditEvents,
+  clientBackgrounds,
   clientEventRecords,
   clientMedicalContacts,
   clients,
   professionals,
 } from "@/db/schema"
 import { toEvent } from "@/lib/client-background/map"
+import { sanitizeMedicationSupervision } from "@/lib/client-background/medication"
 import { db } from "@/lib/db"
 import {
   MEDICAL_CONTACT_IN_USE_MESSAGE,
+  MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE,
   medicalContactSupervisesHistoryMedication,
 } from "@/lib/medical-contacts/rules"
 
@@ -259,6 +262,24 @@ export async function deleteMedicalContact(input: {
     .limit(1)
 
   if (!target) return { error: "Medical contact not found." }
+
+  const [bg] = await db
+    .select({ medicationJson: clientBackgrounds.medicationJson })
+    .from(clientBackgrounds)
+    .where(
+      and(
+        eq(clientBackgrounds.clientId, input.clientId),
+        eq(clientBackgrounds.practiceId, input.practiceId)
+      )
+    )
+    .limit(1)
+  const medication = sanitizeMedicationSupervision(bg?.medicationJson)
+  if (
+    medication.takingMedication === "yes" &&
+    medication.supervisingProfessionalIds.includes(target.professionalId)
+  ) {
+    return { error: MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE }
+  }
 
   const eventRows = await db
     .select()

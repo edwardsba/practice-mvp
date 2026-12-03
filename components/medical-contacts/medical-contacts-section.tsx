@@ -29,7 +29,7 @@ import {
 } from "@/lib/client-background/professionals"
 import {
   formatMedicalContactLabel,
-  MEDICAL_CONTACT_IN_USE_MESSAGE,
+  MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE,
 } from "@/lib/medical-contacts/rules"
 
 export type MedicalContactListItem = {
@@ -86,9 +86,11 @@ export function MedicalContactsSection({
                         </span>
                       ) : null}
                     </p>
-                    <p className="text-muted-foreground">
-                      Supervises: {contact.supervisesLine}
-                    </p>
+                    {contact.supervisesLine ? (
+                      <p className="text-muted-foreground">
+                        {contact.supervisesLine}
+                      </p>
+                    ) : null}
                     {contact.notes?.trim() ? (
                       <p className="text-muted-foreground">{contact.notes}</p>
                     ) : null}
@@ -166,8 +168,8 @@ function MedicalContactDialog({
 
   const [state, formAction, pending] = useActionState(action, emptyState)
   const removalBlocked =
-    contact != null && contact.supervisesLine !== "No current medication"
-      ? MEDICAL_CONTACT_IN_USE_MESSAGE
+    contact != null && contact.supervisesLine.length > 0
+      ? MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE
       : undefined
 
   useEffect(() => {

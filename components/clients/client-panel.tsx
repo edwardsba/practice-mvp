@@ -75,15 +75,25 @@ type ClientPanelOpen = ClientPanelBase & {
   defaultExpanded?: never
 }
 
-/** Same as open, default label "Edit ›". */
-type ClientPanelEdit = ClientPanelBase & {
-  control: "edit"
-  openHref: string
-  openLabel?: string
-  menuContent?: never
-  expandedContent?: never
-  defaultExpanded?: never
-}
+/** Same as open, default label "Edit ›". Supports link navigation or a button callback (FM-12). */
+type ClientPanelEdit = ClientPanelBase &
+  (
+    | {
+        control: "edit"
+        openHref: string
+        onEdit?: never
+      }
+    | {
+        control: "edit"
+        openHref?: never
+        onEdit: () => void
+      }
+  ) & {
+    openLabel?: string
+    menuContent?: never
+    expandedContent?: never
+    defaultExpanded?: never
+  }
 
 type ClientPanelExpand = ClientPanelBase & {
   control: "expand"
@@ -135,11 +145,29 @@ export function ClientPanel(props: ClientPanelProps) {
             </DropdownMenuContent>
           </DropdownMenu>
         ) : null}
-        {control === "open" || control === "edit" ? (
+        {control === "open" ? (
           <Button asChild variant="outline" size="sm" className="shrink-0">
             <Link href={props.openHref}>
-              {props.openLabel ?? (control === "edit" ? "Edit ›" : "Open ›")}
+              {props.openLabel ?? "Open ›"}
             </Link>
+          </Button>
+        ) : null}
+        {control === "edit" && "openHref" in props && props.openHref ? (
+          <Button asChild variant="outline" size="sm" className="shrink-0">
+            <Link href={props.openHref}>
+              {props.openLabel ?? "Edit ›"}
+            </Link>
+          </Button>
+        ) : null}
+        {control === "edit" && "onEdit" in props && props.onEdit ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            onClick={props.onEdit}
+          >
+            {props.openLabel ?? "Edit ›"}
           </Button>
         ) : null}
         {control === "expand" ? (

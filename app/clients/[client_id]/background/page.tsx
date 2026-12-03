@@ -27,7 +27,18 @@ export default async function ClientBackgroundRoute({
   const [client] = await db
     .select({
       firstName: clients.firstName,
+      preferredName: clients.preferredName,
       lastName: clients.lastName,
+      dateOfBirth: clients.dateOfBirth,
+      email: clients.email,
+      phone: clients.phone,
+      address: clients.address,
+      commsOptOut: clients.commsOptOut,
+      reminderOptOut: clients.reminderOptOut,
+      preSessionOptOut: clients.preSessionOptOut,
+      postSessionOptOut: clients.postSessionOptOut,
+      adminCommsOptOut: clients.adminCommsOptOut,
+      onlineBookingPermitted: clients.onlineBookingPermitted,
     })
     .from(clients)
     .where(
@@ -89,6 +100,21 @@ export default async function ClientBackgroundRoute({
         clientName={client.firstName || clientName}
         practiceId={context.practiceId}
         data={data}
+        contactClient={{
+          firstName: client.firstName,
+          preferredName: client.preferredName,
+          lastName: client.lastName,
+          dateOfBirth: client.dateOfBirth,
+          email: client.email,
+          phone: client.phone,
+          address: client.address,
+          commsOptOut: client.commsOptOut,
+          reminderOptOut: client.reminderOptOut,
+          preSessionOptOut: client.preSessionOptOut,
+          postSessionOptOut: client.postSessionOptOut,
+          adminCommsOptOut: client.adminCommsOptOut,
+          onlineBookingPermitted: client.onlineBookingPermitted,
+        }}
         interview={interview}
         numberOfChildren={selfReport?.answers.familyHome.numberOfChildren ?? null}
         reasonSupport={reasonSupport}

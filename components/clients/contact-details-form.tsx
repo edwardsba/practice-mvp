@@ -9,11 +9,13 @@ import {
 } from "@/app/clients/[client_id]/edit/actions"
 import { FormCheckboxField } from "@/components/treatment-plan/form-fields"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import type { EditDetailsPanelId } from "@/lib/clients/edit-details-panels"
 import { formatDateForInput } from "@/lib/dates/practice-time"
+import { cn } from "@/lib/utils"
 
 const initialState: UpdateClientFormState = {}
 
@@ -32,6 +34,171 @@ export type ContactDetailsClient = {
   postSessionOptOut: boolean
   adminCommsOptOut: boolean
   onlineBookingPermitted: boolean
+}
+
+export type ContactDetailsCommsKey =
+  | "commsOptOut"
+  | "reminderOptOut"
+  | "preSessionOptOut"
+  | "postSessionOptOut"
+  | "adminCommsOptOut"
+  | "onlineBookingPermitted"
+
+export const COMMUNICATION_PREFERENCE_FIELDS: ReadonlyArray<{
+  key: ContactDetailsCommsKey
+  name: string
+  label: string
+}> = [
+  { key: "commsOptOut", name: "comms_opt_out", label: "Global contact opt-out" },
+  {
+    key: "reminderOptOut",
+    name: "reminder_opt_out",
+    label: "Opt out of appointment reminder emails",
+  },
+  {
+    key: "preSessionOptOut",
+    name: "pre_session_opt_out",
+    label: "Opt out of pre-session questionnaire emails",
+  },
+  {
+    key: "postSessionOptOut",
+    name: "post_session_opt_out",
+    label: "Opt out of post-session questionnaire emails",
+  },
+  {
+    key: "adminCommsOptOut",
+    name: "admin_comms_opt_out",
+    label: "Opt out of admin communication emails",
+  },
+  {
+    key: "onlineBookingPermitted",
+    name: "online_booking_permitted",
+    label: "Online booking permitted",
+  },
+]
+
+const mobileInputClass = "min-h-11 text-base lg:text-sm"
+
+/**
+ * Controlled contact details + communication preferences fields, one field per line (FM-5).
+ * Reused by the shared Personal details section form (FM-12).
+ */
+export function ControlledContactDetailsFields({
+  idPrefix,
+  value,
+  onChange,
+}: {
+  idPrefix: string
+  value: ContactDetailsClient
+  onChange: (next: ContactDetailsClient) => void
+}) {
+  return (
+    <div className="space-y-4">
+      <div className="space-y-1.5">
+        <Label htmlFor={`${idPrefix}-first_name`}>First name</Label>
+        <Input
+          id={`${idPrefix}-first_name`}
+          className={mobileInputClass}
+          required
+          value={value.firstName}
+          onChange={(event) => onChange({ ...value, firstName: event.target.value })}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor={`${idPrefix}-last_name`}>Last name</Label>
+        <Input
+          id={`${idPrefix}-last_name`}
+          className={mobileInputClass}
+          required
+          value={value.lastName}
+          onChange={(event) => onChange({ ...value, lastName: event.target.value })}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor={`${idPrefix}-preferred_name`}>Preferred name</Label>
+        <Input
+          id={`${idPrefix}-preferred_name`}
+          className={mobileInputClass}
+          value={value.preferredName ?? ""}
+          placeholder="Optional — used in headers and interview"
+          onChange={(event) =>
+            onChange({ ...value, preferredName: event.target.value || null })
+          }
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor={`${idPrefix}-date_of_birth`}>Date of birth</Label>
+        <Input
+          id={`${idPrefix}-date_of_birth`}
+          className={mobileInputClass}
+          type="date"
+          value={formatDateForInput(value.dateOfBirth)}
+          onChange={(event) =>
+            onChange({ ...value, dateOfBirth: event.target.value || null })
+          }
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor={`${idPrefix}-phone`}>Phone</Label>
+        <Input
+          id={`${idPrefix}-phone`}
+          className={mobileInputClass}
+          type="tel"
+          value={value.phone ?? ""}
+          onChange={(event) => onChange({ ...value, phone: event.target.value || null })}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor={`${idPrefix}-email`}>Email</Label>
+        <Input
+          id={`${idPrefix}-email`}
+          className={mobileInputClass}
+          type="email"
+          value={value.email ?? ""}
+          onChange={(event) => onChange({ ...value, email: event.target.value || null })}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor={`${idPrefix}-address`}>Address</Label>
+        <Input
+          id={`${idPrefix}-address`}
+          className={mobileInputClass}
+          value={value.address ?? ""}
+          placeholder="e.g. 123 Smith St, Sydney NSW 2000"
+          onChange={(event) => onChange({ ...value, address: event.target.value || null })}
+        />
+      </div>
+
+      <fieldset className="space-y-3 border-t pt-4">
+        <legend className="text-sm font-semibold">Communication preferences</legend>
+        {COMMUNICATION_PREFERENCE_FIELDS.map((field) => {
+          const id = `${idPrefix}-${field.name}`
+          return (
+            <label
+              key={field.key}
+              htmlFor={id}
+              className={cn("flex min-h-11 cursor-pointer items-center gap-3 text-sm")}
+            >
+              <Checkbox
+                id={id}
+                checked={value[field.key]}
+                onCheckedChange={(checked) =>
+                  onChange({ ...value, [field.key]: checked === true })
+                }
+              />
+              <span>{field.label}</span>
+            </label>
+          )
+        })}
+      </fieldset>
+    </div>
+  )
 }
 
 export function ContactDetailsForm({

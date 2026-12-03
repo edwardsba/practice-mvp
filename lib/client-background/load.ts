@@ -35,6 +35,7 @@ import {
 } from "@/lib/client-background/interview-history"
 import { sanitizeInterviewAnswers } from "@/lib/client-background/interview-answers"
 import { toBlockAnswers, toClientRelationshipStatus, toEvent, toHistoryIssue, toRelationship, toRelationshipBlock } from "@/lib/client-background/map"
+import { sanitizeMedicationSupervision } from "@/lib/client-background/medication"
 import {
   demographicsFromStored,
   sanitizeStressors,
@@ -139,6 +140,7 @@ export async function loadClientBackground(
     demographics: background
       ? demographicsFromStored(background)
       : emptyDemographics(),
+    medication: sanitizeMedicationSupervision(background?.medicationJson),
     stressors: background ? sanitizeStressors(background.stressorsJson) : emptyStressors(),
     relationships: relationshipRows.map(toRelationship),
     relationshipBlocks: blockRows.map(toRelationshipBlock),

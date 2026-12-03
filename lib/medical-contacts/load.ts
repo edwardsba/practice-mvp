@@ -3,6 +3,7 @@ import "server-only"
 import { and, asc, eq, inArray } from "drizzle-orm"
 
 import {
+  clientBackgrounds,
   clientEventRecords,
   clientMedicalContacts,
   professionalOrganisationLinks,
@@ -11,11 +12,15 @@ import {
   professions,
 } from "@/db/schema"
 import { toEvent } from "@/lib/client-background/map"
-import { ongoingMedicationEvents } from "@/lib/client-background/medication"
+import {
+  ongoingMedicationEvents,
+  sanitizeMedicationSupervision,
+} from "@/lib/client-background/medication"
 import {
   sortProfessionals,
   type ProfessionalOption,
 } from "@/lib/client-background/professionals"
+import type { MedicationSupervisionRecord } from "@/lib/client-background/types"
 import { db } from "@/lib/db"
 import {
   formatSupervisesLine,
@@ -139,21 +144,65 @@ export async function loadMedicationEventsForClient(
   return rows.map((row) => toEvent(row))
 }
 
+export async function loadMedicationSupervisionForClient(
+  clientId: string,
+  practiceId: string
+): Promise<MedicationSupervisionRecord> {
+  const [row] = await db
+    .select({ medicationJson: clientBackgrounds.medicationJson })
+    .from(clientBackgrounds)
+    .where(
+      and(
+        eq(clientBackgrounds.clientId, clientId),
+        eq(clientBackgrounds.practiceId, practiceId)
+      )
+    )
+    .limit(1)
+  return sanitizeMedicationSupervision(row?.medicationJson)
+}
+
+export async function loadProfessionalsByIds(
+  practiceId: string,
+  ids: readonly string[]
+): Promise<ProfessionalOption[]> {
+  const uniqueIds = [...new Set(ids.filter(Boolean))]
+  if (uniqueIds.length === 0) return []
+  const rows = await db
+    .select({
+      professionalId: professionals.professionalId,
+      title: professionals.title,
+      firstName: professionals.firstName,
+      lastName: professionals.lastName,
+      professionName: professions.professionName,
+    })
+    .from(professionals)
+    .leftJoin(professions, eq(professionals.professionId, professions.professionId))
+    .where(
+      and(
+        eq(professionals.practiceId, practiceId),
+        inArray(professionals.professionalId, uniqueIds)
+      )
+    )
+  return sortProfessionals(rows)
+}
+
 export async function loadMedicalContactsWithSupervises(
   clientId: string,
   practiceId: string
 ) {
-  const [contacts, events] = await Promise.all([
+  const [contacts, medication, events] = await Promise.all([
     loadMedicalContactsForClient(clientId, practiceId),
+    loadMedicationSupervisionForClient(clientId, practiceId),
     loadMedicationEventsForClient(clientId, practiceId),
   ])
   const main = resolveMainMedicalContact(contacts)
   return {
     contacts: contacts.map((contact) => ({
       ...contact,
-      supervisesLine: formatSupervisesLine(events, contact.professionalId),
+      supervisesLine: formatSupervisesLine(medication, contact.professionalId),
       isResolvedMain: main?.medicalContactId === contact.medicalContactId,
     })),
+    medication,
     events,
     main,
   }

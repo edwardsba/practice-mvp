@@ -85,9 +85,11 @@ function parseSingleSection(value: unknown): SingleSelectSectionJson {
   return { selected: typeof data.selected === "string" ? data.selected : null }
 }
 
-function parseMedicationSupervision(value: unknown): MedicationSupervisionJson {
+function parseMedicationSupervision(
+  value: unknown
+): MedicationSupervisionJson | null {
   if (!value || typeof value !== "object") {
-    return { supervised: false, supervisorName: null }
+    return null
   }
   const data = value as MedicationSupervisionJson
   return {

@@ -48,6 +48,7 @@ export function InterviewLinedRow({
   contradictionNote,
   error,
   emptyLabel = NOT_RECORDED,
+  className,
   children,
 }: {
   /** Anchor for Worth checking jumps. */
@@ -66,12 +67,13 @@ export function InterviewLinedRow({
   error?: string | null
   /** Empty file value text (default "Not recorded"; presence items use "None recorded"). */
   emptyLabel?: string
+  className?: string
   /** Rows within this question (contacts, claims), shown instead of this row's own value. */
   children?: ReactNode
 }) {
   const pairsShowFile = model.choices.length > 0
   return (
-    <div id={id} className={cn("space-y-1.5 py-2.5", id && "scroll-mt-36")}>
+    <div id={id} className={cn("space-y-1.5 py-2.5 transition-colors duration-300", id && "scroll-mt-36", className)}>
       <p className="text-xs text-muted-foreground">
         {label}
         {prefilled ? <PrefilledTag /> : null}

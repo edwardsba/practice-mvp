@@ -15,10 +15,13 @@ import {
 } from "@/lib/treatment-plans/format-attempt-date"
 import { loadActiveCrisisPlanSummary } from "@/lib/crisis-plans/load"
 import {
-  loadMedicationEventsForClient,
-  loadProfessionalsForOngoingMedicationPrescribers,
+  formatTreatmentPlanMedicationLine,
+  medicationSupervisionForTreatmentPlan,
+} from "@/lib/client-background/medication"
+import {
+  loadMedicationSupervisionForClient,
+  loadProfessionalsByIds,
 } from "@/lib/medical-contacts/load"
-import { formatMedicationSupervisedAnswer } from "@/lib/medical-contacts/rules"
 
 const PAGE_MARGIN = 50
 const PAGE_WIDTH = 595.28
@@ -97,19 +100,24 @@ export async function generateTreatmentPlanPdf(
   plan: TreatmentPlanRow,
   client: TreatmentPlanPdfClient
 ): Promise<Buffer> {
-  const [crisisPlanSummary, medicationEvents, medicationProfessionals] =
-    await Promise.all([
-      loadActiveCrisisPlanSummary(plan.clientId, plan.practiceId),
-      loadMedicationEventsForClient(plan.clientId, plan.practiceId),
-      loadProfessionalsForOngoingMedicationPrescribers(
-        plan.clientId,
-        plan.practiceId
-      ),
-    ])
-  const medicationSupervised = formatMedicationSupervisedAnswer(
-    medicationEvents,
-    medicationProfessionals
-  )
+  const [crisisPlanSummary, medication] = await Promise.all([
+    loadActiveCrisisPlanSummary(plan.clientId, plan.practiceId),
+    plan.medicationSupervisionJson
+      ? Promise.resolve(null)
+      : loadMedicationSupervisionForClient(plan.clientId, plan.practiceId),
+  ])
+  const supervisingProfessionals =
+    !plan.medicationSupervisionJson && medication
+      ? await loadProfessionalsByIds(
+          plan.practiceId,
+          medication.supervisingProfessionalIds
+        )
+      : []
+  const medicationSupervision =
+    plan.medicationSupervisionJson ??
+    medicationSupervisionForTreatmentPlan(medication, supervisingProfessionals)
+  const medicationSupervisedLine =
+    formatTreatmentPlanMedicationLine(medicationSupervision)
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: PAGE_MARGIN })
@@ -230,7 +238,7 @@ export async function generateTreatmentPlanPdf(
       .font("Helvetica")
       .fontSize(BASE_FONT_SIZE)
       .fillColor(TEXT_COLOR)
-      .text(medicationSupervised.fullLine, { lineGap: LINE_GAP })
+      .text(medicationSupervisedLine, { lineGap: LINE_GAP })
     doc.moveDown(0.35)
 
     doc

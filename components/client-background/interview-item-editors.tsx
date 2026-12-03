@@ -19,7 +19,6 @@ import {
 } from "@/app/clients/[client_id]/background/actions"
 import { LivingFieldsEditor } from "@/components/client-background/demographics-section"
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
-import { ContactDetailsForm, type ContactDetailsClient } from "@/components/clients/contact-details-form"
 import { EmergencyContactsSection } from "@/components/emergency-contacts/emergency-contacts-section"
 import { FundingApprovalForm } from "@/components/funding/funding-approval-form"
 import { MedicareFields } from "@/components/funding/medicare-fields"
@@ -122,40 +121,6 @@ function useDirtyTracking() {
 
 function submitFormIn(container: HTMLElement | null) {
   container?.querySelector("form")?.requestSubmit()
-}
-
-export function InterviewContactEditor({
-  clientId,
-  client,
-  onClose,
-}: {
-  clientId: string
-  client: ContactDetailsClient
-  onClose: () => void
-}) {
-  const bodyRef = useRef<HTMLDivElement>(null)
-  const { dirty, handlers } = useDirtyTracking()
-  const [saving, setSaving] = useState(false)
-  return (
-    <InterviewEditorShell
-      title="Contact details"
-      dirty={dirty}
-      saving={saving}
-      onSave={() => submitFormIn(bodyRef.current)}
-      onClose={onClose}
-    >
-      <div ref={bodyRef} {...handlers}>
-        <ContactDetailsForm
-          clientId={clientId}
-          client={client}
-          mode="embedded"
-          hideSubmit
-          onPendingChange={setSaving}
-          onSaved={onClose}
-        />
-      </div>
-    </InterviewEditorShell>
-  )
 }
 
 const medicareFormInitial: SaveMedicareInterviewState = {}

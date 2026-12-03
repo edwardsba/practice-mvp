@@ -39,7 +39,9 @@ import {
   saveInterviewAnswersBulk,
   saveInterviewItemAnswer,
   saveLivingSituation,
+  saveMedicationSupervision,
   saveOccupation,
+  savePersonalDetails,
   saveStressors,
   saveInterviewScreening,
   startBackgroundInterview,
@@ -48,6 +50,8 @@ import {
   updateEvent,
   updateHistoryIssue,
   updateHistoryIssueTreatmentAnswer,
+  type PersonalDetailsContactInput,
+  type PersonalDetailsEthnicityInput,
 } from "@/lib/client-background/mutations"
 import type { InterviewAnswerValue, InterviewAnswersJson } from "@/lib/client-background/interview-answers"
 import type { BlockKind, BlockRole, RelationshipBlockAnswers, TreatmentAnswer } from "@/lib/client-background/types"
@@ -91,6 +95,43 @@ export async function saveIdentityAction(clientId: string, identity: unknown) {
     practiceId: context.practiceId,
     userId: context.userId,
     identity,
+  })
+  if (!result.error) refresh(clientId)
+  return result
+}
+
+export async function savePersonalDetailsAction(
+  clientId: string,
+  payload: {
+    contact: PersonalDetailsContactInput
+    ethnicity: PersonalDetailsEthnicityInput
+  }
+) {
+  const context = await requirePractitionerContext()
+  const result = await savePersonalDetails({
+    clientId,
+    practiceId: context.practiceId,
+    userId: context.userId,
+    contact: payload.contact,
+    ethnicity: payload.ethnicity,
+  })
+  if (!result.error) {
+    refresh(clientId)
+    revalidatePath("/clients")
+  }
+  return result
+}
+
+export async function saveMedicationSupervisionAction(
+  clientId: string,
+  medication: unknown
+) {
+  const context = await requirePractitionerContext()
+  const result = await saveMedicationSupervision({
+    clientId,
+    practiceId: context.practiceId,
+    userId: context.userId,
+    medication,
   })
   if (!result.error) refresh(clientId)
   return result

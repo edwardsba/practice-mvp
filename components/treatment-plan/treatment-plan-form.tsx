@@ -42,7 +42,11 @@ import {
   TREATMENT_SUMMARY_ITEMS,
 } from "@/lib/treatment-plans/fields"
 import { formatDateForInput, todayDateInput } from "@/lib/dates/practice-time"
-import type { TreatmentPlanRow } from "@/lib/treatment-plans/types"
+import { formatTreatmentPlanMedicationLine } from "@/lib/client-background/medication"
+import type {
+  MedicationSupervisionJson,
+  TreatmentPlanRow,
+} from "@/lib/treatment-plans/types"
 
 function downloadBase64Pdf(pdfBase64: string, filename: string) {
   const byteCharacters = atob(pdfBase64)
@@ -106,13 +110,15 @@ export function TreatmentPlanForm({
   isNewVersion = false,
   cancelHref,
   crisisPlanSummary = null,
-  medicationSupervisedLine = "Medication supervised: No",
+  initialMedicationSupervision,
+  medicationSupervisedLine,
 }: {
   clientId: string
   sourcePlanId: string | null
   initialPlan?: TreatmentPlanRow
   isNewVersion?: boolean
   cancelHref: string
+  initialMedicationSupervision?: MedicationSupervisionJson
   medicationSupervisedLine?: string
   crisisPlanSummary?: {
     crisisPlanId: string
@@ -178,6 +184,12 @@ export function TreatmentPlanForm({
   }
   const supportServicesValue = plan?.supportServicesJson ?? emptyMulti
   const treatmentModelValue = plan?.treatmentModelJson ?? { selected: null }
+  const medicationSupervisionValue: MedicationSupervisionJson =
+    initialMedicationSupervision ??
+    plan?.medicationSupervisionJson ?? { supervised: false, supervisorName: null }
+  const resolvedMedicationLine =
+    medicationSupervisedLine ??
+    formatTreatmentPlanMedicationLine(medicationSupervisionValue)
 
   return (
     <>
@@ -323,12 +335,22 @@ export function TreatmentPlanForm({
             </div>
             <div className="space-y-2">
               <Label>Medication supervision</Label>
-              <p className="text-sm">{medicationSupervisedLine}</p>
+              <input
+                type="hidden"
+                name="medication_supervised"
+                value={medicationSupervisionValue.supervised ? "true" : "false"}
+              />
+              <input
+                type="hidden"
+                name="medication_supervisor_name"
+                value={medicationSupervisionValue.supervisorName ?? ""}
+              />
+              <p className="text-sm">{resolvedMedicationLine}</p>
               <Link
-                href={`/clients/${clientId}/edit?open=emergency`}
+                href={`/clients/${clientId}/background#check-medication`}
                 className="text-sm text-primary hover:underline"
               >
-                Change in Edit details
+                Change in Background
               </Link>
             </div>
             <div className="space-y-2">

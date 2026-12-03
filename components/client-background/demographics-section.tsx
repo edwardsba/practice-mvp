@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
 
 import {
   saveDemographicsAction,
@@ -8,6 +8,8 @@ import {
   updateBlockMemberAction,
 } from "@/app/clients/[client_id]/background/actions"
 import { AddButton, ClientAnswer, PartialDatePicker, ReadOnlyField, SaveRow, SelectField, TextField, YesNoDetail } from "@/components/client-background/fields"
+import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
+import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -21,6 +23,7 @@ import {
 } from "@/lib/client-background/household"
 import { formatLivingWhoFactLines } from "@/lib/client-background/interview-facts"
 import {
+  ABORIGINAL_TORRES_STRAIT_LABELS,
   EDUCATION_LEVEL_OPTIONS,
   EMPLOYED_WORK_STATUSES,
   HOUSING_STABILITY_OPTIONS,
@@ -44,20 +47,38 @@ import {
 } from "@/lib/client-background/types"
 import { formatPartialDateLabel } from "@/lib/client-background/age"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
+import { useSectionHighlight } from "@/lib/ui/use-section-highlight"
 import { cn } from "@/lib/utils"
 
 export function DemographicsSection({
   clientId,
   demographics,
+  contactClient,
 }: {
   clientId: string
   demographics: Demographics
+  contactClient?: ContactDetailsClient
 }) {
-  const [saved, setSaved] = useState(demographics)
+  const [savedOverride, setSavedOverride] = useState<{
+    basis: Demographics
+    value: Demographics
+  } | null>(null)
+  const saved = savedOverride?.basis === demographics ? savedOverride.value : demographics
   const [draft, setDraft] = useState(demographics)
+  const [contactOverride, setContactOverride] = useState<{
+    basis: ContactDetailsClient | undefined
+    value: ContactDetailsClient
+  } | null>(null)
+  const contact =
+    contactOverride && contactOverride.basis === contactClient
+      ? contactOverride.value
+      : contactClient
   const [editing, setEditing] = useState(false)
+  const [personalDetailsOpen, setPersonalDetailsOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const ethnicityButtonRef = useRef<HTMLButtonElement>(null)
+  const { highlightClass, triggerHighlight } = useSectionHighlight()
 
   function updateIdentity(identity: IdentityFields) {
     setDraft({ ...draft, identity })
@@ -78,7 +99,7 @@ export function DemographicsSection({
       setError(demographicsResult.error ?? "Could not save demographics.")
       return
     }
-    setSaved(demographicsResult.demographics)
+    setSavedOverride({ basis: demographics, value: demographicsResult.demographics })
     setDraft(demographicsResult.demographics)
     setPending(false)
     setEditing(false)
@@ -136,8 +157,30 @@ export function DemographicsSection({
           <SaveRow pending={pending} error={error} onSave={() => void save()} />
         </form>
       ) : (
-        <DemographicsReadOnly value={saved} />
+        <DemographicsReadOnly
+          value={saved}
+          onEditEthnicity={contact ? () => setPersonalDetailsOpen(true) : undefined}
+          ethnicityButtonRef={ethnicityButtonRef}
+          ethnicityHighlightClass={highlightClass("ethnicity")}
+        />
       )}
+      {personalDetailsOpen && contact ? (
+        <PersonalDetailsPanel
+          clientId={clientId}
+          contact={contact}
+          identity={saved.identity}
+          initialSection="ethnicity"
+          returnFocusRef={ethnicityButtonRef}
+          onSaved={(updated) => {
+            const nextDemographics = { ...saved, identity: updated.identity }
+            setContactOverride({ basis: contactClient, value: updated.contact })
+            setSavedOverride({ basis: demographics, value: nextDemographics })
+            setDraft(nextDemographics)
+            triggerHighlight("ethnicity")
+          }}
+          onClose={() => setPersonalDetailsOpen(false)}
+        />
+      ) : null}
     </div>
   )
 }
@@ -271,8 +314,14 @@ function Subsection({
 
 function DemographicsReadOnly({
   value,
+  onEditEthnicity,
+  ethnicityButtonRef,
+  ethnicityHighlightClass = "",
 }: {
   value: Demographics
+  onEditEthnicity?: () => void
+  ethnicityButtonRef?: React.RefObject<HTMLButtonElement | null>
+  ethnicityHighlightClass?: string
 }) {
   const pronouns = value.identity.pronouns
   const financial =
@@ -281,6 +330,24 @@ function DemographicsReadOnly({
       : value.occupation.financialConcerns === false
         ? "No"
         : ""
+  const bornText =
+    value.identity.bornInAustralia === true
+      ? "Yes"
+      : value.identity.bornInAustralia === false
+        ? "No"
+        : ""
+  const atsiText = value.identity.aboriginalTorresStrait
+    ? ABORIGINAL_TORRES_STRAIT_LABELS[value.identity.aboriginalTorresStrait]
+    : ""
+  const culturalText = value.identity.raceEthnicity.trim()
+    ? value.identity.raceEthnicity.trim()
+    : yesNoText(value.identity.culturalBackgroundYesNo, "")
+  const languageText = value.identity.primaryLanguage.trim()
+    ? value.identity.primaryLanguage.trim()
+    : yesNoText(value.identity.languageOtherThanEnglish, "")
+  const religionText = value.identity.religion.trim()
+    ? value.identity.religion.trim()
+    : yesNoText(value.identity.religionYesNo, "")
 
   return (
     <div className="max-w-xl space-y-6">
@@ -289,14 +356,49 @@ function DemographicsReadOnly({
         <ReadOnlyField label="Gender identity" value={value.identity.genderIdentity} />
         <ReadOnlyField label="Pronouns" value={pronouns} />
         <ReadOnlyField label="Sexual orientation" value={orientationText(value.identity)} />
-        <ReadOnlyField label="Race/Ethnicity" value={value.identity.raceEthnicity} />
-        <ReadOnlyField label="Religion" value={value.identity.religion} />
-        <ReadOnlyField label="Primary language" value={value.identity.primaryLanguage} />
         <ReadOnlyField
           label="Disability"
           value={yesNoText(value.identity.disability, value.identity.disabilityDetail)}
         />
         <ReadOnlyField label="Accessibility needs" value={value.identity.accessibilityNeeds} />
+
+        <div
+          className={cn(
+            "space-y-3 border-t pt-4 transition-colors duration-300",
+            ethnicityHighlightClass && cn("p-3", ethnicityHighlightClass)
+          )}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Ethnicity and religion
+            </h4>
+            {onEditEthnicity ? (
+              <Button
+                ref={ethnicityButtonRef}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onEditEthnicity}
+              >
+                Edit
+              </Button>
+            ) : null}
+          </div>
+          <ReadOnlyField label="Born in Australia?" value={bornText} />
+          {value.identity.bornInAustralia === false ? (
+            <>
+              <ReadOnlyField label="Country of birth" value={value.identity.countryOfBirth} />
+              <ReadOnlyField
+                label="Age on arrival in Australia"
+                value={value.identity.ageOnArrival != null ? String(value.identity.ageOnArrival) : ""}
+              />
+            </>
+          ) : null}
+          <ReadOnlyField label="Aboriginal or Torres Strait Islander?" value={atsiText} />
+          <ReadOnlyField label="Cultural or ethnic background" value={culturalText} />
+          <ReadOnlyField label="Language other than English at home" value={languageText} />
+          <ReadOnlyField label="Religion or spiritual practice" value={religionText} />
+        </div>
       </Subsection>
       <Subsection title="Education" divided>
         <ReadOnlyField label="Level of education" value={value.education.level} />
@@ -490,51 +592,6 @@ export function IdentityFieldsEditor({
           onChange={(sexualOrientationOther) => onChange({ ...value, sexualOrientationOther })}
         />
       ) : null}
-      <TextField
-        id="race_ethnicity"
-        label="Race/Ethnicity"
-        value={value.raceEthnicity}
-        client={
-          client?.raceEthnicity ? (
-            <ClientAnswer
-              label={client.raceEthnicity.label}
-              matches={value.raceEthnicity === client.raceEthnicity.apply}
-              onUse={() => apply({ ...value, raceEthnicity: client.raceEthnicity!.apply })}
-            />
-          ) : undefined
-        }
-        onChange={(raceEthnicity) => onChange({ ...value, raceEthnicity })}
-      />
-      <TextField
-        id="religion"
-        label="Religion"
-        value={value.religion}
-        client={
-          client?.religion ? (
-            <ClientAnswer
-              label={client.religion.label}
-              matches={value.religion === client.religion.apply}
-              onUse={() => apply({ ...value, religion: client.religion!.apply })}
-            />
-          ) : undefined
-        }
-        onChange={(religion) => onChange({ ...value, religion })}
-      />
-      <TextField
-        id="primary_language"
-        label="Primary language"
-        value={value.primaryLanguage}
-        client={
-          client?.primaryLanguage ? (
-            <ClientAnswer
-              label={client.primaryLanguage.label}
-              matches={value.primaryLanguage === client.primaryLanguage.apply}
-              onUse={() => apply({ ...value, primaryLanguage: client.primaryLanguage!.apply })}
-            />
-          ) : undefined
-        }
-        onChange={(primaryLanguage) => onChange({ ...value, primaryLanguage })}
-      />
       <YesNoDetail
         id="disability"
         label="Disability"

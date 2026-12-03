@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { and, eq } from "drizzle-orm"
 
 import { ClientSummaryPanel } from "@/app/clients/[client_id]/client-summary-menu"
+import { ClientContactDetailsCard } from "@/components/clients/client-contact-details-card"
 import {
   ClientPanel,
   ClientPanelField,
@@ -36,8 +37,8 @@ import { buildTemplateVariablesFromLinkResponse } from "@/lib/email/link-respons
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
 import { loadClientBackground } from "@/lib/client-background/load"
+import { emptyIdentity } from "@/lib/client-background/types"
 import { buildBackgroundPanelSummary } from "@/lib/clients/background-summary"
-import { formatCommunicationSummary } from "@/lib/clients/communication-summary"
 import { buildEditDetailsHref } from "@/lib/clients/edit-details-panels"
 import { formatClientDisplayName } from "@/lib/clients/display-name"
 import {
@@ -160,15 +161,6 @@ export default async function ClientDetailPage({
     emergencyContacts = []
   }
 
-  const communicationLine = formatCommunicationSummary({
-    commsOptOut: client.commsOptOut,
-    reminderOptOut: client.reminderOptOut,
-    preSessionOptOut: client.preSessionOptOut,
-    postSessionOptOut: client.postSessionOptOut,
-    adminCommsOptOut: client.adminCommsOptOut,
-    onlineBookingPermitted: client.onlineBookingPermitted,
-  })
-
   const backgroundPanel = buildBackgroundPanelSummary(background)
   const mainMedicalContact = resolveMainMedicalContact(medicalContacts)
   const medicalContactLine = mainMedicalContact
@@ -258,45 +250,25 @@ export default async function ClientDetailPage({
           </ClientPanelFields>
         </ClientSummaryPanel>
 
-        <ClientPanel
-          title="Contact details"
-          control="edit"
-          openHref={buildEditDetailsHref(clientId, "details")}
-        >
-          <ClientPanelFields>
-            <ClientPanelField label="Phone">
-              {client.phone?.trim() ? (
-                formatAustralianPhone(client.phone)
-              ) : (
-                <span className="font-normal text-muted-foreground">
-                  None recorded
-                </span>
-              )}
-            </ClientPanelField>
-            <ClientPanelField label="Email">
-              {client.email?.trim() || (
-                <span className="font-normal text-muted-foreground">
-                  None recorded
-                </span>
-              )}
-            </ClientPanelField>
-            <ClientPanelField label="Address">
-              {client.address?.trim() || (
-                <span className="font-normal text-muted-foreground">
-                  None recorded
-                </span>
-              )}
-            </ClientPanelField>
-            <ClientPanelField label="Communication">
-              <Link
-                href={buildEditDetailsHref(clientId, "communication")}
-                className="font-normal text-primary hover:underline"
-              >
-                {communicationLine}
-              </Link>
-            </ClientPanelField>
-          </ClientPanelFields>
-        </ClientPanel>
+        <ClientContactDetailsCard
+          clientId={clientId}
+          contact={{
+            firstName: client.firstName,
+            preferredName: client.preferredName,
+            lastName: client.lastName,
+            dateOfBirth: client.dateOfBirth,
+            email: client.email,
+            phone: client.phone,
+            address: client.address,
+            commsOptOut: client.commsOptOut,
+            reminderOptOut: client.reminderOptOut,
+            preSessionOptOut: client.preSessionOptOut,
+            postSessionOptOut: client.postSessionOptOut,
+            adminCommsOptOut: client.adminCommsOptOut,
+            onlineBookingPermitted: client.onlineBookingPermitted,
+          }}
+          identity={background?.demographics.identity ?? emptyIdentity()}
+        />
 
         <ClientPanel
           title="Emergency details"

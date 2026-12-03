@@ -580,6 +580,38 @@ export const SEXUAL_ORIENTATION_LABELS: Record<SexualOrientation, string> = {
   prefer_not_to_say: "Prefer not to say",
 }
 
+export const ABORIGINAL_TORRES_STRAIT_OPTIONS = [
+  "yes",
+  "no",
+  "prefer_not_to_say",
+] as const
+export type AboriginalTorresStraitAnswer =
+  (typeof ABORIGINAL_TORRES_STRAIT_OPTIONS)[number]
+
+export const ABORIGINAL_TORRES_STRAIT_LABELS: Record<
+  AboriginalTorresStraitAnswer,
+  string
+> = {
+  yes: "Yes",
+  no: "No",
+  prefer_not_to_say: "Prefer not to say",
+}
+
+export type TakingMedicationAnswer = "yes" | "no"
+
+/** Central medication supervision record (`client_backgrounds.medication_json`). */
+export type MedicationSupervisionRecord = {
+  takingMedication: TakingMedicationAnswer | null
+  supervisingProfessionalIds: string[]
+}
+
+export function emptyMedicationSupervision(): MedicationSupervisionRecord {
+  return {
+    takingMedication: null,
+    supervisingProfessionalIds: [],
+  }
+}
+
 export type IdentityFields = {
   sex: string
   genderDiffersFromSex: boolean
@@ -588,9 +620,16 @@ export type IdentityFields = {
   pronounsOther: string
   sexualOrientation: SexualOrientation | ""
   sexualOrientationOther: string
+  bornInAustralia: boolean | null
+  countryOfBirth: string
+  ageOnArrival: number | null
+  aboriginalTorresStrait: AboriginalTorresStraitAnswer | null
+  culturalBackgroundYesNo: boolean | null
   raceEthnicity: string
-  religion: string
+  languageOtherThanEnglish: boolean | null
   primaryLanguage: string
+  religionYesNo: boolean | null
+  religion: string
   disability: boolean | null
   disabilityDetail: string
   accessibilityNeeds: string
@@ -758,6 +797,7 @@ export type ClientBackgroundData = {
   backgroundCapturedAt: string | null
   relationshipStatus: ClientRelationshipStatusValue
   demographics: Demographics
+  medication?: MedicationSupervisionRecord
   stressors: StressorsRecord
   relationships: RelationshipRecord[]
   relationshipBlocks?: RelationshipBlock[]
@@ -775,9 +815,16 @@ export function emptyIdentity(): IdentityFields {
     pronounsOther: "",
     sexualOrientation: "",
     sexualOrientationOther: "",
+    bornInAustralia: null,
+    countryOfBirth: "",
+    ageOnArrival: null,
+    aboriginalTorresStrait: null,
+    culturalBackgroundYesNo: null,
     raceEthnicity: "",
-    religion: "",
+    languageOtherThanEnglish: null,
     primaryLanguage: "",
+    religionYesNo: null,
+    religion: "",
     disability: null,
     disabilityDetail: "",
     accessibilityNeeds: "",

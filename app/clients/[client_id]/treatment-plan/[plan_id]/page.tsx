@@ -21,12 +21,15 @@ import {
 } from "@/lib/treatment-plans/load"
 import { loadActiveCrisisPlanSummary } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
+import {
+  formatTreatmentPlanMedicationLine,
+  medicationSupervisionForTreatmentPlan,
+} from "@/lib/client-background/medication"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import {
-  loadMedicationEventsForClient,
-  loadProfessionalsForOngoingMedicationPrescribers,
+  loadMedicationSupervisionForClient,
+  loadProfessionalsByIds,
 } from "@/lib/medical-contacts/load"
-import { formatMedicationSupervisedAnswer } from "@/lib/medical-contacts/rules"
 
 function formatVersionDate(value: Date) {
   return value.toLocaleDateString("en-AU", {
@@ -61,29 +64,30 @@ export default async function TreatmentPlanViewPage({
     notFound()
   }
 
-  const [
-    versions,
-    emailContext,
-    crisisPlanSummary,
-    medicationEvents,
-    medicationProfessionals,
-  ] = await Promise.all([
-    loadTreatmentPlanVersions(clientId, context.practiceId),
-    getQuestionnaireEmailContext(
-      context.practiceId,
-      context.practitionerProfileId
-    ),
-    loadActiveCrisisPlanSummary(clientId, context.practiceId),
-    loadMedicationEventsForClient(clientId, context.practiceId),
-    loadProfessionalsForOngoingMedicationPrescribers(
-      clientId,
-      context.practiceId
-    ),
-  ])
-  const medicationSupervised = formatMedicationSupervisedAnswer(
-    medicationEvents,
-    medicationProfessionals
-  )
+  const [versions, emailContext, crisisPlanSummary, medication] =
+    await Promise.all([
+      loadTreatmentPlanVersions(clientId, context.practiceId),
+      getQuestionnaireEmailContext(
+        context.practiceId,
+        context.practitionerProfileId
+      ),
+      loadActiveCrisisPlanSummary(clientId, context.practiceId),
+      plan.medicationSupervisionJson
+        ? Promise.resolve(null)
+        : loadMedicationSupervisionForClient(clientId, context.practiceId),
+    ])
+  const supervisingProfessionals =
+    !plan.medicationSupervisionJson && medication
+      ? await loadProfessionalsByIds(
+          context.practiceId,
+          medication.supervisingProfessionalIds
+        )
+      : []
+  const medicationSupervision =
+    plan.medicationSupervisionJson ??
+    medicationSupervisionForTreatmentPlan(medication, supervisingProfessionals)
+  const medicationSupervisedLine =
+    formatTreatmentPlanMedicationLine(medicationSupervision)
 
   const clientName = `${client.firstName} ${client.lastName}`
 
@@ -137,7 +141,7 @@ export default async function TreatmentPlanViewPage({
         plan={plan}
         clientId={clientId}
         crisisPlanSummary={crisisPlanSummary}
-        medicationSupervisedLine={medicationSupervised.fullLine}
+        medicationSupervisedLine={medicationSupervisedLine}
       />
 
       <Card className="mt-6">

@@ -18,6 +18,7 @@ import {
   clientRelationshipBlocks,
   clientRelationshipRecords,
   clients,
+  professionals,
 } from "@/db/schema"
 import {
   backgroundSelfReportToClientBackground,
@@ -99,6 +100,7 @@ import {
   type ScreeningAnswers,
 } from "@/lib/client-background/interview-history"
 import { loadLatestBackgroundSelfReport } from "@/lib/client-background/load"
+import { sanitizeMedicationSupervision } from "@/lib/client-background/medication"
 import {
   demographicsFromStored,
   sanitizeClientRelationshipStatus,
@@ -117,6 +119,7 @@ import {
   type EventRecord,
   type IdentityFields,
   type LivingSituationFields,
+  type MedicationSupervisionRecord,
   type OccupationFields,
   type StressorsRecord,
 } from "@/lib/client-background/types"
@@ -373,6 +376,7 @@ type BackgroundColumnPatch = Partial<{
   livingSituationJson: LivingSituationFields
   educationJson: EducationFields
   occupationJson: OccupationFields
+  medicationJson: MedicationSupervisionRecord
   stressorsJson: StressorsRecord
 }>
 
@@ -452,6 +456,195 @@ export async function saveIdentity(
     return { ...result, identity }
   } catch {
     return { error: "Could not save identity." }
+  }
+}
+
+export type PersonalDetailsContactInput = {
+  firstName: string
+  preferredName: string | null
+  lastName: string
+  dateOfBirth: string | null
+  email: string | null
+  phone: string | null
+  address: string | null
+  commsOptOut: boolean
+  reminderOptOut: boolean
+  preSessionOptOut: boolean
+  postSessionOptOut: boolean
+  adminCommsOptOut: boolean
+  onlineBookingPermitted: boolean
+}
+
+export type PersonalDetailsEthnicityInput = Pick<
+  IdentityFields,
+  | "bornInAustralia"
+  | "countryOfBirth"
+  | "ageOnArrival"
+  | "aboriginalTorresStrait"
+  | "culturalBackgroundYesNo"
+  | "raceEthnicity"
+  | "languageOtherThanEnglish"
+  | "primaryLanguage"
+  | "religionYesNo"
+  | "religion"
+>
+
+/**
+ * Save Personal details (contact details + ethnicity & religion) in one transaction.
+ * Merges ethnicity & religion onto the existing `identity_json` so sex, gender,
+ * pronouns, orientation, disability and access needs are never overwritten.
+ */
+export async function savePersonalDetails(input: {
+  clientId: string
+  practiceId: string
+  userId: string
+  contact: PersonalDetailsContactInput
+  ethnicity: PersonalDetailsEthnicityInput
+}): Promise<{
+  error?: string
+  contact?: PersonalDetailsContactInput
+  identity?: IdentityFields
+}> {
+  const firstName = String(input.contact.firstName ?? "").trim()
+  const lastName = String(input.contact.lastName ?? "").trim()
+  if (!firstName || !lastName) {
+    return { error: "First name and last name are required." }
+  }
+
+  const client = await assertClient(input.clientId, input.practiceId)
+  if (!client) return { error: "Client was not found." }
+
+  const contact: PersonalDetailsContactInput = {
+    firstName,
+    lastName,
+    preferredName: input.contact.preferredName?.trim() || null,
+    dateOfBirth: input.contact.dateOfBirth?.trim() || null,
+    email: input.contact.email?.trim() || null,
+    phone: input.contact.phone?.trim() || null,
+    address: input.contact.address?.trim() || null,
+    commsOptOut: Boolean(input.contact.commsOptOut),
+    reminderOptOut: Boolean(input.contact.reminderOptOut),
+    preSessionOptOut: Boolean(input.contact.preSessionOptOut),
+    postSessionOptOut: Boolean(input.contact.postSessionOptOut),
+    adminCommsOptOut: Boolean(input.contact.adminCommsOptOut),
+    onlineBookingPermitted: Boolean(input.contact.onlineBookingPermitted),
+  }
+
+  try {
+    const identity = await db.transaction(async (tx) => {
+      const now = new Date()
+      await tx
+        .update(clients)
+        .set({
+          firstName: contact.firstName,
+          lastName: contact.lastName,
+          preferredName: contact.preferredName,
+          dateOfBirth: contact.dateOfBirth,
+          email: contact.email,
+          phone: contact.phone,
+          address: contact.address,
+          commsOptOut: contact.commsOptOut,
+          reminderOptOut: contact.reminderOptOut,
+          preSessionOptOut: contact.preSessionOptOut,
+          postSessionOptOut: contact.postSessionOptOut,
+          adminCommsOptOut: contact.adminCommsOptOut,
+          onlineBookingPermitted: contact.onlineBookingPermitted,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(clients.clientId, input.clientId),
+            eq(clients.practiceId, input.practiceId)
+          )
+        )
+
+      await writeAudit(tx, {
+        practiceId: input.practiceId,
+        userId: input.userId,
+        clientId: input.clientId,
+        eventType: "client.updated",
+        entityType: "client",
+        entityId: input.clientId,
+      })
+
+      const [existingBg] = await tx
+        .select({ identityJson: clientBackgrounds.identityJson })
+        .from(clientBackgrounds)
+        .where(
+          and(
+            eq(clientBackgrounds.clientId, input.clientId),
+            eq(clientBackgrounds.practiceId, input.practiceId)
+          )
+        )
+        .limit(1)
+
+      const existingIdentity = sanitizeIdentity(existingBg?.identityJson)
+      const mergedIdentity = sanitizeIdentity({
+        ...existingIdentity,
+        bornInAustralia: input.ethnicity.bornInAustralia,
+        countryOfBirth: input.ethnicity.countryOfBirth,
+        ageOnArrival: input.ethnicity.ageOnArrival,
+        aboriginalTorresStrait: input.ethnicity.aboriginalTorresStrait,
+        culturalBackgroundYesNo: input.ethnicity.culturalBackgroundYesNo,
+        raceEthnicity: input.ethnicity.raceEthnicity,
+        languageOtherThanEnglish: input.ethnicity.languageOtherThanEnglish,
+        primaryLanguage: input.ethnicity.primaryLanguage,
+        religionYesNo: input.ethnicity.religionYesNo,
+        religion: input.ethnicity.religion,
+      })
+
+      await upsertBackgroundColumnInTx(tx, input.clientId, input.practiceId, input.userId, {
+        identityJson: mergedIdentity,
+      })
+
+      return mergedIdentity
+    })
+
+    return { contact, identity }
+  } catch {
+    return { error: "Could not save personal details." }
+  }
+}
+
+/** Save the central medication supervision record (`client_backgrounds.medication_json`). */
+export async function saveMedicationSupervision(input: {
+  clientId: string
+  practiceId: string
+  userId: string
+  medication: unknown
+}): Promise<{ error?: string; medication?: MedicationSupervisionRecord }> {
+  const client = await assertClient(input.clientId, input.practiceId)
+  if (!client) return { error: "Client was not found." }
+
+  const parsed = sanitizeMedicationSupervision(input.medication)
+
+  try {
+    let validIds = parsed.supervisingProfessionalIds
+    if (validIds.length > 0) {
+      const ownedRows = await db
+        .select({ professionalId: professionals.professionalId })
+        .from(professionals)
+        .where(
+          and(
+            eq(professionals.practiceId, input.practiceId),
+            inArray(professionals.professionalId, validIds)
+          )
+        )
+      const ownedSet = new Set(ownedRows.map((row) => row.professionalId))
+      validIds = validIds.filter((id) => ownedSet.has(id))
+    }
+
+    const medication: MedicationSupervisionRecord = {
+      takingMedication: parsed.takingMedication,
+      supervisingProfessionalIds: parsed.takingMedication === "yes" ? validIds : [],
+    }
+
+    const result = await upsertBackgroundColumn(input.clientId, input.practiceId, input.userId, {
+      medicationJson: medication,
+    })
+    return { ...result, medication }
+  } catch {
+    return { error: "Could not save medical supervision." }
   }
 }
 

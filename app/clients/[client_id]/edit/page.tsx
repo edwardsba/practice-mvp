@@ -193,6 +193,7 @@ export default async function EditClientPage({
               <DemographicsSection
                 clientId={clientId}
                 demographics={background.demographics}
+                contactClient={client}
               />
               <LivingSituationSection
                 clientId={clientId}

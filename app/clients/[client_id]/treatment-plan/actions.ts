@@ -69,7 +69,6 @@ export async function previewTreatmentPlan(
     versionNumber: nextVersion,
     isActive: true,
     ...columns,
-    medicationSupervisionJson: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   }

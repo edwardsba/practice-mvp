@@ -40,7 +40,6 @@ import {
   InterviewHeadingAnswer,
 } from "@/components/client-background/interview-heading-answer"
 import {
-  InterviewContactEditor,
   InterviewEmergencyContactsEditor,
   InterviewFieldsEditor,
   InterviewFundingEditor,
@@ -48,6 +47,11 @@ import {
   InterviewMedicalContactsEditor,
   InterviewMedicareEditor,
 } from "@/components/client-background/interview-item-editors"
+import {
+  MedicalSupervisionPanel,
+  MedicationSupervisionRow,
+} from "@/components/client-background/medical-supervision-panel"
+import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
 import { InterviewLinedRow, NONE_RECORDED } from "@/components/client-background/interview-lined-row"
 import { InterviewNumberedSection } from "@/components/client-background/interview-numbered-section"
 import {
@@ -166,21 +170,25 @@ import type {
   Demographics,
   EventRecord,
   HistoryIssue,
+  MedicationSupervisionRecord,
   RelationshipBlock,
   RelationshipBlockAnswers,
   RelationshipRecord,
 } from "@/lib/client-background/types"
-import { emptyBlockAnswers } from "@/lib/client-background/types"
+import { emptyBlockAnswers, emptyMedicationSupervision } from "@/lib/client-background/types"
+import { formatClientDisplayName } from "@/lib/clients/display-name"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 import { todayDateString } from "@/lib/dates/practice-time"
 import type { SectionStatus } from "@/lib/section-status"
 import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
+import { useSectionHighlight } from "@/lib/ui/use-section-highlight"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 /** Side-panel editors for sections 1–4 and 7. */
 type EditorKey =
-  | "contact"
+  | "personal_contact"
+  | "personal_ethnicity"
   | "medicare"
   | "funding"
   | "identity"
@@ -188,6 +196,7 @@ type EditorKey =
   | "occupation"
   | "emergency"
   | "medical"
+  | "medication"
   | "living"
 
 /** Sections answered under the relationship and history tree headings. */
@@ -199,7 +208,7 @@ function clientAge(dateOfBirth: string | null) {
 }
 
 function editorForItem(itemKey: string): EditorKey | null {
-  if (itemKey.startsWith("s1_")) return "contact"
+  if (itemKey.startsWith("s1_")) return "personal_contact"
   if (itemKey === "s2_medicare") return "medicare"
   if (itemKey === "s2_ndis" || itemKey === "s2_insurance") return "funding"
   if (itemKey === "s4_emergency" || itemKey.startsWith(S4_EC_PREFIX)) return "emergency"
@@ -210,7 +219,8 @@ function editorForItem(itemKey: string): EditorKey | null {
   ) {
     return "medical"
   }
-  if (itemKey === "s3_identity" || itemKey === "s3_disability") return "identity"
+  if (itemKey === "s3_identity") return "personal_ethnicity"
+  if (itemKey === "s3_disability") return "identity"
   if (itemKey === "s3_education") return "education"
   if (itemKey === "s3_occupation" || itemKey === "s3_financial") return "occupation"
   if (itemKey.startsWith("s7_")) return "living"
@@ -281,11 +291,27 @@ export function InterviewPage({
   )
   const [relationshipStatus, setRelationshipStatus] = useState(data.relationshipStatus)
   const [demographics, setDemographics] = useState<Demographics>(data.demographics)
+  const [contactOverride, setContactOverride] = useState<{
+    basis: ContactDetailsClient
+    value: ContactDetailsClient
+  } | null>(null)
+  const contact =
+    contactOverride?.basis === contactClient ? contactOverride.value : contactClient
+  const initialMedication = data.medication ?? emptyMedicationSupervision()
+  const [medicationOverride, setMedicationOverride] = useState<{
+    basis: MedicationSupervisionRecord | undefined
+    value: MedicationSupervisionRecord
+  } | null>(null)
+  const medication =
+    medicationOverride && medicationOverride.basis === data.medication
+      ? medicationOverride.value
+      : initialMedication
   const [scrollNonce, setScrollNonce] = useState(0)
   const [phases, setPhases] = useState<Record<string, { phase: SavePhase; retry: (() => void) | null }>>({})
   const flushers = useRef(new Set<() => Promise<void>>())
   const [sectionOpen, setSectionOpen] = useState<Record<string, boolean>>({})
   const [openEditor, setOpenEditor] = useState<EditorKey | null>(null)
+  const { isHighlighted, highlightClass, triggerHighlight } = useSectionHighlight()
   const livingContactIds = useMemo(
     () => ({
       emergencyContactIds: emergencyContactRows.map((row) => row.contactId),
@@ -319,7 +345,9 @@ export function InterviewPage({
   } | null>(null)
   const answerToken = useRef(0)
 
-  const age = clientAge(data.dateOfBirth)
+  const age = clientAge(contact.dateOfBirth ?? data.dateOfBirth)
+  const liveClientName =
+    formatClientDisplayName(contact.firstName, contact.preferredName, contact.lastName) || clientName
   const suggestions = useMemo(
     () => (selfReport ? backgroundSelfReportToClientBackground(selfReport.report) : null),
     [selfReport]
@@ -817,23 +845,23 @@ export function InterviewPage({
   })
 
   const contactComms = {
-    commsOptOut: contactClient.commsOptOut,
-    reminderOptOut: contactClient.reminderOptOut,
-    preSessionOptOut: contactClient.preSessionOptOut,
-    postSessionOptOut: contactClient.postSessionOptOut,
-    adminCommsOptOut: contactClient.adminCommsOptOut,
-    onlineBookingPermitted: contactClient.onlineBookingPermitted,
+    commsOptOut: contact.commsOptOut,
+    reminderOptOut: contact.reminderOptOut,
+    preSessionOptOut: contact.preSessionOptOut,
+    postSessionOptOut: contact.postSessionOptOut,
+    adminCommsOptOut: contact.adminCommsOptOut,
+    onlineBookingPermitted: contact.onlineBookingPermitted,
   }
 
   const section1Facts = section1FactLines({
-    preferredName: contactClient.preferredName,
-    dateOfBirth: contactClient.dateOfBirth,
+    preferredName: contact.preferredName,
+    dateOfBirth: contact.dateOfBirth,
     ageLabel: age,
-    phone: contactClient.phone,
-    email: contactClient.email,
-    address: contactClient.address,
+    phone: contact.phone,
+    email: contact.email,
+    address: contact.address,
     comms: contactComms,
-    clientDisplayName: clientName,
+    clientDisplayName: liveClientName,
   })
 
   const medicareClaim = pickMedicareClaim(interviewClaims)
@@ -1021,6 +1049,9 @@ export function InterviewPage({
         contradictionNote={contradictionByKey[item.key] ?? null}
         error={clientAnswerErrors[item.key] ?? null}
         emptyLabel={emptyLabel}
+        className={
+          isHighlighted(item.key) ? cn("px-2", highlightClass(item.key)) : undefined
+        }
       >
         {subRows && subRows.length > 0 ? subRows : null}
       </InterviewLinedRow>
@@ -1113,6 +1144,14 @@ export function InterviewPage({
           const row = renderRow(item, rowModel(item.key, section7Lines[item.key] ?? []))
           return item.key === "s7_who" ? [row, ...householdMemberRows()] : [row]
         })}
+        {section.number === 4 ? (
+          <MedicationSupervisionRow
+            medication={medication}
+            professionals={professionals}
+            highlighted={isHighlighted("s4_medication")}
+            onOpen={() => setOpenEditor("medication")}
+          />
+        ) : null}
       </div>
     )
   }
@@ -1454,6 +1493,7 @@ export function InterviewPage({
               section={status}
               open={Boolean(sectionOpen[String(section.number)] ?? section.number <= 2)}
               onToggle={() => toggleSection(String(section.number))}
+              className={highlightClass(`section-${section.number}`)}
             >
               {TREE_SECTIONS.has(section.number)
                 ? renderTreeSection(section.number)
@@ -1494,8 +1534,36 @@ export function InterviewPage({
         })}
       </div>
 
-      {openEditor === "contact" ? (
-        <InterviewContactEditor clientId={clientId} client={contactClient} onClose={closeEditor} />
+      {openEditor === "personal_contact" || openEditor === "personal_ethnicity" ? (
+        <PersonalDetailsPanel
+          clientId={clientId}
+          contact={contact}
+          identity={demographics.identity}
+          initialSection={openEditor === "personal_ethnicity" ? "ethnicity" : "contact"}
+          selfReport={selfReport?.report ?? null}
+          onSaved={(updated) => {
+            setContactOverride({ basis: contactClient, value: updated.contact })
+            identityRef.current = updated.identity
+            setDemographics((current) => ({ ...current, identity: updated.identity }))
+            triggerHighlight(
+              openEditor === "personal_ethnicity" ? "s3_identity" : "section-1"
+            )
+          }}
+          onClose={closeEditor}
+        />
+      ) : null}
+      {openEditor === "medication" ? (
+        <MedicalSupervisionPanel
+          clientId={clientId}
+          medication={medication}
+          medicalContacts={medicalContacts}
+          professionals={professionals}
+          onSaved={(updated) => {
+            setMedicationOverride({ basis: data.medication, value: updated })
+            triggerHighlight("s4_medication")
+          }}
+          onClose={closeEditor}
+        />
       ) : null}
       {openEditor === "medicare" ? (
         <InterviewMedicareEditor

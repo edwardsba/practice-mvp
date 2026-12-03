@@ -199,4 +199,43 @@ check(
   3
 )
 
+// PG.2: top-quarter look line = scrollY + headerHeight + (viewportHeight - headerHeight) * 0.25
+// headerHeight = 100, viewportHeight = 500 → visible = 400, quarter = 100.
+// At scrollY = 200, look line = 200 + 100 + 100 = 400.
+check(
+  "PG.2 threshold: section top just below look line (401 > 400) → still previous section",
+  currentSectionFromPositions({
+    sectionTops: [100, 401, 900],
+    headerHeight: 100,
+    scrollY: 200,
+    viewportHeight: 500,
+    documentHeight: 2000,
+  }),
+  0
+)
+
+check(
+  "PG.2 threshold: section top exactly on look line (400 <= 400) → switches to next section",
+  currentSectionFromPositions({
+    sectionTops: [100, 400, 900],
+    headerHeight: 100,
+    scrollY: 200,
+    viewportHeight: 500,
+    documentHeight: 2000,
+  }),
+  1
+)
+
+check(
+  "PG.2 threshold: section top just above look line (399 <= 400) → next section",
+  currentSectionFromPositions({
+    sectionTops: [100, 399, 900],
+    headerHeight: 100,
+    scrollY: 200,
+    viewportHeight: 500,
+    documentHeight: 2000,
+  }),
+  1
+)
+
 console.log("section-current.selftest.ts: ok")

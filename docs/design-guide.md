@@ -134,6 +134,11 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 - **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). **People** a client named are listed at the top of their section, in purple, "From the self-report, not placed yet"; tapping one places them in a relationship or deletes them from the list. Both settle the entry.
 - **FM-11 Confirm with warnings.** Confirm is never blocked by open items. Unanswered questions and yellow lines are warnings: Confirm asks "Confirm with N warning(s)?", listing them, with Confirm anyway or Go back. Confirming leaves yellow items yellow, and the section shows "Confirmed · N warnings". One confirmation process throughout.
 
+### 4D. Section forms
+
+- **FM-12 One form per section, used everywhere.** Each section of client information has one form that edits the whole group at once (e.g. Personal details: contact details plus ethnicity and religion). Lists (emergency contacts, professionals, people, history items) have one form per entry, with ⊕ to add. The same form opens from the client page, the Background page, the interview and anywhere else that edits that information.
+- **FM-13 Section form panel.** Section forms open in the shared `SidePanel`. On phones it's full screen, with "← Back" and the title at the top and Save fixed at the bottom. On computers it's a 560 px panel from the right, with the page visible beside it. Save returns to the same place on the page, and the changed section briefly highlights. Back with changes asks "Discard changes?" (PN-5).
+
 ## 5. Panels, dialogs and confirmations (PN)
 
 Use the side panel to look at or edit one item, and a dialog only to ask a short question.
@@ -148,7 +153,7 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
 | Send, choose, or pick from a short menu | Dialog or dropdown menu |
 | A whole new record with many sections | Its own page, not a dialog |
 
-- **PN-2 Side panel.** It slides in from the right over a dimmed page, with × top right. Tapping outside or Escape closes it; if the form has changes, it asks "Discard changes?" first. Details: AGENTS.md, "Trees and panels: one look".
+- **PN-2 Side panel.** It slides in from the right over a dimmed page, with × top right. Tapping outside or Escape closes it; if the form has changes, it asks "Discard changes?" first. Details: AGENTS.md, "Trees and panels: one look". Section forms use the layout in FM-13.
 - **PN-3 Save** in the panel shows the item's info page. Close or tap outside to go back.
 - **PN-4 No browser pop-ups.** Never `window.confirm` or `window.alert`. They can't be styled, and they break on phones.
 - **PN-5 One confirm dialog.** Every "are you sure" in the app uses the shared `ConfirmDialog`.
@@ -494,6 +499,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | CP-8 | Background interview | The self-report now asks "Who raised you?" and leaves non-biological families to the interview; the interview doesn't yet ask who raised the client or record other relatives, adoptive parents, or foster and kinship carers | Discuss with Ben before AZ |
 | CP-8 | Background interview: people | The self-report now collects only first names or initials; ages, deaths and years, the kind of past relationship and how it ended, and whether children live with the client must all be asked in the interview | Check the interview asks each of these (with Ben, AZ) |
 | FM-11 | Other forms (MSE, LRAMP, scored questionnaires, client forms) | Not yet on the one confirmation process | When each is next worked on |
+| FM-12 | Medication | Medication is recorded only as 'currently taking medication' and the supervising professional (`client_backgrounds.medication_json`). The structure for specific medications (history medication entries with a prescriber) is kept but not used. | An option for future consideration: list specific medications (with Ben) |
 
 ## Appendix B: Change log
 
@@ -501,6 +507,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 4 Dec 2026 | FM-12, FM-13, PN-2, PG-6 | One form per section used everywhere; section form panel; central medication record; current chip switches in the top quarter | Round BR.1 |
 | 2 Dec 2026 | FM-9, FM-11, IV-5, IV-6 | One confirmation process: Confirm is never blocked; open items are warnings with "Confirm with N warning(s)?" | Round AZ.4 (phone testing) |
 | 2 Dec 2026 | IV-3, FM-9, PN-5 | Status line is green when it agrees with the tree; non-green lines say why and "tap to confirm or change"; the panel shows the recorded status selected; status, past relationships and children are three matching coloured lines (no Yes / No); nothing in section 5 blocks Confirm (warnings dialog) | Round AZ.4 (phone testing) |
 | 2 Dec 2026 | FM-9, FM-10, IV-2, IV-3, IV-5 | Section 5: unplaced names first, status line, place or delete, Background page tree, yellow prompts for missing partner, how it ended and children; interview trees are the Background page components with slots | Round AZ.4 |

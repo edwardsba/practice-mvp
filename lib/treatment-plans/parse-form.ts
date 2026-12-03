@@ -118,8 +118,11 @@ export function parseTreatmentPlanFormData(
     ),
     suicideAttempts: parseSuicideAttempts(formData),
     ongoingAssessments: parseOngoingAssessments(formData),
-    // Live from History / medical contacts — not written from the form.
-    medicationSupervision: { supervised: false, supervisorName: null },
+    medicationSupervision: {
+      supervised: String(formData.get("medication_supervised") ?? "") === "true",
+      supervisorName:
+        String(formData.get("medication_supervisor_name") ?? "").trim() || null,
+    },
     medicationSupervisors: [],
     supportServices: parseMultiSection(
       formData,
@@ -145,7 +148,7 @@ export function formValuesToDbColumns(values: TreatmentPlanFormValues) {
     treatmentModalitiesJson: values.treatmentModalities,
     suicideAttemptsJson: values.suicideAttempts,
     ongoingAssessmentsJson: values.ongoingAssessments,
-    // Stop writing medication_supervision_json; column remains for a later removal round.
+    medicationSupervisionJson: values.medicationSupervision,
     supportServicesJson: values.supportServices,
     treatmentModelJson: values.treatmentModel,
   }

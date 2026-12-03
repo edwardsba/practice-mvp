@@ -48,8 +48,19 @@ const sertraline = med({
   title: "Sertraline",
   prescriberProfessionalId: "p1",
 })
-assert.equal(formatSupervisesLine([sertraline], "p1"), "Sertraline (ongoing)")
-assert.equal(formatSupervisesLine([sertraline], "p2"), "No current medication")
+assert.equal(
+  formatSupervisesLine({ takingMedication: "yes", supervisingProfessionalIds: ["p1"] }, "p1"),
+  "Supervises medication"
+)
+assert.equal(
+  formatSupervisesLine({ takingMedication: "yes", supervisingProfessionalIds: ["p1"] }, "p2"),
+  ""
+)
+assert.equal(
+  formatSupervisesLine({ takingMedication: "no", supervisingProfessionalIds: ["p1"] }, "p1"),
+  ""
+)
+assert.equal(formatSupervisesLine(null, "p1"), "")
 
 const ended = med({
   eventRecordId: "e2",

@@ -14,10 +14,13 @@ import {
 import { loadActiveCrisisPlanSummary } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
 import {
-  loadMedicationEventsForClient,
-  loadProfessionalsForOngoingMedicationPrescribers,
+  formatTreatmentPlanMedicationLine,
+  medicationSupervisionForTreatmentPlan,
+} from "@/lib/client-background/medication"
+import {
+  loadMedicationSupervisionForClient,
+  loadProfessionalsByIds,
 } from "@/lib/medical-contacts/load"
-import { formatMedicationSupervisedAnswer } from "@/lib/medical-contacts/rules"
 
 export default async function EditTreatmentPlanPage({
   params,
@@ -45,18 +48,21 @@ export default async function EditTreatmentPlanPage({
     notFound()
   }
 
-  const [crisisPlanSummary, medicationEvents, medicationProfessionals] =
-    await Promise.all([
-      loadActiveCrisisPlanSummary(clientId, context.practiceId),
-      loadMedicationEventsForClient(clientId, context.practiceId),
-      loadProfessionalsForOngoingMedicationPrescribers(
-        clientId,
-        context.practiceId
-      ),
-    ])
-  const medicationSupervised = formatMedicationSupervisedAnswer(
-    medicationEvents,
-    medicationProfessionals
+  const [crisisPlanSummary, medication] = await Promise.all([
+    loadActiveCrisisPlanSummary(clientId, context.practiceId),
+    loadMedicationSupervisionForClient(clientId, context.practiceId),
+  ])
+  const supervisingProfessionals = plan.medicationSupervisionJson
+    ? []
+    : await loadProfessionalsByIds(
+        context.practiceId,
+        medication.supervisingProfessionalIds
+      )
+  const initialMedicationSupervision =
+    plan.medicationSupervisionJson ??
+    medicationSupervisionForTreatmentPlan(medication, supervisingProfessionals)
+  const medicationSupervisedLine = formatTreatmentPlanMedicationLine(
+    initialMedicationSupervision
   )
 
   const clientName = `${client.firstName} ${client.lastName}`
@@ -83,7 +89,8 @@ export default async function EditTreatmentPlanPage({
         isNewVersion
         cancelHref={`/clients/${clientId}/treatment-plan/${planId}`}
         crisisPlanSummary={crisisPlanSummary}
-        medicationSupervisedLine={medicationSupervised.fullLine}
+        initialMedicationSupervision={initialMedicationSupervision}
+        medicationSupervisedLine={medicationSupervisedLine}
       />
 
       <EntityDeleteSection

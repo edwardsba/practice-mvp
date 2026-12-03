@@ -1,20 +1,31 @@
 "use client"
 
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 
 import { DemographicsSection, LivingSituationSection } from "@/components/client-background/demographics-section"
 import { HistoryTreeSection } from "@/components/client-background/history-tree-section"
 import { BackgroundInterviewCard } from "@/components/client-background/interview-card"
+import {
+  MedicalSupervisionPanel,
+  MedicationSupervisionRow,
+} from "@/components/client-background/medical-supervision-panel"
 import { BackgroundStressorsSection } from "@/components/client-background/medication-stressors"
 import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
 import { scrollToBackgroundCheck } from "@/components/client-background/worth-checking"
+import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import { ReferralFundingQuickView } from "@/components/clients/referral-funding-quick-view"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { backgroundChecks, backgroundSectionForCheck, type BackgroundCheck } from "@/lib/client-background/checks"
 import type { BackgroundInterviewCardData, ReasonSupport } from "@/lib/client-background/load"
-import { emptyBlockAnswers, type ClientBackgroundData } from "@/lib/client-background/types"
+import {
+  emptyBlockAnswers,
+  emptyMedicationSupervision,
+  type ClientBackgroundData,
+  type MedicationSupervisionRecord,
+} from "@/lib/client-background/types"
 import type { QuickViewLine } from "@/lib/funding/claims-page"
+import { useSectionHighlight } from "@/lib/ui/use-section-highlight"
 import { cn } from "@/lib/utils"
 
 const SECTIONS = [
@@ -23,6 +34,7 @@ const SECTIONS = [
   { id: "relationships", label: "Relationships" },
   { id: "living", label: "Living situation" },
   { id: "history", label: "History" },
+  { id: "medication", label: "Medication" },
   { id: "stressors", label: "Stressors" },
 ] as const
 
@@ -33,6 +45,7 @@ export function ClientBackgroundPage({
   clientName = "Client",
   practiceId: _practiceId,
   data,
+  contactClient,
   interview,
   numberOfChildren,
   reasonSupport,
@@ -44,6 +57,7 @@ export function ClientBackgroundPage({
   clientName?: string
   practiceId: string
   data: ClientBackgroundData
+  contactClient?: ContactDetailsClient
   interview: BackgroundInterviewCardData
   numberOfChildren: number | null
   reasonSupport: ReasonSupport
@@ -52,12 +66,26 @@ export function ClientBackgroundPage({
   referralRecorded?: boolean
 }) {
   const [open, setOpen] = useState<SectionId | null>(null)
+  const initialMedication = data.medication ?? emptyMedicationSupervision()
+  const [medicationOverride, setMedicationOverride] = useState<{
+    basis: MedicationSupervisionRecord | undefined
+    value: MedicationSupervisionRecord
+  } | null>(null)
+  const medication =
+    medicationOverride && medicationOverride.basis === data.medication
+      ? medicationOverride.value
+      : initialMedication
+  const [medicationOpen, setMedicationOpen] = useState(false)
+  const medicationButtonRef = useRef<HTMLButtonElement>(null)
+  const { isHighlighted, triggerHighlight } = useSectionHighlight()
+
   useEffect(() => {
     const hash = window.location.hash.replace(/^#/, "")
     if (!hash.startsWith("check-")) return
     const target = hash.slice("check-".length)
     const section: SectionId =
       target === "reason" ||
+      target === "medication" ||
       target === "stressors" ||
       target === "relationships" ||
       target === "living" ||
@@ -116,6 +144,7 @@ export function ClientBackgroundPage({
             <DemographicsSection
               clientId={clientId}
               demographics={data.demographics}
+              contactClient={contactClient}
             />
           ) : null}
           {item.id === "relationships" ? (
@@ -150,11 +179,34 @@ export function ClientBackgroundPage({
               issues={data.issues}
             />
           ) : null}
+          {item.id === "medication" ? (
+            <MedicationSupervisionRow
+              medication={medication}
+              professionals={reasonSupport.professionals}
+              highlighted={isHighlighted("medication")}
+              buttonRef={medicationButtonRef}
+              onOpen={() => setMedicationOpen(true)}
+            />
+          ) : null}
           {item.id === "stressors" ? (
             <BackgroundStressorsSection clientId={clientId} stressors={data.stressors} />
           ) : null}
         </SectionCard>
       ))}
+      {medicationOpen ? (
+        <MedicalSupervisionPanel
+          clientId={clientId}
+          medication={medication}
+          medicalContacts={medicalContacts}
+          professionals={reasonSupport.professionals}
+          returnFocusRef={medicationButtonRef}
+          onSaved={(updated) => {
+            setMedicationOverride({ basis: data.medication, value: updated })
+            triggerHighlight("medication")
+          }}
+          onClose={() => setMedicationOpen(false)}
+        />
+      ) : null}
     </div>
   )
 }

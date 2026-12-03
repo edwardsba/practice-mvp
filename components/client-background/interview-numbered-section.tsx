@@ -10,15 +10,20 @@ export function InterviewNumberedSection({
   section,
   open,
   onToggle,
+  className,
   children,
 }: {
   section: SectionStatus
   open: boolean
   onToggle: () => void
+  className?: string
   children: ReactNode
 }) {
   return (
-    <section id={`interview-section-${section.letter}`} className="scroll-mt-36 rounded-lg border">
+    <section
+      id={`interview-section-${section.letter}`}
+      className={cn("scroll-mt-36 rounded-lg border transition-colors duration-300", className)}
+    >
       <h2>
         <button
           type="button"

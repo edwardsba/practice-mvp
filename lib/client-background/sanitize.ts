@@ -1,4 +1,5 @@
 import {
+  ABORIGINAL_TORRES_STRAIT_OPTIONS,
   ADMISSION_TYPES,
   BLOCK_ROLES,
   HISTORY_ABOUT,
@@ -32,6 +33,7 @@ import {
   emptyStressors,
   emptyNecessities,
   emptyOccupation,
+  type AboriginalTorresStraitAnswer,
   type AdmissionType,
   type BlockRole,
   type CaregiverRelationship,
@@ -142,6 +144,20 @@ function disabilityFrom(raw: Record<string, unknown>): Pick<IdentityFields, "dis
 export function sanitizeIdentity(value: unknown): IdentityFields {
   const raw = isRecord(value) ? value : {}
   const genderIdentity = str(raw.genderIdentity)
+  const bornInAustralia = boolOrNull(raw.bornInAustralia)
+  const rawAge = intOrNull(raw.ageOnArrival)
+  const ageOnArrival =
+    bornInAustralia === false && rawAge !== null && rawAge >= 0 && rawAge <= 130 ? rawAge : null
+  const rawAtsi = str(raw.aboriginalTorresStrait)
+  const aboriginalTorresStrait: AboriginalTorresStraitAnswer | null = isOneOf(
+    rawAtsi,
+    ABORIGINAL_TORRES_STRAIT_OPTIONS
+  )
+    ? rawAtsi
+    : null
+  const culturalBackgroundYesNo = boolOrNull(raw.culturalBackgroundYesNo)
+  const languageOtherThanEnglish = boolOrNull(raw.languageOtherThanEnglish)
+  const religionYesNo = boolOrNull(raw.religionYesNo)
   return {
     sex: str(raw.sex),
     genderDiffersFromSex: genderIdentity.length > 0,
@@ -149,9 +165,16 @@ export function sanitizeIdentity(value: unknown): IdentityFields {
     pronouns: str(raw.pronouns),
     pronounsOther: "",
     ...orientationFrom(raw),
-    raceEthnicity: str(raw.raceEthnicity),
-    religion: str(raw.religion),
-    primaryLanguage: str(raw.primaryLanguage),
+    bornInAustralia,
+    countryOfBirth: bornInAustralia === false ? str(raw.countryOfBirth) : "",
+    ageOnArrival,
+    aboriginalTorresStrait,
+    culturalBackgroundYesNo,
+    raceEthnicity: culturalBackgroundYesNo === false ? "" : str(raw.raceEthnicity),
+    languageOtherThanEnglish,
+    primaryLanguage: languageOtherThanEnglish === false ? "" : str(raw.primaryLanguage),
+    religionYesNo,
+    religion: religionYesNo === false ? "" : str(raw.religion),
     ...disabilityFrom(raw),
     accessibilityNeeds: str(raw.accessibilityNeeds),
   }

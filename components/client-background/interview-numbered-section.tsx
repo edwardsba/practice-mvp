@@ -21,7 +21,7 @@ export function InterviewNumberedSection({
 }) {
   return (
     <section
-      id={`interview-section-${section.letter}`}
+      id={`interview-section-${section.groupLabel}`}
       className={cn("scroll-mt-36 rounded-lg border transition-colors duration-300", className)}
     >
       <h2>

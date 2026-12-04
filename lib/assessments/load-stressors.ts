@@ -145,6 +145,59 @@ export async function loadLatestStressorsResult(
 }
 
 /**
+ * Load one specific STRESSORS result by result id (scoped to client & practice).
+ */
+export async function loadStressorsResultById(
+  assessmentResultId: string,
+  clientId: string,
+  practiceId: string
+): Promise<LoadedStressorsResult | null> {
+  const [row] = await db
+    .select({
+      assessmentResultId: assessmentResults.assessmentResultId,
+      assessmentInstanceId: assessmentResults.assessmentInstanceId,
+      assessmentDate: assessmentResults.assessmentDate,
+    })
+    .from(assessmentResults)
+    .innerJoin(
+      assessmentInstances,
+      eq(
+        assessmentResults.assessmentInstanceId,
+        assessmentInstances.assessmentInstanceId
+      )
+    )
+    .innerJoin(
+      assessmentDefinitions,
+      eq(
+        assessmentInstances.assessmentDefinitionId,
+        assessmentDefinitions.assessmentDefinitionId
+      )
+    )
+    .where(
+      and(
+        eq(assessmentResults.assessmentResultId, assessmentResultId),
+        eq(assessmentResults.clientId, clientId),
+        eq(assessmentResults.practiceId, practiceId),
+        eq(assessmentDefinitions.assessmentCode, STRESSORS_ASSESSMENT_CODE)
+      )
+    )
+    .limit(1)
+
+  if (!row) return null
+
+  const answersByInstance = await loadAnswersByInstanceId(clientId, practiceId, [
+    row.assessmentInstanceId,
+  ])
+
+  return {
+    assessmentResultId: row.assessmentResultId,
+    assessmentInstanceId: row.assessmentInstanceId,
+    assessmentDate: row.assessmentDate,
+    answers: answersByInstance.get(row.assessmentInstanceId) ?? {},
+  }
+}
+
+/**
  * Load this STRESSORS result and up to five earlier STRESSORS results for the
  * client, newest first (AS-8). Practice-scoped and client-scoped.
  */

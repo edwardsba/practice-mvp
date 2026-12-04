@@ -19,6 +19,12 @@ import {
   type HistoryYnEntriesMap,
   type HistoryYnSectionNumber,
 } from "@/lib/client-background/interview-section-8"
+import {
+  buildInterviewStressorsSectionModel,
+  emptyInterviewStressorsState,
+  INTERVIEW_STRESSORS_SECTION_NUMBER,
+  type InterviewStressorsState,
+} from "@/lib/client-background/interview-stressors"
 import { DIFFERENT_FROM_CLIENT } from "@/lib/client-background/interview-yn-line"
 import type {
   ClientRelationshipStatusValue,
@@ -44,6 +50,8 @@ export type InterviewWarningsInput = {
    * is already confirmed without accepting). Default false (Accept handles purple).
    */
   includePurpleStatus?: boolean
+  /** Section 15 (Current stressors) on-screen state. */
+  stressorsState?: InterviewStressorsState
 }
 
 const EMPTY_STATUS: ClientRelationshipStatusValue = {
@@ -79,6 +87,12 @@ export function interviewSectionWarnings(input: InterviewWarningsInput): string[
       blocks: input.blocks ?? [],
       people: input.people ?? [],
     })
+  }
+
+  if (section.number === INTERVIEW_STRESSORS_SECTION_NUMBER) {
+    return buildInterviewStressorsSectionModel({
+      state: input.stressorsState ?? emptyInterviewStressorsState(),
+    }).warnings
   }
 
   if (section.number === 13 || section.number === 14) {

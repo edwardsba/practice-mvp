@@ -38,6 +38,7 @@ export function InterviewSectionRowView({
   onOpenSection,
   onClientChoice,
   onYesNoSelect,
+  onInlineYesNoSelect,
   disabled = false,
 }: {
   row: InterviewSectionRow
@@ -48,6 +49,7 @@ export function InterviewSectionRowView({
     value: boolean,
     clientYesNo: boolean | null
   ) => void
+  onInlineYesNoSelect?: (key: string, value: boolean) => void
   disabled?: boolean
 }) {
   const valueNode =
@@ -65,6 +67,92 @@ export function InterviewSectionRowView({
         Not recorded
       </span>
     )
+
+  if (row.inlineYesNo && onInlineYesNoSelect) {
+    const inline = row.inlineYesNo
+    const client = row.client
+    const clientBool =
+      client.kind === "empty" || client.kind === "same" || client.kind === "different"
+        ? (client.clientYesNo ?? null)
+        : null
+    const tone =
+      client.kind === "empty"
+        ? "client"
+        : client.kind === "same"
+          ? "done"
+          : client.kind === "different"
+            ? "attention"
+            : null
+
+    return (
+      <div className="space-y-1.5 py-2.5">
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-2",
+            tone && cn("px-2.5 py-2", statusColours[tone].soft)
+          )}
+        >
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <p className="text-xs text-muted-foreground">{row.label}</p>
+            <div className="text-sm text-foreground">{valueNode}</div>
+            {row.note ? (
+              <p className="text-xs text-muted-foreground whitespace-pre-wrap">
+                {row.note}
+              </p>
+            ) : null}
+            {client.kind === "empty" || client.kind === "same" ? (
+              <p className={cn("text-xs", tone && statusColours[tone].text)}>
+                Client: {client.label}
+              </p>
+            ) : client.kind === "different" ? (
+              <p className={cn("text-xs", tone && statusColours[tone].text)}>
+                Client: {client.label} · File: {client.fileLabel}
+              </p>
+            ) : null}
+          </div>
+          <div
+            role="radiogroup"
+            aria-label={row.label}
+            className="inline-flex shrink-0 gap-1"
+          >
+            {([true, false] as const).map((option) => {
+              const selected = inline.recorded === option
+              const isClient = clientBool === option
+              const style = selected
+                ? "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900"
+                : isClient && tone === "client"
+                  ? clientAnswerOutlineClass
+                  : isClient && tone === "attention"
+                    ? attentionAnswerOutlineClass
+                    : "border border-input bg-background text-foreground hover:bg-muted"
+              return (
+                <button
+                  key={option ? "yes" : "no"}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  disabled={disabled}
+                  className={cn(ynButtonBase, style)}
+                  onClick={() => onInlineYesNoSelect(inline.key, option)}
+                >
+                  {option ? "Yes" : "No"}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        {client.kind === "skipped" ? (
+          <p className={cn("px-2.5 py-1.5 text-xs", statusColours.neutral.soft)}>
+            Client skipped
+          </p>
+        ) : client.kind === "in_person" ? (
+          <p className={cn("px-2.5 py-1.5 text-xs", statusColours.neutral.soft)}>
+            Client: in person
+          </p>
+        ) : null}
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-1.5 py-2.5">

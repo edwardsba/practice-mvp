@@ -20,6 +20,17 @@ import {
   clients,
   professionals,
 } from "@/db/schema"
+import { STRESSORS_ASSESSMENT_CODE } from "@/lib/assessments/definitions/stressors"
+import { toResponseRows, type FormAnswers } from "@/lib/assessments/form-rules"
+import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
+import {
+  loadLatestStressorsResult,
+  loadStressorsResultById,
+} from "@/lib/assessments/load-stressors"
+import {
+  persistEditPractitionerAssessmentInTx,
+  persistNewPractitionerAssessmentInTx,
+} from "@/lib/assessments/persist-practitioner-assessment"
 import {
   backgroundSelfReportToClientBackground,
   type ClientBackgroundSuggestions,
@@ -70,6 +81,16 @@ import {
   isClientFieldKey,
   type ClientFieldSection,
 } from "@/lib/client-background/interview-client-fields"
+import {
+  applyHeldStressors,
+  hasAnyStressorAnswer,
+  INTERVIEW_STRESSORS_SECTION_NUMBER,
+  interviewDateToAssessmentTimestamp,
+  isStressorsCategoryKey,
+  planInterviewStressorsSave,
+  prefillInterviewStressors,
+  sanitizeInterviewStressorsState,
+} from "@/lib/client-background/interview-stressors"
 import {
   applyYesNoFieldValue,
   isHeldYesNoFieldKey,
@@ -1715,11 +1736,18 @@ export async function confirmInterviewSection(input: {
   heldTaps?: Partial<InterviewHeldTaps>
   acceptFieldKeys?: readonly unknown[]
   selfReportId?: string | null
+  /** Section 15 (Current stressors) full draft submitted from the Edit notes panel (FM-12/FM-13). */
+  stressorsState?: unknown
 }): Promise<{
   error?: string
   answers?: InterviewAnswersJson
   screening?: ScreeningAnswers
   demographics?: Partial<Demographics>
+  latestStressors?: {
+    assessmentResultId: string
+    assessmentDate: string
+    answers: FormAnswers
+  } | null
 }> {
   const client = await assertClient(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
@@ -1729,11 +1757,21 @@ export async function confirmInterviewSection(input: {
   const suggestions = selfReport
     ? backgroundSelfReportToClientBackground(selfReport.report)
     : null
+  const isStressorsSection = input.sectionNumber === INTERVIEW_STRESSORS_SECTION_NUMBER
+  const stressorsDefinition = isStressorsSection
+    ? await loadFormDefinitionByCode(STRESSORS_ASSESSMENT_CODE)
+    : null
+  const latestStressorsBeforeConfirm =
+    isStressorsSection && input.stressorsState === undefined
+      ? await loadLatestStressorsResult(input.clientId, input.practiceId)
+      : null
   try {
     return await db.transaction(async (tx) => {
       const [existing] = await tx
         .select({
           clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId,
+          practitionerProfileId: clientBackgroundInterviews.practitionerProfileId,
+          startedAt: clientBackgroundInterviews.startedAt,
           answersJson: clientBackgroundInterviews.answersJson,
           screeningJson: clientBackgroundInterviews.screeningJson,
         })
@@ -1760,6 +1798,156 @@ export async function confirmInterviewSection(input: {
           const validated = validateItemAnswer(key, rawValue)
           if (!validated.ok) return { error: validated.error }
           answersForConfirm = setItemAnswer(answersForConfirm, key, validated.value)
+        }
+      }
+
+      // Section 15 (Current stressors, Round ST.2): create a new dated STRESSORS result on
+      // first save, update only this interview's result on subsequent saves, or confirm with
+      // no result when nothing is answered.
+      let sectionMeta: { stressorsResultId?: string | null } | undefined
+      let savedLatestStressors:
+        | { assessmentResultId: string; assessmentDate: string; answers: FormAnswers }
+        | null
+        | undefined
+      if (section.number === INTERVIEW_STRESSORS_SECTION_NUMBER) {
+        const existingInterviewResultId =
+          answersForConfirm.sections[String(INTERVIEW_STRESSORS_SECTION_NUMBER)]
+            ?.stressorsResultId ?? null
+        let resolvedState
+        if (input.stressorsState !== undefined) {
+          resolvedState = sanitizeInterviewStressorsState(input.stressorsState)
+        } else {
+          const interviewOwnResult = existingInterviewResultId
+            ? await loadStressorsResultById(
+                existingInterviewResultId,
+                input.clientId,
+                input.practiceId
+              )
+            : null
+          const baseAnswers =
+            interviewOwnResult?.answers ?? latestStressorsBeforeConfirm?.answers ?? null
+          const baseState = prefillInterviewStressors(baseAnswers)
+          const sanitizedHeld: Partial<
+            Record<import("@/lib/assessments/definitions/stressors").StressorsCategoryKey, "yes" | "no">
+          > = {}
+          if (input.heldTaps?.stressors) {
+            for (const [key, value] of Object.entries(input.heldTaps.stressors)) {
+              if (isStressorsCategoryKey(key) && (value === "yes" || value === "no")) {
+                sanitizedHeld[key] = value
+              }
+            }
+          }
+          resolvedState = applyHeldStressors(baseState, sanitizedHeld)
+        }
+
+        const plan = planInterviewStressorsSave({
+          existingInterviewResultId,
+          state: resolvedState,
+        })
+        const interviewAssessmentDate = interviewDateToAssessmentTimestamp(existing.startedAt)
+        const now = new Date()
+
+        if (plan.action === "create") {
+          if (!stressorsDefinition) {
+            return { error: "Stressors assessment definition not found." }
+          }
+          const rows = toResponseRows(stressorsDefinition.elements, plan.formAnswers)
+          const created = await persistNewPractitionerAssessmentInTx(tx, {
+            definition: stressorsDefinition,
+            clientId: input.clientId,
+            practiceId: input.practiceId,
+            practitionerProfileId: existing.practitionerProfileId,
+            userId: input.userId,
+            sessionNoteId: null,
+            assessmentDate: interviewAssessmentDate,
+            rows,
+            scored: null,
+            now,
+          })
+          sectionMeta = { stressorsResultId: created.assessmentResultId }
+          savedLatestStressors = {
+            assessmentResultId: created.assessmentResultId,
+            assessmentDate: interviewAssessmentDate.toISOString(),
+            answers: plan.formAnswers,
+          }
+        } else if (plan.action === "update") {
+          if (!stressorsDefinition) {
+            return { error: "Stressors assessment definition not found." }
+          }
+          const [owned] = await tx
+            .select({
+              assessmentInstanceId: assessmentResults.assessmentInstanceId,
+              assessmentResultId: assessmentResults.assessmentResultId,
+            })
+            .from(assessmentResults)
+            .innerJoin(
+              assessmentInstances,
+              eq(
+                assessmentResults.assessmentInstanceId,
+                assessmentInstances.assessmentInstanceId
+              )
+            )
+            .innerJoin(
+              assessmentDefinitions,
+              eq(
+                assessmentInstances.assessmentDefinitionId,
+                assessmentDefinitions.assessmentDefinitionId
+              )
+            )
+            .where(
+              and(
+                eq(assessmentResults.assessmentResultId, plan.existingResultId),
+                eq(assessmentResults.clientId, input.clientId),
+                eq(assessmentResults.practiceId, input.practiceId),
+                eq(assessmentDefinitions.assessmentCode, STRESSORS_ASSESSMENT_CODE)
+              )
+            )
+            .limit(1)
+
+          const rows = toResponseRows(stressorsDefinition.elements, plan.formAnswers)
+          if (owned) {
+            await persistEditPractitionerAssessmentInTx(tx, {
+              definition: stressorsDefinition,
+              instanceId: owned.assessmentInstanceId,
+              clientId: input.clientId,
+              practiceId: input.practiceId,
+              userId: input.userId,
+              assessmentDate: interviewAssessmentDate,
+              rows,
+              scored: null,
+              now,
+            })
+            sectionMeta = { stressorsResultId: owned.assessmentResultId }
+            savedLatestStressors = {
+              assessmentResultId: owned.assessmentResultId,
+              assessmentDate: interviewAssessmentDate.toISOString(),
+              answers: plan.formAnswers,
+            }
+          } else if (hasAnyStressorAnswer(resolvedState)) {
+            const created = await persistNewPractitionerAssessmentInTx(tx, {
+              definition: stressorsDefinition,
+              clientId: input.clientId,
+              practiceId: input.practiceId,
+              practitionerProfileId: existing.practitionerProfileId,
+              userId: input.userId,
+              sessionNoteId: null,
+              assessmentDate: interviewAssessmentDate,
+              rows,
+              scored: null,
+              now,
+            })
+            sectionMeta = { stressorsResultId: created.assessmentResultId }
+            savedLatestStressors = {
+              assessmentResultId: created.assessmentResultId,
+              assessmentDate: interviewAssessmentDate.toISOString(),
+              answers: plan.formAnswers,
+            }
+          } else {
+            sectionMeta = { stressorsResultId: null }
+            savedLatestStressors = null
+          }
+        } else {
+          sectionMeta = { stressorsResultId: null }
         }
       }
 
@@ -1917,7 +2105,8 @@ export async function confirmInterviewSection(input: {
         input.sectionNumber,
         detailHasValue,
         extraItems,
-        nowIso
+        nowIso,
+        sectionMeta
       )
       if (!confirmed.ok) return { error: confirmed.error }
       const screening = mergeScreeningMirror(sanitizeScreening(existing.screeningJson), confirmed.answers)
@@ -1941,6 +2130,9 @@ export async function confirmInterviewSection(input: {
         answers: confirmed.answers,
         screening,
         ...(changedDemographics ? { demographics: changedDemographics } : {}),
+        ...(savedLatestStressors !== undefined
+          ? { latestStressors: savedLatestStressors }
+          : {}),
       }
     }).then(async (result) => {
       if ("answers" in result && result.answers) {

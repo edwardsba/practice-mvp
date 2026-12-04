@@ -5,7 +5,10 @@ import { AppShell } from "@/components/app-shell"
 import { InterviewPage } from "@/components/client-background/interview-page"
 import { clients, sessionNotes } from "@/db/schema"
 import { getReferralFundingCardData } from "@/lib/actions/funding"
-import { loadLatestStressorsResult } from "@/lib/assessments/load-stressors"
+import {
+  loadLatestStressorsResult,
+  loadStressorsResultById,
+} from "@/lib/assessments/load-stressors"
 import { buildPractitionerStartHref } from "@/lib/assessments/practitioner-routes"
 import {
   chooseTodaysSessionNote,
@@ -73,6 +76,8 @@ export default async function BackgroundInterviewRoute({
   const data = await loadClientBackground(clientId, context.practiceId)
   if (!data) notFound()
 
+  const interviewStressorsResultId =
+    interview.answers.sections["15"]?.stressorsResultId ?? null
   const [
     selfReport,
     reasonSupport,
@@ -88,7 +93,13 @@ export default async function BackgroundInterviewRoute({
     getReferralFundingCardData(clientId),
     loadMedicalContactsWithSupervises(clientId, context.practiceId),
     loadEmergencyContacts(clientId, context.practiceId),
-    loadLatestStressorsResult(clientId, context.practiceId),
+    interviewStressorsResultId
+      ? loadStressorsResultById(
+          interviewStressorsResultId,
+          clientId,
+          context.practiceId
+        ).then((found) => found ?? loadLatestStressorsResult(clientId, context.practiceId))
+      : loadLatestStressorsResult(clientId, context.practiceId),
   ])
 
   const referralCard = buildReferralFundingCardProps(

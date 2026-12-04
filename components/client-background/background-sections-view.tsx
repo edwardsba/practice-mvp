@@ -28,6 +28,7 @@ import {
   MedicationSupervisionRow,
 } from "@/components/client-background/medical-supervision-panel"
 import { CaregiversSection } from "@/components/client-background/caregivers-section"
+import { CurrentStressorsPanel } from "@/components/client-background/current-stressors-panel"
 import {
   CurrentStressorsSection,
   type LatestStressorsSummary,
@@ -36,7 +37,9 @@ import { PersonalDetailsPanel } from "@/components/client-background/personal-de
 import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import type { StressorsCategoryKey } from "@/lib/assessments/definitions/stressors"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import type { BackgroundSelfReportV2 } from "@/lib/background-questionnaire/types"
 import {
@@ -44,6 +47,7 @@ import {
   type BackgroundViewMode,
 } from "@/lib/client-background/background-page-model"
 import {
+  findSectionStatus,
   INTERVIEW_PARTS,
   INTERVIEW_SECTIONS,
   type InterviewSectionDef,
@@ -51,6 +55,12 @@ import {
 import type { ClientFieldKey } from "@/lib/client-background/interview-client-fields"
 import type { HeldYesNoFieldKey } from "@/lib/client-background/interview-held-taps"
 import type { HistoryQuestionKey, ScreeningAnswers } from "@/lib/client-background/interview-history"
+import {
+  INTERVIEW_STRESSORS_SECTION_NUMBER,
+  isStressorsCategoryKey,
+  type InterviewStressorsSectionModel,
+  type InterviewStressorsState,
+} from "@/lib/client-background/interview-stressors"
 import {
   emergencyContactFactLines,
   isGpProfession,
@@ -90,6 +100,7 @@ export type BackgroundEditorKey =
   | "education"
   | "occupation"
   | "living"
+  | "stressors"
 
 export type BackgroundMedicalContactLine = {
   id: string
@@ -163,8 +174,6 @@ export function BackgroundSectionsView({
   sectionOpen,
   onToggleSection,
   latestStressors = null,
-  stressorsOpen = false,
-  onToggleStressors,
   onContactSaved,
   onDemographicsSaved,
   onMedicationSaved,
@@ -180,6 +189,10 @@ export function BackgroundSectionsView({
   busy = false,
   onClientChoice,
   onYesNoSelect,
+  interviewStressorsState,
+  interviewStressorsModel,
+  onStressorSelect,
+  onSaveStressorsPanel,
   renderInterviewSection11,
   renderInterviewFooter,
   renderHistoryHeadingAnswer,
@@ -211,8 +224,6 @@ export function BackgroundSectionsView({
   sectionOpen: Readonly<Record<string, boolean>>
   onToggleSection: (sectionNumber: number) => void
   latestStressors?: LatestStressorsSummary | null
-  stressorsOpen?: boolean
-  onToggleStressors?: () => void
   onContactSaved?: (contact: ContactDetailsClient, identity: Demographics["identity"]) => void
   onDemographicsSaved?: (patch: Partial<Demographics>) => void
   onMedicationSaved?: (medication: MedicationSupervisionRecord) => void
@@ -231,6 +242,10 @@ export function BackgroundSectionsView({
     value: boolean,
     clientYesNo: boolean | null
   ) => void
+  interviewStressorsState?: InterviewStressorsState
+  interviewStressorsModel?: InterviewStressorsSectionModel
+  onStressorSelect?: (categoryKey: StressorsCategoryKey, value: "yes" | "no") => void
+  onSaveStressorsPanel?: (draft: InterviewStressorsState) => Promise<{ error?: string }>
   renderInterviewSection11?: () => ReactNode
   renderInterviewFooter?: (section: InterviewSectionDef) => ReactNode
   renderHistoryHeadingAnswer?: (screeningKey: HistoryQuestionKey) => ReactNode
@@ -481,12 +496,57 @@ export function BackgroundSectionsView({
                   const open = Boolean(
                     sectionOpen[String(section.number)] ?? (isInterview && section.number <= 2)
                   )
-                  const body = TREE_SECTIONS.has(section.number)
-                    ? renderTreeSection(section.number)
-                    : renderInfoSection(section)
+
+                  if (!isInterview && section.number === INTERVIEW_STRESSORS_SECTION_NUMBER) {
+                    return (
+                      <CurrentStressorsSection
+                        key={section.id}
+                        mode="record"
+                        clientId={clientId}
+                        latestStressors={latestStressors}
+                        open={open}
+                        onToggle={() => onToggleSection(section.number)}
+                      />
+                    )
+                  }
+
+                  const body =
+                    section.number === INTERVIEW_STRESSORS_SECTION_NUMBER ? (
+                      <div className="space-y-3">
+                        <div className="divide-y">
+                          {(interviewStressorsModel?.rows ?? []).map((row) => (
+                            <InterviewSectionRowView
+                              key={row.id}
+                              row={row}
+                              disabled={busy}
+                              onInlineYesNoSelect={(key, value) => {
+                                if (isStressorsCategoryKey(key)) {
+                                  onStressorSelect?.(key, value ? "yes" : "no")
+                                }
+                              }}
+                            />
+                          ))}
+                        </div>
+                        <div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-11"
+                            disabled={busy}
+                            onClick={() => setOpenEditor("stressors")}
+                          >
+                            Edit notes
+                          </Button>
+                        </div>
+                      </div>
+                    ) : TREE_SECTIONS.has(section.number) ? (
+                      renderTreeSection(section.number)
+                    ) : (
+                      renderInfoSection(section)
+                    )
 
                   if (isInterview) {
-                    const status = sectionStatuses?.[section.number - 1]
+                    const status = findSectionStatus(sectionStatuses, section.id)
                     if (!status) return null
                     return (
                       <InterviewNumberedSection
@@ -556,15 +616,6 @@ export function BackgroundSectionsView({
                     </Card>
                   )
                 })}
-                {part.id === "history" ? (
-                  <CurrentStressorsSection
-                    mode={mode}
-                    clientId={clientId}
-                    latestStressors={latestStressors}
-                    open={stressorsOpen}
-                    onToggle={onToggleStressors}
-                  />
-                ) : null}
               </div>
             </div>
           )
@@ -700,6 +751,21 @@ export function BackgroundSectionsView({
             onRelationshipsChange?.(updated.relationships)
             onDemographicsSaved?.({ livingSituation: updated.livingSituation })
             triggerHighlight("section-10")
+          }}
+          onClose={closeEditor}
+        />
+      ) : null}
+
+      {openEditor === "stressors" &&
+      isInterview &&
+      interviewStressorsState &&
+      onSaveStressorsPanel ? (
+        <CurrentStressorsPanel
+          initialState={interviewStressorsState}
+          onSaveSection={async (draft) => {
+            const result = await onSaveStressorsPanel(draft)
+            if (!result.error) triggerHighlight("section-15")
+            return result
           }}
           onClose={closeEditor}
         />

@@ -8,6 +8,7 @@ import {
   practices,
 } from "@/db/schema"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
+import { clientFormIntro } from "@/lib/assessments/client-form-copy"
 import type { ClientFormLayout } from "@/lib/assessments/client-layout"
 import { definitionUsesSharedClientForm } from "@/lib/assessments/needs-shared-client-form"
 import { hashAssessmentToken } from "@/lib/assessments/token"
@@ -39,12 +40,7 @@ function isLinkUsable(
   return allowSubmitted && accessStatus === "submitted"
 }
 
-function clientFormIntro(assessmentCode: string): string {
-  if (assessmentCode === "BACKGROUND_SR") {
-    return "Please tell us a bit about yourself. Nothing is required — you can skip any question, and for anything sensitive you can choose \"I'd rather talk about it in person\"."
-  }
-  return "Please answer the following questions as honestly as you can."
-}
+export { clientFormIntro }
 
 /**
  * Load the shared form definition for a client access link.

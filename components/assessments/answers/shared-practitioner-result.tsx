@@ -51,6 +51,8 @@ export function SharedPractitionerResultView({
   summaryRows,
   elements,
   answers,
+  completedBy = "practitioner",
+  canEdit = true,
 }: {
   clientId: string
   /** assessment_name from the definition. */
@@ -65,12 +67,16 @@ export function SharedPractitionerResultView({
   summaryRows: ResultSummaryLine[] | null
   elements: FormElement[]
   answers: FormAnswers
+  completedBy?: "client" | "practitioner"
+  canEdit?: boolean
 }) {
   const sections = buildAnswerSections(elements, answers)
   const editHref = buildPractitionerEditHref({
     clientId,
     instanceId,
   })
+  const completedByLabel =
+    completedBy === "client" ? "Completed by client" : practitionerName
 
   return (
     <AppShell>
@@ -92,7 +98,7 @@ export function SharedPractitionerResultView({
                 {displayName}
               </h1>
               <p className="text-sm text-muted-foreground">
-                {clientName} · {practitionerName} ·{" "}
+                {clientName} · {completedByLabel} ·{" "}
                 {formatAssessmentDate(assessmentDate)}
               </p>
               {sessionNoteId ? (
@@ -111,9 +117,11 @@ export function SharedPractitionerResultView({
                 </p>
               )}
             </div>
-            <Button variant="outline" size="sm" className="min-h-11" asChild>
-              <Link href={editHref}>Edit</Link>
-            </Button>
+            {canEdit ? (
+              <Button variant="outline" size="sm" className="min-h-11" asChild>
+                <Link href={editHref}>Edit</Link>
+              </Button>
+            ) : null}
           </div>
         </div>
 

@@ -94,22 +94,36 @@ if (!invalidPrepared.ok) {
 }
 
 // --- list entries cleaned ---
+const listElements: FormElement[] = [
+  ...BACKGROUND_SR_ELEMENTS,
+  {
+    elementKey: "sample_history_list",
+    elementType: "history_list",
+    questionText: "What was it?",
+    groupLabel: "Your history",
+    subgroupLabel: null,
+    displayOrder: 999,
+    isRequired: false,
+    parentElementKey: "hist_physical",
+    showWhen: { key: "hist_physical", in: ["yes"] },
+    requiredGroupKey: null,
+    helpText: null,
+    options: [],
+  },
+]
 const listAnswers: FormAnswers = {
   relationship_status: ["married"],
   hist_physical: ["yes"],
-  hist_physical_list: [
+  sample_history_list: [
     serializeHistoryListEntry({}),
     serializeHistoryListEntry({ what: "Car accident", when: "2019" }),
   ],
 }
-const listPrepared = prepareClientFormSubmission(
-  BACKGROUND_SR_ELEMENTS,
-  listAnswers
-)
+const listPrepared = prepareClientFormSubmission(listElements, listAnswers)
 checkTrue("list entries: prepare ok", listPrepared.ok)
 if (listPrepared.ok) {
   const histRows = listPrepared.rows.filter(
-    (r) => r.elementKey === "hist_physical_list"
+    (r) => r.elementKey === "sample_history_list"
   )
   check("blank history_list entries dropped", histRows.length, 1)
   check(

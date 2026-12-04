@@ -509,7 +509,6 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | FM-12 | Medication | Medication is recorded only as 'currently taking medication' and the supervising professional (`client_backgrounds.medication_json`). The structure for specific medications (history medication entries with a prescriber) is kept but not used. | An option for future consideration: list specific medications (with Ben) |
 | AS-7 | Session note | Doesn't yet open the shared Start assessment process (its LRAMP block starts on its own) | Check when the session note is reviewed (with Ben) |
 | — | Main reason for attending | Stored in the old stressors record; no longer shown on the Background page | Move to the intake assessment (with Ben) |
-| AS-1 | Client form intros | The intro at the top of each client form is set in code (`clientFormIntro`), not in the assessment's definition | Move intros into the definition |
 
 ## Appendix B: Change log
 
@@ -517,6 +516,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 4 Dec 2026 | AS-1, CP-11, IV-3 | Clean-up: client form intros stored in the definition; Biological parents stored as a field, not a marker; seeded-card test fixed; small lint fixes; AGENTS.md interview map updated | Round CL.1 |
 | 4 Dec 2026 | AS-9, AS-8, DT-5, IV-9 | One Stressors assessment for client and practitioner (13 questions, in person, no notes); interview colours from the client's result; self-harm, trauma and text lists off the Background self-report | Round ST.3 |
 | 4 Dec 2026 | FM-14, FM-15, PH-5, PG-5, PG-6, AS-4, CP-2, FM-1 | No floating action bars on assessment forms (PH-5 rewritten); one-section forms simplified; Stressors help line shown once | Round AF.1 |
 | 4 Dec 2026 | IV-9 | Interview part renamed 'Stressors and history'; Current stressors section added first, saving a new dated Stressors result per interview | Round ST.2 |

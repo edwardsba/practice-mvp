@@ -2,16 +2,14 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
-import { ChevronDown } from "lucide-react"
 
 import {
   BackgroundSectionsView,
   type BackgroundMedicalContactLine,
 } from "@/components/client-background/background-sections-view"
-import { BackgroundStressorsSection } from "@/components/client-background/medication-stressors"
+import type { LatestStressorsSummary } from "@/components/client-background/current-stressors-section"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { assessAge, displayedAge } from "@/lib/client-background/age"
 import {
   backgroundAnchorToSection,
@@ -51,8 +49,8 @@ function clientAge(dateOfBirth: string | null) {
 /**
  * Client Background page body in record mode (IV-10, Round BR.4):
  * - Optional one-line in-progress interview banner with counts and Resume link
- * - Shared 14-section BackgroundSectionsView in "record" mode (closed by default)
- * - Stressors card at the end (unchanged inside)
+ * - Shared 14-section BackgroundSectionsView in "record" mode (closed by default),
+ *   with the read-only Current stressors section at the end of History
  */
 export function ClientBackgroundPage({
   clientId,
@@ -62,6 +60,7 @@ export function ClientBackgroundPage({
   contactClient,
   inProgressCounts = null,
   screening = {},
+  latestStressors = null,
   reasonSupport,
   medicalContacts = [],
   medicalContactItems = [],
@@ -78,6 +77,7 @@ export function ClientBackgroundPage({
   /** Non-null only when a background interview is currently in progress. */
   inProgressCounts?: { toAnswer: number; toCheck: number } | null
   screening?: ScreeningAnswers
+  latestStressors?: LatestStressorsSummary | null
   reasonSupport: ReasonSupport
   medicalContacts?: ProfessionalOption[]
   medicalContactItems?: MedicalContactListItem[]
@@ -234,6 +234,9 @@ export function ClientBackgroundPage({
         sections1To10={sections1To10}
         sectionOpen={sectionOpen}
         onToggleSection={toggleSection}
+        latestStressors={latestStressors}
+        stressorsOpen={stressorsOpen}
+        onToggleStressors={() => setStressorsOpen((open) => !open)}
         onContactSaved={(nextContact, nextIdentity) => {
           setContactOverride({ basis: contactClient, value: nextContact })
           setDemographicsOverride({
@@ -256,30 +259,6 @@ export function ClientBackgroundPage({
         onEventsChange={setEvents}
         onIssuesChange={setIssues}
       />
-
-      {/* Stressors card at the end — unchanged inside until it becomes its own assessment */}
-      <Card id="check-stressors" className="scroll-mt-24">
-        <CardHeader>
-          <button
-            type="button"
-            className="flex min-h-11 w-full items-center justify-between gap-3 text-left"
-            aria-expanded={stressorsOpen}
-            onClick={() => setStressorsOpen((open) => !open)}
-          >
-            <CardTitle className="text-base">Stressors</CardTitle>
-            <ChevronDown
-              className={cn(
-                "size-4 shrink-0 text-muted-foreground transition-transform",
-                stressorsOpen && "rotate-180"
-              )}
-              aria-hidden
-            />
-          </button>
-        </CardHeader>
-        <CardContent className={cn("min-w-0", !stressorsOpen && "hidden")}>
-          <BackgroundStressorsSection clientId={clientId} stressors={data.stressors} />
-        </CardContent>
-      </Card>
     </div>
   )
 }

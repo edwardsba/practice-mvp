@@ -42,7 +42,6 @@ import {
   saveMedicationSupervision,
   saveOccupation,
   savePersonalDetails,
-  saveStressors,
   saveInterviewScreening,
   startBackgroundInterview,
   tickHistoryEntry,
@@ -157,18 +156,6 @@ export async function saveEducationAction(clientId: string, education: unknown) 
     practiceId: context.practiceId,
     userId: context.userId,
     education,
-  })
-  if (!result.error) refresh(clientId)
-  return result
-}
-
-export async function saveStressorsAction(clientId: string, stressors: unknown) {
-  const context = await requirePractitionerContext()
-  const result = await saveStressors({
-    clientId,
-    practiceId: context.practiceId,
-    userId: context.userId,
-    stressors,
   })
   if (!result.error) refresh(clientId)
   return result

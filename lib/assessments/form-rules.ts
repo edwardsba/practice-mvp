@@ -539,6 +539,28 @@ export function validateAnswers(
 }
 
 /**
+ * FM-11 warnings for visible non-required choice questions (yes_no / radio)
+ * left unanswered on practitioner forms (e.g. Stressors). Never blocks Save.
+ */
+export function unansweredOptionalChoiceWarnings(
+  elements: FormElement[],
+  answers: FormAnswers
+): string[] {
+  const visible = visibleElementKeys(elements, answers)
+  return elements
+    .filter(
+      (el) =>
+        visible.has(el.elementKey) &&
+        !el.isRequired &&
+        !el.requiredGroupKey &&
+        (el.elementType === "yes_no" || el.elementType === "radio") &&
+        !hasAnswer(el, answers)
+    )
+    .sort((a, b) => a.displayOrder - b.displayOrder)
+    .map((el) => `${questionDisplayLabel(el)}: not answered`)
+}
+
+/**
  * Drops answers for hidden elements and blank text-list entries; trims text.
  */
 export function cleanAnswers(
@@ -835,10 +857,12 @@ export function sectionStatuses(
 
     let left = 0
     const countedGroups = new Set<string>()
+    let hasRequiredItems = false
 
     for (const element of visibleInSection) {
       if (element.elementType === "note") continue
       if (element.requiredGroupKey) {
+        hasRequiredItems = true
         if (countedGroups.has(element.requiredGroupKey)) continue
         countedGroups.add(element.requiredGroupKey)
         const groupMembers = visibleInSection.filter(
@@ -850,8 +874,22 @@ export function sectionStatuses(
         continue
       }
 
-      if (element.isRequired && !hasAnswer(element, answers)) {
-        left += 1
+      if (element.isRequired) {
+        hasRequiredItems = true
+        if (!hasAnswer(element, answers)) {
+          left += 1
+        }
+      }
+    }
+
+    if (!hasRequiredItems) {
+      for (const element of visibleInSection) {
+        if (
+          (element.elementType === "yes_no" || element.elementType === "radio") &&
+          !hasAnswer(element, answers)
+        ) {
+          left += 1
+        }
       }
     }
 

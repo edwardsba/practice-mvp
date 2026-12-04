@@ -5,6 +5,7 @@ import { AppShell } from "@/components/app-shell"
 import { InterviewPage } from "@/components/client-background/interview-page"
 import { clients, sessionNotes } from "@/db/schema"
 import { getReferralFundingCardData } from "@/lib/actions/funding"
+import { loadLatestStressorsResult } from "@/lib/assessments/load-stressors"
 import { buildPractitionerStartHref } from "@/lib/assessments/practitioner-routes"
 import {
   chooseTodaysSessionNote,
@@ -72,15 +73,23 @@ export default async function BackgroundInterviewRoute({
   const data = await loadClientBackground(clientId, context.practiceId)
   if (!data) notFound()
 
-  const [selfReport, reasonSupport, claimsPage, referralFundingData, medicalContacts, emergencyContacts] =
-    await Promise.all([
-      loadLatestBackgroundSelfReport(clientId, context.practiceId),
-      loadReasonSupport(clientId, context.practiceId, null),
-      loadClaimsPageForClient(clientId),
-      getReferralFundingCardData(clientId),
-      loadMedicalContactsWithSupervises(clientId, context.practiceId),
-      loadEmergencyContacts(clientId, context.practiceId),
-    ])
+  const [
+    selfReport,
+    reasonSupport,
+    claimsPage,
+    referralFundingData,
+    medicalContacts,
+    emergencyContacts,
+    latestStressors,
+  ] = await Promise.all([
+    loadLatestBackgroundSelfReport(clientId, context.practiceId),
+    loadReasonSupport(clientId, context.practiceId, null),
+    loadClaimsPageForClient(clientId),
+    getReferralFundingCardData(clientId),
+    loadMedicalContactsWithSupervises(clientId, context.practiceId),
+    loadEmergencyContacts(clientId, context.practiceId),
+    loadLatestStressorsResult(clientId, context.practiceId),
+  ])
 
   const referralCard = buildReferralFundingCardProps(
     context.practiceId,
@@ -169,6 +178,15 @@ export default async function BackgroundInterviewRoute({
         referralFormOptions={referralCard.formOptions}
         referralRecorded={anyReferralRecorded(referralFundingData.approvals)}
         lrampStartHref={lrampStartHref}
+        latestStressors={
+          latestStressors
+            ? {
+                assessmentResultId: latestStressors.assessmentResultId,
+                assessmentDate: latestStressors.assessmentDate.toISOString(),
+                answers: latestStressors.answers,
+              }
+            : null
+        }
       />
     </AppShell>
   )

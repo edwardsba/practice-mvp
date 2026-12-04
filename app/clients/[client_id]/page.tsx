@@ -18,6 +18,7 @@ import { StatusBadge } from "@/components/ui/status-badge"
 import { clients } from "@/db/schema"
 import { buildSendAssessmentChips } from "@/lib/assessments/battery-defaults"
 import { loadLatestAssessmentResultForClient } from "@/lib/assessments/load"
+import { loadLatestStressorsResult } from "@/lib/assessments/load-stressors"
 import { loadSendableAssessments } from "@/lib/assessments/load-sendable-assessments"
 import {
   formatAppointmentDate,
@@ -103,6 +104,7 @@ export default async function ClientDetailPage({
     attendanceRisk,
     latestAsq,
     latestPsf,
+    latestStressors,
     background,
     medicalContacts,
     sendableAssessments,
@@ -118,12 +120,13 @@ export default async function ClientDetailPage({
     loadAttendanceRiskForClient(clientId, context.practiceId),
     loadLatestAssessmentResultForClient(clientId, context.practiceId, "ASQ"),
     loadLatestAssessmentResultForClient(clientId, context.practiceId, "PSF"),
+    loadLatestStressorsResult(clientId, context.practiceId),
     loadClientBackground(clientId, context.practiceId),
     loadMedicalContactsForClient(clientId, context.practiceId),
     loadSendableAssessments(),
   ])
 
-  const stressorsLine = formatStressorsSummary(background?.stressors)
+  const stressorsLine = formatStressorsSummary(latestStressors)
 
   const referralQuickViewLines = buildReferralFundingQuickView(
     claimsPage?.model ?? {

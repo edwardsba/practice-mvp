@@ -1,44 +1,49 @@
 import assert from "node:assert/strict"
 
-import { emptyStressors } from "@/lib/client-background/types"
 import { formatStressorsSummary } from "@/lib/clients/stressors-summary"
 
 assert.equal(formatStressorsSummary(null), "None recorded")
 assert.equal(formatStressorsSummary(undefined), "None recorded")
-assert.equal(formatStressorsSummary(emptyStressors()), "None recorded")
 
 assert.equal(
-  formatStressorsSummary({ ...emptyStressors(), workStudy: "yes" }),
-  "Work"
+  formatStressorsSummary({
+    assessmentDate: "2026-12-04",
+    answers: {},
+  }),
+  "4 Dec 2026 · None"
 )
 
 assert.equal(
   formatStressorsSummary({
-    ...emptyStressors(),
-    workStudy: "yes",
-    financial: "yes",
+    assessmentDate: "2026-12-04",
+    answers: { st_money: ["no"], st_friends: ["no"] },
   }),
-  "Work, finances"
+  "4 Dec 2026 · None"
 )
 
 assert.equal(
   formatStressorsSummary({
-    ...emptyStressors(),
-    family: "yes",
-    financial: "no",
-    workStudy: "not_asked",
+    assessmentDate: "2026-12-04",
+    answers: {
+      st_work_study: ["yes"],
+      st_work_study_note: ["Deadline pressure"],
+      st_money: ["no"],
+    },
   }),
-  "Family"
+  "4 Dec 2026 · 1 stressor"
 )
 
 assert.equal(
   formatStressorsSummary({
-    ...emptyStressors(),
-    family: "yes",
-    socialLife: "yes",
-    financial: "yes",
+    assessmentDate: new Date("2026-11-28T01:00:00.000Z"),
+    answers: {
+      st_caregivers: ["yes"],
+      st_money: ["yes"],
+      st_own_health: ["yes"],
+      st_friends: ["no"],
+    },
   }),
-  "Family, Social life, finances"
+  "28 Nov 2026 · 3 stressors"
 )
 
 console.log("stressors-summary.selftest.ts: ok")

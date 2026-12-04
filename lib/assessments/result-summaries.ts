@@ -7,17 +7,28 @@ import {
   asqResultSummary,
   type AsqResultSummaryExtras,
 } from "@/lib/assessments/asq-summary"
+import { STRESSORS_ASSESSMENT_CODE } from "@/lib/assessments/definitions/stressors"
 import {
   lrampResultSummary,
-  type ResultSummaryLine,
+  type ResultSummaryLine as BaseResultSummaryLine,
 } from "@/lib/assessments/lramp-summary"
 import { mseResultSummary } from "@/lib/assessments/mse-summary"
+import {
+  stressorsResultSummary,
+  type ResultSummaryComparisonTable,
+  type StressorsResultSummaryExtras,
+} from "@/lib/assessments/stressors-summary"
 import type { FormAnswers, FormElement } from "@/lib/assessments/form-rules"
 
-export type { ResultSummaryLine }
+export type { ResultSummaryComparisonTable }
 
-/** Optional stored-result fields some builders (ASQ) read. */
-export type ResultSummaryExtras = AsqResultSummaryExtras
+export type ResultSummaryLine = BaseResultSummaryLine & {
+  comparisonTable?: ResultSummaryComparisonTable
+}
+
+/** Optional stored-result fields some builders (ASQ, STRESSORS) read. */
+export type ResultSummaryExtras = AsqResultSummaryExtras &
+  StressorsResultSummaryExtras
 
 export type ResultSummaryBuilder = (
   answers: FormAnswers,
@@ -29,6 +40,7 @@ const REGISTRY: Record<string, ResultSummaryBuilder> = {
   LRAMP: lrampResultSummary,
   ASQ: asqResultSummary,
   mse: mseResultSummary,
+  [STRESSORS_ASSESSMENT_CODE]: stressorsResultSummary,
 }
 
 export function getResultSummaryBuilder(

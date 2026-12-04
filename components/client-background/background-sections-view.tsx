@@ -28,6 +28,10 @@ import {
   MedicationSupervisionRow,
 } from "@/components/client-background/medical-supervision-panel"
 import { CaregiversSection } from "@/components/client-background/caregivers-section"
+import {
+  CurrentStressorsSection,
+  type LatestStressorsSummary,
+} from "@/components/client-background/current-stressors-section"
 import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
 import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
@@ -158,6 +162,9 @@ export function BackgroundSectionsView({
   sections1To10,
   sectionOpen,
   onToggleSection,
+  latestStressors = null,
+  stressorsOpen = false,
+  onToggleStressors,
   onContactSaved,
   onDemographicsSaved,
   onMedicationSaved,
@@ -203,6 +210,9 @@ export function BackgroundSectionsView({
   sections1To10: Record<number, PartitionedSectionRows>
   sectionOpen: Readonly<Record<string, boolean>>
   onToggleSection: (sectionNumber: number) => void
+  latestStressors?: LatestStressorsSummary | null
+  stressorsOpen?: boolean
+  onToggleStressors?: () => void
   onContactSaved?: (contact: ContactDetailsClient, identity: Demographics["identity"]) => void
   onDemographicsSaved?: (patch: Partial<Demographics>) => void
   onMedicationSaved?: (medication: MedicationSupervisionRecord) => void
@@ -546,6 +556,15 @@ export function BackgroundSectionsView({
                     </Card>
                   )
                 })}
+                {part.id === "history" ? (
+                  <CurrentStressorsSection
+                    mode={mode}
+                    clientId={clientId}
+                    latestStressors={latestStressors}
+                    open={stressorsOpen}
+                    onToggle={onToggleStressors}
+                  />
+                ) : null}
               </div>
             </div>
           )

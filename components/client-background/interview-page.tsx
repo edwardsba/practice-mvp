@@ -18,6 +18,7 @@ import {
   BackgroundSectionsView,
   type BackgroundMedicalContactLine,
 } from "@/components/client-background/background-sections-view"
+import type { LatestStressorsSummary } from "@/components/client-background/current-stressors-section"
 import { InterviewClientEntryRow } from "@/components/client-background/interview-client-entry-row"
 import { InterviewConfirmSection } from "@/components/client-background/interview-confirm-section"
 import {
@@ -171,6 +172,7 @@ export function InterviewPage({
   referralFormOptions,
   referralRecorded = false,
   lrampStartHref = null,
+  latestStressors = null,
 }: {
   clientId: string
   practiceId: string
@@ -189,6 +191,7 @@ export function InterviewPage({
   referralFormOptions: ReferralFundingCardFormOptions
   referralRecorded?: boolean
   lrampStartHref?: string | null
+  latestStressors?: LatestStressorsSummary | null
 }) {
   const router = useRouter()
   const identityRef = useRef(data.demographics.identity)
@@ -1030,6 +1033,7 @@ export function InterviewPage({
           sections1To10={sections1To10}
           sectionOpen={sectionOpen}
           onToggleSection={toggleSection}
+          latestStressors={latestStressors}
           onContactSaved={(nextContact, nextIdentity) => {
             setContactOverride({ basis: contactClient, value: nextContact })
             applyDemographics({ identity: nextIdentity })

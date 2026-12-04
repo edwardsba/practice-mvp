@@ -264,6 +264,7 @@ Every assessment, client or practitioner, is data in the database, filled in on 
 - **AS-5 Assessment lists** for a client show the name, date, status pill and result summary, newest first.
 - **AS-6 Element keys are unique across all assessments.** New keys start with the assessment's short code (e.g. `bsr_sex`), so a later assessment can never take over an existing question.
 - **AS-7 One start process.** Every assessment a practitioner completes, the Background interview included, starts from the shared Start assessment page. A button for one assessment opens that page with the assessment pre-selected (`?preselect=<code>`), shown selected with a button naming it; any other assessment can still be chosen. It opens from '+ Add assessment' on the Assessments page, 'Start assessment' in the client page's Actions menu, and the Background page's 'Start background interview'.
+- **AS-8 Repeated, unscored assessments** (e.g. Stressors) are dated results like any other. Their summary box lists what's current and shows 'Compared over time': each category against up to six results, newest first (Yes / No / —), with changes in bold.
 
 ## 12. Background interview and trees (IV)
 
@@ -503,6 +504,8 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | FM-11 | Other forms (MSE, LRAMP, scored questionnaires, client forms) | Not yet on the one confirmation process | When each is next worked on |
 | FM-12 | Medication | Medication is recorded only as 'currently taking medication' and the supervising professional (`client_backgrounds.medication_json`). The structure for specific medications (history medication entries with a prescriber) is kept but not used. | An option for future consideration: list specific medications (with Ben) |
 | AS-7 | Session note | Doesn't yet open the shared Start assessment process (its LRAMP block starts on its own) | Check when the session note is reviewed (with Ben) |
+| IV-9 | Stressors and history | The interview and Background page show current stressors read-only (latest STRESSORS result); entering them in the interview, the client self-report and the History part's merge into 'Stressors and history' come in ST.2 and ST.3 | Rounds ST.2, ST.3 |
+| — | Main reason for attending | Stored in the old stressors record; no longer shown on the Background page | Move to the intake assessment (with Ben) |
 
 ## Appendix B: Change log
 
@@ -510,6 +513,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 4 Dec 2026 | AS-8 | Stressors is its own dated assessment (STRESSORS) with a results page comparing categories over time; old stressors editor retired | Round ST.1 |
 | 4 Dec 2026 | CP-2, CP-3, CP-5, CP-7, CP-10, CP-11, FM-10, PV-4, PV-9 | Background self-report v5 (one page; new ethnicity questions; no sex, gender, people or caregivers); no saving on client forms; one thank-you page; collection notice | Round BR.6 |
 | 4 Dec 2026 | AS-7, IV-10, NV-4 | One Start assessment process with pre-selection; Background interview joins it; Start assessment in the client page Actions menu | Round BR.5 |
 | 4 Dec 2026 | IV-2, IV-3 | Primary caregivers and siblings on the shared tree: Who raised you (multi-choice, arrangements with years), parents' status line with Unknown, siblings via ⊕, no Yes / No / N/A boxes or Not placed list; Kinship care removed | Round BR.3 |

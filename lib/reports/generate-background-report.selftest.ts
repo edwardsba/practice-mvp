@@ -263,6 +263,21 @@ function benSource(): BackgroundReportSource {
     interviews: [{ date: "2026-10-01" }],
     selfReportDate: "2026-09-01",
     numberOfChildren: 3,
+    latestStressors: {
+      assessmentDate: "2026-10-01",
+      answers: {
+        st_caregivers: ["yes"],
+        st_partners_children: ["no"],
+        st_friends: ["no"],
+        st_work_study: ["no"],
+        st_money: ["yes"],
+        st_legal: ["no"],
+        st_own_health: ["no"],
+        st_others_health: ["no"],
+        st_loss: ["no"],
+        st_other: ["no"],
+      },
+    },
     referral: {
       referrer: {
         title: "Dr",
@@ -348,8 +363,8 @@ assert.deepEqual(
 
 const presenting = outline.filter((line) => line.startsWith("3.")).join("\n")
 assert.match(presenting, /Ben01 was referred by his GP, Dr Harry Nguyen, on 20 July 2026, with concerns about low mood\./)
-assert.match(presenting, /Ben01 reported current difficulties with family and finances\./)
-assert.doesNotMatch(presenting, /social life|work or study|denied/i)
+assert.match(presenting, /Ben01 reported current difficulties with primary caregivers and siblings and money\./)
+assert.doesNotMatch(presenting, /friends|work and study|denied/i)
 assert.match(presenting, /He described the main problem as "I can't switch off"\./)
 assert.doesNotMatch(presenting, /His partner came to the first appointment/)
 assert.doesNotMatch(presenting, /He attended on his own initiative/)
@@ -1420,5 +1435,47 @@ assert.deepEqual([...REPORT_FAMILY_HISTORY_KEYS], [
 assert.notDeepEqual([...REPORT_CLIENT_HISTORY_KEYS], [...HISTORY_QUESTION_GROUPS[0].keys])
 assert.notDeepEqual([...REPORT_FAMILY_HISTORY_KEYS], [...HISTORY_QUESTION_GROUPS[1].keys])
 assert.equal(REPORT_CLIENT_HISTORY_KEYS.includes("other_treatment" as never), false)
+
+// Round ST.1: report stressors sentence reads latest STRESSORS result, ignores legacy stressorsJson categories, keeps mainReason.
+{
+  const noStressorsAssessment = benSource()
+  noStressorsAssessment.latestStressors = null
+  const noAssessmentDraft = generateBackgroundReport(noStressorsAssessment)
+  const noAssessmentPresenting = numberedLetterOutline(noAssessmentDraft.document)
+    .filter((line) => line.startsWith("3."))
+    .join("\n")
+  assert.doesNotMatch(noAssessmentPresenting, /reported current difficulties with/)
+  assert.match(noAssessmentPresenting, /He described the main problem as "I can't switch off"\./)
+  assert.ok(noAssessmentDraft.omitted.some((item) => item.id === "stressors"))
+
+  const withHealth = benSource()
+  withHealth.latestStressors = {
+    assessmentDate: "2026-12-04",
+    answers: {
+      st_own_health: ["yes"],
+      st_loss: ["yes"],
+      st_other: ["yes"],
+    },
+  }
+  const healthPresenting = numberedLetterOutline(generateBackgroundReport(withHealth).document)
+    .filter((line) => line.startsWith("3."))
+    .join("\n")
+  assert.match(
+    healthPresenting,
+    /Ben01 reported current difficulties with his own health, the loss of a loved one and other stressors\./
+  )
+
+  const allNo = benSource()
+  allNo.latestStressors = {
+    assessmentDate: "2026-12-04",
+    answers: { st_money: ["no"] },
+  }
+  const allNoDraft = generateBackgroundReport(allNo)
+  assert.equal(allNoDraft.omitted.some((item) => item.id === "stressors"), false)
+  assert.doesNotMatch(
+    numberedLetterOutline(allNoDraft.document).filter((line) => line.startsWith("3.")).join("\n"),
+    /reported current difficulties with/
+  )
+}
 
 console.log("generate-background-report self-test passed")

@@ -127,7 +127,6 @@ import {
   type LivingSituationFields,
   type MedicationSupervisionRecord,
   type OccupationFields,
-  type StressorsRecord,
 } from "@/lib/client-background/types"
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
@@ -383,7 +382,6 @@ type BackgroundColumnPatch = Partial<{
   educationJson: EducationFields
   occupationJson: OccupationFields
   medicationJson: MedicationSupervisionRecord
-  stressorsJson: StressorsRecord
 }>
 
 async function upsertBackgroundColumnInTx(
@@ -708,21 +706,6 @@ export async function saveDemographics(input: {
     }
   } catch {
     return { error: "Could not save demographics." }
-  }
-}
-
-
-export async function saveStressors(
-  input: { clientId: string; practiceId: string; userId: string; stressors: unknown }
-) {
-  const stressors = sanitizeStressors(input.stressors)
-  try {
-    const result = await upsertBackgroundColumn(input.clientId, input.practiceId, input.userId, {
-      stressorsJson: stressors,
-    })
-    return { ...result, stressors }
-  } catch {
-    return { error: "Could not save stressors." }
   }
 }
 

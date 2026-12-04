@@ -1,37 +1,28 @@
+import type { FormAnswers } from "@/lib/assessments/form-rules"
 import {
-  STRESSOR_ITEMS,
-  type StressorsRecord,
-} from "@/lib/client-background/types"
+  formatStressorsDate,
+  stressorsYesItems,
+} from "@/lib/assessments/stressors-summary"
 
-/** Short labels for the Progress panel Stressors line. */
-const STRESSOR_SUMMARY_LABELS: Record<
-  (typeof STRESSOR_ITEMS)[number]["key"],
-  string
-> = {
-  family: "Family",
-  socialLife: "Social life",
-  intimateRelationships: "Intimate relationships",
-  workStudy: "Work",
-  financial: "finances",
-  ownHealth: "Your health",
-  othersHealth: "Others' health",
-  lossOfLovedOne: "Loss of a loved one",
-  legalPoliceAccidents: "Legal matters",
+export type StressorsSummaryInput = {
+  assessmentDate: Date | string
+  answers: FormAnswers
 }
 
 /**
- * Read-only Stressors summary for the client Progress panel.
- * Lists stressors answered "yes", e.g. "Work, finances", or "None recorded".
+ * Read-only Stressors summary for the client Progress panel (Round ST.1).
+ * Reads the latest STRESSORS assessment result (date and Yes count):
+ * - No result yet → "None recorded"
+ * - 0 Yes → "{date} · None"
+ * - 1 Yes → "{date} · 1 stressor"
+ * - N Yes → "{date} · N stressors"
  */
 export function formatStressorsSummary(
-  stressors: Pick<StressorsRecord, (typeof STRESSOR_ITEMS)[number]["key"]> | null | undefined
+  latest: StressorsSummaryInput | null | undefined
 ): string {
-  if (!stressors) return "None recorded"
-
-  const active = STRESSOR_ITEMS.filter((item) => stressors[item.key] === "yes").map(
-    (item) => STRESSOR_SUMMARY_LABELS[item.key]
-  )
-
-  if (active.length === 0) return "None recorded"
-  return active.join(", ")
+  if (!latest) return "None recorded"
+  const dateLabel = formatStressorsDate(latest.assessmentDate)
+  const yesCount = stressorsYesItems(latest.answers).length
+  if (yesCount === 0) return `${dateLabel} · None`
+  return `${dateLabel} · ${yesCount} stressor${yesCount === 1 ? "" : "s"}`
 }

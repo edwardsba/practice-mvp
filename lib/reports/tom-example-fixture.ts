@@ -452,6 +452,21 @@ export function tomExampleSource(): BackgroundReportSource {
     interviews: [{ date: "2026-11-05" }],
     selfReportDate: null,
     numberOfChildren: 5,
+    latestStressors: {
+      assessmentDate: "2026-11-05",
+      answers: {
+        st_caregivers: ["no"],
+        st_partners_children: ["yes"],
+        st_friends: ["no"],
+        st_work_study: ["yes"],
+        st_money: ["yes"],
+        st_legal: ["no"],
+        st_own_health: ["no"],
+        st_others_health: ["no"],
+        st_loss: ["no"],
+        st_other: ["no"],
+      },
+    },
     referral: {
       referrer: {
         title: "Dr",

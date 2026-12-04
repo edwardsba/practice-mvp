@@ -11,6 +11,7 @@ import {
   professionals,
   professions,
 } from "@/db/schema"
+import { loadLatestStressorsResult } from "@/lib/assessments/load-stressors"
 import { sanitizeScreening } from "@/lib/client-background/interview-history"
 import { loadClientBackground, loadLatestBackgroundSelfReport, loadReasonSupport } from "@/lib/client-background/load"
 import { db } from "@/lib/db"
@@ -106,7 +107,10 @@ export async function loadBackgroundReportSource({
   const interviews = chosen.dates.map((date) => ({ date }))
   const interviewDate = interviews[0]?.date ?? null
 
-  const selfReport = await loadLatestBackgroundSelfReport(clientId, practiceId)
+  const [selfReport, latestStressors] = await Promise.all([
+    loadLatestBackgroundSelfReport(clientId, practiceId),
+    loadLatestStressorsResult(clientId, practiceId),
+  ])
 
   const approvalRows = await db
     .select({
@@ -191,6 +195,12 @@ export async function loadBackgroundReportSource({
     selfReportDate: selfReport ? isoDate(new Date(selfReport.assessmentDate)) : null,
     numberOfChildren: selfReport?.answers.familyHome.numberOfChildren ?? null,
     referral,
+    latestStressors: latestStressors
+      ? {
+          assessmentDate: isoDate(latestStressors.assessmentDate),
+          answers: latestStressors.answers,
+        }
+      : null,
     professionals: (await loadReasonSupport(clientId, practiceId, selectedProfessionalId)).professionals,
   }
 }

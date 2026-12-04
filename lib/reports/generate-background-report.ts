@@ -32,12 +32,13 @@ export const REPORT_FAMILY_HISTORY_KEYS = [
   "family_self_harm",
   "family_significant_events",
 ] as const satisfies readonly HistoryQuestionKey[]
+import { STRESSORS_CATEGORIES } from "@/lib/assessments/definitions/stressors"
+import type { FormAnswers } from "@/lib/assessments/form-rules"
 import { parsePartialDate } from "@/lib/client-background/partial-date"
 import { personRoleLabel } from "@/lib/client-background/tree"
 import {
   NECESSITY_KEYS,
   NECESSITY_LABELS,
-  STRESSOR_ITEMS,
   type ClientBackgroundData,
   type EventRecord,
   type RelationshipRecord,
@@ -185,6 +186,11 @@ export type BackgroundReportSource = {
   /** Self-report children count, for the existing consistency checks. */
   numberOfChildren: number | null
   referral: BackgroundReportReferralInfo | null
+  /** Latest STRESSORS assessment result (Round ST.1). */
+  latestStressors?: {
+    assessmentDate: string
+    answers: FormAnswers
+  } | null
   /** Professionals named on medication entries. */
   professionals?: ProfessionalOption[]
 }
@@ -536,22 +542,24 @@ function presentingItems(
 
   const yesStressors: string[] = []
   let stressorAnswered = false
-  for (const item of STRESSOR_ITEMS) {
-    const answer = source.data.stressors[item.key]
-    if (answer === "yes" || answer === "no") stressorAnswered = true
-    if (answer === "yes") yesStressors.push(item.reportNoun)
+  const stressorAnswers = source.latestStressors?.answers ?? null
+  if (stressorAnswers) {
+    for (const category of STRESSORS_CATEGORIES) {
+      const answer = stressorAnswers[category.key]?.[0]
+      if (answer === "yes" || answer === "no") stressorAnswered = true
+      if (answer === "yes") {
+        const phrase =
+          category.key === "st_own_health"
+            ? `${voice.possessive} own health`
+            : category.reportNoun
+        yesStressors.push(phrase)
+      }
+    }
   }
   if (!stressorAnswered) {
     omitted.push({ id: "stressors", message: "Current stressors not assessed", target: "stressors" })
-  } else {
-    if (yesStressors.length > 0) {
-      items.push(`${first} reported current difficulties with ${joinList(yesStressors, "and")}.`)
-    }
-    for (const item of STRESSOR_ITEMS) {
-      if (source.data.stressors[item.key] === "not_asked") {
-        omitted.push({ id: `stressor-${item.key}`, message: `${item.label} not asked`, target: "stressors" })
-      }
-    }
+  } else if (yesStressors.length > 0) {
+    items.push(`${first} reported current difficulties with ${joinList(yesStressors, "and")}.`)
   }
 
   if (source.data.stressors.mainReason.trim()) {

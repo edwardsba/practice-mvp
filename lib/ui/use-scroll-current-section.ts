@@ -13,16 +13,32 @@ export function useScrollCurrentSection(input: {
   /** Element id for section at index (e.g. interview-section-3). */
   sectionIdAt: (index: number) => string
   headerRef: RefObject<HTMLElement | null>
+  /** Optional callback fired when scroll/pin changes the active section index. */
+  onIndexChange?: (nextIndex: number, prevIndex: number) => void
 }) {
-  const { sectionCount, sectionIdAt, headerRef } = input
+  const { sectionCount, sectionIdAt, headerRef, onIndexChange } = input
   const [currentIndex, setCurrentIndex] = useState(0)
+  const currentIndexRef = useRef(0)
+  const onIndexChangeRef = useRef(onIndexChange)
+  useEffect(() => {
+    onIndexChangeRef.current = onIndexChange
+  }, [onIndexChange])
   const pinnedRef = useRef<number | null>(null)
   const rafRef = useRef(0)
   const pinClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  const commitIndex = useCallback((next: number) => {
+    const prev = currentIndexRef.current
+    if (next !== prev) {
+      currentIndexRef.current = next
+      setCurrentIndex(next)
+      onIndexChangeRef.current?.(next, prev)
+    }
+  }, [])
+
   const measureAndSet = useCallback(() => {
     if (sectionCount <= 0) {
-      setCurrentIndex(0)
+      commitIndex(0)
       return
     }
     const headerHeight = headerRef.current?.getBoundingClientRect().height ?? 0
@@ -44,8 +60,8 @@ export function useScrollCurrentSection(input: {
       documentHeight: document.documentElement.scrollHeight,
       pinnedIndex: pinnedRef.current,
     })
-    setCurrentIndex(next)
-  }, [headerRef, sectionCount, sectionIdAt])
+    commitIndex(next)
+  }, [commitIndex, headerRef, sectionCount, sectionIdAt])
 
   const scheduleMeasure = useCallback(() => {
     if (rafRef.current) return
@@ -84,7 +100,7 @@ export function useScrollCurrentSection(input: {
   function pinCurrent(index: number) {
     if (index < 0 || index >= sectionCount) return
     pinnedRef.current = index
-    setCurrentIndex(index)
+    commitIndex(index)
     if (pinClearTimerRef.current) clearTimeout(pinClearTimerRef.current)
     // Fallback when scrollend is missing (older Safari): clear after smooth scroll.
     pinClearTimerRef.current = setTimeout(() => {

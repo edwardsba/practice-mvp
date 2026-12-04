@@ -103,3 +103,16 @@ export function applyClientVisitSectionStatuses(
     }
   })
 }
+
+/**
+ * Record a section group label as visited (pure, deduped).
+ * Used by both paged and one-page client forms (CP-10).
+ */
+export function markClientSectionVisited(
+  visited: readonly string[],
+  groupLabel: string | null | undefined
+): string[] {
+  if (!groupLabel) return [...visited]
+  if (visited.includes(groupLabel)) return [...visited]
+  return [...visited, groupLabel]
+}

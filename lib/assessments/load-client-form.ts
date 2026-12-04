@@ -8,6 +8,7 @@ import {
   practices,
 } from "@/db/schema"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
+import type { ClientFormLayout } from "@/lib/assessments/client-layout"
 import { definitionUsesSharedClientForm } from "@/lib/assessments/needs-shared-client-form"
 import { hashAssessmentToken } from "@/lib/assessments/token"
 import type { FormElement } from "@/lib/assessments/form-rules"
@@ -18,6 +19,7 @@ export type ClientFormQuestionnaire = {
   assessmentName: string
   introText: string
   assessmentCode: string
+  clientLayout: ClientFormLayout
   clientId: string
   instanceId: string
   elements: FormElement[]
@@ -156,6 +158,7 @@ export async function loadClientFormForToken(
         definitionMeta.clientDisplayName || definitionMeta.assessmentName,
       introText: clientFormIntro(definitionMeta.assessmentCode),
       assessmentCode: definitionMeta.assessmentCode,
+      clientLayout: loaded.clientLayout,
       clientId: instance.clientId,
       instanceId: instance.assessmentInstanceId,
       elements: loaded.elements,

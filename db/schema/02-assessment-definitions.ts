@@ -9,6 +9,7 @@ export const assessmentDefinitions = pgTable('assessment_definitions', {
   // stays as the admin/technical name everywhere else. Nullable: falls back to
   // assessmentName if not yet set for a given instrument.
   clientDisplayName: text('client_display_name'),
+  clientLayout: text('client_layout').notNull().default('paged'),
   assessmentType: text('assessment_type').notNull().default('psychometric_assessment'),
   description: text('description'),
   scoringEnabled: boolean('scoring_enabled').notNull().default(true),

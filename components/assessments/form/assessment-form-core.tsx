@@ -47,6 +47,8 @@ export function AssessmentFormCore({
    * Also turns off follow-up indenting on client forms (CP-9).
    */
   subgroupAsCards = false,
+  /** Turn off follow-up indenting (used on one-page client forms, CP-9). */
+  disableIndent,
 }: {
   elements: FormElement[]
   answers: FormAnswers
@@ -62,7 +64,9 @@ export function AssessmentFormCore({
   groupLabel?: string | null
   listPresentation?: ListEntryPresentation
   subgroupAsCards?: boolean
+  disableIndent?: boolean
 }) {
+  const noIndent = disableIndent ?? subgroupAsCards
   const visible = visibleElementKeys(elements, answers)
   const errorByKey = new Map(errors.map((e) => [e.elementKey, e.message]))
   const inScope = groupLabel
@@ -122,7 +126,7 @@ export function AssessmentFormCore({
         className={cn(
           "space-y-2",
           // Practitioner forms indent follow-ups (FM-2). Client forms never indent (CP-9).
-          depth > 0 && !subgroupAsCards && "ml-4 border-l-2 border-muted pl-4"
+          depth > 0 && !noIndent && "ml-4 border-l-2 border-muted pl-4"
         )}
       >
         <div

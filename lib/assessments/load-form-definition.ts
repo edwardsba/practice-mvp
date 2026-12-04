@@ -6,6 +6,10 @@ import {
   assessmentOptions,
 } from "@/db/schema"
 import { parseFormListConfig } from "@/lib/assessments/form-lists"
+import {
+  parseClientFormLayout,
+  type ClientFormLayout,
+} from "@/lib/assessments/client-layout"
 import type {
   FormElement,
   FormElementType,
@@ -28,6 +32,7 @@ export type LoadedFormDefinition = {
   scoringEnabled: boolean
   clientCompletable: boolean
   practitionerCompletable: boolean
+  clientLayout: ClientFormLayout
   isActive: boolean
   elements: FormElement[]
   elementIdByKey: Record<string, string>
@@ -104,6 +109,7 @@ export async function loadFormDefinitionByCode(
       scoringEnabled: assessmentDefinitions.scoringEnabled,
       clientCompletable: assessmentDefinitions.clientCompletable,
       practitionerCompletable: assessmentDefinitions.practitionerCompletable,
+      clientLayout: assessmentDefinitions.clientLayout,
       isActive: assessmentDefinitions.isActive,
     })
     .from(assessmentDefinitions)
@@ -218,6 +224,7 @@ export async function loadFormDefinitionByCode(
     scoringEnabled: definition.scoringEnabled,
     clientCompletable: definition.clientCompletable,
     practitionerCompletable: definition.practitionerCompletable,
+    clientLayout: parseClientFormLayout(definition.clientLayout),
     isActive: definition.isActive,
     elements,
     elementIdByKey,

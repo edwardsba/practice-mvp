@@ -47,6 +47,10 @@ export const CLIENT_FIELD_KEYS = [
   "identity.genderIdentity",
   "identity.pronouns",
   "identity.sexualOrientation",
+  "identity.bornInAustralia",
+  "identity.countryOfBirth",
+  "identity.ageOnArrival",
+  "identity.aboriginalTorresStrait",
   "identity.raceEthnicity",
   "identity.religion",
   "identity.primaryLanguage",
@@ -71,6 +75,10 @@ const ITEM_FOR_FIELD: Record<ClientFieldKey, string> = {
   "identity.genderIdentity": "s3_identity",
   "identity.pronouns": "s3_identity",
   "identity.sexualOrientation": "s3_identity",
+  "identity.bornInAustralia": "s6_ethnicity",
+  "identity.countryOfBirth": "s6_ethnicity",
+  "identity.ageOnArrival": "s6_ethnicity",
+  "identity.aboriginalTorresStrait": "s6_ethnicity",
   "identity.raceEthnicity": "s6_ethnicity",
   "identity.religion": "s6_ethnicity",
   "identity.primaryLanguage": "s6_ethnicity",
@@ -93,6 +101,10 @@ const SECTION_FOR_FIELD: Record<ClientFieldKey, number> = {
   "identity.genderIdentity": 5,
   "identity.pronouns": 5,
   "identity.sexualOrientation": 5,
+  "identity.bornInAustralia": 6,
+  "identity.countryOfBirth": 6,
+  "identity.ageOnArrival": 6,
+  "identity.aboriginalTorresStrait": 6,
   "identity.raceEthnicity": 6,
   "identity.religion": 6,
   "identity.primaryLanguage": 6,
@@ -194,28 +206,87 @@ export function compareClientField(
           identity.sexualOrientationOther.trim() === s.apply.sexualOrientationOther.trim())
       return { label: s.label, kind: same ? "same" : "different" }
     }
+    case "identity.bornInAustralia": {
+      const s = suggestions.identity.bornInAustralia
+      if (!s) return null
+      if (identity.bornInAustralia === null) return { label: s.label, kind: "empty" }
+      return { label: s.label, kind: identity.bornInAustralia === s.apply ? "same" : "different" }
+    }
+    case "identity.countryOfBirth": {
+      const s = suggestions.identity.countryOfBirth
+      if (!s) return null
+      if (fileEmptyString(identity.countryOfBirth)) return { label: s.label, kind: "empty" }
+      return {
+        label: s.label,
+        kind: identity.countryOfBirth === s.apply ? "same" : "different",
+      }
+    }
+    case "identity.ageOnArrival": {
+      const s = suggestions.identity.ageOnArrival
+      if (!s) return null
+      if (identity.ageOnArrival === null) return { label: s.label, kind: "empty" }
+      return {
+        label: s.label,
+        kind: identity.ageOnArrival === s.apply ? "same" : "different",
+      }
+    }
+    case "identity.aboriginalTorresStrait": {
+      const s = suggestions.identity.aboriginalTorresStrait
+      if (!s) return null
+      if (identity.aboriginalTorresStrait === null) return { label: s.label, kind: "empty" }
+      return {
+        label: s.label,
+        kind: identity.aboriginalTorresStrait === s.apply ? "same" : "different",
+      }
+    }
     case "identity.raceEthnicity": {
       const s = suggestions.identity.raceEthnicity
       if (!s) return null
-      if (fileEmptyString(identity.raceEthnicity)) return { label: s.label, kind: "empty" }
+      const fileFlag =
+        identity.culturalBackgroundYesNo ??
+        (identity.raceEthnicity.trim() ? true : null)
+      if (fileFlag === null) return { label: s.label, kind: "empty" }
       return {
         label: s.label,
-        kind: identity.raceEthnicity === s.apply ? "same" : "different",
+        kind: yesNoDetailMatches(
+          { flag: fileFlag, detail: identity.raceEthnicity },
+          s.apply
+        )
+          ? "same"
+          : "different",
       }
     }
     case "identity.religion": {
       const s = suggestions.identity.religion
       if (!s) return null
-      if (fileEmptyString(identity.religion)) return { label: s.label, kind: "empty" }
-      return { label: s.label, kind: identity.religion === s.apply ? "same" : "different" }
+      const fileFlag =
+        identity.religionYesNo ?? (identity.religion.trim() ? true : null)
+      if (fileFlag === null) return { label: s.label, kind: "empty" }
+      return {
+        label: s.label,
+        kind: yesNoDetailMatches(
+          { flag: fileFlag, detail: identity.religion },
+          s.apply
+        )
+          ? "same"
+          : "different",
+      }
     }
     case "identity.primaryLanguage": {
       const s = suggestions.identity.primaryLanguage
       if (!s) return null
-      if (fileEmptyString(identity.primaryLanguage)) return { label: s.label, kind: "empty" }
+      const fileFlag =
+        identity.languageOtherThanEnglish ??
+        (identity.primaryLanguage.trim() ? true : null)
+      if (fileFlag === null) return { label: s.label, kind: "empty" }
       return {
         label: s.label,
-        kind: identity.primaryLanguage === s.apply ? "same" : "different",
+        kind: yesNoDetailMatches(
+          { flag: fileFlag, detail: identity.primaryLanguage },
+          s.apply
+        )
+          ? "same"
+          : "different",
       }
     }
     case "identity.disability": {
@@ -236,9 +307,14 @@ export function compareClientField(
       const s = suggestions.identity.accessibilityNeeds
       if (!s) return null
       if (fileEmptyString(identity.accessibilityNeeds)) return { label: s.label, kind: "empty" }
+      const fileTrimmed = identity.accessibilityNeeds.trim()
+      const matches =
+        s.apply === "None"
+          ? fileTrimmed.toLowerCase() === "none" || fileTrimmed.toLowerCase() === "no"
+          : fileTrimmed === s.apply
       return {
         label: s.label,
-        kind: identity.accessibilityNeeds === s.apply ? "same" : "different",
+        kind: matches ? "same" : "different",
       }
     }
     case "education.level": {
@@ -383,9 +459,13 @@ const CLIENT_FIELD_TITLES: Record<ClientFieldKey, string> = {
   "identity.genderIdentity": "Gender",
   "identity.pronouns": "Pronouns",
   "identity.sexualOrientation": "Sexual orientation",
+  "identity.bornInAustralia": "Born in Australia",
+  "identity.countryOfBirth": "Country of birth",
+  "identity.ageOnArrival": "Age on arrival in Australia",
+  "identity.aboriginalTorresStrait": "Aboriginal or Torres Strait Islander",
   "identity.raceEthnicity": "Cultural or ethnic background",
   "identity.religion": "Religion",
-  "identity.primaryLanguage": "Main language",
+  "identity.primaryLanguage": "Language other than English at home",
   "identity.disability": "Disability",
   "identity.accessibilityNeeds": "Access needs",
   "education.level": "Highest level",
@@ -482,17 +562,70 @@ export function applyClientField(
         })
       }
       break
+    case "identity.bornInAustralia":
+      if (identity.bornInAustralia) {
+        next = withIdentity(demographics, {
+          bornInAustralia: identity.bornInAustralia.apply,
+          countryOfBirth: identity.bornInAustralia.apply
+            ? ""
+            : demographics.identity.countryOfBirth,
+          ageOnArrival: identity.bornInAustralia.apply
+            ? null
+            : demographics.identity.ageOnArrival,
+        })
+      }
+      break
+    case "identity.countryOfBirth":
+      if (identity.countryOfBirth) {
+        next = withIdentity(demographics, {
+          bornInAustralia: false,
+          countryOfBirth: identity.countryOfBirth.apply,
+        })
+      }
+      break
+    case "identity.ageOnArrival":
+      if (identity.ageOnArrival) {
+        next = withIdentity(demographics, {
+          bornInAustralia: false,
+          ageOnArrival: identity.ageOnArrival.apply,
+        })
+      }
+      break
+    case "identity.aboriginalTorresStrait":
+      if (identity.aboriginalTorresStrait) {
+        next = withIdentity(demographics, {
+          aboriginalTorresStrait: identity.aboriginalTorresStrait.apply,
+        })
+      }
+      break
     case "identity.raceEthnicity":
       if (identity.raceEthnicity) {
-        next = withIdentity(demographics, { raceEthnicity: identity.raceEthnicity.apply })
+        next = withIdentity(demographics, {
+          culturalBackgroundYesNo: identity.raceEthnicity.apply.value,
+          raceEthnicity: identity.raceEthnicity.apply.value
+            ? identity.raceEthnicity.apply.detail
+            : "",
+        })
       }
       break
     case "identity.religion":
-      if (identity.religion) next = withIdentity(demographics, { religion: identity.religion.apply })
+      if (identity.religion) {
+        next = withIdentity(demographics, {
+          religionYesNo: identity.religion.apply.value,
+          religion: identity.religion.apply.value
+            ? identity.religion.apply.detail
+            : "",
+        })
+      }
       break
     case "identity.primaryLanguage":
       if (identity.primaryLanguage) {
-        next = withIdentity(demographics, { primaryLanguage: identity.primaryLanguage.apply })
+        next = withIdentity(demographics, {
+          languageOtherThanEnglish: identity.primaryLanguage.apply.value,
+          primaryLanguage: identity.primaryLanguage.apply.value
+            ? identity.primaryLanguage.apply.detail
+            : "",
+        })
       }
       break
     case "identity.disability":

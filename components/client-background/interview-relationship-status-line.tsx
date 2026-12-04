@@ -106,7 +106,7 @@ export function InterviewRelationshipStatusLine({
   )
 }
 
-/** Past relationships / Children comparison line — same component, non-tappable. */
+/** Married before / Other past relationships / Children comparison line — same component, non-tappable. */
 export function InterviewRelationshipComparisonLine({
   label,
   model,
@@ -114,7 +114,7 @@ export function InterviewRelationshipComparisonLine({
   actionLabel,
   onAction,
 }: {
-  label: "Past relationships" | "Children"
+  label: "Married before" | "Other past relationships" | "Children"
   model: RelationshipComparisonLineModel
   busy?: boolean
   actionLabel?: string

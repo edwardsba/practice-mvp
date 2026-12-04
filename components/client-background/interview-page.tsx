@@ -9,8 +9,6 @@ import {
   completeBackgroundInterviewAction,
   confirmInterviewSectionAction,
   decideHistoryEntryAction,
-  deleteInterviewUnplacedPersonAction,
-  placeInterviewUnplacedPersonAction,
   saveInterviewAnswersBulkAction,
   saveInterviewRelationshipStatusAction,
   tickHistoryEntryAction,
@@ -1094,44 +1092,6 @@ export function InterviewPage({
                 return {
                   answers: result && "answers" in result ? result.answers : undefined,
                 }
-              }}
-              onPlacePerson={async ({ row, draft, placementId }) => {
-                const result = await placeInterviewUnplacedPersonAction(
-                  clientId,
-                  row.fieldKey,
-                  placementId,
-                  {
-                    givenName: draft.givenName,
-                    sex: draft.sex,
-                    dateOfBirth: draft.dateOfBirth,
-                    blockRole: row.kind === "child" ? "child" : "partner",
-                    blockRoleType: draft.blockRoleType,
-                    livingSituation: draft.livingSituation,
-                    healthStatus: draft.healthStatus,
-                    deceased: draft.deceased,
-                    dateOfDeath: draft.dateOfDeath,
-                    supportive: draft.supportive,
-                    conflict: draft.conflict,
-                    qualityOfRelationship: draft.qualityOfRelationship,
-                    dependency: draft.dependency,
-                    notKnown: draft.notKnown,
-                  },
-                  selfReport?.resultId ?? null
-                )
-                if (result.error) return { error: result.error }
-                if (result.relationships) onRelationships(result.relationships)
-                if (result.blocks) onBlocks(result.blocks)
-                if (result.blockAnswers) onBlockAnswers(result.blockAnswers)
-                return { answers: result.answers }
-              }}
-              onDeleteUnplaced={async (row) => {
-                const result = await deleteInterviewUnplacedPersonAction(
-                  clientId,
-                  row.fieldKey,
-                  selfReport?.resultId ?? null
-                )
-                if (result.error) return { error: result.error }
-                return { answers: result.answers }
               }}
             />
           )}

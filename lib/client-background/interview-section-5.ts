@@ -1,13 +1,12 @@
 /**
- * Interview section 5 (Intimate relationships and children) — AZ.4 + AZ.4 fix.
- * Pure helpers: status line (with tree agreement), past relationships & children
- * comparison lines, unplaced names, yellow prompts, warnings & Accept (FM-11).
+ * Interview section 11 (Intimate relationships and children) — BR.6.
+ * Pure helpers: status line (with tree agreement), Married before / Other past
+ * relationships / Children comparison lines, yellow prompts, warnings & Accept (FM-11).
+ * People-placing flow removed (FM-10 people retired in BACKGROUND_SR v5).
  */
 
-import type { PersonListEntry } from "@/lib/assessments/form-lists"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import {
-  clearClientDecision,
   confirmSectionAnswers,
   INTERVIEW_SECTIONS,
   setClientDecision,
@@ -33,18 +32,24 @@ const SECTION_5 = INTERVIEW_SECTIONS.find((section) => section.id === "intimate"
 
 export const RELATIONSHIP_STATUS_FIELD_KEY = "relationships.status"
 
-export type UnplacedPersonKind = "partner" | "past" | "child"
+/** Previous relationship block statuses that represent a prior marriage. */
+export const PREVIOUS_MARRIAGE_STATUSES: ReadonlySet<string> = new Set([
+  "divorced",
+  "married_separated",
+  "widowed",
+  "married",
+])
 
-export type UnplacedPersonRow = {
-  kind: UnplacedPersonKind
-  index: number
-  /** Display name (first name / initials, or CP-11 seed title). */
-  name: string
-  fieldKey: string
-  /** Settled when placed (used + recordId) or deleted (kept). */
-  decision: InterviewClientDecision | null
-  settled: boolean
-  rowLabel: string
+export function isPreviousMarriageBlock(block: RelationshipBlock): boolean {
+  return block.kind === "client_previous" && PREVIOUS_MARRIAGE_STATUSES.has(block.status)
+}
+
+export function isOtherPreviousRelationshipBlock(block: RelationshipBlock): boolean {
+  return (
+    block.kind === "client_previous" &&
+    block.status.trim().length > 0 &&
+    !PREVIOUS_MARRIAGE_STATUSES.has(block.status)
+  )
 }
 
 export type StatusLineModel = {
@@ -78,44 +83,18 @@ export type Section5ConfirmCounts = {
   unanswered: number
   warningCount: number
   clientChanges: number
-  unplacedCount: number
   statusLine: StatusLineModel
-  pastLine: RelationshipComparisonLineModel
+  /** Null when an old v4 self-report did not ask "Married before". */
+  marriedBeforeLine: RelationshipComparisonLineModel | null
+  /** Null when an old v4 self-report did not ask "Other past relationships". */
+  otherPastLine: RelationshipComparisonLineModel | null
   childrenLine: RelationshipComparisonLineModel
-  unplaced: UnplacedPersonRow[]
   prompts: Section5Prompt[]
   /** Warnings shown in the ConfirmDialog (purple status excluded because Accept settles it). */
   warnings: string[]
   /** Warnings including a purple status line (used when already confirmed without accepting). */
   warningsIncludingPurple: string[]
   waitingFieldKeys: string[]
-}
-
-function personFieldKey(kind: UnplacedPersonKind, index: number): string {
-  return `relationships.person.${kind}.${index}`
-}
-
-export function parsePersonFieldKey(
-  fieldKey: string
-): { kind: UnplacedPersonKind; index: number } | null {
-  const match = /^relationships\.person\.(partner|past|child)\.(\d+)$/.exec(fieldKey)
-  if (!match) return null
-  return { kind: match[1] as UnplacedPersonKind, index: Number(match[2]) }
-}
-
-/** Display name for a self-report person (first name / initials, else CP-11 seed). */
-export function personListDisplayName(entry: PersonListEntry): string {
-  const name = entry.firstName?.trim()
-  if (name) return name
-  const seed = entry.seedTitle?.trim()
-  if (seed) return seed
-  return "Unnamed"
-}
-
-function rowLabelFor(kind: UnplacedPersonKind, name: string): string {
-  if (kind === "partner") return `Partner: ${name}`
-  if (kind === "past") return `Past partner: ${name}`
-  return `Child: ${name}`
 }
 
 function statusLabel(status: string, other = ""): string {
@@ -132,13 +111,6 @@ function decisionFor(
   fieldKey: string
 ): InterviewClientDecision | null {
   return answers.clientDecisions?.[fieldKey] ?? null
-}
-
-function isSettledDecision(decision: InterviewClientDecision | null): boolean {
-  if (!decision) return false
-  if (decision.choice === "kept") return true
-  if (decision.choice === "used" && decision.recordId) return true
-  return false
 }
 
 type ClientStatusSource =
@@ -166,7 +138,7 @@ function clientStatusSource(
 
 /**
  * When there is no client status (no self-report, blank, or in person),
- * a recorded status turns green if it agrees with the section 5 tree:
+ * a recorded status turns green if it agrees with the section 11 tree:
  * - Partnered + Separated: current block exists with a partner and matching block status.
  * - Single: no current block.
  * - Divorced / Widowed: no current block and at least one previous block.
@@ -326,8 +298,12 @@ export function relationshipStatusLineModel(input: {
   }
 }
 
-function countPreviousBlocks(blocks: readonly RelationshipBlock[]): number {
-  return blocks.filter((block) => block.kind === "client_previous").length
+function countPreviousMarriageBlocks(blocks: readonly RelationshipBlock[]): number {
+  return blocks.filter(isPreviousMarriageBlock).length
+}
+
+function countOtherPreviousBlocks(blocks: readonly RelationshipBlock[]): number {
+  return blocks.filter(isOtherPreviousRelationshipBlock).length
 }
 
 function countIntimateChildren(
@@ -353,7 +329,7 @@ function countIntimateChildren(
 }
 
 function comparisonLine(input: {
-  label: "Past relationships" | "Children"
+  label: "Married before" | "Other past relationships" | "Children"
   hasSelfReport: boolean
   sourceKind: string
   recordedCount: number
@@ -422,21 +398,63 @@ function comparisonLine(input: {
   }
 }
 
-/** Past relationships coloured line (3c). Recorded = previous blocks in the tree. */
-export function pastRelationshipsLineModel(input: {
+/**
+ * "Married before" coloured line: Yes with a previous married or divorced
+ * relationship recorded is green, otherwise yellow.
+ * Returns null on a legacy v4 self-report that did not ask this question.
+ */
+export function marriedBeforeLineModel(input: {
   suggestions: ClientBackgroundSuggestions | null | undefined
   blocks: readonly RelationshipBlock[]
-}): RelationshipComparisonLineModel {
+}): RelationshipComparisonLineModel | null {
+  if (!input.suggestions) {
+    return comparisonLine({
+      label: "Married before",
+      hasSelfReport: false,
+      sourceKind: "blank",
+      recordedCount: countPreviousMarriageBlocks(input.blocks),
+      allowAddAction: false,
+    })
+  }
+  if (!input.suggestions.marriedBefore) return null
   return comparisonLine({
-    label: "Past relationships",
-    hasSelfReport: Boolean(input.suggestions),
-    sourceKind: input.suggestions?.hasPastRelationships?.source.kind ?? "blank",
-    recordedCount: countPreviousBlocks(input.blocks),
+    label: "Married before",
+    hasSelfReport: true,
+    sourceKind: input.suggestions.marriedBefore.source.kind,
+    recordedCount: countPreviousMarriageBlocks(input.blocks),
     allowAddAction: false,
   })
 }
 
-/** Children coloured line (3e). Recorded = children in any section 5 block. */
+/**
+ * "Other past relationships" coloured line: Yes with a non-marriage previous
+ * relationship recorded is green, otherwise yellow.
+ * Returns null on a legacy v4 self-report that did not ask this question.
+ */
+export function otherPastRelationshipsLineModel(input: {
+  suggestions: ClientBackgroundSuggestions | null | undefined
+  blocks: readonly RelationshipBlock[]
+}): RelationshipComparisonLineModel | null {
+  if (!input.suggestions) {
+    return comparisonLine({
+      label: "Other past relationships",
+      hasSelfReport: false,
+      sourceKind: "blank",
+      recordedCount: countOtherPreviousBlocks(input.blocks),
+      allowAddAction: false,
+    })
+  }
+  if (!input.suggestions.otherPastRelationships) return null
+  return comparisonLine({
+    label: "Other past relationships",
+    hasSelfReport: true,
+    sourceKind: input.suggestions.otherPastRelationships.source.kind,
+    recordedCount: countOtherPreviousBlocks(input.blocks),
+    allowAddAction: false,
+  })
+}
+
+/** Children coloured line. Recorded = children in any section 11 block. */
 export function childrenLineModel(input: {
   suggestions: ClientBackgroundSuggestions | null | undefined
   blocks: readonly RelationshipBlock[]
@@ -449,81 +467,6 @@ export function childrenLineModel(input: {
     recordedCount: countIntimateChildren(input.blocks, input.people),
     allowAddAction: true,
   })
-}
-
-/**
- * Unplaced self-report people still waiting to be placed or deleted.
- * Names already in the tree with the same spelling stay listed until settled
- * (Ben: place or delete is the only way off the list).
- */
-export function section5UnplacedPeople(input: {
-  suggestions: ClientBackgroundSuggestions | null | undefined
-  answers: InterviewAnswersJson
-}): UnplacedPersonRow[] {
-  const suggestions = input.suggestions
-  const decisions = input.answers.clientDecisions ?? {}
-  const rows: UnplacedPersonRow[] = []
-  if (!suggestions) return rows
-
-  const partners = suggestions.partnerPeople ?? []
-  partners.forEach((entry, index) => {
-    const fieldKey = personFieldKey("partner", index)
-    const decision = decisions[fieldKey] ?? null
-    if (isSettledDecision(decision)) return
-    const name = personListDisplayName(entry)
-    rows.push({
-      kind: "partner",
-      index,
-      name,
-      fieldKey,
-      decision,
-      settled: false,
-      rowLabel: rowLabelFor("partner", name),
-    })
-  })
-
-  const past = suggestions.pastPartnerPeople ?? []
-  past.forEach((entry, index) => {
-    const fieldKey = personFieldKey("past", index)
-    const decision = decisions[fieldKey] ?? null
-    if (isSettledDecision(decision)) return
-    const name = personListDisplayName(entry)
-    rows.push({
-      kind: "past",
-      index,
-      name,
-      fieldKey,
-      decision,
-      settled: false,
-      rowLabel: rowLabelFor("past", name),
-    })
-  })
-
-  const children = suggestions.childPeople ?? []
-  children.forEach((entry, index) => {
-    const fieldKey = personFieldKey("child", index)
-    const decision = decisions[fieldKey] ?? null
-    if (isSettledDecision(decision)) return
-    const name = personListDisplayName(entry)
-    rows.push({
-      kind: "child",
-      index,
-      name,
-      fieldKey,
-      decision,
-      settled: false,
-      rowLabel: rowLabelFor("child", name),
-    })
-  })
-
-  return rows
-}
-
-export function section5UnplacedChildren(input: {
-  suggestions: ClientBackgroundSuggestions | null | undefined
-  answers: InterviewAnswersJson
-}): UnplacedPersonRow[] {
-  return section5UnplacedPeople(input).filter((row) => row.kind === "child")
 }
 
 function hasCurrentPartner(
@@ -551,7 +494,7 @@ function previousBlocksMissingStatus(blocks: readonly RelationshipBlock[]): Rela
 
 /**
  * Effective status for yellow prompts: the file value, or the client's answer
- * while the status line is still purple (mockup screen 1: De facto + Partner details needed).
+ * while the status line is still purple.
  */
 export function effectiveStatusForPrompts(input: {
   recordedStatus: ClientRelationshipStatusValue
@@ -573,8 +516,7 @@ export function effectiveStatusForPrompts(input: {
 }
 
 /**
- * Yellow prompts for section 5 (partner needed, former partner, missing status on previous block).
- * Children now use the dedicated Children coloured line (3e).
+ * Yellow prompts for section 11 (partner needed, former partner, missing status on previous block).
  */
 export function section5YellowPrompts(input: {
   recordedStatus: ClientRelationshipStatusValue
@@ -624,27 +566,21 @@ function statusWarningLabel(statusLine: StatusLineModel, includePurple: boolean)
 }
 
 function buildSection5Warnings(input: {
-  unplaced: readonly UnplacedPersonRow[]
   statusLine: StatusLineModel
   prompts: readonly Section5Prompt[]
-  pastLine: RelationshipComparisonLineModel
+  marriedBeforeLine: RelationshipComparisonLineModel | null
+  otherPastLine: RelationshipComparisonLineModel | null
   childrenLine: RelationshipComparisonLineModel
   includePurpleStatus: boolean
 }): string[] {
   const warnings: string[] = []
-  if (input.unplaced.length > 0) {
-    warnings.push(
-      input.unplaced.length === 1
-        ? "1 person from the self-report not placed yet"
-        : `${input.unplaced.length} people from the self-report not placed yet`
-    )
-  }
   const statusWarning = statusWarningLabel(input.statusLine, input.includePurpleStatus)
   if (statusWarning) warnings.push(statusWarning)
   for (const prompt of input.prompts) {
     warnings.push(prompt.label)
   }
-  if (input.pastLine.warningLabel) warnings.push(input.pastLine.warningLabel)
+  if (input.marriedBeforeLine?.warningLabel) warnings.push(input.marriedBeforeLine.warningLabel)
+  if (input.otherPastLine?.warningLabel) warnings.push(input.otherPastLine.warningLabel)
   if (input.childrenLine.warningLabel) warnings.push(input.childrenLine.warningLabel)
   return warnings
 }
@@ -663,7 +599,11 @@ export function section5ConfirmCounts(input: {
     blocks: input.blocks,
     people: input.people,
   })
-  const pastLine = pastRelationshipsLineModel({
+  const marriedBeforeLine = marriedBeforeLineModel({
+    suggestions: input.suggestions,
+    blocks: input.blocks,
+  })
+  const otherPastLine = otherPastRelationshipsLineModel({
     suggestions: input.suggestions,
     blocks: input.blocks,
   })
@@ -672,25 +612,21 @@ export function section5ConfirmCounts(input: {
     blocks: input.blocks,
     people: input.people,
   })
-  const unplaced = section5UnplacedPeople({
-    suggestions: input.suggestions,
-    answers: input.answers,
-  })
   const prompts = section5YellowPrompts(input)
 
   const warnings = buildSection5Warnings({
-    unplaced,
     statusLine,
     prompts,
-    pastLine,
+    marriedBeforeLine,
+    otherPastLine,
     childrenLine,
     includePurpleStatus: false,
   })
   const warningsIncludingPurple = buildSection5Warnings({
-    unplaced,
     statusLine,
     prompts,
-    pastLine,
+    marriedBeforeLine,
+    otherPastLine,
     childrenLine,
     includePurpleStatus: true,
   })
@@ -703,11 +639,10 @@ export function section5ConfirmCounts(input: {
     unanswered: warnings.length,
     warningCount: warnings.length,
     clientChanges,
-    unplacedCount: unplaced.length,
     statusLine,
-    pastLine,
+    marriedBeforeLine,
+    otherPastLine,
     childrenLine,
-    unplaced,
     prompts,
     warnings,
     warningsIncludingPurple,
@@ -720,8 +655,8 @@ export type AcceptSection5Result =
   | { ok: false; error: string }
 
 /**
- * Accept purple relationship status, then confirm section 5 (FM-11: warnings never block).
- * Never places or deletes names; leaves yellow items yellow.
+ * Accept purple relationship status, then confirm section 11 (FM-11: warnings never block).
+ * Leaves yellow items yellow.
  */
 export function prepareAcceptSection5(input: {
   answers: InterviewAnswersJson
@@ -771,24 +706,7 @@ export function prepareAcceptSection5(input: {
   return { ok: true, answers: confirmed.answers, applyStatus }
 }
 
-export function recordUnplacedPersonDecision(
-  answers: InterviewAnswersJson,
-  fieldKey: string,
-  choice: "used" | "kept",
-  at: string,
-  recordId?: string
-): InterviewAnswersJson {
-  return setClientDecision(answers, fieldKey, choice, at, recordId)
-}
-
-export function clearUnplacedPersonDecision(
-  answers: InterviewAnswersJson,
-  fieldKey: string
-): InterviewAnswersJson {
-  return clearClientDecision(answers, fieldKey)
-}
-
-/** Placement options for the Relationship field on NewPersonDraftForm. */
+/** Placement options for adding a child from the Children comparison line. */
 export type PlacementOption = {
   id: string
   label: string
@@ -796,27 +714,11 @@ export type PlacementOption = {
   note?: string
 }
 
-export function placementOptionsForUnplaced(input: {
-  kind: UnplacedPersonKind
+export function childPlacementOptions(input: {
   blocks: readonly RelationshipBlock[]
   people: readonly RelationshipRecord[]
   recordedStatus: ClientRelationshipStatusValue
 }): PlacementOption[] {
-  if (input.kind === "partner") {
-    const hasPartner = hasCurrentPartner(input.blocks, input.people)
-    return [
-      {
-        id: "current",
-        label: "Current relationship",
-        disabled: hasPartner,
-        note: hasPartner ? "A partner is already recorded in the current relationship." : undefined,
-      },
-    ]
-  }
-  if (input.kind === "past") {
-    return [{ id: "new_previous", label: "New past relationship" }]
-  }
-
   const options: PlacementOption[] = []
   const current = input.blocks
     .filter((block) => block.kind === "client_current")

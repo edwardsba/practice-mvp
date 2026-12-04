@@ -1,11 +1,11 @@
 /**
- * Map BACKGROUND_SR v2 → interview pre-fill suggestions (sections 3, 5, 7, 8, 9).
- * Section 6 caregiver trees are still deferred.
+ * Map BACKGROUND_SR v5 → interview pre-fill suggestions (sections 6–11, 13–14).
+ * Section 5 (Gender and sexuality) and Section 12 (Caregivers) have no self-report answers.
  */
 
 import { LIVES_WITH_SELF_REPORT_LABELS } from "@/lib/assessments/definitions/background-sr"
 import type { BackgroundSelfReportV2 } from "@/lib/background-questionnaire/types"
-import type { HistoryListEntry, PersonListEntry } from "@/lib/assessments/form-lists"
+import type { HistoryListEntry } from "@/lib/assessments/form-lists"
 import type { PromptOnlyAnswer } from "@/lib/client-background/interview-in-person"
 import type { YnClientSource } from "@/lib/client-background/interview-yn-line"
 import {
@@ -35,14 +35,18 @@ export type YesNoDetailApply = {
 
 export type ClientBackgroundSuggestions = {
   identity: {
+    /** No longer suggested from BACKGROUND_SR v5; kept optional for typed Apply paths. */
     sex?: AppliedAnswer<string>
     genderIdentity?: AppliedAnswer<string>
     pronouns?: AppliedAnswer<string>
-    /** No longer suggested from BACKGROUND_SR v2; kept optional for typed Apply paths. */
     sexualOrientation?: AppliedAnswer<{ sexualOrientation: string; sexualOrientationOther: string }>
-    raceEthnicity?: AppliedAnswer<string>
-    religion?: AppliedAnswer<string>
-    primaryLanguage?: AppliedAnswer<string>
+    bornInAustralia?: AppliedAnswer<boolean>
+    countryOfBirth?: AppliedAnswer<string>
+    ageOnArrival?: AppliedAnswer<number>
+    aboriginalTorresStrait?: AppliedAnswer<"yes" | "no">
+    raceEthnicity?: AppliedAnswer<YesNoDetailApply>
+    primaryLanguage?: AppliedAnswer<YesNoDetailApply>
+    religion?: AppliedAnswer<YesNoDetailApply>
     disability?: AppliedAnswer<YesNoDetailApply>
     accessibilityNeeds?: AppliedAnswer<string>
   }
@@ -65,36 +69,27 @@ export type ClientBackgroundSuggestions = {
     /** Display-only who-lives-with line — no Use client's / Keep. */
     whoLivesWithLabel?: string
   }
-  /** Section 5 — intimate relationships (AZ.4). */
+  /** Section 11 — intimate relationships and children. */
   relationshipStatus?: AppliedAnswer<{
     relationshipStatus: string
     relationshipStatusOther: string
   }>
   /** True when the client chose "I'd rather talk about it in person" for relationship status. */
   relationshipStatusInPerson?: boolean
-  /** Partner people from the self-report (first name / initials only). */
-  partnerPeople?: PersonListEntry[]
-  /** Past partner people, including CP-11 seed-title-only cards. */
-  pastPartnerPeople?: PersonListEntry[]
-  /** Children named on the self-report. */
-  childPeople?: PersonListEntry[]
-  /** FM-9 source for "Previous relationships". */
-  hasPastRelationships?: { source: YnClientSource; answer?: AppliedAnswer<"yes" | "no"> }
-  /** Drives the children yellow warning (yes / in_person). */
+  /** v5: "Have you been married before?" (omitted on legacy v4 reports). */
+  marriedBefore?: { source: YnClientSource; answer?: AppliedAnswer<"yes" | "no"> }
+  /** v5: "Have you had any other significant past relationships?" (omitted on legacy v4 reports). */
+  otherPastRelationships?: { source: YnClientSource; answer?: AppliedAnswer<"yes" | "no"> }
+  /** "Do you have any children?" */
   hasChildren?: { source: YnClientSource; answer?: AppliedAnswer<"yes" | "no"> }
-  numberOfChildren?: { label: string; count: number }
   /**
-   * Sections 8–9 history (AZ.2 / AZ.3). Keys are screening keys
-   * (`illness_injury`, `family_illness`, …). `source` drives the FM-9
-   * Yes / No line; `entries` are hist_*_list rows for FM-10 tick / cross
-   * (section 8 only).
+   * Sections 13–14 history. Keys are screening keys (`illness_injury`, `family_illness`, …).
    */
   history?: Partial<
     Record<
       string,
       {
         source: YnClientSource
-        /** Yes/No with apply when the client answered Yes or No. */
         answer?: AppliedAnswer<"yes" | "no">
         entries?: HistoryListEntry[]
       }
@@ -160,26 +155,71 @@ export function formatWhoLivesWithClientLabel(
 export function backgroundSelfReportToClientBackground(
   report: BackgroundSelfReportV2
 ): ClientBackgroundSuggestions {
+  const isV4Legacy = report.sourceVersion === 4
+
   const identity: ClientBackgroundSuggestions["identity"] = {}
-  const sex = textAnswer(report.sex ?? "")
-  if (sex) identity.sex = sex
-  if (report.genderDiffers === "yes") {
-    const genderIdentity = textAnswer(report.genderIdentity)
-    if (genderIdentity) identity.genderIdentity = genderIdentity
-    const pronouns = textAnswer(report.pronouns)
-    if (pronouns) identity.pronouns = pronouns
+  // Section 5 (sex, gender, pronouns) removed from BACKGROUND_SR in v5.
+
+  // Section 6: Ethnicity and religion (v5 Yes/No + follow-up keys)
+  if (report.bornInAustralia === "yes") {
+    identity.bornInAustralia = { label: "Yes", apply: true }
+  } else if (report.bornInAustralia === "no") {
+    identity.bornInAustralia = { label: "No", apply: false }
+    const country = textAnswer(report.countryOfBirth)
+    if (country) identity.countryOfBirth = country
+    if (report.ageOnArrival != null) {
+      identity.ageOnArrival = {
+        label: String(report.ageOnArrival),
+        apply: report.ageOnArrival,
+      }
+    }
   }
-  const raceEthnicity = textAnswer(report.culturalBackground)
+
+  if (report.aboriginalTorresStrait === "yes") {
+    identity.aboriginalTorresStrait = { label: "Yes", apply: "yes" }
+  } else if (report.aboriginalTorresStrait === "no") {
+    identity.aboriginalTorresStrait = { label: "No", apply: "no" }
+  }
+
+  const raceEthnicity = yesNoDetail(
+    report.culturalBackgroundYesNo,
+    report.culturalBackground
+  )
   if (raceEthnicity) identity.raceEthnicity = raceEthnicity
-  const religion = textAnswer(report.religion)
-  if (religion) identity.religion = religion
-  const primaryLanguage = textAnswer(report.language)
+
+  const primaryLanguage = yesNoDetail(
+    report.languageOtherThanEnglish,
+    report.language
+  )
   if (primaryLanguage) identity.primaryLanguage = primaryLanguage
+
+  const religion =
+    yesNoDetail(report.religionYesNo, report.religion) ??
+    (report.religion.trim()
+      ? {
+          label: report.religion.trim(),
+          apply: { value: true, detail: report.religion.trim() },
+        }
+      : undefined)
+  if (religion) identity.religion = religion
+
+  // Section 7: Disability and access needs
   const disability = yesNoDetail(report.disability, report.disabilityDetail)
   if (disability) identity.disability = disability
-  const accessibilityNeeds = textAnswer(report.accessNeeds)
-  if (accessibilityNeeds) identity.accessibilityNeeds = accessibilityNeeds
 
+  if (report.accessNeedsYesNo === "yes") {
+    const detail = report.accessNeeds.trim()
+    identity.accessibilityNeeds = detail
+      ? { label: `Yes — ${detail}`, apply: detail }
+      : { label: "Yes", apply: "Yes" }
+  } else if (report.accessNeedsYesNo === "no") {
+    identity.accessibilityNeeds = { label: "No", apply: "None" }
+  } else if (report.accessNeeds.trim()) {
+    const detail = report.accessNeeds.trim()
+    identity.accessibilityNeeds = { label: detail, apply: detail }
+  }
+
+  // Section 8: Education
   const education: ClientBackgroundSuggestions["education"] = {}
   if (report.educationLevel) {
     education.level = { label: report.educationLevel, apply: report.educationLevel }
@@ -191,6 +231,7 @@ export function backgroundSelfReportToClientBackground(
   const disruption = yesNoDetail(report.studyInterrupted, report.interruptedDetail)
   if (disruption) education.disruption = disruption
 
+  // Section 9: Occupation and finance
   const occupation: ClientBackgroundSuggestions["occupation"] = {}
   if (report.workStatus) {
     const other = report.workStatus === "other" ? report.workOther.trim() : ""
@@ -223,6 +264,7 @@ export function backgroundSelfReportToClientBackground(
     occupation.financialConcerns = { label: "I'd rather talk about it in person" }
   }
 
+  // Section 10: Living situation
   const living: ClientBackgroundSuggestions["living"] = {}
   if (report.housingType) {
     living.housingType = { label: report.housingType, apply: report.housingType }
@@ -233,9 +275,13 @@ export function backgroundSelfReportToClientBackground(
       apply: report.housingSecurity,
     }
   }
-  const whoLivesWithLabel = formatWhoLivesWithClientLabel(report.livesWith, report.livesWithOthers)
+  const whoLivesWithLabel = formatWhoLivesWithClientLabel(
+    report.livesWith,
+    report.livesWithOthers
+  )
   if (whoLivesWithLabel) living.whoLivesWithLabel = whoLivesWithLabel
 
+  // Sections 13–14: History
   const history: NonNullable<ClientBackgroundSuggestions["history"]> = {}
   function historyFrom(
     screeningKey: string,
@@ -257,7 +303,9 @@ export function backgroundSelfReportToClientBackground(
     } else {
       source = { kind: "blank" }
     }
-    const list = (entries ?? []).filter((entry) => (entry.what ?? "").trim() || (entry.when ?? "").trim())
+    const list = (entries ?? []).filter(
+      (entry) => (entry.what ?? "").trim() || (entry.when ?? "").trim()
+    )
     history[screeningKey] = {
       source,
       ...(answer ? { answer } : {}),
@@ -269,7 +317,6 @@ export function backgroundSelfReportToClientBackground(
   historyFrom("emotional_problems", report.histMental, report.histMentalList)
   historyFrom("self_harm", report.histSelfharm)
   historyFrom("traumatic_events", report.histTrauma)
-  // other_significant_events / family_self_harm are not on the self-report.
   historyFrom("family_illness", report.famPhysical)
   historyFrom("family_substance_use", report.famSubstance)
   historyFrom("family_emotional_problems", report.famMental)
@@ -285,6 +332,7 @@ export function backgroundSelfReportToClientBackground(
     return { source: { kind: "blank" } }
   }
 
+  // Section 11: Relationships (status + Married before + Other past relationships + Children)
   let relationshipStatus: ClientBackgroundSuggestions["relationshipStatus"]
   let relationshipStatusInPerson = false
   if (report.relationshipStatus === "in_person") {
@@ -301,16 +349,10 @@ export function backgroundSelfReportToClientBackground(
     }
   }
 
-  const partnerPeople = report.partner.filter(
-    (entry) => entry.firstName?.trim() || entry.seedTitle?.trim()
-  )
-  const pastPartnerPeople = report.previousRelationships.filter(
-    (entry) => entry.firstName?.trim() || entry.seedTitle?.trim()
-  )
-  const childPeople = report.children.filter(
-    (entry) => entry.firstName?.trim() || entry.seedTitle?.trim()
-  )
-  const hasPastRelationships = ynFrom(report.hasPastRelationships)
+  const marriedBefore = isV4Legacy ? undefined : ynFrom(report.marriedBefore)
+  const otherPastRelationships = isV4Legacy
+    ? undefined
+    : ynFrom(report.otherPastRelationships)
   const hasChildren = ynFrom(report.hasChildren)
 
   return {
@@ -321,11 +363,8 @@ export function backgroundSelfReportToClientBackground(
     history,
     ...(relationshipStatus ? { relationshipStatus } : {}),
     ...(relationshipStatusInPerson ? { relationshipStatusInPerson: true } : {}),
-    ...(partnerPeople.length > 0 ? { partnerPeople } : {}),
-    ...(pastPartnerPeople.length > 0 ? { pastPartnerPeople } : {}),
-    ...(childPeople.length > 0 ? { childPeople } : {}),
-    // Always expose these so section 5 can show yellow "blank" / in-person states.
-    hasPastRelationships,
+    ...(marriedBefore ? { marriedBefore } : {}),
+    ...(otherPastRelationships ? { otherPastRelationships } : {}),
     hasChildren,
   }
 }

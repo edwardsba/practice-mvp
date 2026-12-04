@@ -1,16 +1,13 @@
 /**
- * End-to-end (pure): shared-form answers → toResponseRows → BACKGROUND_SR parse →
- * interview sections 3 and 7 client lines.
+ * End-to-end (pure): shared-form answers → toResponseRows → BACKGROUND_SR v5 parse →
+ * interview sections 6–10 client lines.
  * Mirrors what loadLatestBackgroundSelfReport + interview see after submit-form.
  */
 
 import assert from "node:assert/strict"
 
 import { BACKGROUND_SR_ELEMENTS } from "@/lib/assessments/definitions/background-sr"
-import {
-  IN_PERSON_VALUE,
-  serializePersonListEntry,
-} from "@/lib/assessments/form-lists"
+import { IN_PERSON_VALUE } from "@/lib/assessments/form-lists"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
 import { prepareClientFormSubmission } from "@/lib/assessments/submit-client-form"
 import { backgroundSelfReportToClientBackground } from "@/lib/background-questionnaire/to-client-background"
@@ -35,31 +32,33 @@ function checkTrue(name: string, value: boolean) {
 }
 
 const answers: FormAnswers = {
-  sex: ["Female"],
-  gender_differs: ["yes"],
-  gender_identity: ["non-binary"],
-  pronouns: ["they/them"],
-  cultural_background: ["Australian"],
-  religion: ["None"],
-  language: ["English"],
-  disability: ["no"],
+  bsr_born_in_australia: ["no"],
+  bsr_country_of_birth: ["Vietnam"],
+  bsr_age_on_arrival: ["14"],
+  bsr_atsi: ["no"],
+  bsr_cultural_background_yn: ["yes"],
+  bsr_cultural_background: ["Vietnamese Australian"],
+  bsr_language_other: ["yes"],
+  bsr_language: ["Vietnamese"],
+  bsr_religion_yn: ["no"],
+  disability: ["yes"],
+  bsr_disability_detail: ["Hearing loss"],
+  bsr_access_needs_yn: ["yes"],
+  access_needs: ["Written notes"],
   education_level: ["Bachelor degree"],
   field_of_study: ["Psychology"],
   currently_studying: ["no"],
+  study_interrupted: [IN_PERSON_VALUE],
   work_status: ["full_time"],
   job_role: ["Psychologist"],
   hard_to_afford: ["yes"],
   relationship_status: ["married"],
-  partner: [
-    serializePersonListEntry({
-      firstName: "Alex",
-      relationship: "partner",
-    }),
-  ],
+  bsr_married_before: ["no"],
+  bsr_other_past_relationships: ["yes"],
+  bsr_has_children: ["no"],
   housing_type: ["Own home"],
   housing_security: ["Stable"],
   lives_with: ["partner", "children"],
-  // in_person on a sensitive history item — should still parse as v2
   hist_substance: [IN_PERSON_VALUE],
   hist_physical: ["no"],
 }
@@ -77,50 +76,64 @@ checkTrue(
 
 const { report, droppedUnknownKeys } = parseBackgroundSelfReport(prepared.rows)
 check("no unknown keys from toResponseRows", droppedUnknownKeys, [])
-check("sex parsed", report.sex, "Female")
-check("pronouns parsed", report.pronouns, "they/them")
-check("gender identity parsed", report.genderIdentity, "non-binary")
+check("bornInAustralia parsed", report.bornInAustralia, "no")
+check("countryOfBirth parsed", report.countryOfBirth, "Vietnam")
+check("ageOnArrival parsed", report.ageOnArrival, 14)
+check("culturalBackground parsed", [report.culturalBackgroundYesNo, report.culturalBackground], [
+  "yes",
+  "Vietnamese Australian",
+])
+check("language parsed", [report.languageOtherThanEnglish, report.language], [
+  "yes",
+  "Vietnamese",
+])
+check("disability detail parsed", [report.disability, report.disabilityDetail], [
+  "yes",
+  "Hearing loss",
+])
 check("work status parsed", report.workStatus, "full_time")
 check("housing type parsed", report.housingType, "Own home")
 check("housing security parsed", report.housingSecurity, "Stable")
-check("partner name parsed", report.partner[0]?.firstName, "Alex")
+check("marriedBefore / otherPast parsed", [report.marriedBefore, report.otherPastRelationships], [
+  "no",
+  "yes",
+])
 check("lives_with parsed", report.livesWith, ["partner", "children"])
 check("hard_to_afford parsed", report.hardToAfford, "yes")
 check("hist_substance in_person parsed", report.histSubstance, IN_PERSON_VALUE)
 
 const suggestions = backgroundSelfReportToClientBackground(report)
-check("suggestion sex", suggestions.identity.sex?.apply, "Female")
-check("suggestion pronouns", suggestions.identity.pronouns?.apply, "they/them")
-check(
-  "suggestion gender",
-  suggestions.identity.genderIdentity?.apply,
-  "non-binary"
-)
-check(
-  "suggestion work",
-  suggestions.occupation.workStatus?.apply.workStatus,
-  "full_time"
-)
+check("section 5 has no sex/gender/pronouns suggestions", [
+  suggestions.identity.sex,
+  suggestions.identity.genderIdentity,
+  suggestions.identity.pronouns,
+], [undefined, undefined, undefined])
+check("suggestion countryOfBirth", suggestions.identity.countryOfBirth?.apply, "Vietnam")
+check("suggestion ageOnArrival", suggestions.identity.ageOnArrival?.apply, 14)
+check("suggestion cultural background", suggestions.identity.raceEthnicity?.apply, {
+  value: true,
+  detail: "Vietnamese Australian",
+})
+check("suggestion work", suggestions.occupation.workStatus?.apply.workStatus, "full_time")
 check("suggestion housing", suggestions.living.housingType?.apply, "Own home")
 
 const states = clientFieldStates(suggestions, emptyDemographics(), {})
-const section3Waiting = waitingClientFieldsForSection(states, 3)
-const section7Waiting = waitingClientFieldsForSection(states, 7)
+const section5Waiting = waitingClientFieldsForSection(states, 5)
+const section6Waiting = waitingClientFieldsForSection(states, 6)
+const section10Waiting = waitingClientFieldsForSection(states, 10)
 
+check("section 5 has no waiting client fields", section5Waiting, [])
 checkTrue(
-  "section 3 shows client lines waiting",
-  section3Waiting.some((s) => s.fieldKey === "identity.sex" && s.waiting)
+  "section 6 bornInAustralia waiting",
+  section6Waiting.some((s) => s.fieldKey === "identity.bornInAustralia" && s.waiting)
 )
 checkTrue(
-  "section 3 pronouns waiting",
-  section3Waiting.some((s) => s.fieldKey === "identity.pronouns" && s.waiting)
+  "section 6 countryOfBirth waiting",
+  section6Waiting.some((s) => s.fieldKey === "identity.countryOfBirth" && s.waiting)
 )
 checkTrue(
-  "section 7 housing waiting",
-  section7Waiting.some((s) => s.fieldKey === "living.housingType" && s.waiting)
+  "section 10 housing waiting",
+  section10Waiting.some((s) => s.fieldKey === "living.housingType" && s.waiting)
 )
-
-const sexState = states.find((s) => s.fieldKey === "identity.sex")
-check("Client: sex label", sexState?.label, "Female")
 
 console.log("\nclient-form-interview-path.selftest.ts: ok")

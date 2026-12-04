@@ -122,9 +122,11 @@ const blankContact = {
 
 const srEthnicity = {
   ...emptyBackgroundSelfReportV2(),
+  bornInAustralia: "no" as const,
+  culturalBackgroundYesNo: "yes" as const,
   culturalBackground: "Greek Australian",
-  language: "", // skipped
-  religion: "in_person", // client chose in person
+  languageOtherThanEnglish: null, // skipped
+  religionYesNo: "in_person" as const, // client chose in person
   disability: "yes" as const,
   hardToAfford: "in_person" as const,
 }
@@ -147,18 +149,27 @@ const built = buildInterviewSections1To10({
   decisions: {},
 })
 
+// Section 5 (Gender and sexuality) has no self-report colour in v5
+const sec5 = built[5]!
+check(
+  "section 5 has no client colour (all none)",
+  sec5.visibleRows.every((row) => row.client.kind === "none") &&
+    sec5.stillToAsk.every((item) => item.note === null),
+  true
+)
+
 const sec6 = built[6]!
-// Born in Australia is recorded ("No"), cultural background is purple (stays visible as row!).
-// Country of birth, age on arrival, ATSI (none), language (skipped), religion (in_person) gather into Still to ask!
+// Born in Australia is recorded ("No", matches client → green), cultural background is purple (stays visible as row!).
+// Country of birth (skipped), age on arrival (skipped), ATSI (skipped), language (skipped), religion (in_person) gather into Still to ask!
 check(
   "section 6 visible rows keep recorded + purple client answer",
   sec6.visibleRows.map((row) => row.id),
   ["s6_born_in_australia", "s6_cultural_background"]
 )
 check(
-  "section 6 Still to ask gathers unrecorded with none / skipped / in_person",
+  "section 6 Still to ask gathers unrecorded with skipped / in_person",
   formatStillToAskItems(sec6.stillToAsk),
-  "country of birth, age on arrival, Aboriginal or Torres Strait Islander, language (client skipped), religion (client: in person)"
+  "country of birth (client skipped), age on arrival (client skipped), Aboriginal or Torres Strait Islander (client skipped), language (client skipped), religion (client: in person)"
 )
 
 // --- 3. "To answer" and "to check" counts + pill text ---

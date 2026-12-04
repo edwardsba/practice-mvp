@@ -462,4 +462,94 @@ function entryMount(
   assert.equal(back?.href, "/contacts/professionals")
 }
 
+// 12. Round BR.5 (AS-7): Start assessment returns to Assessments (default), Client page, or Background page.
+{
+  const startHref = `/clients/${CLIENT_A}/assessments/start`
+  const defaultBack = {
+    href: `/clients/${CLIENT_A}/assessments`,
+    label: "← Back to assessments",
+  }
+
+  // Opened from Assessments (sub-list)
+  {
+    const store = createMemoryStore()
+    mount(
+      store,
+      entryMount(store, "/clients/[client_id]/assessments", `/clients/${CLIENT_A}/assessments`, {
+        clientId: CLIENT_A,
+      })
+    )
+    mount(
+      store,
+      entryMount(store, "/clients/[client_id]/assessments/start", startHref, {
+        clientId: CLIENT_A,
+      })
+    )
+    const back = resolveBackTarget(store, startHref, defaultBack)
+    assert.equal(back?.href, `/clients/${CLIENT_A}/assessments`)
+    assert.equal(back?.label, "← Back to assessments")
+  }
+
+  // Opened from Client page (entity)
+  {
+    const store = createMemoryStore()
+    mount(
+      store,
+      entryMount(store, "/clients/[client_id]", `/clients/${CLIENT_A}`, {
+        clientId: CLIENT_A,
+        clientName: "Ada Client",
+      })
+    )
+    mount(
+      store,
+      entryMount(store, "/clients/[client_id]/assessments/start", startHref, {
+        clientId: CLIENT_A,
+      })
+    )
+    const back = resolveBackTarget(store, startHref, defaultBack)
+    assert.equal(back?.href, `/clients/${CLIENT_A}`)
+    assert.equal(back?.label, "← Back to Ada Client")
+  }
+
+  // Opened from Background page (section)
+  {
+    const store = createMemoryStore()
+    mount(
+      store,
+      entryMount(store, "/clients/[client_id]/background", `/clients/${CLIENT_A}/background`, {
+        clientId: CLIENT_A,
+      })
+    )
+    mount(
+      store,
+      entryMount(store, "/clients/[client_id]/assessments/start", startHref, {
+        clientId: CLIENT_A,
+      })
+    )
+    const back = resolveBackTarget(store, startHref, defaultBack)
+    assert.equal(back?.href, `/clients/${CLIENT_A}/background`)
+    assert.equal(back?.label, "← Back to background")
+  }
+
+  // Opened from a different client is ignored → default Assessments
+  {
+    const store = createMemoryStore()
+    mount(
+      store,
+      entryMount(store, "/clients/[client_id]", `/clients/${CLIENT_B}`, {
+        clientId: CLIENT_B,
+        clientName: "Other Client",
+      })
+    )
+    mount(
+      store,
+      entryMount(store, "/clients/[client_id]/assessments/start", startHref, {
+        clientId: CLIENT_A,
+      })
+    )
+    const back = resolveBackTarget(store, startHref, defaultBack)
+    assert.equal(back?.href, `/clients/${CLIENT_A}/assessments`)
+  }
+}
+
 console.log("parent-memory.selftest.ts: ok")

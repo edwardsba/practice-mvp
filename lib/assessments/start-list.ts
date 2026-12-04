@@ -4,6 +4,65 @@
 
 import { canCompleteInSharedForm } from "@/lib/assessments/practitioner-routes"
 
+/** Fixed code for the Background interview on the Start assessment page (AS-7, no DB definition). */
+export const BACKGROUND_INTERVIEW_START_CODE = "BACKGROUND_INTERVIEW" as const
+export const BACKGROUND_INTERVIEW_START_NAME = "Background interview" as const
+
+export type BackgroundInterviewStartSummary = {
+  inProgress: boolean
+  lastCompletedAt: string | null
+}
+
+/**
+ * Right-side grey status text for the Background interview row on Start assessment:
+ * - "In progress" when an interview is in progress;
+ * - "Completed {date}" for the latest completed one;
+ * - null otherwise.
+ */
+export function backgroundInterviewStatusLabel(
+  summary: BackgroundInterviewStartSummary | null | undefined
+): string | null {
+  if (summary?.inProgress) return "In progress"
+  const completed = summary?.lastCompletedAt?.trim()
+  if (completed) return `Completed ${completed}`
+  return null
+}
+
+/**
+ * Parse `?preselect=<code>` against the enabled rows on the Start page (PV-2: fixed codes only).
+ * Returns the canonical assessmentCode when valid and enabled, or null when missing/unknown.
+ */
+export function parsePreselectCode(
+  raw: string | string[] | null | undefined,
+  rows: ReadonlyArray<Pick<StartListRow, "assessmentCode" | "enabled">>
+): string | null {
+  const first = Array.isArray(raw) ? raw[0] : raw
+  const trimmed = typeof first === "string" ? first.trim() : ""
+  if (!trimmed) return null
+  const match = rows.find(
+    (row) =>
+      row.enabled &&
+      row.assessmentCode.toLowerCase() === trimmed.toLowerCase()
+  )
+  return match?.assessmentCode ?? null
+}
+
+/**
+ * Primary bottom-bar button wording on the Start assessment page when a row is selected (AS-7).
+ */
+export function startActionButtonLabel(input: {
+  assessmentCode: string
+  assessmentName: string
+  backgroundInterviewInProgress?: boolean
+}): string {
+  if (input.assessmentCode === BACKGROUND_INTERVIEW_START_CODE) {
+    return input.backgroundInterviewInProgress
+      ? "Resume background interview"
+      : "Start background interview"
+  }
+  return `Start ${input.assessmentName}`
+}
+
 export type StartListDefinition = {
   assessmentCode: string
   assessmentName: string

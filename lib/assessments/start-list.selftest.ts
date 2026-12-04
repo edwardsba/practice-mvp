@@ -1,8 +1,13 @@
 import assert from "node:assert/strict"
 
 import {
+  BACKGROUND_INTERVIEW_START_CODE,
+  BACKGROUND_INTERVIEW_START_NAME,
+  backgroundInterviewStatusLabel,
   buildStartAssessmentList,
   chooseTodaysSessionNote,
+  parsePreselectCode,
+  startActionButtonLabel,
   startAttachmentLine,
 } from "@/lib/assessments/start-list"
 
@@ -141,6 +146,72 @@ const defs = [
     "attachment line without note",
     startAttachmentLine(null, today),
     "Not attached to a session note"
+  )
+}
+
+// --- Round BR.5: Background interview status, preselect parser, button wording ---
+{
+  check("background interview status: none → null", backgroundInterviewStatusLabel(null), null)
+  check(
+    "background interview status: neither in progress nor completed → null",
+    backgroundInterviewStatusLabel({ inProgress: false, lastCompletedAt: null }),
+    null
+  )
+  check(
+    "background interview status: in progress wins over prior completed date",
+    backgroundInterviewStatusLabel({ inProgress: true, lastCompletedAt: "1 Dec 2026" }),
+    "In progress"
+  )
+  check(
+    "background interview status: completed date",
+    backgroundInterviewStatusLabel({ inProgress: false, lastCompletedAt: "1 Dec 2026" }),
+    "Completed 1 Dec 2026"
+  )
+
+  const selectable = [
+    { assessmentCode: BACKGROUND_INTERVIEW_START_CODE, enabled: true },
+    { assessmentCode: "LRAMP", enabled: true },
+    { assessmentCode: "mse", enabled: true },
+    { assessmentCode: "BTP", enabled: false },
+  ]
+  check("preselect: none → null", parsePreselectCode(undefined, selectable), null)
+  check("preselect: blank → null", parsePreselectCode("   ", selectable), null)
+  check(
+    "preselect: valid BACKGROUND_INTERVIEW",
+    parsePreselectCode("BACKGROUND_INTERVIEW", selectable),
+    BACKGROUND_INTERVIEW_START_CODE
+  )
+  check("preselect: valid assessment code (case-insensitive)", parsePreselectCode("lramp", selectable), "LRAMP")
+  check("preselect: canonical lowercase code mse", parsePreselectCode("MSE", selectable), "mse")
+  check("preselect: array query param uses first value", parsePreselectCode(["LRAMP", "mse"], selectable), "LRAMP")
+  check("preselect: unknown code ignored → null", parsePreselectCode("NO_SUCH_CODE", selectable), null)
+  check("preselect: disabled assessment ignored → null", parsePreselectCode("BTP", selectable), null)
+
+  check(
+    "button wording: Start background interview",
+    startActionButtonLabel({
+      assessmentCode: BACKGROUND_INTERVIEW_START_CODE,
+      assessmentName: BACKGROUND_INTERVIEW_START_NAME,
+      backgroundInterviewInProgress: false,
+    }),
+    "Start background interview"
+  )
+  check(
+    "button wording: Resume background interview when in progress",
+    startActionButtonLabel({
+      assessmentCode: BACKGROUND_INTERVIEW_START_CODE,
+      assessmentName: BACKGROUND_INTERVIEW_START_NAME,
+      backgroundInterviewInProgress: true,
+    }),
+    "Resume background interview"
+  )
+  check(
+    "button wording: Start {assessment name}",
+    startActionButtonLabel({
+      assessmentCode: "LRAMP",
+      assessmentName: "LRAMP",
+    }),
+    "Start LRAMP"
   )
 }
 

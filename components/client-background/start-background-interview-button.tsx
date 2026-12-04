@@ -1,59 +1,26 @@
-"use client"
+import Link from "next/link"
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-
-import { startBackgroundInterviewAction } from "@/app/clients/[client_id]/background/actions"
 import { Button } from "@/components/ui/button"
+import { BACKGROUND_INTERVIEW_START_CODE } from "@/lib/assessments/start-list"
 
 /**
- * Primary action in the Client Background page header (PG-5, IV-10).
- * Always reads "Start background interview" (even when one is in progress; the line
- * under the header handles Resume).
+ * Primary action in the Client Background page header (PG-5, IV-10, AS-7).
+ * Always reads "Start background interview" and opens the shared Start assessment
+ * page with the Background interview pre-selected.
  */
 export function StartBackgroundInterviewButton({
   clientId,
-  inProgress = false,
 }: {
   clientId: string
   inProgress?: boolean
 }) {
-  const router = useRouter()
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function handleClick() {
-    if (pending) return
-    if (inProgress) {
-      router.push(`/clients/${clientId}/background/interview`)
-      return
-    }
-    setPending(true)
-    setError(null)
-    const result = await startBackgroundInterviewAction(clientId)
-    if (result.error || !result.interviewId) {
-      setPending(false)
-      setError(result.error ?? "Could not start the background interview.")
-      return
-    }
-    router.push(`/clients/${clientId}/background/interview`)
-  }
-
   return (
-    <div className="flex flex-col items-end gap-1">
-      <Button
-        type="button"
-        className="min-h-11"
-        disabled={pending}
-        onClick={() => void handleClick()}
+    <Button asChild className="min-h-11">
+      <Link
+        href={`/clients/${clientId}/assessments/start?preselect=${BACKGROUND_INTERVIEW_START_CODE}`}
       >
-        {pending ? "Starting…" : "Start background interview"}
-      </Button>
-      {error ? (
-        <p className="text-xs text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </div>
+        Start background interview
+      </Link>
+    </Button>
   )
 }

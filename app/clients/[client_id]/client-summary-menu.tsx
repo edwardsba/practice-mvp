@@ -98,6 +98,11 @@ export function ClientSummaryPanel({
             </button>
           </DropdownMenuItem>
         </form>
+        <DropdownMenuItem asChild>
+          <Link href={`/clients/${clientId}/assessments/start`}>
+            Start assessment
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem
           disabled={exportPending}
           onSelect={(event) => {

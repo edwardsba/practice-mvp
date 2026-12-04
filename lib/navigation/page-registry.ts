@@ -141,6 +141,8 @@ export type PageRegistryEntry = {
    * Guard allows these with an explicit comment.
    */
   knownGapDefaultParent?: boolean
+  /** Extra opener page types explicitly allowed for this route (e.g. Start assessment from Client / Background, AS-7). */
+  extraAllowedParentTypes?: readonly PageType[]
   family: (data: PageNavData) => PageFamily
   defaultParent: (data: PageNavData) => NavTarget | null
   /** Own label text after "← Back to " when this page is someone's parent (NV-5). */
@@ -580,6 +582,8 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   "/clients/[client_id]/assessments/start": {
     route: "/clients/[client_id]/assessments/start",
     type: "guided-form",
+    // AS-7 / Round BR.5: opens from Assessments (default sub-list), Client page (entity), or Background page (section).
+    extraAllowedParentTypes: ["entity", "section"],
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)

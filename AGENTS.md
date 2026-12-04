@@ -159,6 +159,7 @@ Every assessment — practitioner or client — uses only these shared element t
 | **text_list** | Growing short-text boxes; trailing empty row; blanks ignored |
 | **person_list** | Collapsed bordered lines (name + muted " · " facts + Edit); open editor "Person N" / Remove / Done; dashed "+ Add …" from `list_config_json`. Optional `labels` map for field wording; optional `passedAway` tick (hides/clears age; collapsed shows "passed away") |
 | **history_list** | Same list pattern; collapsed "What · from when"; fields `what` / `when`; optional `labels` for those keys |
+| **note** | Muted text (text-sm text-muted-foreground); no control, no answer; skipped by progress counts and left out of the results answer table |
 
 Shared chrome (all types):
 
@@ -166,6 +167,7 @@ Shared chrome (all types):
 - **Follow-up indent:** child elements sit under a **2px grey** left border (`border-l-2 border-muted`) with left padding.
 - **Pre-filled tag:** amber text "Pre-filled" (`PrefilledTag`, `attentionPrefilledTagClass`) beside the question while the answer is pre-filled and not yet confirmed.
 - **Error state:** destructive outline on the question block, destructive border on the control where applicable, and a red alert line under the control.
+- **Form buttons:** at the end of the form, never fixed (design guide FM-14). One-section forms have no progress chips or section card (FM-15).
 
 ### Colours: one meaning each
 

@@ -27,6 +27,17 @@ check(
 )
 
 check(
+  "one label → one section, no progress bar (FM-15)",
+  presentSectionLabels(["Current stressors"]),
+  {
+    showProgressBar: false,
+    sections: [
+      { groupLabel: "Current stressors", badge: "1", title: "Current stressors" },
+    ],
+  }
+)
+
+check(
   "lettered LRAMP-style labels",
   presentSectionLabels([
     "A. Reason for completing",

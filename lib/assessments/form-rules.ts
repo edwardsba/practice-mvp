@@ -932,9 +932,14 @@ export function sectionStatuses(
   })
 }
 
-/** Whether the form should show the sticky section progress bar. */
+/** Whether the form should show the sticky section progress bar (2+ sections, FM-15). */
 export function showSectionProgressBar(elements: FormElement[]): boolean {
-  return elements.some((el) => Boolean(el.groupLabel))
+  const distinct = new Set<string>()
+  for (const el of elements) {
+    if (el.groupLabel) distinct.add(el.groupLabel)
+    if (distinct.size >= 2) return true
+  }
+  return false
 }
 
 /**

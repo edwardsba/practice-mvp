@@ -422,10 +422,6 @@ function roleWord(person: RelationshipRecord, block: RelationshipBlock | null): 
       if (sex === "female") return "wife"
       if (sex === "male") return "husband"
     }
-    if (block.kind === "client_previous" || block.kind === "client_current") {
-      if (sex === "female") return block.kind === "client_previous" ? "woman" : "partner"
-      if (sex === "male") return block.kind === "client_previous" ? "man" : "partner"
-    }
     return "partner"
   }
   if (person.blockRole === "child") {

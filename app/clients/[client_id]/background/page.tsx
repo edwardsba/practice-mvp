@@ -8,7 +8,10 @@ import { BackButton } from "@/components/ui/back-button"
 import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import { clients } from "@/db/schema"
 import { getReferralFundingCardData } from "@/lib/actions/funding"
-import { loadLatestStressorsResult } from "@/lib/assessments/load-stressors"
+import {
+  loadLatestClientStressorsResult,
+  loadLatestPractitionerStressorsResult,
+} from "@/lib/assessments/load-stressors"
 import { requirePractitionerContext } from "@/lib/auth"
 import { backgroundSelfReportToClientBackground } from "@/lib/background-questionnaire/to-client-background"
 import { assessAge, displayedAge } from "@/lib/client-background/age"
@@ -92,6 +95,7 @@ export default async function ClientBackgroundRoute({
     medicalContacts,
     emergencyContacts,
     latestStressors,
+    latestClientStressors,
   ] = await Promise.all([
     loadBackgroundInterviewCard(clientId, context.practiceId),
     loadInProgressInterview(clientId, context.practiceId),
@@ -101,7 +105,8 @@ export default async function ClientBackgroundRoute({
     getReferralFundingCardData(clientId),
     loadMedicalContactsWithSupervises(clientId, context.practiceId),
     loadEmergencyContacts(clientId, context.practiceId),
-    loadLatestStressorsResult(clientId, context.practiceId),
+    loadLatestPractitionerStressorsResult(clientId, context.practiceId),
+    loadLatestClientStressorsResult(clientId, context.practiceId),
   ])
 
   const referralCard = buildReferralFundingCardProps(
@@ -181,6 +186,7 @@ export default async function ClientBackgroundRoute({
       issues: data.issues ?? [],
       events: data.events,
       latestStressorsAnswers: latestStressors?.answers ?? null,
+      latestClientStressorsAnswers: latestClientStressors?.answers ?? null,
     })
   }
 

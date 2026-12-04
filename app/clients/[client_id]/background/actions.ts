@@ -302,7 +302,6 @@ export async function confirmInterviewSectionAction(
     heldTaps?: Partial<InterviewHeldTaps>
     acceptFieldKeys?: string[]
     selfReportId?: string | null
-    stressorsState?: unknown
   }
 ) {
   const context = await requirePractitionerContext()
@@ -314,7 +313,6 @@ export async function confirmInterviewSectionAction(
     heldTaps: options?.heldTaps,
     acceptFieldKeys: options?.acceptFieldKeys,
     selfReportId: options?.selfReportId,
-    stressorsState: options?.stressorsState,
   })
   if (!result.error) {
     refresh(clientId)

@@ -17,6 +17,7 @@ import {
 } from "@/lib/client-background/interview-answers"
 import {
   buildInterviewStressorsSectionModel,
+  extractClientStressorsAnswers,
   INTERVIEW_STRESSORS_SECTION_NUMBER,
   prefillInterviewStressors,
 } from "@/lib/client-background/interview-stressors"
@@ -255,6 +256,7 @@ export function totalInProgressInterviewCounts(input: {
   issues: readonly HistoryIssue[]
   events: readonly EventRecord[]
   latestStressorsAnswers?: FormAnswers | null
+  latestClientStressorsAnswers?: FormAnswers | null
 }): { toAnswer: number; toCheck: number } {
   let toAnswer = 0
   let toCheck = 0
@@ -324,6 +326,7 @@ export function totalInProgressInterviewCounts(input: {
   if (!isSectionConfirmed(input.answers, INTERVIEW_STRESSORS_SECTION_NUMBER)) {
     const s15 = buildInterviewStressorsSectionModel({
       state: prefillInterviewStressors(input.latestStressorsAnswers),
+      clientAnswers: extractClientStressorsAnswers(input.latestClientStressorsAnswers),
     })
     toAnswer += s15.unansweredCount
     toCheck += s15.toCheck

@@ -6,7 +6,8 @@ import { InterviewPage } from "@/components/client-background/interview-page"
 import { clients, sessionNotes } from "@/db/schema"
 import { getReferralFundingCardData } from "@/lib/actions/funding"
 import {
-  loadLatestStressorsResult,
+  loadLatestClientStressorsResult,
+  loadLatestPractitionerStressorsResult,
   loadStressorsResultById,
 } from "@/lib/assessments/load-stressors"
 import { buildPractitionerStartHref } from "@/lib/assessments/practitioner-routes"
@@ -86,6 +87,7 @@ export default async function BackgroundInterviewRoute({
     medicalContacts,
     emergencyContacts,
     latestStressors,
+    latestClientStressors,
   ] = await Promise.all([
     loadLatestBackgroundSelfReport(clientId, context.practiceId),
     loadReasonSupport(clientId, context.practiceId, null),
@@ -98,8 +100,13 @@ export default async function BackgroundInterviewRoute({
           interviewStressorsResultId,
           clientId,
           context.practiceId
-        ).then((found) => found ?? loadLatestStressorsResult(clientId, context.practiceId))
-      : loadLatestStressorsResult(clientId, context.practiceId),
+        ).then(
+          (found) =>
+            found ??
+            loadLatestPractitionerStressorsResult(clientId, context.practiceId)
+        )
+      : loadLatestPractitionerStressorsResult(clientId, context.practiceId),
+    loadLatestClientStressorsResult(clientId, context.practiceId),
   ])
 
   const referralCard = buildReferralFundingCardProps(
@@ -195,6 +202,15 @@ export default async function BackgroundInterviewRoute({
                 assessmentResultId: latestStressors.assessmentResultId,
                 assessmentDate: latestStressors.assessmentDate.toISOString(),
                 answers: latestStressors.answers,
+              }
+            : null
+        }
+        latestClientStressors={
+          latestClientStressors
+            ? {
+                assessmentResultId: latestClientStressors.assessmentResultId,
+                assessmentDate: latestClientStressors.assessmentDate.toISOString(),
+                answers: latestClientStressors.answers,
               }
             : null
         }

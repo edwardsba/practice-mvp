@@ -25,8 +25,7 @@ assert.equal(
   formatStressorsSummary({
     assessmentDate: "2026-12-04",
     answers: {
-      st_work_study: ["yes"],
-      st_work_study_note: ["Deadline pressure"],
+      st_work: ["yes"],
       st_money: ["no"],
     },
   }),
@@ -38,8 +37,8 @@ assert.equal(
     assessmentDate: new Date("2026-11-28T01:00:00.000Z"),
     answers: {
       st_caregivers: ["yes"],
-      st_money: ["yes"],
-      st_own_health: ["yes"],
+      st_study: ["yes"],
+      st_legal_matters: ["yes"],
       st_friends: ["no"],
     },
   }),

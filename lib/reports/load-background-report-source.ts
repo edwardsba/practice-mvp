@@ -11,7 +11,7 @@ import {
   professionals,
   professions,
 } from "@/db/schema"
-import { loadLatestStressorsResult } from "@/lib/assessments/load-stressors"
+import { loadLatestPractitionerStressorsResult } from "@/lib/assessments/load-stressors"
 import { sanitizeScreening } from "@/lib/client-background/interview-history"
 import { loadClientBackground, loadLatestBackgroundSelfReport, loadReasonSupport } from "@/lib/client-background/load"
 import { db } from "@/lib/db"
@@ -109,7 +109,7 @@ export async function loadBackgroundReportSource({
 
   const [selfReport, latestStressors] = await Promise.all([
     loadLatestBackgroundSelfReport(clientId, practiceId),
-    loadLatestStressorsResult(clientId, practiceId),
+    loadLatestPractitionerStressorsResult(clientId, practiceId),
   ])
 
   const approvalRows = await db

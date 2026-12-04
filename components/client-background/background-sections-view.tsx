@@ -28,7 +28,6 @@ import {
   MedicationSupervisionRow,
 } from "@/components/client-background/medical-supervision-panel"
 import { CaregiversSection } from "@/components/client-background/caregivers-section"
-import { CurrentStressorsPanel } from "@/components/client-background/current-stressors-panel"
 import {
   CurrentStressorsSection,
   type LatestStressorsSummary,
@@ -37,7 +36,6 @@ import { PersonalDetailsPanel } from "@/components/client-background/personal-de
 import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { StressorsCategoryKey } from "@/lib/assessments/definitions/stressors"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
@@ -59,7 +57,6 @@ import {
   INTERVIEW_STRESSORS_SECTION_NUMBER,
   isStressorsCategoryKey,
   type InterviewStressorsSectionModel,
-  type InterviewStressorsState,
 } from "@/lib/client-background/interview-stressors"
 import {
   emergencyContactFactLines,
@@ -100,7 +97,6 @@ export type BackgroundEditorKey =
   | "education"
   | "occupation"
   | "living"
-  | "stressors"
 
 export type BackgroundMedicalContactLine = {
   id: string
@@ -189,10 +185,9 @@ export function BackgroundSectionsView({
   busy = false,
   onClientChoice,
   onYesNoSelect,
-  interviewStressorsState,
   interviewStressorsModel,
+  clientStressorsDateLabel = null,
   onStressorSelect,
-  onSaveStressorsPanel,
   renderInterviewSection11,
   renderInterviewFooter,
   renderHistoryHeadingAnswer,
@@ -242,10 +237,9 @@ export function BackgroundSectionsView({
     value: boolean,
     clientYesNo: boolean | null
   ) => void
-  interviewStressorsState?: InterviewStressorsState
   interviewStressorsModel?: InterviewStressorsSectionModel
+  clientStressorsDateLabel?: string | null
   onStressorSelect?: (categoryKey: StressorsCategoryKey, value: "yes" | "no") => void
-  onSaveStressorsPanel?: (draft: InterviewStressorsState) => Promise<{ error?: string }>
   renderInterviewSection11?: () => ReactNode
   renderInterviewFooter?: (section: InterviewSectionDef) => ReactNode
   renderHistoryHeadingAnswer?: (screeningKey: HistoryQuestionKey) => ReactNode
@@ -513,6 +507,11 @@ export function BackgroundSectionsView({
                   const body =
                     section.number === INTERVIEW_STRESSORS_SECTION_NUMBER ? (
                       <div className="space-y-3">
+                        {clientStressorsDateLabel ? (
+                          <p className="text-xs text-muted-foreground">
+                            Client answered {clientStressorsDateLabel}.
+                          </p>
+                        ) : null}
                         <div className="divide-y">
                           {(interviewStressorsModel?.rows ?? []).map((row) => (
                             <InterviewSectionRowView
@@ -526,17 +525,6 @@ export function BackgroundSectionsView({
                               }}
                             />
                           ))}
-                        </div>
-                        <div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className="min-h-11"
-                            disabled={busy}
-                            onClick={() => setOpenEditor("stressors")}
-                          >
-                            Edit notes
-                          </Button>
                         </div>
                       </div>
                     ) : TREE_SECTIONS.has(section.number) ? (
@@ -751,21 +739,6 @@ export function BackgroundSectionsView({
             onRelationshipsChange?.(updated.relationships)
             onDemographicsSaved?.({ livingSituation: updated.livingSituation })
             triggerHighlight("section-10")
-          }}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "stressors" &&
-      isInterview &&
-      interviewStressorsState &&
-      onSaveStressorsPanel ? (
-        <CurrentStressorsPanel
-          initialState={interviewStressorsState}
-          onSaveSection={async (draft) => {
-            const result = await onSaveStressorsPanel(draft)
-            if (!result.error) triggerHighlight("section-15")
-            return result
           }}
           onClose={closeEditor}
         />

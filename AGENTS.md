@@ -209,11 +209,11 @@ Relationship and history trees share one visual system and one add control:
 
 Left bars are straight with square corners at every level; hover/selected soft fills sit inside the bar and must not bend it.
 
-Do not add a second tree look, a second ⊕ control, a second side-panel shell, or a second info/form layout. Interview sections 5/6/8/9 and the Client Background page must use these.
+Do not add a second tree look, a second ⊕ control, a second side-panel shell, or a second info/form layout. Interview sections 11, 12, 13 and 14 and the Client Background page must use these.
 
 ### Background interview: confirm by section
 
-> Rules: design guide section 12 (IV-1 to IV-8). Code map: lined rows `components/client-background/interview-lined-row.tsx`; client fields and comparisons `lib/client-background/interview-client-fields.ts`; row lines `interview-row-model.ts`; tree headings `lib/client-background/interview-tree-headings.ts`; confirm on the server `lib/client-background/mutations.ts` (`confirmInterviewSection`, `acceptInterviewClientChangesAndConfirm`), with presence read from the stored file (`interview-confirm-load.ts`, `interview-confirm-presence.ts`). Note: tree headings (5, 6, 8, 9) still have answer buttons until round AZ.
+> Rules: design guide section 12 (IV-1 to IV-10). Code map: the 15 sections `lib/client-background/interview-answers.ts`, `lib/client-background/interview-section-rows.ts`, `components/client-background/interview-section-row.tsx`; shared view `components/client-background/background-sections-view.tsx`; lined rows `components/client-background/interview-lined-row.tsx`; client fields and comparisons `lib/client-background/interview-client-fields.ts`; row lines `lib/client-background/interview-row-model.ts`; held taps `lib/client-background/interview-held-taps.ts`; Current stressors `lib/client-background/interview-stressors.ts`; tree headings `lib/client-background/interview-tree-headings.ts`; confirm on the server `lib/client-background/mutations.ts` (`confirmInterviewSection`, `acceptInterviewClientChangesAndConfirm`), with presence read from the stored file (`lib/client-background/interview-confirm-load.ts`, `lib/client-background/interview-confirm-presence.ts`).
 
 ### Navigation: one back arrow
 

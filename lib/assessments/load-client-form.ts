@@ -152,7 +152,7 @@ export async function loadClientFormForToken(
       practiceName: practice.practiceName,
       assessmentName:
         definitionMeta.clientDisplayName || definitionMeta.assessmentName,
-      introText: clientFormIntro(definitionMeta.assessmentCode),
+      introText: clientFormIntro(loaded.clientIntro),
       assessmentCode: definitionMeta.assessmentCode,
       clientLayout: loaded.clientLayout,
       clientId: instance.clientId,

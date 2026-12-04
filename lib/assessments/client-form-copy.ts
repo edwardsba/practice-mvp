@@ -26,12 +26,10 @@ export function clientThankYouContent(practiceName: string): ClientThankYouConte
   }
 }
 
-export function clientFormIntro(assessmentCode: string): string {
-  if (assessmentCode === "BACKGROUND_SR") {
-    return "Please tell us a bit about yourself. Nothing is required — you can skip any question, and for anything sensitive you can choose \"I'd rather talk about it in person\"."
-  }
-  if (assessmentCode === "STRESSORS") {
-    return "These questions are about what might be causing you stress at the moment. Nothing is required — you can skip any question, and for anything sensitive you can choose \"I'd rather talk about it in person\"."
-  }
-  return "Please answer the following questions as honestly as you can."
+export const DEFAULT_CLIENT_FORM_INTRO =
+  "Please answer the following questions as honestly as you can."
+
+export function clientFormIntro(clientIntro?: string | null): string {
+  const trimmed = clientIntro?.trim()
+  return trimmed ? trimmed : DEFAULT_CLIENT_FORM_INTRO
 }

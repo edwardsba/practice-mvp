@@ -110,6 +110,8 @@ export const clientRelationshipBlocks = pgTable(
     statusDetail: text("status_detail"),
     arrangementType: text("arrangement_type"),
     arrangementDetail: text("arrangement_detail"),
+    /** Biological parents block: true when "Biological parents" is selected in "Who raised you". */
+    raisedClient: boolean("raised_client").notNull().default(false),
     startedOn: text("started_on"),
     endedOn: text("ended_on"),
     /** Explicit Children question (yes / none / not_asked). */

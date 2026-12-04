@@ -10,6 +10,9 @@ export const assessmentDefinitions = pgTable('assessment_definitions', {
   // assessmentName if not yet set for a given instrument.
   clientDisplayName: text('client_display_name'),
   clientLayout: text('client_layout').notNull().default('paged'),
+  // Optional short intro shown above the questions on /q/[token] (AS-1, CP-1).
+  // Nullable: falls back to DEFAULT_CLIENT_FORM_INTRO when unset.
+  clientIntro: text('client_intro'),
   assessmentType: text('assessment_type').notNull().default('psychometric_assessment'),
   description: text('description'),
   scoringEnabled: boolean('scoring_enabled').notNull().default(true),

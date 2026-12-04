@@ -71,6 +71,10 @@ function formatDate(value: Date | string | null) {
   })
 }
 
+function estimatedLinkExpiry(): Date {
+  return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+}
+
 export default async function ClientDetailPage({
   params,
 }: {
@@ -138,7 +142,7 @@ export default async function ClientDetailPage({
   )
 
   const clientEmail = client.email?.trim() || null
-  const estimatedExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+  const estimatedExpiry = estimatedLinkExpiry()
   const questionnaireTemplateVariables = emailContext
     ? buildTemplateVariablesFromLinkResponse({
         clientFirstName: client.firstName,

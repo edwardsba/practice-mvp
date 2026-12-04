@@ -23,6 +23,7 @@ function block(id: string, patch: Partial<RelationshipBlock> = {}): Relationship
     statusDetail: "",
     arrangementType: "",
     arrangementDetail: "",
+    raisedClient: false,
     startedOn: "",
     endedOn: "",
     childrenAnswer: "",

@@ -33,6 +33,7 @@ export type LoadedFormDefinition = {
   clientCompletable: boolean
   practitionerCompletable: boolean
   clientLayout: ClientFormLayout
+  clientIntro: string | null
   isActive: boolean
   elements: FormElement[]
   elementIdByKey: Record<string, string>
@@ -111,6 +112,7 @@ export async function loadFormDefinitionByCode(
       clientCompletable: assessmentDefinitions.clientCompletable,
       practitionerCompletable: assessmentDefinitions.practitionerCompletable,
       clientLayout: assessmentDefinitions.clientLayout,
+      clientIntro: assessmentDefinitions.clientIntro,
       isActive: assessmentDefinitions.isActive,
     })
     .from(assessmentDefinitions)
@@ -231,6 +233,7 @@ export async function loadFormDefinitionByCode(
     clientCompletable: definition.clientCompletable,
     practitionerCompletable: definition.practitionerCompletable,
     clientLayout: parseClientFormLayout(definition.clientLayout),
+    clientIntro: definition.clientIntro ?? null,
     isActive: definition.isActive,
     elements,
     elementIdByKey,

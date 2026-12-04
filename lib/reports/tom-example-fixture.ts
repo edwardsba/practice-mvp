@@ -55,6 +55,7 @@ function block(partial: Partial<RelationshipBlock> & Pick<RelationshipBlock, "re
     statusDetail: "",
     arrangementType: "",
     arrangementDetail: "",
+    raisedClient: false,
     startedOn: "",
     endedOn: "",
     childrenAnswer: "",

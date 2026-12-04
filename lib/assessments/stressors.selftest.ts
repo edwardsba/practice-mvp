@@ -25,6 +25,7 @@ import {
   STRESSORS_ASSESSMENT_CODE,
   STRESSORS_ASSESSMENT_NAME,
   STRESSORS_CATEGORIES,
+  STRESSORS_CLIENT_INTRO,
   STRESSORS_CLIENT_LAYOUT,
   STRESSORS_ELEMENT_COUNT,
   STRESSORS_ELEMENTS,
@@ -362,8 +363,8 @@ check(
 // ---------------------------------------------------------------------------
 
 check(
-  "clientFormIntro for STRESSORS",
-  clientFormIntro("STRESSORS"),
+  "clientFormIntro uses STRESSORS definition intro",
+  clientFormIntro(STRESSORS_CLIENT_INTRO),
   "These questions are about what might be causing you stress at the moment. Nothing is required — you can skip any question, and for anything sensitive you can choose \"I'd rather talk about it in person\"."
 )
 check(

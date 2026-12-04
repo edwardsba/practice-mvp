@@ -159,11 +159,6 @@ export type PersonListEntry = {
   passedAway?: true
   /** Year of death; kept only when passedAway is true. */
   deathYear?: number
-  /**
-   * CP-11 seed card title (e.g. "Your former partner") when the client never
-   * typed a first name. Interview section 5 lists these as unplaced names.
-   */
-  seedTitle?: string
 }
 
 export type HistoryListEntry = {
@@ -317,9 +312,6 @@ export function parsePersonListEntry(
     if (howEnded) entry.howEnded = howEnded
   }
 
-  const seedTitle = readListCardSeedTitle(raw)
-  if (seedTitle) entry.seedTitle = seedTitle
-
   return isPersonEntryBlank(entry) ? null : entry
 }
 
@@ -333,8 +325,7 @@ export function isPersonEntryBlank(entry: PersonListEntry): boolean {
     entry.toYear == null &&
     entry.howEnded == null &&
     entry.passedAway !== true &&
-    entry.deathYear == null &&
-    entry.seedTitle == null
+    entry.deathYear == null
   )
 }
 
@@ -516,8 +507,6 @@ export function listCardHasTypedContent(
       return !seedOnly
     }
     const withoutPresetRelationship: PersonListEntry = { ...entry }
-    // CP-11 seed title alone is not typed content.
-    delete withoutPresetRelationship.seedTitle
     if (config?.presetEntries?.length) {
       delete withoutPresetRelationship.relationship
     }

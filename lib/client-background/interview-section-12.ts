@@ -15,7 +15,7 @@ import {
   interviewSectionStatus,
   type InterviewAnswersJson,
 } from "@/lib/client-background/interview-answers"
-import { isPreviousBlockStatus } from "@/lib/client-background/relationship-blocks"
+import { isArrangementType, isPreviousBlockStatus } from "@/lib/client-background/relationship-blocks"
 import {
   arrangementTypeLabel,
   BIOLOGICAL_PARENTS_STATUS_LABELS,
@@ -23,7 +23,6 @@ import {
   CURRENT_BLOCK_STATUS_LABELS,
   NEVER_IN_A_RELATIONSHIP,
   PREVIOUS_BLOCK_STATUS_LABELS,
-  RAISED_BY_BIOLOGICAL_MARKER,
   type ArrangementType,
   type BiologicalParentsStatus,
   type RelationshipBlock,
@@ -116,7 +115,7 @@ export function whoRaisedYouFromBlocks(
   blocks: readonly RelationshipBlock[]
 ): WhoRaisedYouValue {
   const bio = blocks.find((block) => block.kind === "biological_parents")
-  const biologicalParents = bio?.arrangementDetail === RAISED_BY_BIOLOGICAL_MARKER
+  const biologicalParents = bio?.raisedClient === true
   const arrangements: WhoRaisedYouArrangementDraft[] = blocks
     .filter((block) => block.kind === "caregiver_arrangement")
     .sort((a, b) => a.displayOrder - b.displayOrder)
@@ -134,6 +133,121 @@ export function whoRaisedYouFromBlocks(
       ]
     })
   return { biologicalParents, arrangements }
+}
+
+export type WhoRaisedYouSaveInput = {
+  biologicalParents: boolean
+  arrangements: Array<{
+    arrangementType: ArrangementType
+    blockId?: string | null
+    startedOn?: string
+    endedOn?: string
+    arrangementDetail?: string
+  }>
+}
+
+export type WhoRaisedYouSavePlan = {
+  bioUpdate: { relationshipBlockId: string; raisedClient: boolean } | null
+  arrangementUpdates: Array<{
+    relationshipBlockId: string
+    arrangementType: ArrangementType
+    arrangementDetail: string | null
+    startedOn: string | null
+    endedOn: string | null
+  }>
+  arrangementInserts: Array<{
+    arrangementType: ArrangementType
+    arrangementDetail: string | null
+    startedOn: string | null
+    endedOn: string | null
+    displayOrder: number
+  }>
+  arrangementDeleteIds: string[]
+}
+
+/**
+ * Compute DB mutations for "Who raised you" (pure, tested without a DB):
+ * - Sets `raisedClient` on the `biological_parents` block (never writes to `arrangementDetail`).
+ * - Keeps typed `arrangementDetail` only for `"other"` caregiver arrangements.
+ * - Leaves unchecked arrangements in place when people are attached to them.
+ */
+export function planWhoRaisedYouSave(input: {
+  existingBlocks: ReadonlyArray<{
+    relationshipBlockId: string
+    kind: string
+    arrangementType: string | null
+    displayOrder: number
+  }>
+  blockIdsWithPeople: ReadonlySet<string>
+  value: WhoRaisedYouSaveInput
+}): WhoRaisedYouSavePlan {
+  const bio = input.existingBlocks.find((block) => block.kind === "biological_parents")
+  const bioUpdate = bio
+    ? { relationshipBlockId: bio.relationshipBlockId, raisedClient: input.value.biologicalParents }
+    : null
+
+  const existingArrangements = input.existingBlocks.filter(
+    (block) => block.kind === "caregiver_arrangement"
+  )
+  const keptBlockIds = new Set<string>()
+  let nextOrder =
+    input.existingBlocks.reduce((max, row) => Math.max(max, row.displayOrder), -1) + 1
+
+  const arrangementUpdates: WhoRaisedYouSavePlan["arrangementUpdates"] = []
+  const arrangementInserts: WhoRaisedYouSavePlan["arrangementInserts"] = []
+
+  for (const item of input.value.arrangements) {
+    if (!isArrangementType(item.arrangementType)) continue
+    const startedOn = (item.startedOn ?? "").trim() || null
+    const endedOn = (item.endedOn ?? "").trim() || null
+    const arrangementDetail =
+      item.arrangementType === "other"
+        ? (item.arrangementDetail ?? "").trim() || null
+        : null
+
+    const match =
+      (item.blockId
+        ? existingArrangements.find(
+            (b) => b.relationshipBlockId === item.blockId && !keptBlockIds.has(b.relationshipBlockId)
+          )
+        : undefined) ??
+      existingArrangements.find(
+        (b) =>
+          (b.arrangementType === item.arrangementType ||
+            (b.arrangementType === "kinship_care" &&
+              item.arrangementType === "other_relatives")) &&
+          !keptBlockIds.has(b.relationshipBlockId)
+      )
+
+    if (match) {
+      keptBlockIds.add(match.relationshipBlockId)
+      arrangementUpdates.push({
+        relationshipBlockId: match.relationshipBlockId,
+        arrangementType: item.arrangementType,
+        arrangementDetail,
+        startedOn,
+        endedOn,
+      })
+    } else {
+      arrangementInserts.push({
+        arrangementType: item.arrangementType,
+        arrangementDetail,
+        startedOn,
+        endedOn,
+        displayOrder: nextOrder++,
+      })
+    }
+  }
+
+  const arrangementDeleteIds = existingArrangements
+    .filter(
+      (existing) =>
+        !keptBlockIds.has(existing.relationshipBlockId) &&
+        !input.blockIdsWithPeople.has(existing.relationshipBlockId)
+    )
+    .map((existing) => existing.relationshipBlockId)
+
+  return { bioUpdate, arrangementUpdates, arrangementInserts, arrangementDeleteIds }
 }
 
 function yearOnly(value: string): string {

@@ -56,6 +56,7 @@ const blankBlock: RelationshipBlock = {
   statusDetail: "",
   arrangementType: "",
   arrangementDetail: "",
+  raisedClient: false,
   startedOn: "",
   endedOn: "",
   childrenAnswer: "",

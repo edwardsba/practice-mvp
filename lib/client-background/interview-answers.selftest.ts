@@ -82,29 +82,7 @@ check("section confirmed → done", interviewSectionStatus(section1, done).statu
 
 const section4 = INTERVIEW_SECTIONS.find((s) => s.number === 4)!
 const section11 = INTERVIEW_SECTIONS.find((s) => s.number === 11)!
-const section12ForNothing = INTERVIEW_SECTIONS.find((s) => s.number === 12)!
-const partial: InterviewAnswersJson = {
-  version: 1,
-  items: {
-    s6_mother_other: { value: "yes", confirmed: true },
-  },
-  sections: {},
-  clientDecisions: {},
-}
-const afterNothing = applyNothingToRecord(partial, 12)
-check("nothing to record keeps existing", afterNothing.items.s6_mother_other, {
-  value: "yes",
-  confirmed: true,
-})
-check("nothing to record fills unanswered tree questions", afterNothing.items.s6_father_other, {
-  value: "not_applicable",
-  confirmed: true,
-})
-check("nothing to record fills remaining tree questions", afterNothing.items.s6_caregiver, {
-  value: "not_applicable",
-  confirmed: true,
-})
-void section12ForNothing
+const section12 = INTERVIEW_SECTIONS.find((s) => s.number === 12)!
 const afterNothingS4 = applyNothingToRecord(
   {
     version: 1,
@@ -122,6 +100,8 @@ check(
 assert.equal(section4.items.length, 3)
 assert.equal(section11.items.length, 0)
 assert.equal(section11.nothingToRecord, false)
+assert.equal(section12.items.length, 0)
+assert.equal(section12.nothingToRecord, false)
 
 const source: InterviewAnswersJson = {
   version: 1,
@@ -191,22 +171,17 @@ check("mother mirror only mother column", blockAnswersFromInterview(withHistory)
   caregiverArrangements: "none",
 })
 
-const section12 = INTERVIEW_SECTIONS.find((s) => s.number === 12)!
-check(
-  "section 12 (caregivers) item keys",
-  section12.items.map((item) => item.key),
-  ["s6_biological_parents", "s6_mother_other", "s6_father_other", "s6_caregiver", "s6_siblings"]
-)
+check("section 12 (caregivers) has no Yes/No/N/A item keys (BR.3)", section12.items.map((item) => item.key), [])
 
 const droppedParentsOther = sanitizeInterviewAnswers({
   version: 1,
   items: {
     s6_parents_other: { value: "yes", confirmed: true },
-    s6_mother_other: { value: "no", confirmed: true },
+    s1_name: { value: "confirmed", confirmed: true },
   },
 })
 check("old s6_parents_other dropped on sanitize", droppedParentsOther.items.s6_parents_other, undefined)
-check("new mother key kept", droppedParentsOther.items.s6_mother_other, { value: "no", confirmed: true })
+check("valid key kept", droppedParentsOther.items.s1_name, { value: "confirmed", confirmed: true })
 
 check("yna allows yes", isValueAllowedForKind("yna", "yes"), true)
 check("yna rejects confirmed", isValueAllowedForKind("yna", "confirmed"), false)

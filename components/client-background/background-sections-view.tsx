@@ -27,8 +27,8 @@ import {
   MedicalSupervisionPanel,
   MedicationSupervisionRow,
 } from "@/components/client-background/medical-supervision-panel"
+import { CaregiversSection } from "@/components/client-background/caregivers-section"
 import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
-import { RelationshipBlocksSection } from "@/components/client-background/relationship-blocks-section"
 import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
@@ -55,7 +55,6 @@ import {
   type InterviewClaimFactInput,
 } from "@/lib/client-background/interview-section-1-4-facts"
 import type { PartitionedSectionRows } from "@/lib/client-background/interview-section-rows"
-import type { RelationshipTreeHeading } from "@/lib/client-background/interview-tree-headings"
 import type { ProfessionalOption } from "@/lib/client-background/professionals"
 import type {
   ClientRelationshipStatusValue,
@@ -165,7 +164,6 @@ export function BackgroundSectionsView({
   onRelationshipsChange,
   onBlocksChange,
   onBlockAnswersChange,
-  onRelationshipStatusChange,
   onEventsChange,
   onIssuesChange,
   // Interview-only props (unused in record mode)
@@ -177,8 +175,6 @@ export function BackgroundSectionsView({
   onYesNoSelect,
   renderInterviewSection11,
   renderInterviewFooter,
-  renderCaregiverHeadingAnswer,
-  onCaregiverHeadingAdd,
   renderHistoryHeadingAnswer,
   onHistoryHeadingAdd,
 }: {
@@ -213,7 +209,6 @@ export function BackgroundSectionsView({
   onRelationshipsChange?: (next: RelationshipRecord[]) => void
   onBlocksChange?: (next: RelationshipBlock[]) => void
   onBlockAnswersChange?: (next: RelationshipBlockAnswers) => void
-  onRelationshipStatusChange?: (next: ClientRelationshipStatusValue) => void
   onEventsChange?: (next: EventRecord[]) => void
   onIssuesChange?: (next: HistoryIssue[]) => void
   sectionStatuses?: readonly SectionStatus[]
@@ -228,8 +223,6 @@ export function BackgroundSectionsView({
   ) => void
   renderInterviewSection11?: () => ReactNode
   renderInterviewFooter?: (section: InterviewSectionDef) => ReactNode
-  renderCaregiverHeadingAnswer?: (heading: RelationshipTreeHeading) => ReactNode
-  onCaregiverHeadingAdd?: (heading: RelationshipTreeHeading) => void
   renderHistoryHeadingAnswer?: (screeningKey: HistoryQuestionKey) => ReactNode
   onHistoryHeadingAdd?: (screeningKey: HistoryQuestionKey) => void
 }) {
@@ -422,21 +415,18 @@ export function BackgroundSectionsView({
 
     if (sectionNumber === 12) {
       return (
-        <RelationshipBlocksSection
+        <CaregiversSection
           clientId={clientId}
+          clientName={clientFirstName}
           relationships={relationships}
           blocks={blocks}
           blockAnswers={blockAnswers}
           relationshipStatus={relationshipStatus}
+          dateOfBirth={dateOfBirth}
+          events={events}
           onRelationships={onRelationshipsChange}
           onBlocks={onBlocksChange}
           onBlockAnswers={onBlockAnswersChange}
-          onRelationshipStatus={onRelationshipStatusChange}
-          embedWithoutChrome
-          hideTopLevelAnswers={isInterview}
-          renderHeadingAnswer={isInterview ? renderCaregiverHeadingAnswer : undefined}
-          onHeadingAdd={isInterview ? onCaregiverHeadingAdd : undefined}
-          visibleSections={["caregivers"]}
         />
       )
     }
@@ -512,6 +502,8 @@ export function BackgroundSectionsView({
                         professionals,
                         demographics,
                         relationshipStatus,
+                        blocks,
+                        people: relationships,
                       })
                     : null
 

@@ -1,6 +1,8 @@
 import {
-  ARRANGEMENT_TYPE_LABELS,
+  arrangementTypeLabel,
   ARRANGEMENT_TYPES,
+  BIOLOGICAL_PARENTS_STATUS_LABELS,
+  BIOLOGICAL_PARENTS_STATUSES,
   BLOCK_ANSWERS,
   CHILD_TYPES,
   CURRENT_BLOCK_STATUS_LABELS,
@@ -83,13 +85,22 @@ export function currentBlockStatusFromClientStatus(status: string): string | nul
 export function statusesForBlock(kind: BlockKind): readonly string[] {
   if (kind === "client_current") return CURRENT_BLOCK_STATUSES
   if (kind === "client_previous") return PREVIOUS_BLOCK_STATUSES
-  if (kind === "biological_parents") return [...CURRENT_BLOCK_STATUSES, ...PREVIOUS_BLOCK_STATUSES, NEVER_IN_A_RELATIONSHIP]
+  if (kind === "biological_parents") {
+    return [
+      ...new Set([
+        ...BIOLOGICAL_PARENTS_STATUSES,
+        ...CURRENT_BLOCK_STATUSES,
+        ...PREVIOUS_BLOCK_STATUSES,
+        NEVER_IN_A_RELATIONSHIP,
+      ]),
+    ]
+  }
   if (kind === "parent_other") return [...CURRENT_BLOCK_STATUSES, ...PREVIOUS_BLOCK_STATUSES]
   return []
 }
 
 export function siblingTypesForBlock(kind: BlockKind): readonly SiblingBlockType[] {
-  if (kind === "biological_parents") return ["full", "adopted"]
+  if (kind === "biological_parents") return ["full", "half", "step", "adopted", "foster", "other"]
   if (kind === "parent_other") return ["half", "step"]
   if (kind === "caregiver_arrangement") return ["adoptive", "foster", "other"]
   return []
@@ -132,15 +143,17 @@ export const NEW_PREVIOUS_RELATIONSHIP = "new-previous-relationship"
 export function relationshipBlockLabel(block: RelationshipBlock): string {
   const status = block.status.trim()
   const statusText =
-    status in CURRENT_BLOCK_STATUS_LABELS
-      ? CURRENT_BLOCK_STATUS_LABELS[status as keyof typeof CURRENT_BLOCK_STATUS_LABELS]
-      : status in PREVIOUS_BLOCK_STATUS_LABELS
-        ? PREVIOUS_BLOCK_STATUS_LABELS[status as keyof typeof PREVIOUS_BLOCK_STATUS_LABELS]
-        : status === NEVER_IN_A_RELATIONSHIP
-          ? "Never in a relationship"
-          : block.arrangementType in ARRANGEMENT_TYPE_LABELS
-            ? ARRANGEMENT_TYPE_LABELS[block.arrangementType as keyof typeof ARRANGEMENT_TYPE_LABELS]
-            : ""
+    status in BIOLOGICAL_PARENTS_STATUS_LABELS
+      ? BIOLOGICAL_PARENTS_STATUS_LABELS[
+          status as keyof typeof BIOLOGICAL_PARENTS_STATUS_LABELS
+        ]
+      : status in CURRENT_BLOCK_STATUS_LABELS
+        ? CURRENT_BLOCK_STATUS_LABELS[status as keyof typeof CURRENT_BLOCK_STATUS_LABELS]
+        : status in PREVIOUS_BLOCK_STATUS_LABELS
+          ? PREVIOUS_BLOCK_STATUS_LABELS[status as keyof typeof PREVIOUS_BLOCK_STATUS_LABELS]
+          : status === NEVER_IN_A_RELATIONSHIP
+            ? "Never in a relationship"
+            : arrangementTypeLabel(block.arrangementType, block.arrangementDetail)
   const title =
     block.kind === "client_current"
       ? "Current relationship"

@@ -73,14 +73,14 @@ check(
 )
 
 const section5 = INTERVIEW_SECTIONS.find((section) => section.id === "intimate")!
-const section6 = INTERVIEW_SECTIONS.find((section) => section.id === "caregivers")!
-const section6Partial = setItemAnswer(emptyInterviewAnswers(), "s6_mother_other", "yes")
-check("interview section with questions left → left", interviewSectionStatus(section6, section6Partial), {
-  groupLabel: section6.id,
-  letter: String(section6.number),
-  title: section6.title,
+const section13 = INTERVIEW_SECTIONS.find((section) => section.id === "client-history")!
+const section13Partial = setItemAnswer(emptyInterviewAnswers(), "s8_illness_injury", "yes")
+check("interview section with questions left → left", interviewSectionStatus(section13, section13Partial), {
+  groupLabel: section13.id,
+  letter: String(section13.number),
+  title: section13.title,
   status: "left",
-  left: 3,
+  left: 5,
   toConfirm: 0,
   clientChanges: 0,
   hasDefaults: false,

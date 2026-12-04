@@ -278,6 +278,7 @@ The interview fills in the client's record, one numbered section at a time, and 
   - Yes / No questions use FM-9; client entries use FM-10.
   - Relationship status is a status line (FM-9 colours, tap to choose); the status says whether a partner is expected, and a missing partner is yellow. With no client answer, it is green when the recorded status agrees with the tree (e.g. De facto with a current de facto partner); otherwise yellow, with "tap to confirm or change".
   - Section 5 has no Yes / No questions. The self-report's three relationship questions (status, past relationships, children) each show as one coloured line comparing the client's answer with the tree: green when they agree, yellow when not. Nothing in section 5 blocks Confirm: every yellow item is a warning, and Confirm asks "Confirm with N warning(s)?".
+  - Primary caregivers and siblings has no client lines. 'Who raised you' is a neutral line that opens a multi-choice list (biological parents, adoptive parents, grandparents, other relatives, foster care, residential care, other); each non-biological choice is a caregiver arrangement with rough years. The parents' relationship is a status line that includes Unknown. Siblings are added with ⊕ on the parents' relationship.
 - **IV-4 Use client's on a person or item** opens the full Add form, pre-filled. Save shows the info page.
 - **IV-5 Blank or "in person".** Blank or "in person" answers are yellow lines (FM-9), warnings under FM-11.
 - **IV-6 Confirm** reads "Accept N client changes and confirm" while client answers are waiting. It creates the remaining entries from the client's details. Confirm follows FM-11.
@@ -488,7 +489,6 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PG-1 | Page headers | Dashboard, calendar, communications, three "new" settings pages, assessment new / edit pages | Add the shared headers |
 | DT-1 | Dates | About 38 files format dates themselves; three separate `formatDisplayDate` helpers | One date helper in `lib/dates/` |
 | PN-1 | Dialogs | 16 dialogs and 4 side panels, chosen without a rule | Review each against PN-1 |
-| IV-2, IV-3, IV-5 | Interview trees | Section 5 done (unplaced names, status line, Background page tree); Primary caregivers and siblings still uses `RelationshipBlocksSection` (Yes / No / N/A, no client lines) until BR.3 | Round BR.3 |
 | AS-6 | Background self-report | Its 42 element keys have no prefix (`sex`, `partner`, `employer`) | Rename to `bsr_` keys in a clean-up round |
 | NV-2 | Treatment plan, crisis plan | Record details with no Sub-list above them; default parent is the client for now | To decide with Ben: a versions Sub-list, or allow one-current-record pages under an entity |
 | NV-2 | Funding approvals | Hang off a Claim (Record details), not a Sub-list; default parent is the claim for now | To decide with Ben: treat Claim as an entity, or allow a record to own records |
@@ -501,7 +501,6 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PV-6 | Audit log | Not yet confirmed that every view, change, send and delete is logged | Audit the audit log |
 | PV-7 | Third-party services | Where Vercel and Resend store and process data, and their agreements, not yet checked | Check before real client data |
 | PV-8 | Repo | The repo is public | Make it private before real client data (with the other pre-real-data steps) |
-| CP-8 | Background interview | The self-report now asks "Who raised you?" and leaves non-biological families to the interview; the interview doesn't yet ask who raised the client or record other relatives, adoptive parents, or foster and kinship carers | Discuss with Ben before AZ |
 | CP-8 | Background interview: people | The self-report now collects only first names or initials; ages, deaths and years, the kind of past relationship and how it ended, and whether children live with the client must all be asked in the interview | Check the interview asks each of these (with Ben, AZ) |
 | FM-11 | Other forms (MSE, LRAMP, scored questionnaires, client forms) | Not yet on the one confirmation process | When each is next worked on |
 | FM-12 | Medication | Medication is recorded only as 'currently taking medication' and the supervising professional (`client_backgrounds.medication_json`). The structure for specific medications (history medication entries with a prescriber) is kept but not used. | An option for future consideration: list specific medications (with Ben) |
@@ -512,6 +511,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 4 Dec 2026 | IV-2, IV-3 | Primary caregivers and siblings on the shared tree: Who raised you (multi-choice, arrangements with years), parents' status line with Unknown, siblings via ⊕, no Yes / No / N/A boxes or Not placed list; Kinship care removed | Round BR.3 |
 | 4 Dec 2026 | IV-10, PG-5 | Background page mirrors the interview (shared component, record mode); one Start background interview action; interview card removed | Round BR.4 |
 | 4 Dec 2026 | FM-8, FM-9, IV-1, IV-2, IV-9, PH-7 | Interview in 14 sections and three parts; two rules (client colour, recorded text); Still to ask; two-button saving; back arrow in the sticky bar | Round BR.2 |
 | 4 Dec 2026 | FM-12, FM-13, PN-2, PG-6 | One form per section used everywhere; section form panel; central medication record; current chip switches in the top quarter | Round BR.1 |

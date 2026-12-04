@@ -29,7 +29,9 @@ import {
 import {
   CAREGIVER_RELATIONSHIPS,
   CHILD_TYPES,
+  RAISED_BY_BIOLOGICAL_MARKER,
   emptyBlockAnswers,
+  type ArrangementType,
   type BlockAnswer,
   type BlockKind,
   type BlockRole,
@@ -627,7 +629,12 @@ export async function updateRelationshipBlock(input: Scope & { block: unknown })
         status: status || null,
         statusDetail: keepStatusDetail ? statusDetail || null : null,
         arrangementType: arrangementType || null,
-        arrangementDetail: arrangementType === "other" ? arrangementDetail || null : null,
+        arrangementDetail:
+          existing.kind === "biological_parents"
+            ? arrangementDetail || null
+            : arrangementType === "other"
+              ? arrangementDetail || null
+              : null,
         startedOn: startedOn || null,
         endedOn: endedOn || null,
         childrenAnswer,
@@ -998,6 +1005,170 @@ export async function saveRelationshipStatusWithCurrentBlock(input: Scope & { re
       await writeAudit(input, "client_relationship_block.deleted", "client_relationship_block", block.relationshipBlockId)
     }
   }
+  return loadBlockEditorState(input.clientId, input.practiceId)
+}
+
+export type SaveWhoRaisedYouInput = {
+  biologicalParents: boolean
+  arrangements: Array<{
+    arrangementType: ArrangementType
+    blockId?: string | null
+    startedOn?: string
+    endedOn?: string
+    arrangementDetail?: string
+  }>
+}
+
+/**
+ * Save Section 12 "Who raised you" (Round BR.3):
+ * - Marks/clears `RAISED_BY_BIOLOGICAL_MARKER` on the `biological_parents` block.
+ * - Creates or updates each selected caregiver arrangement (with rough years + Other detail).
+ * - Removes unchecked caregiver arrangement blocks only when they have no people attached
+ *   (blocks with people are never silently deleted).
+ */
+export async function saveWhoRaisedYou(
+  input: Scope & { value: SaveWhoRaisedYouInput }
+) {
+  if (!(await ownedClient(input.clientId, input.practiceId))) {
+    return { error: "Client was not found." }
+  }
+
+  const now = new Date()
+  const existingBlocks = await db
+    .select()
+    .from(clientRelationshipBlocks)
+    .where(
+      and(
+        eq(clientRelationshipBlocks.clientId, input.clientId),
+        eq(clientRelationshipBlocks.practiceId, input.practiceId)
+      )
+    )
+    .orderBy(asc(clientRelationshipBlocks.displayOrder))
+
+  const existingPeople = await db
+    .select({
+      relationshipRecordId: clientRelationshipRecords.relationshipRecordId,
+      relationshipBlockId: clientRelationshipRecords.relationshipBlockId,
+    })
+    .from(clientRelationshipRecords)
+    .where(
+      and(
+        eq(clientRelationshipRecords.clientId, input.clientId),
+        eq(clientRelationshipRecords.practiceId, input.practiceId)
+      )
+    )
+  const blockIdsWithPeople = new Set(
+    existingPeople
+      .map((row) => row.relationshipBlockId)
+      .filter((id): id is string => Boolean(id))
+  )
+
+  const bio = existingBlocks.find((block) => block.kind === "biological_parents")
+  if (bio) {
+    await db
+      .update(clientRelationshipBlocks)
+      .set({
+        arrangementDetail: input.value.biologicalParents
+          ? RAISED_BY_BIOLOGICAL_MARKER
+          : null,
+        updatedAt: now,
+      })
+      .where(eq(clientRelationshipBlocks.relationshipBlockId, bio.relationshipBlockId))
+    await writeAudit(
+      input,
+      "client_relationship_block.updated",
+      "client_relationship_block",
+      bio.relationshipBlockId
+    )
+  }
+
+  const existingArrangements = existingBlocks.filter(
+    (block) => block.kind === "caregiver_arrangement"
+  )
+  const keptBlockIds = new Set<string>()
+  let nextOrder =
+    existingBlocks.reduce((max, row) => Math.max(max, row.displayOrder), -1) + 1
+
+  for (const item of input.value.arrangements) {
+    if (!isArrangementType(item.arrangementType)) continue
+    const startedOn = (item.startedOn ?? "").trim() || null
+    const endedOn = (item.endedOn ?? "").trim() || null
+    const detail =
+      item.arrangementType === "other"
+        ? (item.arrangementDetail ?? "").trim() || null
+        : null
+
+    const match =
+      (item.blockId
+        ? existingArrangements.find(
+            (b) => b.relationshipBlockId === item.blockId && !keptBlockIds.has(b.relationshipBlockId)
+          )
+        : undefined) ??
+      existingArrangements.find(
+        (b) =>
+          (b.arrangementType === item.arrangementType ||
+            (b.arrangementType === "kinship_care" &&
+              item.arrangementType === "other_relatives")) &&
+          !keptBlockIds.has(b.relationshipBlockId)
+      )
+
+    if (match) {
+      keptBlockIds.add(match.relationshipBlockId)
+      await db
+        .update(clientRelationshipBlocks)
+        .set({
+          arrangementType: item.arrangementType,
+          arrangementDetail: detail,
+          startedOn,
+          endedOn,
+          updatedAt: now,
+        })
+        .where(eq(clientRelationshipBlocks.relationshipBlockId, match.relationshipBlockId))
+      await writeAudit(
+        input,
+        "client_relationship_block.updated",
+        "client_relationship_block",
+        match.relationshipBlockId
+      )
+    } else {
+      const [created] = await db
+        .insert(clientRelationshipBlocks)
+        .values({
+          clientId: input.clientId,
+          practiceId: input.practiceId,
+          kind: "caregiver_arrangement",
+          arrangementType: item.arrangementType,
+          arrangementDetail: detail,
+          startedOn,
+          endedOn,
+          displayOrder: nextOrder++,
+          updatedAt: now,
+        })
+        .returning()
+      keptBlockIds.add(created.relationshipBlockId)
+      await writeAudit(
+        input,
+        "client_relationship_block.created",
+        "client_relationship_block",
+        created.relationshipBlockId
+      )
+    }
+  }
+
+  for (const existing of existingArrangements) {
+    if (keptBlockIds.has(existing.relationshipBlockId)) continue
+    if (blockIdsWithPeople.has(existing.relationshipBlockId)) continue
+    await db
+      .delete(clientRelationshipBlocks)
+      .where(eq(clientRelationshipBlocks.relationshipBlockId, existing.relationshipBlockId))
+    await writeAudit(
+      input,
+      "client_relationship_block.deleted",
+      "client_relationship_block",
+      existing.relationshipBlockId
+    )
+  }
+
   return loadBlockEditorState(input.clientId, input.practiceId)
 }
 

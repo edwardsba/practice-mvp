@@ -262,15 +262,9 @@ export const INTERVIEW_SECTIONS: InterviewSectionDef[] = [
     part: "background",
     id: "caregivers",
     title: "Primary caregivers and siblings",
-    // Unchanged inside until BR.3.
-    nothingToRecord: true,
-    items: [
-      { key: "s6_biological_parents", label: "Biological parents", kind: "cna" },
-      { key: "s6_mother_other", label: "Mother's other relationships", kind: "yna" },
-      { key: "s6_father_other", label: "Father's other relationships", kind: "yna" },
-      { key: "s6_caregiver", label: "Other caregiver arrangements", kind: "yna" },
-      { key: "s6_siblings", label: "Siblings", kind: "yna" },
-    ],
+    // BR.3: shared tree pattern — no Yes / No / N/A boxes and no "Nothing to record".
+    nothingToRecord: false,
+    items: [],
   },
   {
     number: 13,

@@ -12,6 +12,7 @@ import {
   type InterviewItemDef,
 } from "@/lib/client-background/interview-answers"
 import { pendingInPersonAsksForSection } from "@/lib/client-background/interview-in-person"
+import { section12Warnings } from "@/lib/client-background/interview-section-12"
 import { section5ConfirmCounts } from "@/lib/client-background/interview-section-5"
 import {
   historyYnConfirmCounts,
@@ -71,6 +72,13 @@ export function interviewSectionWarnings(input: InterviewWarningsInput): string[
       people: input.people ?? [],
     })
     return input.includePurpleStatus ? counts.warningsIncludingPurple : counts.warnings
+  }
+
+  if (section.number === 12) {
+    return section12Warnings({
+      blocks: input.blocks ?? [],
+      people: input.people ?? [],
+    })
   }
 
   if (section.number === 13 || section.number === 14) {

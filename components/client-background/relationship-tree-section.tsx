@@ -115,8 +115,12 @@ export function RelationshipTreeSection({
   hideClientStatusRow = false,
   sectionTitleOverrides,
   hidePartnersCardChrome = false,
+  hideParentsCardChrome = false,
+  caregiversV2 = false,
   onBlockAddRequest,
+  onBlockClick,
   attentionBlockIds,
+  attentionHint = "Tap to edit",
   renderAfterCurrentHeading,
   renderAfterCurrentSection,
   renderBeforePreviousBlocks,
@@ -135,17 +139,25 @@ export function RelationshipTreeSection({
   relationshipStatus: ClientRelationshipStatusValue
   dateOfBirth: string | null
   events: EventRecord[]
-  /** Which cards to show (interview section 5 passes "partners"). */
+  /** Which cards to show (interview section 11 passes "partners"; section 12 passes "parents"). */
   cards?: "partners" | "parents" | "both"
   /** Interview: status line is separate — hide the tree's status-only row. */
   hideClientStatusRow?: boolean
   sectionTitleOverrides?: { current?: string; previous?: string }
-  /** Interview: skip outer Card title "Intimate relationships and children". */
+  /** Skip outer Card title "Intimate relationships and children". */
   hidePartnersCardChrome?: boolean
-  /** When set, ⊕ on a block calls this instead of Partner/Child menu. */
+  /** Skip outer Card title "Primary caregivers and siblings". */
+  hideParentsCardChrome?: boolean
+  /** Round BR.3 caregivers tree mode (no old Not placed/Yes-No-N/A notes; arrangements shown under Who raised you). */
+  caregiversV2?: boolean
+  /** When set, ⊕ on a block calls this instead of default add menu. */
   onBlockAddRequest?: (blockId: string) => void
-  /** Previous blocks missing status — attention colours + hint. */
+  /** Optional click interceptor for a block bar; return true to suppress default info panel. */
+  onBlockClick?: (blockId: string) => boolean | void
+  /** Blocks needing status attention — yellow surface + hint. */
   attentionBlockIds?: Set<string>
+  /** Hint shown on attention blocks (defaults to "Tap to edit"). */
+  attentionHint?: string
   /** Status line under the current heading (interview). */
   renderAfterCurrentHeading?: ReactNode
   /** Yellow prompts after current blocks. */
@@ -177,6 +189,7 @@ export function RelationshipTreeSection({
     dateOfBirth,
     asOf: todayDateString(),
     relationshipStatus,
+    caregiversV2,
   })
   const tree = tweakPartnersTree(rawTree, {
     hideClientStatusRow,
@@ -422,6 +435,7 @@ export function RelationshipTreeSection({
           hideChrome={hidePartnersCardChrome}
           hideCurrentSectionAdd={hideCurrentSectionAdd}
           attentionBlockIds={attentionBlockIds}
+          attentionHint={attentionHint}
           onBlockAddRequest={onBlockAddRequest}
           renderAfterCurrentHeading={renderAfterCurrentHeading}
           renderAfterCurrentSection={renderAfterCurrentSection}
@@ -435,9 +449,16 @@ export function RelationshipTreeSection({
           blocks={shownBlocks}
           onAddSection={startNewRelationship}
           onPerson={openPerson}
-          onBlock={openBlock}
+          onBlock={(id) => {
+            if (onBlockClick?.(id) === true) return
+            openBlock(id)
+          }}
           onAddToRelationship={startAddToRelationship}
           selectedId={selectedId}
+          hideChrome={hideParentsCardChrome}
+          attentionBlockIds={attentionBlockIds}
+          attentionHint={attentionHint}
+          onBlockAddRequest={onBlockAddRequest}
         />
       ) : null}
       {ready && selection
@@ -566,6 +587,7 @@ function TreeCard({
   hideChrome = false,
   hideCurrentSectionAdd = false,
   attentionBlockIds,
+  attentionHint = "Tap to edit",
   onBlockAddRequest,
   renderAfterCurrentHeading,
   renderAfterCurrentSection,
@@ -582,6 +604,7 @@ function TreeCard({
   hideChrome?: boolean
   hideCurrentSectionAdd?: boolean
   attentionBlockIds?: Set<string>
+  attentionHint?: string
   onBlockAddRequest?: (blockId: string) => void
   renderAfterCurrentHeading?: ReactNode
   renderAfterCurrentSection?: ReactNode
@@ -634,6 +657,7 @@ function TreeCard({
                 onAddToRelationship={onAddToRelationship}
                 selectedId={selectedId}
                 attentionBlockIds={attentionBlockIds}
+                attentionHint={attentionHint}
                 onBlockAddRequest={onBlockAddRequest}
               />
             ) : null}
@@ -650,6 +674,7 @@ function TreeCard({
             onAddToRelationship={onAddToRelationship}
             selectedId={selectedId}
             attentionBlockIds={attentionBlockIds}
+            attentionHint={attentionHint}
             onBlockAddRequest={onBlockAddRequest}
           />
         )
@@ -665,6 +690,7 @@ function TreeCard({
       onAddToRelationship={onAddToRelationship}
       selectedId={selectedId}
       attentionBlockIds={attentionBlockIds}
+      attentionHint={attentionHint}
       onBlockAddRequest={onBlockAddRequest}
     />
   )
@@ -693,6 +719,7 @@ function BranchList({
   onAddToRelationship,
   selectedId,
   attentionBlockIds,
+  attentionHint,
   onBlockAddRequest,
 }: {
   nodes: RelationshipTreeNode[]
@@ -704,6 +731,7 @@ function BranchList({
   onAddToRelationship: (blockId: string, role: BlockRole) => void
   selectedId: string | null
   attentionBlockIds?: Set<string>
+  attentionHint?: string
   onBlockAddRequest?: (blockId: string) => void
 }) {
   if (!plainNotes) {
@@ -717,6 +745,7 @@ function BranchList({
         onAddToRelationship={onAddToRelationship}
         selectedId={selectedId}
         attentionBlockIds={attentionBlockIds}
+        attentionHint={attentionHint}
         onBlockAddRequest={onBlockAddRequest}
       />
     )
@@ -749,6 +778,7 @@ function BranchList({
             onAddToRelationship={onAddToRelationship}
             selectedId={selectedId}
             attentionBlockIds={attentionBlockIds}
+            attentionHint={attentionHint}
             onBlockAddRequest={onBlockAddRequest}
           />
         )
@@ -766,6 +796,7 @@ function ConnectedList({
   onAddToRelationship,
   selectedId,
   attentionBlockIds,
+  attentionHint,
   onBlockAddRequest,
 }: {
   nodes: RelationshipTreeNode[]
@@ -776,6 +807,7 @@ function ConnectedList({
   onAddToRelationship: (blockId: string, role: BlockRole) => void
   selectedId: string | null
   attentionBlockIds?: Set<string>
+  attentionHint?: string
   onBlockAddRequest?: (blockId: string) => void
 }) {
   return (
@@ -797,6 +829,7 @@ function ConnectedList({
                 onAddToRelationship={onAddToRelationship}
                 selectedId={selectedId}
                 attentionBlockIds={attentionBlockIds}
+                attentionHint={attentionHint}
                 onBlockAddRequest={onBlockAddRequest}
               />
             )}
@@ -816,6 +849,7 @@ function TreeNode({
   onAddToRelationship,
   selectedId,
   attentionBlockIds,
+  attentionHint = "Tap to edit",
   onBlockAddRequest,
 }: {
   node: Exclude<RelationshipTreeNode, { kind: "note" }>
@@ -826,6 +860,7 @@ function TreeNode({
   onAddToRelationship: (blockId: string, role: BlockRole) => void
   selectedId: string | null
   attentionBlockIds?: Set<string>
+  attentionHint?: string
   onBlockAddRequest?: (blockId: string) => void
 }) {
   if (node.kind === "person") {
@@ -929,7 +964,7 @@ function TreeNode({
           ) : null}
           {needsAttention ? (
             <span className={cn(treeLayer2MetaClassName, treeSelectedTitleClassName(selected))}>
-              Tap to edit
+              {attentionHint}
             </span>
           ) : null}
         </TreeLineRow>

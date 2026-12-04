@@ -12,12 +12,15 @@ import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire
 import {
   INTERVIEW_SECTIONS,
   isSectionConfirmed,
-  unansweredQuestionCount,
   type InterviewAnswersJson,
 } from "@/lib/client-background/interview-answers"
 import { formatHistoryCategoryFacts } from "@/lib/client-background/interview-facts"
 import type { HistoryQuestionKey } from "@/lib/client-background/interview-history"
 import type { InterviewClaimFactInput } from "@/lib/client-background/interview-section-1-4-facts"
+import {
+  formatWhoRaisedYouSummary,
+  section12Warnings,
+} from "@/lib/client-background/interview-section-12"
 import { section5ConfirmCounts } from "@/lib/client-background/interview-section-5"
 import {
   section8ConfirmCounts,
@@ -76,6 +79,8 @@ export type FoldedSummaryInput = {
   professionals: readonly ProfessionalOption[]
   demographics: Demographics
   relationshipStatus: ClientRelationshipStatusValue
+  blocks?: readonly RelationshipBlock[]
+  people?: readonly RelationshipRecord[]
 }
 
 /**
@@ -159,6 +164,15 @@ export function foldedSectionSummary(
       )
     }
     return CLIENT_RELATIONSHIP_STATUS_LABELS[status] ?? null
+  }
+
+  if (sectionNumber === 12 && input.blocks) {
+    const warnings = section12Warnings({
+      blocks: input.blocks,
+      people: input.people ?? [],
+    })
+    if (warnings.length > 0) return `${warnings.length} still to ask`
+    return formatWhoRaisedYouSummary(input.blocks)
   }
 
   return null
@@ -259,10 +273,10 @@ export function totalInProgressInterviewCounts(input: {
   }
 
   if (!isSectionConfirmed(input.answers, 12)) {
-    const section12 = INTERVIEW_SECTIONS.find((s) => s.number === 12)
-    if (section12) {
-      toAnswer += unansweredQuestionCount(section12, input.answers)
-    }
+    toAnswer += section12Warnings({
+      blocks: input.blocks,
+      people: input.people,
+    }).length
   }
 
   const historyHasEntries: Record<string, boolean> = {}

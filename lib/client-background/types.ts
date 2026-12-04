@@ -118,7 +118,6 @@ export const CAREGIVER_RELATIONSHIPS = [
   "other_relative",
   "family_friend",
   "foster_carer",
-  "kinship_carer",
   "residential",
   "other",
 ] as const
@@ -129,7 +128,6 @@ export const CAREGIVER_RELATIONSHIP_LABELS: Record<CaregiverRelationship, string
   other_relative: "Other relative",
   family_friend: "Family friend",
   foster_carer: "Foster carer",
-  kinship_carer: "Kinship carer",
   residential: "Residential / out-of-home care",
   other: "Other",
 }
@@ -350,13 +348,40 @@ export const PREVIOUS_BLOCK_STATUSES = [
 ] as const
 export type PreviousBlockStatus = (typeof PREVIOUS_BLOCK_STATUSES)[number]
 
-/** Biological parents only. A parent's other relationship uses both lists without this. */
+/** Biological parents only. A parent's other relationship uses current/previous lists without this. */
 export const NEVER_IN_A_RELATIONSHIP = "never_in_a_relationship" as const
+
+/** Marker stored on `biological_parents.arrangement_detail` when Biological parents is chosen in "Who raised you". */
+export const RAISED_BY_BIOLOGICAL_MARKER = "raised_by_biological" as const
+
+/** Biological parents' relationship status tap list (Round BR.3, includes Unknown). */
+export const BIOLOGICAL_PARENTS_STATUSES = [
+  "married",
+  "defacto",
+  "separated",
+  "divorced",
+  "never_in_a_relationship",
+  "one_or_both_passed_away",
+  "other",
+  "unknown",
+] as const
+export type BiologicalParentsStatus = (typeof BIOLOGICAL_PARENTS_STATUSES)[number]
+
+export const BIOLOGICAL_PARENTS_STATUS_LABELS: Record<BiologicalParentsStatus, string> = {
+  married: "Married",
+  defacto: "De facto",
+  separated: "Separated",
+  divorced: "Divorced",
+  never_in_a_relationship: "Never in a relationship",
+  one_or_both_passed_away: "One or both have passed away",
+  other: "Other",
+  unknown: "Unknown",
+}
 
 export const ARRANGEMENT_TYPES = [
   "adoption",
   "grandparent_care",
-  "kinship_care",
+  "other_relatives",
   "foster_care",
   "residential",
   "other",
@@ -391,12 +416,26 @@ export const PREVIOUS_BLOCK_STATUS_LABELS: Record<PreviousBlockStatus, string> =
 }
 
 export const ARRANGEMENT_TYPE_LABELS: Record<ArrangementType, string> = {
-  adoption: "Adoption",
-  grandparent_care: "Grandparent care",
-  kinship_care: "Kinship care",
+  adoption: "Adoptive parents",
+  grandparent_care: "Grandparents",
+  other_relatives: "Other relatives",
   foster_care: "Foster care",
-  residential: "Residential / out-of-home care",
+  residential: "Residential care",
   other: "Other",
+}
+
+/** Display label for a caregiver arrangement type, mapping legacy `kinship_care` → "Other relatives". */
+export function arrangementTypeLabel(
+  type: string | null | undefined,
+  detail?: string | null
+): string {
+  const trimmed = (type ?? "").trim()
+  if (trimmed === "other") return (detail ?? "").trim() || "Other"
+  if (trimmed === "kinship_care") return ARRANGEMENT_TYPE_LABELS.other_relatives
+  if (trimmed in ARRANGEMENT_TYPE_LABELS) {
+    return ARRANGEMENT_TYPE_LABELS[trimmed as ArrangementType]
+  }
+  return trimmed
 }
 
 export const SIBLING_BLOCK_TYPE_LABELS: Record<SiblingBlockType, string> = {

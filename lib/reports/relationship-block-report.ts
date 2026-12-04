@@ -557,8 +557,9 @@ export function parentsFromBlocks(
     const caregiver = caregivers[0]
     let care = ""
     if (block.arrangementType === "foster_care") care = `${name} was in foster care`
-    else if (block.arrangementType === "kinship_care") care = `${name} was in kinship care`
-    else if (block.arrangementType === "residential") care = `${name} was in residential care`
+    else if (block.arrangementType === "other_relatives" || (block.arrangementType as string) === "kinship_care") {
+      care = `${name} was cared for by other relatives`
+    } else if (block.arrangementType === "residential") care = `${name} was in residential care`
     else {
       const detail =
         caregiver?.caregiverRelationshipDetail.trim() ||

@@ -89,8 +89,6 @@ for (const key of [
   "s3_financial",
   "s7_who",
   "s7_housing_type",
-  "s6_biological_parents",
-  "s6_siblings",
   "s8_illness_injury",
   "s9_family_mental" in allKeys ? "s9_family_mental" : "s9_family_emotional_problems",
 ]) {
@@ -98,11 +96,11 @@ for (const key of [
 }
 console.log("ok — surviving answer keys kept")
 
-// Nothing to record only on section 12 until BR.3
+// Nothing to record removed from every section (including section 12 in BR.3)
 check(
-  "only section 12 has nothingToRecord",
+  "no section has nothingToRecord",
   INTERVIEW_SECTIONS.filter((s) => s.nothingToRecord).map((s) => s.number),
-  [12]
+  []
 )
 
 // --- 2. Rows to "Still to ask" grouping, including skipped and in person ---

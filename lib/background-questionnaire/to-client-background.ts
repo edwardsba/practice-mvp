@@ -315,8 +315,15 @@ export function backgroundSelfReportToClientBackground(
   historyFrom("illness_injury", report.histPhysical, report.histPhysicalList)
   historyFrom("substance_use", report.histSubstance)
   historyFrom("emotional_problems", report.histMental, report.histMentalList)
-  historyFrom("self_harm", report.histSelfharm)
-  historyFrom("traumatic_events", report.histTrauma)
+  // v6 retired self-harm and trauma from the client form; still map older v4/v5 responses.
+  const includeRetiredHistory =
+    report.sourceVersion === 4 || report.sourceVersion === 5
+  if (report.histSelfharm != null || includeRetiredHistory) {
+    historyFrom("self_harm", report.histSelfharm)
+  }
+  if (report.histTrauma != null || includeRetiredHistory) {
+    historyFrom("traumatic_events", report.histTrauma)
+  }
   historyFrom("family_illness", report.famPhysical)
   historyFrom("family_substance_use", report.famSubstance)
   historyFrom("family_emotional_problems", report.famMental)

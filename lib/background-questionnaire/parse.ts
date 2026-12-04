@@ -11,6 +11,7 @@ import {
   BACKGROUND_SR_ELEMENTS,
   BACKGROUND_SR_V5_ADDED_KEYS,
   BACKGROUND_SR_V5_REMOVED_KEYS,
+  BACKGROUND_SR_V6_RETIRED_KEYS,
 } from "@/lib/assessments/definitions/background-sr"
 import {
   CLIENT_RELATIONSHIP_STATUSES,
@@ -33,6 +34,7 @@ import {
 const KNOWN_KEYS = new Set(BACKGROUND_SR_ELEMENTS.map((el) => el.elementKey))
 const V5_ADDED_KEYS = new Set<string>(BACKGROUND_SR_V5_ADDED_KEYS)
 const V4_REMOVED_KEYS = new Set<string>(BACKGROUND_SR_V5_REMOVED_KEYS)
+const V6_RETIRED_KEYS = new Set<string>(BACKGROUND_SR_V6_RETIRED_KEYS)
 
 const FAM_HISTORY_VALUES = ["yes", "no", "not_sure", IN_PERSON_VALUE] as const
 
@@ -47,7 +49,7 @@ export type ParseBackgroundSelfReportResult = {
 export function emptyBackgroundSelfReportV2(): BackgroundSelfReportV2 {
   return {
     version: 2,
-    sourceVersion: 5,
+    sourceVersion: 6,
     bornInAustralia: null,
     countryOfBirth: "",
     ageOnArrival: null,
@@ -232,11 +234,17 @@ export function parseBackgroundSelfReport(
 
   let hasV5OnlyKey = false
   let hasRemovedV4Key = false
+  let hasRetiredV6Key = false
 
   for (const row of rows) {
     if (V5_ADDED_KEYS.has(row.elementKey)) hasV5OnlyKey = true
     if (V4_REMOVED_KEYS.has(row.elementKey)) hasRemovedV4Key = true
-    if (!KNOWN_KEYS.has(row.elementKey) && !seenUnknown.has(row.elementKey)) {
+    if (V6_RETIRED_KEYS.has(row.elementKey)) hasRetiredV6Key = true
+    if (
+      !KNOWN_KEYS.has(row.elementKey) &&
+      !V6_RETIRED_KEYS.has(row.elementKey) &&
+      !seenUnknown.has(row.elementKey)
+    ) {
       seenUnknown.add(row.elementKey)
       droppedUnknownKeys.push(row.elementKey)
     }
@@ -245,6 +253,8 @@ export function parseBackgroundSelfReport(
   const report = emptyBackgroundSelfReportV2()
   if (hasRemovedV4Key && !hasV5OnlyKey) {
     report.sourceVersion = 4
+  } else if (hasRetiredV6Key) {
+    report.sourceVersion = 5
   }
   const list = [...rows]
 
@@ -552,11 +562,14 @@ export function parseBackgroundSelfReport(
   return { report, droppedUnknownKeys, droppedValues }
 }
 
-/** True when the rows look like a BACKGROUND_SR shared-form submission (v4 or v5). */
+/** True when the rows look like a BACKGROUND_SR shared-form submission (v4, v5 or v6). */
 export function hasBackgroundSelfReportV2Rows(
   rows: readonly BackgroundResponseRow[]
 ): boolean {
   return rows.some(
-    (row) => KNOWN_KEYS.has(row.elementKey) || V4_REMOVED_KEYS.has(row.elementKey)
+    (row) =>
+      KNOWN_KEYS.has(row.elementKey) ||
+      V6_RETIRED_KEYS.has(row.elementKey) ||
+      V4_REMOVED_KEYS.has(row.elementKey)
   )
 }

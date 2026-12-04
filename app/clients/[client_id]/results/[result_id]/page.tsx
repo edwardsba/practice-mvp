@@ -35,7 +35,9 @@ import {
   sessionNotes,
 } from "@/db/schema"
 import { buildAnswerSections } from "@/lib/assessments/answer-rows"
+import { STRESSORS_ASSESSMENT_CODE } from "@/lib/assessments/definitions/stressors"
 import { answersFromResponseRows } from "@/lib/assessments/form-rules"
+import { loadStressorsHistoryUpToResult } from "@/lib/assessments/load-stressors"
 import {
   GAD7_IMPAIRMENT_ELEMENT_KEY,
   getFunctionalImpairmentLabelForResult,
@@ -270,13 +272,22 @@ export default async function AssessmentResultDetailPage({
       sessionDate = note?.sessionDate ?? null
     }
 
-    const assessmentsHref = `/clients/${clientId}/assessments`
+    const stressorsHistory =
+      result.assessmentCode === STRESSORS_ASSESSMENT_CODE
+        ? await loadStressorsHistoryUpToResult({
+            clientId,
+            practiceId: context.practiceId,
+            assessmentResultId: resultId,
+          })
+        : undefined
 
     const summaryBuilder = getResultSummaryBuilder(result.assessmentCode)
     const summaryRows = summaryBuilder
       ? summaryBuilder(answers, definition.elements, {
           severity: result.severity,
           acuteRiskRating: result.acuteRiskRating,
+          assessmentDate: result.assessmentDate,
+          stressorsHistory,
         })
       : null
 

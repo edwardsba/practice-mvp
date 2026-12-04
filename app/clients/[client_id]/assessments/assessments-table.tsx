@@ -21,6 +21,7 @@ const FILTER_OPTIONS = [
   { value: "ASQ", label: "ASQ" },
   { value: "BTP", label: "BTP" },
   { value: "PSF", label: "Post-Session Feedback" },
+  { value: "STRESSORS", label: "Stressors" },
 ] as const
 
 const ASSESSMENT_TYPE_LABELS: Record<string, string> = {
@@ -33,6 +34,7 @@ const ASSESSMENT_TYPE_LABELS: Record<string, string> = {
   BACKGROUND_SR: "Background questionnaire",
   LRAMP: "LRAMP",
   mse: "MSE",
+  STRESSORS: "Stressors",
 }
 
 type AssessmentResultRow = {

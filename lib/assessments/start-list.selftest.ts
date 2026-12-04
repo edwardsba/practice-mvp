@@ -172,6 +172,7 @@ const defs = [
     { assessmentCode: BACKGROUND_INTERVIEW_START_CODE, enabled: true },
     { assessmentCode: "LRAMP", enabled: true },
     { assessmentCode: "mse", enabled: true },
+    { assessmentCode: "STRESSORS", enabled: true },
     { assessmentCode: "BTP", enabled: false },
   ]
   check("preselect: none → null", parsePreselectCode(undefined, selectable), null)
@@ -182,6 +183,7 @@ const defs = [
     BACKGROUND_INTERVIEW_START_CODE
   )
   check("preselect: valid assessment code (case-insensitive)", parsePreselectCode("lramp", selectable), "LRAMP")
+  check("preselect: valid STRESSORS", parsePreselectCode("STRESSORS", selectable), "STRESSORS")
   check("preselect: canonical lowercase code mse", parsePreselectCode("MSE", selectable), "mse")
   check("preselect: array query param uses first value", parsePreselectCode(["LRAMP", "mse"], selectable), "LRAMP")
   check("preselect: unknown code ignored → null", parsePreselectCode("NO_SUCH_CODE", selectable), null)

@@ -20,35 +20,12 @@ import {
   anyReferralRecorded,
   buildReferralFundingCardProps,
 } from "@/lib/funding/referral-funding-card-props"
-import type { InterviewClaimFactInput } from "@/lib/client-background/interview-section-1-4-facts"
+import { interviewClaimsFromModel } from "@/lib/client-background/interview-section-1-4-facts"
 import { professionalOptionLabel } from "@/lib/client-background/professionals"
-import type { ClaimsPageClaimModel, ClaimsPageModel } from "@/lib/funding/claims-page"
 import {
   loadMedicalContactsWithSupervises,
 } from "@/lib/medical-contacts/load"
 import { formatClientDisplayName } from "@/lib/clients/display-name"
-
-function interviewClaimsFromModel(model: ClaimsPageModel): InterviewClaimFactInput[] {
-  const claims: ClaimsPageClaimModel[] = [...model.activeClaims, ...model.inactiveClaims]
-  return claims.map((claim) => ({
-    claimId: claim.claimId,
-    claimTypeName: claim.claimTypeName,
-    claimTypeCode: claim.claimTypeCode ?? null,
-    medicareCardNumber: claim.medicareCardNumber,
-    medicareIrn: claim.medicareIrn,
-    medicareExpiry: claim.medicareExpiry,
-    insuranceOrganisationName: claim.insuranceOrganisationName,
-    insuranceReferenceNumber: claim.insuranceReferenceNumber,
-    startDate: claim.startDate,
-    endDate: claim.endDate,
-    approvals: claim.approvals.map((approval) => ({
-      name: approval.name,
-      appointmentsAttended: approval.appointmentsAttended,
-      appointmentsApproved: approval.appointmentsApproved,
-      approvalStatus: approval.approvalStatus,
-    })),
-  }))
-}
 
 export default async function BackgroundInterviewRoute({
   params,

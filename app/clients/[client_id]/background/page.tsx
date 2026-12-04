@@ -1,20 +1,40 @@
 import { notFound } from "next/navigation"
 import { and, eq } from "drizzle-orm"
 
-import { ClientBackgroundPage } from "@/components/client-background/client-background-page"
 import { AppShell } from "@/components/app-shell"
+import { ClientBackgroundPage } from "@/components/client-background/client-background-page"
+import { StartBackgroundInterviewButton } from "@/components/client-background/start-background-interview-button"
 import { BackButton } from "@/components/ui/back-button"
 import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import { clients } from "@/db/schema"
 import { getReferralFundingCardData } from "@/lib/actions/funding"
 import { requirePractitionerContext } from "@/lib/auth"
-import { loadBackgroundInterviewCard, loadClientBackground, loadLatestBackgroundSelfReport, loadReasonSupport } from "@/lib/client-background/load"
+import { backgroundSelfReportToClientBackground } from "@/lib/background-questionnaire/to-client-background"
+import { assessAge, displayedAge } from "@/lib/client-background/age"
+import {
+  buildSections1To10ForMode,
+  totalInProgressInterviewCounts,
+} from "@/lib/client-background/background-page-model"
+import { dropMissingPerRecordAnswers } from "@/lib/client-background/interview-answers"
+import { interviewClaimsFromModel } from "@/lib/client-background/interview-section-1-4-facts"
+import {
+  loadBackgroundInterviewCard,
+  loadClientBackground,
+  loadInProgressInterview,
+  loadLatestBackgroundSelfReport,
+  loadReasonSupport,
+} from "@/lib/client-background/load"
 import { ensureFamilyOfOrigin } from "@/lib/client-background/mutations"
+import { parsePartialDate } from "@/lib/client-background/partial-date"
+import { professionalOptionLabel } from "@/lib/client-background/professionals"
+import { emptyMedicationSupervision } from "@/lib/client-background/types"
+import { formatClientDisplayName } from "@/lib/clients/display-name"
+import { loadEmergencyContacts } from "@/lib/crisis-plans/load"
+import { todayDateString } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
-import { buildReferralFundingQuickView } from "@/lib/funding/claims-page"
 import { loadClaimsPageForClient } from "@/lib/funding/load-claims-page"
-import { anyReferralRecorded } from "@/lib/funding/referral-funding-card-props"
-import { loadMedicalContactsForClient } from "@/lib/medical-contacts/load"
+import { buildReferralFundingCardProps } from "@/lib/funding/referral-funding-card-props"
+import { loadMedicalContactsWithSupervises } from "@/lib/medical-contacts/load"
 
 export default async function ClientBackgroundRoute({
   params,
@@ -60,27 +80,105 @@ export default async function ClientBackgroundRoute({
 
   const data = await loadClientBackground(clientId, context.practiceId)
   if (!data) notFound()
-  const [interview, selfReport, reasonSupport, claimsPage, referralFundingData, medicalContacts] =
-    await Promise.all([
-      loadBackgroundInterviewCard(clientId, context.practiceId),
-      loadLatestBackgroundSelfReport(clientId, context.practiceId),
-      loadReasonSupport(clientId, context.practiceId, null),
-      loadClaimsPageForClient(clientId),
-      getReferralFundingCardData(clientId),
-      loadMedicalContactsForClient(clientId, context.practiceId),
-    ])
-  if (!interview) notFound()
 
-  const referralQuickViewLines = buildReferralFundingQuickView(
-    claimsPage?.model ?? {
-      referralsWithoutClaim: [],
-      activeClaims: [],
-      inactiveClaims: [],
-      calendarYear: new Date().getFullYear(),
-    }
+  const [
+    interviewCard,
+    inProgress,
+    selfReport,
+    reasonSupport,
+    claimsPage,
+    referralFundingData,
+    medicalContacts,
+    emergencyContacts,
+  ] = await Promise.all([
+    loadBackgroundInterviewCard(clientId, context.practiceId),
+    loadInProgressInterview(clientId, context.practiceId),
+    loadLatestBackgroundSelfReport(clientId, context.practiceId),
+    loadReasonSupport(clientId, context.practiceId, null),
+    loadClaimsPageForClient(clientId),
+    getReferralFundingCardData(clientId),
+    loadMedicalContactsWithSupervises(clientId, context.practiceId),
+    loadEmergencyContacts(clientId, context.practiceId),
+  ])
+
+  const referralCard = buildReferralFundingCardProps(
+    context.practiceId,
+    referralFundingData
   )
-  const referralRecorded = anyReferralRecorded(referralFundingData.approvals)
-  const clientName = `${client.firstName} ${client.lastName}`
+  const claimsModel = claimsPage?.model ?? {
+    referralsWithoutClaim: [],
+    activeClaims: [],
+    inactiveClaims: [],
+    calendarYear: new Date().getFullYear(),
+  }
+  const interviewClaims = interviewClaimsFromModel(claimsModel)
+
+  const contactClient = {
+    firstName: client.firstName,
+    preferredName: client.preferredName,
+    lastName: client.lastName,
+    dateOfBirth: client.dateOfBirth,
+    email: client.email,
+    phone: client.phone,
+    address: client.address,
+    commsOptOut: client.commsOptOut,
+    reminderOptOut: client.reminderOptOut,
+    preSessionOptOut: client.preSessionOptOut,
+    postSessionOptOut: client.postSessionOptOut,
+    adminCommsOptOut: client.adminCommsOptOut,
+    onlineBookingPermitted: client.onlineBookingPermitted,
+  }
+
+  const clientName = formatClientDisplayName(
+    client.firstName,
+    client.preferredName,
+    client.lastName
+  )
+
+  let inProgressCounts: { toAnswer: number; toCheck: number } | null = null
+  if (inProgress) {
+    const cleanedAnswers = dropMissingPerRecordAnswers(inProgress.answers, {
+      emergencyContactIds: emergencyContacts.map((row) => row.contactId),
+      medicalContactIds: medicalContacts.contacts.map((row) => row.medicalContactId),
+    })
+    const suggestions = selfReport
+      ? backgroundSelfReportToClientBackground(selfReport.report)
+      : null
+    const ageLabel = client.dateOfBirth
+      ? displayedAge(
+          assessAge(
+            parsePartialDate(client.dateOfBirth),
+            parsePartialDate(todayDateString()),
+            "person"
+          )
+        )
+      : ""
+    const interviewSections1To10 = buildSections1To10ForMode("interview", {
+      contact: contactClient,
+      clientDisplayName: clientName,
+      ageLabel,
+      claims: interviewClaims,
+      emergencyContactCount: emergencyContacts.length,
+      medicalContactCount: medicalContacts.contacts.length,
+      medication: data.medication ?? emptyMedicationSupervision(),
+      professionals: reasonSupport.professionals,
+      demographics: data.demographics,
+      relationships: data.relationships,
+      selfReport: selfReport?.report ?? null,
+      suggestions,
+      decisions: cleanedAnswers.clientDecisions,
+    })
+    inProgressCounts = totalInProgressInterviewCounts({
+      sections1To10: interviewSections1To10,
+      answers: cleanedAnswers,
+      suggestions,
+      relationshipStatus: data.relationshipStatus,
+      blocks: data.relationshipBlocks ?? [],
+      people: data.relationships,
+      issues: data.issues ?? [],
+      events: data.events,
+    })
+  }
 
   return (
     <AppShell>
@@ -91,36 +189,46 @@ export default async function ClientBackgroundRoute({
         />
       </div>
       <EntityPageHeader
-        kicker="Client Background"
+        kicker="Client background"
         name={clientName}
-        subheading="Referral, demographics, relationships, history, and risk"
+        subheading="Intake details, background and history"
+        action={
+          <StartBackgroundInterviewButton
+            clientId={clientId}
+            inProgress={Boolean(inProgress)}
+          />
+        }
       />
       <ClientBackgroundPage
         clientId={clientId}
-        clientName={client.firstName || clientName}
+        clientName={clientName}
         practiceId={context.practiceId}
         data={data}
-        contactClient={{
-          firstName: client.firstName,
-          preferredName: client.preferredName,
-          lastName: client.lastName,
-          dateOfBirth: client.dateOfBirth,
-          email: client.email,
-          phone: client.phone,
-          address: client.address,
-          commsOptOut: client.commsOptOut,
-          reminderOptOut: client.reminderOptOut,
-          preSessionOptOut: client.preSessionOptOut,
-          postSessionOptOut: client.postSessionOptOut,
-          adminCommsOptOut: client.adminCommsOptOut,
-          onlineBookingPermitted: client.onlineBookingPermitted,
-        }}
-        interview={interview}
-        numberOfChildren={selfReport?.answers.familyHome.numberOfChildren ?? null}
+        contactClient={contactClient}
+        inProgressCounts={inProgressCounts}
+        screening={interviewCard?.latest?.screening ?? {}}
         reasonSupport={reasonSupport}
-        medicalContacts={medicalContacts.map((row) => row.professional)}
-        referralQuickViewLines={referralQuickViewLines}
-        referralRecorded={referralRecorded}
+        medicalContacts={medicalContacts.contacts.map((row) => row.professional)}
+        medicalContactItems={medicalContacts.contacts.map((contact) => ({
+          medicalContactId: contact.medicalContactId,
+          professionalId: contact.professionalId,
+          isMain: contact.isMain,
+          isResolvedMain: contact.isResolvedMain,
+          notes: contact.notes,
+          supervisesLine: contact.supervisesLine,
+          professional: contact.professional,
+        }))}
+        medicalContactLines={medicalContacts.contacts.map((row) => ({
+          id: row.medicalContactId,
+          name: professionalOptionLabel(row.professional),
+          professionName: row.professional.professionName,
+          organisationName: row.organisationName ?? null,
+          phone: row.phone ?? null,
+          isMain: row.isResolvedMain,
+        }))}
+        emergencyContactRows={emergencyContacts}
+        interviewClaims={interviewClaims}
+        referralFormOptions={referralCard.formOptions}
       />
     </AppShell>
   )

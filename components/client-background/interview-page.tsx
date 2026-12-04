@@ -3,7 +3,6 @@
 import Link from "next/link"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
-import { PlusCircle } from "lucide-react"
 
 import {
   acceptInterviewClientChangesAction,
@@ -18,13 +17,9 @@ import {
   undoTickedHistoryEntryAction,
 } from "@/app/clients/[client_id]/background/actions"
 import {
-  DisabilityPanel,
-  EducationPanel,
-  GenderSexualityPanel,
-  LivingSituationPanel,
-  OccupationFinancePanel,
-} from "@/components/client-background/demographics-section-panels"
-import { HistoryTreeSection } from "@/components/client-background/history-tree-section"
+  BackgroundSectionsView,
+  type BackgroundMedicalContactLine,
+} from "@/components/client-background/background-sections-view"
 import { InterviewClientEntryRow } from "@/components/client-background/interview-client-entry-row"
 import { InterviewConfirmSection } from "@/components/client-background/interview-confirm-section"
 import {
@@ -33,28 +28,10 @@ import {
 } from "@/components/client-background/interview-heading-answer"
 import { InterviewIntimateSection } from "@/components/client-background/interview-intimate-section"
 import {
-  InterviewEmergencyContactsEditor,
-  InterviewFundingEditor,
-  InterviewMedicalContactsEditor,
-  InterviewMedicareEditor,
-} from "@/components/client-background/interview-item-editors"
-import { InterviewNumberedSection } from "@/components/client-background/interview-numbered-section"
-import {
   readSectionOpenState,
   writeSectionOpenState,
 } from "@/components/client-background/interview-section-card"
-import {
-  EmptyListAddRow,
-  InterviewSectionRowView,
-  StillToAskButton,
-} from "@/components/client-background/interview-section-row"
 import { InterviewYnLine } from "@/components/client-background/interview-yn-line"
-import {
-  MedicalSupervisionPanel,
-  MedicationSupervisionRow,
-} from "@/components/client-background/medical-supervision-panel"
-import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
-import { RelationshipBlocksSection } from "@/components/client-background/relationship-blocks-section"
 import { scrollToBackgroundCheck, WorthCheckingLinks } from "@/components/client-background/worth-checking"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
@@ -73,6 +50,7 @@ import {
 import { backgroundSelfReportToClientBackground } from "@/lib/background-questionnaire/to-client-background"
 import type { BackgroundSelfReport } from "@/lib/background-questionnaire/types"
 import { assessAge, displayedAge } from "@/lib/client-background/age"
+import { buildSections1To10ForMode } from "@/lib/client-background/background-page-model"
 import {
   backgroundChecks,
   type BackgroundCheck,
@@ -83,7 +61,6 @@ import {
   blockAnswersFromInterview,
   dropMissingPerRecordAnswers,
   formatSectionList,
-  INTERVIEW_PARTS,
   INTERVIEW_SECTIONS,
   interviewItemDef,
   interviewSectionStatus,
@@ -94,7 +71,6 @@ import {
   type BlockAnswerMirrorKey,
   type InterviewAnswerValue,
   type InterviewAnswersJson,
-  type InterviewSectionDef,
 } from "@/lib/client-background/interview-answers"
 import type { ClientFieldKey } from "@/lib/client-background/interview-client-fields"
 import {
@@ -125,9 +101,7 @@ import {
 import type { HistoryQuestionKey, ScreeningAnswers } from "@/lib/client-background/interview-history"
 import { issueHasExtraPractitionerDetail } from "@/lib/client-background/interview-history-entries"
 import {
-  emergencyContactFactLines,
   isGpProfession,
-  medicalContactFactLines,
   pickMedicareClaim,
   type InterviewClaimFactInput,
 } from "@/lib/client-background/interview-section-1-4-facts"
@@ -138,12 +112,10 @@ import {
   section9ConfirmCounts,
   section9WaitingFieldKeys,
 } from "@/lib/client-background/interview-section-8"
-import { buildInterviewSections1To10 } from "@/lib/client-background/interview-section-rows"
 import {
   headingAddNeedsYes,
   interviewItemKeyForTreeHeading,
   interviewYesItemForTreeHeading,
-  type RelationshipTreeHeading,
   type TreeHeadingRef,
 } from "@/lib/client-background/interview-tree-headings"
 import { interviewSectionWarnings } from "@/lib/client-background/interview-warnings"
@@ -168,27 +140,8 @@ import { isInsurerClaim, isNdisClaim } from "@/lib/funding/format"
 import type { ReferralFundingCardFormOptions } from "@/lib/funding/referral-funding-card-props"
 import type { SectionStatus } from "@/lib/section-status"
 import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
-import { useSectionHighlight } from "@/lib/ui/use-section-highlight"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
-
-/** Side-panel section forms and list editors for sections 1–10. */
-type EditorKey =
-  | "personal_contact"
-  | "personal_ethnicity"
-  | "medicare"
-  | "funding"
-  | "emergency"
-  | "medical"
-  | "medication"
-  | "gender_sexuality"
-  | "disability"
-  | "education"
-  | "occupation"
-  | "living"
-
-/** Sections 11–14 are the shared trees (unchanged inside). */
-const TREE_SECTIONS = new Set([11, 12, 13, 14])
 
 const DISCARD_HELD_DESCRIPTION =
   "Your unconfirmed choices in this interview won't be saved."
@@ -200,14 +153,7 @@ function clientAge(dateOfBirth: string | null) {
   )
 }
 
-export type InterviewMedicalContactLine = {
-  id: string
-  name: string
-  professionName: string | null
-  organisationName: string | null
-  phone: string | null
-  isMain: boolean
-}
+export type InterviewMedicalContactLine = BackgroundMedicalContactLine
 
 export function InterviewPage({
   clientId,
@@ -283,11 +229,9 @@ export function InterviewPage({
 
   const [scrollNonce, setScrollNonce] = useState(0)
   const [sectionOpen, setSectionOpen] = useState<Record<string, boolean>>({})
-  const [openEditor, setOpenEditor] = useState<EditorKey | null>(null)
   const [heldTaps, setHeldTaps] = useState<InterviewHeldTaps>(emptyHeldTaps)
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false)
   const historyGuardPushed = useRef(false)
-  const { highlightClass, isHighlighted, triggerHighlight } = useSectionHighlight()
 
   const livingContactIds = useMemo(
     () => ({
@@ -393,8 +337,9 @@ export function InterviewPage({
     requestAnimationFrame(() => remeasure())
   }
 
-  function toggleSection(id: string) {
-    setSection(id, !(sectionOpen[id] ?? Number(id) <= 2))
+  function toggleSection(sectionNumber: number) {
+    const id = String(sectionNumber)
+    setSection(id, !(sectionOpen[id] ?? sectionNumber <= 2))
   }
 
   const onRelationships = useCallback((next: RelationshipRecord[]) => {
@@ -450,10 +395,6 @@ export function InterviewPage({
     pendingCheck.current = null
     scrollToBackgroundCheck(check)
   }, [scrollNonce])
-
-  function closeEditor() {
-    setOpenEditor(null)
-  }
 
   function scrollToSection(sectionNumber: number) {
     requestAnimationFrame(() => {
@@ -522,17 +463,14 @@ export function InterviewPage({
     setDemographics((current) => ({ ...current, ...changed }))
   }
 
-  /** Hold a Yes / No / heading answer on the page until Confirm (FM-8). */
   function selectAnswer(itemKey: string, value: InterviewAnswerValue) {
     setHeldTaps((current) => holdItemAnswer(current, itemKey, value))
   }
 
-  /** Hold a client line choice (Use / Use client's / Keep) until Confirm (FM-8). */
   function handleClientChoice(fieldKey: ClientFieldKey, choice: "used" | "kept") {
     setHeldTaps((current) => holdClientChoice(current, fieldKey, choice))
   }
 
-  /** Hold a Yes / No button tap on sections 7–9 until Confirm (FM-8). */
   function handleYesNoSelect(
     fieldKey: HeldYesNoFieldKey,
     value: boolean,
@@ -541,7 +479,6 @@ export function InterviewPage({
     setHeldTaps((current) => holdYesNoField(current, fieldKey, value, clientYesNo))
   }
 
-  /** Section 12 only (unchanged inside until BR.3). */
   async function nothingToRecord(sectionNumber: number) {
     const next = applyNothingToRecord(effectiveAnswers, sectionNumber)
     const result = await saveInterviewAnswersBulkAction(clientId, next)
@@ -556,10 +493,9 @@ export function InterviewPage({
     setHeldTaps((current) => clearHeldTapsForSection(current, sectionNumber))
   }
 
-  // Sections 1–10 two-rule row models, Still to ask, and counts.
   const sections1To10 = useMemo(
     () =>
-      buildInterviewSections1To10({
+      buildSections1To10ForMode("interview", {
         contact,
         clientDisplayName: liveClientName,
         ageLabel: age,
@@ -628,19 +564,10 @@ export function InterviewPage({
   )
 
   function waitingFieldKeysFor(sectionNumber: number): string[] {
-    if (sectionNumber <= 10) {
-      return sections1To10[sectionNumber]?.purpleFieldKeys ?? []
-    }
-    if (sectionNumber === 11) {
-      return section11Counts.waitingFieldKeys
-    }
+    if (sectionNumber <= 10) return sections1To10[sectionNumber]?.purpleFieldKeys ?? []
+    if (sectionNumber === 11) return section11Counts.waitingFieldKeys
     if (sectionNumber === 13) {
-      return section8WaitingFieldKeys(
-        effectiveAnswers,
-        suggestions,
-        issues,
-        historyHasEntries
-      )
+      return section8WaitingFieldKeys(effectiveAnswers, suggestions, issues, historyHasEntries)
     }
     if (sectionNumber === 14) {
       return section9WaitingFieldKeys(effectiveAnswers, suggestions, historyHasEntries)
@@ -649,9 +576,7 @@ export function InterviewPage({
   }
 
   function warningsForSection(sectionNumber: number, includePurpleStatus = false): string[] {
-    if (sectionNumber <= 10) {
-      return sections1To10[sectionNumber]?.warnings ?? []
-    }
+    if (sectionNumber <= 10) return sections1To10[sectionNumber]?.warnings ?? []
     return interviewSectionWarnings({
       sectionNumber,
       answers: effectiveAnswers,
@@ -776,23 +701,12 @@ export function InterviewPage({
     return lines.length > 0 ? lines : null
   }
 
-  /** Facts under tree headings (sections 12, 13, 14). */
   function treeFactLines(itemKey: string): string[] | null {
-    if (itemKey === "s6_biological_parents") {
-      return factsIfAny(formatBiologicalParentsFacts(blocks, relationships))
-    }
-    if (itemKey === "s6_mother_other") {
-      return factsIfAny(formatParentOtherFacts("mother", blocks, relationships))
-    }
-    if (itemKey === "s6_father_other") {
-      return factsIfAny(formatParentOtherFacts("father", blocks, relationships))
-    }
-    if (itemKey === "s6_caregiver") {
-      return factsIfAny(formatCaregiverFacts(blocks, relationships))
-    }
-    if (itemKey === "s6_siblings") {
-      return factsIfAny(formatSiblingFacts(blocks, relationships))
-    }
+    if (itemKey === "s6_biological_parents") return factsIfAny(formatBiologicalParentsFacts(blocks, relationships))
+    if (itemKey === "s6_mother_other") return factsIfAny(formatParentOtherFacts("mother", blocks, relationships))
+    if (itemKey === "s6_father_other") return factsIfAny(formatParentOtherFacts("father", blocks, relationships))
+    if (itemKey === "s6_caregiver") return factsIfAny(formatCaregiverFacts(blocks, relationships))
+    if (itemKey === "s6_siblings") return factsIfAny(formatSiblingFacts(blocks, relationships))
     if (itemKey.startsWith("s8_")) {
       const key = itemKey.slice(3) as HistoryQuestionKey
       return factsIfAny(formatHistoryCategoryFacts(key, issues, events, "self"))
@@ -910,185 +824,6 @@ export function InterviewPage({
     [savedAnswers]
   )
 
-  function editorForSection(sectionNumber: number): EditorKey | null {
-    switch (sectionNumber) {
-      case 1:
-        return "personal_contact"
-      case 2:
-        return "funding"
-      case 3:
-        return "emergency"
-      case 4:
-        return "medical"
-      case 5:
-        return "gender_sexuality"
-      case 6:
-        return "personal_ethnicity"
-      case 7:
-        return "disability"
-      case 8:
-        return "education"
-      case 9:
-        return "occupation"
-      case 10:
-        return "living"
-      default:
-        return null
-    }
-  }
-
-  /** Sections 1–10: read-only rows, two rules, Still to ask, and list rows with ⊕ Add. */
-  function renderInfoSection(section: InterviewSectionDef) {
-    const model = sections1To10[section.number]!
-    const defaultEditor = editorForSection(section.number)
-    const openDefault = defaultEditor ? () => setOpenEditor(defaultEditor) : undefined
-
-    if (section.number === 3) {
-      return (
-        <div className="divide-y">
-          {emergencyContactRows.length === 0 ? (
-            <EmptyListAddRow
-              emptyLabel="No emergency contacts"
-              onAdd={() => setOpenEditor("emergency")}
-            />
-          ) : (
-            <>
-              {emergencyContactRows.map((row) => (
-                <div key={row.contactId} className="space-y-1 py-2.5">
-                  <p className="text-xs text-muted-foreground">Emergency contact</p>
-                  <button
-                    type="button"
-                    className="flex min-h-11 w-full flex-col justify-center rounded-sm text-left text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => setOpenEditor("emergency")}
-                  >
-                    {emergencyContactFactLines({
-                      name: row.name,
-                      role: row.role,
-                      phone: row.phone,
-                      email: row.email,
-                    }).map((line) => (
-                      <span
-                        key={line}
-                        className="underline decoration-muted-foreground/50 decoration-1 underline-offset-4"
-                      >
-                        {line}
-                      </span>
-                    ))}
-                  </button>
-                </div>
-              ))}
-              <div className="pt-2.5">
-                <button
-                  type="button"
-                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                  onClick={() => setOpenEditor("emergency")}
-                >
-                  <PlusCircle className="size-4" aria-hidden />
-                  Add emergency contact
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )
-    }
-
-    if (section.number === 4) {
-      return (
-        <div className="divide-y">
-          {medicalContactLines.length === 0 ? (
-            <EmptyListAddRow
-              emptyLabel="No treating professionals"
-              onAdd={() => setOpenEditor("medical")}
-            />
-          ) : (
-            <>
-              {medicalContactLines.map((row) => (
-                <div key={row.id} className="space-y-1 py-2.5">
-                  <p className="text-xs text-muted-foreground">
-                    {isGpProfession(row.professionName) ? "GP" : "Treating professional"}
-                  </p>
-                  <button
-                    type="button"
-                    className="flex min-h-11 w-full flex-col justify-center rounded-sm text-left text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => setOpenEditor("medical")}
-                  >
-                    {medicalContactFactLines({
-                      name: row.name,
-                      organisationName: row.organisationName,
-                      phone: row.phone,
-                      isMain: row.isMain,
-                    }).map((line) => (
-                      <span
-                        key={line}
-                        className="underline decoration-muted-foreground/50 decoration-1 underline-offset-4"
-                      >
-                        {line}
-                      </span>
-                    ))}
-                  </button>
-                </div>
-              ))}
-              <div className="py-2">
-                <button
-                  type="button"
-                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                  onClick={() => setOpenEditor("medical")}
-                >
-                  <PlusCircle className="size-4" aria-hidden />
-                  Add treating professional
-                </button>
-              </div>
-            </>
-          )}
-          <MedicationSupervisionRow
-            medication={medication}
-            professionals={professionals}
-            highlighted={isHighlighted("section-4-medication")}
-            onOpen={() => setOpenEditor("medication")}
-          />
-        </div>
-      )
-    }
-
-    return (
-      <div className="divide-y">
-        {model.visibleRows.map((row) => {
-          const openRow =
-            section.number === 2 && row.id === "s2_medicare"
-              ? () => setOpenEditor("medicare")
-              : openDefault
-          return (
-            <InterviewSectionRowView
-              key={row.id}
-              row={row}
-              disabled={confirmingSection != null}
-              onOpenSection={row.href ? undefined : openRow}
-              onClientChoice={handleClientChoice}
-              onYesNoSelect={handleYesNoSelect}
-            />
-          )
-        })}
-        {model.stillToAsk.length > 0 && openDefault ? (
-          <StillToAskButton
-            items={model.stillToAsk}
-            onOpen={() => {
-              if (
-                section.number === 2 &&
-                model.stillToAsk.length === 1 &&
-                model.stillToAsk[0]?.id === "s2_medicare"
-              ) {
-                setOpenEditor("medicare")
-                return
-              }
-              openDefault()
-            }}
-          />
-        ) : null}
-      </div>
-    )
-  }
-
   async function onHistoryEntryTick(fieldKey: string) {
     if (!selfReport || historyEntryBusy) return
     setHistoryEntryBusy(true)
@@ -1159,7 +894,6 @@ export function InterviewPage({
     const item = key ? interviewItemDef(key) : undefined
     if (!key || !item) return null
 
-    // Sections 13–14: FM-9 Yes / No line (+ section 13 FM-10 entry rows), taps held until Confirm.
     if (ref.tree === "history" && item.kind === "yn" && (key.startsWith("s8_") || key.startsWith("s9_"))) {
       const sectionNumber = key.startsWith("s8_") ? 13 : 14
       const counts = sectionNumber === 13 ? section13Counts : section14Counts
@@ -1204,156 +938,10 @@ export function InterviewPage({
     )
   }
 
-  /** ⊕ under a heading means the answer to its question is Yes (held until Confirm). */
   function headingAddYes(ref: TreeHeadingRef) {
     const key = interviewYesItemForTreeHeading(ref)
     if (!key || !headingAddNeedsYes(effectiveAnswers.items[key])) return
     selectAnswer(key, "yes")
-  }
-
-  const relationshipTreeProps = {
-    clientId,
-    relationships,
-    blocks,
-    blockAnswers,
-    relationshipStatus,
-    onRelationships,
-    onBlocks,
-    onBlockAnswers,
-    onRelationshipStatus,
-    embedWithoutChrome: true,
-    hideTopLevelAnswers: true,
-    renderHeadingAnswer: (heading: RelationshipTreeHeading) =>
-      headingAnswer({ tree: "relationships", heading }),
-    onHeadingAdd: (heading: RelationshipTreeHeading) =>
-      headingAddYes({ tree: "relationships", heading }),
-  }
-
-  const historyTreeProps = {
-    clientId,
-    clientName: clientFirstName,
-    dateOfBirth: contact.dateOfBirth ?? data.dateOfBirth,
-    events,
-    relationships,
-    screening,
-    medicalContacts,
-    professionals,
-    issues,
-    presentation: "interview" as const,
-    hideScreeningControls: true,
-    onEventsChange: setEvents,
-    onIssuesChange: setIssues,
-    historyClient: undefined,
-    renderHeadingAnswer: (screeningKey: HistoryQuestionKey) =>
-      headingAnswer({ tree: "history", screeningKey }),
-    onHeadingAdd: (screeningKey: HistoryQuestionKey) =>
-      headingAddYes({ tree: "history", screeningKey }),
-  }
-
-  /** Sections 11–14: shared trees (unchanged inside). */
-  function renderTreeSection(sectionNumber: number) {
-    if (sectionNumber === 11) {
-      return (
-        <InterviewIntimateSection
-          clientId={clientId}
-          relationships={relationships}
-          blocks={blocks}
-          blockAnswers={blockAnswers}
-          relationshipStatus={relationshipStatus}
-          dateOfBirth={contact.dateOfBirth ?? data.dateOfBirth}
-          events={events}
-          suggestions={suggestions}
-          interviewAnswers={effectiveAnswers}
-          confirming={confirmingSection === 11}
-          onRelationships={onRelationships}
-          onBlocks={onBlocks}
-          onBlockAnswers={onBlockAnswers}
-          onRelationshipStatus={onRelationshipStatus}
-          onInterviewAnswers={setInterviewAnswers}
-          onSaveStatus={async (status) => {
-            const result = await saveInterviewRelationshipStatusAction(clientId, status)
-            if (result && "error" in result && result.error) return { error: String(result.error) }
-            if (result && "relationships" in result && result.relationships) {
-              onRelationships(result.relationships)
-            }
-            if (result && "blocks" in result && result.blocks) onBlocks(result.blocks)
-            if (result && "blockAnswers" in result && result.blockAnswers) {
-              onBlockAnswers(result.blockAnswers)
-            }
-            if (result && "relationshipStatus" in result && result.relationshipStatus) {
-              onRelationshipStatus({
-                relationshipStatus: (result.relationshipStatus.relationshipStatus ||
-                  status.relationshipStatus) as typeof status.relationshipStatus,
-                relationshipStatusOther:
-                  result.relationshipStatus.relationshipStatusOther ??
-                  status.relationshipStatusOther,
-              })
-            } else {
-              onRelationshipStatus(status)
-            }
-            return {
-              answers: result && "answers" in result ? result.answers : undefined,
-            }
-          }}
-          onPlacePerson={async ({ row, draft, placementId }) => {
-            const result = await placeInterviewUnplacedPersonAction(
-              clientId,
-              row.fieldKey,
-              placementId,
-              {
-                givenName: draft.givenName,
-                sex: draft.sex,
-                dateOfBirth: draft.dateOfBirth,
-                blockRole: row.kind === "child" ? "child" : "partner",
-                blockRoleType: draft.blockRoleType,
-                livingSituation: draft.livingSituation,
-                healthStatus: draft.healthStatus,
-                deceased: draft.deceased,
-                dateOfDeath: draft.dateOfDeath,
-                supportive: draft.supportive,
-                conflict: draft.conflict,
-                qualityOfRelationship: draft.qualityOfRelationship,
-                dependency: draft.dependency,
-                notKnown: draft.notKnown,
-              },
-              selfReport?.resultId ?? null
-            )
-            if (result.error) return { error: result.error }
-            if (result.relationships) onRelationships(result.relationships)
-            if (result.blocks) onBlocks(result.blocks)
-            if (result.blockAnswers) onBlockAnswers(result.blockAnswers)
-            return { answers: result.answers }
-          }}
-          onDeleteUnplaced={async (row) => {
-            const result = await deleteInterviewUnplacedPersonAction(
-              clientId,
-              row.fieldKey,
-              selfReport?.resultId ?? null
-            )
-            if (result.error) return { error: result.error }
-            return { answers: result.answers }
-          }}
-        />
-      )
-    }
-    if (sectionNumber === 12) {
-      return (
-        <RelationshipBlocksSection
-          {...relationshipTreeProps}
-          visibleSections={["caregivers"]}
-        />
-      )
-    }
-    if (sectionNumber === 13) {
-      return (
-        <HistoryTreeSection
-          {...historyTreeProps}
-          groupFilter="client"
-          medicationClient={undefined}
-        />
-      )
-    }
-    return <HistoryTreeSection {...historyTreeProps} groupFilter="significant_other" />
   }
 
   return (
@@ -1408,204 +996,177 @@ export function InterviewPage({
           : "No self-report received. Everything here comes from the interview."}
       </p>
 
-      <div className="space-y-6 py-4">
-        {INTERVIEW_PARTS.map((part) => {
-          const partSections = INTERVIEW_SECTIONS.filter((section) => section.part === part.id)
-          return (
-            <div key={part.id} className="space-y-3">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {part.label}
-              </h2>
-              <div className="space-y-4">
-                {partSections.map((section) => {
-                  const status = sectionStatuses[section.number - 1]!
-                  const open = Boolean(sectionOpen[String(section.number)] ?? section.number <= 2)
-                  const waitingCount =
-                    section.number === 11
-                      ? section11Counts.clientChanges
-                      : section.number === 13
-                        ? section13Counts.clientChanges
-                        : section.number === 14
-                          ? section14Counts.clientChanges
-                          : waitingFieldKeysFor(section.number).length
-                  return (
-                    <InterviewNumberedSection
-                      key={section.id}
-                      section={status}
-                      open={open}
-                      onToggle={() => toggleSection(String(section.number))}
-                      className={highlightClass(`section-${section.number}`)}
-                    >
-                      {TREE_SECTIONS.has(section.number)
-                        ? renderTreeSection(section.number)
-                        : renderInfoSection(section)}
-                      <InterviewConfirmSection
-                        warnings={warningsForSection(section.number)}
-                        hasUnansweredQuestions={
-                          section.number === 12
-                            ? unansweredQuestionCount(section, effectiveAnswers) > 0
-                            : false
-                        }
-                        waitingClientChanges={waitingCount}
-                        showNothingToRecord={section.nothingToRecord}
-                        confirming={confirmingSection === section.number}
-                        error={confirmErrors[section.number] ?? null}
-                        onNothingToRecord={() => void nothingToRecord(section.number)}
-                        onConfirm={() => void confirmSection(section.number)}
-                      />
-                    </InterviewNumberedSection>
-                  )
-                })}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-
-      {/* Shared section forms (FM-12, FM-13) */}
-      {openEditor === "personal_contact" || openEditor === "personal_ethnicity" ? (
-        <PersonalDetailsPanel
-          clientId={clientId}
-          contact={contact}
-          identity={demographics.identity}
-          initialSection={openEditor === "personal_ethnicity" ? "ethnicity" : "contact"}
-          selfReport={selfReport?.report ?? null}
-          onSaved={(updated) => {
-            setContactOverride({ basis: contactClient, value: updated.contact })
-            identityRef.current = updated.identity
-            setDemographics((current) => ({ ...current, identity: updated.identity }))
-            triggerHighlight(
-              openEditor === "personal_ethnicity" ? "section-6" : "section-1"
-            )
-          }}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "medicare" ? (
-        <InterviewMedicareEditor
-          clientId={clientId}
-          medicareCardNumber={medicareClaim?.medicareCardNumber}
-          medicareIrn={medicareClaim?.medicareIrn}
-          medicareExpiry={medicareClaim?.medicareExpiry}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "funding" ? (
-        <InterviewFundingEditor
+      <div className="py-4">
+        <BackgroundSectionsView
+          mode="interview"
           clientId={clientId}
           practiceId={practiceId}
-          formOptions={referralFormOptions}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "emergency" ? (
-        <InterviewEmergencyContactsEditor
-          clientId={clientId}
-          contacts={emergencyContactRows}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "medical" ? (
-        <InterviewMedicalContactsEditor
-          clientId={clientId}
-          contacts={medicalContactItems}
-          professionals={professionals}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "medication" ? (
-        <MedicalSupervisionPanel
-          clientId={clientId}
+          clientFirstName={clientFirstName}
+          dateOfBirth={contact.dateOfBirth ?? data.dateOfBirth}
+          contact={contact}
+          demographics={demographics}
           medication={medication}
-          medicalContacts={medicalContacts}
-          professionals={professionals}
-          onSaved={(updated) => {
-            setMedicationOverride({ basis: data.medication, value: updated })
-            triggerHighlight("section-4-medication")
-          }}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "gender_sexuality" ? (
-        <GenderSexualityPanel
-          clientId={clientId}
-          identity={demographics.identity}
-          client={suggestions?.identity}
-          onSaved={(identity) => {
-            identityRef.current = identity
-            setDemographics((current) => ({ ...current, identity }))
-            triggerHighlight("section-5")
-          }}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "disability" ? (
-        <DisabilityPanel
-          clientId={clientId}
-          identity={demographics.identity}
-          client={suggestions?.identity}
-          onSaved={(identity) => {
-            identityRef.current = identity
-            setDemographics((current) => ({ ...current, identity }))
-            triggerHighlight("section-7")
-          }}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "education" ? (
-        <EducationPanel
-          clientId={clientId}
-          education={demographics.education}
-          client={suggestions?.education}
-          onSaved={(education) => {
-            educationRef.current = education
-            setDemographics((current) => ({ ...current, education }))
-            triggerHighlight("section-8")
-          }}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "occupation" ? (
-        <OccupationFinancePanel
-          clientId={clientId}
-          occupation={demographics.occupation}
-          client={suggestions?.occupation}
-          onSaved={(occupation) => {
-            occupationRef.current = occupation
-            setDemographics((current) => ({ ...current, occupation }))
-            triggerHighlight("section-9")
-          }}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "living" ? (
-        <LivingSituationPanel
-          clientId={clientId}
-          livingSituation={demographics.livingSituation}
+          relationshipStatus={relationshipStatus}
           relationships={relationships}
-          client={suggestions?.living}
-          onSaved={(updated) => {
-            livingRef.current = updated.livingSituation
-            onRelationships(updated.relationships)
-            setDemographics((current) => ({
-              ...current,
-              livingSituation: updated.livingSituation,
-            }))
-            triggerHighlight("section-10")
+          blocks={blocks}
+          blockAnswers={blockAnswers}
+          events={events}
+          issues={issues}
+          screening={screening}
+          medicalContacts={medicalContacts}
+          medicalContactItems={medicalContactItems}
+          medicalContactLines={medicalContactLines}
+          emergencyContactRows={emergencyContactRows}
+          professionals={professionals}
+          claims={interviewClaims}
+          referralFormOptions={referralFormOptions}
+          sections1To10={sections1To10}
+          sectionOpen={sectionOpen}
+          onToggleSection={toggleSection}
+          onContactSaved={(nextContact, nextIdentity) => {
+            setContactOverride({ basis: contactClient, value: nextContact })
+            applyDemographics({ identity: nextIdentity })
           }}
-          onClose={closeEditor}
+          onDemographicsSaved={applyDemographics}
+          onMedicationSaved={(updated) =>
+            setMedicationOverride({ basis: data.medication, value: updated })
+          }
+          onRelationshipsChange={onRelationships}
+          onBlocksChange={onBlocks}
+          onBlockAnswersChange={onBlockAnswers}
+          onRelationshipStatusChange={onRelationshipStatus}
+          onEventsChange={setEvents}
+          onIssuesChange={setIssues}
+          sectionStatuses={sectionStatuses}
+          selfReport={selfReport?.report ?? null}
+          suggestions={suggestions}
+          busy={confirmingSection != null}
+          onClientChoice={handleClientChoice}
+          onYesNoSelect={handleYesNoSelect}
+          renderInterviewSection11={() => (
+            <InterviewIntimateSection
+              clientId={clientId}
+              relationships={relationships}
+              blocks={blocks}
+              blockAnswers={blockAnswers}
+              relationshipStatus={relationshipStatus}
+              dateOfBirth={contact.dateOfBirth ?? data.dateOfBirth}
+              events={events}
+              suggestions={suggestions}
+              interviewAnswers={effectiveAnswers}
+              confirming={confirmingSection === 11}
+              onRelationships={onRelationships}
+              onBlocks={onBlocks}
+              onBlockAnswers={onBlockAnswers}
+              onRelationshipStatus={onRelationshipStatus}
+              onInterviewAnswers={setInterviewAnswers}
+              onSaveStatus={async (status) => {
+                const result = await saveInterviewRelationshipStatusAction(clientId, status)
+                if (result && "error" in result && result.error) {
+                  return { error: String(result.error) }
+                }
+                if (result && "relationships" in result && result.relationships) {
+                  onRelationships(result.relationships)
+                }
+                if (result && "blocks" in result && result.blocks) onBlocks(result.blocks)
+                if (result && "blockAnswers" in result && result.blockAnswers) {
+                  onBlockAnswers(result.blockAnswers)
+                }
+                if (result && "relationshipStatus" in result && result.relationshipStatus) {
+                  onRelationshipStatus({
+                    relationshipStatus: (result.relationshipStatus.relationshipStatus ||
+                      status.relationshipStatus) as typeof status.relationshipStatus,
+                    relationshipStatusOther:
+                      result.relationshipStatus.relationshipStatusOther ??
+                      status.relationshipStatusOther,
+                  })
+                } else {
+                  onRelationshipStatus(status)
+                }
+                return {
+                  answers: result && "answers" in result ? result.answers : undefined,
+                }
+              }}
+              onPlacePerson={async ({ row, draft, placementId }) => {
+                const result = await placeInterviewUnplacedPersonAction(
+                  clientId,
+                  row.fieldKey,
+                  placementId,
+                  {
+                    givenName: draft.givenName,
+                    sex: draft.sex,
+                    dateOfBirth: draft.dateOfBirth,
+                    blockRole: row.kind === "child" ? "child" : "partner",
+                    blockRoleType: draft.blockRoleType,
+                    livingSituation: draft.livingSituation,
+                    healthStatus: draft.healthStatus,
+                    deceased: draft.deceased,
+                    dateOfDeath: draft.dateOfDeath,
+                    supportive: draft.supportive,
+                    conflict: draft.conflict,
+                    qualityOfRelationship: draft.qualityOfRelationship,
+                    dependency: draft.dependency,
+                    notKnown: draft.notKnown,
+                  },
+                  selfReport?.resultId ?? null
+                )
+                if (result.error) return { error: result.error }
+                if (result.relationships) onRelationships(result.relationships)
+                if (result.blocks) onBlocks(result.blocks)
+                if (result.blockAnswers) onBlockAnswers(result.blockAnswers)
+                return { answers: result.answers }
+              }}
+              onDeleteUnplaced={async (row) => {
+                const result = await deleteInterviewUnplacedPersonAction(
+                  clientId,
+                  row.fieldKey,
+                  selfReport?.resultId ?? null
+                )
+                if (result.error) return { error: result.error }
+                return { answers: result.answers }
+              }}
+            />
+          )}
+          renderInterviewFooter={(section) => {
+            const waitingCount =
+              section.number === 11
+                ? section11Counts.clientChanges
+                : section.number === 13
+                  ? section13Counts.clientChanges
+                  : section.number === 14
+                    ? section14Counts.clientChanges
+                    : waitingFieldKeysFor(section.number).length
+            return (
+              <InterviewConfirmSection
+                warnings={warningsForSection(section.number)}
+                hasUnansweredQuestions={
+                  section.number === 12
+                    ? unansweredQuestionCount(section, effectiveAnswers) > 0
+                    : false
+                }
+                waitingClientChanges={waitingCount}
+                showNothingToRecord={section.nothingToRecord}
+                confirming={confirmingSection === section.number}
+                error={confirmErrors[section.number] ?? null}
+                onNothingToRecord={() => void nothingToRecord(section.number)}
+                onConfirm={() => void confirmSection(section.number)}
+              />
+            )
+          }}
+          renderCaregiverHeadingAnswer={(heading) =>
+            headingAnswer({ tree: "relationships", heading })
+          }
+          onCaregiverHeadingAdd={(heading) =>
+            headingAddYes({ tree: "relationships", heading })
+          }
+          renderHistoryHeadingAnswer={(screeningKey) =>
+            headingAnswer({ tree: "history", screeningKey })
+          }
+          onHistoryHeadingAdd={(screeningKey) =>
+            headingAddYes({ tree: "history", screeningKey })
+          }
         />
-      ) : null}
+      </div>
 
       {/* Browser back with held taps confirmation (FM-8, PN-5) */}
       <ConfirmDialog

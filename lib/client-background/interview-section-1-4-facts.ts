@@ -14,6 +14,7 @@ import {
   isMedicareClaim,
   isNdisClaim,
 } from "@/lib/funding/format"
+import type { ClaimsPageClaimModel, ClaimsPageModel } from "@/lib/funding/claims-page"
 
 export function formatDobWithAge(dateOfBirth: string | null | undefined, ageLabel: string): string {
   const dob = dateOfBirth?.trim()
@@ -135,4 +136,26 @@ export function medicalContactFactLines(contact: {
 
 export function isGpProfession(professionName: string | null | undefined): boolean {
   return professionName?.trim() === "GP"
+}
+
+export function interviewClaimsFromModel(model: ClaimsPageModel): InterviewClaimFactInput[] {
+  const claims: ClaimsPageClaimModel[] = [...model.activeClaims, ...model.inactiveClaims]
+  return claims.map((claim) => ({
+    claimId: claim.claimId,
+    claimTypeName: claim.claimTypeName,
+    claimTypeCode: claim.claimTypeCode ?? null,
+    medicareCardNumber: claim.medicareCardNumber,
+    medicareIrn: claim.medicareIrn,
+    medicareExpiry: claim.medicareExpiry,
+    insuranceOrganisationName: claim.insuranceOrganisationName,
+    insuranceReferenceNumber: claim.insuranceReferenceNumber,
+    startDate: claim.startDate,
+    endDate: claim.endDate,
+    approvals: claim.approvals.map((approval) => ({
+      name: approval.name,
+      appointmentsAttended: approval.appointmentsAttended,
+      appointmentsApproved: approval.appointmentsApproved,
+      approvalStatus: approval.approvalStatus,
+    })),
+  }))
 }

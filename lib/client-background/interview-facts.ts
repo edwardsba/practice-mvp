@@ -242,6 +242,22 @@ export function clientFieldFileText(fieldKey: ClientFieldKey, demographics: Demo
     lines.find((entry) => entry.exact !== false && entry.fields.length === 1 && entry.fields[0] === fieldKey)
       ?.text ?? ""
   switch (fieldKey) {
+    case "identity.bornInAustralia":
+      return identity.bornInAustralia === true
+        ? "Born in Australia: Yes"
+        : identity.bornInAustralia === false
+          ? "Born in Australia: No"
+          : ""
+    case "identity.countryOfBirth":
+      return line("Country of birth", identity.countryOfBirth) ?? ""
+    case "identity.ageOnArrival":
+      return identity.ageOnArrival != null
+        ? `Age on arrival in Australia: ${identity.ageOnArrival}`
+        : ""
+    case "identity.aboriginalTorresStrait":
+      return identity.aboriginalTorresStrait
+        ? `Aboriginal or Torres Strait Islander: ${ABORIGINAL_TORRES_STRAIT_LABELS[identity.aboriginalTorresStrait]}`
+        : ""
     case "identity.genderIdentity":
       return line("Gender", identity.genderIdentity) ?? ""
     case "identity.sex":

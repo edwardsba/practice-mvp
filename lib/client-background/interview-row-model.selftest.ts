@@ -30,7 +30,7 @@ const suggestions: ClientBackgroundSuggestions = {
   identity: {
     sex: { label: "Male", apply: "Male" },
     pronouns: { label: "he/him", apply: "he/him" },
-    primaryLanguage: { label: "Greek", apply: "Greek" },
+    primaryLanguage: { label: "Yes — Greek", apply: { value: true, detail: "Greek" } },
   },
   education: {},
   occupation: {

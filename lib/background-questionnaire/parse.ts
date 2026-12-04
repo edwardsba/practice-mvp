@@ -1,54 +1,44 @@
 /**
- * Pure parser: shared-form response rows → BackgroundSelfReportV2.
+ * Pure parser: shared-form response rows → BackgroundSelfReportV2 (v5, Round BR.6).
  */
 
 import {
   IN_PERSON_VALUE,
   parseHistoryListEntry,
-  parsePersonListEntry,
-  type FormListConfig,
   type HistoryListEntry,
-  type PersonListEntry,
 } from "@/lib/assessments/form-lists"
-import { BACKGROUND_SR_ELEMENTS } from "@/lib/assessments/definitions/background-sr"
+import {
+  BACKGROUND_SR_ELEMENTS,
+  BACKGROUND_SR_V5_ADDED_KEYS,
+  BACKGROUND_SR_V5_REMOVED_KEYS,
+} from "@/lib/assessments/definitions/background-sr"
 import {
   CLIENT_RELATIONSHIP_STATUSES,
   EDUCATION_LEVEL_OPTIONS,
   HOUSING_STABILITY_OPTIONS,
   HOUSING_TYPE_OPTIONS,
-  SEX_OPTIONS,
   WORK_STATUSES,
   type ClientRelationshipStatus,
-  type SexOption,
   type WorkStatus,
 } from "@/lib/client-background/types"
 import {
   LIVES_WITH_SELF_REPORT_VALUES,
-  PARENTS_TOGETHER_VALUES,
-  RAISED_BY_VALUES,
   type BackgroundResponseRow,
   type BackgroundSelfReportV2,
   type FamHistoryAnswer,
   type LivesWithSelfReportValue,
-  type ParentsTogetherValue,
-  type RaisedByValue,
   type YesNoInPerson,
 } from "@/lib/background-questionnaire/types"
 
-const LIST_CONFIG_BY_KEY = new Map(
-  BACKGROUND_SR_ELEMENTS.filter((el) => el.listConfig).map((el) => [
-    el.elementKey,
-    el.listConfig as FormListConfig,
-  ])
-)
-
 const KNOWN_KEYS = new Set(BACKGROUND_SR_ELEMENTS.map((el) => el.elementKey))
+const V5_ADDED_KEYS = new Set<string>(BACKGROUND_SR_V5_ADDED_KEYS)
+const V4_REMOVED_KEYS = new Set<string>(BACKGROUND_SR_V5_REMOVED_KEYS)
 
 const FAM_HISTORY_VALUES = ["yes", "no", "not_sure", IN_PERSON_VALUE] as const
 
 export type ParseBackgroundSelfReportResult = {
   report: BackgroundSelfReportV2
-  /** Element keys present in rows but not part of BACKGROUND_SR. */
+  /** Element keys present in rows but not part of BACKGROUND_SR v5. */
   droppedUnknownKeys: string[]
   /** Values dropped as blank, invalid, or unparseable. */
   droppedValues: Array<{ elementKey: string; responseValue: string; reason: string }>
@@ -57,15 +47,20 @@ export type ParseBackgroundSelfReportResult = {
 export function emptyBackgroundSelfReportV2(): BackgroundSelfReportV2 {
   return {
     version: 2,
-    sex: null,
-    genderDiffers: null,
-    genderIdentity: "",
-    pronouns: "",
+    sourceVersion: 5,
+    bornInAustralia: null,
+    countryOfBirth: "",
+    ageOnArrival: null,
+    aboriginalTorresStrait: null,
+    culturalBackgroundYesNo: null,
     culturalBackground: "",
-    religion: "",
+    languageOtherThanEnglish: null,
     language: "",
+    religionYesNo: null,
+    religion: "",
     disability: null,
     disabilityDetail: "",
+    accessNeedsYesNo: null,
     accessNeeds: "",
     educationLevel: null,
     fieldOfStudy: "",
@@ -80,16 +75,9 @@ export function emptyBackgroundSelfReportV2(): BackgroundSelfReportV2 {
     workOther: "",
     hardToAfford: null,
     relationshipStatus: null,
-    partner: [],
-    hasPastRelationships: null,
-    previousRelationships: [],
+    marriedBefore: null,
+    otherPastRelationships: null,
     hasChildren: null,
-    children: [],
-    raisedBy: null,
-    parents: [],
-    parentsTogether: null,
-    hasSiblings: null,
-    siblings: [],
     livesWith: [],
     livesWithOthers: "",
     housingType: null,
@@ -175,38 +163,33 @@ function parseText(
   return value
 }
 
+function parseWholeAge(
+  raw: string,
+  dropped: ParseBackgroundSelfReportResult["droppedValues"],
+  elementKey: string
+): number | null {
+  const value = asTrimmed(raw)
+  if (!value) {
+    dropped.push({ elementKey, responseValue: raw, reason: "blank" })
+    return null
+  }
+  if (!/^\d+$/.test(value)) {
+    dropped.push({ elementKey, responseValue: raw, reason: "invalid_whole_number" })
+    return null
+  }
+  const parsed = Number(value)
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 130) {
+    dropped.push({ elementKey, responseValue: raw, reason: "invalid_whole_number" })
+    return null
+  }
+  return parsed
+}
+
 function valuesForKey(rows: BackgroundResponseRow[], elementKey: string): string[] {
   return rows
     .filter((row) => row.elementKey === elementKey)
     .sort((a, b) => (a.responseOrder ?? 0) - (b.responseOrder ?? 0))
     .map((row) => row.responseValue)
-}
-
-function parsePersonList(
-  values: string[],
-  elementKey: string,
-  dropped: ParseBackgroundSelfReportResult["droppedValues"]
-): PersonListEntry[] {
-  const config = LIST_CONFIG_BY_KEY.get(elementKey)
-  const out: PersonListEntry[] = []
-  for (const raw of values) {
-    if (typeof raw !== "string" || !raw.trim()) {
-      dropped.push({ elementKey, responseValue: raw ?? "", reason: "blank_list_entry" })
-      continue
-    }
-    const entry = parsePersonListEntry(raw, config)
-    if (!entry) {
-      dropped.push({ elementKey, responseValue: raw, reason: "invalid_person_list" })
-      continue
-    }
-    // Preset-only relationship rows without a first name are not stored answers.
-    // CP-11 seed-title cards (e.g. "Your former partner") are kept for interview placement.
-    if (config?.presetEntries?.length && !entry.firstName?.trim() && !entry.seedTitle?.trim()) {
-      continue
-    }
-    out.push(entry)
-  }
-  return out
 }
 
 function parseHistoryList(
@@ -236,9 +219,9 @@ function firstOrNull(values: string[]): string | null {
 
 /**
  * Parse stored assessment response rows into a typed self-report.
- * Unknown keys and bad values are dropped (listed in the result).
- * Removed v3 questions (disability_detail, interrupted_detail, employer,
- * lives_with_others) always return empty on the typed model.
+ * Unknown or removed keys (including v4 sex, gender, pronouns, people lists,
+ * caregivers, language, cultural_background) are dropped cleanly and never
+ * produce client lines.
  */
 export function parseBackgroundSelfReport(
   rows: readonly BackgroundResponseRow[]
@@ -247,7 +230,12 @@ export function parseBackgroundSelfReport(
   const droppedValues: ParseBackgroundSelfReportResult["droppedValues"] = []
   const seenUnknown = new Set<string>()
 
+  let hasV5OnlyKey = false
+  let hasRemovedV4Key = false
+
   for (const row of rows) {
+    if (V5_ADDED_KEYS.has(row.elementKey)) hasV5OnlyKey = true
+    if (V4_REMOVED_KEYS.has(row.elementKey)) hasRemovedV4Key = true
     if (!KNOWN_KEYS.has(row.elementKey) && !seenUnknown.has(row.elementKey)) {
       seenUnknown.add(row.elementKey)
       droppedUnknownKeys.push(row.elementKey)
@@ -255,49 +243,100 @@ export function parseBackgroundSelfReport(
   }
 
   const report = emptyBackgroundSelfReportV2()
+  if (hasRemovedV4Key && !hasV5OnlyKey) {
+    report.sourceVersion = 4
+  }
   const list = [...rows]
 
-  const sexRaw = firstOrNull(valuesForKey(list, "sex"))
-  if (sexRaw != null) {
-    report.sex = parseSingleChoice(sexRaw, SEX_OPTIONS as readonly SexOption[], droppedValues, "sex")
+  // --- 1. Ethnicity and religion ---
+  const bornRaw = firstOrNull(valuesForKey(list, "bsr_born_in_australia"))
+  if (bornRaw != null) {
+    report.bornInAustralia = parseYesNoInPerson(
+      bornRaw,
+      droppedValues,
+      "bsr_born_in_australia"
+    )
   }
-
-  const genderDiffersRaw = firstOrNull(valuesForKey(list, "gender_differs"))
-  if (genderDiffersRaw != null) {
-    report.genderDiffers = parseYesNoInPerson(genderDiffersRaw, droppedValues, "gender_differs")
+  for (const raw of valuesForKey(list, "bsr_country_of_birth")) {
+    const text = parseText(raw, droppedValues, "bsr_country_of_birth")
+    if (text) report.countryOfBirth = text
   }
-  for (const raw of valuesForKey(list, "gender_identity")) {
-    const text = parseText(raw, droppedValues, "gender_identity")
-    if (text) report.genderIdentity = text
+  const ageOnArrivalRaw = firstOrNull(valuesForKey(list, "bsr_age_on_arrival"))
+  if (ageOnArrivalRaw != null) {
+    report.ageOnArrival = parseWholeAge(
+      ageOnArrivalRaw,
+      droppedValues,
+      "bsr_age_on_arrival"
+    )
   }
-  for (const raw of valuesForKey(list, "pronouns")) {
-    const text = parseText(raw, droppedValues, "pronouns")
-    if (text) report.pronouns = text
+  const atsiRaw = firstOrNull(valuesForKey(list, "bsr_atsi"))
+  if (atsiRaw != null) {
+    report.aboriginalTorresStrait = parseYesNoInPerson(
+      atsiRaw,
+      droppedValues,
+      "bsr_atsi"
+    )
   }
-  for (const raw of valuesForKey(list, "cultural_background")) {
-    const text = parseText(raw, droppedValues, "cultural_background")
+  const culturalYnRaw = firstOrNull(valuesForKey(list, "bsr_cultural_background_yn"))
+  if (culturalYnRaw != null) {
+    report.culturalBackgroundYesNo = parseYesNoInPerson(
+      culturalYnRaw,
+      droppedValues,
+      "bsr_cultural_background_yn"
+    )
+  }
+  for (const raw of valuesForKey(list, "bsr_cultural_background")) {
+    const text = parseText(raw, droppedValues, "bsr_cultural_background")
     if (text) report.culturalBackground = text
+  }
+  const languageOtherRaw = firstOrNull(valuesForKey(list, "bsr_language_other"))
+  if (languageOtherRaw != null) {
+    report.languageOtherThanEnglish = parseYesNoInPerson(
+      languageOtherRaw,
+      droppedValues,
+      "bsr_language_other"
+    )
+  }
+  for (const raw of valuesForKey(list, "bsr_language")) {
+    const text = parseText(raw, droppedValues, "bsr_language")
+    if (text) report.language = text
+  }
+  const religionYnRaw = firstOrNull(valuesForKey(list, "bsr_religion_yn"))
+  if (religionYnRaw != null) {
+    report.religionYesNo = parseYesNoInPerson(
+      religionYnRaw,
+      droppedValues,
+      "bsr_religion_yn"
+    )
   }
   for (const raw of valuesForKey(list, "religion")) {
     const text = parseText(raw, droppedValues, "religion")
     if (text) report.religion = text
   }
-  for (const raw of valuesForKey(list, "language")) {
-    const text = parseText(raw, droppedValues, "language")
-    if (text) report.language = text
-  }
 
+  // --- 2. Disability ---
   const disabilityRaw = firstOrNull(valuesForKey(list, "disability"))
   if (disabilityRaw != null) {
     report.disability = parseYesNoInPerson(disabilityRaw, droppedValues, "disability")
   }
-  // disability_detail removed in v3 — leave empty
-  report.disabilityDetail = ""
+  for (const raw of valuesForKey(list, "bsr_disability_detail")) {
+    const text = parseText(raw, droppedValues, "bsr_disability_detail")
+    if (text) report.disabilityDetail = text
+  }
+  const accessNeedsYnRaw = firstOrNull(valuesForKey(list, "bsr_access_needs_yn"))
+  if (accessNeedsYnRaw != null) {
+    report.accessNeedsYesNo = parseYesNoInPerson(
+      accessNeedsYnRaw,
+      droppedValues,
+      "bsr_access_needs_yn"
+    )
+  }
   for (const raw of valuesForKey(list, "access_needs")) {
     const text = parseText(raw, droppedValues, "access_needs")
     if (text) report.accessNeeds = text
   }
 
+  // --- 3. Education ---
   const educationRaw = firstOrNull(valuesForKey(list, "education_level"))
   if (educationRaw != null) {
     report.educationLevel = parseSingleChoice(
@@ -311,23 +350,29 @@ export function parseBackgroundSelfReport(
     const text = parseText(raw, droppedValues, "field_of_study")
     if (text) report.fieldOfStudy = text
   }
-
   const studyingRaw = firstOrNull(valuesForKey(list, "currently_studying"))
   if (studyingRaw != null) {
-    report.currentlyStudying = parseYesNoInPerson(studyingRaw, droppedValues, "currently_studying")
+    report.currentlyStudying = parseYesNoInPerson(
+      studyingRaw,
+      droppedValues,
+      "currently_studying"
+    )
   }
   for (const raw of valuesForKey(list, "studying_detail")) {
     const text = parseText(raw, droppedValues, "studying_detail")
     if (text) report.studyingDetail = text
   }
-
   const interruptedRaw = firstOrNull(valuesForKey(list, "study_interrupted"))
   if (interruptedRaw != null) {
-    report.studyInterrupted = parseYesNoInPerson(interruptedRaw, droppedValues, "study_interrupted")
+    report.studyInterrupted = parseYesNoInPerson(
+      interruptedRaw,
+      droppedValues,
+      "study_interrupted"
+    )
   }
-  // interrupted_detail removed in v3 — leave empty
   report.interruptedDetail = ""
 
+  // --- 4. Occupation and finance ---
   const workRaw = firstOrNull(valuesForKey(list, "work_status"))
   if (workRaw != null) {
     report.workStatus = parseSingleChoice(
@@ -341,7 +386,6 @@ export function parseBackgroundSelfReport(
     const text = parseText(raw, droppedValues, "job_role")
     if (text) report.jobRole = text
   }
-  // employer removed in v3 — leave empty
   report.employer = ""
   for (const raw of valuesForKey(list, "recent_job")) {
     const text = parseText(raw, droppedValues, "recent_job")
@@ -351,12 +395,12 @@ export function parseBackgroundSelfReport(
     const text = parseText(raw, droppedValues, "work_other")
     if (text) report.workOther = text
   }
-
   const hardRaw = firstOrNull(valuesForKey(list, "hard_to_afford"))
   if (hardRaw != null) {
     report.hardToAfford = parseYesNoInPerson(hardRaw, droppedValues, "hard_to_afford")
   }
 
+  // --- 5. Relationships ---
   const relRaw = firstOrNull(valuesForKey(list, "relationship_status"))
   if (relRaw != null) {
     if (asTrimmed(relRaw) === IN_PERSON_VALUE) {
@@ -370,56 +414,32 @@ export function parseBackgroundSelfReport(
       )
     }
   }
-  report.partner = parsePersonList(valuesForKey(list, "partner"), "partner", droppedValues)
-
-  const hasPastRaw = firstOrNull(valuesForKey(list, "bsr_has_past_relationships"))
-  if (hasPastRaw != null) {
-    report.hasPastRelationships = parseYesNoInPerson(
-      hasPastRaw,
+  const marriedBeforeRaw = firstOrNull(valuesForKey(list, "bsr_married_before"))
+  if (marriedBeforeRaw != null) {
+    report.marriedBefore = parseYesNoInPerson(
+      marriedBeforeRaw,
       droppedValues,
-      "bsr_has_past_relationships"
+      "bsr_married_before"
     )
   }
-  report.previousRelationships = parsePersonList(
-    valuesForKey(list, "previous_relationships"),
-    "previous_relationships",
-    droppedValues
-  )
-
+  const otherPastRaw = firstOrNull(valuesForKey(list, "bsr_other_past_relationships"))
+  if (otherPastRaw != null) {
+    report.otherPastRelationships = parseYesNoInPerson(
+      otherPastRaw,
+      droppedValues,
+      "bsr_other_past_relationships"
+    )
+  }
   const hasChildrenRaw = firstOrNull(valuesForKey(list, "bsr_has_children"))
   if (hasChildrenRaw != null) {
-    report.hasChildren = parseYesNoInPerson(hasChildrenRaw, droppedValues, "bsr_has_children")
-  }
-  report.children = parsePersonList(valuesForKey(list, "children"), "children", droppedValues)
-
-  const raisedByRaw = firstOrNull(valuesForKey(list, "bsr_raised_by"))
-  if (raisedByRaw != null) {
-    report.raisedBy = parseSingleChoice(
-      raisedByRaw,
-      RAISED_BY_VALUES as readonly RaisedByValue[],
+    report.hasChildren = parseYesNoInPerson(
+      hasChildrenRaw,
       droppedValues,
-      "bsr_raised_by"
+      "bsr_has_children"
     )
   }
 
-  report.parents = parsePersonList(valuesForKey(list, "parents"), "parents", droppedValues)
-  const parentsTogetherRaw = firstOrNull(valuesForKey(list, "parents_together"))
-  if (parentsTogetherRaw != null) {
-    report.parentsTogether = parseSingleChoice(
-      parentsTogetherRaw,
-      PARENTS_TOGETHER_VALUES as readonly ParentsTogetherValue[],
-      droppedValues,
-      "parents_together"
-    )
-  }
-
-  const hasSiblingsRaw = firstOrNull(valuesForKey(list, "bsr_has_siblings"))
-  if (hasSiblingsRaw != null) {
-    report.hasSiblings = parseYesNoInPerson(hasSiblingsRaw, droppedValues, "bsr_has_siblings")
-  }
-  report.siblings = parsePersonList(valuesForKey(list, "siblings"), "siblings", droppedValues)
-
-  const lives: LivesWithSelfReportValue[] = []
+  // --- 6. Living situation ---
   const livesSeen = new Set<LivesWithSelfReportValue>()
   for (const raw of valuesForKey(list, "lives_with")) {
     const value = asTrimmed(raw)
@@ -428,17 +448,12 @@ export function parseBackgroundSelfReport(
       continue
     }
     if (isOneOf(value, LIVES_WITH_SELF_REPORT_VALUES)) {
-      if (!livesSeen.has(value)) {
-        livesSeen.add(value)
-        lives.push(value)
-      }
+      livesSeen.add(value)
       continue
     }
     droppedValues.push({ elementKey: "lives_with", responseValue: raw, reason: "invalid_choice" })
   }
   report.livesWith = LIVES_WITH_SELF_REPORT_VALUES.filter((key) => livesSeen.has(key))
-
-  // lives_with_others removed in v3 — leave empty
   report.livesWithOthers = ""
 
   const housingTypeRaw = firstOrNull(valuesForKey(list, "housing_type"))
@@ -460,21 +475,28 @@ export function parseBackgroundSelfReport(
     )
   }
 
+  // --- 7. Your history ---
   const histPhysicalRaw = firstOrNull(valuesForKey(list, "hist_physical"))
   if (histPhysicalRaw != null) {
-    report.histPhysical = parseYesNoInPerson(histPhysicalRaw, droppedValues, "hist_physical")
+    report.histPhysical = parseYesNoInPerson(
+      histPhysicalRaw,
+      droppedValues,
+      "hist_physical"
+    )
   }
   report.histPhysicalList = parseHistoryList(
     valuesForKey(list, "hist_physical_list"),
     "hist_physical_list",
     droppedValues
   )
-
   const histSubstanceRaw = firstOrNull(valuesForKey(list, "hist_substance"))
   if (histSubstanceRaw != null) {
-    report.histSubstance = parseYesNoInPerson(histSubstanceRaw, droppedValues, "hist_substance")
+    report.histSubstance = parseYesNoInPerson(
+      histSubstanceRaw,
+      droppedValues,
+      "hist_substance"
+    )
   }
-
   const histMentalRaw = firstOrNull(valuesForKey(list, "hist_mental"))
   if (histMentalRaw != null) {
     report.histMental = parseYesNoInPerson(histMentalRaw, droppedValues, "hist_mental")
@@ -484,24 +506,35 @@ export function parseBackgroundSelfReport(
     "hist_mental_list",
     droppedValues
   )
-
   const histSelfharmRaw = firstOrNull(valuesForKey(list, "hist_selfharm"))
   if (histSelfharmRaw != null) {
-    report.histSelfharm = parseYesNoInPerson(histSelfharmRaw, droppedValues, "hist_selfharm")
+    report.histSelfharm = parseYesNoInPerson(
+      histSelfharmRaw,
+      droppedValues,
+      "hist_selfharm"
+    )
   }
-
   const histTraumaRaw = firstOrNull(valuesForKey(list, "hist_trauma"))
   if (histTraumaRaw != null) {
     report.histTrauma = parseYesNoInPerson(histTraumaRaw, droppedValues, "hist_trauma")
   }
 
+  // --- 8. Family history ---
   const famPhysicalRaw = firstOrNull(valuesForKey(list, "bsr_fam_physical"))
   if (famPhysicalRaw != null) {
-    report.famPhysical = parseFamHistory(famPhysicalRaw, droppedValues, "bsr_fam_physical")
+    report.famPhysical = parseFamHistory(
+      famPhysicalRaw,
+      droppedValues,
+      "bsr_fam_physical"
+    )
   }
   const famSubstanceRaw = firstOrNull(valuesForKey(list, "fam_substance"))
   if (famSubstanceRaw != null) {
-    report.famSubstance = parseFamHistory(famSubstanceRaw, droppedValues, "fam_substance")
+    report.famSubstance = parseFamHistory(
+      famSubstanceRaw,
+      droppedValues,
+      "fam_substance"
+    )
   }
   const famMentalRaw = firstOrNull(valuesForKey(list, "fam_mental"))
   if (famMentalRaw != null) {
@@ -509,13 +542,21 @@ export function parseBackgroundSelfReport(
   }
   const famOtherRaw = firstOrNull(valuesForKey(list, "bsr_fam_other_events"))
   if (famOtherRaw != null) {
-    report.famOtherEvents = parseFamHistory(famOtherRaw, droppedValues, "bsr_fam_other_events")
+    report.famOtherEvents = parseFamHistory(
+      famOtherRaw,
+      droppedValues,
+      "bsr_fam_other_events"
+    )
   }
 
   return { report, droppedUnknownKeys, droppedValues }
 }
 
-/** True when the rows look like a BACKGROUND_SR shared-form submission (any known key present). */
-export function hasBackgroundSelfReportV2Rows(rows: readonly BackgroundResponseRow[]): boolean {
-  return rows.some((row) => KNOWN_KEYS.has(row.elementKey))
+/** True when the rows look like a BACKGROUND_SR shared-form submission (v4 or v5). */
+export function hasBackgroundSelfReportV2Rows(
+  rows: readonly BackgroundResponseRow[]
+): boolean {
+  return rows.some(
+    (row) => KNOWN_KEYS.has(row.elementKey) || V4_REMOVED_KEYS.has(row.elementKey)
+  )
 }

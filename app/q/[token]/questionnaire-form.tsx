@@ -3,6 +3,10 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 
+import { ClientCollectionNotice } from "@/components/assessments/client-collection-notice"
+import { ClientThankYou } from "@/components/assessments/client-thank-you"
+import { RadioOptionList } from "@/components/assessments/form/radio-option-list"
+import { Button } from "@/components/ui/button"
 import type { BatteryNavContext } from "@/lib/assessments/battery-nav"
 import {
   currentQuestionnaireUrl,
@@ -16,17 +20,7 @@ import type {
   QuestionnaireData,
   QuestionnaireQuestion,
 } from "@/lib/assessments/load-questionnaire"
-import { RadioOptionList } from "@/components/assessments/form/radio-option-list"
-import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-
-const STANDALONE_CONFIRMATION =
-  "Thank you. Your responses have been submitted."
-
-const BATTERY_CONFIRMATION =
-  "Thank you. Your Pre-Session Questionnaire is complete."
-
-const BATTERY_RESPONSES_KEY_PREFIX = "battery-responses:"
 
 type SubmitResponse = {
   success?: boolean
@@ -35,33 +29,14 @@ type SubmitResponse = {
   batteryComplete?: boolean
 }
 
-function storageKey(token: string) {
-  return `${BATTERY_RESPONSES_KEY_PREFIX}${token}`
-}
-
-function readStoredResponses(token: string): Record<string, string> {
-  if (typeof window === "undefined") return {}
-  try {
-    const raw = sessionStorage.getItem(storageKey(token))
-    if (!raw) return {}
-    const parsed = JSON.parse(raw) as Record<string, string>
-    return parsed && typeof parsed === "object" ? parsed : {}
-  } catch {
-    return {}
-  }
-}
-
-function writeStoredResponses(token: string, responses: Record<string, string>) {
-  if (typeof window === "undefined") return
-  sessionStorage.setItem(storageKey(token), JSON.stringify(responses))
-}
-
 export function QuestionnaireForm({
   token,
+  practiceName,
   assessmentName,
   instructionText,
   questions,
   carriedResponses,
+  submittedResponses,
   contextNote,
   conditionalSkip,
   batteryNextToken,
@@ -72,24 +47,26 @@ export function QuestionnaireForm({
   batteryNav: BatteryNavContext
 }) {
   const router = useRouter()
-  const [responses, setResponses] = useState<Record<string, string>>({})
+  const [responses, setResponses] = useState<Record<string, string>>(() => ({
+    ...carriedResponses,
+    ...submittedResponses,
+  }))
   const [previousUrl, setPreviousUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [confirmationMessage, setConfirmationMessage] = useState<string | null>(
-    null
-  )
+  const [submitted, setSubmitted] = useState(false)
   const [unansweredIds, setUnansweredIds] = useState<Set<string>>(new Set())
 
   useEffect(() => {
-    // Carried-forward defaults apply first, then session storage on top — if the client
-    // already interacted with this exact page this session (e.g. navigated back to it), their
-    // own in-progress edits take precedence over the original carried-forward default.
-    setResponses({ ...carriedResponses, ...readStoredResponses(token) })
+    // Carried-forward defaults apply first, then any previously submitted answers
+    // loaded from the server when returning to an earlier battery step (PV-4).
+    /* eslint-disable react-hooks/set-state-in-effect -- sync state when token changes */
+    setResponses({ ...carriedResponses, ...submittedResponses })
     setPreviousUrl(readBatteryPreviousUrl(token))
     setError(null)
-    setConfirmationMessage(null)
-  }, [token, carriedResponses])
+    setSubmitted(false)
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [token, carriedResponses, submittedResponses])
 
   const gateValue = conditionalSkip ? responses[conditionalSkip.triggerElementId] : undefined
 
@@ -98,37 +75,24 @@ export function QuestionnaireForm({
     const defaults = conditionalSkip.skippedDefaults
 
     if (gateValue === conditionalSkip.triggerValue) {
-      // Force-default the skipped questions whenever the trigger answer is given, even if
-      // they already had values from an earlier pass through the form — a "No" here means
-      // those answers are no longer applicable, not that they should be preserved.
-      setResponses((prev) => {
-        const next = { ...prev, ...defaults }
-        writeStoredResponses(token, next)
-        return next
-      })
+      /* eslint-disable react-hooks/set-state-in-effect -- conditional skip gate */
+      setResponses((prev) => ({ ...prev, ...defaults }))
+      /* eslint-enable react-hooks/set-state-in-effect */
     } else if (gateValue !== undefined) {
-      // Trigger answer changed away from the skip condition — clear any previously-set
-      // skip defaults so those questions are asked fresh, not left stale from a prior answer.
       setResponses((prev) => {
         const hasAnyDefaults = Object.keys(defaults).some((id) => prev[id] !== undefined)
         if (!hasAnyDefaults) return prev
         const next = { ...prev }
         for (const id of Object.keys(defaults)) delete next[id]
-        writeStoredResponses(token, next)
         return next
       })
     }
-    // Only re-run when the trigger question's own answer changes, not on every keystroke
-    // elsewhere in the form.
+    // Only re-run when the trigger question's own answer changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gateValue])
 
   function setAnswer(elementId: string, value: string) {
-    setResponses((prev) => {
-      const next = { ...prev, [elementId]: value }
-      writeStoredResponses(token, next)
-      return next
-    })
+    setResponses((prev) => ({ ...prev, [elementId]: value }))
     setUnansweredIds((prev) => {
       if (!prev.has(elementId)) return prev
       const next = new Set(prev)
@@ -169,8 +133,6 @@ export function QuestionnaireForm({
 
     setLoading(true)
     try {
-      writeStoredResponses(token, responses)
-
       const payload: {
         token: string
         responses: Record<string, string>
@@ -194,11 +156,6 @@ export function QuestionnaireForm({
         return
       }
 
-      // Always check the actual response for a next step, rather than deciding in advance
-      // from client-side batteryNav state computed at page load. That state can be stale —
-      // e.g. a diagnostic battery trigger (like ASRS Part A -> Part B) may create the next
-      // link reactively, during this very submission, which the client couldn't have known
-      // about when the page first loaded.
       const forwardUrl = readBatteryForwardUrl(token)
       const navigateUrl = forwardUrl ?? data.nextUrl
 
@@ -207,19 +164,12 @@ export function QuestionnaireForm({
           rememberBatteryNavigation(data.nextUrl)
         }
 
-        // router.refresh() forces Next.js to re-fetch this route from the server instead of
-        // reusing a client-side cached render from earlier in the session. Without it, going
-        // Previous then Forward again can re-serve the page exactly as it looked on the first
-        // visit — including a stale batteryNextToken — which then fails server-side validation
-        // against the access link's real current state ("This questionnaire link is not valid").
         router.push(navigateUrl)
         router.refresh()
         return
       }
 
-      setConfirmationMessage(
-        data.batteryComplete ? BATTERY_CONFIRMATION : STANDALONE_CONFIRMATION
-      )
+      setSubmitted(true)
     } catch {
       setError("Unable to submit your responses. Please try again.")
     } finally {
@@ -231,9 +181,7 @@ export function QuestionnaireForm({
     const targetUrl = previousUrl ?? readBatteryPreviousUrl(token)
     if (!targetUrl) return
 
-    writeStoredResponses(token, responses)
     setError(null)
-    // See the comment in submitCurrentStep — same reasoning applies to Previous navigation.
     router.push(targetUrl)
     router.refresh()
   }
@@ -253,26 +201,21 @@ export function QuestionnaireForm({
       ? questions.filter((q) => !(q.elementId in conditionalSkip.skippedDefaults))
       : questions
 
-  if (confirmationMessage) {
-    return (
-      <div className="flex min-h-full flex-1 items-center justify-center px-4 py-16">
-        <div className="max-w-md space-y-2 text-center">
-          <p className="text-lg font-medium">{confirmationMessage}</p>
-          <p className="text-sm text-muted-foreground">
-            You may now safely close this window.
-          </p>
-        </div>
-      </div>
-    )
+  if (submitted) {
+    return <ClientThankYou practiceName={practiceName} />
   }
 
   return (
     <div className="mx-auto w-full max-w-lg px-4 py-8 pb-16">
       <header className="mb-8 space-y-3">
+        {practiceName ? (
+          <p className="text-sm text-muted-foreground">{practiceName}</p>
+        ) : null}
         <h1 className="text-2xl font-semibold tracking-tight">{assessmentName}</h1>
         <p className="text-base leading-relaxed text-muted-foreground">
           {instructionText}
         </p>
+        <ClientCollectionNotice />
         {contextNote ? (
           <div className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm leading-snug">
             <span className="font-medium">Based on your earlier answers, </span>

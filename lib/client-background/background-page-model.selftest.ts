@@ -46,10 +46,10 @@ const fullContact = {
 
 const sr = {
   ...emptyBackgroundSelfReportV2(),
-  sex: "Male" as const,
+  culturalBackgroundYesNo: "yes" as const,
   culturalBackground: "Greek Australian",
-  language: "",
-  religion: "in_person",
+  languageOtherThanEnglish: null,
+  religionYesNo: "in_person" as const,
   disability: "yes" as const,
   educationLevel: "Bachelor degree",
 }
@@ -223,7 +223,7 @@ const counts = totalInProgressInterviewCounts({
   events: [],
 })
 assert.ok(counts.toAnswer > 0, "in-progress counts include toAnswer")
-assert.ok(counts.toCheck >= 2, "in-progress counts include purple sex + cultural background toCheck")
+assert.ok(counts.toCheck >= 1, "in-progress counts include purple cultural background toCheck")
 console.log("ok — totalInProgressInterviewCounts aggregates interview counts")
 
 console.log("background-page-model.selftest.ts: ok")

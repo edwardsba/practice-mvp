@@ -141,9 +141,19 @@ export function PersonalDetailsPanel({
     return () => cancelAnimationFrame(frame)
   }, [initialSection])
 
+  const parsedAgeDraft = useMemo(() => {
+    const trimmed = ethnicity.ageOnArrivalText.trim()
+    if (!trimmed || !/^\d+$/.test(trimmed)) return null
+    return Number(trimmed)
+  }, [ethnicity.ageOnArrivalText])
+
   const clientAnswers = useMemo(
     () =>
       personalDetailsClientAnswers(selfReport, {
+        bornInAustralia: ethnicity.bornInAustralia,
+        countryOfBirth: ethnicity.countryOfBirth,
+        ageOnArrival: parsedAgeDraft,
+        aboriginalTorresStrait: ethnicity.aboriginalTorresStrait,
         culturalBackgroundYesNo: ethnicity.culturalBackgroundYesNo,
         raceEthnicity: ethnicity.raceEthnicity,
         languageOtherThanEnglish: ethnicity.languageOtherThanEnglish,
@@ -151,7 +161,7 @@ export function PersonalDetailsPanel({
         religionYesNo: ethnicity.religionYesNo,
         religion: ethnicity.religion,
       }),
-    [selfReport, ethnicity]
+    [selfReport, ethnicity, parsedAgeDraft]
   )
 
   async function handleSave() {
@@ -254,71 +264,124 @@ export function PersonalDetailsPanel({
 
           {/* 1. Born in Australia? */}
           <div className="space-y-4">
-            <ChoiceButtons
-              id="pd_born_in_australia"
-              label="Born in Australia?"
-              value={boolToChoice(ethnicity.bornInAustralia)}
-              options={YES_NO_OPTIONS}
-              onChange={(next) => {
-                const bornInAustralia = next === "yes" ? true : next === "no" ? false : null
-                setAgeError(null)
-                setEthnicity((current) => ({
-                  ...current,
-                  bornInAustralia,
-                  countryOfBirth: bornInAustralia === false ? current.countryOfBirth : "",
-                  ageOnArrivalText: bornInAustralia === false ? current.ageOnArrivalText : "",
-                }))
-              }}
-            />
+            <div className="space-y-2">
+              <ChoiceButtons
+                id="pd_born_in_australia"
+                label="Born in Australia?"
+                value={boolToChoice(ethnicity.bornInAustralia)}
+                options={YES_NO_OPTIONS}
+                onChange={(next) => {
+                  const bornInAustralia = next === "yes" ? true : next === "no" ? false : null
+                  setAgeError(null)
+                  setEthnicity((current) => ({
+                    ...current,
+                    bornInAustralia,
+                    countryOfBirth: bornInAustralia === false ? current.countryOfBirth : "",
+                    ageOnArrivalText: bornInAustralia === false ? current.ageOnArrivalText : "",
+                  }))
+                }}
+              />
+              <FormClientAnswerLine
+                state={clientAnswers.bornInAustralia}
+                fieldLabel="Born in Australia"
+                onUse={(applied) => {
+                  const bornInAustralia = applied === "yes"
+                  setAgeError(null)
+                  setEthnicity((current) => ({
+                    ...current,
+                    bornInAustralia,
+                    countryOfBirth: bornInAustralia ? "" : current.countryOfBirth,
+                    ageOnArrivalText: bornInAustralia ? "" : current.ageOnArrivalText,
+                  }))
+                }}
+              />
+            </div>
 
             {/* 2 & 3. Country of birth + Age on arrival (shown only when Born in Australia is No) */}
             {ethnicity.bornInAustralia === false ? (
               <div className="space-y-4 border-l-2 border-muted pl-4">
-                <TextField
-                  id="pd_country_of_birth"
-                  label="Country of birth"
-                  value={ethnicity.countryOfBirth}
-                  onChange={(countryOfBirth) =>
-                    setEthnicity((current) => ({ ...current, countryOfBirth }))
-                  }
-                />
-                <Field
-                  label="Age on arrival in Australia"
-                  htmlFor="pd_age_on_arrival"
-                  error={ageError}
-                >
-                  <Input
-                    id="pd_age_on_arrival"
-                    className={cn(mobileControlClassName, "min-h-11")}
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={ethnicity.ageOnArrivalText}
-                    onChange={(event) => {
+                <div className="space-y-2">
+                  <TextField
+                    id="pd_country_of_birth"
+                    label="Country of birth"
+                    value={ethnicity.countryOfBirth}
+                    onChange={(countryOfBirth) =>
+                      setEthnicity((current) => ({ ...current, countryOfBirth }))
+                    }
+                  />
+                  <FormClientAnswerLine
+                    state={clientAnswers.countryOfBirth}
+                    fieldLabel="Country of birth"
+                    onUse={(applied) =>
+                      setEthnicity((current) => ({
+                        ...current,
+                        countryOfBirth: applied,
+                      }))
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Field
+                    label="Age on arrival in Australia"
+                    htmlFor="pd_age_on_arrival"
+                    error={ageError}
+                  >
+                    <Input
+                      id="pd_age_on_arrival"
+                      className={cn(mobileControlClassName, "min-h-11")}
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={ethnicity.ageOnArrivalText}
+                      onChange={(event) => {
+                        setAgeError(null)
+                        setEthnicity((current) => ({
+                          ...current,
+                          ageOnArrivalText: event.target.value,
+                        }))
+                      }}
+                    />
+                  </Field>
+                  <FormClientAnswerLine
+                    state={clientAnswers.ageOnArrival}
+                    fieldLabel="Age on arrival in Australia"
+                    onUse={(applied) => {
                       setAgeError(null)
                       setEthnicity((current) => ({
                         ...current,
-                        ageOnArrivalText: event.target.value,
+                        ageOnArrivalText: applied,
                       }))
                     }}
                   />
-                </Field>
+                </div>
               </div>
             ) : null}
           </div>
 
           {/* 4. Aboriginal or Torres Strait Islander? */}
-          <ChoiceButtons
-            id="pd_aboriginal_torres_strait"
-            label="Aboriginal or Torres Strait Islander?"
-            value={ethnicity.aboriginalTorresStrait ?? ""}
-            options={ATSI_OPTIONS}
-            onChange={(next) =>
-              setEthnicity((current) => ({
-                ...current,
-                aboriginalTorresStrait: (next || null) as AboriginalTorresStraitAnswer | null,
-              }))
-            }
-          />
+          <div className="space-y-2">
+            <ChoiceButtons
+              id="pd_aboriginal_torres_strait"
+              label="Aboriginal or Torres Strait Islander?"
+              value={ethnicity.aboriginalTorresStrait ?? ""}
+              options={ATSI_OPTIONS}
+              onChange={(next) =>
+                setEthnicity((current) => ({
+                  ...current,
+                  aboriginalTorresStrait: (next || null) as AboriginalTorresStraitAnswer | null,
+                }))
+              }
+            />
+            <FormClientAnswerLine
+              state={clientAnswers.aboriginalTorresStrait}
+              fieldLabel="Aboriginal or Torres Strait Islander"
+              onUse={(applied) =>
+                setEthnicity((current) => ({
+                  ...current,
+                  aboriginalTorresStrait: applied as AboriginalTorresStraitAnswer,
+                }))
+              }
+            />
+          </div>
 
           {/* 5. Cultural or ethnic background? */}
           <div className="space-y-2">
@@ -336,8 +399,20 @@ export function PersonalDetailsPanel({
                 }))
               }}
             />
+            <FormClientAnswerLine
+              state={clientAnswers.culturalBackgroundYesNo}
+              fieldLabel="Cultural or ethnic background"
+              onUse={(applied) => {
+                const culturalBackgroundYesNo = applied === "yes"
+                setEthnicity((current) => ({
+                  ...current,
+                  culturalBackgroundYesNo,
+                  raceEthnicity: culturalBackgroundYesNo ? current.raceEthnicity : "",
+                }))
+              }}
+            />
             {showCulturalWhich ? (
-              <div className="border-l-2 border-muted pl-4">
+              <div className="space-y-2 border-l-2 border-muted pl-4">
                 <TextField
                   id="pd_cultural_background_which"
                   label="Which?"
@@ -346,19 +421,19 @@ export function PersonalDetailsPanel({
                     setEthnicity((current) => ({ ...current, raceEthnicity }))
                   }
                 />
+                <FormClientAnswerLine
+                  state={clientAnswers.culturalBackground}
+                  fieldLabel="Cultural or ethnic background"
+                  onUse={(applied) =>
+                    setEthnicity((current) => ({
+                      ...current,
+                      culturalBackgroundYesNo: true,
+                      raceEthnicity: applied,
+                    }))
+                  }
+                />
               </div>
             ) : null}
-            <FormClientAnswerLine
-              state={clientAnswers.culturalBackground}
-              fieldLabel="Cultural or ethnic background"
-              onUse={(applied) =>
-                setEthnicity((current) => ({
-                  ...current,
-                  culturalBackgroundYesNo: true,
-                  raceEthnicity: applied,
-                }))
-              }
-            />
           </div>
 
           {/* 6. Language other than English at home? */}
@@ -379,8 +454,20 @@ export function PersonalDetailsPanel({
                 }))
               }}
             />
+            <FormClientAnswerLine
+              state={clientAnswers.languageOtherThanEnglish}
+              fieldLabel="Language other than English at home"
+              onUse={(applied) => {
+                const languageOtherThanEnglish = applied === "yes"
+                setEthnicity((current) => ({
+                  ...current,
+                  languageOtherThanEnglish,
+                  primaryLanguage: languageOtherThanEnglish ? current.primaryLanguage : "",
+                }))
+              }}
+            />
             {showLanguageWhich ? (
-              <div className="border-l-2 border-muted pl-4">
+              <div className="space-y-2 border-l-2 border-muted pl-4">
                 <TextField
                   id="pd_language_which"
                   label="Which language?"
@@ -389,19 +476,19 @@ export function PersonalDetailsPanel({
                     setEthnicity((current) => ({ ...current, primaryLanguage }))
                   }
                 />
+                <FormClientAnswerLine
+                  state={clientAnswers.language}
+                  fieldLabel="Which language"
+                  onUse={(applied) =>
+                    setEthnicity((current) => ({
+                      ...current,
+                      languageOtherThanEnglish: true,
+                      primaryLanguage: applied,
+                    }))
+                  }
+                />
               </div>
             ) : null}
-            <FormClientAnswerLine
-              state={clientAnswers.language}
-              fieldLabel="Language other than English at home"
-              onUse={(applied) =>
-                setEthnicity((current) => ({
-                  ...current,
-                  languageOtherThanEnglish: true,
-                  primaryLanguage: applied,
-                }))
-              }
-            />
           </div>
 
           {/* 7. Religion or spiritual practice? */}
@@ -420,27 +507,39 @@ export function PersonalDetailsPanel({
                 }))
               }}
             />
+            <FormClientAnswerLine
+              state={clientAnswers.religionYesNo}
+              fieldLabel="Religion or spiritual practice"
+              onUse={(applied) => {
+                const religionYesNo = applied === "yes"
+                setEthnicity((current) => ({
+                  ...current,
+                  religionYesNo,
+                  religion: religionYesNo ? current.religion : "",
+                }))
+              }}
+            />
             {showReligionWhich ? (
-              <div className="border-l-2 border-muted pl-4">
+              <div className="space-y-2 border-l-2 border-muted pl-4">
                 <TextField
                   id="pd_religion_which"
                   label="Which?"
                   value={ethnicity.religion}
                   onChange={(religion) => setEthnicity((current) => ({ ...current, religion }))}
                 />
+                <FormClientAnswerLine
+                  state={clientAnswers.religion}
+                  fieldLabel="Religion or spiritual practice"
+                  onUse={(applied) =>
+                    setEthnicity((current) => ({
+                      ...current,
+                      religionYesNo: true,
+                      religion: applied,
+                    }))
+                  }
+                />
               </div>
             ) : null}
-            <FormClientAnswerLine
-              state={clientAnswers.religion}
-              fieldLabel="Religion or spiritual practice"
-              onUse={(applied) =>
-                setEthnicity((current) => ({
-                  ...current,
-                  religionYesNo: true,
-                  religion: applied,
-                }))
-              }
-            />
           </div>
         </section>
 

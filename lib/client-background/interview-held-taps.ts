@@ -27,6 +27,7 @@ import {
 import type { Demographics } from "@/lib/client-background/types"
 
 export const HELD_YES_NO_FIELD_KEYS = [
+  "identity.bornInAustralia",
   "identity.disability",
   "education.currentlyStudying",
   "education.disruption",
@@ -198,6 +199,16 @@ export function applyYesNoFieldValue(
   value: boolean
 ): Demographics {
   switch (fieldKey) {
+    case "identity.bornInAustralia":
+      return {
+        ...demographics,
+        identity: sanitizeIdentity({
+          ...demographics.identity,
+          bornInAustralia: value,
+          countryOfBirth: value ? "" : demographics.identity.countryOfBirth,
+          ageOnArrival: value ? null : demographics.identity.ageOnArrival,
+        }),
+      }
     case "identity.disability":
       return {
         ...demographics,

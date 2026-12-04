@@ -1,0 +1,24 @@
+"use client"
+
+import { clientThankYouContent } from "@/lib/assessments/client-form-copy"
+
+/**
+ * One universal thank-you screen for every client assessment (CP-5).
+ * Shows practice name, "Thank you", "Your answers have been submitted.",
+ * and "You can close this page now." Never mentions "your psychologist".
+ */
+export function ClientThankYou({ practiceName }: { practiceName: string }) {
+  const copy = clientThankYouContent(practiceName)
+  return (
+    <div className="flex min-h-full flex-1 items-center justify-center px-4 py-16">
+      <div className="max-w-md space-y-2 text-center">
+        {copy.practiceName ? (
+          <p className="text-sm text-muted-foreground">{copy.practiceName}</p>
+        ) : null}
+        <h1 className="text-2xl font-semibold tracking-tight">{copy.heading}</h1>
+        <p className="text-base">{copy.line1}</p>
+        <p className="text-sm text-muted-foreground">{copy.line2}</p>
+      </div>
+    </div>
+  )
+}

@@ -624,7 +624,6 @@ export function BackgroundSectionsView({
         <GenderSexualityPanel
           clientId={clientId}
           identity={demographics.identity}
-          client={isInterview ? suggestions?.identity : undefined}
           onSaved={(identity) => {
             onDemographicsSaved?.({ identity })
             triggerHighlight("section-5")

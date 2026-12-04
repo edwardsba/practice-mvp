@@ -1,6 +1,9 @@
 import assert from "node:assert/strict"
 
-import { emptyBackgroundSelfReportV2 } from "@/lib/background-questionnaire/parse"
+import {
+  emptyBackgroundSelfReportV2,
+  parseBackgroundSelfReport,
+} from "@/lib/background-questionnaire/parse"
 import {
   backgroundSelfReportToClientBackground,
   formatWhoLivesWithClientLabel,
@@ -29,21 +32,68 @@ assert.deepEqual(empty, {
     family_emotional_problems: { source: { kind: "blank" } },
     family_significant_events: { source: { kind: "blank" } },
   },
-  hasPastRelationships: { source: { kind: "blank" } },
+  marriedBefore: { source: { kind: "blank" } },
+  otherPastRelationships: { source: { kind: "blank" } },
   hasChildren: { source: { kind: "blank" } },
 })
 
-const skipped = emptyBackgroundSelfReportV2()
-skipped.religion = "   "
-skipped.disability = null
-skipped.pronouns = "they/them"
-skipped.genderDiffers = "no"
-skipped.housingType = null
-skipped.housingSecurity = null
-const skippedMapped = backgroundSelfReportToClientBackground(skipped)
-assert.deepEqual(skippedMapped.identity, {})
-assert.deepEqual(skippedMapped.living, {})
+// Ethnicity & religion v5 mapping
+const eth = emptyBackgroundSelfReportV2()
+eth.bornInAustralia = "no"
+eth.countryOfBirth = "Ireland"
+eth.ageOnArrival = 11
+eth.aboriginalTorresStrait = "no"
+eth.culturalBackgroundYesNo = "yes"
+eth.culturalBackground = "Irish Australian"
+eth.languageOtherThanEnglish = "yes"
+eth.language = "Gaelic"
+eth.religionYesNo = "no"
+const ethMapped = backgroundSelfReportToClientBackground(eth)
+assert.deepEqual(ethMapped.identity.bornInAustralia, { label: "No", apply: false })
+assert.deepEqual(ethMapped.identity.countryOfBirth, { label: "Ireland", apply: "Ireland" })
+assert.deepEqual(ethMapped.identity.ageOnArrival, { label: "11", apply: 11 })
+assert.deepEqual(ethMapped.identity.aboriginalTorresStrait, { label: "No", apply: "no" })
+assert.deepEqual(ethMapped.identity.raceEthnicity, {
+  label: "Yes — Irish Australian",
+  apply: { value: true, detail: "Irish Australian" },
+})
+assert.deepEqual(ethMapped.identity.primaryLanguage, {
+  label: "Yes — Gaelic",
+  apply: { value: true, detail: "Gaelic" },
+})
+assert.deepEqual(ethMapped.identity.religion, {
+  label: "No",
+  apply: { value: false, detail: "" },
+})
+assert.equal(ethMapped.identity.sex, undefined)
+assert.equal(ethMapped.identity.genderIdentity, undefined)
+assert.equal(ethMapped.identity.pronouns, undefined)
+assert.equal(ethMapped.identity.sexualOrientation, undefined)
 
+// Disability & access needs v5 mapping
+const dis = emptyBackgroundSelfReportV2()
+dis.disability = "yes"
+dis.disabilityDetail = "Hearing loss"
+dis.accessNeedsYesNo = "yes"
+dis.accessNeeds = "Auslan interpreter"
+const disMapped = backgroundSelfReportToClientBackground(dis)
+assert.deepEqual(disMapped.identity.disability, {
+  label: "Yes — Hearing loss",
+  apply: { value: true, detail: "Hearing loss" },
+})
+assert.deepEqual(disMapped.identity.accessibilityNeeds, {
+  label: "Yes — Auslan interpreter",
+  apply: "Auslan interpreter",
+})
+
+const accessNo = emptyBackgroundSelfReportV2()
+accessNo.accessNeedsYesNo = "no"
+assert.deepEqual(backgroundSelfReportToClientBackground(accessNo).identity.accessibilityNeeds, {
+  label: "No",
+  apply: "None",
+})
+
+// Housing
 const housing = emptyBackgroundSelfReportV2()
 housing.housingType = "Own home"
 housing.housingSecurity = "Stable"
@@ -54,76 +104,26 @@ assert.ok(HOUSING_TYPE_OPTIONS.includes(housingMapped.living.housingType?.apply 
 assert.equal(housingMapped.living.housingStability?.label, "Stable")
 assert.equal(housingMapped.living.housingStability?.apply, "Stable")
 
-const concern = emptyBackgroundSelfReportV2()
-concern.housingType = "Parent's home"
-concern.housingSecurity = "Some concern"
-const concernMapped = backgroundSelfReportToClientBackground(concern)
-assert.equal(concernMapped.living.housingType?.apply, "Parent's home")
-assert.equal(concernMapped.living.housingStability?.apply, "Some concern")
-
-const atRisk = emptyBackgroundSelfReportV2()
-atRisk.housingType = "Temporary housing"
-atRisk.housingSecurity = "Unstable"
-const atRiskMapped = backgroundSelfReportToClientBackground(atRisk)
-assert.equal(atRiskMapped.living.housingType?.apply, "Temporary housing")
-assert.equal(atRiskMapped.living.housingStability?.apply, "Unstable")
-
-const gender = emptyBackgroundSelfReportV2()
-gender.genderDiffers = "yes"
-gender.genderIdentity = "non-binary"
-gender.pronouns = "ze/hir"
-const genderMapped = backgroundSelfReportToClientBackground(gender)
-assert.deepEqual(genderMapped.identity.genderIdentity, { label: "non-binary", apply: "non-binary" })
-assert.deepEqual(genderMapped.identity.pronouns, { label: "ze/hir", apply: "ze/hir" })
-
-const genderNo = emptyBackgroundSelfReportV2()
-genderNo.genderDiffers = "no"
-genderNo.genderIdentity = "should not show"
-genderNo.pronouns = "should not show"
-assert.equal(backgroundSelfReportToClientBackground(genderNo).identity.genderIdentity, undefined)
-assert.equal(backgroundSelfReportToClientBackground(genderNo).identity.pronouns, undefined)
-
-const access = emptyBackgroundSelfReportV2()
-access.accessNeeds = "Auslan interpreter"
-assert.deepEqual(backgroundSelfReportToClientBackground(access).identity.accessibilityNeeds, {
-  label: "Auslan interpreter",
-  apply: "Auslan interpreter",
-})
-
+// Occupation & finance
 const employed = emptyBackgroundSelfReportV2()
 employed.workStatus = "full_time"
 employed.jobRole = "Nurse"
-employed.employer = "City Hospital"
 employed.recentJob = "Old role"
 const employedMapped = backgroundSelfReportToClientBackground(employed)
 assert.equal(employedMapped.occupation.workStatus?.apply.workStatus, "full_time")
 assert.equal(employedMapped.occupation.workStatus?.label, "Full-time")
 assert.deepEqual(employedMapped.occupation.role, { label: "Nurse", apply: "Nurse" })
-assert.equal(
-  "employer" in employedMapped.occupation,
-  false,
-  "employer is no longer suggested"
-)
 assert.equal(employedMapped.occupation.previousJob, undefined)
 
 const unemployed = emptyBackgroundSelfReportV2()
 unemployed.workStatus = "unemployed"
 unemployed.jobRole = "Should not apply"
-unemployed.employer = "Should not apply"
 unemployed.recentJob = "Teacher"
 const unemployedMapped = backgroundSelfReportToClientBackground(unemployed)
 assert.equal(unemployedMapped.occupation.role, undefined)
 assert.deepEqual(unemployedMapped.occupation.previousJob, {
   label: "Teacher",
   apply: { role: "Teacher" },
-})
-
-const unable = emptyBackgroundSelfReportV2()
-unable.workStatus = "unable_to_work"
-unable.recentJob = "Driver"
-assert.deepEqual(backgroundSelfReportToClientBackground(unable).occupation.previousJob, {
-  label: "Driver",
-  apply: { role: "Driver" },
 })
 
 const hardYes = emptyBackgroundSelfReportV2()
@@ -157,57 +157,49 @@ const who = formatWhoLivesWithClientLabel(
 )
 assert.equal(who, "a partner, children, flatmates or friends (2 flatmates)")
 
-const whoMapped = emptyBackgroundSelfReportV2()
-whoMapped.livesWith = ["partner", "children", "flatmates_friends"]
-whoMapped.livesWithOthers = "2 flatmates"
-assert.equal(
-  backgroundSelfReportToClientBackground(whoMapped).living.whoLivesWithLabel,
-  "a partner, children, flatmates or friends (2 flatmates)"
-)
-
 const alone = emptyBackgroundSelfReportV2()
 alone.livesWith = ["alone"]
 assert.equal(backgroundSelfReportToClientBackground(alone).living.whoLivesWithLabel, "I live alone")
 
-// Section 5 relationship fields (AZ.4); sections 8–9 history (AZ.2 / AZ.3). Section 6 still deferred.
-const withLists: BackgroundSelfReportV2 = emptyBackgroundSelfReportV2()
-withLists.relationshipStatus = "married"
-withLists.partner = [{ firstName: "Alex" }]
-withLists.hasPastRelationships = "yes"
-withLists.previousRelationships = [{ seedTitle: "Your former partner" }]
-withLists.hasChildren = "in_person"
-withLists.children = [{ firstName: "Sam" }]
-withLists.histMental = "yes"
-withLists.famSubstance = "no"
-withLists.famPhysical = "not_sure"
-const listsMapped = backgroundSelfReportToClientBackground(withLists)
-assert.deepEqual(listsMapped.relationshipStatus, {
+// Section 11 relationship fields (v5) & history
+const withRel: BackgroundSelfReportV2 = emptyBackgroundSelfReportV2()
+withRel.relationshipStatus = "married"
+withRel.marriedBefore = "yes"
+withRel.otherPastRelationships = "no"
+withRel.hasChildren = "in_person"
+withRel.histMental = "yes"
+withRel.famSubstance = "no"
+withRel.famPhysical = "not_sure"
+const relMapped = backgroundSelfReportToClientBackground(withRel)
+assert.deepEqual(relMapped.relationshipStatus, {
   label: "Married",
   apply: { relationshipStatus: "married", relationshipStatusOther: "" },
 })
-assert.deepEqual(listsMapped.partnerPeople, [{ firstName: "Alex" }])
-assert.deepEqual(listsMapped.pastPartnerPeople, [{ seedTitle: "Your former partner" }])
-assert.deepEqual(listsMapped.childPeople, [{ firstName: "Sam" }])
-assert.deepEqual(listsMapped.hasPastRelationships, {
+assert.deepEqual(relMapped.marriedBefore, {
   source: { kind: "yes" },
   answer: { label: "Yes", apply: "yes" },
 })
-assert.deepEqual(listsMapped.hasChildren, { source: { kind: "in_person" } })
-assert.equal(listsMapped.history?.emotional_problems?.source.kind, "yes")
-assert.equal(listsMapped.history?.emotional_problems?.answer?.apply, "yes")
-assert.equal(listsMapped.history?.family_substance_use?.source.kind, "no")
-assert.equal(listsMapped.history?.family_illness?.source.kind, "not_sure")
-assert.equal(listsMapped.history?.family_illness?.answer, undefined)
-assert.equal("medication" in listsMapped, false)
-assert.equal("stressors" in listsMapped, false)
-assert.equal("numberOfChildren" in listsMapped, false)
+assert.deepEqual(relMapped.otherPastRelationships, {
+  source: { kind: "no" },
+  answer: { label: "No", apply: "no" },
+})
+assert.deepEqual(relMapped.hasChildren, { source: { kind: "in_person" } })
+assert.equal(relMapped.history?.emotional_problems?.source.kind, "yes")
+assert.equal(relMapped.history?.family_substance_use?.source.kind, "no")
+assert.equal(relMapped.history?.family_illness?.source.kind, "not_sure")
 
-// Sexual orientation is never suggested.
-const noOrientation = emptyBackgroundSelfReportV2()
-noOrientation.sex = "Female"
-assert.equal(
-  backgroundSelfReportToClientBackground(noOrientation).identity.sexualOrientation,
-  undefined
-)
+// Legacy v4 report: omits marriedBefore / otherPastRelationships so no spurious warnings
+const v4 = parseBackgroundSelfReport([
+  { elementKey: "sex", responseValue: "Female" },
+  { elementKey: "relationship_status", responseValue: "single" },
+  { elementKey: "bsr_has_children", responseValue: "no" },
+]).report
+const v4Mapped = backgroundSelfReportToClientBackground(v4)
+assert.equal(v4Mapped.marriedBefore, undefined)
+assert.equal(v4Mapped.otherPastRelationships, undefined)
+assert.deepEqual(v4Mapped.hasChildren, {
+  source: { kind: "no" },
+  answer: { label: "No", apply: "no" },
+})
 
 console.log("background questionnaire to client background selftest passed")

@@ -26,11 +26,6 @@ import type { PageRegistryKey } from "@/lib/navigation/page-registry"
 import { useBackTarget } from "@/lib/navigation/use-back-target"
 import { Input } from "@/components/ui/input"
 import {
-  clearAssessmentDraft,
-  readAssessmentDraft,
-  writeAssessmentDraft,
-} from "@/lib/assessments/draft-storage"
-import {
   prefilledConfirmDialogCopy,
   prefilledElementKeys,
   sectionStatuses,
@@ -65,7 +60,6 @@ function PractitionerAssessmentFormInner({
   initialAnswers,
   initialAssessmentDate,
   sessionNoteId,
-  instanceId,
   saveAction,
 }: {
   mode: "new" | "edit"
@@ -109,7 +103,6 @@ function PractitionerAssessmentFormInner({
   const [prefillDialogOpen, setPrefillDialogOpen] = useState(false)
   const [pendingHref, setPendingHref] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
-  const [hydrated, setHydrated] = useState(false)
 
   const baseSections = useMemo(
     () => sectionStatuses(elements, answers, confirmedKeys),
@@ -161,54 +154,14 @@ function PractitionerAssessmentFormInner({
   )
 
   useEffect(() => {
-    // localStorage draft hydrate after mount (same pattern as interview section open).
-    const draft = readAssessmentDraft({
-      clientId,
-      assessmentCode,
-      instanceId,
-    })
-    if (draft) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional hydrate from localStorage
-      setAnswers(draft.answers)
-      setAssessmentDate(draft.assessmentDate)
-      if (Array.isArray(draft.confirmedKeys)) {
-        setConfirmedKeys(new Set(draft.confirmedKeys))
-      }
-      setDirty(true)
-    }
-    setHydrated(true)
     // Sections are in the page; remeasure after first paint.
     requestAnimationFrame(() => remeasure())
-  }, [clientId, assessmentCode, instanceId, remeasure])
+  }, [remeasure])
 
   useEffect(() => {
     // Fold/unfold changes section tops — keep the current chip in sync.
     requestAnimationFrame(() => remeasure())
   }, [openSections, remeasure])
-
-  useEffect(() => {
-    if (!hydrated || !dirty) return
-    writeAssessmentDraft({
-      clientId,
-      assessmentCode,
-      instanceId,
-      draft: {
-        answers,
-        assessmentDate,
-        savedAt: new Date().toISOString(),
-        confirmedKeys: [...confirmedKeys],
-      },
-    })
-  }, [
-    answers,
-    assessmentDate,
-    confirmedKeys,
-    hydrated,
-    dirty,
-    clientId,
-    assessmentCode,
-    instanceId,
-  ])
 
   function confirmElement(elementKey: string) {
     setConfirmedKeys((prev) => {
@@ -254,7 +207,6 @@ function PractitionerAssessmentFormInner({
   }
 
   function confirmDiscard() {
-    clearAssessmentDraft({ clientId, assessmentCode, instanceId })
     setDiscardOpen(false)
     const href = pendingHref ?? cancelHref
     setPendingHref(null)
@@ -269,10 +221,9 @@ function PractitionerAssessmentFormInner({
     const formData = new FormData()
     formData.set("answers_json", JSON.stringify(finalAnswers))
     formData.set("assessment_date", assessmentDate)
-        formData.set("assessment_code", assessmentCode)
+    formData.set("assessment_code", assessmentCode)
     if (sessionNoteId) formData.set("session_note_id", sessionNoteId)
 
-    clearAssessmentDraft({ clientId, assessmentCode, instanceId })
     setDirty(false)
 
     startTransition(async () => {
@@ -405,7 +356,7 @@ function PractitionerAssessmentFormInner({
             showProgress ? "mt-2" : null
           )}
         >
-          Not saved yet. Answers are kept on this device until you press Save.
+          Not saved yet. Nothing is saved until you press Save.
         </p>
       </div>
 

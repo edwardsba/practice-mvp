@@ -1,14 +1,13 @@
 /**
- * BACKGROUND_SR v4 — shared-form definition (Round AY.7 / AY.8).
- * People/history as cards on client forms; initials only (PV-1, CP-7).
- * AY.8: former-partner prefill/seed from relationship status (CP-11).
- * Source of truth for elements; incremental SQL is db/migrations/0095_bsr_people_cards.sql
- * and db/migrations/0096_bsr_former_partner.sql.
- * Full regenerate (offline): db/generate-background-sr-sql.ts.
+ * BACKGROUND_SR v5 — shared-form definition (Round BR.6).
+ * One-page layout (CP-2, CP-9, CP-10); 8 titled cards; no sex, gender,
+ * pronouns, people cards or caregivers (PV-1, CP-7, CP-8).
+ * Every Yes / No question in cards 1–6 includes "I'd rather talk about it in person" (CP-3).
+ * Source of truth for elements; SQL migration is db/migrations/0099_background_sr_v5.sql.
+ * Generator (offline): db/generate-background-sr-sql.ts.
  */
 
 import type { FormElement, FormOption } from "@/lib/assessments/form-rules"
-import { IN_PERSON_VALUE } from "@/lib/assessments/form-lists"
 import type { FormListConfig } from "@/lib/assessments/form-lists"
 import {
   CLIENT_RELATIONSHIP_STATUSES,
@@ -18,8 +17,6 @@ import {
   HOUSING_STABILITY_OPTIONS,
   HOUSING_TYPE_OPTIONS,
   NECESSITY_KEYS,
-  PARTNERED_CLIENT_STATUSES,
-  SEX_OPTIONS,
   WORK_STATUSES,
   WORK_STATUS_LABELS,
 } from "@/lib/client-background/types"
@@ -28,8 +25,44 @@ export const BACKGROUND_SR_ASSESSMENT_CODE = "BACKGROUND_SR"
 export const BACKGROUND_SR_ASSESSMENT_NAME =
   "Background questionnaire (client self-report)"
 export const BACKGROUND_SR_CLIENT_DISPLAY_NAME = "Background questionnaire"
+export const BACKGROUND_SR_CLIENT_LAYOUT = "one_page" as const
 
-const FIRST_NAME_OR_INITIALS = "First name or initials"
+/** Element keys removed when moving from v4 to v5. */
+export const BACKGROUND_SR_V5_REMOVED_KEYS = [
+  "sex",
+  "gender_differs",
+  "gender_identity",
+  "pronouns",
+  "cultural_background",
+  "language",
+  "partner",
+  "bsr_has_past_relationships",
+  "previous_relationships",
+  "children",
+  "bsr_raised_by",
+  "bsr_raised_by_note",
+  "parents",
+  "parents_together",
+  "bsr_has_siblings",
+  "siblings",
+] as const
+
+/** Element keys newly added in v5 (all bsr_-prefixed per AS-6). */
+export const BACKGROUND_SR_V5_ADDED_KEYS = [
+  "bsr_born_in_australia",
+  "bsr_country_of_birth",
+  "bsr_age_on_arrival",
+  "bsr_atsi",
+  "bsr_cultural_background_yn",
+  "bsr_cultural_background",
+  "bsr_language_other",
+  "bsr_language",
+  "bsr_religion_yn",
+  "bsr_disability_detail",
+  "bsr_access_needs_yn",
+  "bsr_married_before",
+  "bsr_other_past_relationships",
+] as const
 
 function opts(pairs: Array<{ label: string; value: string }>): FormOption[] {
   return pairs.map((pair, index) => ({
@@ -50,17 +83,6 @@ const YES_NO_NOT_SURE: FormOption[] = [
   { label: "No", value: "no", displayOrder: 2, scoreValue: 0 },
   { label: "Not sure", value: "not_sure", displayOrder: 3, scoreValue: 0 },
 ]
-
-const PARENTS_RELATIONSHIP_OPTIONS = opts([
-  { label: "Married", value: "married" },
-  { label: "Living together (de facto)", value: "defacto" },
-  { label: "Separated", value: "separated" },
-  { label: "Divorced", value: "divorced" },
-  { label: "Never together", value: "never_together" },
-  { label: "One or both have passed away", value: "one_or_both_passed_away" },
-  { label: "Other", value: "other" },
-  { label: "Not sure", value: "not_sure" },
-])
 
 function show(key: string, ...values: string[]) {
   return { key, in: values }
@@ -88,126 +110,202 @@ type ElementDraft = Omit<FormElement, "displayOrder" | "options"> & {
 }
 
 const DRAFTS: ElementDraft[] = [
-  // --- 1. About you ---
+  // --- 1. Ethnicity and religion ---
   {
-    elementKey: "sex",
-    elementType: "radio",
-    questionText: "What is your sex?",
-    groupLabel: "About you",
-    subgroupLabel: null,
-    isRequired: false,
-    parentElementKey: null,
-    showWhen: null,
-    requiredGroupKey: null,
-    helpText: null,
-    options: opts(SEX_OPTIONS.map((value) => ({ label: value, value }))),
-  },
-  {
-    elementKey: "gender_differs",
+    elementKey: "bsr_born_in_australia",
     elementType: "yes_no",
-    questionText: "Is your gender different from your sex?",
-    groupLabel: "About you",
+    questionText: "Were you born in Australia?",
+    groupLabel: "Ethnicity and religion",
     subgroupLabel: null,
     isRequired: false,
     parentElementKey: null,
     showWhen: null,
     requiredGroupKey: null,
     helpText: null,
+    allowInPerson: true,
     options: YES_NO,
   },
   {
-    elementKey: "gender_identity",
+    elementKey: "bsr_country_of_birth",
     elementType: "short_text",
-    questionText: "How do you describe your gender?",
-    groupLabel: "About you",
+    questionText: "Which country were you born in?",
+    groupLabel: "Ethnicity and religion",
     subgroupLabel: null,
     isRequired: false,
-    parentElementKey: "gender_differs",
-    showWhen: show("gender_differs", "yes"),
+    parentElementKey: "bsr_born_in_australia",
+    showWhen: show("bsr_born_in_australia", "no"),
     requiredGroupKey: null,
     helpText: null,
   },
   {
-    elementKey: "pronouns",
+    elementKey: "bsr_age_on_arrival",
     elementType: "short_text",
-    questionText: "What pronouns do you use?",
-    groupLabel: "About you",
+    questionText: "How old were you when you came to Australia?",
+    groupLabel: "Ethnicity and religion",
     subgroupLabel: null,
     isRequired: false,
-    parentElementKey: "gender_differs",
-    showWhen: show("gender_differs", "yes"),
+    parentElementKey: "bsr_born_in_australia",
+    showWhen: show("bsr_born_in_australia", "no"),
     requiredGroupKey: null,
     helpText: null,
+    listConfig: { wholeNumber: true },
   },
   {
-    elementKey: "cultural_background",
-    elementType: "short_text",
-    questionText: "What is your cultural or ethnic background?",
-    groupLabel: "About you",
+    elementKey: "bsr_atsi",
+    elementType: "yes_no",
+    questionText: "Are you of Aboriginal or Torres Strait Islander origin?",
+    groupLabel: "Ethnicity and religion",
     subgroupLabel: null,
     isRequired: false,
     parentElementKey: null,
     showWhen: null,
     requiredGroupKey: null,
     helpText: null,
+    allowInPerson: true,
+    options: YES_NO,
+  },
+  {
+    elementKey: "bsr_cultural_background_yn",
+    elementType: "yes_no",
+    questionText:
+      "Do you identify with a particular cultural or ethnic background?",
+    groupLabel: "Ethnicity and religion",
+    subgroupLabel: null,
+    isRequired: false,
+    parentElementKey: null,
+    showWhen: null,
+    requiredGroupKey: null,
+    helpText: null,
+    allowInPerson: true,
+    options: YES_NO,
+  },
+  {
+    elementKey: "bsr_cultural_background",
+    elementType: "short_text",
+    questionText: "Which?",
+    groupLabel: "Ethnicity and religion",
+    subgroupLabel: null,
+    isRequired: false,
+    parentElementKey: "bsr_cultural_background_yn",
+    showWhen: show("bsr_cultural_background_yn", "yes"),
+    requiredGroupKey: null,
+    helpText: null,
+  },
+  {
+    elementKey: "bsr_language_other",
+    elementType: "yes_no",
+    questionText: "Do you speak a language other than English at home?",
+    groupLabel: "Ethnicity and religion",
+    subgroupLabel: null,
+    isRequired: false,
+    parentElementKey: null,
+    showWhen: null,
+    requiredGroupKey: null,
+    helpText: null,
+    allowInPerson: true,
+    options: YES_NO,
+  },
+  {
+    elementKey: "bsr_language",
+    elementType: "short_text",
+    questionText: "Which language?",
+    groupLabel: "Ethnicity and religion",
+    subgroupLabel: null,
+    isRequired: false,
+    parentElementKey: "bsr_language_other",
+    showWhen: show("bsr_language_other", "yes"),
+    requiredGroupKey: null,
+    helpText: null,
+  },
+  {
+    elementKey: "bsr_religion_yn",
+    elementType: "yes_no",
+    questionText: "Do you have a religion or spiritual practice?",
+    groupLabel: "Ethnicity and religion",
+    subgroupLabel: null,
+    isRequired: false,
+    parentElementKey: null,
+    showWhen: null,
+    requiredGroupKey: null,
+    helpText: null,
+    allowInPerson: true,
+    options: YES_NO,
   },
   {
     elementKey: "religion",
     elementType: "short_text",
-    questionText: "What is your religion or spiritual practice, if any?",
-    groupLabel: "About you",
+    questionText: "Which?",
+    groupLabel: "Ethnicity and religion",
     subgroupLabel: null,
     isRequired: false,
-    parentElementKey: null,
-    showWhen: null,
+    parentElementKey: "bsr_religion_yn",
+    showWhen: show("bsr_religion_yn", "yes"),
     requiredGroupKey: null,
     helpText: null,
   },
-  {
-    elementKey: "language",
-    elementType: "short_text",
-    questionText: "What language do you mainly speak at home?",
-    groupLabel: "About you",
-    subgroupLabel: null,
-    isRequired: false,
-    parentElementKey: null,
-    showWhen: null,
-    requiredGroupKey: null,
-    helpText: null,
-  },
+
+  // --- 2. Disability ---
   {
     elementKey: "disability",
     elementType: "yes_no",
     questionText: "Do you have a disability?",
-    groupLabel: "About you",
+    groupLabel: "Disability",
     subgroupLabel: null,
     isRequired: false,
     parentElementKey: null,
     showWhen: null,
     requiredGroupKey: null,
     helpText: null,
+    allowInPerson: true,
     options: YES_NO,
   },
   {
-    elementKey: "access_needs",
+    elementKey: "bsr_disability_detail",
     elementType: "short_text",
-    questionText: "Is there anything that would make it easier for you to attend?",
-    groupLabel: "About you",
+    questionText: "Please describe",
+    groupLabel: "Disability",
+    subgroupLabel: null,
+    isRequired: false,
+    parentElementKey: "disability",
+    showWhen: show("disability", "yes"),
+    requiredGroupKey: null,
+    helpText: null,
+  },
+  {
+    elementKey: "bsr_access_needs_yn",
+    elementType: "yes_no",
+    questionText:
+      "Is there anything that would make it easier for you to attend?",
+    groupLabel: "Disability",
     subgroupLabel: null,
     isRequired: false,
     parentElementKey: null,
     showWhen: null,
     requiredGroupKey: null,
     helpText: "For example wheelchair access, an interpreter, or written notes.",
+    allowInPerson: true,
+    options: YES_NO,
+  },
+  {
+    elementKey: "access_needs",
+    elementType: "short_text",
+    questionText: "What would help?",
+    groupLabel: "Disability",
+    subgroupLabel: null,
+    isRequired: false,
+    parentElementKey: "bsr_access_needs_yn",
+    showWhen: show("bsr_access_needs_yn", "yes"),
+    requiredGroupKey: null,
+    helpText: null,
   },
 
-  // --- 2. Study and work ---
+  // --- 3. Education ---
   {
     elementKey: "education_level",
     elementType: "radio",
     questionText: "What is the highest level of education you have completed?",
-    groupLabel: "Study and work",
-    subgroupLabel: "Education",
+    groupLabel: "Education",
+    subgroupLabel: null,
     isRequired: false,
     parentElementKey: null,
     showWhen: null,
@@ -219,8 +317,8 @@ const DRAFTS: ElementDraft[] = [
     elementKey: "field_of_study",
     elementType: "short_text",
     questionText: "In what field or trade?",
-    groupLabel: "Study and work",
-    subgroupLabel: "Education",
+    groupLabel: "Education",
+    subgroupLabel: null,
     isRequired: false,
     parentElementKey: "education_level",
     showWhen: show("education_level", ...EDUCATION_WITH_FIELD),
@@ -231,21 +329,22 @@ const DRAFTS: ElementDraft[] = [
     elementKey: "currently_studying",
     elementType: "yes_no",
     questionText: "Are you studying at the moment?",
-    groupLabel: "Study and work",
-    subgroupLabel: "Education",
+    groupLabel: "Education",
+    subgroupLabel: null,
     isRequired: false,
     parentElementKey: null,
     showWhen: null,
     requiredGroupKey: null,
     helpText: null,
+    allowInPerson: true,
     options: YES_NO,
   },
   {
     elementKey: "studying_detail",
     elementType: "short_text",
     questionText: "What are you studying?",
-    groupLabel: "Study and work",
-    subgroupLabel: "Education",
+    groupLabel: "Education",
+    subgroupLabel: null,
     isRequired: false,
     parentElementKey: "currently_studying",
     showWhen: show("currently_studying", "yes"),
@@ -256,21 +355,24 @@ const DRAFTS: ElementDraft[] = [
     elementKey: "study_interrupted",
     elementType: "yes_no",
     questionText: "Was your schooling or study ever interrupted?",
-    groupLabel: "Study and work",
-    subgroupLabel: "Education",
+    groupLabel: "Education",
+    subgroupLabel: null,
     isRequired: false,
     parentElementKey: null,
     showWhen: null,
     requiredGroupKey: null,
     helpText: null,
+    allowInPerson: true,
     options: YES_NO,
   },
+
+  // --- 4. Occupation and finance ---
   {
     elementKey: "work_status",
     elementType: "radio",
     questionText: "Which best describes your work at the moment?",
-    groupLabel: "Study and work",
-    subgroupLabel: "Work",
+    groupLabel: "Occupation and finance",
+    subgroupLabel: null,
     isRequired: false,
     parentElementKey: null,
     showWhen: null,
@@ -284,8 +386,8 @@ const DRAFTS: ElementDraft[] = [
     elementKey: "job_role",
     elementType: "short_text",
     questionText: "What is your occupation?",
-    groupLabel: "Study and work",
-    subgroupLabel: "Work",
+    groupLabel: "Occupation and finance",
+    subgroupLabel: null,
     isRequired: false,
     parentElementKey: "work_status",
     showWhen: show("work_status", ...EMPLOYED_WORK_STATUSES),
@@ -296,8 +398,8 @@ const DRAFTS: ElementDraft[] = [
     elementKey: "recent_job",
     elementType: "short_text",
     questionText: "What was your most recent job?",
-    groupLabel: "Study and work",
-    subgroupLabel: "Work",
+    groupLabel: "Occupation and finance",
+    subgroupLabel: null,
     isRequired: false,
     parentElementKey: "work_status",
     showWhen: show("work_status", "unemployed", "unable_to_work"),
@@ -308,8 +410,8 @@ const DRAFTS: ElementDraft[] = [
     elementKey: "work_other",
     elementType: "short_text",
     questionText: "Please describe",
-    groupLabel: "Study and work",
-    subgroupLabel: "Work",
+    groupLabel: "Occupation and finance",
+    subgroupLabel: null,
     isRequired: false,
     parentElementKey: "work_status",
     showWhen: show("work_status", "other"),
@@ -321,8 +423,8 @@ const DRAFTS: ElementDraft[] = [
     elementType: "yes_no",
     questionText:
       "Do you have trouble affording everyday things, like food, medicine, transport or bills?",
-    groupLabel: "Study and work",
-    subgroupLabel: "Money",
+    groupLabel: "Occupation and finance",
+    subgroupLabel: null,
     isRequired: false,
     parentElementKey: null,
     showWhen: null,
@@ -332,13 +434,13 @@ const DRAFTS: ElementDraft[] = [
     options: YES_NO,
   },
 
-  // --- 3. Your relationships ---
+  // --- 5. Relationships ---
   {
     elementKey: "relationship_status",
     elementType: "radio",
     questionText: "What is your relationship status?",
-    groupLabel: "Your relationships",
-    subgroupLabel: "Current relationship",
+    groupLabel: "Relationships",
+    subgroupLabel: null,
     isRequired: false,
     parentElementKey: null,
     showWhen: null,
@@ -352,83 +454,40 @@ const DRAFTS: ElementDraft[] = [
     ),
   },
   {
-    elementKey: "partner",
-    elementType: "person_list",
-    questionText: "Your partner",
-    groupLabel: "Your relationships",
-    subgroupLabel: "Current relationship",
+    elementKey: "bsr_married_before",
+    elementType: "yes_no",
+    questionText: "Have you been married before?",
+    groupLabel: "Relationships",
+    subgroupLabel: null,
     isRequired: false,
-    parentElementKey: "relationship_status",
-    showWhen: show("relationship_status", ...PARTNERED_CLIENT_STATUSES),
+    parentElementKey: null,
+    showWhen: null,
     requiredGroupKey: null,
     helpText: null,
-    listConfig: {
-      addButtonLabel: "+ Add a partner",
-      allowAdd: false,
-      fields: ["firstName"],
-      labels: {
-        firstName: FIRST_NAME_OR_INITIALS,
-      },
-      presetEntries: [{ relationship: "partner", title: "Your partner" }],
-    },
+    allowInPerson: true,
+    options: YES_NO,
   },
   {
-    elementKey: "bsr_has_past_relationships",
+    elementKey: "bsr_other_past_relationships",
     elementType: "yes_no",
-    questionText: "Have you had any significant past relationships?",
-    groupLabel: "Your relationships",
-    subgroupLabel: "Significant past relationships",
+    questionText: "Have you had any other significant past relationships?",
+    groupLabel: "Relationships",
+    subgroupLabel: null,
     isRequired: false,
     parentElementKey: null,
     showWhen: null,
     requiredGroupKey: null,
     helpText:
-      "Only those that mattered to you, such as a marriage, de facto or other long-term partner. You don't need to list every relationship.",
+      "Only those that mattered to you, such as a de facto or other long-term partner. You don't need to list every relationship.",
     allowInPerson: true,
     options: YES_NO,
-    listConfig: {
-      prefill: {
-        when: {
-          key: "relationship_status",
-          in: ["separated", "divorced", "widowed"],
-        },
-        value: "yes",
-      },
-    },
-  },
-  {
-    elementKey: "previous_relationships",
-    elementType: "person_list",
-    questionText: "Significant past relationships",
-    groupLabel: "Your relationships",
-    subgroupLabel: "Significant past relationships",
-    isRequired: false,
-    parentElementKey: "bsr_has_past_relationships",
-    showWhen: show("bsr_has_past_relationships", "yes"),
-    requiredGroupKey: null,
-    helpText: null,
-    listConfig: {
-      addButtonLabel: "+ Add another past relationship",
-      itemNoun: "Past relationship",
-      fields: ["firstName"],
-      labels: {
-        firstName: FIRST_NAME_OR_INITIALS,
-      },
-      seedEntry: {
-        when: {
-          key: "relationship_status",
-          in: ["separated", "divorced", "widowed"],
-        },
-        title: "Your former partner",
-      },
-    },
   },
   {
     elementKey: "bsr_has_children",
     elementType: "yes_no",
     questionText: "Do you have any children?",
-    groupLabel: "Your relationships",
-    subgroupLabel: "Children",
+    groupLabel: "Relationships",
+    subgroupLabel: null,
     isRequired: false,
     parentElementKey: null,
     showWhen: null,
@@ -437,144 +496,13 @@ const DRAFTS: ElementDraft[] = [
     allowInPerson: true,
     options: YES_NO,
   },
-  {
-    elementKey: "children",
-    elementType: "person_list",
-    questionText: "Your children",
-    groupLabel: "Your relationships",
-    subgroupLabel: "Children",
-    isRequired: false,
-    parentElementKey: "bsr_has_children",
-    showWhen: show("bsr_has_children", "yes"),
-    requiredGroupKey: null,
-    helpText: null,
-    listConfig: {
-      addButtonLabel: "+ Add another child",
-      itemNoun: "Child",
-      fields: ["firstName"],
-      labels: {
-        firstName: FIRST_NAME_OR_INITIALS,
-      },
-    },
-  },
 
-  // --- 4. The family you grew up with ---
-  {
-    elementKey: "bsr_raised_by",
-    elementType: "radio",
-    questionText: "Who raised you?",
-    groupLabel: "The family you grew up with",
-    subgroupLabel: null,
-    isRequired: false,
-    parentElementKey: null,
-    showWhen: null,
-    requiredGroupKey: null,
-    helpText: null,
-    allowInPerson: true,
-    options: opts([
-      {
-        label: "My biological parents (together or separately)",
-        value: "biological_parents",
-      },
-      { label: "Grandparents or other relatives", value: "relatives" },
-      { label: "Adoptive parents", value: "adoptive_parents" },
-      { label: "Foster, kinship or other carers", value: "carers" },
-    ]),
-  },
-  {
-    elementKey: "bsr_raised_by_note",
-    elementType: "note",
-    questionText:
-      "Thanks. We'll talk about your family together in your first session.",
-    groupLabel: "The family you grew up with",
-    subgroupLabel: null,
-    isRequired: false,
-    parentElementKey: "bsr_raised_by",
-    showWhen: show(
-      "bsr_raised_by",
-      "relatives",
-      "adoptive_parents",
-      "carers",
-      IN_PERSON_VALUE
-    ),
-    requiredGroupKey: null,
-    helpText: null,
-  },
-  {
-    elementKey: "parents",
-    elementType: "person_list",
-    questionText: "Your parents",
-    groupLabel: "The family you grew up with",
-    subgroupLabel: "Your parents",
-    isRequired: false,
-    parentElementKey: "bsr_raised_by",
-    showWhen: show("bsr_raised_by", "biological_parents"),
-    requiredGroupKey: null,
-    helpText: null,
-    listConfig: {
-      addButtonLabel: "+ Add a parent",
-      allowAdd: false,
-      fields: ["firstName"],
-      labels: { firstName: FIRST_NAME_OR_INITIALS },
-      presetEntries: [
-        { relationship: "mother", title: "Your mother" },
-        { relationship: "father", title: "Your father" },
-      ],
-    },
-  },
-  {
-    elementKey: "parents_together",
-    elementType: "radio",
-    questionText: "What best describes your parents' relationship?",
-    groupLabel: "The family you grew up with",
-    subgroupLabel: "Your parents' relationship",
-    isRequired: false,
-    parentElementKey: null,
-    showWhen: show("bsr_raised_by", "biological_parents"),
-    requiredGroupKey: null,
-    helpText: null,
-    allowInPerson: true,
-    options: PARENTS_RELATIONSHIP_OPTIONS,
-  },
-  {
-    elementKey: "bsr_has_siblings",
-    elementType: "yes_no",
-    questionText: "Do you have any siblings?",
-    groupLabel: "The family you grew up with",
-    subgroupLabel: "Your siblings",
-    isRequired: false,
-    parentElementKey: null,
-    showWhen: null,
-    requiredGroupKey: null,
-    helpText: null,
-    allowInPerson: true,
-    options: YES_NO,
-  },
-  {
-    elementKey: "siblings",
-    elementType: "person_list",
-    questionText: "Your siblings",
-    groupLabel: "The family you grew up with",
-    subgroupLabel: "Your siblings",
-    isRequired: false,
-    parentElementKey: "bsr_has_siblings",
-    showWhen: show("bsr_has_siblings", "yes"),
-    requiredGroupKey: null,
-    helpText: null,
-    listConfig: {
-      addButtonLabel: "+ Add another sibling",
-      itemNoun: "Sibling",
-      fields: ["firstName"],
-      labels: { firstName: FIRST_NAME_OR_INITIALS },
-    },
-  },
-
-  // --- 5. Your home ---
+  // --- 6. Living situation ---
   {
     elementKey: "lives_with",
     elementType: "checkbox",
     questionText: "Who lives with you?",
-    groupLabel: "Your home",
+    groupLabel: "Living situation",
     subgroupLabel: null,
     isRequired: false,
     parentElementKey: null,
@@ -597,7 +525,7 @@ const DRAFTS: ElementDraft[] = [
     elementKey: "housing_type",
     elementType: "radio",
     questionText: "What type of home do you live in?",
-    groupLabel: "Your home",
+    groupLabel: "Living situation",
     subgroupLabel: null,
     isRequired: false,
     parentElementKey: null,
@@ -610,7 +538,7 @@ const DRAFTS: ElementDraft[] = [
     elementKey: "housing_security",
     elementType: "radio",
     questionText: "How secure is your housing?",
-    groupLabel: "Your home",
+    groupLabel: "Living situation",
     subgroupLabel: null,
     isRequired: false,
     parentElementKey: null,
@@ -622,7 +550,7 @@ const DRAFTS: ElementDraft[] = [
     ),
   },
 
-  // --- 6. Your history ---
+  // --- 7. Your history (unchanged) ---
   {
     elementKey: "hist_physical",
     elementType: "yes_no",
@@ -633,7 +561,8 @@ const DRAFTS: ElementDraft[] = [
     parentElementKey: null,
     showWhen: null,
     requiredGroupKey: null,
-    helpText: "Nothing here is required. You can talk about anything in person instead.",
+    helpText:
+      "Nothing here is required. You can talk about anything in person instead.",
     allowInPerson: true,
     options: YES_NO,
   },
@@ -728,11 +657,12 @@ const DRAFTS: ElementDraft[] = [
     options: YES_NO,
   },
 
-  // --- 7. Family history ---
+  // --- 8. Family history (unchanged) ---
   {
     elementKey: "bsr_fam_physical",
     elementType: "radio",
-    questionText: "Has anyone in your family had problems with their physical health?",
+    questionText:
+      "Has anyone in your family had problems with their physical health?",
     groupLabel: "Family history",
     subgroupLabel: null,
     isRequired: false,
@@ -746,7 +676,8 @@ const DRAFTS: ElementDraft[] = [
   {
     elementKey: "fam_substance",
     elementType: "radio",
-    questionText: "Has anyone in your family had an issue with alcohol or other drugs?",
+    questionText:
+      "Has anyone in your family had an issue with alcohol or other drugs?",
     groupLabel: "Family history",
     subgroupLabel: null,
     isRequired: false,
@@ -760,7 +691,8 @@ const DRAFTS: ElementDraft[] = [
   {
     elementKey: "fam_mental",
     elementType: "radio",
-    questionText: "Has anyone in your family had problems with their mental health?",
+    questionText:
+      "Has anyone in your family had problems with their mental health?",
     groupLabel: "Family history",
     subgroupLabel: null,
     isRequired: false,
@@ -774,7 +706,8 @@ const DRAFTS: ElementDraft[] = [
   {
     elementKey: "bsr_fam_other_events",
     elementType: "radio",
-    questionText: "Have there been any other significant events in your family?",
+    questionText:
+      "Have there been any other significant events in your family?",
     groupLabel: "Family history",
     subgroupLabel: null,
     isRequired: false,
@@ -798,7 +731,7 @@ export const BACKGROUND_SR_ELEMENTS: FormElement[] = DRAFTS.map((draft, index) =
 
 export const BACKGROUND_SR_ELEMENT_COUNT = BACKGROUND_SR_ELEMENTS.length
 
-/** Labels for hard_to_afford checkbox options (client-facing). */
+/** Labels for hard_to_afford checkbox options (legacy reference). */
 export const HARD_TO_AFFORD_LABELS = NECESSITY_OPTION_LABELS
 
 /** Lives-with checkbox labels for interview display. */

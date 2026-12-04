@@ -16,7 +16,9 @@ import {
   assessmentElements,
   assessmentInstances,
   assessmentOptions,
+  assessmentResponses,
   auditEvents,
+  practices,
 } from "@/db/schema"
 import { hashAssessmentToken } from "@/lib/assessments/token"
 import { db } from "@/lib/db"
@@ -99,6 +101,7 @@ export function questionnaireInstructionForCode(assessmentCode: string): string 
 }
 
 export type QuestionnaireData = {
+  practiceName: string
   assessmentName: string
   instructionText: string
   questions: QuestionnaireQuestion[]
@@ -106,6 +109,9 @@ export type QuestionnaireData = {
   // Selector), keyed by elementId. The corresponding question still renders normally and stays
   // fully editable — this only seeds the form's initial value, it's a default, not a lock.
   carriedResponses: Record<string, string>
+  // Previously submitted answers for this instance (when returning to an earlier battery step
+  // via Previous), loaded from the server rather than browser storage (PV-4).
+  submittedResponses: Record<string, string>
   // Display-only context carried forward from an earlier instrument — e.g. Specific Phobia
   // showing which cluster the Specific Disorder Selector identified. Never a form field, never
   // written to assessment_responses; rendered as a banner above the questions if present.
@@ -330,13 +336,40 @@ export async function loadQuestionnaireForToken(
     }
   }
 
+  const [practice] = await db
+    .select({ practiceName: practices.practiceName })
+    .from(practices)
+    .where(eq(practices.practiceId, accessLink.practiceId))
+    .limit(1)
+
+  if (!practice) {
+    return { ok: false }
+  }
+
+  const submittedResponses: Record<string, string> = {}
+  if (accessLink.accessStatus === "submitted" && loadOptions?.allowSubmitted) {
+    const existingRows = await db
+      .select({
+        assessmentElementId: assessmentResponses.assessmentElementId,
+        responseValue: assessmentResponses.responseValue,
+      })
+      .from(assessmentResponses)
+      .where(eq(assessmentResponses.assessmentInstanceId, instance.assessmentInstanceId))
+
+    for (const row of existingRows) {
+      submittedResponses[row.assessmentElementId] = row.responseValue
+    }
+  }
+
   return {
     ok: true,
     data: {
+      practiceName: practice.practiceName,
       assessmentName: definition.clientDisplayName || definition.assessmentName,
       instructionText: questionnaireInstructionForCode(definition.assessmentCode),
       questions,
       carriedResponses,
+      submittedResponses,
       contextNote,
       conditionalSkip,
     },

@@ -53,9 +53,9 @@ const suggestions: ClientBackgroundSuggestions = {
     label: "De facto",
     apply: { relationshipStatus: "defacto", relationshipStatusOther: "" },
   },
-  hasPastRelationships: { source: { kind: "yes" } },
+  marriedBefore: { source: { kind: "yes" } },
+  otherPastRelationships: { source: { kind: "no" } },
   hasChildren: { source: { kind: "yes" } },
-  partnerPeople: [{ firstName: "Phil" }],
   history: {
     illness_injury: { source: { kind: "yes" }, answer: { label: "Yes", apply: "yes" } },
     substance_use: { source: { kind: "no" }, answer: { label: "No", apply: "no" } },
@@ -142,9 +142,8 @@ const s11Warnings = interviewSectionWarnings({
   people: [],
 })
 check("section 11 warnings match dialog list", s11Warnings, [
-  "1 person from the self-report not placed yet",
   "Partner details needed",
-  "Past relationships: none recorded",
+  "Married before: none recorded",
   "Children: none recorded",
 ])
 const s11Accept = prepareAcceptSection5({

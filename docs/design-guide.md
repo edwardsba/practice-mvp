@@ -135,7 +135,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
   A question with entries recorded under it reads Yes (No is disabled until they're removed).
 
   Yellow lines are warnings (FM-11). Purple lines can be accepted all at once ("Accept N client changes and confirm"); yellow lines can't. No "Nothing to record" button where Yes / No lines are used.
-- **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). **People** a client named are listed at the top of their section, in purple, "From the self-report, not placed yet"; tapping one places them in a relationship or deletes them from the list. Both settle the entry.
+- **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). Client forms don't collect people; people are created in the interview.
 - **FM-11 Confirm with warnings.** Confirm is never blocked by open items. Unanswered questions and yellow lines are warnings: Confirm asks "Confirm with N warning(s)?", listing them, with Confirm anyway or Go back. Confirming leaves yellow items yellow, and the section shows "Confirmed · N warnings". One confirmation process throughout.
 
 ### 4D. Section forms
@@ -242,16 +242,16 @@ Every screen is designed for a 390 px phone first, then widened for desktop.
 What clients see (assessment links and, later, the pre-session form) is calm, plain and the same for every assessment.
 
 - **CP-1 No app chrome:** no menu and no practitioner data. Just the practice name, the assessment title and a short intro.
-- **CP-2 The shared form engine only:** numbered sections with progress chips, Save and finish later, Back / Next, and a final "Submit".
-- **CP-3 Nothing is required** unless clinically necessary. Every sensitive question offers "I'd rather talk about it in person".
+- **CP-2 The shared form engine only:** numbered sections with progress chips and a final 'Submit'. Each form is paged (Back / Next) or one page, as agreed for that form (`client_layout`). No saving before Submit until the client portal exists (PV-4).
+- **CP-3 Nothing is required** unless clinically necessary. Every Yes / No question offers "I'd rather talk about it in person".
 - **CP-4 Wording speaks to the client** ("you"), at a reading age of about 12.
-- **CP-5 After sending:** one thank-you screen; the link can't be used again.
+- **CP-5 After sending:** the one shared thank-you page ('Thank you. Your answers have been submitted. You can close this page now.'). It never names the practitioner. The link can't be used again.
 - **CP-6 Colours:** only grey, amber and green for progress, and red for errors. Purple is never shown to clients.
-- **CP-7 People and history entries** on client forms are cards on the page, never a pop-up: one full-width card per entry, titled by what's typed (or "Child 2" until then), with its fields open and "+ Add another …" under the last card. A "Yes" that opens a list adds the first card. Remove asks first, with the shared confirm dialog, only when the card has something typed in.
+- **CP-7 People and history entries** No client form collects other people's details; people are recorded in the interview. History entries on client forms are cards on the page, never a pop-up: one full-width card per entry, titled by what's typed (or "Entry 2" until then), with its fields open and "+ Add another …" under the last card. A "Yes" that opens a list adds the first card. Remove asks first, with the shared confirm dialog, only when the card has something typed in.
 - **CP-8 Keep it simple.** Client forms collect the simple case. When an answer shows the situation is complicated (e.g. raised by someone other than their biological parents), the form stops asking and leaves it for the interview, with a short note to the client. Free-text detail is asked in the interview, not the client form.
 - **CP-9 Panels.** On client forms, each subgroup is its own card, titled by the subgroup label. Every question can be answered, if only with "No", "None of these", "Not sure" or "I'd rather talk about it in person". Nothing is indented on client forms.
-- **CP-10 Progress chips** follow PG-6. On client forms: the current page is dark; not opened is grey; visited with any visible question unanswered is amber, with the count; visited with everything answered is green. "Answered" includes No, None of these, Not sure and I'd rather talk about it in person.
-- **CP-11 Helpful pre-fills.** A client form may fill in an answer or add a first card from an earlier answer (e.g. Divorced → "Yes" to past relationships and a "Your former partner" card). It only fills what's unanswered, never overwrites the client, and shows "Filled in from your relationship status. Change it if it's not right." until they change it.
+- **CP-10 Progress chips** follow PG-6. On client forms: the current page is dark; not opened is grey; visited with any visible question unanswered is amber, with the count; visited with everything answered is green. "Answered" includes No, None of these, Not sure and I'd rather talk about it in person. On a one-page client form, the chips follow the card in view.
+- **CP-11 Helpful pre-fills.** A client form may fill in an answer or add a first card from an earlier answer (e.g. Divorced → "Yes" to past relationships and a "Your former partner" card). It only fills what's unanswered, never overwrites the client, and shows "Filled in from your relationship status. Change it if it's not right." until they change it. (Not used by the Background self-report since v5.)
 
 ## 11. Assessments and results (AS)
 
@@ -496,13 +496,10 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | NV-1 | Professionals, organisations | Entity details with no Sub-lists, unlike Client | To decide with Ben (e.g. clients referred) |
 | NV-7 | Background interview | Has its own LRAMP button, but the interview is one assessment in a battery | Battery page, or the shared Start assessment process (AS-7), to decide with Ben |
 | NV-7 | Session note | "Schedule appointment" opens the Calendar | Show the next appointment on the note; book in a side panel (mockup first) |
-| PV-4 | Client form drafts | "Save and finish later" keeps answers in the phone's browser storage | Server-side drafts, deleted on Submit and expiry (round after v3) |
-| PV-9 | Client forms | No collection notice yet | Add to the shared client form |
 | PV-5 | Retention | No retention period set; no deletion of expired drafts or links | Ben to set the policy; then a clean-up job |
 | PV-6 | Audit log | Not yet confirmed that every view, change, send and delete is logged | Audit the audit log |
 | PV-7 | Third-party services | Where Vercel and Resend store and process data, and their agreements, not yet checked | Check before real client data |
 | PV-8 | Repo | The repo is public | Make it private before real client data (with the other pre-real-data steps) |
-| CP-8 | Background interview: people | The self-report now collects only first names or initials; ages, deaths and years, the kind of past relationship and how it ended, and whether children live with the client must all be asked in the interview | Check the interview asks each of these (with Ben, AZ) |
 | FM-11 | Other forms (MSE, LRAMP, scored questionnaires, client forms) | Not yet on the one confirmation process | When each is next worked on |
 | FM-12 | Medication | Medication is recorded only as 'currently taking medication' and the supervising professional (`client_backgrounds.medication_json`). The structure for specific medications (history medication entries with a prescriber) is kept but not used. | An option for future consideration: list specific medications (with Ben) |
 | AS-7 | Session note | Doesn't yet open the shared Start assessment process (its LRAMP block starts on its own) | Check when the session note is reviewed (with Ben) |
@@ -513,6 +510,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 4 Dec 2026 | CP-2, CP-3, CP-5, CP-7, CP-10, CP-11, FM-10, PV-4, PV-9 | Background self-report v5 (one page; new ethnicity questions; no sex, gender, people or caregivers); no saving on client forms; one thank-you page; collection notice | Round BR.6 |
 | 4 Dec 2026 | AS-7, IV-10, NV-4 | One Start assessment process with pre-selection; Background interview joins it; Start assessment in the client page Actions menu | Round BR.5 |
 | 4 Dec 2026 | IV-2, IV-3 | Primary caregivers and siblings on the shared tree: Who raised you (multi-choice, arrangements with years), parents' status line with Unknown, siblings via ⊕, no Yes / No / N/A boxes or Not placed list; Kinship care removed | Round BR.3 |
 | 4 Dec 2026 | IV-10, PG-5 | Background page mirrors the interview (shared component, record mode); one Start background interview action; interview card removed | Round BR.4 |

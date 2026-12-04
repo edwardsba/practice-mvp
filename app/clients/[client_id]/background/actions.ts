@@ -32,9 +32,7 @@ import {
   decideInterviewClientAnswer,
   deleteEvent,
   deleteHistoryIssue,
-  deleteInterviewUnplacedPerson,
   markInterviewRelationshipStatusDecision,
-  placeInterviewUnplacedPerson,
   saveDemographics,
   saveEducation,
   saveIdentity,
@@ -441,46 +439,6 @@ export async function decideHistoryEntryAction(
     userId: context.userId,
     fieldKey,
     choice,
-    selfReportId,
-  })
-  if (!result.error) refresh(clientId)
-  return result
-}
-
-/** Section 5: place a self-report person into a relationship and settle the unplaced row. */
-export async function placeInterviewUnplacedPersonAction(
-  clientId: string,
-  fieldKey: string,
-  placementId: string,
-  person: SaveRelationshipPersonDraftInput["person"],
-  selfReportId: string | null
-) {
-  const context = await requirePractitionerContext()
-  const result = await placeInterviewUnplacedPerson({
-    clientId,
-    practiceId: context.practiceId,
-    userId: context.userId,
-    fieldKey,
-    placementId,
-    person,
-    selfReportId,
-  })
-  if (!result.error) refresh(clientId)
-  return result
-}
-
-/** Section 5: delete an unplaced self-report name from the list (kept). */
-export async function deleteInterviewUnplacedPersonAction(
-  clientId: string,
-  fieldKey: string,
-  selfReportId: string | null
-) {
-  const context = await requirePractitionerContext()
-  const result = await deleteInterviewUnplacedPerson({
-    clientId,
-    practiceId: context.practiceId,
-    userId: context.userId,
-    fieldKey,
     selfReportId,
   })
   if (!result.error) refresh(clientId)

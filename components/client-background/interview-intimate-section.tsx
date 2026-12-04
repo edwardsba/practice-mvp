@@ -11,7 +11,6 @@ import {
   InterviewRelationshipComparisonLine,
   InterviewRelationshipStatusLine,
 } from "@/components/client-background/interview-relationship-status-line"
-import { InterviewUnplacedPeople } from "@/components/client-background/interview-unplaced-people"
 import { NewPersonDraftForm } from "@/components/client-background/new-person-draft-form"
 import {
   RelationshipPanelShell,
@@ -19,18 +18,13 @@ import {
 } from "@/components/client-background/relationship-panel-shared"
 import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
 import { Button } from "@/components/ui/button"
-import { ConfirmDialog } from "@/components/ui/confirm-dialog"
-import type { PersonListEntry } from "@/lib/assessments/form-lists"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import {
   blockHeadingNeedsStatusAttention,
-  placementOptionsForUnplaced,
+  childPlacementOptions,
   section5ConfirmCounts,
-  section5UnplacedChildren,
   type PlacementOption,
   type Section5Prompt,
-  type UnplacedPersonKind,
-  type UnplacedPersonRow,
 } from "@/lib/client-background/interview-section-5"
 import type { InterviewAnswersJson } from "@/lib/client-background/interview-answers"
 import {
@@ -45,65 +39,24 @@ import {
   type RelationshipBlockAnswers,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
-import { todayDateString } from "@/lib/dates/practice-time"
 import {
   clientAnswerOutlineClass,
-  clientUnplacedRowClass,
   statusColours,
 } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 type PanelState =
   | { type: "status" }
-  | { type: "unplaced"; row: UnplacedPersonRow; preferredPlacementId?: string }
   | { type: "add_to"; blockId: string }
   | { type: "add_partner" }
   | { type: "add_previous_partner" }
   | { type: "add_child" }
   | null
 
-function draftFromSelfReportPerson(entry: PersonListEntry | null | undefined): Partial<PersonDraft> {
-  if (!entry) return {}
-  const year = Number(todayDateString().slice(0, 4))
-  const dob =
-    entry.age != null && Number.isFinite(entry.age) ? String(Math.max(1900, year - entry.age)) : ""
-  return {
-    givenName: entry.firstName?.trim() || "",
-    dateOfBirth: dob,
-    deceased: entry.passedAway === true,
-    healthStatus: entry.passedAway === true ? "deceased" : "",
-    dateOfDeath: entry.deathYear != null ? String(entry.deathYear) : "",
-    livingSituation:
-      entry.livesWith === "yes"
-        ? "lives_with_client_full_time"
-        : entry.livesWith === "no"
-          ? "does_not_live_with_client"
-          : "",
-  }
-}
-
-function selfReportEntryForRow(
-  suggestions: ClientBackgroundSuggestions | null | undefined,
-  row: UnplacedPersonRow
-): PersonListEntry | null {
-  if (!suggestions) return null
-  const list =
-    row.kind === "partner"
-      ? suggestions.partnerPeople
-      : row.kind === "past"
-        ? suggestions.pastPartnerPeople
-        : suggestions.childPeople
-  return list?.[row.index] ?? null
-}
-
-function roleForKind(kind: UnplacedPersonKind): "partner" | "child" {
-  return kind === "child" ? "child" : "partner"
-}
-
 /**
- * Interview section 5 body (AZ.4 + AZ.4 fix): unplaced names, shared RelationshipTreeSection
- * with the three matching coloured comparison lines (status, past relationships, children),
- * and yellow prompts. Confirm footer stays on the page.
+ * Interview section 11 body (BR.6): shared RelationshipTreeSection with the
+ * coloured comparison lines (Relationship status, Married before, Other past
+ * relationships, Children) and yellow prompts. Confirm footer stays on the page.
  */
 export function InterviewIntimateSection({
   clientId,
@@ -122,8 +75,6 @@ export function InterviewIntimateSection({
   onRelationshipStatus,
   onInterviewAnswers,
   onSaveStatus,
-  onPlacePerson,
-  onDeleteUnplaced,
 }: {
   clientId: string
   relationships: RelationshipRecord[]
@@ -142,14 +93,6 @@ export function InterviewIntimateSection({
   onInterviewAnswers: (answers: InterviewAnswersJson) => void
   onSaveStatus: (
     status: ClientRelationshipStatusValue
-  ) => void | Promise<{ error?: string; answers?: InterviewAnswersJson } | void>
-  onPlacePerson: (input: {
-    row: UnplacedPersonRow
-    draft: PersonDraft
-    placementId: string
-  }) => void | Promise<{ error?: string; answers?: InterviewAnswersJson } | void>
-  onDeleteUnplaced: (
-    row: UnplacedPersonRow
   ) => void | Promise<{ error?: string; answers?: InterviewAnswersJson } | void>
 }) {
   const counts = useMemo(
@@ -172,11 +115,6 @@ export function InterviewIntimateSection({
     return ids
   }, [blocks])
 
-  const unplacedChildren = useMemo(
-    () => section5UnplacedChildren({ suggestions, answers: interviewAnswers }),
-    [suggestions, interviewAnswers]
-  )
-
   const [panel, setPanel] = useState<PanelState>(null)
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -185,21 +123,11 @@ export function InterviewIntimateSection({
   const [showOtherInput, setShowOtherInput] = useState(false)
   const [placementValue, setPlacementValue] = useState("")
   const [placementForKey, setPlacementForKey] = useState<string | null>(null)
-  const [confirmDeleteRow, setConfirmDeleteRow] = useState<UnplacedPersonRow | null>(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
 
   const placementOptions: PlacementOption[] = useMemo(() => {
-    if (panel?.type === "unplaced") {
-      return placementOptionsForUnplaced({
-        kind: panel.row.kind,
-        blocks,
-        people: relationships,
-        recordedStatus: relationshipStatus,
-      })
-    }
     if (panel?.type === "add_child") {
-      return placementOptionsForUnplaced({
-        kind: "child",
+      return childPlacementOptions({
         blocks,
         people: relationships,
         recordedStatus: relationshipStatus,
@@ -208,23 +136,11 @@ export function InterviewIntimateSection({
     return []
   }, [panel, blocks, relationships, relationshipStatus])
 
-  // Reset placement when opening a different unplaced person or add-child flow (derive during render).
-  const placementKey =
-    panel?.type === "unplaced"
-      ? `${panel.row.fieldKey}:${panel.preferredPlacementId ?? ""}`
-      : panel?.type === "add_child"
-        ? "add_child"
-        : null
+  const placementKey = panel?.type === "add_child" ? "add_child" : null
   if (placementKey !== placementForKey) {
     setPlacementForKey(placementKey)
-    const preferred =
-      panel?.type === "unplaced" && panel.preferredPlacementId
-        ? placementOptions.find(
-            (option) => option.id === panel.preferredPlacementId && !option.disabled
-          )
-        : undefined
     const firstEnabled = placementOptions.find((option) => !option.disabled)
-    setPlacementValue(preferred?.id ?? firstEnabled?.id ?? "")
+    setPlacementValue(firstEnabled?.id ?? "")
   }
 
   useEffect(() => {
@@ -263,7 +179,6 @@ export function InterviewIntimateSection({
 
   function requestClosePanel() {
     if (
-      panel?.type === "unplaced" ||
       panel?.type === "add_partner" ||
       panel?.type === "add_previous_partner" ||
       panel?.type === "add_child"
@@ -294,48 +209,6 @@ export function InterviewIntimateSection({
       }
       if (result && "answers" in result && result.answers) onInterviewAnswers(result.answers)
       onRelationshipStatus(next)
-      closePanel()
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function placeUnplaced(draft: PersonDraft) {
-    if (panel?.type !== "unplaced") return
-    if (!placementValue) {
-      setError("Choose a relationship.")
-      return
-    }
-    setBusy(true)
-    setError("")
-    try {
-      const result = await onPlacePerson({
-        row: panel.row,
-        draft,
-        placementId: placementValue,
-      })
-      if (result && "error" in result && result.error) {
-        setError(result.error)
-        return
-      }
-      if (result && "answers" in result && result.answers) onInterviewAnswers(result.answers)
-      closePanel()
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function deleteUnplaced(row: UnplacedPersonRow) {
-    setBusy(true)
-    setError("")
-    try {
-      const result = await onDeleteUnplaced(row)
-      if (result && "error" in result && result.error) {
-        setError(result.error)
-        return
-      }
-      if (result && "answers" in result && result.answers) onInterviewAnswers(result.answers)
-      setConfirmDeleteRow(null)
       closePanel()
     } finally {
       setBusy(false)
@@ -502,23 +375,30 @@ export function InterviewIntimateSection({
       (person) => person.relationshipBlockId === panel.blockId && person.blockRole === "partner"
     )
 
-  const unplacedPrefill =
-    panel?.type === "unplaced"
-      ? draftFromSelfReportPerson(selfReportEntryForRow(suggestions, panel.row))
-      : undefined
-
   const panelShell = panelShellFor(panel, addToBlock, relationships)
+
+  const previousComparisonLines =
+    counts.marriedBeforeLine || counts.otherPastLine ? (
+      <div className="space-y-2">
+        {counts.marriedBeforeLine ? (
+          <InterviewRelationshipComparisonLine
+            label="Married before"
+            model={counts.marriedBeforeLine}
+            busy={busy || confirming}
+          />
+        ) : null}
+        {counts.otherPastLine ? (
+          <InterviewRelationshipComparisonLine
+            label="Other past relationships"
+            model={counts.otherPastLine}
+            busy={busy || confirming}
+          />
+        ) : null}
+      </div>
+    ) : null
 
   return (
     <div className="space-y-4">
-      <InterviewUnplacedPeople
-        rows={counts.unplaced}
-        onSelect={(row) => {
-          setError("")
-          setPanel({ type: "unplaced", row })
-        }}
-      />
-
       <RelationshipTreeSection
         clientId={clientId}
         relationships={relationships}
@@ -561,13 +441,7 @@ export function InterviewIntimateSection({
             </div>
           ) : null
         }
-        renderBeforePreviousBlocks={
-          <InterviewRelationshipComparisonLine
-            label="Past relationships"
-            model={counts.pastLine}
-            busy={busy || confirming}
-          />
-        }
+        renderBeforePreviousBlocks={previousComparisonLines}
       />
 
       <InterviewRelationshipComparisonLine
@@ -601,39 +475,14 @@ export function InterviewIntimateSection({
                   error={error}
                   onSelect={(status) => void selectStatus(status)}
                 />
-              ) : panel.type === "unplaced" ? (
-                <NewPersonDraftForm
-                  key={panel.row.fieldKey}
-                  block={null}
-                  people={relationships}
-                  role={roleForKind(panel.row.kind)}
-                  error={error || null}
-                  saving={busy}
-                  initialDraft={unplacedPrefill}
-                  placementOptions={placementOptions}
-                  placementValue={placementValue}
-                  onPlacementChange={setPlacementValue}
-                  hideContextStrip
-                  onDelete={() => setConfirmDeleteRow(panel.row)}
-                  onSave={(draft) => void placeUnplaced(draft)}
-                  onCancel={closePanel}
-                />
               ) : panel.type === "add_to" && addToBlock ? (
                 <AddToBlockPanel
                   block={addToBlock}
                   hasPartner={addToHasPartner}
-                  unplacedChildren={unplacedChildren}
                   people={relationships}
                   error={error}
                   busy={busy}
                   onSavePartner={(draft) => void addPersonToBlock(draft, panel.blockId, "partner")}
-                  onPlaceChild={(row) => {
-                    setPanel({
-                      type: "unplaced",
-                      row,
-                      preferredPlacementId: `block:${panel.blockId}`,
-                    })
-                  }}
                   onNewChild={(draft) => void addPersonToBlock(draft, panel.blockId, "child")}
                   onCancel={closePanel}
                 />
@@ -688,22 +537,6 @@ export function InterviewIntimateSection({
           closePanel()
         }}
       />
-      <ConfirmDialog
-        open={confirmDeleteRow != null}
-        onOpenChange={(open) => {
-          if (!open) setConfirmDeleteRow(null)
-        }}
-        title={
-          confirmDeleteRow
-            ? `Delete ${confirmDeleteRow.name} from this list?`
-            : "Delete from this list?"
-        }
-        description="They stay on the self-report, but won't be listed as unplaced here."
-        confirmLabel="Delete"
-        onConfirm={() => {
-          if (confirmDeleteRow) void deleteUnplaced(confirmDeleteRow)
-        }}
-      />
     </div>
   )
 }
@@ -734,9 +567,6 @@ function panelShellFor(
   if (!panel) return { ariaLabel: "Panel", title: "Panel" }
   if (panel.type === "status") {
     return { ariaLabel: "Relationship status", title: "Relationship status" }
-  }
-  if (panel.type === "unplaced") {
-    return { ariaLabel: panel.row.rowLabel, title: panel.row.rowLabel }
   }
   if (panel.type === "add_to") {
     const title = addToBlock ? addToBlockTitle(addToBlock, people) : "Add"
@@ -843,23 +673,19 @@ function StatusPickerPanel({
 function AddToBlockPanel({
   block,
   hasPartner,
-  unplacedChildren,
   people,
   error,
   busy,
   onSavePartner,
-  onPlaceChild,
   onNewChild,
   onCancel,
 }: {
   block: RelationshipBlock
   hasPartner: boolean
-  unplacedChildren: UnplacedPersonRow[]
   people: RelationshipRecord[]
   error: string
   busy: boolean
   onSavePartner: (draft: PersonDraft) => void
-  onPlaceChild: (row: UnplacedPersonRow) => void
   onNewChild: (draft: PersonDraft) => void
   onCancel: () => void
 }) {
@@ -917,31 +743,9 @@ function AddToBlockPanel({
           <p className="text-sm text-muted-foreground">
             {partnerName
               ? `${partnerName} is already the partner for this relationship.`
-              : "A partner is already recorded for this relationship."}{" "}
-            Children already in a relationship aren&apos;t listed.
+              : "A partner is already recorded for this relationship."}
           </p>
         )}
-        {unplacedChildren.length > 0 ? (
-          <div className={cn("space-y-2 p-3", statusColours.client.soft)}>
-            <p className="text-sm font-semibold">Child: from the self-report, not placed yet</p>
-            <ul className="space-y-2">
-              {unplacedChildren.map((row) => (
-                <li key={row.fieldKey}>
-                  <button
-                    type="button"
-                    className={clientUnplacedRowClass}
-                    disabled={busy}
-                    onClick={() => onPlaceChild(row)}
-                  >
-                    <span className="min-w-0 flex-1">{row.name}</span>
-                    <ChevronRight className="size-5 shrink-0 opacity-70" aria-hidden />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-        <p className="text-center text-sm text-muted-foreground">Or</p>
         <button
           type="button"
           className="flex min-h-12 w-full items-center justify-between rounded-md border px-3 text-sm font-medium"

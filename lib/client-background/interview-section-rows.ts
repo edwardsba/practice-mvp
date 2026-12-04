@@ -120,8 +120,10 @@ export function yesNoRowClientState(input: {
   hasSelfReport: boolean
   clientAnswer: YesNoInPerson | null | undefined
   clientLabel?: string
+  clientDetail?: string
   recorded: boolean | null
   recordedLabel?: string
+  recordedDetail?: string
   settledByPractitioner?: boolean
 }): InterviewRowClientState {
   if (!input.hasSelfReport) return { kind: "none" }
@@ -129,11 +131,18 @@ export function yesNoRowClientState(input: {
   if (input.clientAnswer === IN_PERSON_VALUE) return { kind: "in_person" }
 
   const clientBool = input.clientAnswer === "yes"
-  const label = input.clientLabel ?? (clientBool ? "Yes" : "No")
+  const clientDetail = (input.clientDetail ?? "").trim()
+  const label =
+    input.clientLabel ??
+    (clientBool ? (clientDetail ? `Yes — ${clientDetail}` : "Yes") : "No")
   if (input.recorded === null) {
     return { kind: "empty", label, clientYesNo: clientBool }
   }
-  if (input.recorded === clientBool || input.settledByPractitioner) {
+  const detailMatches =
+    !clientBool ||
+    !clientDetail ||
+    (input.recordedDetail ?? "").trim() === clientDetail
+  if ((input.recorded === clientBool && detailMatches) || input.settledByPractitioner) {
     return { kind: "same", label, clientYesNo: clientBool }
   }
   return {
@@ -455,7 +464,7 @@ export function buildInterviewSections1To10(
     }),
   ]
 
-  // Section 5: Gender and sexuality
+  // Section 5: Gender and sexuality (no self-report answers in v5 — plain rows, no colour)
   const orientationVal = !id.sexualOrientation
     ? null
     : id.sexualOrientation === "another"
@@ -469,105 +478,116 @@ export function buildInterviewSections1To10(
       id: "s5_sex",
       label: "Sex",
       recordedValue: id.sex.trim() || null,
-      fieldKey: "identity.sex",
-      decision: decisions["identity.sex"],
-      client: textRowClientState({
-        hasSelfReport: hasSr,
-        askedOnSelfReport: true,
-        clientText: sr?.sex,
-        recordedValue: id.sex.trim() || null,
-        decision: decisions["identity.sex"],
-      }),
+      client: { kind: "none" },
     }),
     makeRow({
       id: "s5_gender",
       label: "Gender",
       recordedValue: genderVal,
-      fieldKey: "identity.genderIdentity",
-      decision: decisions["identity.genderIdentity"],
-      optionalWhenEmpty: !sr || sr.genderDiffers !== "yes",
-      client: textRowClientState({
-        hasSelfReport: hasSr,
-        askedOnSelfReport: sr?.genderDiffers === "yes",
-        clientText: sr?.genderDiffers === "yes" ? sr.genderIdentity : null,
-        recordedValue: genderVal,
-        decision: decisions["identity.genderIdentity"],
-      }),
+      optionalWhenEmpty: true,
+      client: { kind: "none" },
     }),
     makeRow({
       id: "s5_pronouns",
       label: "Pronouns",
       recordedValue: pronounsVal,
-      fieldKey: "identity.pronouns",
-      decision: decisions["identity.pronouns"],
-      optionalWhenEmpty: !sr || sr.genderDiffers !== "yes",
-      client: textRowClientState({
-        hasSelfReport: hasSr,
-        askedOnSelfReport: sr?.genderDiffers === "yes",
-        clientText: sr?.genderDiffers === "yes" ? sr.pronouns : null,
-        recordedValue: pronounsVal,
-        decision: decisions["identity.pronouns"],
-      }),
+      optionalWhenEmpty: true,
+      client: { kind: "none" },
     }),
     makeRow({
       id: "s5_orientation",
       label: "Sexual orientation",
       recordedValue: orientationVal,
-      fieldKey: "identity.sexualOrientation",
-      decision: decisions["identity.sexualOrientation"],
       client: { kind: "none" },
     }),
   ]
 
   // Section 6: Ethnicity and religion
+  const isV5Sr = hasSr && sr?.sourceVersion !== 4
   const bornVal =
     id.bornInAustralia === true ? "Yes" : id.bornInAustralia === false ? "No" : null
   const atsiVal = id.aboriginalTorresStrait
     ? ABORIGINAL_TORRES_STRAIT_LABELS[id.aboriginalTorresStrait]
     : null
-  const culturalVal = id.raceEthnicity.trim()
-    ? id.raceEthnicity.trim()
-    : id.culturalBackgroundYesNo === true
-      ? "Yes"
-      : id.culturalBackgroundYesNo === false
-        ? "No"
-        : null
-  const languageVal = id.primaryLanguage.trim()
-    ? id.primaryLanguage.trim()
-    : id.languageOtherThanEnglish === true
-      ? "Yes"
-      : id.languageOtherThanEnglish === false
-        ? "No"
-        : null
-  const religionVal = id.religion.trim()
-    ? id.religion.trim()
-    : id.religionYesNo === true
-      ? "Yes"
-      : id.religionYesNo === false
-        ? "No"
-        : null
+  const culturalRecordedFlag =
+    id.culturalBackgroundYesNo ?? (id.raceEthnicity.trim() ? true : null)
+  const culturalVal = yesNoText(culturalRecordedFlag, id.raceEthnicity)
+  const languageRecordedFlag =
+    id.languageOtherThanEnglish ?? (id.primaryLanguage.trim() ? true : null)
+  const languageVal = yesNoText(languageRecordedFlag, id.primaryLanguage)
+  const religionRecordedFlag =
+    id.religionYesNo ?? (id.religion.trim() ? true : null)
+  const religionVal = yesNoText(religionRecordedFlag, id.religion)
+
+  const showBornOverseasRows =
+    id.bornInAustralia === false || (isV5Sr && sr?.bornInAustralia === "no")
+
+  const atsiClientState: InterviewRowClientState = !isV5Sr
+    ? { kind: "none" }
+    : sr?.aboriginalTorresStrait == null
+      ? { kind: "skipped" }
+      : sr.aboriginalTorresStrait === IN_PERSON_VALUE
+        ? { kind: "in_person" }
+        : (() => {
+            const clientVal = sr.aboriginalTorresStrait
+            const label = clientVal === "yes" ? "Yes" : "No"
+            if (id.aboriginalTorresStrait === null) return { kind: "empty", label }
+            if (
+              id.aboriginalTorresStrait === clientVal ||
+              decisions["identity.aboriginalTorresStrait"]?.choice === "kept"
+            ) {
+              return { kind: "same", label }
+            }
+            return { kind: "different", label, fileLabel: atsiVal ?? "" }
+          })()
 
   const section6Rows: InterviewSectionRow[] = [
     makeRow({
       id: "s6_born_in_australia",
       label: "Born in Australia",
       recordedValue: bornVal,
-      client: { kind: "none" },
+      fieldKey: "identity.bornInAustralia",
+      yesNo: { fieldKey: "identity.bornInAustralia", recorded: id.bornInAustralia },
+      decision: decisions["identity.bornInAustralia"],
+      client: isV5Sr
+        ? yesNoRowClientState({
+            hasSelfReport: true,
+            clientAnswer: sr?.bornInAustralia,
+            recorded: id.bornInAustralia,
+            settledByPractitioner: Boolean(decisions["identity.bornInAustralia"]),
+          })
+        : { kind: "none" },
     }),
-    ...(id.bornInAustralia === false
+    ...(showBornOverseasRows
       ? [
           makeRow({
             id: "s6_country_of_birth",
             label: "Country of birth",
             recordedValue: id.countryOfBirth.trim() || null,
-            client: { kind: "none" },
+            fieldKey: "identity.countryOfBirth",
+            decision: decisions["identity.countryOfBirth"],
+            client: textRowClientState({
+              hasSelfReport: hasSr,
+              askedOnSelfReport: isV5Sr && sr?.bornInAustralia === "no",
+              clientText: sr?.countryOfBirth,
+              recordedValue: id.countryOfBirth.trim() || null,
+              decision: decisions["identity.countryOfBirth"],
+            }),
           }),
           makeRow({
             id: "s6_age_on_arrival",
             label: "Age on arrival in Australia",
             stillToAskLabel: "age on arrival",
             recordedValue: id.ageOnArrival != null ? String(id.ageOnArrival) : null,
-            client: { kind: "none" },
+            fieldKey: "identity.ageOnArrival",
+            decision: decisions["identity.ageOnArrival"],
+            client: textRowClientState({
+              hasSelfReport: hasSr,
+              askedOnSelfReport: isV5Sr && sr?.bornInAustralia === "no",
+              clientText: sr?.ageOnArrival != null ? String(sr.ageOnArrival) : null,
+              recordedValue: id.ageOnArrival != null ? String(id.ageOnArrival) : null,
+              decision: decisions["identity.ageOnArrival"],
+            }),
           }),
         ]
       : []),
@@ -576,7 +596,9 @@ export function buildInterviewSections1To10(
       label: "Aboriginal or Torres Strait Islander",
       stillToAskLabel: "Aboriginal or Torres Strait Islander",
       recordedValue: atsiVal,
-      client: { kind: "none" },
+      fieldKey: "identity.aboriginalTorresStrait",
+      decision: decisions["identity.aboriginalTorresStrait"],
+      client: atsiClientState,
     }),
     makeRow({
       id: "s6_cultural_background",
@@ -585,14 +607,19 @@ export function buildInterviewSections1To10(
       recordedValue: culturalVal,
       fieldKey: "identity.raceEthnicity",
       decision: decisions["identity.raceEthnicity"],
-      client: textRowClientState({
-        hasSelfReport: hasSr,
-        askedOnSelfReport: true,
-        clientText: sr?.culturalBackground,
-        recordedValue: culturalVal,
-        recordedTextForCompare: id.raceEthnicity,
-        decision: decisions["identity.raceEthnicity"],
-      }),
+      client: isV5Sr
+        ? yesNoRowClientState({
+            hasSelfReport: true,
+            clientAnswer: sr?.culturalBackgroundYesNo,
+            clientLabel: input.suggestions?.identity.raceEthnicity?.label,
+            clientDetail:
+              sr?.culturalBackgroundYesNo === "yes" ? sr.culturalBackground : "",
+            recorded: culturalRecordedFlag,
+            recordedLabel: culturalVal ?? undefined,
+            recordedDetail: id.raceEthnicity,
+            settledByPractitioner: Boolean(decisions["identity.raceEthnicity"]),
+          })
+        : { kind: "none" },
     }),
     makeRow({
       id: "s6_language",
@@ -601,15 +628,19 @@ export function buildInterviewSections1To10(
       recordedValue: languageVal,
       fieldKey: "identity.primaryLanguage",
       decision: decisions["identity.primaryLanguage"],
-      client: textRowClientState({
-        hasSelfReport: hasSr,
-        askedOnSelfReport: true,
-        clientText: sr?.language,
-        recordedValue: languageVal,
-        recordedTextForCompare: id.primaryLanguage,
-        compareTextOnly: true,
-        decision: decisions["identity.primaryLanguage"],
-      }),
+      client: isV5Sr
+        ? yesNoRowClientState({
+            hasSelfReport: true,
+            clientAnswer: sr?.languageOtherThanEnglish,
+            clientLabel: input.suggestions?.identity.primaryLanguage?.label,
+            clientDetail:
+              sr?.languageOtherThanEnglish === "yes" ? sr.language : "",
+            recorded: languageRecordedFlag,
+            recordedLabel: languageVal ?? undefined,
+            recordedDetail: id.primaryLanguage,
+            settledByPractitioner: Boolean(decisions["identity.primaryLanguage"]),
+          })
+        : { kind: "none" },
     }),
     makeRow({
       id: "s6_religion",
@@ -618,19 +649,72 @@ export function buildInterviewSections1To10(
       recordedValue: religionVal,
       fieldKey: "identity.religion",
       decision: decisions["identity.religion"],
-      client: textRowClientState({
-        hasSelfReport: hasSr,
-        askedOnSelfReport: true,
-        clientText: sr?.religion,
-        recordedValue: religionVal,
-        recordedTextForCompare: id.religion,
-        decision: decisions["identity.religion"],
-      }),
+      client: isV5Sr
+        ? yesNoRowClientState({
+            hasSelfReport: true,
+            clientAnswer: sr?.religionYesNo,
+            clientLabel: input.suggestions?.identity.religion?.label,
+            clientDetail: sr?.religionYesNo === "yes" ? sr.religion : "",
+            recorded: religionRecordedFlag,
+            recordedLabel: religionVal ?? undefined,
+            recordedDetail: id.religion,
+            settledByPractitioner: Boolean(decisions["identity.religion"]),
+          })
+        : textRowClientState({
+            hasSelfReport: hasSr,
+            askedOnSelfReport: Boolean(sr?.religion.trim()),
+            clientText: sr?.religion,
+            recordedValue: religionVal,
+            recordedTextForCompare: id.religion,
+            decision: decisions["identity.religion"],
+          }),
     }),
   ]
 
   // Section 7: Disability
   const disabilityVal = yesNoText(id.disability, id.disabilityDetail)
+  const accessNeedsRecorded = id.accessibilityNeeds.trim() || null
+  const accessNeedsClient: InterviewRowClientState = !hasSr
+    ? { kind: "none" }
+    : isV5Sr
+      ? sr?.accessNeedsYesNo == null
+        ? { kind: "skipped" }
+        : sr.accessNeedsYesNo === IN_PERSON_VALUE
+          ? { kind: "in_person" }
+          : sr.accessNeedsYesNo === "no"
+            ? (() => {
+                if (!accessNeedsRecorded) return { kind: "empty", label: "No" }
+                const lower = accessNeedsRecorded.toLowerCase()
+                if (
+                  lower === "none" ||
+                  lower === "no" ||
+                  decisions["identity.accessibilityNeeds"]?.choice === "kept"
+                ) {
+                  return { kind: "same", label: "No" }
+                }
+                return { kind: "different", label: "No", fileLabel: accessNeedsRecorded }
+              })()
+            : (() => {
+                const detail = sr.accessNeeds.trim()
+                const label = detail ? `Yes — ${detail}` : "Yes"
+                const expected = detail || "Yes"
+                if (!accessNeedsRecorded) return { kind: "empty", label }
+                if (
+                  accessNeedsRecorded === expected ||
+                  decisions["identity.accessibilityNeeds"]?.choice === "kept"
+                ) {
+                  return { kind: "same", label }
+                }
+                return { kind: "different", label, fileLabel: accessNeedsRecorded }
+              })()
+      : textRowClientState({
+          hasSelfReport: hasSr,
+          askedOnSelfReport: Boolean(sr?.accessNeeds.trim()),
+          clientText: sr?.accessNeeds,
+          recordedValue: accessNeedsRecorded,
+          decision: decisions["identity.accessibilityNeeds"],
+        })
+
   const section7Rows: InterviewSectionRow[] = [
     makeRow({
       id: "s7_disability",
@@ -643,24 +727,20 @@ export function buildInterviewSections1To10(
         hasSelfReport: hasSr,
         clientAnswer: sr?.disability,
         clientLabel: input.suggestions?.identity.disability?.label,
+        clientDetail: sr?.disability === "yes" ? sr.disabilityDetail : "",
         recorded: id.disability,
         recordedLabel: disabilityVal ?? undefined,
+        recordedDetail: id.disabilityDetail,
         settledByPractitioner: Boolean(decisions["identity.disability"]),
       }),
     }),
     makeRow({
       id: "s7_access_needs",
       label: "Access needs",
-      recordedValue: id.accessibilityNeeds.trim() || null,
+      recordedValue: accessNeedsRecorded,
       fieldKey: "identity.accessibilityNeeds",
       decision: decisions["identity.accessibilityNeeds"],
-      client: textRowClientState({
-        hasSelfReport: hasSr,
-        askedOnSelfReport: true,
-        clientText: sr?.accessNeeds,
-        recordedValue: id.accessibilityNeeds.trim() || null,
-        decision: decisions["identity.accessibilityNeeds"],
-      }),
+      client: accessNeedsClient,
     }),
   ]
 

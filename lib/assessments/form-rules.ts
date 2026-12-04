@@ -519,6 +519,22 @@ export function validateAnswers(
     }
   }
 
+  // Whole-number validation for short_text fields flagged listConfig.wholeNumber
+  for (const element of elements) {
+    if (!visible.has(element.elementKey)) continue
+    if (element.elementType !== "short_text") continue
+    if (element.listConfig?.wholeNumber !== true) continue
+    const values = nonBlank(answers[element.elementKey])
+    if (values.length === 0) continue
+    const value = values[0]!
+    if (!/^\d+$/.test(value)) {
+      errors.push({
+        elementKey: element.elementKey,
+        message: "Please enter a whole number.",
+      })
+    }
+  }
+
   return errors
 }
 

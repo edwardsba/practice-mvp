@@ -1,12 +1,11 @@
 /**
- * BACKGROUND_SR v4 typed model (Round AY.7).
+ * BACKGROUND_SR v5 typed model (Round BR.6).
  * Built from shared-form response rows — not the old structuredScoreJson blob.
  */
 
-import type { HistoryListEntry, PersonListEntry } from "@/lib/assessments/form-lists"
+import type { HistoryListEntry } from "@/lib/assessments/form-lists"
 import type {
   ClientRelationshipStatus,
-  SexOption,
   WorkStatus,
 } from "@/lib/client-background/types"
 
@@ -29,43 +28,30 @@ export const LIVES_WITH_SELF_REPORT_VALUES = [
 ] as const
 export type LivesWithSelfReportValue = (typeof LIVES_WITH_SELF_REPORT_VALUES)[number]
 
-export const RAISED_BY_VALUES = [
-  "biological_parents",
-  "relatives",
-  "adoptive_parents",
-  "carers",
-  "in_person",
-] as const
-export type RaisedByValue = (typeof RAISED_BY_VALUES)[number]
-
-export const PARENTS_TOGETHER_VALUES = [
-  "married",
-  "defacto",
-  "separated",
-  "divorced",
-  "never_together",
-  "one_or_both_passed_away",
-  "other",
-  "not_sure",
-  "in_person",
-] as const
-export type ParentsTogetherValue = (typeof PARENTS_TOGETHER_VALUES)[number]
-
 export type BackgroundSelfReportV2 = {
   version: 2
-  // 1. About you
-  sex: SexOption | null
-  genderDiffers: YesNoInPerson | null
-  genderIdentity: string
-  pronouns: string
+  /**
+   * 5 for v5 submissions (and default empty reports); 4 when parsed from a
+   * legacy v4 submission that predates v5's new Yes/No keys.
+   */
+  sourceVersion?: 4 | 5
+  // 1. Ethnicity and religion
+  bornInAustralia: YesNoInPerson | null
+  countryOfBirth: string
+  ageOnArrival: number | null
+  aboriginalTorresStrait: YesNoInPerson | null
+  culturalBackgroundYesNo: YesNoInPerson | null
   culturalBackground: string
-  religion: string
+  languageOtherThanEnglish: YesNoInPerson | null
   language: string
+  religionYesNo: YesNoInPerson | null
+  religion: string
+  // 2. Disability
   disability: YesNoInPerson | null
-  /** Removed in v3 — kept empty so the interview parser field stays stable. */
   disabilityDetail: string
+  accessNeedsYesNo: YesNoInPerson | null
   accessNeeds: string
-  // 2. Study and work
+  // 3. Education
   educationLevel: string | null
   fieldOfStudy: string
   currentlyStudying: YesNoInPerson | null
@@ -73,34 +59,26 @@ export type BackgroundSelfReportV2 = {
   studyInterrupted: YesNoInPerson | null
   /** Removed in v3 — kept empty for interview compatibility. */
   interruptedDetail: string
+  // 4. Occupation and finance
   workStatus: WorkStatus | null
   jobRole: string
   /** Removed in v3 — kept empty for interview compatibility. */
   employer: string
   recentJob: string
   workOther: string
-  /** Yes / no / in person (v4). Necessity tick list moved to the interview. */
   hardToAfford: YesNoInPerson | null
-  // 3. Your relationships
+  // 5. Relationships
   relationshipStatus: ClientRelationshipStatus | "in_person" | null
-  partner: PersonListEntry[]
-  hasPastRelationships: YesNoInPerson | null
-  previousRelationships: PersonListEntry[]
+  marriedBefore: YesNoInPerson | null
+  otherPastRelationships: YesNoInPerson | null
   hasChildren: YesNoInPerson | null
-  children: PersonListEntry[]
-  // 4. The family you grew up with
-  raisedBy: RaisedByValue | null
-  parents: PersonListEntry[]
-  parentsTogether: ParentsTogetherValue | null
-  hasSiblings: YesNoInPerson | null
-  siblings: PersonListEntry[]
-  // 5. Your home
+  // 6. Living situation
   livesWith: LivesWithSelfReportValue[]
   /** Removed in v3 — kept empty for interview compatibility. */
   livesWithOthers: string
   housingType: string | null
   housingSecurity: string | null
-  // 6. Your history
+  // 7. Your history
   histPhysical: YesNoInPerson | null
   histPhysicalList: HistoryListEntry[]
   histSubstance: YesNoInPerson | null
@@ -108,7 +86,7 @@ export type BackgroundSelfReportV2 = {
   histMentalList: HistoryListEntry[]
   histSelfharm: YesNoInPerson | null
   histTrauma: YesNoInPerson | null
-  // 7. Family history
+  // 8. Family history
   famPhysical: FamHistoryAnswer | null
   famSubstance: FamHistoryAnswer | null
   famMental: FamHistoryAnswer | null

@@ -1,5 +1,5 @@
 /**
- * Pure parts of the shared-form client submit path.
+ * Pure parts of the shared-form client submit path (BACKGROUND_SR v5).
  */
 
 import assert from "node:assert/strict"
@@ -8,7 +8,6 @@ import { BACKGROUND_SR_ELEMENTS } from "@/lib/assessments/definitions/background
 import {
   IN_PERSON_VALUE,
   serializeHistoryListEntry,
-  serializePersonListEntry,
 } from "@/lib/assessments/form-lists"
 import type { FormAnswers, FormElement } from "@/lib/assessments/form-rules"
 import { definitionUsesSharedClientForm } from "@/lib/assessments/needs-shared-client-form"
@@ -56,7 +55,7 @@ check(
 
 // --- unknown keys dropped ---
 const withUnknown: FormAnswers = {
-  sex: ["Male"],
+  bsr_born_in_australia: ["yes"],
   not_a_real_key: ["hacker"],
   another_fake: ["x"],
 }
@@ -69,18 +68,18 @@ if (unknownPrepared.ok) {
   check(
     "unknown keys dropped from cleaned answers",
     Object.keys(unknownPrepared.answers).sort(),
-    ["sex"]
+    ["bsr_born_in_australia"]
   )
   check(
     "unknown keys not in response rows",
     unknownPrepared.rows.map((r) => r.elementKey),
-    ["sex"]
+    ["bsr_born_in_australia"]
   )
 }
 
 // --- invalid option refused ---
 const invalidOption: FormAnswers = {
-  sex: ["not-a-valid-sex"],
+  bsr_born_in_australia: ["not-a-valid-option"],
 }
 const invalidPrepared = prepareClientFormSubmission(
   BACKGROUND_SR_ELEMENTS,
@@ -90,22 +89,13 @@ check("invalid option refused", invalidPrepared.ok, false)
 if (!invalidPrepared.ok) {
   checkTrue(
     "invalid option names the field",
-    invalidPrepared.errors.some((e) => e.elementKey === "sex")
+    invalidPrepared.errors.some((e) => e.elementKey === "bsr_born_in_australia")
   )
 }
 
 // --- list entries cleaned ---
-const partnerConfig =
-  BACKGROUND_SR_ELEMENTS.find((el) => el.elementKey === "partner")?.listConfig ??
-  null
-const blankPerson = serializePersonListEntry({})
-const goodPerson = serializePersonListEntry({
-  firstName: "Sam",
-  relationship: "partner",
-})
 const listAnswers: FormAnswers = {
   relationship_status: ["married"],
-  partner: [blankPerson, goodPerson, "   ", "{}"],
   hist_physical: ["yes"],
   hist_physical_list: [
     serializeHistoryListEntry({}),
@@ -118,18 +108,6 @@ const listPrepared = prepareClientFormSubmission(
 )
 checkTrue("list entries: prepare ok", listPrepared.ok)
 if (listPrepared.ok) {
-  const partnerRows = listPrepared.rows.filter((r) => r.elementKey === "partner")
-  check("blank person_list entries dropped", partnerRows.length, 1)
-  check(
-    "kept person_list firstName",
-    JSON.parse(partnerRows[0]!.responseValue).firstName,
-    "Sam"
-  )
-  check(
-    "person_list responseOrder starts at 1",
-    partnerRows[0]!.responseOrder,
-    1
-  )
   const histRows = listPrepared.rows.filter(
     (r) => r.elementKey === "hist_physical_list"
   )
@@ -139,11 +117,11 @@ if (listPrepared.ok) {
     JSON.parse(histRows[0]!.responseValue).what,
     "Car accident"
   )
-  void partnerConfig
 }
 
 // --- in_person accepted ---
 const inPersonAnswers: FormAnswers = {
+  bsr_atsi: [IN_PERSON_VALUE],
   hist_substance: [IN_PERSON_VALUE],
 }
 const inPersonPrepared = prepareClientFormSubmission(
@@ -153,7 +131,17 @@ const inPersonPrepared = prepareClientFormSubmission(
 checkTrue("in_person: prepare ok", inPersonPrepared.ok)
 if (inPersonPrepared.ok) {
   check(
-    "in_person stored",
+    "in_person stored on bsr_atsi",
+    inPersonPrepared.rows.find((r) => r.elementKey === "bsr_atsi"),
+    {
+      elementKey: "bsr_atsi",
+      responseValue: IN_PERSON_VALUE,
+      responseOrder: null,
+      scoreValue: 0,
+    }
+  )
+  check(
+    "in_person stored on hist_substance",
     inPersonPrepared.rows.find((r) => r.elementKey === "hist_substance"),
     {
       elementKey: "hist_substance",

@@ -391,7 +391,7 @@ export async function loadLatestBackgroundSelfReport(
       report,
       answers: {
         familyHome: {
-          numberOfChildren: report.children.length > 0 ? report.children.length : null,
+          numberOfChildren: null,
         },
       },
     }

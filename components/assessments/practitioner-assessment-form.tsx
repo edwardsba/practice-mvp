@@ -30,11 +30,13 @@ import {
   prefilledElementKeys,
   sectionStatuses,
   showSectionProgressBar,
+  unansweredOptionalChoiceWarnings,
   validateAnswers,
   type FormAnswers,
   type FormElement,
   type FormValidationError,
 } from "@/lib/assessments/form-rules"
+import { confirmWithWarningsTitle } from "@/lib/client-background/interview-warnings"
 import type { SavePractitionerAssessmentState } from "@/lib/assessments/save-practitioner-assessment"
 import { UNGROUPED_SECTION_KEY } from "@/lib/assessments/section-presentation"
 import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
@@ -101,6 +103,7 @@ function PractitionerAssessmentFormInner({
   const [dirty, setDirty] = useState(false)
   const [discardOpen, setDiscardOpen] = useState(false)
   const [prefillDialogOpen, setPrefillDialogOpen] = useState(false)
+  const [warningDialogOpen, setWarningDialogOpen] = useState(false)
   const [pendingHref, setPendingHref] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
@@ -137,6 +140,10 @@ function PractitionerAssessmentFormInner({
     () => new Set(prefilledElementKeys(elements, answers, confirmedKeys)),
     [elements, answers, confirmedKeys]
   )
+  const saveWarnings = useMemo(
+    () => unansweredOptionalChoiceWarnings(elements, answers),
+    [elements, answers]
+  )
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(
     () => {
@@ -146,7 +153,7 @@ function PractitionerAssessmentFormInner({
         if (mode === "new") {
           initial[section.groupLabel] = index === 0
         } else {
-          initial[section.groupLabel] = false
+          initial[section.groupLabel] = statuses.length === 1
         }
       })
       return initial
@@ -271,6 +278,11 @@ function PractitionerAssessmentFormInner({
     const stillPrefilled = prefilledElementKeys(elements, answers, confirmedKeys)
     if (stillPrefilled.length > 0) {
       setPrefillDialogOpen(true)
+      return
+    }
+
+    if (saveWarnings.length > 0) {
+      setWarningDialogOpen(true)
       return
     }
 
@@ -465,6 +477,17 @@ function PractitionerAssessmentFormInner({
         body={prefillDialog.body}
         onGoBack={handlePrefillGoBack}
         onConfirmAndSave={handlePrefillConfirmAndSave}
+      />
+
+      <ConfirmDialog
+        open={warningDialogOpen}
+        onOpenChange={setWarningDialogOpen}
+        title={confirmWithWarningsTitle(saveWarnings.length)}
+        items={saveWarnings}
+        confirmLabel="Confirm anyway"
+        cancelLabel="Go back"
+        tone="default"
+        onConfirm={() => submitSave(answers)}
       />
 
     </div>

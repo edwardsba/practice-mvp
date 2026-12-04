@@ -273,6 +273,7 @@ export function ClientAssessmentForm({
   }
 
   const ungrouped = currentSection?.groupLabel === UNGROUPED_SECTION_KEY
+  const singleSection = sections.length === 1
 
   return (
     <div className="mx-auto w-full max-w-lg px-4 py-8 pb-16">
@@ -315,7 +316,7 @@ export function ClientAssessmentForm({
                 id={`section-${section.letter}`}
                 className="scroll-mt-20 space-y-5 rounded-lg border bg-card p-4"
               >
-                {sectionUngrouped ? null : (
+                {sectionUngrouped || singleSection ? null : (
                   <div className="flex items-center gap-3">
                     <SectionNumberBadge section={section} />
                     <h2 className="flex-1 text-base font-semibold">
@@ -354,7 +355,7 @@ export function ClientAssessmentForm({
           className="mt-4 space-y-4"
           id={`section-${currentSection.letter}`}
         >
-          {ungrouped ? null : (
+          {ungrouped || singleSection ? null : (
             <div className="flex items-center gap-3">
               <SectionNumberBadge section={currentSection} />
               <h2 className="flex-1 text-sm font-semibold">

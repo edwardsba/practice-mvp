@@ -65,5 +65,5 @@ export function presentSectionLabels(
     }
   })
 
-  return { showProgressBar: true, sections }
+  return { showProgressBar: orderedGroupLabels.length >= 2, sections }
 }

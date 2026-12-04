@@ -321,8 +321,10 @@ function PractitionerAssessmentFormInner({
     })
   }, [elements, answers, confirmedKeys, sections])
 
+  const singleSection = sections.length === 1
+
   return (
-    <div className="pb-28">
+    <div className="pb-8">
       <div className="mb-4 space-y-2">
         <BackButton page={page} data={navData} isDirty={dirty} />
         <div>
@@ -372,92 +374,102 @@ function PractitionerAssessmentFormInner({
         </p>
       </div>
 
-      <div className="mt-4 space-y-3">
-        {sections.map((section) => {
-          const ungrouped = section.groupLabel === UNGROUPED_SECTION_KEY
-          const open = ungrouped
-            ? true
-            : Boolean(openSections[section.groupLabel])
-          return (
-            <section
-              key={section.groupLabel || "ungrouped"}
-              id={`section-${section.letter}`}
-              className="rounded-lg border"
-            >
-              {ungrouped ? null : (
-                <h2>
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left"
-                    aria-expanded={open}
-                    onClick={() => toggleSection(section.groupLabel)}
-                  >
-                    <SectionNumberBadge section={section} />
-                    <span className="flex-1 text-sm font-semibold">
-                      {section.title}
-                    </span>
-                    <SectionStatusPill section={section} />
-                    <span className="text-muted-foreground" aria-hidden>
-                      {open ? "▾" : "▸"}
-                    </span>
-                  </button>
-                </h2>
-              )}
-              {open ? (
-                <div className={cn("px-4 py-4", ungrouped ? null : "border-t")}>
-                  {section.status === "skipped" ? (
-                    <p className="text-sm text-muted-foreground">
-                      Not asked, because of an earlier answer.
-                    </p>
-                  ) : (
-                    <AssessmentFormCore
-                      elements={elements}
-                      groupLabel={
-                        ungrouped ? undefined : section.groupLabel
-                      }
-                      answers={answers}
-                      onAnswersChange={updateAnswers}
-                      onElementActivate={confirmElement}
-                      prefilledKeys={prefilledKeys}
-                      errors={errors}
-                      disabled={pending}
-                    />
-                  )}
-                </div>
-              ) : null}
-            </section>
-          )
-        })}
-      </div>
+      {singleSection ? (
+        <div className="mt-4 rounded-lg border bg-card p-4">
+          <AssessmentFormCore
+            elements={elements}
+            answers={answers}
+            onAnswersChange={updateAnswers}
+            onElementActivate={confirmElement}
+            prefilledKeys={prefilledKeys}
+            errors={errors}
+            disabled={pending}
+          />
+        </div>
+      ) : (
+        <div className="mt-4 space-y-3">
+          {sections.map((section) => {
+            const ungrouped = section.groupLabel === UNGROUPED_SECTION_KEY
+            const open = ungrouped
+              ? true
+              : Boolean(openSections[section.groupLabel])
+            return (
+              <section
+                key={section.groupLabel || "ungrouped"}
+                id={`section-${section.letter}`}
+                className="rounded-lg border"
+              >
+                {ungrouped ? null : (
+                  <h2>
+                    <button
+                      type="button"
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left"
+                      aria-expanded={open}
+                      onClick={() => toggleSection(section.groupLabel)}
+                    >
+                      <SectionNumberBadge section={section} />
+                      <span className="flex-1 text-sm font-semibold">
+                        {section.title}
+                      </span>
+                      <SectionStatusPill section={section} />
+                      <span className="text-muted-foreground" aria-hidden>
+                        {open ? "▾" : "▸"}
+                      </span>
+                    </button>
+                  </h2>
+                )}
+                {open ? (
+                  <div className={cn("px-4 py-4", ungrouped ? null : "border-t")}>
+                    {section.status === "skipped" ? (
+                      <p className="text-sm text-muted-foreground">
+                        Not asked, because of an earlier answer.
+                      </p>
+                    ) : (
+                      <AssessmentFormCore
+                        elements={elements}
+                        groupLabel={
+                          ungrouped ? undefined : section.groupLabel
+                        }
+                        answers={answers}
+                        onAnswersChange={updateAnswers}
+                        onElementActivate={confirmElement}
+                        prefilledKeys={prefilledKeys}
+                        errors={errors}
+                        disabled={pending}
+                      />
+                    )}
+                  </div>
+                ) : null}
+              </section>
+            )
+          })}
+        </div>
+      )}
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-4 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          {banner ? (
-            <p className="text-sm text-destructive" role="alert">
-              {banner}
-            </p>
-          ) : (
-            <span />
-          )}
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              disabled={pending}
-              onClick={() => requestLeave(cancelHref)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              className="min-h-11"
-              disabled={pending}
-              onClick={handleSave}
-            >
-              {pending ? "Saving…" : "Save"}
-            </Button>
-          </div>
+      <div className="mt-6 space-y-3 border-t pt-4">
+        {banner ? (
+          <p className="text-sm text-destructive" role="alert">
+            {banner}
+          </p>
+        ) : null}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 w-full sm:w-auto"
+            disabled={pending}
+            onClick={() => requestLeave(cancelHref)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            className="min-h-11 w-full sm:w-auto"
+            disabled={pending}
+            onClick={handleSave}
+          >
+            {pending ? "Saving…" : "Save"}
+          </Button>
         </div>
       </div>
 

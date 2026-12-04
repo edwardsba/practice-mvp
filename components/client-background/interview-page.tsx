@@ -1053,7 +1053,7 @@ export function InterviewPage({
   }
 
   return (
-    <div className="mx-auto min-w-0 max-w-2xl pb-28">
+    <div className="mx-auto min-w-0 max-w-2xl pb-8">
       <header ref={headerRef} className="sticky top-0 z-30 -mx-4 border-b bg-background px-4 pt-1">
         <div className="flex items-center">
           <BackButton
@@ -1233,6 +1233,15 @@ export function InterviewPage({
             headingAddYes({ tree: "history", screeningKey })
           }
         />
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+          <p className="text-sm text-muted-foreground">
+            {confirmedCount} of {INTERVIEW_SECTIONS.length} sections confirmed
+          </p>
+          <Button type="button" className="min-h-11" onClick={beginComplete}>
+            Complete
+          </Button>
+        </div>
       </div>
 
       {/* Browser back with held taps confirmation (FM-8, PN-5) */}
@@ -1322,17 +1331,6 @@ export function InterviewPage({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-4 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">
-            {confirmedCount} of {INTERVIEW_SECTIONS.length} sections confirmed
-          </p>
-          <Button type="button" className="min-h-11" onClick={beginComplete}>
-            Complete
-          </Button>
-        </div>
-      </div>
 
       <Dialog
         open={worthCheckingOpen}

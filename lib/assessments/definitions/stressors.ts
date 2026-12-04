@@ -3,7 +3,9 @@ import type { FormElement, FormOption } from "@/lib/assessments/form-rules"
 export const STRESSORS_ASSESSMENT_CODE = "STRESSORS"
 export const STRESSORS_ASSESSMENT_NAME = "Stressors"
 export const STRESSORS_GROUP_LABEL = "Current stressors"
-export const STRESSORS_HELP_TEXT = "A source of stress at the moment?"
+export const STRESSORS_INTRO_KEY = "st_intro"
+export const STRESSORS_INTRO_TEXT =
+  "Is any of this a source of stress at the moment?"
 
 const YES_NO_OPTIONS: FormOption[] = [
   { label: "Yes", value: "yes", displayOrder: 1, scoreValue: 0 },
@@ -76,7 +78,22 @@ export const STRESSORS_CATEGORIES = [
 export type StressorsCategory = (typeof STRESSORS_CATEGORIES)[number]
 export type StressorsCategoryKey = StressorsCategory["key"]
 
-const DRAFTS: Array<Omit<FormElement, "displayOrder">> =
+const INTRO_ELEMENT: FormElement = {
+  elementKey: STRESSORS_INTRO_KEY,
+  elementType: "note",
+  questionText: STRESSORS_INTRO_TEXT,
+  groupLabel: STRESSORS_GROUP_LABEL,
+  subgroupLabel: null,
+  displayOrder: 5,
+  isRequired: false,
+  parentElementKey: null,
+  showWhen: null,
+  requiredGroupKey: null,
+  helpText: null,
+  options: [],
+}
+
+const QUESTION_DRAFTS: Array<Omit<FormElement, "displayOrder">> =
   STRESSORS_CATEGORIES.flatMap((category) => [
     {
       elementKey: category.key,
@@ -88,7 +105,7 @@ const DRAFTS: Array<Omit<FormElement, "displayOrder">> =
       parentElementKey: null,
       showWhen: null,
       requiredGroupKey: null,
-      helpText: STRESSORS_HELP_TEXT,
+      helpText: null,
       options: YES_NO_OPTIONS,
     },
     {
@@ -106,10 +123,13 @@ const DRAFTS: Array<Omit<FormElement, "displayOrder">> =
     },
   ])
 
-/** Stressors form elements with display_order 10, 20, 30, … */
-export const STRESSORS_ELEMENTS: FormElement[] = DRAFTS.map((draft, index) => ({
-  ...draft,
-  displayOrder: (index + 1) * 10,
-}))
+/** Stressors form elements: intro note (order 5), then 10 yes_no + 10 conditional notes (orders 10, 20, …). */
+export const STRESSORS_ELEMENTS: FormElement[] = [
+  INTRO_ELEMENT,
+  ...QUESTION_DRAFTS.map((draft, index) => ({
+    ...draft,
+    displayOrder: (index + 1) * 10,
+  })),
+]
 
 export const STRESSORS_ELEMENT_COUNT = STRESSORS_ELEMENTS.length

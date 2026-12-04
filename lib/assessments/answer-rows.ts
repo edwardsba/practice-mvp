@@ -91,6 +91,7 @@ function displayAnswer(
   element: FormElement,
   answers: FormAnswers
 ): AnswerDisplay | null {
+  if (element.elementType === "note") return null
   const values = nonBlank(answers[element.elementKey])
   if (values.length === 0) return null
 
@@ -118,8 +119,6 @@ function displayAnswer(
       if (labels.length === 0) return null
       return { kind: "list", values: labels }
     }
-    case "note":
-      return { kind: "text", value: element.questionText }
     case "tick":
       return { kind: "text", value: "Yes" }
     case "text_list":

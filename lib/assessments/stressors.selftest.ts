@@ -16,7 +16,8 @@ import {
   STRESSORS_ELEMENT_COUNT,
   STRESSORS_ELEMENTS,
   STRESSORS_GROUP_LABEL,
-  STRESSORS_HELP_TEXT,
+  STRESSORS_INTRO_KEY,
+  STRESSORS_INTRO_TEXT,
 } from "@/lib/assessments/definitions/stressors"
 import {
   sectionStatuses,
@@ -55,7 +56,13 @@ function check(name: string, actual: unknown, expected: unknown) {
 check("assessment code is STRESSORS", STRESSORS_ASSESSMENT_CODE, "STRESSORS")
 check("assessment name is Stressors", STRESSORS_ASSESSMENT_NAME, "Stressors")
 check("ten categories", STRESSORS_CATEGORIES.length, 10)
-check("twenty elements (10 yes_no + 10 notes)", STRESSORS_ELEMENT_COUNT, 20)
+check("twenty-one elements (1 intro note + 10 yes_no + 10 notes)", STRESSORS_ELEMENT_COUNT, 21)
+check("first element is st_intro note at displayOrder 5", [
+  STRESSORS_ELEMENTS[0]?.elementKey,
+  STRESSORS_ELEMENTS[0]?.elementType,
+  STRESSORS_ELEMENTS[0]?.displayOrder,
+  STRESSORS_ELEMENTS[0]?.questionText,
+], [STRESSORS_INTRO_KEY, "note", 5, STRESSORS_INTRO_TEXT])
 
 check(
   "category keys and note keys match spec",
@@ -88,7 +95,7 @@ for (const cat of STRESSORS_CATEGORIES) {
   assert.ok(note, `note element exists for ${cat.noteKey}`)
   assert.equal(yn.elementType, "yes_no")
   assert.equal(yn.questionText, cat.label)
-  assert.equal(yn.helpText, STRESSORS_HELP_TEXT)
+  assert.equal(yn.helpText, null)
   assert.deepEqual(
     yn.options.map((o) => o.value),
     ["yes", "no"]

@@ -284,6 +284,7 @@ The interview fills in the client's record, one numbered section at a time, and 
 - **IV-7 Server values.** The server always reads values from the stored self-report and the stored file, never from the page.
 - **IV-8 A confirmed section** turns green and folds away.
 - **IV-9 Sections and parts.** Fourteen sections in three parts: From the intake (Contact details, Funding, Emergency contacts, Treating professionals and medical supervision); Background (Gender and sexuality, Ethnicity and religion, Disability, Education, Occupation and finance, Living situation, Intimate relationships and children, Primary caregivers and siblings); History (Client history, Significant other history). The back arrow is always in the sticky bar. With no self-report, one line says so and no client lines show.
+- **IV-10 Background page.** The Client Background page is the interview without client lines or Confirm: the same sections, parts, order, rows, Still to ask lines, trees and forms, from one shared component. Sections are foldable cards, closed by default, with a short summary when folded. The page's one action is 'Start background interview'; an interview in progress shows as one line under the header with its counts and Resume.
 
 ## 13. Navigation and the back arrow (NV)
 
@@ -511,6 +512,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 4 Dec 2026 | IV-10, PG-5 | Background page mirrors the interview (shared component, record mode); one Start background interview action; interview card removed | Round BR.4 |
 | 4 Dec 2026 | FM-8, FM-9, IV-1, IV-2, IV-9, PH-7 | Interview in 14 sections and three parts; two rules (client colour, recorded text); Still to ask; two-button saving; back arrow in the sticky bar | Round BR.2 |
 | 4 Dec 2026 | FM-12, FM-13, PN-2, PG-6 | One form per section used everywhere; section form panel; central medication record; current chip switches in the top quarter | Round BR.1 |
 | 2 Dec 2026 | FM-9, FM-11, IV-5, IV-6 | One confirmation process: Confirm is never blocked; open items are warnings with "Confirm with N warning(s)?" | Round AZ.4 (phone testing) |

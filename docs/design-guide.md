@@ -263,6 +263,7 @@ Every assessment, client or practitioner, is data in the database, filled in on 
 - **AS-4 Practitioner forms** (MSE, LRAMP) use the same form, with lettered sections, progress chips and one Save.
 - **AS-5 Assessment lists** for a client show the name, date, status pill and result summary, newest first.
 - **AS-6 Element keys are unique across all assessments.** New keys start with the assessment's short code (e.g. `bsr_sex`), so a later assessment can never take over an existing question.
+- **AS-7 One start process.** Every assessment a practitioner completes, the Background interview included, starts from the shared Start assessment page. A button for one assessment opens that page with the assessment pre-selected (`?preselect=<code>`), shown selected with a button naming it; any other assessment can still be chosen. It opens from '+ Add assessment' on the Assessments page, 'Start assessment' in the client page's Actions menu, and the Background page's 'Start background interview'.
 
 ## 12. Background interview and trees (IV)
 
@@ -285,7 +286,7 @@ The interview fills in the client's record, one numbered section at a time, and 
 - **IV-7 Server values.** The server always reads values from the stored self-report and the stored file, never from the page.
 - **IV-8 A confirmed section** turns green and folds away.
 - **IV-9 Sections and parts.** Fourteen sections in three parts: From the intake (Contact details, Funding, Emergency contacts, Treating professionals and medical supervision); Background (Gender and sexuality, Ethnicity and religion, Disability, Education, Occupation and finance, Living situation, Intimate relationships and children, Primary caregivers and siblings); History (Client history, Significant other history). The back arrow is always in the sticky bar. With no self-report, one line says so and no client lines show.
-- **IV-10 Background page.** The Client Background page is the interview without client lines or Confirm: the same sections, parts, order, rows, Still to ask lines, trees and forms, from one shared component. Sections are foldable cards, closed by default, with a short summary when folded. The page's one action is 'Start background interview'; an interview in progress shows as one line under the header with its counts and Resume.
+- **IV-10 Background page.** The Client Background page is the interview without client lines or Confirm: the same sections, parts, order, rows, Still to ask lines, trees and forms, from one shared component. Sections are foldable cards, closed by default, with a short summary when folded. The page's one action is 'Start background interview', which opens the Start assessment page with the interview pre-selected (AS-7); an interview in progress shows as one line under the header with its counts and Resume.
 
 ## 13. Navigation and the back arrow (NV)
 
@@ -493,7 +494,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | NV-2 | Treatment plan, crisis plan | Record details with no Sub-list above them; default parent is the client for now | To decide with Ben: a versions Sub-list, or allow one-current-record pages under an entity |
 | NV-2 | Funding approvals | Hang off a Claim (Record details), not a Sub-list; default parent is the claim for now | To decide with Ben: treat Claim as an entity, or allow a record to own records |
 | NV-1 | Professionals, organisations | Entity details with no Sub-lists, unlike Client | To decide with Ben (e.g. clients referred) |
-| NV-7 | Background interview | Has its own LRAMP button, but the interview is one assessment in a battery | A battery page that launches each assessment (to design with Ben) |
+| NV-7 | Background interview | Has its own LRAMP button, but the interview is one assessment in a battery | Battery page, or the shared Start assessment process (AS-7), to decide with Ben |
 | NV-7 | Session note | "Schedule appointment" opens the Calendar | Show the next appointment on the note; book in a side panel (mockup first) |
 | PV-4 | Client form drafts | "Save and finish later" keeps answers in the phone's browser storage | Server-side drafts, deleted on Submit and expiry (round after v3) |
 | PV-9 | Client forms | No collection notice yet | Add to the shared client form |
@@ -504,6 +505,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | CP-8 | Background interview: people | The self-report now collects only first names or initials; ages, deaths and years, the kind of past relationship and how it ended, and whether children live with the client must all be asked in the interview | Check the interview asks each of these (with Ben, AZ) |
 | FM-11 | Other forms (MSE, LRAMP, scored questionnaires, client forms) | Not yet on the one confirmation process | When each is next worked on |
 | FM-12 | Medication | Medication is recorded only as 'currently taking medication' and the supervising professional (`client_backgrounds.medication_json`). The structure for specific medications (history medication entries with a prescriber) is kept but not used. | An option for future consideration: list specific medications (with Ben) |
+| AS-7 | Session note | Doesn't yet open the shared Start assessment process (its LRAMP block starts on its own) | Check when the session note is reviewed (with Ben) |
 
 ## Appendix B: Change log
 
@@ -511,6 +513,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 4 Dec 2026 | AS-7, IV-10, NV-4 | One Start assessment process with pre-selection; Background interview joins it; Start assessment in the client page Actions menu | Round BR.5 |
 | 4 Dec 2026 | IV-2, IV-3 | Primary caregivers and siblings on the shared tree: Who raised you (multi-choice, arrangements with years), parents' status line with Unknown, siblings via ⊕, no Yes / No / N/A boxes or Not placed list; Kinship care removed | Round BR.3 |
 | 4 Dec 2026 | IV-10, PG-5 | Background page mirrors the interview (shared component, record mode); one Start background interview action; interview card removed | Round BR.4 |
 | 4 Dec 2026 | FM-8, FM-9, IV-1, IV-2, IV-9, PH-7 | Interview in 14 sections and three parts; two rules (client colour, recorded text); Still to ask; two-button saving; back arrow in the sticky bar | Round BR.2 |

@@ -182,6 +182,7 @@ export function resolveRememberedParentOnMount(
   const allowed = isAllowedParentType(page.type, opener.type, {
     formMode: page.formMode ?? destEntry.formMode,
     menuEntity: page.menuEntity ?? destEntry.menuEntity,
+    extraAllowedParentTypes: destEntry.extraAllowedParentTypes,
   })
 
   // Entity→entity skips the family rule (NV-2 / NV.1): a professional and a
@@ -215,6 +216,7 @@ export function resolveRememberedParentOnMount(
         isAllowedParentType(page.type, parentType, {
           formMode: page.formMode ?? destEntry.formMode,
           menuEntity: page.menuEntity ?? destEntry.menuEntity,
+          extraAllowedParentTypes: destEntry.extraAllowedParentTypes,
         })
       ) {
         return formParent

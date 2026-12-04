@@ -119,16 +119,25 @@ export function parentRuleFor(
 export function isAllowedParentType(
   destinationType: PageType,
   openerType: PageType,
-  options?: { formMode?: FormMode; menuEntity?: boolean }
+  options?: {
+    formMode?: FormMode
+    menuEntity?: boolean
+    extraAllowedParentTypes?: readonly PageType[]
+  }
 ): boolean {
   if (NEVER_PARENT_TYPES.has(openerType)) return false
   const rule = parentRuleFor(destinationType, options)
-  if (rule.defaultParentTypes.length === 0 && rule.alsoAllowed.length === 0) {
+  if (
+    rule.defaultParentTypes.length === 0 &&
+    rule.alsoAllowed.length === 0 &&
+    !options?.extraAllowedParentTypes?.length
+  ) {
     return false
   }
   return (
     rule.defaultParentTypes.includes(openerType) ||
-    rule.alsoAllowed.includes(openerType)
+    rule.alsoAllowed.includes(openerType) ||
+    Boolean(options?.extraAllowedParentTypes?.includes(openerType))
   )
 }
 

@@ -68,13 +68,13 @@ assert.deepEqual(tree.partners.children.map(shape), [
       {
         heading: "De facto, separated",
         meta: "2005–2011 · 6 years",
-        children: [{ line: "Pam · woman · 47", children: ["No children"] }],
+        children: [{ line: "Pam · partner · 47", children: ["No children"] }],
         interactive: undefined,
       },
       {
         heading: "Divorced",
         meta: "1998–2003 · 5 years",
-        children: [{ line: "Kim · woman · 52", children: ["Ella · daughter · 25 · biological"] }],
+        children: [{ line: "Kim · partner · 52", children: ["Ella · daughter · 25 · biological"] }],
         interactive: undefined,
       },
     ],

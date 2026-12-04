@@ -3,67 +3,65 @@
 import Link from "next/link"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
+import { PlusCircle } from "lucide-react"
 
 import {
   acceptInterviewClientChangesAction,
   completeBackgroundInterviewAction,
   confirmInterviewSectionAction,
   decideHistoryEntryAction,
-  decideInterviewClientAnswerAction,
   deleteInterviewUnplacedPersonAction,
   placeInterviewUnplacedPersonAction,
-  saveEducationAction,
-  saveIdentityAction,
   saveInterviewAnswersBulkAction,
-  saveInterviewItemAnswerAction,
   saveInterviewRelationshipStatusAction,
-  saveLivingSituationAction,
-  saveOccupationAction,
   tickHistoryEntryAction,
   undoTickedHistoryEntryAction,
-  updateBlockMemberAction,
 } from "@/app/clients/[client_id]/background/actions"
-import { InterviewClientEntryRow } from "@/components/client-background/interview-client-entry-row"
-import { InterviewYnLine } from "@/components/client-background/interview-yn-line"
-import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
-  EducationFieldsEditor,
-  IdentityFieldsEditor,
-  OccupationFieldsEditor,
-} from "@/components/client-background/demographics-section"
+  DisabilityPanel,
+  EducationPanel,
+  GenderSexualityPanel,
+  LivingSituationPanel,
+  OccupationFinancePanel,
+} from "@/components/client-background/demographics-section-panels"
 import { HistoryTreeSection } from "@/components/client-background/history-tree-section"
-import type { SavePhase } from "@/components/client-background/interview-autosave"
+import { InterviewClientEntryRow } from "@/components/client-background/interview-client-entry-row"
 import { InterviewConfirmSection } from "@/components/client-background/interview-confirm-section"
-import { InterviewIntimateSection } from "@/components/client-background/interview-intimate-section"
 import {
   headingAnswerHasContent,
   InterviewHeadingAnswer,
 } from "@/components/client-background/interview-heading-answer"
+import { InterviewIntimateSection } from "@/components/client-background/interview-intimate-section"
 import {
   InterviewEmergencyContactsEditor,
-  InterviewFieldsEditor,
   InterviewFundingEditor,
-  InterviewLivingEditor,
   InterviewMedicalContactsEditor,
   InterviewMedicareEditor,
 } from "@/components/client-background/interview-item-editors"
-import {
-  MedicalSupervisionPanel,
-  MedicationSupervisionRow,
-} from "@/components/client-background/medical-supervision-panel"
-import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
-import { InterviewLinedRow, NONE_RECORDED } from "@/components/client-background/interview-lined-row"
 import { InterviewNumberedSection } from "@/components/client-background/interview-numbered-section"
 import {
   readSectionOpenState,
   writeSectionOpenState,
 } from "@/components/client-background/interview-section-card"
+import {
+  EmptyListAddRow,
+  InterviewSectionRowView,
+  StillToAskButton,
+} from "@/components/client-background/interview-section-row"
+import { InterviewYnLine } from "@/components/client-background/interview-yn-line"
+import {
+  MedicalSupervisionPanel,
+  MedicationSupervisionRow,
+} from "@/components/client-background/medical-supervision-panel"
+import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
 import { RelationshipBlocksSection } from "@/components/client-background/relationship-blocks-section"
 import { scrollToBackgroundCheck, WorthCheckingLinks } from "@/components/client-background/worth-checking"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
 import { SectionProgressChips } from "@/components/shared/section-progress-chips"
+import { BackButton } from "@/components/ui/back-button"
 import { Button } from "@/components/ui/button"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   Dialog,
   DialogContent,
@@ -72,8 +70,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { isInsurerClaim, isNdisClaim } from "@/lib/funding/format"
-import type { ReferralFundingCardFormOptions } from "@/lib/funding/referral-funding-card-props"
 import { backgroundSelfReportToClientBackground } from "@/lib/background-questionnaire/to-client-background"
 import type { BackgroundSelfReport } from "@/lib/background-questionnaire/types"
 import { assessAge, displayedAge } from "@/lib/client-background/age"
@@ -81,42 +77,60 @@ import {
   backgroundChecks,
   type BackgroundCheck,
 } from "@/lib/client-background/checks"
-import type { ReasonSupport } from "@/lib/client-background/load"
-import { parsePartialDate } from "@/lib/client-background/partial-date"
-import type { HistoryQuestionKey, ScreeningAnswers } from "@/lib/client-background/interview-history"
+import { personLivesWithClient } from "@/lib/client-background/household"
 import {
   applyNothingToRecord,
   blockAnswersFromInterview,
   dropMissingPerRecordAnswers,
   formatSectionList,
+  INTERVIEW_PARTS,
   INTERVIEW_SECTIONS,
   interviewItemDef,
   interviewSectionStatus,
-  isQuestionKind,
-  perRecordContactId,
-  S4_EC_PREFIX,
-  S4_MC_PREFIX,
+  isSectionConfirmed,
   section4ExtraItems,
-  section4ExtrasAfterParent,
   sectionsNotConfirmed,
   unansweredQuestionCount,
   type BlockAnswerMirrorKey,
   type InterviewAnswerValue,
   type InterviewAnswersJson,
-  type InterviewItemDef,
   type InterviewSectionDef,
 } from "@/lib/client-background/interview-answers"
+import type { ClientFieldKey } from "@/lib/client-background/interview-client-fields"
 import {
-  clientFieldStates,
-  clientFieldStatesForItem,
-  waitingClientFieldsForSection,
-  type ClientFieldKey,
-} from "@/lib/client-background/interview-client-fields"
+  householdAloneContradiction,
+  interviewContradictionNotes,
+} from "@/lib/client-background/interview-contradictions"
+import { sectionByNumber } from "@/lib/client-background/interview-detail-presence"
 import {
-  isPromptOnlyAnswer,
-  inPersonLinedRowPrompt,
-} from "@/lib/client-background/interview-in-person"
+  formatBiologicalParentsFacts,
+  formatCaregiverFacts,
+  formatHistoryCategoryFacts,
+  formatParentOtherFacts,
+  formatSiblingFacts,
+} from "@/lib/client-background/interview-facts"
+import {
+  applyHeldTapsToAnswers,
+  applyHeldTapsToDemographics,
+  clearHeldTapsForSection,
+  emptyHeldTaps,
+  hasAnyHeldTaps,
+  heldTapsForSection,
+  holdClientChoice,
+  holdItemAnswer,
+  holdYesNoField,
+  type HeldYesNoFieldKey,
+  type InterviewHeldTaps,
+} from "@/lib/client-background/interview-held-taps"
+import type { HistoryQuestionKey, ScreeningAnswers } from "@/lib/client-background/interview-history"
 import { issueHasExtraPractitionerDetail } from "@/lib/client-background/interview-history-entries"
+import {
+  emergencyContactFactLines,
+  isGpProfession,
+  medicalContactFactLines,
+  pickMedicareClaim,
+  type InterviewClaimFactInput,
+} from "@/lib/client-background/interview-section-1-4-facts"
 import { section5ConfirmCounts } from "@/lib/client-background/interview-section-5"
 import {
   section8ConfirmCounts,
@@ -124,40 +138,7 @@ import {
   section9ConfirmCounts,
   section9WaitingFieldKeys,
 } from "@/lib/client-background/interview-section-8"
-import { interviewSectionWarnings } from "@/lib/client-background/interview-warnings"
-import {
-  householdAloneContradiction,
-  interviewContradictionNotes,
-} from "@/lib/client-background/interview-contradictions"
-import { sectionByNumber } from "@/lib/client-background/interview-detail-presence"
-import { personLivesWithClient } from "@/lib/client-background/household"
-import {
-  claimGroupFactLines,
-  emergencyContactFactLines,
-  isGpProfession,
-  medicalContactFactLines,
-  medicareFactLines,
-  pickMedicareClaim,
-  section1FactLines,
-  type InterviewClaimFactInput,
-} from "@/lib/client-background/interview-section-1-4-facts"
-import {
-  clientFieldFileText,
-  formatBiologicalParentsFacts,
-  formatCaregiverFacts,
-  formatHistoryCategoryFacts,
-  formatLivingMemberLines,
-  formatParentOtherFacts,
-  formatSiblingFacts,
-  section3ValueLines,
-  section7ValueLines,
-  type InterviewValueLine,
-} from "@/lib/client-background/interview-facts"
-import {
-  interviewRowModel,
-  plainValueLines,
-  type InterviewRowModel,
-} from "@/lib/client-background/interview-row-model"
+import { buildInterviewSections1To10 } from "@/lib/client-background/interview-section-rows"
 import {
   headingAddNeedsYes,
   interviewItemKeyForTreeHeading,
@@ -165,66 +146,58 @@ import {
   type RelationshipTreeHeading,
   type TreeHeadingRef,
 } from "@/lib/client-background/interview-tree-headings"
-import type {
-  ClientBackgroundData,
-  Demographics,
-  EventRecord,
-  HistoryIssue,
-  MedicationSupervisionRecord,
-  RelationshipBlock,
-  RelationshipBlockAnswers,
-  RelationshipRecord,
+import { interviewSectionWarnings } from "@/lib/client-background/interview-warnings"
+import type { ReasonSupport } from "@/lib/client-background/load"
+import { parsePartialDate } from "@/lib/client-background/partial-date"
+import {
+  emptyBlockAnswers,
+  emptyMedicationSupervision,
+  type ClientBackgroundData,
+  type Demographics,
+  type EventRecord,
+  type HistoryIssue,
+  type MedicationSupervisionRecord,
+  type RelationshipBlock,
+  type RelationshipBlockAnswers,
+  type RelationshipRecord,
 } from "@/lib/client-background/types"
-import { emptyBlockAnswers, emptyMedicationSupervision } from "@/lib/client-background/types"
 import { formatClientDisplayName } from "@/lib/clients/display-name"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 import { todayDateString } from "@/lib/dates/practice-time"
+import { isInsurerClaim, isNdisClaim } from "@/lib/funding/format"
+import type { ReferralFundingCardFormOptions } from "@/lib/funding/referral-funding-card-props"
 import type { SectionStatus } from "@/lib/section-status"
 import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
 import { useSectionHighlight } from "@/lib/ui/use-section-highlight"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
-/** Side-panel editors for sections 1–4 and 7. */
+/** Side-panel section forms and list editors for sections 1–10. */
 type EditorKey =
   | "personal_contact"
   | "personal_ethnicity"
   | "medicare"
   | "funding"
-  | "identity"
-  | "education"
-  | "occupation"
   | "emergency"
   | "medical"
   | "medication"
+  | "gender_sexuality"
+  | "disability"
+  | "education"
+  | "occupation"
   | "living"
 
-/** Sections answered under the relationship and history tree headings. */
-const TREE_SECTIONS = new Set([5, 6, 8, 9])
+/** Sections 11–14 are the shared trees (unchanged inside). */
+const TREE_SECTIONS = new Set([11, 12, 13, 14])
+
+const DISCARD_HELD_DESCRIPTION =
+  "Your unconfirmed choices in this interview won't be saved."
 
 function clientAge(dateOfBirth: string | null) {
   if (!dateOfBirth) return ""
-  return displayedAge(assessAge(parsePartialDate(dateOfBirth), parsePartialDate(todayDateString()), "person"))
-}
-
-function editorForItem(itemKey: string): EditorKey | null {
-  if (itemKey.startsWith("s1_")) return "personal_contact"
-  if (itemKey === "s2_medicare") return "medicare"
-  if (itemKey === "s2_ndis" || itemKey === "s2_insurance") return "funding"
-  if (itemKey === "s4_emergency" || itemKey.startsWith(S4_EC_PREFIX)) return "emergency"
-  if (
-    itemKey === "s4_gp" ||
-    itemKey === "s4_other_professionals" ||
-    itemKey.startsWith(S4_MC_PREFIX)
-  ) {
-    return "medical"
-  }
-  if (itemKey === "s3_identity") return "personal_ethnicity"
-  if (itemKey === "s3_disability") return "identity"
-  if (itemKey === "s3_education") return "education"
-  if (itemKey === "s3_occupation" || itemKey === "s3_financial") return "occupation"
-  if (itemKey.startsWith("s7_")) return "living"
-  return null
+  return displayedAge(
+    assessAge(parsePartialDate(dateOfBirth), parsePartialDate(todayDateString()), "person")
+  )
 }
 
 export type InterviewMedicalContactLine = {
@@ -281,6 +254,7 @@ export function InterviewPage({
   const relationshipsRef = useRef(data.relationships)
   const statusRef = useRef(data.relationshipStatus)
   const pendingCheck = useRef<BackgroundCheck | null>(null)
+
   const [relationships, setRelationships] = useState(data.relationships)
   const professionals = reasonSupport.professionals
   const blocksRef = useRef(data.relationshipBlocks ?? [])
@@ -306,12 +280,15 @@ export function InterviewPage({
     medicationOverride && medicationOverride.basis === data.medication
       ? medicationOverride.value
       : initialMedication
+
   const [scrollNonce, setScrollNonce] = useState(0)
-  const [phases, setPhases] = useState<Record<string, { phase: SavePhase; retry: (() => void) | null }>>({})
-  const flushers = useRef(new Set<() => Promise<void>>())
   const [sectionOpen, setSectionOpen] = useState<Record<string, boolean>>({})
   const [openEditor, setOpenEditor] = useState<EditorKey | null>(null)
-  const { isHighlighted, highlightClass, triggerHighlight } = useSectionHighlight()
+  const [heldTaps, setHeldTaps] = useState<InterviewHeldTaps>(emptyHeldTaps)
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false)
+  const historyGuardPushed = useRef(false)
+  const { highlightClass, isHighlighted, triggerHighlight } = useSectionHighlight()
+
   const livingContactIds = useMemo(
     () => ({
       emergencyContactIds: emergencyContactRows.map((row) => row.contactId),
@@ -320,7 +297,7 @@ export function InterviewPage({
     [emergencyContactRows, medicalContactItems]
   )
   const [interviewAnswersRaw, setInterviewAnswers] = useState(initialAnswers)
-  const interviewAnswers = useMemo(
+  const savedAnswers = useMemo(
     () => dropMissingPerRecordAnswers(interviewAnswersRaw, livingContactIds),
     [interviewAnswersRaw, livingContactIds]
   )
@@ -335,29 +312,59 @@ export function InterviewPage({
   const [worthChecks, setWorthChecks] = useState<BackgroundCheck[]>([])
   const [completing, setCompleting] = useState(false)
   const [completeError, setCompleteError] = useState<string | null>(null)
-  const [decidingClientAnswer, setDecidingClientAnswer] = useState(false)
-  const [clientAnswerErrors, setClientAnswerErrors] = useState<Record<string, string>>({})
   const [historyEntryBusy, setHistoryEntryBusy] = useState(false)
   const [undoEntryConfirm, setUndoEntryConfirm] = useState<{
     fieldKey: string
     issueId: string | null
     what: string
   } | null>(null)
-  const answerToken = useRef(0)
 
   const age = clientAge(contact.dateOfBirth ?? data.dateOfBirth)
   const liveClientName =
-    formatClientDisplayName(contact.firstName, contact.preferredName, contact.lastName) || clientName
+    formatClientDisplayName(contact.firstName, contact.preferredName, contact.lastName) ||
+    clientName
   const suggestions = useMemo(
     () => (selfReport ? backgroundSelfReportToClientBackground(selfReport.report) : null),
     [selfReport]
   )
-  const clientStates = useMemo(
-    () => clientFieldStates(suggestions, demographics, interviewAnswers.clientDecisions),
-    [suggestions, demographics, interviewAnswers.clientDecisions]
-  )
   const received = selfReport ? formatReceived(selfReport.assessmentDate) : ""
-  const clientFirstName = clientName.split(/\s+/)[0] || clientName
+  const clientFirstName = liveClientName.split(/\s+/)[0] || liveClientName
+
+  // Effective on-screen state with held taps previewed (nothing saved until Confirm, FM-8).
+  const hasHeldTaps = useMemo(() => hasAnyHeldTaps(heldTaps), [heldTaps])
+  const effectiveDemographics = useMemo(
+    () => applyHeldTapsToDemographics(demographics, heldTaps, suggestions),
+    [demographics, heldTaps, suggestions]
+  )
+  const effectiveAnswers = useMemo(
+    () => applyHeldTapsToAnswers(savedAnswers, heldTaps),
+    [savedAnswers, heldTaps]
+  )
+
+  // Leaving with held taps: beforeunload + browser back confirmation (FM-8, PN-5).
+  useEffect(() => {
+    if (!hasHeldTaps) {
+      historyGuardPushed.current = false
+      return
+    }
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault()
+      event.returnValue = ""
+    }
+    if (!historyGuardPushed.current) {
+      window.history.pushState({ interviewHeldGuard: true }, "")
+      historyGuardPushed.current = true
+    }
+    function onPopState() {
+      setLeaveConfirmOpen(true)
+    }
+    window.addEventListener("beforeunload", onBeforeUnload)
+    window.addEventListener("popstate", onPopState)
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload)
+      window.removeEventListener("popstate", onPopState)
+    }
+  }, [hasHeldTaps])
 
   const headerRef = useRef<HTMLElement | null>(null)
   const sectionIdAt = useCallback((index: number) => {
@@ -374,7 +381,6 @@ export function InterviewPage({
     // sessionStorage is browser-only; hydrate open state after mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional hydrate from sessionStorage
     setSectionOpen(readSectionOpenState(clientId, "interview"))
-    // Sections are in the page; remeasure after open state paints.
     requestAnimationFrame(() => remeasure())
   }, [clientId, remeasure])
 
@@ -384,40 +390,25 @@ export function InterviewPage({
       writeSectionOpenState(clientId, "interview", next)
       return next
     })
-    // Open/close changes section heights — remeasure after paint.
     requestAnimationFrame(() => remeasure())
   }
 
   function toggleSection(id: string) {
-    setSection(id, !sectionOpen[id])
+    setSection(id, !(sectionOpen[id] ?? Number(id) <= 2))
   }
-
-  const onPhase = useCallback((id: string, phase: SavePhase, retry: (() => void) | null) => {
-    setPhases((current) => ({ ...current, [id]: { phase, retry } }))
-  }, [])
-
-  // Section 6 mounts a relationship tree; keep its save state apart from other flushes.
-  const onCaregiversPhase = useCallback(
-    (id: string, phase: SavePhase, retry: (() => void) | null) => onPhase(`${id}:caregivers`, phase, retry),
-    [onPhase]
-  )
-
-  const registerFlush = useCallback((flush: () => Promise<void>) => {
-    flushers.current.add(flush)
-    return () => {
-      flushers.current.delete(flush)
-    }
-  }, [])
 
   const onRelationships = useCallback((next: RelationshipRecord[]) => {
     relationshipsRef.current = next
     setRelationships(next)
   }, [])
 
-  const onRelationshipStatus = useCallback((next: ClientBackgroundData["relationshipStatus"]) => {
-    statusRef.current = next
-    setRelationshipStatus(next)
-  }, [])
+  const onRelationshipStatus = useCallback(
+    (next: ClientBackgroundData["relationshipStatus"]) => {
+      statusRef.current = next
+      setRelationshipStatus(next)
+    },
+    []
+  )
 
   const onBlocks = useCallback((next: RelationshipBlock[]) => {
     blocksRef.current = next
@@ -430,10 +421,7 @@ export function InterviewPage({
   }, [])
 
   const getChecks = useCallback(
-    (current: {
-      screening: ScreeningAnswers
-      events: EventRecord[]
-    }) =>
+    (current: { screening: ScreeningAnswers; events: EventRecord[] }) =>
       backgroundChecks({
         data: {
           ...data,
@@ -463,15 +451,6 @@ export function InterviewPage({
     scrollToBackgroundCheck(check)
   }, [scrollNonce])
 
-  const values = Object.values(phases)
-  const saving = values.some((item) => item.phase === "saving")
-  const failed = values.filter((item) => item.phase === "error")
-  const saveLabel = saving ? "Saving…" : failed.length > 0 ? "Couldn't save — retry" : "Saved"
-
-  async function flushAll() {
-    await Promise.all([...flushers.current].map((flush) => flush()))
-  }
-
   function closeEditor() {
     setOpenEditor(null)
   }
@@ -495,32 +474,29 @@ export function InterviewPage({
   function jumpToCheck(check: BackgroundCheck) {
     if (check.id.startsWith("contradiction-")) {
       const itemKey = check.id.slice("contradiction-".length)
-      const match = /^s(\d)_/.exec(itemKey)
-      if (match) setSection(match[1], true)
+      const owner = INTERVIEW_SECTIONS.find((s) =>
+        s.items.some((item) => item.key === itemKey)
+      )
+      if (owner) setSection(String(owner.number), true)
       pendingCheck.current = check
       setScrollNonce((count) => count + 1)
       return
     }
     const map: Record<string, string> = {
       reason: "2",
-      identity: "3",
-      occupation: "3",
-      living: "7",
-      "relationships-intimate": "5",
-      relationships: "5",
-      "relationships-caregivers": "6",
-      history: "8",
+      identity: "5",
+      occupation: "9",
+      living: "10",
+      "relationships-intimate": "11",
+      relationships: "11",
+      "relationships-caregivers": "12",
+      history: "13",
     }
     const sectionId = map[check.target] ?? null
     if (sectionId) setSection(sectionId, true)
-    if (check.target === "history") setSection("9", true)
+    if (check.target === "history") setSection("14", true)
     pendingCheck.current = check
     setScrollNonce((count) => count + 1)
-  }
-
-  async function leave() {
-    await flushAll()
-    router.push(`/clients/${clientId}/background`)
   }
 
   function applyLocalMirrors(nextAnswers: InterviewAnswersJson, nextScreening?: ScreeningAnswers) {
@@ -537,31 +513,6 @@ export function InterviewPage({
     onBlockAnswers(merged)
   }
 
-  async function selectAnswer(itemKey: string, value: InterviewAnswerValue) {
-    const current = ++answerToken.current
-    onPhase("answers", "saving", null)
-    const result = await saveInterviewItemAnswerAction(clientId, itemKey, value)
-    if (current !== answerToken.current) return
-    if (result.error || !result.answers) {
-      onPhase("answers", "error", () => void selectAnswer(itemKey, value))
-      return
-    }
-    applyLocalMirrors(result.answers, result.screening)
-    onPhase("answers", "saved", null)
-  }
-
-  async function nothingToRecord(sectionNumber: number) {
-    const next = applyNothingToRecord(interviewAnswers, sectionNumber)
-    onPhase("answers", "saving", null)
-    const result = await saveInterviewAnswersBulkAction(clientId, next)
-    if (result.error || !result.answers) {
-      onPhase("answers", "error", () => void nothingToRecord(sectionNumber))
-      return
-    }
-    applyLocalMirrors(result.answers, result.screening)
-    onPhase("answers", "saved", null)
-  }
-
   function applyDemographics(changed: Partial<Demographics> | undefined) {
     if (!changed) return
     if (changed.identity) identityRef.current = changed.identity
@@ -571,36 +522,80 @@ export function InterviewPage({
     setDemographics((current) => ({ ...current, ...changed }))
   }
 
-  /** Use client's / Keep on one row. The server reads the value from the stored self-report. */
-  async function decideClientAnswer(itemKey: string, fieldKey: ClientFieldKey, choice: "used" | "kept") {
-    if (!selfReport || decidingClientAnswer) return
-    setDecidingClientAnswer(true)
-    setClientAnswerErrors((current) => {
-      const next = { ...current }
-      delete next[itemKey]
-      return next
-    })
-    onPhase("client-answers", "saving", null)
-    const result = await decideInterviewClientAnswerAction(clientId, fieldKey, choice, selfReport.resultId)
-    setDecidingClientAnswer(false)
+  /** Hold a Yes / No / heading answer on the page until Confirm (FM-8). */
+  function selectAnswer(itemKey: string, value: InterviewAnswerValue) {
+    setHeldTaps((current) => holdItemAnswer(current, itemKey, value))
+  }
+
+  /** Hold a client line choice (Use / Use client's / Keep) until Confirm (FM-8). */
+  function handleClientChoice(fieldKey: ClientFieldKey, choice: "used" | "kept") {
+    setHeldTaps((current) => holdClientChoice(current, fieldKey, choice))
+  }
+
+  /** Hold a Yes / No button tap on sections 7–9 until Confirm (FM-8). */
+  function handleYesNoSelect(
+    fieldKey: HeldYesNoFieldKey,
+    value: boolean,
+    clientYesNo: boolean | null
+  ) {
+    setHeldTaps((current) => holdYesNoField(current, fieldKey, value, clientYesNo))
+  }
+
+  /** Section 12 only (unchanged inside until BR.3). */
+  async function nothingToRecord(sectionNumber: number) {
+    const next = applyNothingToRecord(effectiveAnswers, sectionNumber)
+    const result = await saveInterviewAnswersBulkAction(clientId, next)
     if (result.error || !result.answers) {
-      onPhase("client-answers", "error", () => void decideClientAnswer(itemKey, fieldKey, choice))
-      setClientAnswerErrors((current) => ({
+      setConfirmErrors((current) => ({
         ...current,
-        [itemKey]: result.error ?? "Could not save your choice.",
+        [sectionNumber]: result.error ?? "Could not update this section.",
       }))
       return
     }
-    applyDemographics(result.demographics)
-    applyLocalMirrors(result.answers)
-    onPhase("client-answers", "saved", null)
+    applyLocalMirrors(result.answers, result.screening)
+    setHeldTaps((current) => clearHeldTapsForSection(current, sectionNumber))
   }
+
+  // Sections 1–10 two-rule row models, Still to ask, and counts.
+  const sections1To10 = useMemo(
+    () =>
+      buildInterviewSections1To10({
+        contact,
+        clientDisplayName: liveClientName,
+        ageLabel: age,
+        claims: interviewClaims,
+        emergencyContactCount: emergencyContactRows.length,
+        medicalContactCount: medicalContactLines.length,
+        medication,
+        professionals,
+        demographics: effectiveDemographics,
+        relationships,
+        selfReport: selfReport?.report ?? null,
+        suggestions,
+        decisions: effectiveAnswers.clientDecisions,
+      }),
+    [
+      contact,
+      liveClientName,
+      age,
+      interviewClaims,
+      emergencyContactRows.length,
+      medicalContactLines.length,
+      medication,
+      professionals,
+      effectiveDemographics,
+      relationships,
+      selfReport,
+      suggestions,
+      effectiveAnswers.clientDecisions,
+    ]
+  )
 
   const historyHasEntries = useMemo(() => {
     const map: Record<string, boolean> = {}
     for (const section of INTERVIEW_SECTIONS) {
-      if (section.number !== 8 && section.number !== 9) continue
-      const about = section.number === 8 ? "self" : "significant_other"
+      if (section.number !== 13 && section.number !== 14) continue
+      const about = section.number === 13 ? "self" : "significant_other"
       for (const item of section.items) {
         const key = item.key.slice(3) as HistoryQuestionKey
         const has = Boolean(formatHistoryCategoryFacts(key, issues, events, about).length)
@@ -612,55 +607,64 @@ export function InterviewPage({
     return map
   }, [issues, events])
 
-  function waitingFieldsFor(sectionNumber: number) {
-    if (sectionNumber === 5) {
-      return section5ConfirmCounts({
-        answers: interviewAnswers,
-        suggestions,
-        recordedStatus: relationshipStatus,
-        blocks,
-        people: relationships,
-      }).waitingFieldKeys.map((fieldKey) => ({ fieldKey }))
-    }
-    if (sectionNumber === 8) {
-      return section8WaitingFieldKeys(
-        interviewAnswers,
-        suggestions,
-        issues,
-        historyHasEntries
-      ).map((fieldKey) => ({
-        fieldKey,
-      }))
-    }
-    if (sectionNumber === 9) {
-      return section9WaitingFieldKeys(interviewAnswers, suggestions, historyHasEntries).map(
-        (fieldKey) => ({
-          fieldKey,
-        })
-      )
-    }
-    return waitingClientFieldsForSection(clientStates, sectionNumber)
-  }
-
-  const section5Counts = useMemo(
+  const section11Counts = useMemo(
     () =>
       section5ConfirmCounts({
-        answers: interviewAnswers,
+        answers: effectiveAnswers,
         suggestions,
         recordedStatus: relationshipStatus,
         blocks,
         people: relationships,
       }),
-    [interviewAnswers, suggestions, relationshipStatus, blocks, relationships]
+    [effectiveAnswers, suggestions, relationshipStatus, blocks, relationships]
   )
-  const section8Counts = useMemo(
-    () => section8ConfirmCounts(interviewAnswers, suggestions, issues, historyHasEntries),
-    [interviewAnswers, suggestions, issues, historyHasEntries]
+  const section13Counts = useMemo(
+    () => section8ConfirmCounts(effectiveAnswers, suggestions, issues, historyHasEntries),
+    [effectiveAnswers, suggestions, issues, historyHasEntries]
   )
-  const section9Counts = useMemo(
-    () => section9ConfirmCounts(interviewAnswers, suggestions, historyHasEntries),
-    [interviewAnswers, suggestions, historyHasEntries]
+  const section14Counts = useMemo(
+    () => section9ConfirmCounts(effectiveAnswers, suggestions, historyHasEntries),
+    [effectiveAnswers, suggestions, historyHasEntries]
   )
+
+  function waitingFieldKeysFor(sectionNumber: number): string[] {
+    if (sectionNumber <= 10) {
+      return sections1To10[sectionNumber]?.purpleFieldKeys ?? []
+    }
+    if (sectionNumber === 11) {
+      return section11Counts.waitingFieldKeys
+    }
+    if (sectionNumber === 13) {
+      return section8WaitingFieldKeys(
+        effectiveAnswers,
+        suggestions,
+        issues,
+        historyHasEntries
+      )
+    }
+    if (sectionNumber === 14) {
+      return section9WaitingFieldKeys(effectiveAnswers, suggestions, historyHasEntries)
+    }
+    return []
+  }
+
+  function warningsForSection(sectionNumber: number, includePurpleStatus = false): string[] {
+    if (sectionNumber <= 10) {
+      return sections1To10[sectionNumber]?.warnings ?? []
+    }
+    return interviewSectionWarnings({
+      sectionNumber,
+      answers: effectiveAnswers,
+      suggestions,
+      demographics: effectiveDemographics,
+      recordedStatus: relationshipStatus,
+      blocks,
+      people: relationships,
+      issues,
+      historyHasEntries,
+      includePurpleStatus,
+    })
+  }
 
   async function confirmSection(sectionNumber: number) {
     const section = sectionByNumber(sectionNumber)
@@ -671,12 +675,9 @@ export function InterviewPage({
       delete next[sectionNumber]
       return next
     })
-    await flushAll()
-    // Waiting client answers are accepted with the confirm; the server takes their values from
-    // the stored self-report and only checks these names against what is still waiting.
-    // Presence / section 4 extras are computed on the server from the living file (Round AR.2).
-    const waiting = waitingFieldsFor(sectionNumber).map((state) => state.fieldKey)
-    onPhase("answers", "saving", null)
+
+    const sectionHeld = heldTapsForSection(heldTaps, sectionNumber)
+    const waiting = waitingFieldKeysFor(sectionNumber)
     let changed: Partial<Demographics> | undefined
     let result: {
       error?: string
@@ -685,30 +686,22 @@ export function InterviewPage({
       demographics?: Partial<Demographics>
       issues?: HistoryIssue[]
       events?: EventRecord[]
+      relationshipStatus?: ClientBackgroundData["relationshipStatus"]
     }
-    if (waiting.length > 0 && selfReport) {
+
+    if ((sectionNumber === 11 || sectionNumber === 13 || sectionNumber === 14) && waiting.length > 0 && selfReport) {
       const accepted = (await acceptInterviewClientChangesAction(
         clientId,
         sectionNumber,
         waiting,
-        selfReport.resultId
-      )) as {
-        error?: string
-        answers?: InterviewAnswersJson
-        screening?: ScreeningAnswers
-        demographics?: Partial<Demographics>
-        issues?: HistoryIssue[]
-        events?: EventRecord[]
-      }
+        selfReport.resultId,
+        sectionHeld
+      )) as typeof result
       changed = accepted.demographics
       result = accepted
       if (accepted.issues) setIssues(accepted.issues)
-      if (
-        sectionNumber === 5 &&
-        "relationshipStatus" in accepted &&
-        accepted.relationshipStatus
-      ) {
-        onRelationshipStatus(accepted.relationshipStatus as typeof relationshipStatus)
+      if (sectionNumber === 11 && accepted.relationshipStatus) {
+        onRelationshipStatus(accepted.relationshipStatus)
       }
       if (accepted.events?.length) {
         const newEvents = accepted.events
@@ -718,27 +711,33 @@ export function InterviewPage({
         })
       }
     } else {
-      result = await confirmInterviewSectionAction(clientId, sectionNumber)
+      const confirmed = await confirmInterviewSectionAction(clientId, sectionNumber, {
+        heldTaps: sectionHeld,
+        acceptFieldKeys: sectionNumber <= 10 ? waiting : [],
+        selfReportId: selfReport?.resultId ?? null,
+      })
+      changed = confirmed.demographics
+      result = confirmed
     }
+
     setConfirmingSection(null)
     if (result.error || !result.answers) {
-      onPhase("answers", "error", () => void confirmSection(sectionNumber))
       setConfirmErrors((current) => ({
         ...current,
         [sectionNumber]: result.error ?? "Could not confirm this section.",
       }))
       return
     }
+
     applyDemographics(changed)
     applyLocalMirrors(result.answers, result.screening)
-    onPhase("answers", "saved", null)
+    setHeldTaps((current) => clearHeldTapsForSection(current, sectionNumber))
     setSection(String(sectionNumber), false)
     scrollToSection(sectionNumber)
   }
 
-  async function beginComplete() {
-    await flushAll()
-    const unconfirmed = sectionsNotConfirmed(interviewAnswers)
+  function beginComplete() {
+    const unconfirmed = sectionsNotConfirmed(savedAnswers)
     if (unconfirmed.length > 0) {
       setNotFinishedSections(unconfirmed)
       setNotFinishedOpen(true)
@@ -747,11 +746,94 @@ export function InterviewPage({
     openWorthChecking()
   }
 
+  const gpContacts = useMemo(
+    () => medicalContactLines.filter((line) => isGpProfession(line.professionName)),
+    [medicalContactLines]
+  )
+  const otherMedicalContacts = useMemo(
+    () => medicalContactLines.filter((line) => !isGpProfession(line.professionName)),
+    [medicalContactLines]
+  )
+
+  const section4Extras = useMemo(
+    () =>
+      section4ExtraItems({
+        answers: effectiveAnswers,
+        emergencyContacts: emergencyContactRows.map((row) => ({
+          id: row.contactId,
+          label: row.name.trim() || "Unnamed",
+        })),
+        gpContacts: gpContacts.map((line) => ({ id: line.id, label: line.name })),
+        otherMedicalContacts: otherMedicalContacts.map((line) => ({
+          id: line.id,
+          label: line.name,
+        })),
+      }),
+    [effectiveAnswers, emergencyContactRows, gpContacts, otherMedicalContacts]
+  )
+
+  function factsIfAny(lines: string[]): string[] | null {
+    return lines.length > 0 ? lines : null
+  }
+
+  /** Facts under tree headings (sections 12, 13, 14). */
+  function treeFactLines(itemKey: string): string[] | null {
+    if (itemKey === "s6_biological_parents") {
+      return factsIfAny(formatBiologicalParentsFacts(blocks, relationships))
+    }
+    if (itemKey === "s6_mother_other") {
+      return factsIfAny(formatParentOtherFacts("mother", blocks, relationships))
+    }
+    if (itemKey === "s6_father_other") {
+      return factsIfAny(formatParentOtherFacts("father", blocks, relationships))
+    }
+    if (itemKey === "s6_caregiver") {
+      return factsIfAny(formatCaregiverFacts(blocks, relationships))
+    }
+    if (itemKey === "s6_siblings") {
+      return factsIfAny(formatSiblingFacts(blocks, relationships))
+    }
+    if (itemKey.startsWith("s8_")) {
+      const key = itemKey.slice(3) as HistoryQuestionKey
+      return factsIfAny(formatHistoryCategoryFacts(key, issues, events, "self"))
+    }
+    if (itemKey.startsWith("s9_")) {
+      const key = itemKey.slice(3) as HistoryQuestionKey
+      return factsIfAny(formatHistoryCategoryFacts(key, issues, events, "significant_other"))
+    }
+    return null
+  }
+
+  const medicareClaim = pickMedicareClaim(interviewClaims)
+  const relationshipHasEntries: Record<string, boolean> = {
+    s6_mother_other: Boolean(treeFactLines("s6_mother_other")?.length),
+    s6_father_other: Boolean(treeFactLines("s6_father_other")?.length),
+    s6_caregiver: Boolean(treeFactLines("s6_caregiver")?.length),
+    s6_siblings: Boolean(treeFactLines("s6_siblings")?.length),
+  }
+  const contradictionNotes = interviewContradictionNotes({
+    answers: effectiveAnswers.items,
+    medicareClaimExists: medicareClaim != null,
+    ndisClaimCount: interviewClaims.filter((c) => isNdisClaim(c.claimTypeCode)).length,
+    insurerClaimCount: interviewClaims.filter((c) => isInsurerClaim(c.claimTypeCode)).length,
+    emergencyContactCount: emergencyContactRows.length,
+    gpCount: gpContacts.length,
+    otherProfessionalCount: otherMedicalContacts.length,
+    historyHasEntries,
+    relationshipHasEntries,
+    householdAloneWithSomeoneLiving: householdAloneContradiction({
+      household: effectiveDemographics.livingSituation.household,
+      someoneLivesWithClient: relationships.some(personLivesWithClient),
+      othersInHomeCount: (effectiveDemographics.livingSituation.othersInHome ?? []).filter((row) =>
+        row.who.trim()
+      ).length,
+    }),
+  })
+  const contradictionByKey: Record<string, string> = {}
+  for (const note of contradictionNotes) contradictionByKey[note.itemKey] = note.message
+
   function openWorthChecking() {
-    const base = getChecks({
-      screening,
-      events,
-    })
+    const base = getChecks({ screening, events })
     const contradictionChecks = contradictionNotes.map((note) => {
       const target: BackgroundCheck["target"] =
         note.target === "history"
@@ -784,59 +866,35 @@ export function InterviewPage({
     router.push(`/clients/${clientId}/background`)
   }
 
-  function retryFailed() {
-    for (const item of failed) item.retry?.()
-  }
-
-  const gpMedicalIds = useMemo(
-    () =>
-      new Set(
-        medicalContactLines
-          .filter((line) => isGpProfession(line.professionName))
-          .map((line) => line.id)
-      ),
-    [medicalContactLines]
-  )
-
-  const section4ExtraInput = {
-    answers: interviewAnswers,
-    emergencyContacts: emergencyContactRows.map((row) => ({
-      id: row.contactId,
-      label: row.name.trim() || "Unnamed",
-    })),
-    gpContacts: medicalContactLines
-      .filter((line) => isGpProfession(line.professionName))
-      .map((line) => ({ id: line.id, label: line.name })),
-    otherMedicalContacts: medicalContactLines
-      .filter((line) => !isGpProfession(line.professionName))
-      .map((line) => ({ id: line.id, label: line.name })),
-  }
-  const section4Extras = section4ExtraItems(section4ExtraInput)
-
   const sectionStatuses: SectionStatus[] = INTERVIEW_SECTIONS.map((section, index) => {
-    const extras = section.number === 4 ? section4Extras : []
-    const warnings = interviewSectionWarnings({
-      sectionNumber: section.number,
-      answers: interviewAnswers,
-      suggestions,
-      demographics,
-      extraItems: extras,
-      recordedStatus: relationshipStatus,
-      blocks,
-      people: relationships,
-      issues,
-      historyHasEntries,
-      includePurpleStatus: Boolean(interviewAnswers.sections[String(section.number)]?.confirmed),
-    })
+    if (section.number <= 10) {
+      const model = sections1To10[section.number]!
+      const extras =
+        section.number === 3
+          ? section4Extras.filter((e) => e.key.startsWith("s4_ec:"))
+          : section.number === 4
+            ? section4Extras.filter((e) => e.key.startsWith("s4_mc:"))
+            : []
+      const base = interviewSectionStatus(section, effectiveAnswers, extras, {
+        twoRuleCounts: { toAnswer: model.toAnswer, toCheck: model.toCheck },
+        warningCount: model.warnings.length,
+      })
+      return { ...base, isCurrent: index === currentIndex }
+    }
+
+    const warnings = warningsForSection(
+      section.number,
+      Boolean(effectiveAnswers.sections[String(section.number)]?.confirmed)
+    )
     const waitingCount =
-      section.number === 5
-        ? section5Counts.clientChanges
-        : section.number === 8
-          ? section8Counts.clientChanges
-          : section.number === 9
-            ? section9Counts.clientChanges
-            : waitingFieldsFor(section.number).length
-    const base = interviewSectionStatus(section, interviewAnswers, extras, {
+      section.number === 11
+        ? section11Counts.clientChanges
+        : section.number === 13
+          ? section13Counts.clientChanges
+          : section.number === 14
+            ? section14Counts.clientChanges
+            : 0
+    const base = interviewSectionStatus(section, effectiveAnswers, [], {
       waitingClientChanges: waitingCount,
       unansweredCount: warnings.length,
       warningCount: warnings.length,
@@ -844,312 +902,187 @@ export function InterviewPage({
     return { ...base, isCurrent: index === currentIndex }
   })
 
-  const contactComms = {
-    commsOptOut: contact.commsOptOut,
-    reminderOptOut: contact.reminderOptOut,
-    preSessionOptOut: contact.preSessionOptOut,
-    postSessionOptOut: contact.postSessionOptOut,
-    adminCommsOptOut: contact.adminCommsOptOut,
-    onlineBookingPermitted: contact.onlineBookingPermitted,
-  }
-
-  const section1Facts = section1FactLines({
-    preferredName: contact.preferredName,
-    dateOfBirth: contact.dateOfBirth,
-    ageLabel: age,
-    phone: contact.phone,
-    email: contact.email,
-    address: contact.address,
-    comms: contactComms,
-    clientDisplayName: liveClientName,
-  })
-
-  const medicareClaim = pickMedicareClaim(interviewClaims)
-
-  const section3Lines = useMemo(() => section3ValueLines(demographics), [demographics])
-  const section7Lines = useMemo(
-    () => section7ValueLines(demographics.livingSituation),
-    [demographics.livingSituation]
+  const confirmedCount = useMemo(
+    () =>
+      INTERVIEW_SECTIONS.filter((section) =>
+        isSectionConfirmed(savedAnswers, section.number)
+      ).length,
+    [savedAnswers]
   )
 
-  function extraItemsAfterParent(parentKey: string): InterviewItemDef[] {
-    return section4ExtrasAfterParent(parentKey, section4Extras, gpMedicalIds)
-  }
-
-  function factsIfAny(lines: string[]): string[] | null {
-    return lines.length > 0 ? lines : null
-  }
-
-  /** Section 4 per-contact rows: the contact's details on file. */
-  function contactFactLines(itemKey: string): string[] {
-    if (itemKey.startsWith(S4_EC_PREFIX)) {
-      const id = perRecordContactId(itemKey)
-      const contact = emergencyContactRows.find((row) => row.contactId === id)
-      return contact
-        ? emergencyContactFactLines({
-            name: contact.name,
-            role: contact.role,
-            phone: contact.phone,
-            email: contact.email,
-          })
-        : []
+  function editorForSection(sectionNumber: number): EditorKey | null {
+    switch (sectionNumber) {
+      case 1:
+        return "personal_contact"
+      case 2:
+        return "funding"
+      case 3:
+        return "emergency"
+      case 4:
+        return "medical"
+      case 5:
+        return "gender_sexuality"
+      case 6:
+        return "personal_ethnicity"
+      case 7:
+        return "disability"
+      case 8:
+        return "education"
+      case 9:
+        return "occupation"
+      case 10:
+        return "living"
+      default:
+        return null
     }
-    if (itemKey.startsWith(S4_MC_PREFIX)) {
-      const id = perRecordContactId(itemKey)
-      const contact = medicalContactLines.find((line) => line.id === id)
-      return contact
-        ? medicalContactFactLines({
-            name: contact.name,
-            organisationName: contact.organisationName,
-            phone: contact.phone,
-            isMain: contact.isMain,
-          })
-        : []
-    }
-    return []
   }
 
-  /** Facts under the tree headings (sections 6, 8 and 9). Section 5 uses its own UI. */
-  function treeFactLines(itemKey: string): string[] | null {
-    if (itemKey === "s6_biological_parents") {
-      return factsIfAny(formatBiologicalParentsFacts(blocks, relationships))
-    }
-    if (itemKey === "s6_mother_other") {
-      return factsIfAny(formatParentOtherFacts("mother", blocks, relationships))
-    }
-    if (itemKey === "s6_father_other") {
-      return factsIfAny(formatParentOtherFacts("father", blocks, relationships))
-    }
-    if (itemKey === "s6_caregiver") {
-      return factsIfAny(formatCaregiverFacts(blocks, relationships))
-    }
-    if (itemKey === "s6_siblings") {
-      return factsIfAny(formatSiblingFacts(blocks, relationships))
-    }
-    if (itemKey.startsWith("s8_")) {
-      const key = itemKey.slice(3) as HistoryQuestionKey
-      return factsIfAny(formatHistoryCategoryFacts(key, issues, events, "self"))
-    }
-    if (itemKey.startsWith("s9_")) {
-      const key = itemKey.slice(3) as HistoryQuestionKey
-      return factsIfAny(formatHistoryCategoryFacts(key, issues, events, "significant_other"))
-    }
-    return null
-  }
+  /** Sections 1–10: read-only rows, two rules, Still to ask, and list rows with ⊕ Add. */
+  function renderInfoSection(section: InterviewSectionDef) {
+    const model = sections1To10[section.number]!
+    const defaultEditor = editorForSection(section.number)
+    const openDefault = defaultEditor ? () => setOpenEditor(defaultEditor) : undefined
 
-  const gpCount = medicalContactLines.filter((line) => isGpProfession(line.professionName)).length
-  const otherProfessionalCount = medicalContactLines.filter(
-    (line) => !isGpProfession(line.professionName)
-  ).length
-  const relationshipHasEntries: Record<string, boolean> = {
-    s6_mother_other: Boolean(treeFactLines("s6_mother_other")?.length),
-    s6_father_other: Boolean(treeFactLines("s6_father_other")?.length),
-    s6_caregiver: Boolean(treeFactLines("s6_caregiver")?.length),
-    s6_siblings: Boolean(treeFactLines("s6_siblings")?.length),
-  }
-  const contradictionNotes = interviewContradictionNotes({
-    answers: interviewAnswers.items,
-    medicareClaimExists: medicareClaim != null,
-    ndisClaimCount: interviewClaims.filter((c) => isNdisClaim(c.claimTypeCode)).length,
-    insurerClaimCount: interviewClaims.filter((c) => isInsurerClaim(c.claimTypeCode)).length,
-    emergencyContactCount: emergencyContactRows.length,
-    gpCount,
-    otherProfessionalCount,
-    historyHasEntries,
-    relationshipHasEntries,
-    householdAloneWithSomeoneLiving: householdAloneContradiction({
-      household: demographics.livingSituation.household,
-      someoneLivesWithClient: relationships.some(personLivesWithClient),
-      othersInHomeCount: (demographics.livingSituation.othersInHome ?? []).filter((row) =>
-        row.who.trim()
-      ).length,
-    }),
-  })
-  const contradictionByKey: Record<string, string> = {}
-  for (const note of contradictionNotes) contradictionByKey[note.itemKey] = note.message
-  const moneyAnswer = suggestions?.occupation.financialConcerns
-  const moneyInPerson = isPromptOnlyAnswer(moneyAnswer)
-    ? inPersonLinedRowPrompt(moneyAnswer, demographics.occupation.financialConcerns !== null)
-    : null
-  if (moneyInPerson?.note) contradictionByKey.s3_financial = moneyInPerson.note
-
-  function detailLabel(item: InterviewItemDef): string {
-    if (item.key.startsWith(S4_EC_PREFIX)) return "Emergency contact"
-    if (item.key.startsWith(S4_MC_PREFIX)) {
-      const id = perRecordContactId(item.key)
-      return id && gpMedicalIds.has(id) ? "GP" : "Treating professional"
+    if (section.number === 3) {
+      return (
+        <div className="divide-y">
+          {emergencyContactRows.length === 0 ? (
+            <EmptyListAddRow
+              emptyLabel="No emergency contacts"
+              onAdd={() => setOpenEditor("emergency")}
+            />
+          ) : (
+            <>
+              {emergencyContactRows.map((row) => (
+                <div key={row.contactId} className="space-y-1 py-2.5">
+                  <p className="text-xs text-muted-foreground">Emergency contact</p>
+                  <button
+                    type="button"
+                    className="flex min-h-11 w-full flex-col justify-center rounded-sm text-left text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => setOpenEditor("emergency")}
+                  >
+                    {emergencyContactFactLines({
+                      name: row.name,
+                      role: row.role,
+                      phone: row.phone,
+                      email: row.email,
+                    }).map((line) => (
+                      <span
+                        key={line}
+                        className="underline decoration-muted-foreground/50 decoration-1 underline-offset-4"
+                      >
+                        {line}
+                      </span>
+                    ))}
+                  </button>
+                </div>
+              ))}
+              <div className="pt-2.5">
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                  onClick={() => setOpenEditor("emergency")}
+                >
+                  <PlusCircle className="size-4" aria-hidden />
+                  Add emergency contact
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )
     }
-    return item.label
-  }
 
-  function editFor(itemKey: string) {
-    const editor = editorForItem(itemKey)
-    return editor ? () => setOpenEditor(editor) : undefined
-  }
-
-  function isPrefilled(itemKey: string) {
-    const answer = interviewAnswers.items[itemKey]
-    return Boolean(answer && !answer.confirmed)
-  }
-
-  /** On-file lines merged with this item's self-report answers (sections 3 and 7). */
-  function rowModel(itemKey: string, lines: readonly InterviewValueLine[]): InterviewRowModel {
-    const model = interviewRowModel(lines, clientFieldStatesForItem(clientStates, itemKey), (fieldKey) =>
-      clientFieldFileText(fieldKey, demographics)
-    )
-    if (itemKey === "s7_who" && suggestions?.living.whoLivesWithLabel) {
-      return {
-        ...model,
-        value: [
-          { kind: "client_info", text: suggestions.living.whoLivesWithLabel },
-          ...model.value,
-        ],
-      }
-    }
-    if (itemKey === "s3_financial" && moneyInPerson) {
-      return {
-        ...model,
-        value: [{ kind: "client_info", text: moneyInPerson.clientLabel }, ...model.value],
-      }
-    }
-    return model
-  }
-
-  function fileModel(lines: readonly string[]): InterviewRowModel {
-    return { choices: [], value: plainValueLines(lines).map((entry) => ({ kind: "file", text: entry.text })) }
-  }
-
-  /** One lined row; its value opens the item's editor. */
-  function renderRow(
-    item: InterviewItemDef,
-    model?: InterviewRowModel,
-    subRows?: ReactNode[] | null,
-    emptyLabel?: string
-  ) {
-    return (
-      <InterviewLinedRow
-        key={item.key}
-        id={`check-contradiction-${item.key}`}
-        label={item.label}
-        prefilled={isPrefilled(item.key)}
-        question={
-          isQuestionKind(item.kind)
-            ? {
-                kind: item.kind,
-                value: interviewAnswers.items[item.key]?.value ?? null,
-                onSelect: (value) => void selectAnswer(item.key, value),
-              }
-            : undefined
-        }
-        model={model}
-        onEdit={editFor(item.key)}
-        onUse={(fieldKey) => void decideClientAnswer(item.key, fieldKey, "used")}
-        onKeep={(fieldKey) => void decideClientAnswer(item.key, fieldKey, "kept")}
-        busy={decidingClientAnswer || confirmingSection != null}
-        contradictionNote={contradictionByKey[item.key] ?? null}
-        error={clientAnswerErrors[item.key] ?? null}
-        emptyLabel={emptyLabel}
-        className={
-          isHighlighted(item.key) ? cn("px-2", highlightClass(item.key)) : undefined
-        }
-      >
-        {subRows && subRows.length > 0 ? subRows : null}
-      </InterviewLinedRow>
-    )
-  }
-
-  /** Section 2: each claim on file is a row within its question. */
-  function claimRows(item: InterviewItemDef): ReactNode[] {
-    const onEdit = editFor(item.key)
-    if (item.key === "s2_medicare") {
-      return medicareClaim
-        ? [
-            <InterviewLinedRow
-              key={medicareClaim.claimId}
-              label="Claim"
-              model={fileModel(medicareFactLines(medicareClaim))}
-              onEdit={onEdit}
-            />,
-          ]
-        : []
-    }
-    const kind = item.key === "s2_ndis" ? "ndis" : "insurer"
-    return interviewClaims
-      .filter((claim) => (kind === "ndis" ? isNdisClaim(claim.claimTypeCode) : isInsurerClaim(claim.claimTypeCode)))
-      .map((claim) => (
-        <InterviewLinedRow
-          key={claim.claimId}
-          label="Claim"
-          model={fileModel(claimGroupFactLines([claim], kind))}
-          onEdit={onEdit}
-        />
-      ))
-  }
-
-  /** Section 4: each contact on file is a row within its question. */
-  function contactRows(item: InterviewItemDef): ReactNode[] {
-    return extraItemsAfterParent(item.key).map((record) => (
-      <InterviewLinedRow
-        key={record.key}
-        id={`check-contradiction-${record.key}`}
-        label={detailLabel(record)}
-        prefilled={isPrefilled(record.key)}
-        model={fileModel(contactFactLines(record.key))}
-        onEdit={editFor(record.key)}
-        contradictionNote={contradictionByKey[record.key] ?? null}
-      />
-    ))
-  }
-
-  /** Section 7 household: one row per person in the home, after the household row. */
-  function householdMemberRows(): ReactNode[] {
-    const onEdit = editFor("s7_who")
-    return formatLivingMemberLines(demographics.livingSituation, relationships).map((line, index) => (
-      <InterviewLinedRow key={`s7-member-${index}-${line}`} label="Lives in the home" model={fileModel([line])} onEdit={onEdit} />
-    ))
-  }
-
-  /** Sections 1–4 and 7: one lined row per item (presence items use "None recorded"). */
-  function renderItemRows(section: InterviewSectionDef) {
-    return (
-      <div className="divide-y">
-        {section.items.flatMap((item) => {
-          if (section.number === 1) return [renderRow(item, fileModel(section1Facts[item.key] ?? []))]
-          if (section.number === 2) {
-            const claims = claimRows(item)
-            return [
-              renderRow(
-                item,
-                claims.length === 0 ? fileModel([]) : undefined,
-                claims.length > 0 ? claims : null,
-                NONE_RECORDED
-              ),
-            ]
-          }
-          if (section.number === 3) {
-            const empty = item.kind === "presence" ? NONE_RECORDED : undefined
-            return [renderRow(item, rowModel(item.key, section3Lines[item.key] ?? []), null, empty)]
-          }
-          if (section.number === 4) {
-            const contacts = contactRows(item)
-            return [
-              renderRow(
-                item,
-                contacts.length === 0 ? fileModel([]) : undefined,
-                contacts.length > 0 ? contacts : null,
-                NONE_RECORDED
-              ),
-            ]
-          }
-          const row = renderRow(item, rowModel(item.key, section7Lines[item.key] ?? []))
-          return item.key === "s7_who" ? [row, ...householdMemberRows()] : [row]
-        })}
-        {section.number === 4 ? (
+    if (section.number === 4) {
+      return (
+        <div className="divide-y">
+          {medicalContactLines.length === 0 ? (
+            <EmptyListAddRow
+              emptyLabel="No treating professionals"
+              onAdd={() => setOpenEditor("medical")}
+            />
+          ) : (
+            <>
+              {medicalContactLines.map((row) => (
+                <div key={row.id} className="space-y-1 py-2.5">
+                  <p className="text-xs text-muted-foreground">
+                    {isGpProfession(row.professionName) ? "GP" : "Treating professional"}
+                  </p>
+                  <button
+                    type="button"
+                    className="flex min-h-11 w-full flex-col justify-center rounded-sm text-left text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => setOpenEditor("medical")}
+                  >
+                    {medicalContactFactLines({
+                      name: row.name,
+                      organisationName: row.organisationName,
+                      phone: row.phone,
+                      isMain: row.isMain,
+                    }).map((line) => (
+                      <span
+                        key={line}
+                        className="underline decoration-muted-foreground/50 decoration-1 underline-offset-4"
+                      >
+                        {line}
+                      </span>
+                    ))}
+                  </button>
+                </div>
+              ))}
+              <div className="py-2">
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                  onClick={() => setOpenEditor("medical")}
+                >
+                  <PlusCircle className="size-4" aria-hidden />
+                  Add treating professional
+                </button>
+              </div>
+            </>
+          )}
           <MedicationSupervisionRow
             medication={medication}
             professionals={professionals}
-            highlighted={isHighlighted("s4_medication")}
+            highlighted={isHighlighted("section-4-medication")}
             onOpen={() => setOpenEditor("medication")}
+          />
+        </div>
+      )
+    }
+
+    return (
+      <div className="divide-y">
+        {model.visibleRows.map((row) => {
+          const openRow =
+            section.number === 2 && row.id === "s2_medicare"
+              ? () => setOpenEditor("medicare")
+              : openDefault
+          return (
+            <InterviewSectionRowView
+              key={row.id}
+              row={row}
+              disabled={confirmingSection != null}
+              onOpenSection={row.href ? undefined : openRow}
+              onClientChoice={handleClientChoice}
+              onYesNoSelect={handleYesNoSelect}
+            />
+          )
+        })}
+        {model.stillToAsk.length > 0 && openDefault ? (
+          <StillToAskButton
+            items={model.stillToAsk}
+            onOpen={() => {
+              if (
+                section.number === 2 &&
+                model.stillToAsk.length === 1 &&
+                model.stillToAsk[0]?.id === "s2_medicare"
+              ) {
+                setOpenEditor("medicare")
+                return
+              }
+              openDefault()
+            }}
           />
         ) : null}
       </div>
@@ -1159,46 +1092,31 @@ export function InterviewPage({
   async function onHistoryEntryTick(fieldKey: string) {
     if (!selfReport || historyEntryBusy) return
     setHistoryEntryBusy(true)
-    onPhase("answers", "saving", null)
     const result = await tickHistoryEntryAction(clientId, fieldKey, selfReport.resultId)
     setHistoryEntryBusy(false)
-    if (result.error || !result.answers) {
-      onPhase("answers", "error", () => void onHistoryEntryTick(fieldKey))
-      return
-    }
+    if (result.error || !result.answers) return
     applyLocalMirrors(result.answers)
     if (result.issue) setIssues((current) => [...current, result.issue!])
     if (result.event) setEvents((current) => [...current, result.event!])
-    onPhase("answers", "saved", null)
   }
 
   async function onHistoryEntryCross(fieldKey: string) {
     if (!selfReport || historyEntryBusy) return
     setHistoryEntryBusy(true)
-    onPhase("answers", "saving", null)
     const result = await decideHistoryEntryAction(clientId, fieldKey, "kept", selfReport.resultId)
     setHistoryEntryBusy(false)
-    if (result.error || !result.answers) {
-      onPhase("answers", "error", () => void onHistoryEntryCross(fieldKey))
-      return
-    }
+    if (result.error || !result.answers) return
     applyLocalMirrors(result.answers)
-    onPhase("answers", "saved", null)
   }
 
-  async function onHistoryEntryUndo(row: (typeof section8Counts.entryRows)[number]) {
+  async function onHistoryEntryUndo(row: (typeof section13Counts.entryRows)[number]) {
     if (!selfReport || historyEntryBusy) return
     if (row.status === "crossed") {
       setHistoryEntryBusy(true)
-      onPhase("answers", "saving", null)
       const result = await decideHistoryEntryAction(clientId, row.fieldKey, "clear", selfReport.resultId)
       setHistoryEntryBusy(false)
-      if (result.error || !result.answers) {
-        onPhase("answers", "error", () => void onHistoryEntryUndo(row))
-        return
-      }
+      if (result.error || !result.answers) return
       applyLocalMirrors(result.answers)
-      onPhase("answers", "saved", null)
       return
     }
     if (row.status !== "ticked") return
@@ -1219,7 +1137,6 @@ export function InterviewPage({
       return
     }
     setHistoryEntryBusy(true)
-    onPhase("answers", "saving", null)
     const result = await undoTickedHistoryEntryAction(
       clientId,
       row.fieldKey,
@@ -1227,10 +1144,7 @@ export function InterviewPage({
       selfReport.resultId
     )
     setHistoryEntryBusy(false)
-    if (result.error || !result.answers) {
-      onPhase("answers", "error", () => void onHistoryEntryUndo(row))
-      return
-    }
+    if (result.error || !result.answers) return
     applyLocalMirrors(result.answers)
     if (result.deletedIssueId) {
       setIssues((current) => current.filter((item) => item.issueId !== result.deletedIssueId))
@@ -1238,7 +1152,6 @@ export function InterviewPage({
         current.filter((event) => event.conditionGroupId !== result.deletedIssueId)
       )
     }
-    onPhase("answers", "saved", null)
   }
 
   function headingAnswer(ref: TreeHeadingRef): ReactNode {
@@ -1246,15 +1159,15 @@ export function InterviewPage({
     const item = key ? interviewItemDef(key) : undefined
     if (!key || !item) return null
 
-    // Sections 8–9: FM-9 Yes / No line (+ section 8 FM-10 entry rows).
+    // Sections 13–14: FM-9 Yes / No line (+ section 13 FM-10 entry rows), taps held until Confirm.
     if (ref.tree === "history" && item.kind === "yn" && (key.startsWith("s8_") || key.startsWith("s9_"))) {
-      const sectionNumber = key.startsWith("s8_") ? 8 : 9
-      const counts = sectionNumber === 8 ? section8Counts : section9Counts
+      const sectionNumber = key.startsWith("s8_") ? 13 : 14
+      const counts = sectionNumber === 13 ? section13Counts : section14Counts
       const ynRow = counts.ynRows.find((row) => row.itemKey === key)
       if (!ynRow) return null
       const entryRows =
-        sectionNumber === 8
-          ? section8Counts.entryRows.filter((row) => row.screeningKey === ynRow.screeningKey)
+        sectionNumber === 13
+          ? section13Counts.entryRows.filter((row) => row.screeningKey === ynRow.screeningKey)
           : []
       return (
         <div id={`check-contradiction-${item.key}`} className="scroll-mt-36 space-y-1.5">
@@ -1262,7 +1175,7 @@ export function InterviewPage({
             model={ynRow.model}
             name={item.label}
             busy={confirmingSection === sectionNumber}
-            onSelect={(value) => void selectAnswer(key, value)}
+            onSelect={(value) => selectAnswer(key, value)}
           />
           {entryRows.map((row) => (
             <InterviewClientEntryRow
@@ -1278,7 +1191,7 @@ export function InterviewPage({
       )
     }
 
-    const answer = interviewAnswers.items[key]
+    const answer = effectiveAnswers.items[key]
     const note = contradictionByKey[key] ?? null
     if (!headingAnswerHasContent(item, answer, note)) return null
     return (
@@ -1286,16 +1199,16 @@ export function InterviewPage({
         item={item}
         answer={answer}
         contradictionNote={note}
-        onSelect={(value) => void selectAnswer(key, value)}
+        onSelect={(value) => selectAnswer(key, value)}
       />
     )
   }
 
-  /** ⊕ under a heading means the answer to its question is Yes. */
+  /** ⊕ under a heading means the answer to its question is Yes (held until Confirm). */
   function headingAddYes(ref: TreeHeadingRef) {
     const key = interviewYesItemForTreeHeading(ref)
-    if (!key || !headingAddNeedsYes(interviewAnswers.items[key])) return
-    void selectAnswer(key, "yes")
+    if (!key || !headingAddNeedsYes(effectiveAnswers.items[key])) return
+    selectAnswer(key, "yes")
   }
 
   const relationshipTreeProps = {
@@ -1308,17 +1221,18 @@ export function InterviewPage({
     onBlocks,
     onBlockAnswers,
     onRelationshipStatus,
-    registerFlush,
     embedWithoutChrome: true,
     hideTopLevelAnswers: true,
-    renderHeadingAnswer: (heading: RelationshipTreeHeading) => headingAnswer({ tree: "relationships", heading }),
-    onHeadingAdd: (heading: RelationshipTreeHeading) => headingAddYes({ tree: "relationships", heading }),
+    renderHeadingAnswer: (heading: RelationshipTreeHeading) =>
+      headingAnswer({ tree: "relationships", heading }),
+    onHeadingAdd: (heading: RelationshipTreeHeading) =>
+      headingAddYes({ tree: "relationships", heading }),
   }
 
   const historyTreeProps = {
     clientId,
     clientName: clientFirstName,
-    dateOfBirth: data.dateOfBirth,
+    dateOfBirth: contact.dateOfBirth ?? data.dateOfBirth,
     events,
     relationships,
     screening,
@@ -1330,13 +1244,15 @@ export function InterviewPage({
     onEventsChange: setEvents,
     onIssuesChange: setIssues,
     historyClient: undefined,
-    renderHeadingAnswer: (screeningKey: HistoryQuestionKey) => headingAnswer({ tree: "history", screeningKey }),
-    onHeadingAdd: (screeningKey: HistoryQuestionKey) => headingAddYes({ tree: "history", screeningKey }),
+    renderHeadingAnswer: (screeningKey: HistoryQuestionKey) =>
+      headingAnswer({ tree: "history", screeningKey }),
+    onHeadingAdd: (screeningKey: HistoryQuestionKey) =>
+      headingAddYes({ tree: "history", screeningKey }),
   }
 
-  /** Sections 5, 6, 8, 9: the shared trees, with each question answered under its heading. */
+  /** Sections 11–14: shared trees (unchanged inside). */
   function renderTreeSection(sectionNumber: number) {
-    if (sectionNumber === 5) {
+    if (sectionNumber === 11) {
       return (
         <InterviewIntimateSection
           clientId={clientId}
@@ -1344,11 +1260,11 @@ export function InterviewPage({
           blocks={blocks}
           blockAnswers={blockAnswers}
           relationshipStatus={relationshipStatus}
-          dateOfBirth={data.dateOfBirth}
+          dateOfBirth={contact.dateOfBirth ?? data.dateOfBirth}
           events={events}
           suggestions={suggestions}
-          interviewAnswers={interviewAnswers}
-          confirming={confirmingSection === 5}
+          interviewAnswers={effectiveAnswers}
+          confirming={confirmingSection === 11}
           onRelationships={onRelationships}
           onBlocks={onBlocks}
           onBlockAnswers={onBlockAnswers}
@@ -1369,7 +1285,8 @@ export function InterviewPage({
                 relationshipStatus: (result.relationshipStatus.relationshipStatus ||
                   status.relationshipStatus) as typeof status.relationshipStatus,
                 relationshipStatusOther:
-                  result.relationshipStatus.relationshipStatusOther ?? status.relationshipStatusOther,
+                  result.relationshipStatus.relationshipStatusOther ??
+                  status.relationshipStatusOther,
               })
             } else {
               onRelationshipStatus(status)
@@ -1419,16 +1336,15 @@ export function InterviewPage({
         />
       )
     }
-    if (sectionNumber === 6) {
+    if (sectionNumber === 12) {
       return (
         <RelationshipBlocksSection
           {...relationshipTreeProps}
-          onPhase={onCaregiversPhase}
           visibleSections={["caregivers"]}
         />
       )
     }
-    if (sectionNumber === 8) {
+    if (sectionNumber === 13) {
       return (
         <HistoryTreeSection
           {...historyTreeProps}
@@ -1442,19 +1358,28 @@ export function InterviewPage({
 
   return (
     <div className="mx-auto min-w-0 max-w-2xl pb-28">
-      <header ref={headerRef} className="sticky top-0 z-30 -mx-4 border-b bg-background px-4">
-        <div className="flex items-start justify-between gap-3 py-2">
+      <header ref={headerRef} className="sticky top-0 z-30 -mx-4 border-b bg-background px-4 pt-1">
+        <div className="flex items-center">
+          <BackButton
+            page="/clients/[client_id]/background/interview"
+            data={{ clientId, clientName: liveClientName }}
+            isDirty={hasHeldTaps}
+            discardDescription={DISCARD_HELD_DESCRIPTION}
+            className="-ml-2 min-h-11 px-2"
+          />
+        </div>
+        <div className="flex items-start justify-between gap-3 pb-2">
           <div className="min-w-0">
-            <p className="text-sm font-medium">Background interview</p>
+            <p className="text-sm font-semibold">Background interview</p>
             <p className="truncate text-xs text-muted-foreground">
-              {clientName}
+              {liveClientName}
               {age ? `, ${age}` : ""}
             </p>
           </div>
           {lrampStartHref ? (
             <Link
               href={lrampStartHref}
-              className="inline-flex min-h-10 shrink-0 items-center text-sm font-medium text-primary underline"
+              className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-primary underline"
             >
               Start LRAMP
             </Link>
@@ -1463,6 +1388,8 @@ export function InterviewPage({
         <div className="pb-2">
           <SectionProgressChips
             sections={sectionStatuses}
+            compactScrollable
+            partBreakAfter={[4, 12]}
             onSelect={(section) => {
               const index = INTERVIEW_SECTIONS.findIndex(
                 (item) => String(item.number) === section.letter
@@ -1475,65 +1402,67 @@ export function InterviewPage({
         </div>
       </header>
 
-      {selfReport ? (
-        <p className={cn("mt-4 px-3 py-2 text-sm", statusColours.client.soft)}>
-          Self-report received {received}. Purple &quot;Client:&quot; lines show the client&apos;s answers; items
-          without one aren&apos;t in the self-report. Use client&apos;s (or Use) copies an answer onto the file and Keep
-          leaves the file as it is; nothing is filled in automatically.
-        </p>
-      ) : null}
+      <p className="mt-3 text-xs text-muted-foreground">
+        {selfReport
+          ? `Self-report received ${received}.`
+          : "No self-report received. Everything here comes from the interview."}
+      </p>
 
-      <div className="space-y-4 py-4">
-        {INTERVIEW_SECTIONS.map((section, index) => {
-          const sectionExtras = section.number === 4 ? section4Extras : []
-          const status = sectionStatuses[index]
+      <div className="space-y-6 py-4">
+        {INTERVIEW_PARTS.map((part) => {
+          const partSections = INTERVIEW_SECTIONS.filter((section) => section.part === part.id)
           return (
-            <InterviewNumberedSection
-              key={section.id}
-              section={status}
-              open={Boolean(sectionOpen[String(section.number)] ?? section.number <= 2)}
-              onToggle={() => toggleSection(String(section.number))}
-              className={highlightClass(`section-${section.number}`)}
-            >
-              {TREE_SECTIONS.has(section.number)
-                ? renderTreeSection(section.number)
-                : renderItemRows(section)}
-              <InterviewConfirmSection
-                warnings={interviewSectionWarnings({
-                  sectionNumber: section.number,
-                  answers: interviewAnswers,
-                  suggestions,
-                  demographics,
-                  extraItems: sectionExtras,
-                  recordedStatus: relationshipStatus,
-                  blocks,
-                  people: relationships,
-                  issues,
-                  historyHasEntries,
+            <div key={part.id} className="space-y-3">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {part.label}
+              </h2>
+              <div className="space-y-4">
+                {partSections.map((section) => {
+                  const status = sectionStatuses[section.number - 1]!
+                  const open = Boolean(sectionOpen[String(section.number)] ?? section.number <= 2)
+                  const waitingCount =
+                    section.number === 11
+                      ? section11Counts.clientChanges
+                      : section.number === 13
+                        ? section13Counts.clientChanges
+                        : section.number === 14
+                          ? section14Counts.clientChanges
+                          : waitingFieldKeysFor(section.number).length
+                  return (
+                    <InterviewNumberedSection
+                      key={section.id}
+                      section={status}
+                      open={open}
+                      onToggle={() => toggleSection(String(section.number))}
+                      className={highlightClass(`section-${section.number}`)}
+                    >
+                      {TREE_SECTIONS.has(section.number)
+                        ? renderTreeSection(section.number)
+                        : renderInfoSection(section)}
+                      <InterviewConfirmSection
+                        warnings={warningsForSection(section.number)}
+                        hasUnansweredQuestions={
+                          section.number === 12
+                            ? unansweredQuestionCount(section, effectiveAnswers) > 0
+                            : false
+                        }
+                        waitingClientChanges={waitingCount}
+                        showNothingToRecord={section.nothingToRecord}
+                        confirming={confirmingSection === section.number}
+                        error={confirmErrors[section.number] ?? null}
+                        onNothingToRecord={() => void nothingToRecord(section.number)}
+                        onConfirm={() => void confirmSection(section.number)}
+                      />
+                    </InterviewNumberedSection>
+                  )
                 })}
-                hasUnansweredQuestions={
-                  unansweredQuestionCount(section, interviewAnswers, sectionExtras) > 0
-                }
-                waitingClientChanges={
-                  section.number === 5
-                    ? section5Counts.clientChanges
-                    : section.number === 8
-                      ? section8Counts.clientChanges
-                      : section.number === 9
-                        ? section9Counts.clientChanges
-                        : waitingFieldsFor(section.number).length
-                }
-                showNothingToRecord={section.nothingToRecord}
-                confirming={confirmingSection === section.number}
-                error={confirmErrors[section.number] ?? null}
-                onNothingToRecord={() => void nothingToRecord(section.number)}
-                onConfirm={() => void confirmSection(section.number)}
-              />
-            </InterviewNumberedSection>
+              </div>
+            </div>
           )
         })}
       </div>
 
+      {/* Shared section forms (FM-12, FM-13) */}
       {openEditor === "personal_contact" || openEditor === "personal_ethnicity" ? (
         <PersonalDetailsPanel
           clientId={clientId}
@@ -1546,25 +1475,13 @@ export function InterviewPage({
             identityRef.current = updated.identity
             setDemographics((current) => ({ ...current, identity: updated.identity }))
             triggerHighlight(
-              openEditor === "personal_ethnicity" ? "s3_identity" : "section-1"
+              openEditor === "personal_ethnicity" ? "section-6" : "section-1"
             )
           }}
           onClose={closeEditor}
         />
       ) : null}
-      {openEditor === "medication" ? (
-        <MedicalSupervisionPanel
-          clientId={clientId}
-          medication={medication}
-          medicalContacts={medicalContacts}
-          professionals={professionals}
-          onSaved={(updated) => {
-            setMedicationOverride({ basis: data.medication, value: updated })
-            triggerHighlight("s4_medication")
-          }}
-          onClose={closeEditor}
-        />
-      ) : null}
+
       {openEditor === "medicare" ? (
         <InterviewMedicareEditor
           clientId={clientId}
@@ -1574,6 +1491,7 @@ export function InterviewPage({
           onClose={closeEditor}
         />
       ) : null}
+
       {openEditor === "funding" ? (
         <InterviewFundingEditor
           clientId={clientId}
@@ -1582,90 +1500,7 @@ export function InterviewPage({
           onClose={closeEditor}
         />
       ) : null}
-      {openEditor === "identity" ? (
-        <InterviewFieldsEditor
-          title="Identity"
-          saved={demographics.identity}
-          save={async (value) => {
-            const result = await saveIdentityAction(clientId, value)
-            if ("error" in result && result.error) return { error: result.error }
-            if (!("identity" in result) || !result.identity) return { error: "Could not save." }
-            const identity = result.identity
-            identityRef.current = identity
-            setDemographics((current) => ({ ...current, identity }))
-            return {}
-          }}
-          onClose={closeEditor}
-        >
-          {(value, onChange) => <IdentityFieldsEditor value={value} onChange={onChange} />}
-        </InterviewFieldsEditor>
-      ) : null}
-      {openEditor === "education" ? (
-        <InterviewFieldsEditor
-          title="Education"
-          saved={demographics.education}
-          save={async (value) => {
-            const result = await saveEducationAction(clientId, value)
-            if ("error" in result && result.error) return { error: result.error }
-            if (!("education" in result) || !result.education) return { error: "Could not save." }
-            const education = result.education
-            educationRef.current = education
-            setDemographics((current) => ({ ...current, education }))
-            return {}
-          }}
-          onClose={closeEditor}
-        >
-          {(value, onChange) => <EducationFieldsEditor value={value} onChange={onChange} />}
-        </InterviewFieldsEditor>
-      ) : null}
-      {openEditor === "occupation" ? (
-        <InterviewFieldsEditor
-          title="Occupation"
-          saved={demographics.occupation}
-          save={async (value) => {
-            const result = await saveOccupationAction(clientId, value)
-            if ("error" in result && result.error) return { error: result.error }
-            if (!("occupation" in result) || !result.occupation) return { error: "Could not save." }
-            const occupation = result.occupation
-            occupationRef.current = occupation
-            setDemographics((current) => ({ ...current, occupation }))
-            return {}
-          }}
-          onClose={closeEditor}
-        >
-          {(value, onChange) => <OccupationFieldsEditor value={value} onChange={onChange} />}
-        </InterviewFieldsEditor>
-      ) : null}
-      {openEditor === "living" ? (
-        <InterviewLivingEditor
-          saved={demographics.livingSituation}
-          relationships={relationships}
-          save={async (value, changedPeople) => {
-            let nextPeople = relationshipsRef.current
-            for (const person of changedPeople) {
-              const result = await updateBlockMemberAction(clientId, person)
-              if (!result || ("error" in result && result.error)) {
-                return { error: (result && "error" in result && result.error) || "Could not save." }
-              }
-              nextPeople =
-                "relationships" in result && result.relationships
-                  ? result.relationships
-                  : nextPeople.map((row) =>
-                      row.relationshipRecordId === person.relationshipRecordId ? person : row
-                    )
-              onRelationships(nextPeople)
-            }
-            const result = await saveLivingSituationAction(clientId, value)
-            if ("error" in result && result.error) return { error: result.error }
-            if (!("livingSituation" in result) || !result.livingSituation) return { error: "Could not save." }
-            const livingSituation = result.livingSituation
-            livingRef.current = livingSituation
-            setDemographics((current) => ({ ...current, livingSituation }))
-            return {}
-          }}
-          onClose={closeEditor}
-        />
-      ) : null}
+
       {openEditor === "emergency" ? (
         <InterviewEmergencyContactsEditor
           clientId={clientId}
@@ -1673,6 +1508,7 @@ export function InterviewPage({
           onClose={closeEditor}
         />
       ) : null}
+
       {openEditor === "medical" ? (
         <InterviewMedicalContactsEditor
           clientId={clientId}
@@ -1681,6 +1517,116 @@ export function InterviewPage({
           onClose={closeEditor}
         />
       ) : null}
+
+      {openEditor === "medication" ? (
+        <MedicalSupervisionPanel
+          clientId={clientId}
+          medication={medication}
+          medicalContacts={medicalContacts}
+          professionals={professionals}
+          onSaved={(updated) => {
+            setMedicationOverride({ basis: data.medication, value: updated })
+            triggerHighlight("section-4-medication")
+          }}
+          onClose={closeEditor}
+        />
+      ) : null}
+
+      {openEditor === "gender_sexuality" ? (
+        <GenderSexualityPanel
+          clientId={clientId}
+          identity={demographics.identity}
+          client={suggestions?.identity}
+          onSaved={(identity) => {
+            identityRef.current = identity
+            setDemographics((current) => ({ ...current, identity }))
+            triggerHighlight("section-5")
+          }}
+          onClose={closeEditor}
+        />
+      ) : null}
+
+      {openEditor === "disability" ? (
+        <DisabilityPanel
+          clientId={clientId}
+          identity={demographics.identity}
+          client={suggestions?.identity}
+          onSaved={(identity) => {
+            identityRef.current = identity
+            setDemographics((current) => ({ ...current, identity }))
+            triggerHighlight("section-7")
+          }}
+          onClose={closeEditor}
+        />
+      ) : null}
+
+      {openEditor === "education" ? (
+        <EducationPanel
+          clientId={clientId}
+          education={demographics.education}
+          client={suggestions?.education}
+          onSaved={(education) => {
+            educationRef.current = education
+            setDemographics((current) => ({ ...current, education }))
+            triggerHighlight("section-8")
+          }}
+          onClose={closeEditor}
+        />
+      ) : null}
+
+      {openEditor === "occupation" ? (
+        <OccupationFinancePanel
+          clientId={clientId}
+          occupation={demographics.occupation}
+          client={suggestions?.occupation}
+          onSaved={(occupation) => {
+            occupationRef.current = occupation
+            setDemographics((current) => ({ ...current, occupation }))
+            triggerHighlight("section-9")
+          }}
+          onClose={closeEditor}
+        />
+      ) : null}
+
+      {openEditor === "living" ? (
+        <LivingSituationPanel
+          clientId={clientId}
+          livingSituation={demographics.livingSituation}
+          relationships={relationships}
+          client={suggestions?.living}
+          onSaved={(updated) => {
+            livingRef.current = updated.livingSituation
+            onRelationships(updated.relationships)
+            setDemographics((current) => ({
+              ...current,
+              livingSituation: updated.livingSituation,
+            }))
+            triggerHighlight("section-10")
+          }}
+          onClose={closeEditor}
+        />
+      ) : null}
+
+      {/* Browser back with held taps confirmation (FM-8, PN-5) */}
+      <ConfirmDialog
+        open={leaveConfirmOpen}
+        onOpenChange={(next) => {
+          setLeaveConfirmOpen(next)
+          if (!next && hasHeldTaps) {
+            window.history.pushState({ interviewHeldGuard: true }, "")
+          }
+        }}
+        title="Discard changes?"
+        description={DISCARD_HELD_DESCRIPTION}
+        cancelLabel="Cancel"
+        confirmLabel="Discard"
+        tone="destructive"
+        onConfirm={() => {
+          setHeldTaps(emptyHeldTaps())
+          setLeaveConfirmOpen(false)
+          router.push(`/clients/${clientId}/background`)
+        }}
+      />
 
       <ConfirmDialog
         open={undoEntryConfirm != null}
@@ -1699,7 +1645,6 @@ export function InterviewPage({
           const pending = undoEntryConfirm
           setUndoEntryConfirm(null)
           setHistoryEntryBusy(true)
-          onPhase("answers", "saving", null)
           const result = await undoTickedHistoryEntryAction(
             clientId,
             pending.fieldKey,
@@ -1707,10 +1652,7 @@ export function InterviewPage({
             selfReport.resultId
           )
           setHistoryEntryBusy(false)
-          if (result.error || !result.answers) {
-            onPhase("answers", "error", null)
-            return
-          }
+          if (result.error || !result.answers) return
           applyLocalMirrors(result.answers)
           if (result.deletedIssueId) {
             setIssues((current) => current.filter((item) => item.issueId !== result.deletedIssueId))
@@ -1718,7 +1660,6 @@ export function InterviewPage({
               current.filter((event) => event.conditionGroupId !== result.deletedIssueId)
             )
           }
-          onPhase("answers", "saved", null)
         }}
       />
 
@@ -1733,14 +1674,14 @@ export function InterviewPage({
             <DialogTitle>Not finished</DialogTitle>
             <DialogDescription>
               {formatSectionList(notFinishedSections)}{" "}
-              {notFinishedSections.length === 1 ? "isn't" : "aren't"} confirmed yet. Answer any questions left,
-              press Confirm section, then press Complete again.
+              {notFinishedSections.length === 1 ? "isn't" : "aren't"} confirmed yet. Answer any
+              questions left, press Confirm section, then press Complete again.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <button
               type="button"
-              className="inline-flex min-h-10 items-center rounded-md border px-3 text-sm"
+              className="inline-flex min-h-11 items-center rounded-md border px-3 text-sm"
               onClick={() => {
                 setNotFinishedOpen(false)
                 openSections(notFinishedSections)
@@ -1754,26 +1695,20 @@ export function InterviewPage({
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
-          <button type="button" className="min-h-11 text-sm underline" onClick={() => void leave()}>
-            Save and leave
-          </button>
-          <div className="flex min-w-0 flex-1 flex-col items-center">
-            {failed.length > 0 && !saving ? (
-              <button type="button" className="text-xs text-destructive underline" onClick={retryFailed}>
-                {saveLabel}
-              </button>
-            ) : (
-              <p className="text-xs text-muted-foreground">{saveLabel}</p>
-            )}
-          </div>
-          <Button type="button" className="min-h-11" onClick={() => void beginComplete()}>
+          <p className="text-sm text-muted-foreground">
+            {confirmedCount} of {INTERVIEW_SECTIONS.length} sections confirmed
+          </p>
+          <Button type="button" className="min-h-11" onClick={beginComplete}>
             Complete
           </Button>
         </div>
       </div>
 
-      <Dialog open={worthCheckingOpen} onOpenChange={(next) => !completing && setWorthCheckingOpen(next)}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto">
+      <Dialog
+        open={worthCheckingOpen}
+        onOpenChange={(next) => !completing && setWorthCheckingOpen(next)}
+      >
+        <DialogContent className="max-h-[85dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Complete background interview</DialogTitle>
           </DialogHeader>
@@ -1803,7 +1738,12 @@ export function InterviewPage({
             >
               Cancel
             </Button>
-            <Button type="button" className="min-h-11" disabled={completing} onClick={() => void finishComplete()}>
+            <Button
+              type="button"
+              className="min-h-11"
+              disabled={completing}
+              onClick={() => void finishComplete()}
+            >
               {completing ? "Completing…" : "Complete"}
             </Button>
           </DialogFooter>

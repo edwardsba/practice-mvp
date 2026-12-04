@@ -49,6 +49,8 @@ export type InterviewConfirmFile = {
   }>
   /** Claim type codes only — presence cares whether Medicare / NDIS / insurer exist. */
   claimTypeCodes: readonly (string | null | undefined)[]
+  /** True when the central medication supervision record has Yes or No recorded. */
+  medicationRecorded?: boolean
 }
 
 export function detailPresenceInputFromConfirmFile(file: InterviewConfirmFile): DetailPresenceInput {
@@ -92,6 +94,7 @@ export function detailPresenceInputFromConfirmFile(file: InterviewConfirmFile): 
     insurerClaimCount: file.claimTypeCodes.filter((code) => isInsurerClaim(code)).length,
     gpCount,
     otherProfessionalCount,
+    medicationRecorded: file.medicationRecorded === true,
   }
 }
 
@@ -121,7 +124,7 @@ export function section4ExtrasFromConfirmFile(
   })
 }
 
-/** Presence map for one section, including per-record extras when section 4. */
+/** Presence map for one section, including per-record extras when section 3 or 4. */
 export function confirmDetailHasValue(
   sectionNumber: number,
   file: InterviewConfirmFile,
@@ -129,7 +132,16 @@ export function confirmDetailHasValue(
 ): { detailHasValue: Record<string, boolean>; extraItems: InterviewItemDef[] } {
   const section = INTERVIEW_SECTIONS.find((item) => item.number === sectionNumber)
   if (!section) return { detailHasValue: {}, extraItems: [] }
-  const extraItems = sectionNumber === 4 ? section4ExtrasFromConfirmFile(file, answers) : []
+  const allS4Extras =
+    sectionNumber === 3 || sectionNumber === 4
+      ? section4ExtrasFromConfirmFile(file, answers)
+      : []
+  const extraItems =
+    sectionNumber === 3
+      ? allS4Extras.filter((item) => item.key.startsWith("s4_ec:"))
+      : sectionNumber === 4
+        ? allS4Extras.filter((item) => item.key.startsWith("s4_mc:"))
+        : []
   const presence = presenceFromConfirmFile(file)
   return {
     detailHasValue: detailPresenceForSection(section, presence, extraItems),

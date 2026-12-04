@@ -67,11 +67,20 @@ export function isDetailsKind(kind: InterviewAnswerKind): boolean {
 /** `yn` = Yes / No only (FM-9); `yna` keeps Not applicable for sections 5/6/9. */
 export type InterviewAnswerKind = "yna" | "yn" | "cna" | "ya" | "living" | "presence"
 
+export type InterviewPartId = "intake" | "background" | "history"
+
+export const INTERVIEW_PARTS: readonly { id: InterviewPartId; label: string }[] = [
+  { id: "intake", label: "From the intake" },
+  { id: "background", label: "Background" },
+  { id: "history", label: "History" },
+]
+
 export type InterviewSectionDef = {
   number: number
+  part: InterviewPartId
   id: string
   title: string
-  /** Sections that show "Nothing to record". */
+  /** Sections that show "Nothing to record" (only section 12 until BR.3). */
   nothingToRecord: boolean
   items: InterviewItemDef[]
 }
@@ -127,6 +136,7 @@ export function isValueAllowedForKind(
 export const INTERVIEW_SECTIONS: InterviewSectionDef[] = [
   {
     number: 1,
+    part: "intake",
     id: "contact",
     title: "Contact details",
     nothingToRecord: false,
@@ -142,8 +152,9 @@ export const INTERVIEW_SECTIONS: InterviewSectionDef[] = [
   },
   {
     number: 2,
+    part: "intake",
     id: "funding",
-    title: "Funding details",
+    title: "Funding",
     nothingToRecord: false,
     items: [
       { key: "s2_medicare", label: "Medicare", kind: "presence" },
@@ -153,41 +164,105 @@ export const INTERVIEW_SECTIONS: InterviewSectionDef[] = [
   },
   {
     number: 3,
-    id: "demographics",
-    title: "Demographics",
+    part: "intake",
+    id: "emergency-contacts",
+    title: "Emergency contacts",
     nothingToRecord: false,
     items: [
-      { key: "s3_identity", label: "Identity", kind: "cna" },
+      { key: "s4_emergency", label: "Emergency contact", kind: "presence" },
+    ],
+  },
+  {
+    number: 4,
+    part: "intake",
+    id: "treating-professionals",
+    title: "Treating professionals and medical supervision",
+    nothingToRecord: false,
+    items: [
+      { key: "s4_gp", label: "GP", kind: "presence" },
+      { key: "s4_other_professionals", label: "Other treating professionals", kind: "presence" },
+      { key: "s4_medication", label: "Medication", kind: "cna" },
+    ],
+  },
+  {
+    number: 5,
+    part: "background",
+    id: "gender-sexuality",
+    title: "Gender and sexuality",
+    nothingToRecord: false,
+    items: [
+      { key: "s3_identity", label: "Gender and sexuality", kind: "cna" },
+    ],
+  },
+  {
+    number: 6,
+    part: "background",
+    id: "ethnicity-religion",
+    title: "Ethnicity and religion",
+    nothingToRecord: false,
+    items: [
+      { key: "s6_ethnicity", label: "Ethnicity and religion", kind: "cna" },
+    ],
+  },
+  {
+    number: 7,
+    part: "background",
+    id: "disability",
+    title: "Disability",
+    nothingToRecord: false,
+    items: [
       { key: "s3_disability", label: "Disability or access needs", kind: "presence" },
+    ],
+  },
+  {
+    number: 8,
+    part: "background",
+    id: "education",
+    title: "Education",
+    nothingToRecord: false,
+    items: [
       { key: "s3_education", label: "Education", kind: "cna" },
+    ],
+  },
+  {
+    number: 9,
+    part: "background",
+    id: "occupation-finance",
+    title: "Occupation and finance",
+    nothingToRecord: false,
+    items: [
       { key: "s3_occupation", label: "Occupation", kind: "cna" },
       { key: "s3_financial", label: "Financial hardship", kind: "presence" },
     ],
   },
   {
-    number: 4,
-    id: "contacts",
-    title: "Emergency contacts and treating professionals",
-    nothingToRecord: true,
+    number: 10,
+    part: "background",
+    id: "living-situation",
+    title: "Living situation",
+    nothingToRecord: false,
     items: [
-      { key: "s4_emergency", label: "Emergency contact", kind: "presence" },
-      { key: "s4_gp", label: "GP", kind: "presence" },
-      { key: "s4_other_professionals", label: "Other treating professionals", kind: "presence" },
+      { key: "s7_who", label: "Who lives in the home", kind: "cna" },
+      { key: "s7_housing_type", label: "Housing type", kind: "cna" },
+      { key: "s7_housing_security", label: "Housing security", kind: "cna" },
     ],
   },
   {
-    number: 5,
+    number: 11,
+    part: "background",
     id: "intimate",
     title: "Intimate relationships and children",
     nothingToRecord: false,
-    // AZ.4 fix: section 5 has no Yes / No questions — status, past relationships
+    // AZ.4 fix: Intimate relationships has no Yes / No questions — status, past relationships
     // and children are three coloured comparison lines.
     items: [],
   },
   {
-    number: 6,
+    number: 12,
+    part: "background",
     id: "caregivers",
     title: "Primary caregivers and siblings",
+    // Unchanged inside until BR.3.
     nothingToRecord: true,
     items: [
       { key: "s6_biological_parents", label: "Biological parents", kind: "cna" },
@@ -198,18 +273,8 @@ export const INTERVIEW_SECTIONS: InterviewSectionDef[] = [
     ],
   },
   {
-    number: 7,
-    id: "living",
-    title: "Living situation",
-    nothingToRecord: false,
-    items: [
-      { key: "s7_who", label: "Who lives in the home", kind: "cna" },
-      { key: "s7_housing_type", label: "Housing type", kind: "cna" },
-      { key: "s7_housing_security", label: "Housing security", kind: "cna" },
-    ],
-  },
-  {
-    number: 8,
+    number: 13,
+    part: "history",
     id: "client-history",
     title: "Client history",
     // FM-9: every question is answered on its Yes / No line — no "Nothing to record".
@@ -217,7 +282,8 @@ export const INTERVIEW_SECTIONS: InterviewSectionDef[] = [
     items: numberedHistoryItems("s8", CLIENT_HISTORY_KEYS, "yn"),
   },
   {
-    number: 9,
+    number: 14,
+    part: "history",
     id: "significant-other-history",
     title: HISTORY_QUESTION_GROUPS[1].title,
     // FM-9: every question is answered on its Yes / No line — no "Nothing to record".
@@ -550,13 +616,49 @@ export function interviewSectionStatus(
   options?: {
     waitingClientChanges?: number
     extraUnanswered?: number
-    /** When set (sections 5, 8, 9), replaces the computed unanswered count. */
+    /** When set (sections 11, 13, 14), replaces the computed unanswered count. */
     unansweredCount?: number
     /** Open warnings count (FM-11). Defaults to unanswered when omitted. */
     warningCount?: number
+    /** Round BR.2 two-rule counts for sections 1–10: not-recorded rows & unsettled client lines. */
+    twoRuleCounts?: { toAnswer: number; toCheck: number }
   }
 ): SectionStatus {
   const allItems = [...section.items, ...extraItems]
+  const confirmed = isSectionConfirmed(answers, section.number)
+
+  if (options?.twoRuleCounts) {
+    const toAnswer = Math.max(0, options.twoRuleCounts.toAnswer)
+    const toCheck = Math.max(0, options.twoRuleCounts.toCheck)
+    const warningCount =
+      options.warningCount != null ? Math.max(0, options.warningCount) : toAnswer + toCheck
+    const anyTouched = allItems.some((item) => Boolean(answers.items[item.key]))
+    let status: SectionStatus["status"]
+    if (confirmed) {
+      status = "done"
+    } else if (toAnswer > 0) {
+      status = "left"
+    } else if (toCheck > 0) {
+      status = "to_confirm"
+    } else if (anyTouched) {
+      status = "to_confirm"
+    } else {
+      status = "not_started"
+    }
+    return {
+      groupLabel: section.id,
+      letter: String(section.number),
+      title: section.title,
+      status,
+      left: confirmed ? 0 : toAnswer,
+      toConfirm: 0,
+      toCheck: confirmed ? 0 : toCheck,
+      clientChanges: 0,
+      hasDefaults: true,
+      ...(confirmed && warningCount > 0 ? { warnings: warningCount } : {}),
+    }
+  }
+
   const unanswered =
     options?.unansweredCount != null
       ? Math.max(0, options.unansweredCount)
@@ -564,7 +666,6 @@ export function interviewSectionStatus(
         Math.max(0, options?.extraUnanswered ?? 0)
   const warningCount =
     options?.warningCount != null ? Math.max(0, options.warningCount) : unanswered
-  const confirmed = isSectionConfirmed(answers, section.number)
   const waitingClientChanges = Math.max(0, options?.waitingClientChanges ?? 0)
   const anyPrefilled = allItems.some((item) => {
     const answer = answers.items[item.key]
@@ -575,7 +676,7 @@ export function interviewSectionStatus(
   )
   const anyDetailsTouched =
     detailsItemsInSection(section, extraItems).some((item) => Boolean(answers.items[item.key])) ||
-    (section.number === 5 &&
+    (section.number === 11 &&
       Object.keys(answers.clientDecisions ?? {}).some((key) => key.startsWith("relationships.")))
 
   let status: SectionStatus["status"]

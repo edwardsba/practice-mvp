@@ -102,7 +102,7 @@ check(
   { choices: [], value: [] }
 )
 
-// Multi-field row (identity): same, different, empty and none together.
+// Multi-field row (identity): same, different, and none together (primaryLanguage now in section 6 ethnicity).
 const identityFile: Demographics = {
   ...empty,
   identity: { ...empty.identity, sex: "Male", pronouns: "she/her", religion: "Catholic" },
@@ -115,13 +115,6 @@ check("multi-field: one choice per differing / empty sub-field, in field order",
     fileText: "Pronouns: she/her",
     emptyText: "Pronouns: not recorded",
     title: "Pronouns",
-  },
-  {
-    fieldKey: "identity.primaryLanguage",
-    clientLabel: "Main language · Greek",
-    fileText: "",
-    emptyText: "Main language: not recorded",
-    title: "Main language",
   },
 ])
 check("multi-field: same sub-field shows as the client line; no-answer sub-field stays", identityRow.value, [

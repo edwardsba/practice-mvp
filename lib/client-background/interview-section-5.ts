@@ -29,7 +29,7 @@ import {
   type RelationshipRecord,
 } from "@/lib/client-background/types"
 
-const SECTION_5 = INTERVIEW_SECTIONS.find((section) => section.number === 5)!
+const SECTION_5 = INTERVIEW_SECTIONS.find((section) => section.id === "intimate")!
 
 export const RELATIONSHIP_STATUS_FIELD_KEY = "relationships.status"
 
@@ -766,7 +766,7 @@ export function prepareAcceptSection5(input: {
     answers = setClientDecision(answers, RELATIONSHIP_STATUS_FIELD_KEY, "used", input.at)
   }
 
-  const confirmed = confirmSectionAnswers(answers, 5, {}, [], input.at)
+  const confirmed = confirmSectionAnswers(answers, SECTION_5.number, {}, [], input.at)
   if (!confirmed.ok) return { ok: false, error: confirmed.error }
   return { ok: true, answers: confirmed.answers, applyStatus }
 }

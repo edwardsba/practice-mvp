@@ -46,23 +46,23 @@ const suggestions: ClientBackgroundSuggestions = {
 }
 const empty = emptyDemographics()
 check(
-  "section 3 pending count while file empty",
-  pendingInPersonAskCount(3, suggestions, empty),
+  "section 9 pending count while file empty",
+  pendingInPersonAskCount(9, suggestions, empty),
   1
 )
 check(
-  "section 3 pending cleared when file has No",
-  pendingInPersonAskCount(3, suggestions, {
+  "section 9 pending cleared when file has No",
+  pendingInPersonAskCount(9, suggestions, {
     ...empty,
     occupation: { ...empty.occupation, financialConcerns: false },
   }),
   0
 )
-check("other sections ignore money in-person", pendingInPersonAskCount(7, suggestions, empty), 0)
+check("other sections ignore money in-person", pendingInPersonAskCount(10, suggestions, empty), 0)
 check(
   "yes/no money answer does not block Confirm",
   pendingInPersonAskCount(
-    3,
+    9,
     {
       ...suggestions,
       occupation: { financialConcerns: { label: "Yes", apply: true } },
@@ -73,7 +73,7 @@ check(
 )
 check(
   "asks for section lists the money prompt",
-  pendingInPersonAsksForSection(3, suggestions, empty).map((p) => p.clientLabel),
+  pendingInPersonAsksForSection(9, suggestions, empty).map((p) => p.clientLabel),
   ["I'd rather talk about it in person"]
 )
 

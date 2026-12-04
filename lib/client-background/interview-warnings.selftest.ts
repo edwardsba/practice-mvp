@@ -79,23 +79,23 @@ for (const section of INTERVIEW_SECTIONS) {
   check(`section ${section.number} marked confirmed`, confirmed.answers.sections[String(section.number)]?.confirmed, true)
 }
 
-// Section 3: in-person money warning does not block Accept + Confirm
-const s3Warnings = interviewSectionWarnings({
-  sectionNumber: 3,
+// Section 9: in-person money warning does not block Accept + Confirm
+const s9MoneyWarnings = interviewSectionWarnings({
+  sectionNumber: 9,
   answers: emptyInterviewAnswers(),
   suggestions,
   demographics: emptyDemographics(),
 })
-check("section 3 warning lists in-person financial hardship", s3Warnings, [
+check("section 9 warning lists in-person financial hardship", s9MoneyWarnings, [
   "Financial hardship: client wants to talk in person",
 ])
 
-const s3Accept = acceptClientChangesAndConfirm({
+const s5GenderAccept = acceptClientChangesAndConfirm({
   answers: emptyInterviewAnswers(),
   demographics: emptyDemographics(),
   suggestions,
   relationships: [],
-  sectionNumber: 3,
+  sectionNumber: 5,
   confirmFile: {
     clientDisplayName: "Tom",
     preferredName: "",
@@ -120,34 +120,34 @@ const s3Accept = acceptClientChangesAndConfirm({
   expectedFieldKeys: ["identity.pronouns"],
   at,
 })
-check("section 3 accept succeeds despite in-person money warning", s3Accept.ok, true)
-if (s3Accept.ok) {
-  const s3Status = interviewSectionStatus(
-    INTERVIEW_SECTIONS.find((s) => s.number === 3)!,
-    s3Accept.answers,
+check("section 5 accept succeeds", s5GenderAccept.ok, true)
+if (s5GenderAccept.ok) {
+  const s5Status = interviewSectionStatus(
+    INTERVIEW_SECTIONS.find((s) => s.number === 5)!,
+    s5GenderAccept.answers,
     [],
-    { warningCount: s3Warnings.length }
+    { warningCount: s9MoneyWarnings.length }
   )
-  check("section 3 pill with 1 warning", statusPillLabel(s3Status), "Confirmed · 1 warning")
-  check("section 3 chip stays green", sectionProgressClass(s3Status), statusColours.done.chip)
+  check("section 5 pill with 1 warning", statusPillLabel(s5Status), "Confirmed · 1 warning")
+  check("section 5 chip stays green", sectionProgressClass(s5Status), statusColours.done.chip)
 }
 
-// Section 5: warnings listed and Accept + Confirm succeeds
-const s5Warnings = interviewSectionWarnings({
-  sectionNumber: 5,
+// Section 11 (Intimate): warnings listed and Accept + Confirm succeeds
+const s11Warnings = interviewSectionWarnings({
+  sectionNumber: 11,
   answers: emptyInterviewAnswers(),
   suggestions,
   recordedStatus: { relationshipStatus: "", relationshipStatusOther: "" },
   blocks: [],
   people: [],
 })
-check("section 5 warnings match dialog list", s5Warnings, [
+check("section 11 warnings match dialog list", s11Warnings, [
   "1 person from the self-report not placed yet",
   "Partner details needed",
   "Past relationships: none recorded",
   "Children: none recorded",
 ])
-const s5Accept = prepareAcceptSection5({
+const s11Accept = prepareAcceptSection5({
   answers: emptyInterviewAnswers(),
   suggestions,
   recordedStatus: { relationshipStatus: "", relationshipStatusOther: "" },
@@ -156,30 +156,30 @@ const s5Accept = prepareAcceptSection5({
   expectedFieldKeys: [RELATIONSHIP_STATUS_FIELD_KEY],
   at,
 })
-check("section 5 accept succeeds with warnings", s5Accept.ok, true)
+check("section 11 accept succeeds with warnings", s11Accept.ok, true)
 
-// Section 6: unanswered questions are warnings, not blockers, and stay unanswered after confirm
-const s6Warnings = interviewSectionWarnings({
-  sectionNumber: 6,
+// Section 12 (Caregivers): unanswered questions are warnings, not blockers, and stay unanswered after confirm
+const s12Warnings = interviewSectionWarnings({
+  sectionNumber: 12,
   answers: emptyInterviewAnswers(),
   suggestions,
 })
-check("section 6 warnings count", s6Warnings.length, 4)
-const s6Confirmed = confirmSectionAnswers(emptyInterviewAnswers(), 6, {}, [], at)
-check("section 6 confirms with unanswered questions", s6Confirmed.ok, true)
-if (s6Confirmed.ok) {
-  check("section 6 leaves unanswered questions empty", s6Confirmed.answers.items.s6_siblings, undefined)
-  const s6Status = interviewSectionStatus(
-    INTERVIEW_SECTIONS.find((s) => s.number === 6)!,
-    s6Confirmed.answers,
+check("section 12 warnings count", s12Warnings.length, 4)
+const s12Confirmed = confirmSectionAnswers(emptyInterviewAnswers(), 12, {}, [], at)
+check("section 12 confirms with unanswered questions", s12Confirmed.ok, true)
+if (s12Confirmed.ok) {
+  check("section 12 leaves unanswered questions empty", s12Confirmed.answers.items.s6_siblings, undefined)
+  const s12Status = interviewSectionStatus(
+    INTERVIEW_SECTIONS.find((s) => s.number === 12)!,
+    s12Confirmed.answers,
     [],
-    { warningCount: s6Warnings.length }
+    { warningCount: s12Warnings.length }
   )
-  check("section 6 pill shows 4 warnings", statusPillLabel(s6Status), "Confirmed · 4 warnings")
-  check("section 6 chip green", sectionProgressClass(s6Status), statusColours.done.chip)
+  check("section 12 pill shows 4 warnings", statusPillLabel(s12Status), "Confirmed · 4 warnings")
+  check("section 12 chip green", sectionProgressClass(s12Status), statusColours.done.chip)
 }
 
-// Section 8: yellow lines (blank, in_person, different from client, not in self-report) warn and stay yellow
+// Section 13 (Client history): yellow lines (blank, in_person, different from client, not in self-report) warn and stay yellow
 const s8Carryover: InterviewAnswersJson = {
   version: 1,
   items: {
@@ -188,12 +188,12 @@ const s8Carryover: InterviewAnswersJson = {
   sections: {},
   clientDecisions: {},
 }
-const s8Warnings = interviewSectionWarnings({
-  sectionNumber: 8,
+const s13Warnings = interviewSectionWarnings({
+  sectionNumber: 13,
   answers: s8Carryover,
   suggestions,
 })
-check("section 8 warnings include self-harm + different from client", s8Warnings, [
+check("section 13 warnings include self-harm + different from client", s13Warnings, [
   "Mental health: not answered",
   "Self-harm: client wants to talk in person",
   "Traumatic events: different from the client",
@@ -206,49 +206,48 @@ const s8Prep = prepareAcceptSection8({
   expectedFieldKeys: ["history.illness_injury", "history.substance_use"],
   at,
 })
-check("section 8 accept succeeds with yellow warnings", s8Prep.ok, true)
+check("section 13 accept succeeds with yellow warnings", s8Prep.ok, true)
 if (s8Prep.ok) {
   const s8Fin = finishAcceptSection8({ answers: s8Prep.answers, created: [], at })
-  check("section 8 finish confirms", s8Fin.ok, true)
+  check("section 13 finish confirms", s8Fin.ok, true)
   if (s8Fin.ok) {
-    // Yellow carried-over mismatch stays unconfirmed (yellow)!
-    check("section 8 carried-over mismatch stays unconfirmed", s8Fin.answers.items.s8_traumatic_events, {
+    check("section 13 carried-over mismatch stays unconfirmed", s8Fin.answers.items.s8_traumatic_events, {
       value: "no",
       confirmed: false,
     })
-    check("section 8 yellow blank stays empty", s8Fin.answers.items.s8_emotional_problems, undefined)
+    check("section 13 yellow blank stays empty", s8Fin.answers.items.s8_emotional_problems, undefined)
     const afterCounts = section8ConfirmCounts(s8Fin.answers, suggestions, [])
-    check("section 8 yellow count preserved after confirm", afterCounts.unanswered, 4)
+    check("section 13 yellow count preserved after confirm", afterCounts.unanswered, 4)
   }
 }
 
-// Section 9: yellow lines warn and Accept + Confirm succeeds
-const s9Warnings = interviewSectionWarnings({
-  sectionNumber: 9,
+// Section 14 (Significant other history): yellow lines warn and Accept + Confirm succeeds
+const s14Warnings = interviewSectionWarnings({
+  sectionNumber: 14,
   answers: emptyInterviewAnswers(),
   suggestions,
 })
-check("section 9 warnings count", s9Warnings.length, 3)
+check("section 14 warnings count", s14Warnings.length, 3)
 const s9Prep = prepareAcceptSection9({
   answers: emptyInterviewAnswers(),
   suggestions,
   expectedFieldKeys: ["history.family_illness", "history.family_emotional_problems"],
   at,
 })
-check("section 9 accept succeeds with yellow warnings", s9Prep.ok, true)
+check("section 14 accept succeeds with yellow warnings", s9Prep.ok, true)
 if (s9Prep.ok) {
   const s9Fin = finishAcceptSection9({ answers: s9Prep.answers, at })
-  check("section 9 finish confirms", s9Fin.ok, true)
+  check("section 14 finish confirms", s9Fin.ok, true)
   if (s9Fin.ok) {
     const after9 = section9ConfirmCounts(s9Fin.answers, suggestions)
-    check("section 9 yellow warnings stay yellow after confirm", after9.unanswered, 3)
-    const s9Status = interviewSectionStatus(
-      INTERVIEW_SECTIONS.find((s) => s.number === 9)!,
+    check("section 14 yellow warnings stay yellow after confirm", after9.unanswered, 3)
+    const s14Status = interviewSectionStatus(
+      INTERVIEW_SECTIONS.find((s) => s.number === 14)!,
       s9Fin.answers,
       [],
       { warningCount: after9.unanswered }
     )
-    check("section 9 pill shows Confirmed · 3 warnings", statusPillLabel(s9Status), "Confirmed · 3 warnings")
+    check("section 14 pill shows Confirmed · 3 warnings", statusPillLabel(s14Status), "Confirmed · 3 warnings")
   }
 }
 

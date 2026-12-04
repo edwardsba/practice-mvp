@@ -54,6 +54,7 @@ import {
   type PersonalDetailsEthnicityInput,
 } from "@/lib/client-background/mutations"
 import type { InterviewAnswerValue, InterviewAnswersJson } from "@/lib/client-background/interview-answers"
+import type { InterviewHeldTaps } from "@/lib/client-background/interview-held-taps"
 import type { BlockKind, BlockRole, RelationshipBlockAnswers, TreatmentAnswer } from "@/lib/client-background/types"
 import { parseMedicareExpiryFromForm } from "@/lib/funding/format"
 import { saveMedicareClaimDetails } from "@/lib/funding/save-medicare-claim"
@@ -307,13 +308,24 @@ export async function saveInterviewAnswersBulkAction(clientId: string, answers: 
   return result
 }
 
-export async function confirmInterviewSectionAction(clientId: string, sectionNumber: number) {
+export async function confirmInterviewSectionAction(
+  clientId: string,
+  sectionNumber: number,
+  options?: {
+    heldTaps?: Partial<InterviewHeldTaps>
+    acceptFieldKeys?: string[]
+    selfReportId?: string | null
+  }
+) {
   const context = await requirePractitionerContext()
   const result = await confirmInterviewSection({
     clientId,
     practiceId: context.practiceId,
     userId: context.userId,
     sectionNumber,
+    heldTaps: options?.heldTaps,
+    acceptFieldKeys: options?.acceptFieldKeys,
+    selfReportId: options?.selfReportId,
   })
   if (!result.error) refresh(clientId)
   return result
@@ -344,10 +356,11 @@ export async function acceptInterviewClientChangesAction(
   clientId: string,
   sectionNumber: number,
   fieldKeys: string[],
-  selfReportId: string | null
+  selfReportId: string | null,
+  heldTaps?: Partial<InterviewHeldTaps>
 ) {
   const context = await requirePractitionerContext()
-  if (sectionNumber === 8 || sectionNumber === 9) {
+  if (sectionNumber === 13 || sectionNumber === 14) {
     const result = await acceptHistoryYnSectionClientChangesAndConfirm({
       clientId,
       practiceId: context.practiceId,
@@ -355,16 +368,30 @@ export async function acceptInterviewClientChangesAction(
       sectionNumber,
       fieldKeys,
       selfReportId,
+      heldItemAnswers: heldTaps?.itemAnswers,
     })
     if (!result.error) refresh(clientId)
     return result
   }
-  if (sectionNumber === 5) {
+  if (sectionNumber === 11) {
     const result = await acceptSection5ClientChangesAndConfirm({
       clientId,
       practiceId: context.practiceId,
       userId: context.userId,
       fieldKeys,
+      selfReportId,
+    })
+    if (!result.error) refresh(clientId)
+    return result
+  }
+  if (heldTaps && (Object.keys(heldTaps.clientChoices ?? {}).length > 0 || Object.keys(heldTaps.yesNoFields ?? {}).length > 0)) {
+    const result = await confirmInterviewSection({
+      clientId,
+      practiceId: context.practiceId,
+      userId: context.userId,
+      sectionNumber,
+      heldTaps,
+      acceptFieldKeys: fieldKeys,
       selfReportId,
     })
     if (!result.error) refresh(clientId)

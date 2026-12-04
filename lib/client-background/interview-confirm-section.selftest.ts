@@ -19,8 +19,9 @@ function check(name: string, actual: unknown, expected: unknown) {
 
 const section1 = INTERVIEW_SECTIONS.find((s) => s.number === 1)!
 const section2 = INTERVIEW_SECTIONS.find((s) => s.number === 2)!
+const section3 = INTERVIEW_SECTIONS.find((s) => s.number === 3)!
 const section4 = INTERVIEW_SECTIONS.find((s) => s.number === 4)!
-const section5 = INTERVIEW_SECTIONS.find((s) => s.number === 5)!
+const section11 = INTERVIEW_SECTIONS.find((s) => s.number === 11)!
 
 // --- Section status ---
 check(
@@ -90,7 +91,7 @@ const done: InterviewAnswersJson = {
 check("status confirmed → done", interviewSectionStatus(section2, done).status, "done")
 
 // FM-11: open tree questions are warnings and never block Confirm; unanswered stay empty.
-const confirmedTree = confirmSectionAnswers(emptyInterviewAnswers(), 6, {})
+const confirmedTree = confirmSectionAnswers(emptyInterviewAnswers(), 12, {})
 assert.equal(confirmedTree.ok, true, "confirm succeeds with unanswered tree questions")
 if (confirmedTree.ok) {
   check("unanswered question stays empty after confirm", confirmedTree.answers.items.s6_siblings, undefined)
@@ -123,26 +124,51 @@ const extras = section4ExtraItems({
   otherMedicalContacts: [{ id: "mc1", label: "Physio" }],
 })
 
+const ecExtras = extras.filter((e) => e.key.startsWith("s4_ec:"))
+const mcExtras = extras.filter((e) => e.key.startsWith("s4_mc:"))
+
+const confirmedS3 = confirmSectionAnswers(
+  emptyInterviewAnswers(),
+  3,
+  {
+    s4_emergency: true,
+    "s4_ec:ec1": true,
+  },
+  ecExtras,
+  "2026-06-01T12:00:00.000Z"
+)
+assert.equal(confirmedS3.ok, true, "confirm section 3 ok")
+if (confirmedS3.ok) {
+  check("details with value → confirmed", confirmedS3.answers.items["s4_ec:ec1"], {
+    value: "confirmed",
+    confirmed: true,
+  })
+  check("presence emergency → yes from data", confirmedS3.answers.items.s4_emergency, {
+    value: "yes",
+    confirmed: true,
+  })
+  check(
+    "section 3 with per-record rows → done",
+    interviewSectionStatus(section3, confirmedS3.answers, ecExtras).status,
+    "done"
+  )
+}
+
 const confirmedS4 = confirmSectionAnswers(
   emptyInterviewAnswers(),
   4,
   {
-    s4_emergency: true,
     s4_gp: false,
     s4_other_professionals: true,
-    "s4_ec:ec1": true,
+    s4_medication: true,
     "s4_mc:gp1": false,
     "s4_mc:mc1": true,
   },
-  extras,
+  mcExtras,
   "2026-06-01T12:00:00.000Z"
 )
 assert.equal(confirmedS4.ok, true, "confirm section 4 ok")
 if (confirmedS4.ok) {
-  check("details with value → confirmed", confirmedS4.answers.items["s4_ec:ec1"], {
-    value: "confirmed",
-    confirmed: true,
-  })
   check("details empty → not_applicable", confirmedS4.answers.items["s4_mc:gp1"], {
     value: "not_applicable",
     confirmed: true,
@@ -155,10 +181,6 @@ if (confirmedS4.ok) {
     confirmed: true,
     confirmedAt: "2026-06-01T12:00:00.000Z",
   })
-  check("presence emergency → yes from data", confirmedS4.answers.items.s4_emergency, {
-    value: "yes",
-    confirmed: true,
-  })
   check("presence gp empty → n/a", confirmedS4.answers.items.s4_gp, {
     value: "not_applicable",
     confirmed: true,
@@ -169,7 +191,7 @@ if (confirmedS4.ok) {
   })
   check(
     "section 4 with per-record rows → done",
-    interviewSectionStatus(section4, confirmedS4.answers, extras).status,
+    interviewSectionStatus(section4, confirmedS4.answers, mcExtras).status,
     "done"
   )
 }
@@ -193,13 +215,13 @@ if (confirmedS1.ok) {
   })
 }
 
-// Section 5 (AZ.4 fix): no Yes/No items; confirms straight away
-const s5Confirmed = confirmSectionAnswers(emptyInterviewAnswers(), 5, {}, [], "2026-06-01T12:00:00.000Z")
-assert.equal(s5Confirmed.ok, true, "section 5 confirms")
-if (s5Confirmed.ok) {
+// Section 11 (intimate): no Yes/No items; confirms straight away
+const s11Confirmed = confirmSectionAnswers(emptyInterviewAnswers(), 11, {}, [], "2026-06-01T12:00:00.000Z")
+assert.equal(s11Confirmed.ok, true, "section 11 confirms")
+if (s11Confirmed.ok) {
   check(
-    "section 5 confirmed → done",
-    interviewSectionStatus(section5, s5Confirmed.answers).status,
+    "section 11 confirmed → done",
+    interviewSectionStatus(section11, s11Confirmed.answers).status,
     "done"
   )
 }

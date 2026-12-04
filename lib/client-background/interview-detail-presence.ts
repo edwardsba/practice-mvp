@@ -72,9 +72,10 @@ export type DetailPresenceInput = {
   /** Section 4 parent presence — GP vs other medical counts. */
   gpCount?: number
   otherProfessionalCount?: number
+  medicationRecorded?: boolean
 }
 
-/** Section 3 and 7 details / presence items → has a value in the demographics record. */
+/** Section 5–10 details / presence items → has a value in the demographics record. */
 export function demographicDetailPresence(
   demographics: Demographics,
   relationships: readonly RelationshipRecord[]
@@ -84,6 +85,18 @@ export function demographicDetailPresence(
     if (key === "s3_disability" || key === "s3_financial") continue
     out[key] = lineHasRecorded(lines)
   }
+  const id = demographics.identity
+  out.s6_ethnicity =
+    id.bornInAustralia !== null ||
+    Boolean(id.countryOfBirth.trim()) ||
+    id.ageOnArrival != null ||
+    id.aboriginalTorresStrait !== null ||
+    id.culturalBackgroundYesNo !== null ||
+    Boolean(id.raceEthnicity.trim()) ||
+    id.languageOtherThanEnglish !== null ||
+    Boolean(id.primaryLanguage.trim()) ||
+    id.religionYesNo !== null ||
+    Boolean(id.religion.trim())
   // Presence items: yes only when the concern answer is yes (Round AR.1).
   out.s3_disability = demographics.identity.disability === true
   out.s3_financial = demographics.occupation.financialConcerns === true
@@ -121,6 +134,7 @@ export function detailPresenceForInterview(input: DetailPresenceInput): Record<s
   out.s4_emergency = input.emergencyContacts.length > 0
   out.s4_gp = (input.gpCount ?? 0) > 0
   out.s4_other_professionals = (input.otherProfessionalCount ?? 0) > 0
+  out.s4_medication = input.medicationRecorded === true
 
   out.s6_biological_parents =
     formatBiologicalParentsFacts(input.blocks, input.relationships).length > 0

@@ -31,6 +31,11 @@ export type SectionStatus = {
    */
   clientChanges?: number
   /**
+   * Unsettled purple / yellow client lines on a section (Round BR.2).
+   * When set alongside `left` (not-recorded rows), pill reads "{a} to answer · {c} to check".
+   */
+  toCheck?: number
+  /**
    * Open warnings on a confirmed section (FM-11).
    * When status === "done" and warnings > 0, pill reads "Confirmed · N warning(s)".
    */
@@ -104,9 +109,31 @@ export function aggregateSectionStatus(
 
 /** Short pill text for a section header. */
 export function statusPillLabel(
-  section: Pick<SectionStatus, "status" | "left" | "toConfirm" | "hasDefaults" | "clientChanges" | "warnings">
+  section: Pick<
+    SectionStatus,
+    "status" | "left" | "toConfirm" | "hasDefaults" | "clientChanges" | "toCheck" | "warnings"
+  >
 ): string {
   if (section.status === "skipped") return "Skipped"
+  if (section.status === "done") {
+    const warnings = section.warnings ?? 0
+    if (warnings > 0) {
+      return warnings === 1 ? "Confirmed · 1 warning" : `Confirmed · ${warnings} warnings`
+    }
+    if (section.hasDefaults) return "Confirmed"
+    return "Done"
+  }
+
+  // Round BR.2 two-rule section counts: "{a} to answer · {c} to check", or "Ready to confirm".
+  if (section.toCheck != null) {
+    const a = Math.max(0, section.left)
+    const c = Math.max(0, section.toCheck)
+    if (a > 0 && c > 0) return `${a} to answer · ${c} to check`
+    if (a > 0) return `${a} to answer`
+    if (c > 0) return `${c} to check`
+    return "Ready to confirm"
+  }
+
   if (section.status === "not_started") return "Not started"
   // Interview: unanswered questions → "N to answer"; all questions done → "Ready to confirm".
   // Assessment form still uses toConfirm > 0 for pre-filled counts.
@@ -119,11 +146,6 @@ export function statusPillLabel(
     if (section.toConfirm === 0) return "Ready to confirm"
     return `${section.toConfirm} to confirm`
   }
-  const warnings = section.warnings ?? 0
-  if (warnings > 0) {
-    return warnings === 1 ? "Confirmed · 1 warning" : `Confirmed · ${warnings} warnings`
-  }
-  if (section.hasDefaults) return "Confirmed"
   return "Done"
 }
 
@@ -134,10 +156,31 @@ export function statusPillLabel(
 export function progressChipAriaLabel(section: SectionStatus): string {
   let detail: string
   if (section.isCurrent) {
-    detail =
-      section.left > 0
-        ? `current page, ${section.left} to answer`
-        : "current page"
+    if (section.toCheck != null) {
+      const parts: string[] = ["current page"]
+      if (section.left > 0) parts.push(`${section.left} to answer`)
+      if (section.toCheck > 0) parts.push(`${section.toCheck} to check`)
+      detail = parts.join(", ")
+    } else {
+      detail =
+        section.left > 0
+          ? `current page, ${section.left} to answer`
+          : "current page"
+    }
+  } else if (section.status === "done") {
+    const warnings = section.warnings ?? 0
+    if (warnings > 0) {
+      detail = warnings === 1 ? "confirmed, 1 warning" : `confirmed, ${warnings} warnings`
+    } else {
+      detail = section.hasDefaults ? "confirmed" : "complete"
+    }
+  } else if (section.toCheck != null) {
+    const a = Math.max(0, section.left)
+    const c = Math.max(0, section.toCheck)
+    if (a > 0 && c > 0) detail = `${a} to answer, ${c} to check`
+    else if (a > 0) detail = `${a} to answer`
+    else if (c > 0) detail = `${c} to check`
+    else detail = section.status === "not_started" ? "not started" : "ready to confirm"
   } else {
     switch (section.status) {
       case "skipped":
@@ -155,15 +198,6 @@ export function progressChipAriaLabel(section: SectionStatus): string {
           detail = clientChanges === 1 ? "1 client change" : `${clientChanges} client changes`
         } else {
           detail = section.toConfirm === 0 ? "ready to confirm" : `${section.toConfirm} to confirm`
-        }
-        break
-      }
-      case "done": {
-        const warnings = section.warnings ?? 0
-        if (warnings > 0) {
-          detail = warnings === 1 ? "confirmed, 1 warning" : `confirmed, ${warnings} warnings`
-        } else {
-          detail = section.hasDefaults ? "confirmed" : "complete"
         }
         break
       }

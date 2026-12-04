@@ -107,8 +107,8 @@ const tomSuggestions: ClientBackgroundSuggestions = {
 }
 
 // —— Section 5 has no Yes/No questions (s5_previous removed; stored data preserved) ——
-const section5 = INTERVIEW_SECTIONS.find((section) => section.number === 5)!
-check("section 5 has no question items", section5.items.length, 0)
+const section5 = INTERVIEW_SECTIONS.find((section) => section.id === "intimate")!
+check("intimate section (11) has no question items", section5.items.length, 0)
 const legacyS5 = sanitizeInterviewAnswers({
   version: 1,
   items: { s5_previous: { value: "yes", confirmed: true } },
@@ -654,7 +654,7 @@ const acceptWithWarnings = prepareAcceptSection5({
 check("accept section 5 succeeds with warnings", acceptWithWarnings.ok, true)
 if (acceptWithWarnings.ok) {
   check("accept sets client status", acceptWithWarnings.applyStatus?.relationshipStatus, "defacto")
-  check("accept confirms section 5", acceptWithWarnings.answers.sections["5"]?.confirmed, true)
+  check("accept confirms section 11", acceptWithWarnings.answers.sections["11"]?.confirmed, true)
   // After confirming with warnings, yellow items stay yellow and pill shows "Confirmed · 4 warnings"
   const afterConfirm = section5ConfirmCounts({
     answers: acceptWithWarnings.answers,

@@ -107,7 +107,7 @@ const finished = finishAcceptSection8({
 })
 assert.equal(finished.ok, true)
 if (!finished.ok) throw new Error("expected finish ok")
-assert.equal(finished.answers.sections["8"]?.confirmed, true)
+assert.equal(finished.answers.sections["13"]?.confirmed, true)
 assert.equal(finished.answers.clientDecisions["history.entry.illness_injury.0"]?.recordId, "issue-new")
 
 const after = section8ConfirmCounts(finished.answers, suggestions, [
@@ -125,8 +125,8 @@ const after = section8ConfirmCounts(finished.answers, suggestions, [
 assert.equal(after.unanswered, 0)
 assert.equal(after.clientChanges, 0)
 
-// Sections 5 and 6 still offer Yes / No / Not applicable.
-for (const number of [5, 6]) {
+// Section 12 (Caregivers) still offers Yes / No / Not applicable until BR.3.
+for (const number of [11, 12]) {
   const section = INTERVIEW_SECTIONS.find((item) => item.number === number)!
   for (const item of section.items) {
     if (item.kind !== "yna") continue
@@ -138,8 +138,8 @@ for (const number of [5, 6]) {
   }
 }
 
-const section8 = INTERVIEW_SECTIONS.find((item) => item.number === 8)!
-assert.equal(section8.nothingToRecord, false, "section 8 has no Nothing to record")
+const section8 = INTERVIEW_SECTIONS.find((item) => item.number === 13)!
+assert.equal(section8.nothingToRecord, false, "section 13 has no Nothing to record")
 for (const item of section8.items) {
   assert.equal(item.kind, "yn", `${item.key} is yn`)
   check(
@@ -149,8 +149,8 @@ for (const item of section8.items) {
   )
 }
 
-const section9 = INTERVIEW_SECTIONS.find((item) => item.number === 9)!
-assert.equal(section9.nothingToRecord, false, "section 9 has no Nothing to record")
+const section9 = INTERVIEW_SECTIONS.find((item) => item.number === 14)!
+assert.equal(section9.nothingToRecord, false, "section 14 has no Nothing to record")
 for (const item of section9.items) {
   assert.equal(item.kind, "yn", `${item.key} is yn`)
 }
@@ -223,14 +223,14 @@ const s9Finished = finishAcceptSection9({
   at: "2026-12-01T00:00:00.000Z",
 })
 assert.equal(s9Finished.ok, true)
-if (!s9Finished.ok) throw new Error("expected section 9 finish ok")
-assert.equal(s9Finished.answers.sections["9"]?.confirmed, true)
+if (!s9Finished.ok) throw new Error("expected section 14 finish ok")
+assert.equal(s9Finished.answers.sections["14"]?.confirmed, true)
 
 const s9Na = sanitizeInterviewAnswers({
   version: 1,
   items: { s9_family_illness: { value: "not_applicable", confirmed: true } },
 })
-check("section 9 stored not_applicable reads unanswered", s9Na.items.s9_family_illness, undefined)
+check("section 14 stored not_applicable reads unanswered", s9Na.items.s9_family_illness, undefined)
 
 // Headings with entries read Yes (No disabled); colour + counts follow.
 const substanceIssue: HistoryIssue = {
@@ -243,7 +243,7 @@ const substanceIssue: HistoryIssue = {
   treatmentAnswer: "",
   displayOrder: 0,
 }
-const entriesFromFile = historyYnEntriesFromFile(8, [substanceIssue], [])
+const entriesFromFile = historyYnEntriesFromFile(13, [substanceIssue], [])
 assert.equal(entriesFromFile.substance_use, true)
 assert.equal(entriesFromFile.s8_substance_use, true)
 
@@ -285,7 +285,7 @@ assert.equal(emotionalRow?.model.tone, "done")
 assert.equal(emotionalRow?.model.needsAnswer, false)
 assert.equal(emotionalRow?.model.noDisabled, true)
 
-const settledEntries = settleHistoryYnEntriesAsYes(8, empty, {
+const settledEntries = settleHistoryYnEntriesAsYes(13, empty, {
   substance_use: true,
   s8_substance_use: true,
 })
@@ -293,7 +293,7 @@ assert.equal(settledEntries.items.s8_substance_use?.value, "yes")
 assert.equal(settledEntries.items.s8_substance_use?.confirmed, true)
 
 const familyEntries = historyYnEntriesFromFile(
-  9,
+  14,
   [
     {
       issueId: "issue-family-illness",

@@ -86,8 +86,8 @@ assert.ok(
   "sex waiting empty"
 )
 assert.ok(
-  waitingClientFieldsForSection(states, 3).length >= 2,
-  "section 3 has waiting fields"
+  waitingClientFieldsForSection(states, 5).length >= 2,
+  "section 5 (gender and sexuality) has waiting fields"
 )
 assert.equal(waitingClientFieldsForSection(states, 1).length, 0, "section 1 no client fields")
 console.log("ok — waiting fields by section")
@@ -201,19 +201,19 @@ check(
   ["occupation.financialConcerns"]
 )
 check(
-  "section 7 waiting: housing type empty",
-  waitingClientFieldsForSection(clientFieldStates(suggestions, emptyDemo, {}), 7).map((s) => s.fieldKey),
+  "section 10 (living situation) waiting: housing type empty",
+  waitingClientFieldsForSection(clientFieldStates(suggestions, emptyDemo, {}), 10).map((s) => s.fieldKey),
   ["living.housingType"]
 )
 check(
-  "section 3 waiting stops once every field is decided",
+  "section 5 waiting stops once every field is decided",
   waitingClientFieldsForSection(
     clientFieldStates(suggestions, differentPronouns, {
       "identity.sex": { choice: "used", at: "x" },
       "identity.pronouns": { choice: "kept", at: "x" },
       "occupation.financialConcerns": { choice: "kept", at: "x" },
     }),
-    3
+    5
   ),
   []
 )

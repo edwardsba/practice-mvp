@@ -72,12 +72,12 @@ check(
   "to_confirm"
 )
 
-const section5 = INTERVIEW_SECTIONS.find((section) => section.number === 5)!
-const section6 = INTERVIEW_SECTIONS.find((section) => section.number === 6)!
+const section5 = INTERVIEW_SECTIONS.find((section) => section.id === "intimate")!
+const section6 = INTERVIEW_SECTIONS.find((section) => section.id === "caregivers")!
 const section6Partial = setItemAnswer(emptyInterviewAnswers(), "s6_mother_other", "yes")
 check("interview section with questions left → left", interviewSectionStatus(section6, section6Partial), {
   groupLabel: section6.id,
-  letter: "6",
+  letter: String(section6.number),
   title: section6.title,
   status: "left",
   left: 3,
@@ -144,8 +144,8 @@ check(
   "1 client change"
 )
 
-const section3 = INTERVIEW_SECTIONS.find((section) => section.number === 3)!
-const section7 = INTERVIEW_SECTIONS.find((section) => section.number === 7)!
+const section3 = INTERVIEW_SECTIONS.find((section) => section.id === "occupation-finance")!
+const section7 = INTERVIEW_SECTIONS.find((section) => section.id === "living-situation")!
 const section3Answered = setItemAnswer(
   setItemAnswer(emptyInterviewAnswers(), "s3_disability", "yes"),
   "s3_financial",
@@ -167,7 +167,7 @@ assert.match(progressChipAriaLabel(s7Waiting), /1 client change/)
 console.log("ok — chip aria-label includes client changes")
 
 const s8Override = interviewSectionStatus(
-  INTERVIEW_SECTIONS.find((section) => section.number === 8)!,
+  INTERVIEW_SECTIONS.find((section) => section.id === "client-history")!,
   emptyInterviewAnswers(),
   [],
   { unansweredCount: 2, waitingClientChanges: 3 }

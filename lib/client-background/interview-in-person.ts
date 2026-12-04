@@ -61,7 +61,7 @@ export function pendingInPersonAsksForSection(
   suggestions: ClientBackgroundSuggestions | null | undefined,
   demographics: Demographics
 ): InPersonLinedRowPrompt[] {
-  if (sectionNumber !== 3 || !suggestions) return []
+  if (sectionNumber !== 9 || !suggestions) return []
   const money = suggestions.occupation.financialConcerns
   if (!money || hasClientApply(money)) return []
   const prompt = inPersonLinedRowPrompt(money, demographics.occupation.financialConcerns !== null)

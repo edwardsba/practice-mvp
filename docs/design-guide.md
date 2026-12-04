@@ -50,8 +50,8 @@ Every signed-in page uses `AppShell` and one of two shared headers, with content
 - **PG-2 Back.** `BackButton` sits above the header and follows section 13 (NV): it goes one step up the hierarchy and reads "← Back to …". Never a browser back.
 - **PG-3 Width.** The content column is `max-w-3xl`, centred. Wide tables and the calendar may go wider; nothing else does.
 - **PG-4 Sections.** A page is a stack of section cards (white, thin border, rounded, 16 px padding), 16 px apart. Each card has a short heading and, when relevant, a status pill on the right.
-- **PG-5 Actions.** One primary action per page, top right in the header. Actions for one section sit in that section's header or footer, never floating.
-- **PG-6 Long forms** (assessments, the interview) use numbered, foldable sections, with progress chips at the top and one Save or Confirm per section. **Progress chips** show where you are: the current section is dark; not started is grey; started with work left is amber; done is green. On paged forms (client forms) the current chip is the page you're on; on one-page forms (the interview, MSE, LRAMP) it's the section you're looking at, and it follows as you scroll.
+- **PG-5 Actions.** One primary action per page, top right in the header. Actions for one section sit in that section's header or footer, never floating. Assessment forms are the exception: their Save, Submit or Complete is at the end of the form (FM-14).
+- **PG-6 Long forms** (assessments, the interview) use numbered, foldable sections with progress chips at the top. Practitioner assessments have one Save for the whole form; the interview has one Confirm per section. A form with only one section has no chips and no foldable section (FM-15). **Progress chips** show where you are: the current section is dark; not started is grey; started with work left is amber; done is green. On paged forms (client forms) the current chip is the page you're on; on one-page forms (the interview, MSE, LRAMP) it's the section you're looking at, and it follows as you scroll.
 
 ## 2. Text and spacing (TX)
 
@@ -107,6 +107,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 | `checkbox`, `tick` | The same rows, with square ticks |
 | `short_text`, `long_text`, `date` | Full-width boxes, 44 px tall (long text taller) |
 | `text_list` | Growing boxes; an empty one always trails |
+| `note` | Grey text, no answer; an intro or instruction above questions. Not shown on the results page |
 | `person_list`, `history_list` | Saved entries collapse to one line with Edit; the open entry shows its fields one per line, with Remove and Done; a dashed "+ Add …" below; field wording set by the form; on client forms each entry is its own card (CP-7) |
 | In-person option | "I'd rather talk about it in person", always the last row, when switched on |
 
@@ -244,7 +245,7 @@ Every screen is designed for a 390 px phone first, then widened for desktop.
 What clients see (assessment links and, later, the pre-session form) is calm, plain and the same for every assessment.
 
 - **CP-1 No app chrome:** no menu and no practitioner data. Just the practice name, the assessment title and a short intro.
-- **CP-2 The shared form engine only:** numbered sections with progress chips and a final 'Submit'. Each form is paged (Back / Next) or one page, as agreed for that form (`client_layout`). No saving before Submit until the client portal exists (PV-4).
+- **CP-2 The shared form engine only:** numbered sections with progress chips (none when there's only one section, FM-15) and a final 'Submit'. Each form is paged (Back / Next) or one page, as agreed for that form (`client_layout`). No saving before Submit until the client portal exists (PV-4).
 - **CP-3 Nothing is required** unless clinically necessary. Every Yes / No question offers "I'd rather talk about it in person".
 - **CP-4 Wording speaks to the client** ("you"), at a reading age of about 12.
 - **CP-5 After sending:** the one shared thank-you page ('Thank you. Your answers have been submitted. You can close this page now.'). It never names the practitioner. The link can't be used again.
@@ -262,7 +263,7 @@ Every assessment, client or practitioner, is data in the database, filled in on 
 - **AS-1 No assessment-specific pages.** Adding an assessment means adding its definition, elements and options. It never gets its own page, form or results layout.
 - **AS-2 The only per-assessment code** allowed is a scoring rule (`lib/assessments/scoring/`) and a summary box (`lib/assessments/result-summaries.ts`).
 - **AS-3 Results page:** a summary box at the top with the result at a glance, then every answer in a question-left / answer-right table, in form order.
-- **AS-4 Practitioner forms** (MSE, LRAMP) use the same form, with lettered sections, progress chips and one Save.
+- **AS-4 Practitioner forms** (MSE, LRAMP) use the same form, with numbered sections, progress chips and one Save (one section: no chips, FM-15).
 - **AS-5 Assessment lists** for a client show the name, date, status pill and result summary, newest first.
 - **AS-6 Element keys are unique across all assessments.** New keys start with the assessment's short code (e.g. `bsr_sex`), so a later assessment can never take over an existing question.
 - **AS-7 One start process.** Every assessment a practitioner completes, the Background interview included, starts from the shared Start assessment page. A button for one assessment opens that page with the assessment pre-selected (`?preselect=<code>`), shown selected with a button naming it; any other assessment can still be chosen. It opens from '+ Add assessment' on the Assessments page, 'Start assessment' in the client page's Actions menu, and the Background page's 'Start background interview'.
@@ -515,7 +516,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
-| 4 Dec 2026 | FM-14, FM-15, PH-5 | No floating action bars on assessment forms (PH-5 rewritten); one-section forms simplified; Stressors help line shown once | Round AF.1 |
+| 4 Dec 2026 | FM-14, FM-15, PH-5, PG-5, PG-6, AS-4, CP-2, FM-1 | No floating action bars on assessment forms (PH-5 rewritten); one-section forms simplified; Stressors help line shown once | Round AF.1 |
 | 4 Dec 2026 | IV-9 | Interview part renamed 'Stressors and history'; Current stressors section added first, saving a new dated Stressors result per interview | Round ST.2 |
 | 4 Dec 2026 | AS-8 | Stressors is its own dated assessment (STRESSORS) with a results page comparing categories over time; old stressors editor retired | Round ST.1 |
 | 4 Dec 2026 | CP-2, CP-3, CP-5, CP-7, CP-10, CP-11, FM-10, PV-4, PV-9 | Background self-report v5 (one page; new ethnicity questions; no sex, gender, people or caregivers); no saving on client forms; one thank-you page; collection notice | Round BR.6 |

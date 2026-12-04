@@ -74,6 +74,8 @@ export type InterviewSectionRow = {
   stillToAskLabel: string
   /** Rule (b): recorded text, or null when not recorded (grey italic "Not recorded"). */
   recordedValue: string | null
+  /** Optional muted note under a Yes line (e.g. Current stressors, Round ST.2). */
+  note?: string | null
   /** Rule (a): comparison with client self-report. */
   client: InterviewRowClientState
   /** Self-report field key for Use / Use client's / Keep actions, when applicable. */
@@ -81,6 +83,11 @@ export type InterviewSectionRow = {
   /** When set, row renders Yes / No buttons on its client/answer control. */
   yesNo?: {
     fieldKey: HeldYesNoFieldKey
+    recorded: boolean | null
+  }
+  /** Always-shown inline Yes / No buttons (e.g. Current stressors), ready for client colours. */
+  inlineYesNo?: {
+    key: string
     recorded: boolean | null
   }
   /** Optional direct navigation href (e.g. Funding claims open their claim page). */

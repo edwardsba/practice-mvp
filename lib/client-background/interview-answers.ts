@@ -28,10 +28,12 @@ export type InterviewItemAnswer = {
   confirmed: boolean
 }
 
-/** Per-section sign-off in answers_json (Round AQ). Keys are "1"…"9". */
+/** Per-section sign-off in answers_json (Round AQ). Keys are stored section numbers. */
 export type InterviewSectionConfirm = {
   confirmed: true
   confirmedAt: string
+  /** STRESSORS assessment_result_id created by section 15 in this interview (Round ST.2). */
+  stressorsResultId?: string
 }
 
 /** Self-report Use client's / Keep / tick / cross decisions (Round AR / AZ.2). */
@@ -72,7 +74,7 @@ export type InterviewPartId = "intake" | "background" | "history"
 export const INTERVIEW_PARTS: readonly { id: InterviewPartId; label: string }[] = [
   { id: "intake", label: "From the intake" },
   { id: "background", label: "Background" },
-  { id: "history", label: "History" },
+  { id: "history", label: "Stressors and history" },
 ]
 
 export type InterviewSectionDef = {
@@ -267,6 +269,15 @@ export const INTERVIEW_SECTIONS: InterviewSectionDef[] = [
     items: [],
   },
   {
+    number: 15,
+    part: "history",
+    id: "current-stressors",
+    title: "Current stressors",
+    // Round ST.2: stored number 15 (keeps 13/14 stable); displayed first in Stressors and history (chip 13).
+    nothingToRecord: false,
+    items: [],
+  },
+  {
     number: 13,
     part: "history",
     id: "client-history",
@@ -285,6 +296,24 @@ export const INTERVIEW_SECTIONS: InterviewSectionDef[] = [
     items: numberedHistoryItems("s9", FAMILY_HISTORY_KEYS, "yn"),
   },
 ]
+
+/** Screen-order 1-based display number (1..15) for a section's stored number. */
+export function interviewSectionDisplayNumber(sectionNumber: number): number {
+  const index = INTERVIEW_SECTIONS.findIndex((section) => section.number === sectionNumber)
+  return index >= 0 ? index + 1 : sectionNumber
+}
+
+export function interviewSectionById(id: string): InterviewSectionDef | undefined {
+  return INTERVIEW_SECTIONS.find((section) => section.id === id)
+}
+
+/** Look up a SectionStatus by section id (`groupLabel`), never by `number - 1` index. */
+export function findSectionStatus(
+  statuses: readonly SectionStatus[] | undefined,
+  sectionId: string
+): SectionStatus | undefined {
+  return statuses?.find((status) => status.groupLabel === sectionId)
+}
 
 export const ALL_INTERVIEW_ITEM_KEYS = INTERVIEW_SECTIONS.flatMap((section) =>
   section.items.map((item) => item.key)
@@ -379,7 +408,8 @@ export function confirmSectionAnswers(
   sectionNumber: number,
   detailHasValue: Readonly<Record<string, boolean>>,
   extraItems: readonly InterviewItemDef[] = [],
-  confirmedAt: string = new Date().toISOString()
+  confirmedAt: string = new Date().toISOString(),
+  sectionMeta?: { stressorsResultId?: string | null }
 ):
   | { ok: true; answers: InterviewAnswersJson }
   | { ok: false; error: string; unanswered: number } {
@@ -410,6 +440,16 @@ export function confirmSectionAnswers(
       items[item.key] = { value: existing.value, confirmed: true }
     }
   }
+  const existingConfirm = answers.sections[sectionKey(sectionNumber)]
+  const resolvedStressorsResultId =
+    sectionMeta && "stressorsResultId" in sectionMeta
+      ? sectionMeta.stressorsResultId?.trim() || undefined
+      : existingConfirm?.stressorsResultId
+  const nextConfirm: InterviewSectionConfirm = {
+    confirmed: true,
+    confirmedAt,
+    ...(resolvedStressorsResultId ? { stressorsResultId: resolvedStressorsResultId } : {}),
+  }
   return {
     ok: true,
     answers: {
@@ -417,7 +457,7 @@ export function confirmSectionAnswers(
       items,
       sections: {
         ...answers.sections,
-        [sectionKey(sectionNumber)]: { confirmed: true, confirmedAt },
+        [sectionKey(sectionNumber)]: nextConfirm,
       },
       clientDecisions: answers.clientDecisions,
     },
@@ -460,7 +500,15 @@ function readSectionConfirm(entry: unknown): InterviewSectionConfirm | null {
   const row = entry as Record<string, unknown>
   if (row.confirmed !== true) return null
   if (typeof row.confirmedAt !== "string" || !row.confirmedAt.trim()) return null
-  return { confirmed: true, confirmedAt: row.confirmedAt }
+  const stressorsResultId =
+    typeof row.stressorsResultId === "string" && row.stressorsResultId.trim()
+      ? row.stressorsResultId.trim()
+      : undefined
+  return {
+    confirmed: true,
+    confirmedAt: row.confirmedAt,
+    ...(stressorsResultId ? { stressorsResultId } : {}),
+  }
 }
 
 export function sanitizeInterviewAnswers(value: unknown): InterviewAnswersJson {
@@ -614,19 +662,24 @@ export function interviewSectionStatus(
     unansweredCount?: number
     /** Open warnings count (FM-11). Defaults to unanswered when omitted. */
     warningCount?: number
-    /** Round BR.2 two-rule counts for sections 1–10: not-recorded rows & unsettled client lines. */
+    /** Round BR.2 two-rule counts for sections 1–10 and 15: not-recorded rows & unsettled client lines. */
     twoRuleCounts?: { toAnswer: number; toCheck: number }
+    /** True when the section has external answers (e.g. prefilled Stressors on section 15). */
+    hasAnyAnswer?: boolean
   }
 ): SectionStatus {
   const allItems = [...section.items, ...extraItems]
   const confirmed = isSectionConfirmed(answers, section.number)
+  const displayLetter = String(interviewSectionDisplayNumber(section.number))
 
   if (options?.twoRuleCounts) {
     const toAnswer = Math.max(0, options.twoRuleCounts.toAnswer)
     const toCheck = Math.max(0, options.twoRuleCounts.toCheck)
     const warningCount =
       options.warningCount != null ? Math.max(0, options.warningCount) : toAnswer + toCheck
-    const anyTouched = allItems.some((item) => Boolean(answers.items[item.key]))
+    const anyTouched =
+      options.hasAnyAnswer === true ||
+      allItems.some((item) => Boolean(answers.items[item.key]))
     let status: SectionStatus["status"]
     if (confirmed) {
       status = "done"
@@ -641,7 +694,7 @@ export function interviewSectionStatus(
     }
     return {
       groupLabel: section.id,
-      letter: String(section.number),
+      letter: displayLetter,
       title: section.title,
       status,
       left: confirmed ? 0 : toAnswer,
@@ -697,7 +750,7 @@ export function interviewSectionStatus(
 
   return {
     groupLabel: section.id,
-    letter: String(section.number),
+    letter: displayLetter,
     title: section.title,
     status,
     left,

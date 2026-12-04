@@ -6,6 +6,7 @@
  * background; Discard drops all held taps. Pure — no database.
  */
 
+import type { StressorsCategoryKey } from "@/lib/assessments/definitions/stressors"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import {
   INTERVIEW_SECTIONS,
@@ -19,6 +20,7 @@ import {
   interviewSectionNumberForClientField,
   type ClientFieldKey,
 } from "@/lib/client-background/interview-client-fields"
+import { INTERVIEW_STRESSORS_SECTION_NUMBER } from "@/lib/client-background/interview-stressors"
 import {
   sanitizeEducation,
   sanitizeIdentity,
@@ -50,6 +52,8 @@ export type InterviewHeldTaps = {
   yesNoFields: Partial<Record<HeldYesNoFieldKey, boolean>>
   /** Unconfirmed Yes / No (or heading) answers on sections 12–14. */
   itemAnswers: Record<string, InterviewAnswerValue>
+  /** Unconfirmed Yes / No taps on section 15 (Current stressors, Round ST.2). */
+  stressors?: Partial<Record<StressorsCategoryKey, "yes" | "no">>
 }
 
 export function emptyHeldTaps(): InterviewHeldTaps {
@@ -57,6 +61,7 @@ export function emptyHeldTaps(): InterviewHeldTaps {
     clientChoices: {},
     yesNoFields: {},
     itemAnswers: {},
+    stressors: {},
   }
 }
 
@@ -64,7 +69,8 @@ export function hasAnyHeldTaps(held: InterviewHeldTaps): boolean {
   return (
     Object.keys(held.clientChoices).length > 0 ||
     Object.keys(held.yesNoFields).length > 0 ||
-    Object.keys(held.itemAnswers).length > 0
+    Object.keys(held.itemAnswers).length > 0 ||
+    Object.keys(held.stressors ?? {}).length > 0
   )
 }
 
@@ -107,7 +113,26 @@ export function heldTapsForSection(
     }
   }
 
-  return { clientChoices, yesNoFields, itemAnswers }
+  const stressors: Partial<Record<StressorsCategoryKey, "yes" | "no">> =
+    sectionNumber === INTERVIEW_STRESSORS_SECTION_NUMBER
+      ? { ...(held.stressors ?? {}) }
+      : {}
+
+  return { clientChoices, yesNoFields, itemAnswers, stressors }
+}
+
+export function holdStressorAnswer(
+  held: InterviewHeldTaps,
+  categoryKey: StressorsCategoryKey,
+  value: "yes" | "no"
+): InterviewHeldTaps {
+  return {
+    ...held,
+    stressors: {
+      ...(held.stressors ?? {}),
+      [categoryKey]: value,
+    },
+  }
 }
 
 export function holdClientChoice(
@@ -189,7 +214,12 @@ export function clearHeldTapsForSection(
     }
   }
 
-  return { clientChoices, yesNoFields, itemAnswers }
+  const stressors: Partial<Record<StressorsCategoryKey, "yes" | "no">> =
+    sectionNumber === INTERVIEW_STRESSORS_SECTION_NUMBER
+      ? {}
+      : { ...(held.stressors ?? {}) }
+
+  return { clientChoices, yesNoFields, itemAnswers, stressors }
 }
 
 /** Apply a single held Yes/No boolean value to a demographics object (pure). */

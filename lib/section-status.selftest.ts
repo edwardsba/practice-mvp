@@ -77,7 +77,7 @@ const section13 = INTERVIEW_SECTIONS.find((section) => section.id === "client-hi
 const section13Partial = setItemAnswer(emptyInterviewAnswers(), "s8_illness_injury", "yes")
 check("interview section with questions left → left", interviewSectionStatus(section13, section13Partial), {
   groupLabel: section13.id,
-  letter: String(section13.number),
+  letter: "14",
   title: section13.title,
   status: "left",
   left: 5,

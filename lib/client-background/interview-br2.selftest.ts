@@ -45,12 +45,12 @@ function check(label: string, actual: unknown, expected: unknown) {
   console.log(`ok — ${label}`)
 }
 
-// --- 1. 14 sections, 3 parts, surviving keys kept ---
-check("14 interview sections", INTERVIEW_SECTIONS.length, 14)
+// --- 1. 15 sections, 3 parts, surviving keys kept ---
+check("15 interview sections", INTERVIEW_SECTIONS.length, 15)
 check(
   "3 parts in order",
   INTERVIEW_PARTS.map((part) => part.label),
-  ["From the intake", "Background", "History"]
+  ["From the intake", "Background", "Stressors and history"]
 )
 check(
   "section numbers, parts and titles",
@@ -68,6 +68,7 @@ check(
     [10, "background", "Living situation"],
     [11, "background", "Intimate relationships and children"],
     [12, "background", "Primary caregivers and siblings"],
+    [15, "history", "Current stressors"],
     [13, "history", "Client history"],
     [14, "history", "Significant other history"],
   ]
@@ -253,6 +254,7 @@ check("held taps for section 6 only has raceEthnicity", heldTapsForSection(held,
   clientChoices: { "identity.raceEthnicity": "used" },
   yesNoFields: {},
   itemAnswers: {},
+  stressors: {},
 })
 
 // Clearing section 6 leaves section 7 & 13 held taps intact

@@ -8,12 +8,18 @@
  * Pure — no database, no DOM.
  */
 
+import type { FormAnswers } from "@/lib/assessments/form-rules"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import {
   INTERVIEW_SECTIONS,
   isSectionConfirmed,
   type InterviewAnswersJson,
 } from "@/lib/client-background/interview-answers"
+import {
+  buildInterviewStressorsSectionModel,
+  INTERVIEW_STRESSORS_SECTION_NUMBER,
+  prefillInterviewStressors,
+} from "@/lib/client-background/interview-stressors"
 import { formatHistoryCategoryFacts } from "@/lib/client-background/interview-facts"
 import type { HistoryQuestionKey } from "@/lib/client-background/interview-history"
 import type { InterviewClaimFactInput } from "@/lib/client-background/interview-section-1-4-facts"
@@ -248,6 +254,7 @@ export function totalInProgressInterviewCounts(input: {
   people: readonly RelationshipRecord[]
   issues: readonly HistoryIssue[]
   events: readonly EventRecord[]
+  latestStressorsAnswers?: FormAnswers | null
 }): { toAnswer: number; toCheck: number } {
   let toAnswer = 0
   let toCheck = 0
@@ -312,6 +319,14 @@ export function totalInProgressInterviewCounts(input: {
     )
     toAnswer += s14.unanswered
     toCheck += s14.clientChanges
+  }
+
+  if (!isSectionConfirmed(input.answers, INTERVIEW_STRESSORS_SECTION_NUMBER)) {
+    const s15 = buildInterviewStressorsSectionModel({
+      state: prefillInterviewStressors(input.latestStressorsAnswers),
+    })
+    toAnswer += s15.unansweredCount
+    toCheck += s15.toCheck
   }
 
   return { toAnswer, toCheck }

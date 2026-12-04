@@ -63,7 +63,18 @@ import {
   decideClientField,
   SELF_REPORT_CHANGED_ERROR,
 } from "@/lib/client-background/interview-client-decisions"
-import type { ClientFieldSection } from "@/lib/client-background/interview-client-fields"
+import {
+  applyClientField,
+  clientFieldSection,
+  interviewSectionNumberForClientField,
+  isClientFieldKey,
+  type ClientFieldSection,
+} from "@/lib/client-background/interview-client-fields"
+import {
+  applyYesNoFieldValue,
+  isHeldYesNoFieldKey,
+  type InterviewHeldTaps,
+} from "@/lib/client-background/interview-held-taps"
 import { loadInterviewConfirmFile } from "@/lib/client-background/interview-confirm-load"
 import { confirmDetailHasValue } from "@/lib/client-background/interview-confirm-presence"
 import {
@@ -1723,11 +1734,23 @@ export async function confirmInterviewSection(input: {
   practiceId: string
   userId: string
   sectionNumber: number
-}): Promise<{ error?: string; answers?: InterviewAnswersJson; screening?: ScreeningAnswers }> {
+  heldTaps?: Partial<InterviewHeldTaps>
+  acceptFieldKeys?: readonly unknown[]
+  selfReportId?: string | null
+}): Promise<{
+  error?: string
+  answers?: InterviewAnswersJson
+  screening?: ScreeningAnswers
+  demographics?: Partial<Demographics>
+}> {
   const client = await assertClient(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   const confirmFile = await loadInterviewConfirmFile(input.clientId, input.practiceId)
   if (!confirmFile) return { error: "Client was not found." }
+  const selfReport = await loadLatestBackgroundSelfReport(input.clientId, input.practiceId)
+  const suggestions = selfReport
+    ? backgroundSelfReportToClientBackground(selfReport.report)
+    : null
   try {
     return await db.transaction(async (tx) => {
       const [existing] = await tx
@@ -1747,9 +1770,90 @@ export async function confirmInterviewSection(input: {
         .limit(1)
       if (!existing) return { error: "There is no background interview in progress." }
       let answersForConfirm = sanitizeInterviewAnswers(existing.answersJson)
+      const nowIso = new Date().toISOString()
+
+      // Apply held item answers (e.g. Yes / No lines held until Confirm, FM-8).
+      const section = INTERVIEW_SECTIONS.find((item) => item.number === input.sectionNumber)
+      if (!section) return { error: "Unknown interview section." }
+      const sectionItemKeys = new Set(section.items.map((item) => item.key))
+      if (input.heldTaps?.itemAnswers) {
+        for (const [key, rawValue] of Object.entries(input.heldTaps.itemAnswers)) {
+          if (!sectionItemKeys.has(key)) continue
+          const validated = validateItemAnswer(key, rawValue)
+          if (!validated.ok) return { error: validated.error }
+          answersForConfirm = setItemAnswer(answersForConfirm, key, validated.value)
+        }
+      }
+
       // Presence from the stored file (not the browser). Demographics refreshed in this tx.
       const family = await loadFamily(tx, input.clientId, input.practiceId)
-      const demographics = await demographicsInTx(tx, input.clientId, input.practiceId)
+      let demographics = await demographicsInTx(tx, input.clientId, input.practiceId)
+      const changedSections = new Set<ClientFieldSection>()
+
+      // Apply held client choices (Use / Keep) and held Yes / No taps for sections 5–10 (FM-8, IV-7).
+      if (input.heldTaps?.clientChoices) {
+        for (const [key, choice] of Object.entries(input.heldTaps.clientChoices)) {
+          if (!isClientFieldKey(key)) continue
+          if (interviewSectionNumberForClientField(key) !== input.sectionNumber) continue
+          if (choice !== "used" && choice !== "kept") continue
+          if (choice === "used") {
+            if (!suggestions || (input.selfReportId && selfReport?.resultId !== input.selfReportId)) {
+              return { error: SELF_REPORT_CHANGED_ERROR }
+            }
+            const decided = decideClientField({
+              answers: answersForConfirm,
+              demographics,
+              suggestions,
+              fieldKey: key,
+              choice: "used",
+              at: nowIso,
+            })
+            if (!decided.ok) return { error: decided.error }
+            answersForConfirm = decided.answers
+            demographics = decided.demographics
+            for (const sec of decided.changedSections) changedSections.add(sec)
+          } else {
+            answersForConfirm = setClientDecision(answersForConfirm, key, "kept", nowIso)
+          }
+        }
+      }
+
+      if (input.heldTaps?.yesNoFields) {
+        for (const [key, value] of Object.entries(input.heldTaps.yesNoFields)) {
+          if (!isHeldYesNoFieldKey(key) || typeof value !== "boolean") continue
+          if (interviewSectionNumberForClientField(key) !== input.sectionNumber) continue
+          demographics = applyYesNoFieldValue(demographics, key, value)
+          changedSections.add(clientFieldSection(key))
+        }
+      }
+
+      // Accept any remaining purple client changes passed by "Accept N client changes and confirm".
+      const acceptKeys = (input.acceptFieldKeys ?? []).filter(
+        (key): key is import("@/lib/client-background/interview-client-fields").ClientFieldKey =>
+          isClientFieldKey(key) &&
+          interviewSectionNumberForClientField(key) === input.sectionNumber
+      )
+      if (acceptKeys.length > 0) {
+        if (!suggestions || (input.selfReportId && selfReport?.resultId !== input.selfReportId)) {
+          return { error: SELF_REPORT_CHANGED_ERROR }
+        }
+        for (const key of acceptKeys) {
+          if (answersForConfirm.clientDecisions[key]) continue
+          const applied = applyClientField(key, suggestions, demographics)
+          if (!applied.ok) return { error: applied.error }
+          demographics = applied.demographics
+          changedSections.add(applied.section)
+          answersForConfirm = setClientDecision(answersForConfirm, key, "used", nowIso)
+        }
+      }
+
+      let changedDemographics: Partial<Demographics> | undefined
+      if (changedSections.size > 0) {
+        const { patch, changed } = demographicsPatch(demographics, [...changedSections])
+        await upsertBackgroundColumnInTx(tx, input.clientId, input.practiceId, input.userId, patch)
+        changedDemographics = changed
+      }
+
       const file = {
         ...confirmFile,
         demographics,
@@ -1760,13 +1864,7 @@ export async function confirmInterviewSection(input: {
         file,
         answersForConfirm
       )
-      // In-person client answers block Confirm until the file has a Yes / No (IV-5 / AZ.1).
-      const selfReport = await loadLatestBackgroundSelfReport(input.clientId, input.practiceId)
-      const suggestions = selfReport
-        ? backgroundSelfReportToClientBackground(selfReport.report)
-        : null
-      const section = INTERVIEW_SECTIONS.find((item) => item.number === input.sectionNumber)
-      if (section?.number === 8 || section?.number === 9) {
+      if (section.number === 13 || section.number === 14) {
         const sectionNumber = section.number as HistoryYnSectionNumber
         const issueRows = await tx
           .select()
@@ -1809,7 +1907,7 @@ export async function confirmInterviewSection(input: {
               "The client's answers waiting in this section have changed. Reload the page and try again.",
           }
         }
-      } else if (section?.number === 5) {
+      } else if (section.number === 11) {
         const [backgroundRow] = await tx
           .select()
           .from(clientBackgrounds)
@@ -1841,7 +1939,7 @@ export async function confirmInterviewSection(input: {
         input.sectionNumber,
         detailHasValue,
         extraItems,
-        new Date().toISOString()
+        nowIso
       )
       if (!confirmed.ok) return { error: confirmed.error }
       const screening = mergeScreeningMirror(sanitizeScreening(existing.screeningJson), confirmed.answers)
@@ -1861,9 +1959,13 @@ export async function confirmInterviewSection(input: {
         entityType: "client_background_interview",
         entityId: existing.clientBackgroundInterviewId,
       })
-      return { answers: confirmed.answers, screening }
+      return {
+        answers: confirmed.answers,
+        screening,
+        ...(changedDemographics ? { demographics: changedDemographics } : {}),
+      }
     }).then(async (result) => {
-      if (result.answers) {
+      if ("answers" in result && result.answers) {
         await writeBlockAnswerMirrors(input.clientId, input.practiceId, result.answers)
       }
       return result
@@ -2453,6 +2555,7 @@ export async function acceptHistoryYnSectionClientChangesAndConfirm(input: {
   sectionNumber: HistoryYnSectionNumber
   fieldKeys: unknown
   selfReportId: unknown
+  heldItemAnswers?: Record<string, InterviewAnswerValue>
 }): Promise<{
   error?: string
   answers?: InterviewAnswersJson
@@ -2507,10 +2610,21 @@ export async function acceptHistoryYnSectionClientChangesAndConfirm(input: {
       existingIssues,
       existingEvents
     )
+    let baseAnswers = sanitizeInterviewAnswers(interview.answersJson)
+    if (input.heldItemAnswers) {
+      const sectionDef = INTERVIEW_SECTIONS.find((item) => item.number === input.sectionNumber)
+      const allowedKeys = new Set(sectionDef?.items.map((item) => item.key) ?? [])
+      for (const [key, rawVal] of Object.entries(input.heldItemAnswers)) {
+        if (!allowedKeys.has(key)) continue
+        const validated = validateItemAnswer(key, rawVal)
+        if (!validated.ok) return { error: validated.error }
+        baseAnswers = setItemAnswer(baseAnswers, key, validated.value)
+      }
+    }
     const at = new Date().toISOString()
     const prepared = prepareAcceptHistoryYnSection({
       sectionNumber: input.sectionNumber,
-      answers: sanitizeInterviewAnswers(interview.answersJson),
+      answers: baseAnswers,
       suggestions,
       issues: existingIssues,
       expectedFieldKeys: Array.isArray(input.fieldKeys) ? input.fieldKeys : [],
@@ -2587,7 +2701,7 @@ export async function acceptHistoryYnSectionClientChangesAndConfirm(input: {
   }
 }
 
-/** @deprecated Prefer acceptHistoryYnSectionClientChangesAndConfirm({ sectionNumber: 8, … }). */
+/** @deprecated Prefer acceptHistoryYnSectionClientChangesAndConfirm({ sectionNumber: 13, … }). */
 export async function acceptSection8ClientChangesAndConfirm(input: {
   clientId: string
   practiceId: string
@@ -2595,7 +2709,7 @@ export async function acceptSection8ClientChangesAndConfirm(input: {
   fieldKeys: unknown
   selfReportId: unknown
 }) {
-  return acceptHistoryYnSectionClientChangesAndConfirm({ ...input, sectionNumber: 8 })
+  return acceptHistoryYnSectionClientChangesAndConfirm({ ...input, sectionNumber: 13 })
 }
 
 /** Tick one client history entry: create the issue and record the decision. */

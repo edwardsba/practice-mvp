@@ -71,9 +71,9 @@ const ITEM_FOR_FIELD: Record<ClientFieldKey, string> = {
   "identity.genderIdentity": "s3_identity",
   "identity.pronouns": "s3_identity",
   "identity.sexualOrientation": "s3_identity",
-  "identity.raceEthnicity": "s3_identity",
-  "identity.religion": "s3_identity",
-  "identity.primaryLanguage": "s3_identity",
+  "identity.raceEthnicity": "s6_ethnicity",
+  "identity.religion": "s6_ethnicity",
+  "identity.primaryLanguage": "s6_ethnicity",
   "identity.disability": "s3_disability",
   "identity.accessibilityNeeds": "s3_disability",
   "education.level": "s3_education",
@@ -88,6 +88,28 @@ const ITEM_FOR_FIELD: Record<ClientFieldKey, string> = {
   "living.housingStability": "s7_housing_security",
 }
 
+const SECTION_FOR_FIELD: Record<ClientFieldKey, number> = {
+  "identity.sex": 5,
+  "identity.genderIdentity": 5,
+  "identity.pronouns": 5,
+  "identity.sexualOrientation": 5,
+  "identity.raceEthnicity": 6,
+  "identity.religion": 6,
+  "identity.primaryLanguage": 6,
+  "identity.disability": 7,
+  "identity.accessibilityNeeds": 7,
+  "education.level": 8,
+  "education.fieldOfStudy": 8,
+  "education.currentlyStudying": 8,
+  "education.disruption": 8,
+  "occupation.workStatus": 9,
+  "occupation.role": 9,
+  "occupation.previousJob": 9,
+  "occupation.financialConcerns": 9,
+  "living.housingType": 10,
+  "living.housingStability": 10,
+}
+
 export function isClientFieldKey(value: unknown): value is ClientFieldKey {
   return typeof value === "string" && (CLIENT_FIELD_KEYS as readonly string[]).includes(value)
 }
@@ -96,12 +118,16 @@ export function interviewItemKeyForClientField(fieldKey: string): string | null 
   return isClientFieldKey(fieldKey) ? ITEM_FOR_FIELD[fieldKey] : null
 }
 
+export function interviewSectionNumberForClientField(fieldKey: string): number | null {
+  return isClientFieldKey(fieldKey) ? SECTION_FOR_FIELD[fieldKey] : null
+}
+
 export function clientFieldsForItem(itemKey: string): ClientFieldKey[] {
   return CLIENT_FIELD_KEYS.filter((key) => ITEM_FOR_FIELD[key] === itemKey)
 }
 
 export function sectionNumbersForClientFields(): number[] {
-  return [3, 7]
+  return [5, 6, 7, 8, 9, 10]
 }
 
 function fileEmptyString(value: string | null | undefined): boolean {
@@ -346,10 +372,9 @@ export function waitingClientFieldsForSection(
   states: readonly ClientFieldState[],
   sectionNumber: number
 ): ClientFieldState[] {
-  const prefix =
-    sectionNumber === 3 ? "s3_" : sectionNumber === 7 ? "s7_" : null
-  if (!prefix) return []
-  return waitingClientFields(states).filter((state) => state.itemKey.startsWith(prefix))
+  return waitingClientFields(states).filter(
+    (state) => SECTION_FOR_FIELD[state.fieldKey] === sectionNumber
+  )
 }
 
 /** Same wording as the interview fact lines ("Main language: …"). */

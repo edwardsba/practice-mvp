@@ -36,6 +36,8 @@ function check(name: string, actual: unknown, expected: unknown) {
 const section2 = INTERVIEW_SECTIONS.find((s) => s.number === 2)!
 const section3 = INTERVIEW_SECTIONS.find((s) => s.number === 3)!
 const section4 = INTERVIEW_SECTIONS.find((s) => s.number === 4)!
+const section7 = INTERVIEW_SECTIONS.find((s) => s.number === 7)!
+const section9 = INTERVIEW_SECTIONS.find((s) => s.number === 9)!
 
 // --- Part 1: emergency contacts only under Emergency contact ---
 
@@ -89,8 +91,10 @@ check(
   ]
 )
 check(
-  "section 4 parents are presence details",
-  section4.items.map((item) => ({ key: item.key, kind: item.kind, question: isQuestionKind(item.kind) })),
+  "section 3 emergency and section 4 treating professionals parents are presence details",
+  [...section3.items, ...section4.items]
+    .filter((item) => item.key !== "s4_medication")
+    .map((item) => ({ key: item.key, kind: item.kind, question: isQuestionKind(item.kind) })),
   [
     { key: "s4_emergency", kind: "presence", question: false },
     { key: "s4_gp", kind: "presence", question: false },
@@ -98,8 +102,8 @@ check(
   ]
 )
 check(
-  "section 3 disability and financial are presence",
-  section3.items
+  "disability (section 7) and financial (section 9) are presence",
+  [...section7.items, ...section9.items]
     .filter((item) => item.key === "s3_disability" || item.key === "s3_financial")
     .map((item) => item.kind),
   ["presence", "presence"]
@@ -108,8 +112,8 @@ check(
 check("section 2 has no questions", questionItemsInSection(section2).length, 0)
 check("section 4 has no questions", questionItemsInSection(section4, extras).length, 0)
 check(
-  "section 3 questions exclude disability and financial",
-  questionItemsInSection(section3).map((item) => item.key),
+  "section 7/9 questions exclude disability and financial",
+  questionItemsInSection(section7).concat(questionItemsInSection(section9)).map((item) => item.key),
   []
 )
 check("section 2 unanswered questions empty", unansweredQuestionCount(section2, emptyInterviewAnswers()), 0)
@@ -213,11 +217,37 @@ if (confirmedS2.ok) {
   })
 }
 
+const ecOnlyExtras = extras.filter((e) => e.key.startsWith("s4_ec:"))
+const mcOnlyExtras = extras.filter((e) => e.key.startsWith("s4_mc:"))
+
+const confirmedS3Ec = confirmSectionAnswers(
+  {
+    version: 1,
+    items: { s4_emergency: { value: "no", confirmed: false } },
+    sections: {},
+    clientDecisions: {},
+  },
+  3,
+  { s4_emergency: true, "s4_ec:jane": true, "s4_ec:john": true },
+  ecOnlyExtras,
+  "2026-11-28T01:00:00.000Z"
+)
+assert.equal(confirmedS3Ec.ok, true, "section 3 confirms with no questions")
+if (confirmedS3Ec.ok) {
+  check("confirm replaces legacy emergency answer from data", confirmedS3Ec.answers.items.s4_emergency, {
+    value: "yes",
+    confirmed: true,
+  })
+  check("per-record EC confirmed", confirmedS3Ec.answers.items["s4_ec:jane"], {
+    value: "confirmed",
+    confirmed: true,
+  })
+}
+
 const confirmedS4 = confirmSectionAnswers(
   {
     version: 1,
     items: {
-      s4_emergency: { value: "no", confirmed: false },
       s4_gp: { value: "yes", confirmed: false },
     },
     sections: {},
@@ -225,23 +255,17 @@ const confirmedS4 = confirmSectionAnswers(
   },
   4,
   {
-    s4_emergency: true,
     s4_gp: false,
     s4_other_professionals: true,
-    "s4_ec:jane": true,
-    "s4_ec:john": true,
+    s4_medication: false,
     "s4_mc:gp1": true,
     "s4_mc:physio": false,
   },
-  extras,
+  mcOnlyExtras,
   "2026-11-28T01:00:00.000Z"
 )
 assert.equal(confirmedS4.ok, true, "section 4 confirms with no questions")
 if (confirmedS4.ok) {
-  check("confirm replaces legacy emergency answer from data", confirmedS4.answers.items.s4_emergency, {
-    value: "yes",
-    confirmed: true,
-  })
   check("confirm gp empty → n/a (replaces prior yes)", confirmedS4.answers.items.s4_gp, {
     value: "not_applicable",
     confirmed: true,
@@ -250,36 +274,28 @@ if (confirmedS4.ok) {
     value: "yes",
     confirmed: true,
   })
-  check("per-record EC confirmed", confirmedS4.answers.items["s4_ec:jane"], {
-    value: "confirmed",
-    confirmed: true,
-  })
 }
 
-const confirmedS3 = confirmSectionAnswers(
+const confirmedS5 = confirmSectionAnswers(emptyInterviewAnswers(), 5, { s3_identity: true }, [], "2026-11-28T01:00:00.000Z")
+const confirmedS7 = confirmSectionAnswers(emptyInterviewAnswers(), 7, { s3_disability: true }, [], "2026-11-28T01:00:00.000Z")
+const confirmedS9 = confirmSectionAnswers(
   emptyInterviewAnswers(),
-  3,
-  {
-    s3_identity: true,
-    s3_disability: true,
-    s3_education: false,
-    s3_occupation: false,
-    s3_financial: false,
-  },
+  9,
+  { s3_occupation: false, s3_financial: false },
   [],
   "2026-11-28T01:00:00.000Z"
 )
-assert.equal(confirmedS3.ok, true, "section 3 confirms with no questions")
-if (confirmedS3.ok) {
-  check("confirm disability → yes from data", confirmedS3.answers.items.s3_disability, {
+assert.equal(confirmedS5.ok && confirmedS7.ok && confirmedS9.ok, true)
+if (confirmedS5.ok && confirmedS7.ok && confirmedS9.ok) {
+  check("confirm disability → yes from data", confirmedS7.answers.items.s3_disability, {
     value: "yes",
     confirmed: true,
   })
-  check("confirm financial → n/a from data", confirmedS3.answers.items.s3_financial, {
+  check("confirm financial → n/a from data", confirmedS9.answers.items.s3_financial, {
     value: "not_applicable",
     confirmed: true,
   })
-  check("confirm identity still cna confirmed", confirmedS3.answers.items.s3_identity, {
+  check("confirm identity still cna confirmed", confirmedS5.answers.items.s3_identity, {
     value: "confirmed",
     confirmed: true,
   })
@@ -376,35 +392,43 @@ const contactsFile = confirmFile({
     },
   ],
 })
+const s3Built = confirmDetailHasValue(3, contactsFile, emptyInterviewAnswers())
 const s4Built = confirmDetailHasValue(4, contactsFile, emptyInterviewAnswers())
 check(
-  "AR.2 section 4 extras from stored contacts",
-  s4Built.extraItems.map((item) => item.key).sort(),
+  "AR.2 section 3 & 4 extras from stored contacts",
+  [...s3Built.extraItems, ...s4Built.extraItems].map((item) => item.key).sort(),
   ["s4_ec:jane", "s4_ec:john", "s4_mc:gp1", "s4_mc:physio"].sort()
 )
 check(
-  "AR.2 section4ExtrasFromConfirmFile matches confirmDetailHasValue",
+  "AR.2 section4ExtrasFromConfirmFile matches combined confirmDetailHasValue",
   section4ExtrasFromConfirmFile(contactsFile, emptyInterviewAnswers()).map((item) => item.key).sort(),
-  s4Built.extraItems.map((item) => item.key).sort()
+  [...s3Built.extraItems, ...s4Built.extraItems].map((item) => item.key).sort()
 )
-const confirmedContacts = confirmSectionAnswers(
+const confirmedEcContacts = confirmSectionAnswers(
+  emptyInterviewAnswers(),
+  3,
+  s3Built.detailHasValue,
+  s3Built.extraItems,
+  "2026-11-28T02:00:00.000Z"
+)
+const confirmedMcContacts = confirmSectionAnswers(
   emptyInterviewAnswers(),
   4,
   s4Built.detailHasValue,
   s4Built.extraItems,
   "2026-11-28T02:00:00.000Z"
 )
-assert.equal(confirmedContacts.ok, true, "section 4 from stored contacts confirms")
-if (confirmedContacts.ok) {
-  check("AR.2 emergency presence yes", confirmedContacts.answers.items.s4_emergency, {
+assert.equal(confirmedEcContacts.ok && confirmedMcContacts.ok, true, "sections 3 & 4 from stored contacts confirm")
+if (confirmedEcContacts.ok && confirmedMcContacts.ok) {
+  check("AR.2 emergency presence yes", confirmedEcContacts.answers.items.s4_emergency, {
     value: "yes",
     confirmed: true,
   })
-  check("AR.2 per-record Jane confirmed", confirmedContacts.answers.items["s4_ec:jane"], {
+  check("AR.2 per-record Jane confirmed", confirmedEcContacts.answers.items["s4_ec:jane"], {
     value: "confirmed",
     confirmed: true,
   })
-  check("AR.2 per-record GP confirmed", confirmedContacts.answers.items["s4_mc:gp1"], {
+  check("AR.2 per-record GP confirmed", confirmedMcContacts.answers.items["s4_mc:gp1"], {
     value: "confirmed",
     confirmed: true,
   })

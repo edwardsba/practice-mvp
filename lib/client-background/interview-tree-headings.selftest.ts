@@ -49,22 +49,21 @@ function sectionItemKeys(number: number): string[] {
   return INTERVIEW_SECTIONS.find((section) => section.number === number)!.items.map((item) => item.key)
 }
 
-// Section 5 (AZ.4): only s5_previous maps to a heading; current/children are null.
-// Section 6: every item still has a heading.
+// Section 11 (intimate): no Yes/No items; section 12 (caregivers): every item has a heading.
 const relationshipKeys = RELATIONSHIP_TREE_HEADINGS.map((heading) =>
   interviewItemKeyForTreeHeading({ tree: "relationships", heading })
 ).filter((key): key is string => Boolean(key))
 check(
-  "every section 5 and 6 item has a relationship heading",
-  [...sectionItemKeys(5), ...sectionItemKeys(6)].sort(),
+  "every section 11 and 12 item has a relationship heading",
+  [...sectionItemKeys(11), ...sectionItemKeys(12)].sort(),
   [...relationshipKeys].sort()
 )
 const historyKeys = HISTORY_QUESTION_KEYS.map((screeningKey) =>
   interviewItemKeyForTreeHeading({ tree: "history", screeningKey })
 )
 check(
-  "every section 8 and 9 item has a history heading",
-  [...sectionItemKeys(8), ...sectionItemKeys(9)].sort(),
+  "every section 13 and 14 item has a history heading",
+  [...sectionItemKeys(13), ...sectionItemKeys(14)].sort(),
   [...historyKeys].sort()
 )
 

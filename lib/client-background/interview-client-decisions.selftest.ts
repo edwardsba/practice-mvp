@@ -75,9 +75,11 @@ function waitingKeys(state: { answers: InterviewAnswersJson; demographics: Demog
   ).map((s) => s.fieldKey)
 }
 
-check("before deciding, section 3 waits on sex, pronouns, financialConcerns", waitingKeys({ answers, demographics: file }, 3), [
+check("before deciding, section 5 waits on sex and pronouns", waitingKeys({ answers, demographics: file }, 5), [
   "identity.sex",
   "identity.pronouns",
+])
+check("before deciding, section 9 waits on financialConcerns", waitingKeys({ answers, demographics: file }, 9), [
   "occupation.financialConcerns",
 ])
 
@@ -88,14 +90,14 @@ assert.ok(used.ok)
 check("Use writes the self-report value", used.demographics.identity.pronouns, "he/him")
 check("Use records the decision", used.answers.clientDecisions["identity.pronouns"], { choice: "used", at: AT })
 check("Use saves the identity section", used.changedSections, ["identity"])
-check("Use stops that field waiting", waitingKeys(used, 3), ["identity.sex", "occupation.financialConcerns"])
+check("Use stops that field waiting", waitingKeys(used, 5), ["identity.sex"])
 
 const kept = decideClientField({ answers, demographics: file, suggestions, fieldKey: "identity.pronouns", choice: "kept", at: AT })
 assert.ok(kept.ok)
 check("Keep leaves the file as it is", kept.demographics, file)
 check("Keep saves nothing", kept.changedSections, [])
 check("Keep records the decision", kept.answers.clientDecisions["identity.pronouns"], { choice: "kept", at: AT })
-check("Keep stops that field waiting", waitingKeys(kept, 3), ["identity.sex", "occupation.financialConcerns"])
+check("Keep stops that field waiting", waitingKeys(kept, 5), ["identity.sex"])
 
 const keptEmpty = decideClientField({ answers, demographics: file, suggestions, fieldKey: "identity.sex", choice: "kept", at: AT })
 assert.ok(keptEmpty.ok)
@@ -135,16 +137,16 @@ check(
 )
 
 // --- Accept N client changes and confirm ---
-// Section 3 has no questions (disability / financial are presence details).
+// Section 5 (Gender and sexuality) and Section 9 (Occupation and finance).
 
 check(
-  "section 3 accept is not blocked by unanswered questions",
+  "section 5 accept refuses mismatched waiting fields",
   acceptClientChangesAndConfirm({
     answers,
     demographics: file,
     suggestions,
     relationships: [],
-    sectionNumber: 3,
+    sectionNumber: 5,
     confirmFile: emptyConfirmFile,
     expectedFieldKeys: ["identity.sex"],
     at: AT,
@@ -161,49 +163,47 @@ const keptPronouns = decideClientField({
   at: AT,
 })
 assert.ok(keptPronouns.ok)
-const fileWithDisability: Demographics = {
-  ...file,
-  identity: { ...file.identity, disability: true, disabilityDetail: "Hearing" },
-}
 const accepted = acceptClientChangesAndConfirm({
   answers: keptPronouns.answers,
-  demographics: fileWithDisability,
+  demographics: file,
   suggestions,
   relationships: [],
-  sectionNumber: 3,
+  sectionNumber: 5,
   confirmFile: emptyConfirmFile,
-  expectedFieldKeys: ["identity.sex", "occupation.financialConcerns"],
+  expectedFieldKeys: ["identity.sex"],
   at: AT,
 })
 assert.ok(accepted.ok, accepted.ok ? "" : accepted.error)
-check("accept applies only the waiting fields", accepted.appliedFieldKeys, ["identity.sex", "occupation.financialConcerns"])
-check("accept writes the self-report values", [accepted.demographics.identity.sex, accepted.demographics.occupation.financialConcerns], [
-  "Male",
-  true,
-])
+check("accept applies only the waiting fields", accepted.appliedFieldKeys, ["identity.sex"])
+check("accept writes the self-report value", accepted.demographics.identity.sex, "Male")
 check("accept leaves a kept field as it is", accepted.demographics.identity.pronouns, "she/her")
 check("kept decision survives accept", accepted.answers.clientDecisions["identity.pronouns"]?.choice, "kept")
-check("accepted fields recorded as used", [
-  accepted.answers.clientDecisions["identity.sex"]?.choice,
-  accepted.answers.clientDecisions["occupation.financialConcerns"]?.choice,
-], ["used", "used"])
-check("accept saves identity and occupation", accepted.changedSections, ["identity", "occupation"])
-check("accept confirms the section", accepted.answers.sections["3"], { confirmed: true, confirmedAt: AT })
+check("accepted field recorded as used", accepted.answers.clientDecisions["identity.sex"]?.choice, "used")
+check("accept saves identity", accepted.changedSections, ["identity"])
+check("accept confirms section 5", accepted.answers.sections["5"], { confirmed: true, confirmedAt: AT })
 check(
   "details re-checked against the record, not the browser",
   accepted.answers.items.s3_identity,
   { value: "confirmed", confirmed: true }
 )
-check("presence disability → yes from stored data", accepted.answers.items.s3_disability, {
+check("nothing waits after accept", waitingKeys(accepted, 5), [])
+
+const acceptedFinance = acceptClientChangesAndConfirm({
+  answers,
+  demographics: file,
+  suggestions,
+  relationships: [],
+  sectionNumber: 9,
+  confirmFile: emptyConfirmFile,
+  expectedFieldKeys: ["occupation.financialConcerns"],
+  at: AT,
+})
+assert.ok(acceptedFinance.ok, acceptedFinance.ok ? "" : acceptedFinance.error)
+check("presence financial → yes when Use client's sets financial hardship", acceptedFinance.answers.items.s3_financial, {
   value: "yes",
   confirmed: true,
 })
-check("presence financial → yes when Use client's sets financial hardship", accepted.answers.items.s3_financial, {
-  value: "yes",
-  confirmed: true,
-})
-check("accept financialConcerns sets hardship flag", accepted.demographics.occupation.financialConcerns, true)
-check("nothing waits after accept", waitingKeys(accepted, 3), [])
+check("accept financialConcerns sets hardship flag", acceptedFinance.demographics.occupation.financialConcerns, true)
 
 check(
   "accept refuses when the browser saw different waiting fields",
@@ -212,7 +212,7 @@ check(
     demographics: file,
     suggestions,
     relationships: [],
-    sectionNumber: 3,
+    sectionNumber: 5,
     confirmFile: emptyConfirmFile,
     expectedFieldKeys: ["identity.sex"],
     at: AT,
@@ -226,9 +226,9 @@ check(
     demographics: file,
     suggestions,
     relationships: [],
-    sectionNumber: 3,
+    sectionNumber: 5,
     confirmFile: emptyConfirmFile,
-    expectedFieldKeys: ["identity.sex", "identity.pronouns", "occupation.financialConcerns", "identity.religion"],
+    expectedFieldKeys: ["identity.sex", "identity.pronouns", "identity.religion"],
     at: AT,
   }),
   { ok: false, error: CLIENT_CHANGES_CHANGED_ERROR }
@@ -240,12 +240,11 @@ check(
     demographics: file,
     suggestions,
     relationships: [],
-    sectionNumber: 3,
+    sectionNumber: 5,
     confirmFile: emptyConfirmFile,
     expectedFieldKeys: [
       { fieldKey: "identity.sex", value: "Female" },
       "identity.pronouns",
-      "occupation.financialConcerns",
     ],
     at: AT,
   }),
@@ -266,25 +265,25 @@ check(
   { ok: false, error: "Unknown interview section." }
 )
 
-// Section 7: no questions; household and housing type applied, details confirmed from the record.
-const section7 = acceptClientChangesAndConfirm({
+// Section 10 (Living situation): no questions; housing type applied, details confirmed from the record.
+const section10 = acceptClientChangesAndConfirm({
   answers,
   demographics: empty,
   suggestions,
   relationships: [] as RelationshipRecord[],
-  sectionNumber: 7,
+  sectionNumber: 10,
   confirmFile: emptyConfirmFile,
   expectedFieldKeys: ["living.housingType"],
   at: AT,
 })
-assert.ok(section7.ok, section7.ok ? "" : section7.error)
-check("section 7 accept writes housing type", [
-  section7.demographics.livingSituation.housingType,
+assert.ok(section10.ok, section10.ok ? "" : section10.error)
+check("section 10 accept writes housing type", [
+  section10.demographics.livingSituation.housingType,
 ], ["Private rental"])
-check("section 7 details follow the record", [
-  section7.answers.items.s7_who,
-  section7.answers.items.s7_housing_type,
-  section7.answers.items.s7_housing_security,
+check("section 10 details follow the record", [
+  section10.answers.items.s7_who,
+  section10.answers.items.s7_housing_type,
+  section10.answers.items.s7_housing_security,
 ], [
   // who-lives-with is display-only from the self-report; household stays empty → n/a
   { value: "not_applicable", confirmed: true },
@@ -295,20 +294,19 @@ check("section 7 details follow the record", [
 // Review prefill (next interview) starts with no decisions.
 check("review prefill omits client decisions", prefillAnswersForReview(accepted.answers).clientDecisions, {})
 
-// In-person money answer blocks Confirm until the file has Yes / No (not a client change).
+// In-person money answer is a warning (FM-11), not a blocker on Accept / Confirm.
 const inPersonSuggestions: ClientBackgroundSuggestions = {
   identity: {},
   education: {},
   occupation: { financialConcerns: { label: "I'd rather talk about it in person" } },
   living: {},
 }
-// FM-11: in-person money is a warning, not a blocker on Accept / Confirm.
 const inPersonAccepted = acceptClientChangesAndConfirm({
   answers: emptyInterviewAnswers(),
   demographics: empty,
   suggestions: inPersonSuggestions,
   relationships: [],
-  sectionNumber: 3,
+  sectionNumber: 9,
   confirmFile: emptyConfirmFile,
   expectedFieldKeys: [],
   at: AT,
@@ -320,18 +318,18 @@ const inPersonResolved = acceptClientChangesAndConfirm({
   demographics: { ...empty, occupation: { ...empty.occupation, financialConcerns: false } },
   suggestions: inPersonSuggestions,
   relationships: [],
-  sectionNumber: 3,
+  sectionNumber: 9,
   confirmFile: emptyConfirmFile,
   expectedFieldKeys: [],
   at: AT,
 })
 assert.ok(inPersonResolved.ok, inPersonResolved.ok ? "" : inPersonResolved.error)
-check("in-person cleared by file value allows confirm", inPersonResolved.answers.sections["3"]?.confirmed, true)
+check("in-person cleared by file value allows confirm", inPersonResolved.answers.sections["9"]?.confirmed, true)
 check(
   "in-person does not count as a waiting client change",
   waitingClientFieldsForSection(
     clientFieldStates(inPersonSuggestions, empty, {}),
-    3
+    9
   ).map((s) => s.fieldKey),
   []
 )

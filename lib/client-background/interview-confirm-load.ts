@@ -105,5 +105,6 @@ export async function loadInterviewConfirmFile(
       professionName: row.professional.professionName,
     })),
     claimTypeCodes,
+    medicationRecorded: background?.medication?.takingMedication != null,
   }
 }

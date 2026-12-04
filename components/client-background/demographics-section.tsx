@@ -476,7 +476,7 @@ function withWorkStatus(value: OccupationFields, workStatus: WorkStatus | ""): O
   }
 }
 
-export function IdentityFieldsEditor({
+export function GenderSexualityFieldsEditor({
   value,
   onChange,
   onCommit,
@@ -491,7 +491,6 @@ export function IdentityFieldsEditor({
     onChange(next)
     onCommit?.()
   }
-  const disability = client?.disability
   return (
     <>
       <SelectField
@@ -592,6 +591,28 @@ export function IdentityFieldsEditor({
           onChange={(sexualOrientationOther) => onChange({ ...value, sexualOrientationOther })}
         />
       ) : null}
+    </>
+  )
+}
+
+export function DisabilityFieldsEditor({
+  value,
+  onChange,
+  onCommit,
+  client,
+}: {
+  value: IdentityFields
+  onChange: (value: IdentityFields) => void
+  onCommit?: () => void
+  client?: ClientBackgroundSuggestions["identity"]
+}) {
+  function apply(next: IdentityFields) {
+    onChange(next)
+    onCommit?.()
+  }
+  const disability = client?.disability
+  return (
+    <>
       <YesNoDetail
         id="disability"
         label="Disability"
@@ -622,7 +643,47 @@ export function IdentityFieldsEditor({
         id="accessibility"
         label="Accessibility needs"
         value={value.accessibilityNeeds}
+        client={
+          client?.accessibilityNeeds ? (
+            <ClientAnswer
+              label={client.accessibilityNeeds.label}
+              matches={value.accessibilityNeeds === client.accessibilityNeeds.apply}
+              onUse={() =>
+                apply({ ...value, accessibilityNeeds: client.accessibilityNeeds!.apply })
+              }
+            />
+          ) : undefined
+        }
         onChange={(accessibilityNeeds) => onChange({ ...value, accessibilityNeeds })}
+      />
+    </>
+  )
+}
+
+export function IdentityFieldsEditor({
+  value,
+  onChange,
+  onCommit,
+  client,
+}: {
+  value: IdentityFields
+  onChange: (value: IdentityFields) => void
+  onCommit?: () => void
+  client?: ClientBackgroundSuggestions["identity"]
+}) {
+  return (
+    <>
+      <GenderSexualityFieldsEditor
+        value={value}
+        onChange={onChange}
+        onCommit={onCommit}
+        client={client}
+      />
+      <DisabilityFieldsEditor
+        value={value}
+        onChange={onChange}
+        onCommit={onCommit}
+        client={client}
       />
     </>
   )

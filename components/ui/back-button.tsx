@@ -37,6 +37,10 @@ export type BackButtonProps = {
   data?: PageNavData
   /** When set, Back asks "Discard changes?" first if true (NV-4, PN-4). */
   isDirty?: boolean
+  /** Custom sentence for the "Discard changes?" dialog (defaults to generic copy). */
+  discardDescription?: string
+  /** Optional wrapper button class (e.g. sticky bar spacing). */
+  className?: string
   /** Identifying query keys to keep on the page href (e.g. clientId). */
   identifyingSearchKeys?: string[]
 }
@@ -62,6 +66,8 @@ export function BackButton({
   page,
   data = {},
   isDirty = false,
+  discardDescription,
+  className,
   identifyingSearchKeys,
 }: BackButtonProps) {
   const entry = getPageEntry(page)
@@ -75,7 +81,7 @@ export function BackButton({
   return (
     <Suspense
       fallback={
-        <Button variant="ghost" size="sm" className="mb-2 -ml-2" asChild>
+        <Button variant="ghost" size="sm" className={className ?? "mb-2 -ml-2"} asChild>
           <Link href={defaultParent.href}>{defaultParent.label}</Link>
         </Button>
       }
@@ -85,6 +91,8 @@ export function BackButton({
         data={data}
         defaultParent={defaultParent}
         isDirty={isDirty}
+        discardDescription={discardDescription}
+        className={className}
         identifyingSearchKeys={identifyingSearchKeys}
       />
     </Suspense>
@@ -96,12 +104,16 @@ function BackButtonInner({
   data,
   defaultParent,
   isDirty,
+  discardDescription,
+  className,
   identifyingSearchKeys,
 }: {
   page: PageRegistryKey
   data: PageNavData
   defaultParent: NavTarget
   isDirty: boolean
+  discardDescription?: string
+  className?: string
   identifyingSearchKeys?: string[]
 }) {
   const router = useRouter()
@@ -140,9 +152,11 @@ function BackButtonInner({
     setDiscardOpen(true)
   }
 
+  const copy = discardChangesCopy()
+
   return (
     <>
-      <Button variant="ghost" size="sm" className="mb-2 -ml-2" asChild>
+      <Button variant="ghost" size="sm" className={className ?? "mb-2 -ml-2"} asChild>
         <Link href={target.href} onClick={onClick}>
           {target.label}
         </Link>
@@ -153,7 +167,9 @@ function BackButtonInner({
           setDiscardOpen(next)
           if (!next) setPendingHref(null)
         }}
-        {...discardChangesCopy()}
+        title={copy.title}
+        description={discardDescription ?? copy.description}
+        confirmLabel={copy.confirmLabel}
         onConfirm={() => {
           const href = pendingHref ?? target.href
           setPendingHref(null)

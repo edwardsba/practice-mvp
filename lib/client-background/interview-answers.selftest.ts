@@ -81,8 +81,8 @@ const done: InterviewAnswersJson = {
 check("section confirmed → done", interviewSectionStatus(section1, done).status, "done")
 
 const section4 = INTERVIEW_SECTIONS.find((s) => s.number === 4)!
-const section5 = INTERVIEW_SECTIONS.find((s) => s.number === 5)!
-const section6ForNothing = INTERVIEW_SECTIONS.find((s) => s.number === 6)!
+const section11 = INTERVIEW_SECTIONS.find((s) => s.number === 11)!
+const section12ForNothing = INTERVIEW_SECTIONS.find((s) => s.number === 12)!
 const partial: InterviewAnswersJson = {
   version: 1,
   items: {
@@ -91,7 +91,7 @@ const partial: InterviewAnswersJson = {
   sections: {},
   clientDecisions: {},
 }
-const afterNothing = applyNothingToRecord(partial, 6)
+const afterNothing = applyNothingToRecord(partial, 12)
 check("nothing to record keeps existing", afterNothing.items.s6_mother_other, {
   value: "yes",
   confirmed: true,
@@ -104,7 +104,7 @@ check("nothing to record fills remaining tree questions", afterNothing.items.s6_
   value: "not_applicable",
   confirmed: true,
 })
-void section6ForNothing
+void section12ForNothing
 const afterNothingS4 = applyNothingToRecord(
   {
     version: 1,
@@ -120,8 +120,8 @@ check(
   undefined
 )
 assert.equal(section4.items.length, 3)
-assert.equal(section5.items.length, 0)
-assert.equal(section5.nothingToRecord, false)
+assert.equal(section11.items.length, 0)
+assert.equal(section11.nothingToRecord, false)
 
 const source: InterviewAnswersJson = {
   version: 1,
@@ -191,10 +191,10 @@ check("mother mirror only mother column", blockAnswersFromInterview(withHistory)
   caregiverArrangements: "none",
 })
 
-const section6 = INTERVIEW_SECTIONS.find((s) => s.number === 6)!
+const section12 = INTERVIEW_SECTIONS.find((s) => s.number === 12)!
 check(
-  "section 6 item keys",
-  section6.items.map((item) => item.key),
+  "section 12 (caregivers) item keys",
+  section12.items.map((item) => item.key),
   ["s6_biological_parents", "s6_mother_other", "s6_father_other", "s6_caregiver", "s6_siblings"]
 )
 
@@ -419,11 +419,11 @@ check("section3 financial", facts.s3_financial, ["Yes"])
 const blankFacts = formatSection3FactLines(emptyDemographics())
 check("section3 empty identity → []", blankFacts.s3_identity, [])
 
-const section8 = INTERVIEW_SECTIONS.find((s) => s.number === 8)!
-const section9 = INTERVIEW_SECTIONS.find((s) => s.number === 9)!
+const section13 = INTERVIEW_SECTIONS.find((s) => s.number === 13)!
+const section14 = INTERVIEW_SECTIONS.find((s) => s.number === 14)!
 check(
-  "section 8 order and labels",
-  section8.items.map((item) => ({ key: item.key, label: item.label })),
+  "section 13 (client history) order and labels",
+  section13.items.map((item) => ({ key: item.key, label: item.label })),
   [
     { key: "s8_illness_injury", label: "1. Physical health" },
     { key: "s8_substance_use", label: "2. Substance use" },
@@ -434,8 +434,8 @@ check(
   ]
 )
 check(
-  "section 9 order and labels",
-  section9.items.map((item) => ({ key: item.key, label: item.label })),
+  "section 14 (significant other history) order and labels",
+  section14.items.map((item) => ({ key: item.key, label: item.label })),
   [
     { key: "s9_family_illness", label: "1. Physical health" },
     { key: "s9_family_substance_use", label: "2. Substance use" },
@@ -444,7 +444,7 @@ check(
     { key: "s9_family_significant_events", label: "5. Significant events" },
   ]
 )
-check("section 9 title", section9.title, "Significant other history")
+check("section 14 title", section14.title, "Significant other history")
 
 const droppedOtherTreatment = sanitizeInterviewAnswers({
   version: 1,
@@ -474,9 +474,9 @@ check("yn keeps yes", ynNaDropped.items.s8_substance_use, {
   value: "yes",
   confirmed: false,
 })
-check("section 8 items are yn", section8.items.every((item) => item.kind === "yn"), true)
-check("section 8 nothingToRecord off", section8.nothingToRecord, false)
-check("section 9 items are yn", section9.items.every((item) => item.kind === "yn"), true)
-check("section 9 nothingToRecord off", section9.nothingToRecord, false)
+check("section 13 items are yn", section13.items.every((item) => item.kind === "yn"), true)
+check("section 13 nothingToRecord off", section13.nothingToRecord, false)
+check("section 14 items are yn", section14.items.every((item) => item.kind === "yn"), true)
+check("section 14 nothingToRecord off", section14.nothingToRecord, false)
 
 console.log("\ninterview-answers.selftest.ts: ok")

@@ -17,7 +17,6 @@ import { AddToRelationshipMenu } from "@/components/client-background/add-to-rel
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
 import { TreeAddControl, TreeLineRow } from "@/components/client-background/tree-add-control"
 import { ClientAnswer, SelectField, TextField } from "@/components/client-background/fields"
-import type { SavePhase } from "@/components/client-background/interview-autosave"
 import { InterviewSectionCard, needsBadge } from "@/components/client-background/interview-section-card"
 import { NewPersonDraftForm } from "@/components/client-background/new-person-draft-form"
 import {
@@ -330,8 +329,6 @@ export function RelationshipBlocksSection({
   onBlocks,
   onBlockAnswers,
   onRelationshipStatus,
-  onPhase,
-  registerFlush,
   relationshipClient,
   childrenPrompt,
   sectionOpen,
@@ -357,8 +354,6 @@ export function RelationshipBlocksSection({
   onBlocks?: (blocks: RelationshipBlock[]) => void
   onBlockAnswers?: (answers: RelationshipBlockAnswers) => void
   onRelationshipStatus?: (status: ClientRelationshipStatusValue) => void
-  onPhase?: (id: string, phase: SavePhase, retry: (() => void) | null) => void
-  registerFlush?: (flush: () => Promise<void>) => () => void
   relationshipClient?: AppliedAnswer<ClientRelationshipStatusValue>
   childrenPrompt?: string | null
   /** Optional controlled open state from the interview page Open all / Close all. */
@@ -428,16 +423,6 @@ export function RelationshipBlocksSection({
   }, [intimateUnsaved, caregiversUnsaved])
 
   useEffect(() => {
-    if (!registerFlush) return
-    return registerFlush(async () => {
-      if (inflight.current) await inflight.current
-      // Save and leave must persist unsaved section drafts, not only in-flight panel saves.
-      if (intimateUnsavedRef.current > 0) await saveIntimateRef.current()
-      if (caregiversUnsavedRef.current > 0) await saveCaregiversRef.current()
-    })
-  }, [registerFlush])
-
-  useEffect(() => {
     if (!sectionDirty) return
     function onBeforeUnload(event: BeforeUnloadEvent) {
       event.preventDefault()
@@ -475,10 +460,8 @@ export function RelationshipBlocksSection({
 
   function run(work: () => Promise<EditorState | null>): Promise<EditorState | null> {
     const task = (async () => {
-      onPhase?.("relationships", "saving", null)
       const result = await work()
       const ok = apply(result)
-      onPhase?.("relationships", ok ? "saved" : "error", ok ? null : () => void run(work))
       return ok ? result : null
     })()
     inflight.current = task.then(() => undefined)
@@ -714,7 +697,6 @@ export function RelationshipBlocksSection({
   async function saveIntimateSection() {
     setIntimateSaving(true)
     setError(null)
-    onPhase?.("relationships", "saving", null)
     try {
       let last: EditorState | null = null
       if (
@@ -724,7 +706,6 @@ export function RelationshipBlocksSection({
         last = await saveRelationshipStatusBlockAction(clientId, status)
         if (!last || ("error" in last && last.error)) {
           setError(last && "error" in last && last.error ? String(last.error) : "Could not save.")
-          onPhase?.("relationships", "error", () => void saveIntimateSection())
           return
         }
       }
@@ -733,7 +714,6 @@ export function RelationshipBlocksSection({
           last = await setRelationshipBlockAnswerAction(clientId, key, answers[key] || "")
           if (!last || ("error" in last && last.error)) {
             setError(last && "error" in last && last.error ? String(last.error) : "Could not save.")
-            onPhase?.("relationships", "error", () => void saveIntimateSection())
             return
           }
         }
@@ -755,7 +735,6 @@ export function RelationshipBlocksSection({
           last = await updateRelationshipBlockAction(clientId, block)
           if (!last || ("error" in last && last.error)) {
             setError(last && "error" in last && last.error ? String(last.error) : "Could not save.")
-            onPhase?.("relationships", "error", () => void saveIntimateSection())
             return
           }
         }
@@ -779,7 +758,6 @@ export function RelationshipBlocksSection({
         onBlockAnswers?.(answers)
         onBlocks?.(blockList)
       }
-      onPhase?.("relationships", "saved", null)
     } finally {
       setIntimateSaving(false)
     }
@@ -808,7 +786,6 @@ export function RelationshipBlocksSection({
   async function saveCaregiversSection() {
     setCaregiversSaving(true)
     setError(null)
-    onPhase?.("relationships", "saving", null)
     try {
       let last: EditorState | null = null
       for (const key of [
@@ -820,7 +797,6 @@ export function RelationshipBlocksSection({
           last = await setRelationshipBlockAnswerAction(clientId, key, answers[key] || "")
           if (!last || ("error" in last && last.error)) {
             setError(last && "error" in last && last.error ? String(last.error) : "Could not save.")
-            onPhase?.("relationships", "error", () => void saveCaregiversSection())
             return
           }
         }
@@ -842,7 +818,6 @@ export function RelationshipBlocksSection({
           last = await updateRelationshipBlockAction(clientId, block)
           if (!last || ("error" in last && last.error)) {
             setError(last && "error" in last && last.error ? String(last.error) : "Could not save.")
-            onPhase?.("relationships", "error", () => void saveCaregiversSection())
             return
           }
         }
@@ -867,7 +842,6 @@ export function RelationshipBlocksSection({
         onBlockAnswers?.(answers)
         onBlocks?.(blockList)
       }
-      onPhase?.("relationships", "saved", null)
     } finally {
       setCaregiversSaving(false)
     }

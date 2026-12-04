@@ -62,7 +62,7 @@ export function interviewSectionWarnings(input: InterviewWarningsInput): string[
   const section = INTERVIEW_SECTIONS.find((item) => item.number === input.sectionNumber)
   if (!section) return []
 
-  if (section.number === 5) {
+  if (section.number === 11) {
     const counts = section5ConfirmCounts({
       answers: input.answers,
       suggestions: input.suggestions,
@@ -73,7 +73,7 @@ export function interviewSectionWarnings(input: InterviewWarningsInput): string[
     return input.includePurpleStatus ? counts.warningsIncludingPurple : counts.warnings
   }
 
-  if (section.number === 8 || section.number === 9) {
+  if (section.number === 13 || section.number === 14) {
     const counts = historyYnConfirmCounts(
       section.number as HistoryYnSectionNumber,
       input.answers,
@@ -105,8 +105,8 @@ export function interviewSectionWarnings(input: InterviewWarningsInput): string[
     }
   }
 
-  if (section.number === 3 && input.demographics) {
-    const pending = pendingInPersonAsksForSection(3, input.suggestions, input.demographics).filter(
+  if (section.number === 9 && input.demographics) {
+    const pending = pendingInPersonAsksForSection(9, input.suggestions, input.demographics).filter(
       (prompt) => prompt.blocksConfirm
     )
     for (let i = 0; i < pending.length; i += 1) {

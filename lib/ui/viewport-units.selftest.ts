@@ -16,11 +16,7 @@ const AGENTS_HINT =
  * Paths relative to repo root → one-line reason.
  * Known gaps (Appendix A) PH-7: Background interview still uses vh.
  */
-const ALLOWLIST: Record<string, string> = {
-  // Known gaps row PH-7 — Background interview page still uses vh heights
-  "components/client-background/interview-page.tsx":
-    "Known gaps PH-7: Background interview still uses vh; change with Ben when next worked on",
-}
+const ALLOWLIST: Record<string, string> = {}
 
 /** Tailwind arbitrary value containing classic `vh` (not dvh / svh / lvh). */
 const VH_ARBITRARY = /\[[^\]]*(?<![dsl])vh[^\]]*\]/g

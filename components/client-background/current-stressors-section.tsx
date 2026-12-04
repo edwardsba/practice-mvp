@@ -60,11 +60,6 @@ export function CurrentStressorsSection({
           {yesItems.map((item) => (
             <li key={item.key} className="py-2 first:pt-0 last:pb-0">
               <p className="text-sm font-medium text-foreground">{item.label}</p>
-              {item.note ? (
-                <p className="mt-0.5 text-sm text-muted-foreground whitespace-pre-wrap">
-                  {item.note}
-                </p>
-              ) : null}
             </li>
           ))}
         </ul>

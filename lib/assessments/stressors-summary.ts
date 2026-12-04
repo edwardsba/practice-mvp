@@ -1,5 +1,5 @@
 /**
- * STRESSORS result summary and "Compared over time" table (AS-2, AS-8).
+ * STRESSORS result summary and "Compared over time" table (AS-2, AS-8, AS-9).
  * Pure — no database, no UI.
  */
 
@@ -7,12 +7,18 @@ import {
   STRESSORS_CATEGORIES,
   type StressorsCategoryKey,
 } from "@/lib/assessments/definitions/stressors"
-import type { FormAnswers, FormElement } from "@/lib/assessments/form-rules"
+import {
+  IN_PERSON_VALUE,
+  type FormAnswers,
+  type FormElement,
+} from "@/lib/assessments/form-rules"
 import { PRACTICE_TIMEZONE } from "@/lib/dates/practice-time"
 
 export const STRESSORS_COMPARISON_MAX_COLUMNS = 6
 
-export type StressorsCellValue = "Yes" | "No" | "—"
+export type StressorsCompletedBy = "client" | "practitioner"
+
+export type StressorsCellValue = "Yes" | "No" | "In person" | "—"
 
 export type ResultSummaryComparisonCell = {
   value: StressorsCellValue
@@ -28,7 +34,7 @@ export type ResultSummaryComparisonRow = {
 
 export type ResultSummaryComparisonTable = {
   title: string
-  /** Column headers (formatted dates, newest first, capped at 6). */
+  /** Column headers (formatted dates, plus " · client" when client-completed; newest first, max 6). */
   dates: string[]
   rows: ResultSummaryComparisonRow[]
 }
@@ -36,11 +42,13 @@ export type ResultSummaryComparisonTable = {
 export type StressorsResultSnapshot = {
   assessmentResultId?: string
   assessmentDate: Date | string
+  completedBy?: StressorsCompletedBy
   answers: FormAnswers
 }
 
 export type StressorsResultSummaryExtras = {
   assessmentDate?: Date | string | null
+  completedBy?: StressorsCompletedBy
   /** This result and up to five earlier STRESSORS results for the client, newest first. */
   stressorsHistory?: readonly StressorsResultSnapshot[]
 }
@@ -48,8 +56,16 @@ export type StressorsResultSummaryExtras = {
 export type StressorsYesItem = {
   key: StressorsCategoryKey
   label: string
-  reportNoun: string
-  note: string | null
+}
+
+/**
+ * A result is client-completed when its instance has an assessment_access_links
+ * row with submitted_at set; otherwise practitioner-completed (no new DB column).
+ */
+export function completedByFromAccessLink(
+  link: { submittedAt: Date | string | null } | null | undefined
+): StressorsCompletedBy {
+  return link?.submittedAt != null ? "client" : "practitioner"
 }
 
 /** Format a result date in DT-1 format ("4 Dec 2026") in practice time. */
@@ -110,20 +126,22 @@ function cellValueFor(
   const raw = answers[key]?.[0]
   if (raw === "yes") return "Yes"
   if (raw === "no") return "No"
+  if (raw === IN_PERSON_VALUE) return "In person"
   return "—"
 }
 
-/** Ordered Yes categories from a STRESSORS result, with optional practitioner note. */
+function isRecordedYesNo(value: StressorsCellValue | undefined): boolean {
+  return value === "Yes" || value === "No"
+}
+
+/** Ordered Yes categories from a STRESSORS result. */
 export function stressorsYesItems(answers: FormAnswers): StressorsYesItem[] {
   const items: StressorsYesItem[] = []
   for (const category of STRESSORS_CATEGORIES) {
     if (answers[category.key]?.[0] !== "yes") continue
-    const note = (answers[category.noteKey]?.[0] ?? "").trim() || null
     items.push({
       key: category.key,
       label: category.label,
-      reportNoun: category.reportNoun,
-      note,
     })
   }
   return items
@@ -137,13 +155,13 @@ export function stressorsSummaryLine(answers: FormAnswers): string {
 }
 
 /**
- * Build the "Compared over time" table for STRESSORS (AS-8).
- * - Columns: newest first, capped at 6 (this result + up to 5 earlier).
- * - Rows: the ten categories in definition order.
- * - Cells: "Yes", "No", or "—" when not recorded.
+ * Build the "Compared over time" table for STRESSORS (AS-8, AS-9).
+ * - Columns: newest first, capped at 6 (this result + up to 5 earlier),
+ *   client-completed columns marked " · client".
+ * - Rows: the 13 active categories in definition order (retired questions omitted).
+ * - Cells: "Yes", "No", "In person", or "—" when not recorded.
  * - A cell is bold (`changed: true`) when both it and the previous result
  *   recorded "Yes" or "No" and the answer changed.
- * - Notes are omitted from the comparison table.
  */
 export function buildStressorsComparisonTable(
   results: readonly StressorsResultSnapshot[]
@@ -163,7 +181,10 @@ export function buildStressorsComparisonTable(
     .slice(0, STRESSORS_COMPARISON_MAX_COLUMNS)
     .map((entry) => entry.item)
 
-  const dates = ordered.map((entry) => formatStressorsDate(entry.assessmentDate))
+  const dates = ordered.map((entry) => {
+    const base = formatStressorsDate(entry.assessmentDate)
+    return entry.completedBy === "client" ? `${base} · client` : base
+  })
 
   const rows: ResultSummaryComparisonRow[] = STRESSORS_CATEGORIES.map(
     (category) => {
@@ -173,9 +194,8 @@ export function buildStressorsComparisonTable(
       const cells: ResultSummaryComparisonCell[] = values.map((value, idx) => {
         const previous = values[idx + 1]
         const changed =
-          previous !== undefined &&
-          value !== "—" &&
-          previous !== "—" &&
+          isRecordedYesNo(value) &&
+          isRecordedYesNo(previous) &&
           value !== previous
         return { value, changed }
       })
@@ -195,7 +215,7 @@ export function buildStressorsComparisonTable(
 }
 
 /**
- * Summary box content for a STRESSORS result (AS-2, AS-8).
+ * Summary box content for a STRESSORS result (AS-2, AS-8, AS-9).
  */
 export function stressorsResultSummary(
   answers: FormAnswers,
@@ -213,6 +233,7 @@ export function stressorsResultSummary(
       : [
           {
             assessmentDate: extras?.assessmentDate ?? "",
+            completedBy: extras?.completedBy,
             answers,
           },
         ]

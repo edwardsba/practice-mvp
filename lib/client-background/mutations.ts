@@ -24,7 +24,8 @@ import { STRESSORS_ASSESSMENT_CODE } from "@/lib/assessments/definitions/stresso
 import { toResponseRows, type FormAnswers } from "@/lib/assessments/form-rules"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import {
-  loadLatestStressorsResult,
+  loadLatestClientStressorsResult,
+  loadLatestPractitionerStressorsResult,
   loadStressorsResultById,
 } from "@/lib/assessments/load-stressors"
 import {
@@ -82,14 +83,15 @@ import {
   type ClientFieldSection,
 } from "@/lib/client-background/interview-client-fields"
 import {
+  applyAcceptedClientStressors,
   applyHeldStressors,
+  extractClientStressorsAnswers,
   hasAnyStressorAnswer,
   INTERVIEW_STRESSORS_SECTION_NUMBER,
   interviewDateToAssessmentTimestamp,
   isStressorsCategoryKey,
   planInterviewStressorsSave,
   prefillInterviewStressors,
-  sanitizeInterviewStressorsState,
 } from "@/lib/client-background/interview-stressors"
 import {
   applyYesNoFieldValue,
@@ -1736,8 +1738,6 @@ export async function confirmInterviewSection(input: {
   heldTaps?: Partial<InterviewHeldTaps>
   acceptFieldKeys?: readonly unknown[]
   selfReportId?: string | null
-  /** Section 15 (Current stressors) full draft submitted from the Edit notes panel (FM-12/FM-13). */
-  stressorsState?: unknown
 }): Promise<{
   error?: string
   answers?: InterviewAnswersJson
@@ -1758,13 +1758,17 @@ export async function confirmInterviewSection(input: {
     ? backgroundSelfReportToClientBackground(selfReport.report)
     : null
   const isStressorsSection = input.sectionNumber === INTERVIEW_STRESSORS_SECTION_NUMBER
-  const stressorsDefinition = isStressorsSection
-    ? await loadFormDefinitionByCode(STRESSORS_ASSESSMENT_CODE)
-    : null
-  const latestStressorsBeforeConfirm =
-    isStressorsSection && input.stressorsState === undefined
-      ? await loadLatestStressorsResult(input.clientId, input.practiceId)
-      : null
+  const [
+    stressorsDefinition,
+    latestPractitionerStressors,
+    latestClientStressors,
+  ] = isStressorsSection
+    ? await Promise.all([
+        loadFormDefinitionByCode(STRESSORS_ASSESSMENT_CODE),
+        loadLatestPractitionerStressorsResult(input.clientId, input.practiceId),
+        loadLatestClientStressorsResult(input.clientId, input.practiceId),
+      ])
+    : [null, null, null]
   try {
     return await db.transaction(async (tx) => {
       const [existing] = await tx
@@ -1813,32 +1817,43 @@ export async function confirmInterviewSection(input: {
         const existingInterviewResultId =
           answersForConfirm.sections[String(INTERVIEW_STRESSORS_SECTION_NUMBER)]
             ?.stressorsResultId ?? null
-        let resolvedState
-        if (input.stressorsState !== undefined) {
-          resolvedState = sanitizeInterviewStressorsState(input.stressorsState)
-        } else {
-          const interviewOwnResult = existingInterviewResultId
-            ? await loadStressorsResultById(
-                existingInterviewResultId,
-                input.clientId,
-                input.practiceId
-              )
-            : null
-          const baseAnswers =
-            interviewOwnResult?.answers ?? latestStressorsBeforeConfirm?.answers ?? null
-          const baseState = prefillInterviewStressors(baseAnswers)
-          const sanitizedHeld: Partial<
-            Record<import("@/lib/assessments/definitions/stressors").StressorsCategoryKey, "yes" | "no">
-          > = {}
-          if (input.heldTaps?.stressors) {
-            for (const [key, value] of Object.entries(input.heldTaps.stressors)) {
-              if (isStressorsCategoryKey(key) && (value === "yes" || value === "no")) {
-                sanitizedHeld[key] = value
-              }
+        const interviewOwnResult = existingInterviewResultId
+          ? await loadStressorsResultById(
+              existingInterviewResultId,
+              input.clientId,
+              input.practiceId
+            )
+          : null
+        const baseAnswers =
+          interviewOwnResult?.answers ??
+          latestPractitionerStressors?.answers ??
+          null
+        const baseState = prefillInterviewStressors(baseAnswers)
+        const sanitizedHeld: Partial<
+          Record<
+            import("@/lib/assessments/definitions/stressors").StressorsCategoryKey,
+            "yes" | "no"
+          >
+        > = {}
+        if (input.heldTaps?.stressors) {
+          for (const [key, value] of Object.entries(input.heldTaps.stressors)) {
+            if (isStressorsCategoryKey(key) && (value === "yes" || value === "no")) {
+              sanitizedHeld[key] = value
             }
           }
-          resolvedState = applyHeldStressors(baseState, sanitizedHeld)
         }
+        const withHeld = applyHeldStressors(baseState, sanitizedHeld)
+        const acceptStressorKeys = (input.acceptFieldKeys ?? []).filter(
+          isStressorsCategoryKey
+        )
+        const clientAnswers = extractClientStressorsAnswers(
+          latestClientStressors?.answers
+        )
+        const resolvedState = applyAcceptedClientStressors(
+          withHeld,
+          clientAnswers,
+          acceptStressorKeys
+        )
 
         const plan = planInterviewStressorsSave({
           existingInterviewResultId,

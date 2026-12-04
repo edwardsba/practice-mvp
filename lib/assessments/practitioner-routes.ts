@@ -52,7 +52,8 @@ export function canCompleteInSharedForm(
 }
 
 /**
- * True for practitioner-only assessments (LRAMP, ASQ, mse).
+ * True for practitioner-only assessments (LRAMP, ASQ, mse) and shared unscored
+ * assessments with their own summary box (STRESSORS, AS-9).
  * Shared early Results branch (summary box + answer sections); scored
  * client questionnaires keep the default Results layout.
  */
@@ -61,6 +62,7 @@ export function usesSharedResultsLayout(params: {
   clientCompletable: boolean
   practitionerCompletable: boolean
 }): boolean {
+  if (params.assessmentCode === "STRESSORS") return true
   if (!params.practitionerCompletable) return false
   if (params.clientCompletable) return false
   return true

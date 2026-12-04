@@ -99,7 +99,8 @@ function asElementType(value: string): FormElementType {
  * mapped into Round AB FormElement[].
  */
 export async function loadFormDefinitionByCode(
-  assessmentCode: string
+  assessmentCode: string,
+  options?: { includeInactiveElements?: boolean }
 ): Promise<LoadedFormDefinition | null> {
   const [definition] = await db
     .select({
@@ -144,13 +145,18 @@ export async function loadFormDefinitionByCode(
     })
     .from(assessmentElements)
     .where(
-      and(
-        eq(
-          assessmentElements.assessmentDefinitionId,
-          definition.assessmentDefinitionId
-        ),
-        eq(assessmentElements.isActive, true)
-      )
+      options?.includeInactiveElements
+        ? eq(
+            assessmentElements.assessmentDefinitionId,
+            definition.assessmentDefinitionId
+          )
+        : and(
+            eq(
+              assessmentElements.assessmentDefinitionId,
+              definition.assessmentDefinitionId
+            ),
+            eq(assessmentElements.isActive, true)
+          )
     )
     .orderBy(asc(assessmentElements.displayOrder))
 

@@ -25,3 +25,13 @@ export function clientThankYouContent(practiceName: string): ClientThankYouConte
     line2: CLIENT_THANK_YOU_LINE_2,
   }
 }
+
+export function clientFormIntro(assessmentCode: string): string {
+  if (assessmentCode === "BACKGROUND_SR") {
+    return "Please tell us a bit about yourself. Nothing is required — you can skip any question, and for anything sensitive you can choose \"I'd rather talk about it in person\"."
+  }
+  if (assessmentCode === "STRESSORS") {
+    return "These questions are about what might be causing you stress at the moment. Nothing is required — you can skip any question, and for anything sensitive you can choose \"I'd rather talk about it in person\"."
+  }
+  return "Please answer the following questions as honestly as you can."
+}

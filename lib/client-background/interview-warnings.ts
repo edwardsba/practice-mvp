@@ -23,6 +23,7 @@ import {
   buildInterviewStressorsSectionModel,
   emptyInterviewStressorsState,
   INTERVIEW_STRESSORS_SECTION_NUMBER,
+  type ClientStressorsAnswers,
   type InterviewStressorsState,
 } from "@/lib/client-background/interview-stressors"
 import { DIFFERENT_FROM_CLIENT } from "@/lib/client-background/interview-yn-line"
@@ -52,6 +53,8 @@ export type InterviewWarningsInput = {
   includePurpleStatus?: boolean
   /** Section 15 (Current stressors) on-screen state. */
   stressorsState?: InterviewStressorsState
+  /** Section 15 client-completed Stressors answers (AS-9). */
+  clientStressorsAnswers?: ClientStressorsAnswers | null
 }
 
 const EMPTY_STATUS: ClientRelationshipStatusValue = {
@@ -92,6 +95,7 @@ export function interviewSectionWarnings(input: InterviewWarningsInput): string[
   if (section.number === INTERVIEW_STRESSORS_SECTION_NUMBER) {
     return buildInterviewStressorsSectionModel({
       state: input.stressorsState ?? emptyInterviewStressorsState(),
+      clientAnswers: input.clientStressorsAnswers ?? null,
     }).warnings
   }
 

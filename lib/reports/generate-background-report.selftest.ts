@@ -269,9 +269,12 @@ function benSource(): BackgroundReportSource {
         st_caregivers: ["yes"],
         st_partners_children: ["no"],
         st_friends: ["no"],
-        st_work_study: ["no"],
+        st_work: ["no"],
+        st_study: ["no"],
         st_money: ["yes"],
-        st_legal: ["no"],
+        st_legal_matters: ["no"],
+        st_police: ["no"],
+        st_accidents: ["no"],
         st_own_health: ["no"],
         st_others_health: ["no"],
         st_loss: ["no"],
@@ -1452,6 +1455,9 @@ assert.equal(REPORT_CLIENT_HISTORY_KEYS.includes("other_treatment" as never), fa
   withHealth.latestStressors = {
     assessmentDate: "2026-12-04",
     answers: {
+      st_work: ["yes"],
+      st_study: ["yes"],
+      st_money: ["yes"],
       st_own_health: ["yes"],
       st_loss: ["yes"],
       st_other: ["yes"],
@@ -1462,7 +1468,7 @@ assert.equal(REPORT_CLIENT_HISTORY_KEYS.includes("other_treatment" as never), fa
     .join("\n")
   assert.match(
     healthPresenting,
-    /Ben01 reported current difficulties with his own health, the loss of a loved one and other stressors\./
+    /Ben01 reported current difficulties with work, study, money, his own health, loss of a loved one and something else\./
   )
 
   const allNo = benSource()

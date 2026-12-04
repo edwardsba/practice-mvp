@@ -1,10 +1,9 @@
 /**
- * BACKGROUND_SR v5 — shared-form definition (Round BR.6).
+ * BACKGROUND_SR v6 — shared-form definition (Round ST.3, updating BR.6 v5).
  * One-page layout (CP-2, CP-9, CP-10); 8 titled cards; no sex, gender,
- * pronouns, people cards or caregivers (PV-1, CP-7, CP-8).
+ * pronouns, people cards, caregivers, self-harm, trauma or history text lists (PV-1, CP-7, CP-8).
  * Every Yes / No question in cards 1–6 includes "I'd rather talk about it in person" (CP-3).
- * Source of truth for elements; SQL migration is db/migrations/0099_background_sr_v5.sql.
- * Generator (offline): db/generate-background-sr-sql.ts.
+ * Source of truth for elements; v6 migration is db/migrations/0102_stressors_shared.sql.
  */
 
 import type { FormElement, FormOption } from "@/lib/assessments/form-rules"
@@ -62,6 +61,14 @@ export const BACKGROUND_SR_V5_ADDED_KEYS = [
   "bsr_access_needs_yn",
   "bsr_married_before",
   "bsr_other_past_relationships",
+] as const
+
+/** Element keys retired (is_active = false) when moving from v5 to v6 (Round ST.3). */
+export const BACKGROUND_SR_V6_RETIRED_KEYS = [
+  "hist_selfharm",
+  "hist_trauma",
+  "hist_physical_list",
+  "hist_mental_list",
 ] as const
 
 function opts(pairs: Array<{ label: string; value: string }>): FormOption[] {
@@ -550,7 +557,7 @@ const DRAFTS: ElementDraft[] = [
     ),
   },
 
-  // --- 7. Your history (unchanged) ---
+  // --- 7. Your history (v6: physical, substance, mental only; self-harm, trauma & lists are interview-only) ---
   {
     elementKey: "hist_physical",
     elementType: "yes_no",
@@ -565,23 +572,6 @@ const DRAFTS: ElementDraft[] = [
       "Nothing here is required. You can talk about anything in person instead.",
     allowInPerson: true,
     options: YES_NO,
-  },
-  {
-    elementKey: "hist_physical_list",
-    elementType: "history_list",
-    questionText: "What was it, and roughly when did it start?",
-    groupLabel: "Your history",
-    subgroupLabel: null,
-    isRequired: false,
-    parentElementKey: "hist_physical",
-    showWhen: show("hist_physical", "yes"),
-    requiredGroupKey: null,
-    helpText: "A few words is fine, and roughly when.",
-    listConfig: {
-      addButtonLabel: "+ Add another",
-      itemNoun: "Entry",
-      labels: { what: "What was it?", when: "Roughly when did it start?" },
-    },
   },
   {
     elementKey: "hist_substance",
@@ -601,51 +591,6 @@ const DRAFTS: ElementDraft[] = [
     elementKey: "hist_mental",
     elementType: "yes_no",
     questionText: "Have you had problems with your mental health?",
-    groupLabel: "Your history",
-    subgroupLabel: null,
-    isRequired: false,
-    parentElementKey: null,
-    showWhen: null,
-    requiredGroupKey: null,
-    helpText: null,
-    allowInPerson: true,
-    options: YES_NO,
-  },
-  {
-    elementKey: "hist_mental_list",
-    elementType: "history_list",
-    questionText: "What was it, and roughly when did it start?",
-    groupLabel: "Your history",
-    subgroupLabel: null,
-    isRequired: false,
-    parentElementKey: "hist_mental",
-    showWhen: show("hist_mental", "yes"),
-    requiredGroupKey: null,
-    helpText: "A few words is fine, and roughly when.",
-    listConfig: {
-      addButtonLabel: "+ Add another",
-      itemNoun: "Entry",
-      labels: { what: "What was it?", when: "Roughly when did it start?" },
-    },
-  },
-  {
-    elementKey: "hist_selfharm",
-    elementType: "yes_no",
-    questionText: "Have you ever harmed yourself?",
-    groupLabel: "Your history",
-    subgroupLabel: null,
-    isRequired: false,
-    parentElementKey: null,
-    showWhen: null,
-    requiredGroupKey: null,
-    helpText: null,
-    allowInPerson: true,
-    options: YES_NO,
-  },
-  {
-    elementKey: "hist_trauma",
-    elementType: "yes_no",
-    questionText: "Have you been through events you found traumatic?",
     groupLabel: "Your history",
     subgroupLabel: null,
     isRequired: false,

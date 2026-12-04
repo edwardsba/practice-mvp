@@ -47,6 +47,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import type { StressorsCategoryKey } from "@/lib/assessments/definitions/stressors"
+import { formatStressorsDate } from "@/lib/assessments/stressors-summary"
 import { backgroundSelfReportToClientBackground } from "@/lib/background-questionnaire/to-client-background"
 import type { BackgroundSelfReport } from "@/lib/background-questionnaire/types"
 import { assessAge, displayedAge } from "@/lib/client-background/age"
@@ -102,6 +103,7 @@ import {
 import {
   applyHeldStressors,
   buildInterviewStressorsSectionModel,
+  extractClientStressorsAnswers,
   INTERVIEW_STRESSORS_SECTION_NUMBER,
   prefillInterviewStressors,
   type InterviewStressorsState,
@@ -183,6 +185,7 @@ export function InterviewPage({
   referralRecorded = false,
   lrampStartHref = null,
   latestStressors = null,
+  latestClientStressors = null,
 }: {
   clientId: string
   practiceId: string
@@ -202,6 +205,7 @@ export function InterviewPage({
   referralRecorded?: boolean
   lrampStartHref?: string | null
   latestStressors?: LatestStressorsSummary | null
+  latestClientStressors?: LatestStressorsSummary | null
 }) {
   const router = useRouter()
   const identityRef = useRef(data.demographics.identity)
@@ -302,9 +306,20 @@ export function InterviewPage({
     () => applyHeldStressors(stressorsBase, heldTaps.stressors),
     [stressorsBase, heldTaps.stressors]
   )
+  const clientStressorsAnswers = useMemo(
+    () => extractClientStressorsAnswers(latestClientStressors?.answers),
+    [latestClientStressors]
+  )
+  const clientStressorsDateLabel = latestClientStressors
+    ? formatStressorsDate(latestClientStressors.assessmentDate)
+    : null
   const section15Model = useMemo(
-    () => buildInterviewStressorsSectionModel({ state: effectiveStressors }),
-    [effectiveStressors]
+    () =>
+      buildInterviewStressorsSectionModel({
+        state: effectiveStressors,
+        clientAnswers: clientStressorsAnswers,
+      }),
+    [effectiveStressors, clientStressorsAnswers]
   )
 
   // Leaving with held taps: beforeunload + browser back confirmation (FM-8, PN-5).
@@ -510,46 +525,6 @@ export function InterviewPage({
     setHeldTaps((current) => holdStressorAnswer(current, categoryKey, value))
   }
 
-  async function handleSaveStressorsPanel(
-    draft: InterviewStressorsState
-  ): Promise<{ error?: string }> {
-    setConfirmingSection(INTERVIEW_STRESSORS_SECTION_NUMBER)
-    setConfirmErrors((current) => {
-      const next = { ...current }
-      delete next[INTERVIEW_STRESSORS_SECTION_NUMBER]
-      return next
-    })
-    const confirmed = await confirmInterviewSectionAction(
-      clientId,
-      INTERVIEW_STRESSORS_SECTION_NUMBER,
-      {
-        stressorsState: draft,
-        selfReportId: selfReport?.resultId ?? null,
-      }
-    )
-    setConfirmingSection(null)
-    if (confirmed.error || !confirmed.answers) {
-      const message = confirmed.error ?? "Could not save current stressors."
-      setConfirmErrors((current) => ({
-        ...current,
-        [INTERVIEW_STRESSORS_SECTION_NUMBER]: message,
-      }))
-      return { error: message }
-    }
-    if (confirmed.latestStressors !== undefined) {
-      setStressorsBase(prefillInterviewStressors(confirmed.latestStressors?.answers))
-    } else {
-      setStressorsBase(draft)
-    }
-    applyLocalMirrors(confirmed.answers, confirmed.screening)
-    setHeldTaps((current) =>
-      clearHeldTapsForSection(current, INTERVIEW_STRESSORS_SECTION_NUMBER)
-    )
-    setSection(String(INTERVIEW_STRESSORS_SECTION_NUMBER), false)
-    scrollToSection(INTERVIEW_STRESSORS_SECTION_NUMBER)
-    return {}
-  }
-
   async function nothingToRecord(sectionNumber: number) {
     const next = applyNothingToRecord(effectiveAnswers, sectionNumber)
     const result = await saveInterviewAnswersBulkAction(clientId, next)
@@ -643,6 +618,9 @@ export function InterviewPage({
     if (sectionNumber === 14) {
       return section9WaitingFieldKeys(effectiveAnswers, suggestions, historyHasEntries)
     }
+    if (sectionNumber === INTERVIEW_STRESSORS_SECTION_NUMBER) {
+      return section15Model.purpleKeys
+    }
     return []
   }
 
@@ -718,7 +696,10 @@ export function InterviewPage({
     } else {
       const confirmed = await confirmInterviewSectionAction(clientId, sectionNumber, {
         heldTaps: sectionHeld,
-        acceptFieldKeys: sectionNumber <= 10 ? waiting : [],
+        acceptFieldKeys:
+          sectionNumber <= 10 || sectionNumber === INTERVIEW_STRESSORS_SECTION_NUMBER
+            ? waiting
+            : [],
         selfReportId: selfReport?.resultId ?? null,
       })
       changed = confirmed.demographics
@@ -1154,10 +1135,9 @@ export function InterviewPage({
           busy={confirmingSection != null}
           onClientChoice={handleClientChoice}
           onYesNoSelect={handleYesNoSelect}
-          interviewStressorsState={effectiveStressors}
           interviewStressorsModel={section15Model}
+          clientStressorsDateLabel={clientStressorsDateLabel}
           onStressorSelect={handleStressorSelect}
-          onSaveStressorsPanel={handleSaveStressorsPanel}
           renderInterviewSection11={() => (
             <InterviewIntimateSection
               clientId={clientId}

@@ -10,6 +10,8 @@ export function definitionUsesSharedClientForm(
 ): boolean {
   if (elements.length === 0) return false
   return elements.some(
-    (el) => el.elementType !== "radio" && el.elementType !== "yes_no"
+    (el) =>
+      el.allowInPerson === true ||
+      (el.elementType !== "radio" && el.elementType !== "yes_no")
   )
 }

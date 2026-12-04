@@ -226,7 +226,7 @@ All dates show in the practice's time zone, in one format, from one shared helpe
 - **DT-2 Phone numbers** are shown in groups: 0412 345 678.
 - **DT-3 Labels** are questions or short nouns: "Date of birth", "Do they live with you?".
 - **DT-4 Messages** are one short sentence: "Saved.", "Couldn't save. Try again."
-- **DT-5 Voice.** Client-facing wording talks to the client ("you"); practitioner wording talks about the client ("client").
+- **DT-5 Voice.** Client-facing wording talks to the client ("you"); practitioner wording talks about the client ("client"). Exception: an assessment shared by client and practitioner uses the client's wording (AS-9).
 
 ## 9. Phone and touch (PH)
 
@@ -267,7 +267,8 @@ Every assessment, client or practitioner, is data in the database, filled in on 
 - **AS-5 Assessment lists** for a client show the name, date, status pill and result summary, newest first.
 - **AS-6 Element keys are unique across all assessments.** New keys start with the assessment's short code (e.g. `bsr_sex`), so a later assessment can never take over an existing question.
 - **AS-7 One start process.** Every assessment a practitioner completes, the Background interview included, starts from the shared Start assessment page. A button for one assessment opens that page with the assessment pre-selected (`?preselect=<code>`), shown selected with a button naming it; any other assessment can still be chosen. It opens from '+ Add assessment' on the Assessments page, 'Start assessment' in the client page's Actions menu, and the Background page's 'Start background interview'.
-- **AS-8 Repeated, unscored assessments** (e.g. Stressors) are dated results like any other. Their summary box lists what's current and shows 'Compared over time': each category against up to six results, newest first (Yes / No / —), with changes in bold.
+- **AS-8 Repeated, unscored assessments** (e.g. Stressors) are dated results like any other. Their summary box lists what's current and shows 'Compared over time': each category against up to six results, newest first (client-completed columns marked ' · client') (Yes / No / —), with changes in bold.
+- **AS-9 One assessment for everyone.** When the client and the practitioner both answer the same thing (e.g. Stressors), it is one assessment with one set of questions, written to the client ("you"), so results compare over time. Each result records who completed it (client by link, or practitioner); the interview prefills from the practitioner's latest result and colours lines from the client's latest (FM-9).
 
 ## 12. Background interview and trees (IV)
 
@@ -289,7 +290,7 @@ The interview fills in the client's record, one numbered section at a time, and 
 - **IV-6 Confirm** reads "Accept N client changes and confirm" while client answers are waiting. It creates the remaining entries from the client's details. Confirm follows FM-11.
 - **IV-7 Server values.** The server always reads values from the stored self-report and the stored file, never from the page.
 - **IV-8 A confirmed section** turns green and folds away.
-- **IV-9 Sections and parts.** Fifteen sections in three parts: From the intake (Contact details, Funding, Emergency contacts, Treating professionals and medical supervision); Background (Gender and sexuality, Ethnicity and religion, Disability, Education, Occupation and finance, Living situation, Intimate relationships and children, Primary caregivers and siblings); Stressors and history (Current stressors, Client history, Significant other history). Current stressors prefill from the latest Stressors result; saving them creates a new dated Stressors result for the interview (AS-8), and saving again in the same interview updates only that result. The back arrow is always in the sticky bar. With no self-report, one line says so and no client lines show.
+- **IV-9 Sections and parts.** Fifteen sections in three parts: From the intake (Contact details, Funding, Emergency contacts, Treating professionals and medical supervision); Background (Gender and sexuality, Ethnicity and religion, Disability, Education, Occupation and finance, Living situation, Intimate relationships and children, Primary caregivers and siblings); Stressors and history (Current stressors, Client history, Significant other history). Current stressors prefill from the latest practitioner Stressors result, with client colours from the client's latest Stressors result (AS-9); saving creates a new dated Stressors result for the interview, and saving again in the same interview updates only that result. The back arrow is always in the sticky bar. With no self-report, one line says so and no client lines show.
 - **IV-10 Background page.** The Client Background page is the interview without client lines or Confirm: the same sections, parts, order, rows, Still to ask lines, trees and forms, from one shared component. Sections are foldable cards, closed by default, with a short summary when folded. The page's one action is 'Start background interview', which opens the Start assessment page with the interview pre-selected (AS-7); an interview in progress shows as one line under the header with its counts and Resume.
 
 ## 13. Navigation and the back arrow (NV)
@@ -507,8 +508,8 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | FM-11 | Other forms (MSE, LRAMP, scored questionnaires, client forms) | Not yet on the one confirmation process | When each is next worked on |
 | FM-12 | Medication | Medication is recorded only as 'currently taking medication' and the supervising professional (`client_backgrounds.medication_json`). The structure for specific medications (history medication entries with a prescriber) is kept but not used. | An option for future consideration: list specific medications (with Ben) |
 | AS-7 | Session note | Doesn't yet open the shared Start assessment process (its LRAMP block starts on its own) | Check when the session note is reviewed (with Ben) |
-| IV-9 | Stressors and history | The Stressors self-report (client colours on current-stressor lines, history questions moving out of the Background self-report) comes in ST.3 | Round ST.3 |
 | — | Main reason for attending | Stored in the old stressors record; no longer shown on the Background page | Move to the intake assessment (with Ben) |
+| AS-1 | Client form intros | The intro at the top of each client form is set in code (`clientFormIntro`), not in the assessment's definition | Move intros into the definition |
 
 ## Appendix B: Change log
 
@@ -516,6 +517,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 4 Dec 2026 | AS-9, AS-8, DT-5, IV-9 | One Stressors assessment for client and practitioner (13 questions, in person, no notes); interview colours from the client's result; self-harm, trauma and text lists off the Background self-report | Round ST.3 |
 | 4 Dec 2026 | FM-14, FM-15, PH-5, PG-5, PG-6, AS-4, CP-2, FM-1 | No floating action bars on assessment forms (PH-5 rewritten); one-section forms simplified; Stressors help line shown once | Round AF.1 |
 | 4 Dec 2026 | IV-9 | Interview part renamed 'Stressors and history'; Current stressors section added first, saving a new dated Stressors result per interview | Round ST.2 |
 | 4 Dec 2026 | AS-8 | Stressors is its own dated assessment (STRESSORS) with a results page comparing categories over time; old stressors editor retired | Round ST.1 |

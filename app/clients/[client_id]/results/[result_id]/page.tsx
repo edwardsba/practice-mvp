@@ -37,7 +37,10 @@ import {
 import { buildAnswerSections } from "@/lib/assessments/answer-rows"
 import { STRESSORS_ASSESSMENT_CODE } from "@/lib/assessments/definitions/stressors"
 import { answersFromResponseRows } from "@/lib/assessments/form-rules"
-import { loadStressorsHistoryUpToResult } from "@/lib/assessments/load-stressors"
+import {
+  loadCompletedByForInstance,
+  loadStressorsHistoryUpToResult,
+} from "@/lib/assessments/load-stressors"
 import {
   GAD7_IMPAIRMENT_ELEMENT_KEY,
   getFunctionalImpairmentLabelForResult,
@@ -207,7 +210,9 @@ export default async function AssessmentResultDetailPage({
       practitionerCompletable: result.practitionerCompletable,
     })
   ) {
-    const definition = await loadFormDefinitionByCode(result.assessmentCode)
+    const definition = await loadFormDefinitionByCode(result.assessmentCode, {
+      includeInactiveElements: true,
+    })
     if (!definition) notFound()
 
     const responseRows = await db
@@ -272,14 +277,16 @@ export default async function AssessmentResultDetailPage({
       sessionDate = note?.sessionDate ?? null
     }
 
-    const stressorsHistory =
+    const [completedBy, stressorsHistory] = await Promise.all([
+      loadCompletedByForInstance(result.assessmentInstanceId),
       result.assessmentCode === STRESSORS_ASSESSMENT_CODE
-        ? await loadStressorsHistoryUpToResult({
+        ? loadStressorsHistoryUpToResult({
             clientId,
             practiceId: context.practiceId,
             assessmentResultId: resultId,
           })
-        : undefined
+        : Promise.resolve(undefined),
+    ])
 
     const summaryBuilder = getResultSummaryBuilder(result.assessmentCode)
     const summaryRows = summaryBuilder
@@ -287,6 +294,7 @@ export default async function AssessmentResultDetailPage({
           severity: result.severity,
           acuteRiskRating: result.acuteRiskRating,
           assessmentDate: result.assessmentDate,
+          completedBy,
           stressorsHistory,
         })
       : null
@@ -309,6 +317,8 @@ export default async function AssessmentResultDetailPage({
         summaryRows={summaryRows}
         elements={definition.elements}
         answers={answers}
+        completedBy={completedBy}
+        canEdit={completedBy !== "client"}
       />
     )
   }

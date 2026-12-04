@@ -25,8 +25,6 @@ assert.deepEqual(empty, {
     illness_injury: { source: { kind: "blank" } },
     substance_use: { source: { kind: "blank" } },
     emotional_problems: { source: { kind: "blank" } },
-    self_harm: { source: { kind: "blank" } },
-    traumatic_events: { source: { kind: "blank" } },
     family_illness: { source: { kind: "blank" } },
     family_substance_use: { source: { kind: "blank" } },
     family_emotional_problems: { source: { kind: "blank" } },

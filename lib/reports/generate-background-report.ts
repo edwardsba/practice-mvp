@@ -551,7 +551,7 @@ function presentingItems(
         const phrase =
           category.key === "st_own_health"
             ? `${voice.possessive} own health`
-            : category.reportNoun
+            : category.label.toLowerCase()
         yesStressors.push(phrase)
       }
     }

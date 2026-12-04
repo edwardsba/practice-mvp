@@ -31,10 +31,10 @@ export type LivesWithSelfReportValue = (typeof LIVES_WITH_SELF_REPORT_VALUES)[nu
 export type BackgroundSelfReportV2 = {
   version: 2
   /**
-   * 5 for v5 submissions (and default empty reports); 4 when parsed from a
-   * legacy v4 submission that predates v5's new Yes/No keys.
+   * 6 for v6 submissions (and default empty reports); 5 for v5 submissions with
+   * retired history keys; 4 when parsed from a legacy v4 submission.
    */
-  sourceVersion?: 4 | 5
+  sourceVersion?: 4 | 5 | 6
   // 1. Ethnicity and religion
   bornInAustralia: YesNoInPerson | null
   countryOfBirth: string

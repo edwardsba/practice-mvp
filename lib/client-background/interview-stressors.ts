@@ -1,11 +1,13 @@
 /**
- * Pure rules for Background interview section 15 ("Current stressors", Round ST.2).
+ * Pure rules for Background interview section 15 ("Current stressors", Round ST.3, AS-9).
  *
- * - Prefills from the client's latest STRESSORS assessment result (or blank when none).
- * - Builds 10 InterviewSectionRow lines (using the shared row model, structured so ST.3
- *   client self-report answers drive FM-9a colours without restructuring).
- * - Computes unanswered count, FM-11 warnings, and the save plan:
- *     - First save with ≥ 1 answer → create a new STRESSORS result dated the interview's date.
+ * - Prefills from the client's latest practitioner-completed STRESSORS result (or blank when none).
+ * - Compares against the client's latest client-completed STRESSORS result (FM-9a colours:
+ *   none, grey skipped/in_person, purple empty, green match, yellow mismatch).
+ * - Builds 13 InterviewSectionRow lines (no notes).
+ * - Supports "Accept N client changes and confirm" for purple lines (never overwrites recorded values).
+ * - Save plan:
+ *     - First save with ≥ 1 answer → create a new practitioner-completed STRESSORS result dated the interview.
  *     - Saving again in the same interview → update only that interview's result.
  *     - Nothing answered + Confirm anyway → confirm without creating a result.
  *
@@ -16,7 +18,7 @@ import {
   STRESSORS_CATEGORIES,
   type StressorsCategoryKey,
 } from "@/lib/assessments/definitions/stressors"
-import type { FormAnswers } from "@/lib/assessments/form-rules"
+import { IN_PERSON_VALUE, type FormAnswers } from "@/lib/assessments/form-rules"
 import type { YesNoInPerson } from "@/lib/background-questionnaire/types"
 import {
   yesNoRowClientState,
@@ -34,13 +36,18 @@ export type StressorYesNo = "yes" | "no" | null
 
 export type InterviewStressorsState = {
   answers: Record<StressorsCategoryKey, StressorYesNo>
-  notes: Record<StressorsCategoryKey, string>
 }
+
+export type ClientStressorsAnswers = Partial<
+  Record<StressorsCategoryKey, YesNoInPerson | null>
+>
 
 export type InterviewStressorsSectionModel = {
   rows: InterviewSectionRow[]
   unansweredCount: number
   toCheck: number
+  /** Categories where client answered Yes/No and nothing is recorded yet (purple, one-tap Accept). */
+  purpleKeys: StressorsCategoryKey[]
   warnings: string[]
   hasAnyAnswer: boolean
 }
@@ -52,12 +59,10 @@ export type InterviewStressorsSavePlan =
 
 export function emptyInterviewStressorsState(): InterviewStressorsState {
   const answers = {} as Record<StressorsCategoryKey, StressorYesNo>
-  const notes = {} as Record<StressorsCategoryKey, string>
   for (const category of STRESSORS_CATEGORIES) {
     answers[category.key] = null
-    notes[category.key] = ""
   }
-  return { answers, notes }
+  return { answers }
 }
 
 export function isStressorsCategoryKey(
@@ -70,57 +75,41 @@ export function isStressorsCategoryKey(
 }
 
 /**
- * Prefill interview section 15 from a stored STRESSORS result's FormAnswers.
- * Blanks stay blank; no prior result yields all-blank lines.
+ * Prefill interview section 15 from a stored practitioner-completed STRESSORS result.
+ * Blanks (and retired keys) stay blank; no prior practitioner result yields all-blank lines.
  */
 export function prefillInterviewStressors(
-  latestAnswers: FormAnswers | null | undefined
+  latestPractitionerAnswers: FormAnswers | null | undefined
 ): InterviewStressorsState {
   const state = emptyInterviewStressorsState()
-  if (!latestAnswers) return state
+  if (!latestPractitionerAnswers) return state
 
   for (const category of STRESSORS_CATEGORIES) {
-    const raw = latestAnswers[category.key]?.[0]
-    if (raw === "yes") {
-      state.answers[category.key] = "yes"
-      state.notes[category.key] = (latestAnswers[category.noteKey]?.[0] ?? "").trim()
-    } else if (raw === "no") {
-      state.answers[category.key] = "no"
-      state.notes[category.key] = ""
-    }
+    const raw = latestPractitionerAnswers[category.key]?.[0]
+    if (raw === "yes") state.answers[category.key] = "yes"
+    else if (raw === "no") state.answers[category.key] = "no"
   }
   return state
 }
 
-/** Sanitize an untrusted stressors draft from the section form panel (FM-12/FM-13). */
-export function sanitizeInterviewStressorsState(
-  raw: unknown
-): InterviewStressorsState {
-  const state = emptyInterviewStressorsState()
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return state
-
-  const obj = raw as Record<string, unknown>
-  const rawAnswers =
-    obj.answers && typeof obj.answers === "object" && !Array.isArray(obj.answers)
-      ? (obj.answers as Record<string, unknown>)
-      : {}
-  const rawNotes =
-    obj.notes && typeof obj.notes === "object" && !Array.isArray(obj.notes)
-      ? (obj.notes as Record<string, unknown>)
-      : {}
-
+/**
+ * Extract typed client answers from a client-completed STRESSORS result's FormAnswers.
+ * Returns null when the client has no client-completed STRESSORS result.
+ */
+export function extractClientStressorsAnswers(
+  latestClientAnswers: FormAnswers | null | undefined
+): ClientStressorsAnswers | null {
+  if (!latestClientAnswers) return null
+  const out: ClientStressorsAnswers = {}
   for (const category of STRESSORS_CATEGORIES) {
-    const value = rawAnswers[category.key]
-    if (value === "yes") {
-      state.answers[category.key] = "yes"
-      const note = rawNotes[category.key]
-      state.notes[category.key] = typeof note === "string" ? note.trim() : ""
-    } else if (value === "no") {
-      state.answers[category.key] = "no"
-      state.notes[category.key] = ""
+    const raw = latestClientAnswers[category.key]?.[0]
+    if (raw === "yes" || raw === "no" || raw === IN_PERSON_VALUE) {
+      out[category.key] = raw
+    } else {
+      out[category.key] = null
     }
   }
-  return state
+  return out
 }
 
 /** Apply held Yes/No taps on top of a base state (preview only; never mutates base). */
@@ -130,15 +119,34 @@ export function applyHeldStressors(
 ): InterviewStressorsState {
   if (!held || Object.keys(held).length === 0) return base
   const answers = { ...base.answers }
-  const notes = { ...base.notes }
   for (const category of STRESSORS_CATEGORIES) {
     const tap = held[category.key]
     if (tap === "yes" || tap === "no") {
       answers[category.key] = tap
-      if (tap === "no") notes[category.key] = ""
     }
   }
-  return { answers, notes }
+  return { answers }
+}
+
+/**
+ * Apply "Accept N client changes and confirm" for purple lines only:
+ * fills blank categories from the stored client result; never overwrites a recorded value.
+ */
+export function applyAcceptedClientStressors(
+  state: InterviewStressorsState,
+  clientAnswers: ClientStressorsAnswers | null | undefined,
+  acceptKeys: readonly StressorsCategoryKey[]
+): InterviewStressorsState {
+  if (!clientAnswers || acceptKeys.length === 0) return state
+  const answers = { ...state.answers }
+  for (const key of acceptKeys) {
+    if (answers[key] !== null) continue
+    const clientVal = clientAnswers[key]
+    if (clientVal === "yes" || clientVal === "no") {
+      answers[key] = clientVal
+    }
+  }
+  return { answers }
 }
 
 export function hasAnyStressorAnswer(state: InterviewStressorsState): boolean {
@@ -156,28 +164,23 @@ export function interviewStressorsToFormAnswers(
   const out: FormAnswers = {}
   for (const category of STRESSORS_CATEGORIES) {
     const value = state.answers[category.key]
-    if (value === "yes") {
-      out[category.key] = ["yes"]
-      const note = state.notes[category.key]?.trim() ?? ""
-      if (note) out[category.noteKey] = [note]
-    } else if (value === "no") {
-      out[category.key] = ["no"]
-    }
+    if (value === "yes") out[category.key] = ["yes"]
+    else if (value === "no") out[category.key] = ["no"]
   }
   return out
 }
 
 /**
- * Build the 10 shared InterviewSectionRow lines for interview section 15.
- * Ready for ST.3 client self-report answers via `clientAnswers`.
+ * Build the 13 shared InterviewSectionRow lines for interview section 15 (AS-9, FM-9).
  */
 export function buildInterviewStressorsSectionModel(input: {
   state: InterviewStressorsState
-  clientAnswers?: Partial<Record<StressorsCategoryKey, YesNoInPerson | null>> | null
+  clientAnswers?: ClientStressorsAnswers | null
 }): InterviewStressorsSectionModel {
-  const hasSelfReport = Boolean(input.clientAnswers)
+  const hasSelfReport = input.clientAnswers != null
   const rows: InterviewSectionRow[] = []
   const warnings: string[] = []
+  const purpleKeys: StressorsCategoryKey[] = []
   let unansweredCount = 0
   let toCheck = 0
   let hasAnyAnswer = false
@@ -196,23 +199,29 @@ export function buildInterviewStressorsSectionModel(input: {
     const needsAnswer = recordedBool === null
     const needsCheck = client.kind === "empty" || client.kind === "different"
 
+    if (client.kind === "empty") {
+      purpleKeys.push(category.key)
+    }
+
     if (needsAnswer) {
       unansweredCount += 1
-      warnings.push(`${category.label}: not answered`)
+      // Purple rows are accepted by "Accept N client changes and confirm"; non-purple blank rows warn.
+      if (client.kind !== "empty") {
+        warnings.push(`${category.label}: not answered`)
+      }
+    }
+    if (client.kind === "different") {
+      warnings.push(`${category.label}: different from the client`)
     }
     if (needsCheck) {
       toCheck += 1
     }
-
-    const note =
-      answer === "yes" ? input.state.notes[category.key]?.trim() || null : null
 
     rows.push({
       id: category.key,
       label: category.label,
       stillToAskLabel: category.label.toLowerCase(),
       recordedValue: answer === "yes" ? "Yes" : answer === "no" ? "No" : null,
-      note,
       client,
       inlineYesNo: {
         key: category.key,
@@ -228,6 +237,7 @@ export function buildInterviewStressorsSectionModel(input: {
     rows,
     unansweredCount,
     toCheck,
+    purpleKeys,
     warnings,
     hasAnyAnswer,
   }
@@ -248,7 +258,7 @@ export function interviewDateToAssessmentTimestamp(startedAt: Date): Date {
 /**
  * Decide what saving section 15 in an interview does:
  * - Already saved once in this interview (`existingInterviewResultId` set) → update ONLY that result.
- * - First save with ≥ 1 answer (even unchanged prefilled answers) → create a new STRESSORS result.
+ * - First save with ≥ 1 answer (even unchanged prefilled answers) → create a new practitioner STRESSORS result.
  * - Nothing answered at all and no interview result yet → confirm without creating a result.
  */
 export function planInterviewStressorsSave(input: {

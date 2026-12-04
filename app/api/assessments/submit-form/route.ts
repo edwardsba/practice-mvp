@@ -167,17 +167,19 @@ export async function POST(request: Request) {
     }
   })
 
-  const scored = scoreAssessment({
-    assessmentCode: definition.assessmentCode,
-    responses: responseValues.map((row) => ({
-      assessmentElementId: row.assessmentElementId,
-      elementKey: row.elementKey,
-      domainCode: row.domainCode,
-      dataType: row.dataType,
-      scoreValue: row.scoreValue,
-      responseValue: row.responseValue,
-    })),
-  })
+  const scored = definition.scoringEnabled
+    ? scoreAssessment({
+        assessmentCode: definition.assessmentCode,
+        responses: responseValues.map((row) => ({
+          assessmentElementId: row.assessmentElementId,
+          elementKey: row.elementKey,
+          domainCode: row.domainCode,
+          dataType: row.dataType,
+          scoreValue: row.scoreValue,
+          responseValue: row.responseValue,
+        })),
+      })
+    : null
 
   const now = new Date()
 
@@ -235,15 +237,28 @@ export async function POST(request: Request) {
 
       const [result] = await tx
         .insert(assessmentResults)
-        .values({
-          assessmentInstanceId: instance.assessmentInstanceId,
-          clientId: instance.clientId,
-          practiceId: instance.practiceId,
-          score: scored.score,
-          severity: scored.severity,
-          structuredScoreJson: scored.structuredScoreJson,
-          assessmentDate: now,
-        })
+        .values(
+          scored
+            ? {
+                assessmentInstanceId: instance.assessmentInstanceId,
+                clientId: instance.clientId,
+                practiceId: instance.practiceId,
+                score: scored.score,
+                severity: scored.severity,
+                structuredScoreJson: scored.structuredScoreJson,
+                assessmentDate: now,
+              }
+            : {
+                assessmentInstanceId: instance.assessmentInstanceId,
+                clientId: instance.clientId,
+                practiceId: instance.practiceId,
+                score: null,
+                severity: null,
+                structuredScoreJson: null,
+                status: "completed",
+                assessmentDate: now,
+              }
+        )
         .returning({ assessmentResultId: assessmentResults.assessmentResultId })
 
       await tx.insert(auditEvents).values({
@@ -254,13 +269,15 @@ export async function POST(request: Request) {
         entityId: instance.assessmentInstanceId,
       })
 
-      await tx.insert(auditEvents).values({
-        practiceId: instance.practiceId,
-        clientId: instance.clientId,
-        eventType: "assessment_result.scored",
-        entityType: "assessment_result",
-        entityId: result.assessmentResultId,
-      })
+      if (scored) {
+        await tx.insert(auditEvents).values({
+          practiceId: instance.practiceId,
+          clientId: instance.clientId,
+          eventType: "assessment_result.scored",
+          entityType: "assessment_result",
+          entityId: result.assessmentResultId,
+        })
+      }
     })
 
     return NextResponse.json({ success: true })

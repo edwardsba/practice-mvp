@@ -142,6 +142,8 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 
 - **FM-12 One form per section, used everywhere.** Each section of client information has one form that edits the whole group at once (e.g. Personal details: contact details plus ethnicity and religion). Lists (emergency contacts, professionals, people, history items) have one form per entry, with ⊕ to add. The same form opens from the client page, the Background page, the interview and anywhere else that edits that information.
 - **FM-13 Section form panel.** Section forms open in the shared `SidePanel`. On phones it's full screen, with "← Back" and the title at the top and Save fixed at the bottom. On computers it's a 560 px panel from the right, with the page visible beside it. Save returns to the same place on the page, and the changed section briefly highlights. Back with changes asks "Discard changes?" (PN-5).
+- **FM-14 Form buttons at the end.** Assessment forms (practitioner, client and the background interview) put their main buttons (Cancel and Save, Submit, Complete) at the end of the form, not in a floating bar. The sticky header and leave warnings stay. Section form panels (FM-13) are the exception: Save stays fixed at the bottom of the panel.
+- **FM-15 One-section forms** show no progress bar and no section card. The questions sit directly under the header.
 
 ## 5. Panels, dialogs and confirmations (PN)
 
@@ -233,7 +235,7 @@ Every screen is designed for a 390 px phone first, then widened for desktop.
 - **PH-2 One column** on phones. Side-by-side fields only for Year / Month / Day.
 - **PH-3 Inputs** use 16 px text, so iOS doesn't zoom in.
 - **PH-4 Side panels** take about 88% of the width on a phone, and a fixed width on desktop.
-- **PH-5 Footers.** In side panels and practitioner forms, Save or Confirm stays visible at the bottom. On client forms, Back / Next sits directly under the section, never fixed, so it never rides on top of the keyboard.
+- **PH-5 Footers.** In side panels, Save stays fixed at the bottom. Assessment forms (client, practitioner and the background interview) put their buttons at the end of the form, never fixed (FM-14), so they never cover questions or ride on top of the keyboard.
 - **PH-6 Typing** never closes the keyboard or moves the page. Fields keep focus while typing.
 - **PH-7 Pop-ups fit the visible screen.** Dialogs and panels use `dvh`, never `vh`, so Safari's toolbars never hide their bottom; they scroll inside, and every button can be reached. The guard `lib/ui/viewport-units.selftest.ts` checks this.
 
@@ -513,6 +515,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 4 Dec 2026 | FM-14, FM-15, PH-5 | No floating action bars on assessment forms (PH-5 rewritten); one-section forms simplified; Stressors help line shown once | Round AF.1 |
 | 4 Dec 2026 | IV-9 | Interview part renamed 'Stressors and history'; Current stressors section added first, saving a new dated Stressors result per interview | Round ST.2 |
 | 4 Dec 2026 | AS-8 | Stressors is its own dated assessment (STRESSORS) with a results page comparing categories over time; old stressors editor retired | Round ST.1 |
 | 4 Dec 2026 | CP-2, CP-3, CP-5, CP-7, CP-10, CP-11, FM-10, PV-4, PV-9 | Background self-report v5 (one page; new ethnicity questions; no sex, gender, people or caregivers); no saving on client forms; one thank-you page; collection notice | Round BR.6 |

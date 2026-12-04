@@ -60,6 +60,7 @@ function draftBlock(kind: BlockKind, parentSide?: "mother" | "father" | ""): Rel
     statusDetail: "",
     arrangementType: "",
     arrangementDetail: "",
+    raisedClient: false,
     startedOn: "",
     endedOn: "",
     childrenAnswer: "",

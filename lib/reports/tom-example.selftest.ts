@@ -79,6 +79,7 @@ function current(status: string): RelationshipBlock {
     statusDetail: "",
     arrangementType: "",
     arrangementDetail: "",
+    raisedClient: false,
     startedOn: "2014",
     endedOn: "",
     childrenAnswer: "none",

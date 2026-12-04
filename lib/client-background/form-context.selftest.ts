@@ -38,6 +38,7 @@ const motherOther: RelationshipBlock = {
   statusDetail: "",
   arrangementType: "",
   arrangementDetail: "",
+  raisedClient: false,
   startedOn: "",
   endedOn: "",
   childrenAnswer: "",

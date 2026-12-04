@@ -75,6 +75,7 @@ const currentBlock: RelationshipBlock = {
   statusDetail: "",
   arrangementType: "",
   arrangementDetail: "",
+  raisedClient: false,
   startedOn: "2005-06-01",
   endedOn: "",
   childrenAnswer: "yes",

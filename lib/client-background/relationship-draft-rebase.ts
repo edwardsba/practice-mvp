@@ -21,6 +21,7 @@ const BLOCK_FIELDS = [
   "statusDetail",
   "arrangementType",
   "arrangementDetail",
+  "raisedClient",
   "startedOn",
   "endedOn",
   "childrenAnswer",

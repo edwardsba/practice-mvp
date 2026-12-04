@@ -344,6 +344,7 @@ const placeholderBlock: RelationshipBlock = {
   statusDetail: "",
   arrangementType: "",
   arrangementDetail: "",
+  raisedClient: false,
   startedOn: "",
   endedOn: "",
   childrenAnswer: "",

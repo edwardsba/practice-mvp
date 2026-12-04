@@ -19,6 +19,7 @@ import {
   formatWhoRaisedYouSummary,
   normalizeArrangementType,
   parentOtherStatusNeedsCheck,
+  planWhoRaisedYouSave,
   section12InterviewStatus,
   section12Warnings,
   whoRaisedYouFromBlocks,
@@ -31,7 +32,6 @@ import {
   arrangementTypeLabel,
   CAREGIVER_RELATIONSHIPS,
   emptyBlockAnswers,
-  RAISED_BY_BIOLOGICAL_MARKER,
   type RelationshipBlock,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
@@ -51,6 +51,7 @@ function makeBlock(partial: Partial<RelationshipBlock> & { relationshipBlockId: 
     statusDetail: "",
     arrangementType: "",
     arrangementDetail: "",
+    raisedClient: false,
     startedOn: "",
     endedOn: "",
     childrenAnswer: "",
@@ -133,7 +134,7 @@ const multiBlocks: RelationshipBlock[] = [
   makeBlock({
     relationshipBlockId: "bio",
     kind: "biological_parents",
-    arrangementDetail: RAISED_BY_BIOLOGICAL_MARKER,
+    raisedClient: true,
     status: "divorced",
     startedOn: "1972",
     endedOn: "2020",
@@ -331,5 +332,126 @@ const confirmedWithWarnings = section12InterviewStatus({
 })
 check("confirmed with warnings reads Confirmed · 2 warnings", statusPillLabel(confirmedWithWarnings), "Confirmed · 2 warnings")
 check("confirmed chip is green", sectionProgressClass(confirmedWithWarnings), statusColours.done.chip)
+
+// --- 6. Round CL.1 (B): Biological parents stored via raisedClient, Other keeps arrangementDetail ---
+const savePlan = planWhoRaisedYouSave({
+  existingBlocks: [
+    { relationshipBlockId: "bio", kind: "biological_parents", arrangementType: null, displayOrder: 0 },
+    { relationshipBlockId: "other-1", kind: "caregiver_arrangement", arrangementType: "other", displayOrder: 1 },
+  ],
+  blockIdsWithPeople: new Set(),
+  value: {
+    biologicalParents: true,
+    arrangements: [
+      {
+        arrangementType: "other",
+        blockId: "other-1",
+        arrangementDetail: "  Family friend  ",
+        startedOn: "1992",
+        endedOn: "1996",
+      },
+      {
+        arrangementType: "foster_care",
+        arrangementDetail: "should be cleared",
+        startedOn: "1996",
+        endedOn: "",
+      },
+    ],
+  },
+})
+check("planWhoRaisedYouSave writes raisedClient on biological_parents", savePlan.bioUpdate, {
+  relationshipBlockId: "bio",
+  raisedClient: true,
+})
+check("planWhoRaisedYouSave keeps trimmed arrangementDetail for Other", savePlan.arrangementUpdates, [
+  {
+    relationshipBlockId: "other-1",
+    arrangementType: "other",
+    arrangementDetail: "Family friend",
+    startedOn: "1992",
+    endedOn: "1996",
+  },
+])
+check("planWhoRaisedYouSave clears arrangementDetail for non-Other arrangements", savePlan.arrangementInserts, [
+  {
+    arrangementType: "foster_care",
+    arrangementDetail: null,
+    startedOn: "1996",
+    endedOn: null,
+    displayOrder: 2,
+  },
+])
+
+const clearBioPlan = planWhoRaisedYouSave({
+  existingBlocks: [
+    { relationshipBlockId: "bio", kind: "biological_parents", arrangementType: null, displayOrder: 0 },
+  ],
+  blockIdsWithPeople: new Set(),
+  value: { biologicalParents: false, arrangements: [] },
+})
+check("planWhoRaisedYouSave clears raisedClient when unchecked", clearBioPlan.bioUpdate, {
+  relationshipBlockId: "bio",
+  raisedClient: false,
+})
+
+const roundTripBlocks = [
+  toRelationshipBlock({
+    relationshipBlockId: "bio",
+    kind: "biological_parents",
+    parentRecordId: null,
+    parentSide: null,
+    status: "married",
+    statusDetail: null,
+    arrangementType: null,
+    arrangementDetail: null,
+    raisedClient: savePlan.bioUpdate!.raisedClient,
+    startedOn: null,
+    endedOn: null,
+    displayOrder: 0,
+  }),
+  toRelationshipBlock({
+    relationshipBlockId: "other-1",
+    kind: "caregiver_arrangement",
+    parentRecordId: null,
+    parentSide: null,
+    status: null,
+    statusDetail: null,
+    arrangementType: savePlan.arrangementUpdates[0]!.arrangementType,
+    arrangementDetail: savePlan.arrangementUpdates[0]!.arrangementDetail,
+    raisedClient: false,
+    startedOn: savePlan.arrangementUpdates[0]!.startedOn,
+    endedOn: savePlan.arrangementUpdates[0]!.endedOn,
+    displayOrder: 1,
+  }),
+]
+check("round-trip reads biologicalParents from raisedClient and Other detail from arrangementDetail", whoRaisedYouFromBlocks(roundTripBlocks), {
+  biologicalParents: true,
+  arrangements: [
+    {
+      arrangementType: "other",
+      blockId: "other-1",
+      startedOn: "1992",
+      endedOn: "1996",
+      arrangementDetail: "Family friend",
+    },
+  ],
+})
+check(
+  "round-trip summary formats Biological parents + Other arrangement detail",
+  formatWhoRaisedYouSummary(roundTripBlocks),
+  "Biological parents · Family friend (about 1992–1996)"
+)
+check(
+  "biological_parents ignores arrangementDetail when raisedClient is false",
+  whoRaisedYouFromBlocks([
+    makeBlock({
+      relationshipBlockId: "bio",
+      kind: "biological_parents",
+      raisedClient: false,
+      arrangementDetail: "anything",
+    }),
+  ]).biologicalParents,
+  false
+)
 
 console.log("interview-section-12.selftest.ts: ok")

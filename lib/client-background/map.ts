@@ -94,6 +94,7 @@ export function toRelationshipBlock(row: {
   statusDetail: string | null
   arrangementType: string | null
   arrangementDetail: string | null
+  raisedClient?: boolean | null
   startedOn: string | null
   endedOn: string | null
   childrenAnswer?: string | null
@@ -133,6 +134,7 @@ export function toRelationshipBlock(row: {
     statusDetail: row.statusDetail ?? "",
     arrangementType: arrangement,
     arrangementDetail: row.arrangementDetail ?? "",
+    raisedClient: Boolean(row.raisedClient),
     startedOn: row.startedOn ?? "",
     endedOn: row.endedOn ?? "",
     childrenAnswer: isBlockAnswer(row.childrenAnswer) ? row.childrenAnswer : "",

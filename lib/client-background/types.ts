@@ -351,9 +351,6 @@ export type PreviousBlockStatus = (typeof PREVIOUS_BLOCK_STATUSES)[number]
 /** Biological parents only. A parent's other relationship uses current/previous lists without this. */
 export const NEVER_IN_A_RELATIONSHIP = "never_in_a_relationship" as const
 
-/** Marker stored on `biological_parents.arrangement_detail` when Biological parents is chosen in "Who raised you". */
-export const RAISED_BY_BIOLOGICAL_MARKER = "raised_by_biological" as const
-
 /** Biological parents' relationship status tap list (Round BR.3, includes Unknown). */
 export const BIOLOGICAL_PARENTS_STATUSES = [
   "married",
@@ -473,6 +470,8 @@ export type RelationshipBlock = {
   statusDetail: string
   arrangementType: ArrangementType | ""
   arrangementDetail: string
+  /** Biological parents block: whether "Biological parents" is chosen in "Who raised you". */
+  raisedClient: boolean
   startedOn: string
   endedOn: string
   /** Explicit Children question: yes / none / not_asked. */

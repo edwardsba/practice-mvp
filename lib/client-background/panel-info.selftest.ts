@@ -56,6 +56,7 @@ function block(partial: Partial<RelationshipBlock>): RelationshipBlock {
     statusDetail: "",
     arrangementType: "",
     arrangementDetail: "",
+    raisedClient: false,
     startedOn: "",
     endedOn: "",
     childrenAnswer: "",

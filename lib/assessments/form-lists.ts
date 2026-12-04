@@ -112,6 +112,8 @@ export type FormListConfig = {
    * entries, add one empty card titled `title` (CP-7, CP-11).
    */
   seedEntry?: FormListSeedEntry
+  /** short_text: restrict input to a whole number (numeric keypad + validation). */
+  wholeNumber?: boolean
 }
 
 /** Empty card JSON kept in client form state until the client types something (CP-7). */
@@ -661,6 +663,8 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
     }
   }
 
+  if (value.wholeNumber === true) config.wholeNumber = true
+
   // Need at least one meaningful field so empty objects don't become configs.
   if (
     !config.addButtonLabel &&
@@ -673,7 +677,8 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
     !config.presetEntries &&
     config.allowAdd === undefined &&
     !config.prefill &&
-    !config.seedEntry
+    !config.seedEntry &&
+    config.wholeNumber !== true
   ) {
     return null
   }

@@ -187,6 +187,8 @@ export function ElementControl({
           id={id}
           value={values[0] ?? ""}
           disabled={disabled}
+          inputMode={element.listConfig?.wholeNumber ? "numeric" : undefined}
+          pattern={element.listConfig?.wholeNumber ? "[0-9]*" : undefined}
           onChange={(event) => onChange([event.target.value])}
           className={cn(
             "min-h-11",

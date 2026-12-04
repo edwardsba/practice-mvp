@@ -25,6 +25,8 @@ export const BACKGROUND_SR_ASSESSMENT_NAME =
   "Background questionnaire (client self-report)"
 export const BACKGROUND_SR_CLIENT_DISPLAY_NAME = "Background questionnaire"
 export const BACKGROUND_SR_CLIENT_LAYOUT = "one_page" as const
+export const BACKGROUND_SR_CLIENT_INTRO =
+  'Please tell us a bit about yourself. Nothing is required — you can skip any question, and for anything sensitive you can choose "I\'d rather talk about it in person".'
 
 /** Element keys removed when moving from v4 to v5. */
 export const BACKGROUND_SR_V5_REMOVED_KEYS = [

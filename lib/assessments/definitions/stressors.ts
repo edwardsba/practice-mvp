@@ -4,6 +4,8 @@ export const STRESSORS_ASSESSMENT_CODE = "STRESSORS"
 export const STRESSORS_ASSESSMENT_NAME = "Stressors"
 export const STRESSORS_GROUP_LABEL = "Current stressors"
 export const STRESSORS_CLIENT_LAYOUT = "one_page" as const
+export const STRESSORS_CLIENT_INTRO =
+  'These questions are about what might be causing you stress at the moment. Nothing is required — you can skip any question, and for anything sensitive you can choose "I\'d rather talk about it in person".'
 export const STRESSORS_INTRO_KEY = "st_intro"
 export const STRESSORS_INTRO_TEXT =
   "Is any of this causing you stress at the moment?"

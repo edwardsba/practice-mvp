@@ -1,12 +1,17 @@
-import { NEW_CURRENT_RELATIONSHIP, NEW_PREVIOUS_RELATIONSHIP, previousBlocksInOrder } from "@/lib/client-background/relationship-blocks"
 import {
-  ARRANGEMENT_TYPE_LABELS,
+  isPreviousBlockStatus,
+  NEW_CURRENT_RELATIONSHIP,
+  NEW_PREVIOUS_RELATIONSHIP,
+  previousBlocksInOrder,
+} from "@/lib/client-background/relationship-blocks"
+import {
+  arrangementTypeLabel,
+  BIOLOGICAL_PARENTS_STATUS_LABELS,
   CAREGIVER_RELATIONSHIP_LABELS,
   CLIENT_RELATIONSHIP_STATUS_LABELS,
   CURRENT_BLOCK_STATUS_LABELS,
   NEVER_IN_A_RELATIONSHIP,
   PREVIOUS_BLOCK_STATUS_LABELS,
-  type ArrangementType,
   type BlockAnswer,
   type BlockKind,
   type ClientRelationshipStatus,
@@ -88,6 +93,8 @@ type TreeInput = {
   clientId?: string
   /** Client's own relationship status — used when there is no current block. */
   relationshipStatus?: ClientRelationshipStatusValue
+  /** BR.3 caregivers tree: render empty parent_other as "None recorded", omit old Not placed & caregiver section (rendered under Who raised you). */
+  caregiversV2?: boolean
 }
 
 export function buildRelationshipTree(input: TreeInput): RelationshipTree {
@@ -121,6 +128,10 @@ export function buildRelationshipTree(input: TreeInput): RelationshipTree {
     )
   }
 
+  const motherOthers = parentOtherInOrder(input.blocks, "mother")
+  const fatherOthers = parentOtherInOrder(input.blocks, "father")
+  const caregiversList = caregiversInOrder(input.blocks)
+
   const parents: RelationshipTreeNode[] = [
     section(
       "Biological parents",
@@ -130,21 +141,35 @@ export function buildRelationshipTree(input: TreeInput): RelationshipTree {
     ),
     section(
       otherRelationshipsTitle("Mother", parentGivenName(input.blocks, people, "mother")),
-      blocksOrAnswer(parentOtherInOrder(input.blocks, "mother"), input.blockAnswers.motherOtherRelationships, people, input)
+      input.caregiversV2
+        ? motherOthers.length > 0
+          ? motherOthers.map((block) => blockNode(block, people, input, "status"))
+          : [{ kind: "note", text: "None recorded" }]
+        : blocksOrAnswer(motherOthers, input.blockAnswers.motherOtherRelationships, people, input)
     ),
     section(
       otherRelationshipsTitle("Father", parentGivenName(input.blocks, people, "father")),
-      blocksOrAnswer(parentOtherInOrder(input.blocks, "father"), input.blockAnswers.fatherOtherRelationships, people, input)
+      input.caregiversV2
+        ? fatherOthers.length > 0
+          ? fatherOthers.map((block) => blockNode(block, people, input, "status"))
+          : [{ kind: "note", text: "None recorded" }]
+        : blocksOrAnswer(fatherOthers, input.blockAnswers.fatherOtherRelationships, people, input)
     ),
-    section(
-      "Other caregiver arrangements",
-      blocksOrAnswer(caregiversInOrder(input.blocks), input.blockAnswers.caregiverArrangements, people, input)
-    ),
+    ...(input.caregiversV2
+      ? []
+      : [
+          section(
+            "Other caregiver arrangements",
+            blocksOrAnswer(caregiversList, input.blockAnswers.caregiverArrangements, people, input)
+          ),
+        ]),
   ]
-  const placed = new Set(input.blocks.map((block) => block.relationshipBlockId))
-  const unplaced = people.filter((person) => !person.relationshipBlockId || !placed.has(person.relationshipBlockId))
-  if (unplaced.length > 0) {
-    parents.push(section("Not placed", unplaced.map((person) => personNode(person, null, people, input))))
+  if (!input.caregiversV2) {
+    const placed = new Set(input.blocks.map((block) => block.relationshipBlockId))
+    const unplaced = people.filter((person) => !person.relationshipBlockId || !placed.has(person.relationshipBlockId))
+    if (unplaced.length > 0) {
+      parents.push(section("Not placed", unplaced.map((person) => personNode(person, null, people, input))))
+    }
   }
 
   return {
@@ -260,6 +285,13 @@ function blockNode(
 
 function statusHeading(block: RelationshipBlock): string {
   const status = block.kind === "caregiver_arrangement" ? arrangementText(block) : statusText(block)
+  if (
+    block.kind === "parent_other" &&
+    !block.endedOn.trim() &&
+    isPreviousBlockStatus(block.status)
+  ) {
+    return "Status to check"
+  }
   const label = status || (block.kind === "caregiver_arrangement" ? "Caregiver arrangement" : "Status not recorded")
   if (block.kind === "parent_other" && !block.endedOn.trim()) return `${label} · current`
   return label
@@ -305,6 +337,7 @@ function childAnswerNodes(block: RelationshipBlock): RelationshipTreeNode[] {
 function siblingNodes(block: RelationshipBlock, people: RelationshipRecord[], input: TreeInput): RelationshipTreeNode[] {
   const siblings = siblingPeople(block, people, input.asOf).map((person) => personNode(person, block, people, input))
   if (siblings.length > 0) return siblings
+  if (input.caregiversV2) return []
   const answer = resolvedSiblingsAnswer(block)
   if (answer === "none") return [{ kind: "note", text: "No siblings" }]
   if (answer === "not_asked") return [{ kind: "note", text: "Siblings not asked" }]
@@ -393,6 +426,20 @@ function personLine(
   input: TreeInput
 ): string {
   if (notKnown) return `${panelTitle(role)} · not known`
+  const hasName = person.givenName.trim().length > 0
+  if (!hasName && person.blockRole === "parent") {
+    const bits = [panelTitle(role), "name not recorded"]
+    if (dead) {
+      const year = yearOf(person.dateOfDeath)
+      const clientAge = year && input.dateOfBirth ? ageOn(input.dateOfBirth, person.dateOfDeath) : null
+      if (year) bits.push(clientAge != null ? `died ${year} (client ${clientAge})` : `died ${year}`)
+      else bits.push("deceased")
+    } else {
+      const age = person.dateOfBirth.trim() ? personAge(person.dateOfBirth, input.asOf) : null
+      if (age != null) bits.push(String(age))
+    }
+    return bits.join(" · ")
+  }
   const name = person.givenName.trim() || panelTitle(role)
   const bits = [name, role]
   if (dead) {
@@ -589,6 +636,11 @@ function yearOf(value: string): string {
 function statusText(block: RelationshipBlock): string {
   if (block.status === "other") return block.statusDetail.trim() || "Other"
   if (block.status === NEVER_IN_A_RELATIONSHIP) return "Never in a relationship"
+  if (block.status in BIOLOGICAL_PARENTS_STATUS_LABELS) {
+    return BIOLOGICAL_PARENTS_STATUS_LABELS[
+      block.status as keyof typeof BIOLOGICAL_PARENTS_STATUS_LABELS
+    ]
+  }
   if (block.status in CURRENT_BLOCK_STATUS_LABELS) {
     return CURRENT_BLOCK_STATUS_LABELS[block.status as keyof typeof CURRENT_BLOCK_STATUS_LABELS]
   }
@@ -599,11 +651,7 @@ function statusText(block: RelationshipBlock): string {
 }
 
 function arrangementText(block: RelationshipBlock): string {
-  if (block.arrangementType === "other") return block.arrangementDetail.trim() || "Other"
-  if (block.arrangementType in ARRANGEMENT_TYPE_LABELS) {
-    return ARRANGEMENT_TYPE_LABELS[block.arrangementType as ArrangementType]
-  }
-  return ""
+  return arrangementTypeLabel(block.arrangementType, block.arrangementDetail)
 }
 
 function blockLine(person: RelationshipRecord, block: RelationshipBlock, people: RelationshipRecord[]): string {

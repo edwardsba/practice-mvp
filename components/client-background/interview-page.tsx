@@ -67,7 +67,6 @@ import {
   isSectionConfirmed,
   section4ExtraItems,
   sectionsNotConfirmed,
-  unansweredQuestionCount,
   type BlockAnswerMirrorKey,
   type InterviewAnswerValue,
   type InterviewAnswersJson,
@@ -105,6 +104,7 @@ import {
   pickMedicareClaim,
   type InterviewClaimFactInput,
 } from "@/lib/client-background/interview-section-1-4-facts"
+import { section12InterviewStatus } from "@/lib/client-background/interview-section-12"
 import { section5ConfirmCounts } from "@/lib/client-background/interview-section-5"
 import {
   section8ConfirmCounts,
@@ -796,6 +796,15 @@ export function InterviewPage({
       return { ...base, isCurrent: index === currentIndex }
     }
 
+    if (section.number === 12) {
+      const base = section12InterviewStatus({
+        answers: effectiveAnswers,
+        blocks,
+        people: relationships,
+      })
+      return { ...base, isCurrent: index === currentIndex }
+    }
+
     const warnings = warningsForSection(
       section.number,
       Boolean(effectiveAnswers.sections[String(section.number)]?.confirmed)
@@ -1034,7 +1043,6 @@ export function InterviewPage({
           onRelationshipsChange={onRelationships}
           onBlocksChange={onBlocks}
           onBlockAnswersChange={onBlockAnswers}
-          onRelationshipStatusChange={onRelationshipStatus}
           onEventsChange={setEvents}
           onIssuesChange={setIssues}
           sectionStatuses={sectionStatuses}
@@ -1139,13 +1147,9 @@ export function InterviewPage({
             return (
               <InterviewConfirmSection
                 warnings={warningsForSection(section.number)}
-                hasUnansweredQuestions={
-                  section.number === 12
-                    ? unansweredQuestionCount(section, effectiveAnswers) > 0
-                    : false
-                }
+                hasUnansweredQuestions={false}
                 waitingClientChanges={waitingCount}
-                showNothingToRecord={section.nothingToRecord}
+                showNothingToRecord={false}
                 confirming={confirmingSection === section.number}
                 error={confirmErrors[section.number] ?? null}
                 onNothingToRecord={() => void nothingToRecord(section.number)}
@@ -1153,12 +1157,6 @@ export function InterviewPage({
               />
             )
           }}
-          renderCaregiverHeadingAnswer={(heading) =>
-            headingAnswer({ tree: "relationships", heading })
-          }
-          onCaregiverHeadingAdd={(heading) =>
-            headingAddYes({ tree: "relationships", heading })
-          }
           renderHistoryHeadingAnswer={(screeningKey) =>
             headingAnswer({ tree: "history", screeningKey })
           }

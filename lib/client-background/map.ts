@@ -112,15 +112,17 @@ export function toRelationshipBlock(row: {
     : "client_current"
   const side = row.parentSide === "mother" || row.parentSide === "father" ? row.parentSide : ""
   const rawArrangement = row.arrangementType ?? ""
-  const arrangement = isOneOf(rawArrangement, [
+  const normalizedArrangement =
+    rawArrangement === "kinship_care" ? "other_relatives" : rawArrangement
+  const arrangement = isOneOf(normalizedArrangement, [
     "adoption",
     "grandparent_care",
-    "kinship_care",
+    "other_relatives",
     "foster_care",
     "residential",
     "other",
   ] as const)
-    ? rawArrangement
+    ? normalizedArrangement
     : ""
   return {
     relationshipBlockId: row.relationshipBlockId,

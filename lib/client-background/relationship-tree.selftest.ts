@@ -6,7 +6,7 @@ import { buildRelationshipTree, moveTargets, type RelationshipTreeNode } from "@
 import { tomBlocks, tomExampleSource, tomRelationships, TOM_REPORT_DATE } from "@/lib/reports/tom-example-fixture"
 import type { RelationshipBlock } from "@/lib/client-background/types"
 
-assert.deepEqual(siblingTypesForBlock("biological_parents"), ["full", "adopted"])
+assert.deepEqual(siblingTypesForBlock("biological_parents"), ["full", "half", "step", "adopted", "foster", "other"])
 
 const clientId = "0a546f0c-a164-46a1-a766-47f36216a229"
 const source = tomExampleSource()
@@ -133,7 +133,7 @@ assert.deepEqual(tree.parents.children.map(shape), [
     title: "Other caregiver arrangements",
     children: [
       {
-        heading: "Grandparent care",
+        heading: "Grandparents",
         meta: "1978–1982 · client aged 8 to 12",
         children: [{ line: "Joan · maternal grandmother", children: ["No siblings"] }],
         interactive: undefined,

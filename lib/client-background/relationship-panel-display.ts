@@ -6,14 +6,14 @@
 import { relationshipDuration } from "@/lib/reports/relationship-block-report"
 import { personAge } from "@/lib/reports/background-report-prose"
 import {
-  ARRANGEMENT_TYPE_LABELS,
+  arrangementTypeLabel,
+  BIOLOGICAL_PARENTS_STATUS_LABELS,
   CHILD_TYPE_LABELS,
   CURRENT_BLOCK_STATUS_LABELS,
   NEVER_IN_A_RELATIONSHIP,
   PREVIOUS_BLOCK_STATUS_LABELS,
   RELATIONSHIP_LIVING_SITUATION_LABELS,
   SIBLING_BLOCK_TYPE_LABELS,
-  type ArrangementType,
   type BlockKind,
   type BlockRole,
   type RelationshipBlock,
@@ -63,6 +63,11 @@ export function childrenAnswerLabel(answer: string): string {
 
 export function blockStatusDisplayLabel(status: string): string {
   if (status === NEVER_IN_A_RELATIONSHIP) return "Never in a relationship"
+  if (status in BIOLOGICAL_PARENTS_STATUS_LABELS) {
+    return BIOLOGICAL_PARENTS_STATUS_LABELS[
+      status as keyof typeof BIOLOGICAL_PARENTS_STATUS_LABELS
+    ]
+  }
   if (status in CURRENT_BLOCK_STATUS_LABELS) {
     return CURRENT_BLOCK_STATUS_LABELS[status as keyof typeof CURRENT_BLOCK_STATUS_LABELS]
   }
@@ -86,11 +91,7 @@ export function relationshipPanelSubtitle(block: Pick<RelationshipBlock, "kind">
 /** Short title for the relationship panel header (status / arrangement). */
 export function relationshipPanelTitle(block: RelationshipBlock): string {
   if (block.kind === "caregiver_arrangement") {
-    if (block.arrangementType === "other") return block.arrangementDetail.trim() || "Other"
-    if (block.arrangementType in ARRANGEMENT_TYPE_LABELS) {
-      return ARRANGEMENT_TYPE_LABELS[block.arrangementType as ArrangementType]
-    }
-    return block.arrangementType || "Arrangement"
+    return arrangementTypeLabel(block.arrangementType, block.arrangementDetail) || "Arrangement"
   }
   if (block.kind === "client_other_children") {
     return block.statusDetail.trim() || "Other children"

@@ -15,7 +15,7 @@ function check(name: string, actual: unknown, expected: unknown) {
 }
 
 check(
-  "relationship heading map",
+  "relationship heading map (BR.3: neither section 11 nor 12 has Yes/No/N/A heading items)",
   Object.fromEntries(
     RELATIONSHIP_TREE_HEADINGS.map((heading) => [
       heading,
@@ -26,11 +26,11 @@ check(
     current: null,
     previous: null,
     children: null,
-    biological_parents: "s6_biological_parents",
-    mother_other: "s6_mother_other",
-    father_other: "s6_father_other",
-    caregiver: "s6_caregiver",
-    siblings: "s6_siblings",
+    biological_parents: null,
+    mother_other: null,
+    father_other: null,
+    caregiver: null,
+    siblings: null,
   }
 )
 
@@ -73,9 +73,9 @@ check(
   null
 )
 check(
-  "⊕ under Mother · other answers s6_mother_other",
+  "⊕ under Mother · other has no Yes item (BR.3 shared tree)",
   interviewYesItemForTreeHeading({ tree: "relationships", heading: "mother_other" }),
-  "s6_mother_other"
+  null
 )
 check(
   "Biological parents is details — no Yes",

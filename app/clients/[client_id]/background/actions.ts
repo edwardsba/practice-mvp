@@ -12,11 +12,13 @@ import {
   removeBlockMember,
   saveRelationshipPersonDraft,
   saveRelationshipStatusWithCurrentBlock,
+  saveWhoRaisedYou,
   setRelationshipBlockAnswer,
   updateBlockMember,
   updateRelationshipBlock,
   type CreateUnplacedPersonInput,
   type SaveRelationshipPersonDraftInput,
+  type SaveWhoRaisedYouInput,
 } from "@/lib/client-background/block-mutations"
 import {
   acceptInterviewClientChangesAndConfirm,
@@ -629,6 +631,13 @@ function scope(clientId: string, context: { practiceId: string; userId: string }
 export async function saveRelationshipStatusBlockAction(clientId: string, relationshipStatus: unknown) {
   const context = await requirePractitionerContext()
   const result = await saveRelationshipStatusWithCurrentBlock({ ...scope(clientId, context), relationshipStatus })
+  if (result && !("error" in result && result.error)) refresh(clientId)
+  return result
+}
+
+export async function saveWhoRaisedYouAction(clientId: string, value: SaveWhoRaisedYouInput) {
+  const context = await requirePractitionerContext()
+  const result = await saveWhoRaisedYou({ ...scope(clientId, context), value })
   if (result && !("error" in result && result.error)) refresh(clientId)
   return result
 }

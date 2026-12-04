@@ -158,24 +158,25 @@ const s11Accept = prepareAcceptSection5({
 })
 check("section 11 accept succeeds with warnings", s11Accept.ok, true)
 
-// Section 12 (Caregivers): unanswered questions are warnings, not blockers, and stay unanswered after confirm
+// Section 12 (Caregivers, BR.3): missing Who raised you + parents' relationship are warnings, not blockers
 const s12Warnings = interviewSectionWarnings({
   sectionNumber: 12,
   answers: emptyInterviewAnswers(),
   suggestions,
+  blocks: [],
+  people: [],
 })
-check("section 12 warnings count", s12Warnings.length, 4)
+check("section 12 warnings count", s12Warnings.length, 2)
 const s12Confirmed = confirmSectionAnswers(emptyInterviewAnswers(), 12, {}, [], at)
-check("section 12 confirms with unanswered questions", s12Confirmed.ok, true)
+check("section 12 confirms with warnings", s12Confirmed.ok, true)
 if (s12Confirmed.ok) {
-  check("section 12 leaves unanswered questions empty", s12Confirmed.answers.items.s6_siblings, undefined)
   const s12Status = interviewSectionStatus(
     INTERVIEW_SECTIONS.find((s) => s.number === 12)!,
     s12Confirmed.answers,
     [],
     { warningCount: s12Warnings.length }
   )
-  check("section 12 pill shows 4 warnings", statusPillLabel(s12Status), "Confirmed · 4 warnings")
+  check("section 12 pill shows 2 warnings", statusPillLabel(s12Status), "Confirmed · 2 warnings")
   check("section 12 chip green", sectionProgressClass(s12Status), statusColours.done.chip)
 }
 

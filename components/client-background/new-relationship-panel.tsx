@@ -112,7 +112,6 @@ export function NewRelationshipPanel({
     people
   )
   const showChildren = kind === "client_current" || kind === "client_previous"
-  const showSiblings = kind === "parent_other" || kind === "caregiver_arrangement"
   const canSave = personDraftHasRequiredContent(personDraft)
   const dirty =
     canSave ||
@@ -151,27 +150,6 @@ export function NewRelationshipPanel({
             showChildrenQuestion={showChildren}
             onChange={setBlockDraft}
           />
-          {showSiblings ? (
-            <div className="mt-3">
-              <SelectField
-                id={`new-rel-${kind}-siblings`}
-                label="Siblings"
-                value={blockDraft.siblingsAnswer || ""}
-                onChange={(siblingsAnswer) => {
-                  const answer =
-                    siblingsAnswer === "yes" || siblingsAnswer === "none" || siblingsAnswer === "not_asked"
-                      ? siblingsAnswer
-                      : ("" as const)
-                  setBlockDraft({ ...blockDraft, siblingsAnswer: answer })
-                }}
-              >
-                <option value="">Select…</option>
-                <option value="yes">Yes</option>
-                <option value="none">None</option>
-                <option value="not_asked">Not asked</option>
-              </SelectField>
-            </div>
-          ) : null}
         </PanelGroup>
 
         <PanelGroup title={isArrangement ? "Caregiver" : "Partner"} index={1}>

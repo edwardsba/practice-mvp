@@ -373,7 +373,7 @@ export function normalizeCaregiverRelationship(
     return { kind: "grandparent", detail: keep }
   }
   if (value.includes("foster")) return { kind: "foster_carer", detail: "" }
-  if (value.includes("kinship")) return { kind: "kinship_carer", detail: "" }
+  if (value.includes("kinship")) return { kind: "other_relative", detail: "" }
   if (/residential|out[- ]of[- ]home|\boohc\b/.test(value)) return { kind: "residential", detail: "" }
   if (/family friend|\bfriend\b/.test(value)) return { kind: "family_friend", detail: "" }
   if (/relative|aunt|uncle|cousin/.test(value)) return { kind: "other_relative", detail: "" }

@@ -120,7 +120,7 @@ export function ClientBackgroundPage({
   const [blockAnswers, setBlockAnswers] = useState<RelationshipBlockAnswers>(
     data.blockAnswers ?? emptyBlockAnswers()
   )
-  const [relationshipStatus, setRelationshipStatus] = useState(data.relationshipStatus)
+  const [relationshipStatus] = useState(data.relationshipStatus)
   const [events, setEvents] = useState<EventRecord[]>(data.events)
   const [issues, setIssues] = useState<HistoryIssue[]>(data.issues ?? [])
 
@@ -253,7 +253,6 @@ export function ClientBackgroundPage({
         onRelationshipsChange={setRelationships}
         onBlocksChange={setBlocks}
         onBlockAnswersChange={setBlockAnswers}
-        onRelationshipStatusChange={setRelationshipStatus}
         onEventsChange={setEvents}
         onIssuesChange={setIssues}
       />

@@ -46,6 +46,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import type { StressorsCategoryKey } from "@/lib/assessments/definitions/stressors"
 import { backgroundSelfReportToClientBackground } from "@/lib/background-questionnaire/to-client-background"
 import type { BackgroundSelfReport } from "@/lib/background-questionnaire/types"
 import { assessAge, displayedAge } from "@/lib/client-background/age"
@@ -62,6 +63,7 @@ import {
   formatSectionList,
   INTERVIEW_SECTIONS,
   interviewItemDef,
+  interviewSectionDisplayNumber,
   interviewSectionStatus,
   isSectionConfirmed,
   section4ExtraItems,
@@ -92,10 +94,18 @@ import {
   heldTapsForSection,
   holdClientChoice,
   holdItemAnswer,
+  holdStressorAnswer,
   holdYesNoField,
   type HeldYesNoFieldKey,
   type InterviewHeldTaps,
 } from "@/lib/client-background/interview-held-taps"
+import {
+  applyHeldStressors,
+  buildInterviewStressorsSectionModel,
+  INTERVIEW_STRESSORS_SECTION_NUMBER,
+  prefillInterviewStressors,
+  type InterviewStressorsState,
+} from "@/lib/client-background/interview-stressors"
 import type { HistoryQuestionKey, ScreeningAnswers } from "@/lib/client-background/interview-history"
 import { issueHasExtraPractitionerDetail } from "@/lib/client-background/interview-history-entries"
 import {
@@ -242,6 +252,9 @@ export function InterviewPage({
     [emergencyContactRows, medicalContactItems]
   )
   const [interviewAnswersRaw, setInterviewAnswers] = useState(initialAnswers)
+  const [stressorsBase, setStressorsBase] = useState<InterviewStressorsState>(() =>
+    prefillInterviewStressors(latestStressors?.answers)
+  )
   const savedAnswers = useMemo(
     () => dropMissingPerRecordAnswers(interviewAnswersRaw, livingContactIds),
     [interviewAnswersRaw, livingContactIds]
@@ -285,6 +298,14 @@ export function InterviewPage({
     () => applyHeldTapsToAnswers(savedAnswers, heldTaps),
     [savedAnswers, heldTaps]
   )
+  const effectiveStressors = useMemo(
+    () => applyHeldStressors(stressorsBase, heldTaps.stressors),
+    [stressorsBase, heldTaps.stressors]
+  )
+  const section15Model = useMemo(
+    () => buildInterviewStressorsSectionModel({ state: effectiveStressors }),
+    [effectiveStressors]
+  )
 
   // Leaving with held taps: beforeunload + browser back confirmation (FM-8, PN-5).
   useEffect(() => {
@@ -314,7 +335,7 @@ export function InterviewPage({
   const headerRef = useRef<HTMLElement | null>(null)
   const sectionIdAt = useCallback((index: number) => {
     const section = INTERVIEW_SECTIONS[index]
-    return section ? `interview-section-${section.number}` : ""
+    return section ? `interview-section-${section.id}` : ""
   }, [])
   const { currentIndex, pinCurrent, remeasure } = useScrollCurrentSection({
     sectionCount: INTERVIEW_SECTIONS.length,
@@ -398,9 +419,11 @@ export function InterviewPage({
   }, [scrollNonce])
 
   function scrollToSection(sectionNumber: number) {
+    const section = sectionByNumber(sectionNumber)
+    if (!section) return
     requestAnimationFrame(() => {
       document
-        .getElementById(`interview-section-${sectionNumber}`)
+        .getElementById(`interview-section-${section.id}`)
         ?.scrollIntoView({ behavior: "smooth", block: "start" })
     })
   }
@@ -478,6 +501,53 @@ export function InterviewPage({
     clientYesNo: boolean | null
   ) {
     setHeldTaps((current) => holdYesNoField(current, fieldKey, value, clientYesNo))
+  }
+
+  function handleStressorSelect(
+    categoryKey: StressorsCategoryKey,
+    value: "yes" | "no"
+  ) {
+    setHeldTaps((current) => holdStressorAnswer(current, categoryKey, value))
+  }
+
+  async function handleSaveStressorsPanel(
+    draft: InterviewStressorsState
+  ): Promise<{ error?: string }> {
+    setConfirmingSection(INTERVIEW_STRESSORS_SECTION_NUMBER)
+    setConfirmErrors((current) => {
+      const next = { ...current }
+      delete next[INTERVIEW_STRESSORS_SECTION_NUMBER]
+      return next
+    })
+    const confirmed = await confirmInterviewSectionAction(
+      clientId,
+      INTERVIEW_STRESSORS_SECTION_NUMBER,
+      {
+        stressorsState: draft,
+        selfReportId: selfReport?.resultId ?? null,
+      }
+    )
+    setConfirmingSection(null)
+    if (confirmed.error || !confirmed.answers) {
+      const message = confirmed.error ?? "Could not save current stressors."
+      setConfirmErrors((current) => ({
+        ...current,
+        [INTERVIEW_STRESSORS_SECTION_NUMBER]: message,
+      }))
+      return { error: message }
+    }
+    if (confirmed.latestStressors !== undefined) {
+      setStressorsBase(prefillInterviewStressors(confirmed.latestStressors?.answers))
+    } else {
+      setStressorsBase(draft)
+    }
+    applyLocalMirrors(confirmed.answers, confirmed.screening)
+    setHeldTaps((current) =>
+      clearHeldTapsForSection(current, INTERVIEW_STRESSORS_SECTION_NUMBER)
+    )
+    setSection(String(INTERVIEW_STRESSORS_SECTION_NUMBER), false)
+    scrollToSection(INTERVIEW_STRESSORS_SECTION_NUMBER)
+    return {}
   }
 
   async function nothingToRecord(sectionNumber: number) {
@@ -578,6 +648,9 @@ export function InterviewPage({
 
   function warningsForSection(sectionNumber: number, includePurpleStatus = false): string[] {
     if (sectionNumber <= 10) return sections1To10[sectionNumber]?.warnings ?? []
+    if (sectionNumber === INTERVIEW_STRESSORS_SECTION_NUMBER) {
+      return section15Model.warnings
+    }
     return interviewSectionWarnings({
       sectionNumber,
       answers: effectiveAnswers,
@@ -589,6 +662,7 @@ export function InterviewPage({
       issues,
       historyHasEntries,
       includePurpleStatus,
+      stressorsState: effectiveStressors,
     })
   }
 
@@ -613,6 +687,11 @@ export function InterviewPage({
       issues?: HistoryIssue[]
       events?: EventRecord[]
       relationshipStatus?: ClientBackgroundData["relationshipStatus"]
+      latestStressors?: {
+        assessmentResultId: string
+        assessmentDate: string
+        answers: Record<string, string[]>
+      } | null
     }
 
     if ((sectionNumber === 11 || sectionNumber === 13 || sectionNumber === 14) && waiting.length > 0 && selfReport) {
@@ -656,6 +735,13 @@ export function InterviewPage({
     }
 
     applyDemographics(changed)
+    if (sectionNumber === INTERVIEW_STRESSORS_SECTION_NUMBER) {
+      if (result.latestStressors !== undefined) {
+        setStressorsBase(prefillInterviewStressors(result.latestStressors?.answers))
+      } else {
+        setStressorsBase(effectiveStressors)
+      }
+    }
     applyLocalMirrors(result.answers, result.screening)
     setHeldTaps((current) => clearHeldTapsForSection(current, sectionNumber))
     setSection(String(sectionNumber), false)
@@ -802,6 +888,18 @@ export function InterviewPage({
         answers: effectiveAnswers,
         blocks,
         people: relationships,
+      })
+      return { ...base, isCurrent: index === currentIndex }
+    }
+
+    if (section.number === INTERVIEW_STRESSORS_SECTION_NUMBER) {
+      const base = interviewSectionStatus(section, effectiveAnswers, [], {
+        twoRuleCounts: {
+          toAnswer: section15Model.unansweredCount,
+          toCheck: section15Model.toCheck,
+        },
+        warningCount: section15Model.warnings.length,
+        hasAnyAnswer: section15Model.hasAnyAnswer,
       })
       return { ...base, isCurrent: index === currentIndex }
     }
@@ -990,11 +1088,14 @@ export function InterviewPage({
             partBreakAfter={[4, 12]}
             onSelect={(section) => {
               const index = INTERVIEW_SECTIONS.findIndex(
-                (item) => String(item.number) === section.letter
+                (item) => item.id === section.groupLabel
               )
+              const target = index >= 0 ? INTERVIEW_SECTIONS[index] : undefined
               if (index >= 0) pinCurrent(index)
-              setSection(section.letter, true)
-              scrollToSection(Number(section.letter))
+              if (target) {
+                setSection(String(target.number), true)
+                scrollToSection(target.number)
+              }
             }}
           />
         </div>
@@ -1053,6 +1154,10 @@ export function InterviewPage({
           busy={confirmingSection != null}
           onClientChoice={handleClientChoice}
           onYesNoSelect={handleYesNoSelect}
+          interviewStressorsState={effectiveStressors}
+          interviewStressorsModel={section15Model}
+          onStressorSelect={handleStressorSelect}
+          onSaveStressorsPanel={handleSaveStressorsPanel}
           renderInterviewSection11={() => (
             <InterviewIntimateSection
               clientId={clientId}
@@ -1196,7 +1301,9 @@ export function InterviewPage({
           <DialogHeader>
             <DialogTitle>Not finished</DialogTitle>
             <DialogDescription>
-              {formatSectionList(notFinishedSections)}{" "}
+              {formatSectionList(
+                notFinishedSections.map(interviewSectionDisplayNumber)
+              )}{" "}
               {notFinishedSections.length === 1 ? "isn't" : "aren't"} confirmed yet. Answer any
               questions left, press Confirm section, then press Complete again.
             </DialogDescription>

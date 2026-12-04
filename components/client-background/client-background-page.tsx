@@ -87,7 +87,6 @@ export function ClientBackgroundPage({
   referralFormOptions: ReferralFundingCardFormOptions
 }) {
   const [sectionOpen, setSectionOpen] = useState<Record<string, boolean>>({})
-  const [stressorsOpen, setStressorsOpen] = useState(false)
 
   const [contactOverride, setContactOverride] = useState<{
     basis: ContactDetailsClient
@@ -131,7 +130,7 @@ export function ClientBackgroundPage({
     if (target == null) return
     const frame = requestAnimationFrame(() => {
       if (target === "stressors") {
-        setStressorsOpen(true)
+        setSectionOpen((current) => ({ ...current, "15": true }))
         window.setTimeout(() => {
           document
             .getElementById("check-stressors")
@@ -235,8 +234,6 @@ export function ClientBackgroundPage({
         sectionOpen={sectionOpen}
         onToggleSection={toggleSection}
         latestStressors={latestStressors}
-        stressorsOpen={stressorsOpen}
-        onToggleStressors={() => setStressorsOpen((open) => !open)}
         onContactSaved={(nextContact, nextIdentity) => {
           setContactOverride({ basis: contactClient, value: nextContact })
           setDemographicsOverride({

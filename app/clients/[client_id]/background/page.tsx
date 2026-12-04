@@ -180,6 +180,7 @@ export default async function ClientBackgroundRoute({
       people: data.relationships,
       issues: data.issues ?? [],
       events: data.events,
+      latestStressorsAnswers: latestStressors?.answers ?? null,
     })
   }
 

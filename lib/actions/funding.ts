@@ -1557,7 +1557,7 @@ export async function upsertFundingApproval(
   const fundingApprovalTypeId =
     String(formData.get("funding_approval_type_id") ?? "").trim() || null
   let claimId = String(formData.get("claim_id") ?? "").trim() || null
-  let referrerId = String(formData.get("referrer_id") ?? "").trim() || null
+  const referrerId = String(formData.get("referrer_id") ?? "").trim() || null
   const startDate = String(formData.get("start_date") ?? "").trim() || null
   const endDate = String(formData.get("end_date") ?? "").trim() || null
   const appointmentsApprovedRaw = String(

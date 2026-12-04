@@ -52,6 +52,18 @@ function displayValue(value: string | null | undefined) {
   return value?.trim() || "—"
 }
 
+function computeExpiryPercent(
+  startDate: string | null,
+  endDate: string | null
+): number | null {
+  if (!startDate || !endDate) return null
+  const start = new Date(startDate + "T00:00:00").getTime()
+  const end = new Date(endDate + "T00:00:00").getTime()
+  const total = end - start
+  if (total <= 0) return null
+  return Math.min(100, Math.max(0, ((Date.now() - start) / total) * 100))
+}
+
 export default async function FundingApprovalDetailPage({
   params,
 }: {
@@ -92,15 +104,10 @@ export default async function FundingApprovalDetailPage({
     approval.appointmentsAttended
   )
 
-  const expiryPercent = (() => {
-    if (!approval.startDate || !approval.endDate) return null
-    const start = new Date(approval.startDate + "T00:00:00").getTime()
-    const end = new Date(approval.endDate + "T00:00:00").getTime()
-    const now = Date.now()
-    const total = end - start
-    if (total <= 0) return null
-    return Math.min(100, Math.max(0, ((now - start) / total) * 100))
-  })()
+  const expiryPercent = computeExpiryPercent(
+    approval.startDate,
+    approval.endDate
+  )
 
   return (
     <AppShell>

@@ -16,6 +16,10 @@ import { buildTemplateVariablesFromLinkResponse } from "@/lib/email/link-respons
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
 
+function estimatedLinkExpiry(): Date {
+  return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+}
+
 export default async function ClientAssessmentsPage({
   params,
 }: {
@@ -57,7 +61,7 @@ export default async function ClientAssessmentsPage({
 
   const clientName = `${client.firstName} ${client.lastName}`
   const clientEmail = client.email?.trim() || null
-  const estimatedExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+  const estimatedExpiry = estimatedLinkExpiry()
   const templateVariables = emailContext
     ? buildTemplateVariablesFromLinkResponse({
         clientFirstName: client.firstName,

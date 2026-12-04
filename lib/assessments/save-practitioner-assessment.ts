@@ -5,9 +5,7 @@ import { redirect } from "next/navigation"
 
 import {
   assessmentInstances,
-  assessmentResponses,
   assessmentResults,
-  auditEvents,
   clients,
 } from "@/db/schema"
 import {
@@ -22,6 +20,10 @@ import {
   loadFormDefinitionByCode,
   type LoadedFormDefinition,
 } from "@/lib/assessments/load-form-definition"
+import {
+  persistEditPractitionerAssessmentInTx,
+  persistNewPractitionerAssessmentInTx,
+} from "@/lib/assessments/persist-practitioner-assessment"
 import { canCompleteInSharedForm } from "@/lib/assessments/practitioner-routes"
 import {
   scoreAssessment,
@@ -178,106 +180,19 @@ export async function saveNewPractitionerAssessment(
   let resultId: string | null = null
 
   await db.transaction(async (tx) => {
-    const [instance] = await tx
-      .insert(assessmentInstances)
-      .values({
-        assessmentDefinitionId: definition.assessmentDefinitionId,
-        clientId,
-        practiceId: context.practiceId,
-        practitionerProfileId: context.practitionerProfileId,
-        sessionNoteId,
-        status: "submitted",
-        submittedAt: now,
-      })
-      .returning({
-        assessmentInstanceId: assessmentInstances.assessmentInstanceId,
-      })
-
-    if (rows.length > 0) {
-      await tx.insert(assessmentResponses).values(
-        rows.map((row) => {
-          const elementId = definition.elementIdByKey[row.elementKey]
-          if (!elementId) {
-            throw new Error(`Missing element id for ${row.elementKey}`)
-          }
-          return {
-            assessmentInstanceId: instance.assessmentInstanceId,
-            assessmentElementId: elementId,
-            clientId,
-            practiceId: context.practiceId,
-            responseValue: row.responseValue,
-            scoreValue: row.scoreValue,
-            responseOrder: row.responseOrder,
-          }
-        })
-      )
-    }
-
-    if (scored) {
-      // Same result columns + default status ("scored") as the client submit route.
-      // MSE uses this path even though scoring_enabled is false on the definition.
-      const [result] = await tx
-        .insert(assessmentResults)
-        .values({
-          assessmentInstanceId: instance.assessmentInstanceId,
-          clientId,
-          practiceId: context.practiceId,
-          score: scored.score,
-          severity: scored.severity,
-          structuredScoreJson: scored.structuredScoreJson,
-          assessmentDate,
-        })
-        .returning({
-          assessmentResultId: assessmentResults.assessmentResultId,
-        })
-
-      await tx.insert(auditEvents).values({
-        practiceId: context.practiceId,
-        userId: context.userId,
-        clientId,
-        eventType: "assessment.submitted",
-        entityType: "assessment_instance",
-        entityId: instance.assessmentInstanceId,
-      })
-
-      resultId = result.assessmentResultId
-
-      await tx.insert(auditEvents).values({
-        practiceId: context.practiceId,
-        userId: context.userId,
-        clientId,
-        eventType: "assessment_result.scored",
-        entityType: "assessment_result",
-        entityId: result.assessmentResultId,
-      })
-    } else {
-      // Unscored practitioner-only (LRAMP): status completed, no numeric score.
-      const [result] = await tx
-        .insert(assessmentResults)
-        .values({
-          assessmentInstanceId: instance.assessmentInstanceId,
-          clientId,
-          practiceId: context.practiceId,
-          score: null,
-          severity: null,
-          status: "completed",
-          assessmentDate,
-        })
-        .returning({
-          assessmentResultId: assessmentResults.assessmentResultId,
-        })
-
-      resultId = result.assessmentResultId
-
-      await tx.insert(auditEvents).values({
-        practiceId: context.practiceId,
-        userId: context.userId,
-        clientId,
-        eventType: "assessment.submitted",
-        entityType: "assessment_instance",
-        entityId: instance.assessmentInstanceId,
-      })
-    }
+    const saved = await persistNewPractitionerAssessmentInTx(tx, {
+      definition,
+      clientId,
+      practiceId: context.practiceId,
+      practitionerProfileId: context.practitionerProfileId,
+      userId: context.userId,
+      sessionNoteId,
+      assessmentDate,
+      rows,
+      scored,
+      now,
+    })
+    resultId = saved.assessmentResultId
   })
 
   // NV-4: New → Save shows the new record (result).
@@ -367,68 +282,18 @@ export async function saveEditPractitionerAssessment(
   let resultId: string | null = null
 
   await db.transaction(async (tx) => {
-    await tx
-      .delete(assessmentResponses)
-      .where(eq(assessmentResponses.assessmentInstanceId, instanceId))
-
-    if (rows.length > 0) {
-      await tx.insert(assessmentResponses).values(
-        rows.map((row) => {
-          const elementId = definition.elementIdByKey[row.elementKey]
-          if (!elementId) {
-            throw new Error(`Missing element id for ${row.elementKey}`)
-          }
-          return {
-            assessmentInstanceId: instanceId,
-            assessmentElementId: elementId,
-            clientId,
-            practiceId: context.practiceId,
-            responseValue: row.responseValue,
-            scoreValue: row.scoreValue,
-            responseOrder: row.responseOrder,
-          }
-        })
-      )
-    }
-
-    if (scored) {
-      const [result] = await tx
-        .update(assessmentResults)
-        .set({
-          score: scored.score,
-          severity: scored.severity,
-          structuredScoreJson: scored.structuredScoreJson,
-          assessmentDate,
-        })
-        .where(eq(assessmentResults.assessmentInstanceId, instanceId))
-        .returning({
-          assessmentResultId: assessmentResults.assessmentResultId,
-        })
-      resultId = result?.assessmentResultId ?? null
-    } else {
-      const [result] = await tx
-        .update(assessmentResults)
-        .set({ assessmentDate })
-        .where(eq(assessmentResults.assessmentInstanceId, instanceId))
-        .returning({
-          assessmentResultId: assessmentResults.assessmentResultId,
-        })
-      resultId = result?.assessmentResultId ?? null
-    }
-
-    await tx
-      .update(assessmentInstances)
-      .set({ updatedAt: now })
-      .where(eq(assessmentInstances.assessmentInstanceId, instanceId))
-
-    await tx.insert(auditEvents).values({
+    const saved = await persistEditPractitionerAssessmentInTx(tx, {
+      definition,
+      instanceId,
+      clientId,
       practiceId: context.practiceId,
       userId: context.userId,
-      clientId,
-      eventType: "assessment.updated",
-      entityType: "assessment_instance",
-      entityId: instanceId,
+      assessmentDate,
+      rows,
+      scored,
+      now,
     })
+    resultId = saved.assessmentResultId
   })
 
   // NV-4: Edit → Save shows the record (result).

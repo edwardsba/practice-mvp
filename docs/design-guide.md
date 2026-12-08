@@ -21,6 +21,7 @@
 | 12 | Background interview and trees | IV |
 | 13 | Navigation and the back arrow | NV |
 | 14 | Privacy and security | PV |
+| 15 | Assessment templates | AT |
 | A | Appendix: Known gaps | — |
 | B | Appendix: Change log | — |
 
@@ -51,7 +52,7 @@ Every signed-in page uses `AppShell` and one of two shared headers, with content
 - **PG-3 Width.** The content column is `max-w-3xl`, centred. Wide tables and the calendar may go wider; nothing else does.
 - **PG-4 Sections.** A page is a stack of section cards (white, thin border, rounded, 16 px padding), 16 px apart. Each card has a short heading and, when relevant, a status pill on the right.
 - **PG-5 Actions.** One primary action per page, top right in the header. Actions for one section sit in that section's header or footer, never floating. Assessment forms are the exception: their Save, Submit or Complete is at the end of the form (FM-14).
-- **PG-6 Long forms** (assessments, the interview) use numbered, foldable sections with progress chips at the top. Practitioner assessments have one Save for the whole form; the interview has one Confirm per section. A form with only one section has no chips and no foldable section (FM-15). **Progress chips** show where you are: the current section is dark; not started is grey; started with work left is amber; done is green. On paged forms (client forms) the current chip is the page you're on; on one-page forms (the interview, MSE, LRAMP) it's the section you're looking at, and it follows as you scroll.
+- **PG-6 Long forms** (Practitioner assessments, Client forms and the interview) use foldable sections with progress chips at the top (AT-6); sections are lettered (AT-10), except in the interview (IV). Practitioner assessments have one Submit for the whole form; the interview has one Confirm per section. A form with only one section has no chips and no foldable section (FM-15). **Progress chips** show where you are: the current section is dark; not started is grey; started with work left is amber; done is green. On a form split into pages, the current chip is the page you're on; on a one-page form it's the section you're looking at, and it follows as you scroll.
 
 ## 2. Text and spacing (TX)
 
@@ -87,11 +88,14 @@ A button does something; a link goes somewhere.
 | Client purple | Only "Use client's" (`clientUseButtonClass`) | On a purple Client: line |
 
 - **BT-2 One primary per area.** Two dark buttons side by side is a mistake.
-- **BT-3 Footer order:** Remove (left) · Cancel · Save (right).
+- **BT-3 Footer order:** Remove (left) · Cancel · Save (right). On phones, buttons stack instead (BT-8).
 - **BT-4 Disabled** buttons say why underneath, in muted text, e.g. "Decide 1 possible match first."
 - **BT-5 Links** are blue, underlined on hover, and only for navigation or opening something. Blue is never a status colour.
 - **BT-6 A value as a link.** In the interview and on info pages, the value itself opens its editor (black text, thin grey underline). There are no separate "Edit" links next to values.
 - **BT-7 Add buttons:** ⊕ in a circle on tree lines; a dashed "+ Add …" button below lists in forms.
+- **BT-8 Button layout by screen width.** The same layout as `ConfirmDialog` (PN-5).
+  - **Under 640 px wide** (phones): the primary button (Save, Submit, Next) is full width, with Cancel or Back full width underneath.
+  - **640 px and wider** (tablets in either orientation, computers): side by side at the right, in BT-3 order.
 
 ## 4. Fields and forms (FM)
 
@@ -137,7 +141,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 
   Yellow lines are warnings (FM-11). Purple lines can be accepted all at once ("Accept N client changes and confirm"); yellow lines can't. No "Nothing to record" button where Yes / No lines are used.
 - **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). Client forms don't collect people; people are created in the interview.
-- **FM-11 Confirm with warnings.** Confirm is never blocked by open items. Unanswered questions and yellow lines are warnings: Confirm asks "Confirm with N warning(s)?", listing them, with Confirm anyway or Go back. Confirming leaves yellow items yellow, and the section shows "Confirmed · N warnings". One confirmation process throughout.
+- **FM-11 Confirm with warnings.** Confirm is never blocked by open items. Unanswered questions and yellow lines are warnings: Confirm asks "Confirm with N warning(s)?", listing them, with Confirm anyway or Go back. Confirming leaves yellow items yellow, and the section shows "Confirmed · N warnings". One confirmation process throughout. This is the one exception to FM-16.
 
 ### 4D. Section forms
 
@@ -145,6 +149,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 - **FM-13 Section form panel.** Section forms open in the shared `SidePanel`. On phones it's full screen, with "← Back" and the title at the top and Save fixed at the bottom. On computers it's a 560 px panel from the right, with the page visible beside it. Save returns to the same place on the page, and the changed section briefly highlights. Back with changes asks "Discard changes?" (PN-5).
 - **FM-14 Form buttons at the end.** Assessment forms (practitioner, client and the background interview) put their main buttons (Cancel and Save, Submit, Complete) at the end of the form, not in a floating bar. The sticky header and leave warnings stay. Section form panels (FM-13) are the exception: Save stays fixed at the bottom of the panel.
 - **FM-15 One-section forms** show no progress bar and no section card. The questions sit directly under the header.
+- **FM-16 Required questions: one main rule.** An unanswered required question stops Save, Submit and Next (AT-24). This applies to every form unless a rule names an exception. **Exception:** the Background interview (FM-11).
 
 ## 5. Panels, dialogs and confirmations (PN)
 
@@ -244,15 +249,15 @@ Every screen is designed for a 390 px phone first, then widened for desktop.
 
 What clients see (assessment links and, later, the pre-session form) is calm, plain and the same for every assessment.
 
-- **CP-1 No app chrome:** no menu and no practitioner data. Just the practice name, the assessment title and a short intro.
-- **CP-2 The shared form engine only:** numbered sections with progress chips (none when there's only one section, FM-15) and a final 'Submit'. Each form is paged (Back / Next) or one page, as agreed for that form (`client_layout`). No saving before Submit until the client portal exists (PV-4).
+- **CP-1 No app chrome:** no menu and no practitioner data. Just the practice name, the client-facing name (AT-2) and the instructions (AT-5).
+- **CP-2 The shared form engine only,** laid out as a Questionnaire (AT-14) or a Client form (AT-16), with a final 'Submit'. No saving before Submit until the client portal exists (PV-4).
 - **CP-3 Nothing is required** unless clinically necessary. Every Yes / No question offers "I'd rather talk about it in person".
 - **CP-4 Wording speaks to the client** ("you"), at a reading age of about 12.
 - **CP-5 After sending:** the one shared thank-you page ('Thank you. Your answers have been submitted. You can close this page now.'). It never names the practitioner. The link can't be used again.
 - **CP-6 Colours:** only grey, amber and green for progress, and red for errors. Purple is never shown to clients.
 - **CP-7 People and history entries** No client form collects other people's details; people are recorded in the interview. History entries on client forms are cards on the page, never a pop-up: one full-width card per entry, titled by what's typed (or "Entry 2" until then), with its fields open and "+ Add another …" under the last card. A "Yes" that opens a list adds the first card. Remove asks first, with the shared confirm dialog, only when the card has something typed in.
 - **CP-8 Keep it simple.** Client forms collect the simple case. When an answer shows the situation is complicated (e.g. raised by someone other than their biological parents), the form stops asking and leaves it for the interview, with a short note to the client. Free-text detail is asked in the interview, not the client form.
-- **CP-9 Panels.** On client forms, each subgroup is its own card, titled by the subgroup label. Every question can be answered, if only with "No", "None of these", "Not sure" or "I'd rather talk about it in person". Nothing is indented on client forms.
+- **CP-9 Panels.** On client forms, each subgroup is its own card, titled by the subgroup label. Every question can be answered, if only with "No", "None of these", "Not sure" or "I'd rather talk about it in person". Sub-questions are indented, as everywhere (AT-9).
 - **CP-10 Progress chips** follow PG-6. On client forms: the current page is dark; not opened is grey; visited with any visible question unanswered is amber, with the count; visited with everything answered is green. "Answered" includes No, None of these, Not sure and I'd rather talk about it in person. On a one-page client form, the chips follow the card in view.
 - **CP-11 Helpful pre-fills.** A client form may fill in an answer or add a first card from an earlier answer (e.g. Divorced → "Yes" to past relationships and a "Your former partner" card). It only fills what's unanswered, never overwrites the client, and shows "Filled in from your relationship status. Change it if it's not right." until they change it. (Not used by the Background self-report since v5.)
 
@@ -263,8 +268,8 @@ Every assessment, client or practitioner, is data in the database, filled in on 
 - **AS-1 No assessment-specific pages.** Adding an assessment means adding its definition, elements and options. It never gets its own page, form or results layout.
 - **AS-2 The only per-assessment code** allowed is a scoring rule (`lib/assessments/scoring/`) and a summary box (`lib/assessments/result-summaries.ts`).
 - **AS-3 Results page:** a summary box at the top with the result at a glance, then every answer in a question-left / answer-right table, in form order.
-- **AS-4 Practitioner forms** (MSE, LRAMP) use the same form, with numbered sections, progress chips and one Save (one section: no chips, FM-15).
-- **AS-5 Assessment lists** for a client show the name, date, status pill and result summary, newest first.
+- **AS-4 Practitioner forms** follow their template: a Questionnaire (AT-14) or a Practitioner assessment (AT-15).
+- **AS-5 Assessment lists** for a client show the nickname (AT-2), date, status pill and result summary, newest first.
 - **AS-6 Element keys are unique across all assessments.** New keys start with the assessment's short code (e.g. `bsr_sex`), so a later assessment can never take over an existing question.
 - **AS-7 One start process.** Every assessment a practitioner completes, the Background interview included, starts from the shared Start assessment page. A button for one assessment opens that page with the assessment pre-selected (`?preselect=<code>`), shown selected with a button naming it; any other assessment can still be chosen. It opens from '+ Add assessment' on the Assessments page, 'Start assessment' in the client page's Actions menu, and the Background page's 'Start background interview'.
 - **AS-8 Repeated, unscored assessments** (e.g. Stressors) are dated results like any other. Their summary box lists what's current and shows 'Compared over time': each category against up to six results, newest first (client-completed columns marked ' · client') (Yes / No / —), with changes in bold.
@@ -479,6 +484,159 @@ The app holds health information, the most sensitive kind of personal informatio
 - **PV-9 Tell clients plainly.** Every client form says what is collected, why, and who will see it, and that nothing is shared until they press Submit.
 - **PV-10 Every round checks privacy.** Each prompt states its privacy impact, or "none". Each review checks the change against PV-1 to PV-9. The monthly health audit checks them too. A change that touches client data and doesn't meet a PV rule doesn't merge.
 
+## 15. Assessment templates (AT)
+
+Every assessment uses one of four templates. A template is a fixed order of page parts, and each part has one look and one behaviour.
+
+### 15A. The templates and names
+
+- **AT-1 Four templates.** Every assessment is labelled with one template and follows it exactly. The template follows the layout, not who completes it. A new assessment is given a template before it is built.
+
+| Template | Use for | Not for | Assessments |
+| --- | --- | --- | --- |
+| Questionnaire (AT-14) | Short standard measures with no sections, completed by the client through a link or by the practitioner in session | Anything with sections or sub-questions | GAD-7, PHQ-9, DASS-21, PCL-5, PC-PTSD-5, ASSIST, ASQ, ASRM, ASRS Part A, ASRS Part B, DES-B, Level 1 Cross-Cutting, PHQ-15, the five DSM-5-TR severity measures, SCI, Substance Use L2, Specific Disorder Selector, PSF, BTP, PID-5-FBF, Stressors |
+| Practitioner assessment (AT-15) | Long clinical assessments in sections, completed only by the practitioner | Anything sent to clients | LRAMP, MSE |
+| Client form (AT-16) | Long forms in sections, sent to clients | Anything the practitioner completes | Background self-report; the intake when built |
+| Imported (AT-17) | Results completed elsewhere and uploaded | Anything completed in the app | SAGE-SR Background, SAGE-SR Core, SAGE-SR Personality |
+
+  **The one exception** is the Background interview. It belongs to no template and keeps its own rules (section 12, IV), including one Confirm per section and never blocking Confirm (FM-11, AT-21).
+
+- **AT-2 Three names.** Every assessment has three names, and each place uses exactly one:
+
+| Name | Example | Shown |
+| --- | --- | --- |
+| Formal name | Generalised Anxiety Disorder 7-item | Reports and other formal documents; under the title on the results page |
+| Nickname | GAD-7 | Everywhere else in the app: form titles, lists, Start assessment, results pages, emails to the practitioner |
+| Client-facing name | Anxiety | Everything the client sees: the client's form, the email or text with their link. Only Questionnaires and Client forms have one |
+
+### 15B. Page parts
+
+Each part is built once as a shared component and used by every template that lists it.
+
+- **AT-3 Header.**
+  - **Client version:** the practice name in small grey text, then the client-facing name as the page title. No menu, back arrow or practitioner details (CP-1).
+  - **Practitioner version:** the app bar, the back arrow (PG-2, "← Back to assessments"), then the nickname as the page title.
+- **AT-4 Details card.** Practitioner version only.
+  - A card under the header showing the client's name and the assessment date as written text, never as fields.
+  - Tapping anywhere on the card opens the Assessment details form in the section-form panel (FM-13).
+  - That form changes only the date: it defaults to today and can't be in the future. The client can never be changed. Save returns to the form with the card updated; Back with a change asks "Discard changes?" (PN-5).
+  - The practitioner isn't shown. The result records the signed-in practitioner.
+- **AT-5 Instructions.** Plain text under the header (or under the details card), in the same words for client and practitioner, e.g. "Over the last 2 weeks, how often have you been bothered by any of the following problems?". Left out when the assessment has none. Never inside a question panel.
+- **AT-6 Progress chips.** One chip per section, in a bar at the top that stays visible while scrolling. Tapping a chip opens and scrolls to its section. The current chip follows the section in view (or the page, on a form split into pages). Colours: PG-6 on practitioner forms, CP-10 on client forms. No chips when there is only one section (FM-15). Chips track sections, never questions.
+- **AT-7 Question panel** (standard layout). One card per question, holding, in order: the question number (AT-11) in grey, the question text in bold, the required mark (AT-12), then the answers as full-width rows, one per line (FM-1). Used only by Questionnaires.
+- **AT-8 Section panel** (section layout). One card per section, with the section letter and heading at the top (AT-10). Questions sit inside it one after another, each as: number, question text, required mark, answer rows. Questions are never cards inside the section card. A subheading inside a section is a small heading within the card; on Client forms, each subheading is its own card instead (CP-9). Sections can be folded on Practitioner assessments.
+- **AT-9 Sub-questions.** A sub-question (follow-up) appears only when the answer that opens it is chosen. It sits directly under that answer, indented with a 2 px grey line (FM-2), on every template that has them. If the opening answer changes, the sub-question disappears and its answer is not saved (Now). Questionnaires have no sub-questions.
+- **AT-10 Section labels.** Sections are lettered A, B, C… on every template that has sections, whatever the published instrument uses, so a section and a question never look alike. Subheadings get no letter. (The Background interview keeps its own numbering, IV.)
+- **AT-11 Question numbers.** Every question is numbered.
+  - **Questionnaires:** 1, 2, 3, as in the published instrument.
+  - **In sections:** numbering restarts at 1 in each section; subheadings don't restart it.
+  - **Sub-questions** add a dot and a number at each level: 3, then 3.1 and 3.2, then 3.1.1.
+  - **Not numbered:** instructions, notes and headings.
+  - **On the form** only the number shows ("3.", "3.1"), because the section heading shows the letter. **On results pages and in reports** the full reference shows ("C3.1").
+  - **Display only.** Numbers are worked out from question order and never stored. Answers stay linked by question key, so reordering or adding questions never changes saved answers.
+- **AT-12 Required mark.** A required question shows a red * after its text. Optional questions have no mark. A sub-question is required only while it is shown. Which questions are required is set per assessment; on client forms, only what is clinically necessary (CP-3).
+- **AT-13 Buttons.** At the end of the form, never floating (FM-14), laid out by screen width (BT-8). One primary button per form (BT-2). Labels: Submit (send the form), Cancel (practitioner: leave without saving), Back and Next (between pages of a split Client form).
+
+### 15C. The templates, part by part
+
+- **AT-14 Questionnaire.** The original client GAD-7 is the reference design. One page, no sections, chips or sub-questions.
+
+| # | Part | Client | Practitioner |
+| --- | --- | --- | --- |
+| 1 | Header (AT-3) | Practice name, client-facing name | Back arrow, nickname |
+| 2 | Details card (AT-4) | — | Client name, date |
+| 3 | Instructions (AT-5) | Yes | Yes, same words |
+| 4 | Questions (AT-7) | One panel per question | One panel per question |
+| 5 | Buttons (AT-13) | Submit | Submit, Cancel |
+| 6 | After Submit (AT-22) | Thank-you page | Results page |
+
+- **AT-15 Practitioner assessment.** Practitioner only; never sent to clients.
+
+| # | Part | |
+| --- | --- | --- |
+| 1 | Header (AT-3) | Back arrow, nickname |
+| 2 | Details card (AT-4) | Client name, date |
+| 3 | Progress chips (AT-6) | One per section |
+| 4 | Instructions (AT-5) | If any |
+| 5 | Sections and questions (AT-8, AT-9) | One foldable panel per section |
+| 6 | Buttons (AT-13) | Submit, Cancel |
+| 7 | After Submit (AT-22) | Results page |
+
+- **AT-16 Client form.** Client only; client rules CP-1 to CP-11 apply.
+
+| # | Part | |
+| --- | --- | --- |
+| 1 | Header (AT-3) | Practice name, client-facing name |
+| 2 | Progress chips (AT-6) | One per section |
+| 3 | Instructions (AT-5) | If any |
+| 4 | Sections and questions (AT-8, AT-9) | One panel per subheading (CP-9); history entries as their own cards (CP-7) |
+| 5 | Buttons (AT-13) | Submit; Back and Next between pages when split |
+| 6 | After Submit (AT-22) | Thank-you page |
+
+  **One page by default,** to keep it simple. A long form may be split into pages, one section per page, decided form by form and recorded in its definition.
+
+- **AT-17 Imported.** No form.
+
+| # | Part | |
+| --- | --- | --- |
+| 1 | Header (AT-3) | Back arrow, nickname |
+| 2 | Details card (AT-4) | Client name, the date completed elsewhere (not the upload date) |
+| 3 | Upload | The PDF report; the app reads it in (Now) |
+| 4 | Results page (AT-23) | Shared results page |
+
+  Never started from Start assessment (AS-7) and never sent to clients.
+
+### 15D. Submitting
+
+- **AT-18 Questionnaire, client.**
+  - Nothing is saved before Submit, and nothing is kept on the device (PV-4).
+  - Submit with a required question unanswered: nothing is sent; the missed questions show their errors (AT-24).
+  - Submit with everything required answered: the button reads "Submitting…" and can't be tapped again (Now); the answers are sent once; the link is used up (CP-5); the thank-you page opens.
+- **AT-19 Questionnaire and Practitioner assessment, practitioner.**
+  - Submit: as AT-18, then the new result's results page opens.
+  - Cancel, or any way of leaving (back arrow, menu, browser back) with something answered or the date changed: asks "Discard your answers?" (PN-5). With nothing changed: leaves without asking.
+  - A Practitioner assessment has one Submit for the whole form, never one per section.
+- **AT-20 Client form.** As AT-18. On a form split into pages, Next checks only that page's required questions and won't move on until they're answered; Back never checks and never loses answers.
+- **AT-21 Background interview (the exception).** One Confirm per section. Confirm is never blocked: unanswered questions and differences become warnings, and Confirm asks "Confirm with N warning(s)?" (FM-11). Rules in section 12 (IV).
+
+### 15E. After submitting, editing and errors
+
+- **AT-22 After Submit.** Clients: the one shared thank-you page (CP-5), which never names the practitioner. Practitioners: the new result's results page (AT-23), whose back arrow goes to the client's Assessments.
+- **AT-23 Results page.** The shared results view for every template (AS-1, AS-3): header with the nickname and, under it, the formal name; the details card; the summary box; then every shown question with its full reference (AT-11) and answer, in form order. An optional question left blank shows "Not answered".
+- **AT-24 Missing required answers.** Each missed question gets a red outline and "Please answer this question." under it (FM-4). The page scrolls to the first one and moves focus to it. A red line above the Submit button also says how many need an answer ("2 questions need an answer"), so the reason is visible where the button was tapped. The errors clear as each question is answered.
+- **AT-25 Editing an earlier result** (practitioner). Only results the practitioner completed can be edited. A client's answers are kept as the client gave them and are never changed by the practitioner: a client-completed result has no Edit. Editing opens the same form with the saved answers filled in and the details card showing the result's date. Submit updates that result (never a new one) and returns to its results page. Cancel follows AT-19.
+
+### 15F. Edge cases
+
+- **AT-26 Edge cases.** What happens in situations the templates don't show:
+
+| Situation | What happens | Status |
+| --- | --- | --- |
+| No instructions | The instructions part is left out | Agreed |
+| Only one section | No chips and no section card (FM-15) | Now |
+| An answer that opened sub-questions is changed | The sub-questions disappear and their answers aren't saved | Now |
+| Submit tapped twice | The button reads "Submitting…" and is disabled; one result only | Now (client); agreed (practitioner) |
+| Sending fails (no connection, server error) | Nothing is lost while the page is open. A red line above Submit: "Your answers weren't sent. Check your connection and try again." | Agreed |
+| Client closes or reloads the page before Submit, with something answered | The browser's own "Leave page?" warning; answers are lost if they leave, because nothing is stored on the device (PV-4) | Agreed |
+| Client link already used, expired or wrong | The page "This link is no longer valid. Please contact the practice if you need a new link." | Now; second sentence agreed |
+| Practitioner signed out mid-form (session ended) | Submit fails and shows "You've been signed out. Sign in again; your answers weren't saved." | Agreed |
+| Pre-filled answers | Amber "Pre-filled" tag until confirmed (FM-3) | Now |
+| Date changed to an earlier day | The result is listed and compared by that date (AS-5, AS-8) | Agreed |
+| Very long question or answer text | Wraps onto more lines; never cut off | Agreed |
+| Very long questionnaire (e.g. PID-5-FBF, 100 questions) | Still one page; numbers keep the place | Agreed |
+| Phone rotated or window resized mid-form | Layout follows the new width (BT-8); answers are kept | Agreed |
+| Practitioner opens a result the client completed | Read only: no Edit (AT-25) | Agreed |
+
+### 15G. Accessibility
+
+- **AT-27 Accessibility** (WCAG 2.2 AA).
+  - Each question is one group with its number and text as the group's label, so screen readers read "3. Trouble relaxing, required" before the answers.
+  - Required questions are announced as required, not only shown with a red *.
+  - Each error message is linked to its question and read out; focus moves to the first missed question (AT-24).
+  - Colour is never the only signal: chips also carry a count or a label (CP-10), and errors also carry text.
+  - Touch targets are at least 44 × 44 px (PH-1); the form works at 200% text zoom and in both orientations.
+  - Keyboard order follows reading order; every part, including chips and the details card, can be reached and used by keyboard.
+
 ## Appendix A: Known gaps
 
 This is where the system doesn't match the guide yet. Add a row when a gap is found; delete it when fixed, and note the fix in the Change log. Last checked 28 Nov 2026 against `main` (`618765a`).
@@ -509,6 +667,8 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | FM-12 | Medication | Medication is recorded only as 'currently taking medication' and the supervising professional (`client_backgrounds.medication_json`). The structure for specific medications (history medication entries with a prescriber) is kept but not used. | An option for future consideration: list specific medications (with Ben) |
 | AS-7 | Session note | Doesn't yet open the shared Start assessment process (its LRAMP block starts on its own) | Check when the session note is reviewed (with Ben) |
 | — | Main reason for attending | Stored in the old stressors record; no longer shown on the Background page | Move to the intake assessment (with Ben) |
+| PV-9 | Client privacy notice | The client forms' privacy box (from BR.6) isn't part of the templates; its wording isn't agreed, so client forms don't currently meet PV-9 | Agree the wording with Ben (possibly as the intake's collection notice), then revisit PV-9 |
+| AT-1 to AT-27, BT-8, FM-16 | Assessment forms | Built before the templates: no template label on assessments; two names, not three; a date field instead of the details card; "Not saved yet" banner and Save on practitioner forms; sections and questions not lettered and numbered as AT-10 and AT-11; client questionnaires on the old page (see CP-2); `client_layout` set to paged for most questionnaires; the new edge-case behaviour (AT-24, AT-26) not built; Edit still offered on client-completed results | Build rounds, planned with Ben |
 
 ## Appendix B: Change log
 
@@ -516,6 +676,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 9 Dec 2026 | AT-1 to AT-27, BT-3, BT-8, FM-11, FM-16, PG-6, CP-1, CP-2, CP-9, AS-4, AS-5 | New section 15: four assessment templates built from shared page parts, with the Background interview as the exception; three names per assessment; details card; lettered sections and numbered questions; submitting, editing, errors, edge cases and accessibility; button layout by screen width; one main rule for required questions; sub-questions indented on client forms | Design discussion with Ben, 5 to 9 Dec |
 | 4 Dec 2026 | AS-1, CP-11, IV-3 | Clean-up: client form intros stored in the definition; Biological parents stored as a field, not a marker; seeded-card test fixed; small lint fixes; AGENTS.md interview map updated | Round CL.1 |
 | 4 Dec 2026 | AS-9, AS-8, DT-5, IV-9 | One Stressors assessment for client and practitioner (13 questions, in person, no notes); interview colours from the client's result; self-harm, trauma and text lists off the Background self-report | Round ST.3 |
 | 4 Dec 2026 | FM-14, FM-15, PH-5, PG-5, PG-6, AS-4, CP-2, FM-1 | No floating action bars on assessment forms (PH-5 rewritten); one-section forms simplified; Stressors help line shown once | Round AF.1 |

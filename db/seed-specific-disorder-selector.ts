@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 // Specific Disorder Selector Assessment — Tier 2, triggered alongside DASS-21 by the same
@@ -82,7 +83,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "SPECIFIC_DISORDER_SELECTOR",
-      assessmentName: "Specific Disorder Selector Assessment",
+      ...tb1SeedDefinitionFields("SPECIFIC_DISORDER_SELECTOR"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

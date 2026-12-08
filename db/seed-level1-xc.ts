@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 // domainCode values match what battery_trigger_rules and the Tier 2/3 reference docs use.
@@ -73,7 +74,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "LEVEL1_XC",
-      assessmentName: "DSM-5-TR Level 1 Cross-Cutting Symptom Measure—Adult",
+      ...tb1SeedDefinitionFields("LEVEL1_XC"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

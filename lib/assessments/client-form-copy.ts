@@ -1,6 +1,9 @@
 /**
  * Shared client-facing copy for thank-you screens (CP-5) and the collection
  * notice (PV-9). Pure — no React or database.
+ *
+ * Form instructions (AT-5) come from assessment_definitions.instructions via
+ * the loaders — left out when null. No shared default fallback.
  */
 
 export const CLIENT_THANK_YOU_HEADING = "Thank you"
@@ -26,10 +29,9 @@ export function clientThankYouContent(practiceName: string): ClientThankYouConte
   }
 }
 
-export const DEFAULT_CLIENT_FORM_INTRO =
-  "Please answer the following questions as honestly as you can."
-
-export function clientFormIntro(clientIntro?: string | null): string {
-  const trimmed = clientIntro?.trim()
-  return trimmed ? trimmed : DEFAULT_CLIENT_FORM_INTRO
+/**
+ * Trim definition instructions for display. Empty / null → "" (AT-5: left out).
+ */
+export function clientFormIntro(instructions?: string | null): string {
+  return instructions?.trim() ?? ""
 }

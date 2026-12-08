@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 // PID-5-FBF (Faceted Brief Form) — 100 items, 25 facets (4 items each). Verbatim APA item
@@ -157,7 +158,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "PID5_FBF",
-      assessmentName: "Personality Inventory for DSM-5 - Faceted Brief Form (PID-5-FBF)",
+      ...tb1SeedDefinitionFields("PID5_FBF"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

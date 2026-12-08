@@ -282,9 +282,11 @@ export function ClientAssessmentForm({
         <h1 className="text-2xl font-semibold tracking-tight">
           {assessmentName}
         </h1>
-        <p className="text-base leading-relaxed text-muted-foreground">
-          {introText}
-        </p>
+        {introText.trim() ? (
+          <p className="text-base leading-relaxed text-muted-foreground">
+            {introText}
+          </p>
+        ) : null}
         <ClientCollectionNotice />
       </header>
 

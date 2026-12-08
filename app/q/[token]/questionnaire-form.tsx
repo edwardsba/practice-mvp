@@ -212,9 +212,11 @@ export function QuestionnaireForm({
           <p className="text-sm text-muted-foreground">{practiceName}</p>
         ) : null}
         <h1 className="text-2xl font-semibold tracking-tight">{assessmentName}</h1>
-        <p className="text-base leading-relaxed text-muted-foreground">
-          {instructionText}
-        </p>
+        {instructionText.trim() ? (
+          <p className="text-base leading-relaxed text-muted-foreground">
+            {instructionText}
+          </p>
+        ) : null}
         <ClientCollectionNotice />
         {contextNote ? (
           <div className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm leading-snug">

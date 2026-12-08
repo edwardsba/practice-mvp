@@ -35,6 +35,7 @@ export const DEFAULT_PRE_SESSION_BATTERY_CODES: PreSessionBatteryCode[] = [
 
 export type SendableAssessment = {
   assessmentCode: string
+  /** Nickname (AT-2) for practitioner Send / battery chips. */
   assessmentName: string
   displayLabel: string
 }
@@ -118,18 +119,19 @@ export function orderSendableAssessments<
   return [...leading, ...rest]
 }
 
+/**
+ * Practitioner Send-list label: nickname (AT-2). Battery codes keep their short
+ * PRE_SESSION labels (which match nicknames).
+ */
 export function displayLabelForAssessment(params: {
   assessmentCode: string
-  assessmentName: string
-  clientDisplayName?: string | null
+  nickname: string
 }): string {
   const upper = params.assessmentCode.toUpperCase()
   if (upper in PRE_SESSION_BATTERY_LABELS) {
     return PRE_SESSION_BATTERY_LABELS[upper as PreSessionBatteryCode]
   }
-  const clientName = params.clientDisplayName?.trim()
-  if (clientName) return clientName
-  return params.assessmentName
+  return params.nickname
 }
 
 export function isPreSessionBatteryCode(

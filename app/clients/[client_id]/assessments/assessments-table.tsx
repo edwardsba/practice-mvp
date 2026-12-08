@@ -20,22 +20,9 @@ const FILTER_OPTIONS = [
   { value: "ASSIST", label: "ASSIST" },
   { value: "ASQ", label: "ASQ" },
   { value: "BTP", label: "BTP" },
-  { value: "PSF", label: "Post-Session Feedback" },
+  { value: "PSF", label: "PSF" },
   { value: "STRESSORS", label: "Stressors" },
 ] as const
-
-const ASSESSMENT_TYPE_LABELS: Record<string, string> = {
-  PHQ9: "PHQ-9",
-  GAD7: "GAD-7",
-  ASSIST: "ASSIST",
-  ASQ: "ASQ",
-  BTP: "BTP",
-  PSF: "Post-Session Feedback",
-  BACKGROUND_SR: "Background questionnaire",
-  LRAMP: "LRAMP",
-  mse: "MSE",
-  STRESSORS: "Stressors",
-}
 
 type AssessmentResultRow = {
   assessmentResultId: string
@@ -44,6 +31,7 @@ type AssessmentResultRow = {
   severity: string | null
   acuteRiskRating: string | null
   assessmentCode: string
+  /** Nickname (AT-2). */
   assessmentName: string
   scoreLabel?: string | null
 }
@@ -56,10 +44,6 @@ function formatDate(value: Date | string) {
     month: "short",
     year: "numeric",
   })
-}
-
-function formatAssessmentType(code: string, name: string) {
-  return ASSESSMENT_TYPE_LABELS[code] ?? name
 }
 
 function formatScore(result: AssessmentResultRow) {
@@ -158,10 +142,7 @@ export function AssessmentsTable({
                     </TableCell>
                     <TableCell>
                       <Link href={resultHref} className="block hover:underline">
-                        {formatAssessmentType(
-                          result.assessmentCode,
-                          result.assessmentName
-                        )}
+                        {result.assessmentName}
                       </Link>
                     </TableCell>
                     <TableCell>

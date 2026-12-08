@@ -772,6 +772,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
       href: "/settings/assessments",
       label: backLabel("assessments"),
     }),
+    // assessmentName data field carries the nickname (AT-2 / TB.1).
     ownLabel: (data) =>
       truncateNavName(data.assessmentName?.trim() || "assessment"),
   },

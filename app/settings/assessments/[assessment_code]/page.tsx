@@ -19,6 +19,11 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { getAssessmentDefinitionByCode } from "@/lib/actions/assessment-definitions"
+import {
+  formalNameOf,
+  nicknameOf,
+  templateLabelOf,
+} from "@/lib/assessments/assessment-names"
 import { requirePractitionerContext } from "@/lib/auth"
 
 function formatYesNo(value: boolean) {
@@ -57,17 +62,22 @@ export default async function AssessmentDefinitionDetailPage({
     notFound()
   }
 
+  const nickname = nicknameOf(definition)
+  const formalName = formalNameOf(definition)
+  const clientFacing = definition.clientFacingName?.trim() || null
+  const instructions = definition.instructions?.trim() || null
+
   return (
     <AppShell>
       <div className="mb-6">
         <BackButton
           page="/settings/assessments/[assessment_code]"
-          data={{ assessmentCode, assessmentName: definition.assessmentName }}
+          data={{ assessmentCode, assessmentName: nickname }}
         />
       </div>
       <EntityPageHeader
         kicker="Assessment definition"
-        name={definition.assessmentName}
+        name={nickname}
       />
 
       <Card className="mb-6">
@@ -77,16 +87,46 @@ export default async function AssessmentDefinitionDetailPage({
         <CardContent>
           <dl className="grid gap-3 sm:grid-cols-2">
             <div>
-              <dt className="text-sm text-muted-foreground">Assessment name</dt>
-              <dd className="font-medium">{definition.assessmentName}</dd>
+              <dt className="text-sm text-muted-foreground">Template</dt>
+              <dd className="font-medium">
+                {templateLabelOf(definition.template)}
+              </dd>
             </div>
             <div>
               <dt className="text-sm text-muted-foreground">Assessment code</dt>
               <dd className="font-medium">{definition.assessmentCode}</dd>
             </div>
             <div>
-              <dt className="text-sm text-muted-foreground">Type</dt>
-              <dd className="font-medium">{definition.assessmentType}</dd>
+              <dt className="text-sm text-muted-foreground">Nickname</dt>
+              <dd className="font-medium">{nickname}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Client-facing name</dt>
+              <dd
+                className={
+                  clientFacing
+                    ? "font-medium"
+                    : "italic text-muted-foreground"
+                }
+              >
+                {clientFacing ?? "None"}
+              </dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-sm text-muted-foreground">Formal name</dt>
+              <dd className="font-medium">{formalName}</dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-sm text-muted-foreground">Instructions</dt>
+              <dd
+                className={
+                  instructions
+                    ? "font-medium whitespace-pre-wrap"
+                    : "italic text-muted-foreground"
+                }
+              >
+                {instructions ?? "None"}
+              </dd>
             </div>
             <div>
               <dt className="text-sm text-muted-foreground">Status</dt>

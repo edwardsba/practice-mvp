@@ -21,6 +21,8 @@ Notable Next 16 conventions already used here:
 
 > **Assessment forms.** Every assessment uses one of four templates (Questionnaire, Practitioner assessment, Client form, Imported), and the Background interview is the one exception. Read design guide section 15 (AT-1 to AT-27) before working on any assessment form, results page or client link page.
 
+> **Assessment names.** Get an assessment's name only through `lib/assessments/assessment-names.ts` (`nicknameOf`, `clientFacingNameOf`, `formalNameOf`). The columns `assessment_name`, `client_display_name`, `client_intro` and `assessment_type` are legacy (TB.1) and must not be read; the guard `assessment-names-guard.selftest.ts` enforces this.
+
 > **Privacy first.** This app holds health information. Every change follows design guide section 14 (PV-1 to PV-10): Australian privacy law, with HIPAA's safeguards as the benchmark. Privacy wins over every other rule. State the privacy impact of each change in your final message. The first rule is to collect less: no new field, column or log entry without a named use (PV-1).
 
 

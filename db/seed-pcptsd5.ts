@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 const GATE_QUESTION_TEXT =
@@ -52,7 +53,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "PC_PTSD5",
-      assessmentName: "Primary Care PTSD Screen for DSM-5 (PC-PTSD-5)",
+      ...tb1SeedDefinitionFields("PC_PTSD5"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 // PCL-5 (PTSD Checklist for DSM-5) — 20 items, triggered by a positive PC-PTSD-5 screen
@@ -74,7 +75,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "PCL5",
-      assessmentName: "PTSD Checklist for DSM-5 (PCL-5)",
+      ...tb1SeedDefinitionFields("PCL5"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

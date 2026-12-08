@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/node-postgres"
 import { Pool } from "pg"
 
 import { assessmentDefinitions } from "./schema"
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 
 config({ path: ".env.local" })
 
@@ -18,20 +19,14 @@ config({ path: ".env.local" })
 const SAGE_SR_DEFINITIONS = [
   {
     assessmentCode: "SAGE_SR_CORE",
-    assessmentName: "SAGE-SR Core",
-    clientDisplayName: "SAGE-SR Core",
     description: "TeleSage SAGE-SR Core — self-report screener built from SCID-5-CV item pools covering mood, anxiety, OCD, PTSD, psychotic-spectrum, ADHD, and substance use disorders. Completed externally on TeleSage's platform; imported into Practice MVP from the Core Clinician Report + Core Response Report PDF pair.",
   },
   {
     assessmentCode: "SAGE_SR_BACKGROUND",
-    assessmentName: "SAGE-SR Background",
-    clientDisplayName: "SAGE-SR Background",
     description: "TeleSage SAGE-SR Background — demographics, ACEs, current SDOH, social supports, resiliency, and self-injury/suicide-risk screening items. Completed externally on TeleSage's platform; imported into Practice MVP from the Background Report + Background Response Report PDF pair.",
   },
   {
     assessmentCode: "SAGE_SR_PERSONALITY",
-    assessmentName: "SAGE-SR Personality",
-    clientDisplayName: "SAGE-SR Personality",
     description: "TeleSage SAGE-SR Personality — categorical screener for all 10 DSM-5-TR personality disorders, with severity tiers and before-age-21 onset flags per item. Completed externally on TeleSage's platform; imported into Practice MVP from the Personality Report + Personality Response Report PDF pair.",
   },
 ] as const
@@ -62,8 +57,7 @@ async function main() {
 
     await db.insert(assessmentDefinitions).values({
       assessmentCode: def.assessmentCode,
-      assessmentName: def.assessmentName,
-      clientDisplayName: def.clientDisplayName,
+      ...tb1SeedDefinitionFields(def.assessmentCode),
       assessmentType: "external_import",
       description: def.description,
       scoringEnabled: false, // no in-app score computation — imported results are pre-scored by TeleSage

@@ -668,7 +668,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | AS-7 | Session note | Doesn't yet open the shared Start assessment process (its LRAMP block starts on its own) | Check when the session note is reviewed (with Ben) |
 | — | Main reason for attending | Stored in the old stressors record; no longer shown on the Background page | Move to the intake assessment (with Ben) |
 | PV-9 | Client privacy notice | The client forms' privacy box (from BR.6) isn't part of the templates; its wording isn't agreed, so client forms don't currently meet PV-9 | Agree the wording with Ben (possibly as the intake's collection notice), then revisit PV-9 |
-| AT-1 to AT-27, BT-8, FM-16 | Assessment forms | Built before the templates: no template label on assessments; two names, not three; a date field instead of the details card; "Not saved yet" banner and Save on practitioner forms; sections and questions not lettered and numbered as AT-10 and AT-11; client questionnaires on the old page (see CP-2); `client_layout` set to paged for most questionnaires; the new edge-case behaviour (AT-24, AT-26) not built; Edit still offered on client-completed results | Build rounds, planned with Ben |
+| AT-1 to AT-27, BT-8, FM-16 | Assessment forms | Built before the templates: a date field instead of the details card; "Not saved yet" banner and Save on practitioner forms; sections and questions not lettered and numbered as AT-10 and AT-11; client questionnaires on the old page (see CP-2); `client_layout` set to paged for most questionnaires; the new edge-case behaviour (AT-24, AT-26) not built; Edit still offered on client-completed results | Build rounds, planned with Ben |
 
 ## Appendix B: Change log
 
@@ -676,6 +676,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 9 Dec 2026 | AT-1, AT-2, AT-5 | Every assessment stores its template, formal name, nickname, client-facing name and instructions; the app shows the nickname, clients see the client-facing name, reports use the formal name; instructions come from the database | Round TB.1 |
 | 9 Dec 2026 | AT-1 to AT-27, BT-3, BT-8, FM-11, FM-16, PG-6, CP-1, CP-2, CP-9, AS-4, AS-5 | New section 15: four assessment templates built from shared page parts, with the Background interview as the exception; three names per assessment; details card; lettered sections and numbered questions; submitting, editing, errors, edge cases and accessibility; button layout by screen width; one main rule for required questions; sub-questions indented on client forms | Design discussion with Ben, 5 to 9 Dec |
 | 4 Dec 2026 | AS-1, CP-11, IV-3 | Clean-up: client form intros stored in the definition; Biological parents stored as a field, not a marker; seeded-card test fixed; small lint fixes; AGENTS.md interview map updated | Round CL.1 |
 | 4 Dec 2026 | AS-9, AS-8, DT-5, IV-9 | One Stressors assessment for client and practitioner (13 questions, in person, no notes); interview colours from the client's result; self-harm, trauma and text lists off the Background self-report | Round ST.3 |

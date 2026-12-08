@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 // groupLabel carries the DASS-21 subscale (Depression/Anxiety/Stress) for each item.
@@ -73,7 +74,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "DASS21",
-      assessmentName: "Depression Anxiety Stress Scales - 21 Item (DASS-21)",
+      ...tb1SeedDefinitionFields("DASS21"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

@@ -73,7 +73,14 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "ASRS",
+      // Legacy combined ASRS seed (not in the TB.1 31-row sheet). NOT NULL columns filled so the seed stays runnable.
       assessmentName: "Adult ADHD Self-Report Scale v1.1 (ASRS-v1.1)",
+      template: "questionnaire",
+      formalName: "Adult ADHD Self-Report Scale v1.1 (ASRS-v1.1)",
+      nickname: "ADHD ASRS",
+      clientFacingName: "Attention and focus",
+      instructions:
+        "Please select the answer that best describes how you have felt and conducted yourself in the past 6 months.",
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

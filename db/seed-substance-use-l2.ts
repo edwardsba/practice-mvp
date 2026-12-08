@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 // DSM-5-TR Level 2 — Substance Use — Adult, adapted from NIDA-Modified ASSIST Question 1
@@ -65,7 +66,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "SUBSTANCE_USE_L2",
-      assessmentName: "DSM-5-TR Level 2 Substance Use - Adult (adapted NIDA-Modified ASSIST Q1)",
+      ...tb1SeedDefinitionFields("SUBSTANCE_USE_L2"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

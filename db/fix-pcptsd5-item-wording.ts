@@ -14,7 +14,7 @@ config({ path: ".env.local" })
 // timeframes at once. Fix: bake "In the past month, have you..." directly into each symptom
 // item's own wording (this is what the reference doc's stem was always meant to attach to —
 // it just never made it into the seeded text), and the shared banner drops to something
-// neutral and timeframe-free for this instrument (see questionnaireInstructionForCode).
+// neutral and timeframe-free for this instrument (see assessment_definitions.instructions).
 const UPDATED_ITEMS: Record<string, string> = {
   pcptsd5_q1:
     "In the past month, have you had nightmares about the event(s) or thought about the event(s) when you did not want to?",

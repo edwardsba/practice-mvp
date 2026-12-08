@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 // Unlike most Level 2 measures, each ASRM item is a set of 5 distinct statements (0-4)
@@ -93,7 +94,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "ASRM",
-      assessmentName: "Altman Self-Rating Mania Scale (ASRM)",
+      ...tb1SeedDefinitionFields("ASRM"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

@@ -3,17 +3,23 @@ import { pgTable, uuid, text, boolean, integer, timestamp, jsonb } from 'drizzle
 export const assessmentDefinitions = pgTable('assessment_definitions', {
   assessmentDefinitionId: uuid('assessment_definition_id').primaryKey().defaultRandom(),
   assessmentCode: text('assessment_code').notNull().unique(),
+  // Legacy: not read since TB.1; dropped in a later clean-up.
   assessmentName: text('assessment_name').notNull(),
-  // Short, plain-language name shown to clients as the page title on /q/[token] — the
-  // full assessmentName above (e.g. "DSM-5-TR Severity Measure for Panic Disorder—Adult")
-  // stays as the admin/technical name everywhere else. Nullable: falls back to
-  // assessmentName if not yet set for a given instrument.
+  // Legacy: not read since TB.1; dropped in a later clean-up.
   clientDisplayName: text('client_display_name'),
   clientLayout: text('client_layout').notNull().default('paged'),
-  // Optional short intro shown above the questions on /q/[token] (AS-1, CP-1).
-  // Nullable: falls back to DEFAULT_CLIENT_FORM_INTRO when unset.
+  // Legacy: not read since TB.1; dropped in a later clean-up.
   clientIntro: text('client_intro'),
+  // Legacy: not read since TB.1; dropped in a later clean-up.
   assessmentType: text('assessment_type').notNull().default('psychometric_assessment'),
+  // AT-1: questionnaire | practitioner_assessment | client_form | imported
+  template: text('template').notNull(),
+  // AT-2: three names
+  formalName: text('formal_name').notNull(),
+  nickname: text('nickname').notNull().unique(),
+  clientFacingName: text('client_facing_name'),
+  // AT-5: optional instructions shown under the header
+  instructions: text('instructions'),
   description: text('description'),
   scoringEnabled: boolean('scoring_enabled').notNull().default(true),
   clientCompletable: boolean('client_completable').notNull().default(true),

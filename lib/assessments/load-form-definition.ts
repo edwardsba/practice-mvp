@@ -5,6 +5,7 @@ import {
   assessmentElements,
   assessmentOptions,
 } from "@/db/schema"
+import { nicknameOf } from "@/lib/assessments/assessment-names"
 import { parseFormListConfig } from "@/lib/assessments/form-lists"
 import {
   parseClientFormLayout,
@@ -26,14 +27,17 @@ export type ElementScoreMeta = {
 export type LoadedFormDefinition = {
   assessmentDefinitionId: string
   assessmentCode: string
-  assessmentName: string
-  /** Display heading: assessment_name from the database. */
+  nickname: string
+  formalName: string
+  clientFacingName: string | null
+  /** Practitioner form / results heading: nickname (AT-2). */
   displayName: string
   scoringEnabled: boolean
   clientCompletable: boolean
   practitionerCompletable: boolean
   clientLayout: ClientFormLayout
-  clientIntro: string | null
+  /** AT-5 instructions from the definition; null when none. */
+  instructions: string | null
   isActive: boolean
   elements: FormElement[]
   elementIdByKey: Record<string, string>
@@ -107,12 +111,14 @@ export async function loadFormDefinitionByCode(
     .select({
       assessmentDefinitionId: assessmentDefinitions.assessmentDefinitionId,
       assessmentCode: assessmentDefinitions.assessmentCode,
-      assessmentName: assessmentDefinitions.assessmentName,
+      nickname: assessmentDefinitions.nickname,
+      formalName: assessmentDefinitions.formalName,
+      clientFacingName: assessmentDefinitions.clientFacingName,
       scoringEnabled: assessmentDefinitions.scoringEnabled,
       clientCompletable: assessmentDefinitions.clientCompletable,
       practitionerCompletable: assessmentDefinitions.practitionerCompletable,
       clientLayout: assessmentDefinitions.clientLayout,
-      clientIntro: assessmentDefinitions.clientIntro,
+      instructions: assessmentDefinitions.instructions,
       isActive: assessmentDefinitions.isActive,
     })
     .from(assessmentDefinitions)
@@ -227,13 +233,17 @@ export async function loadFormDefinitionByCode(
   return {
     assessmentDefinitionId: definition.assessmentDefinitionId,
     assessmentCode: definition.assessmentCode,
-    assessmentName: definition.assessmentName,
-    displayName: definition.assessmentName,
+    nickname: definition.nickname,
+    formalName: definition.formalName,
+    clientFacingName: definition.clientFacingName,
+    displayName: nicknameOf(definition),
     scoringEnabled: definition.scoringEnabled,
     clientCompletable: definition.clientCompletable,
     practitionerCompletable: definition.practitionerCompletable,
     clientLayout: parseClientFormLayout(definition.clientLayout),
-    clientIntro: definition.clientIntro ?? null,
+    instructions: definition.instructions?.trim()
+      ? definition.instructions.trim()
+      : null,
     isActive: definition.isActive,
     elements,
     elementIdByKey,

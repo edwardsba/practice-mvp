@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 // DSM-5-TR Severity Measure for Agoraphobia—Adult. Tier 3 severity-tracking scale, triggered from the Specific Disorder Selector
@@ -66,7 +67,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "AGORAPHOBIA",
-      assessmentName: "DSM-5-TR Severity Measure for Agoraphobia—Adult",
+      ...tb1SeedDefinitionFields("AGORAPHOBIA"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

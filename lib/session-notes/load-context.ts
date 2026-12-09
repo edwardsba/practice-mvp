@@ -9,6 +9,7 @@ import {
   crisisPlans,
   practitionerProfiles,
 } from "@/db/schema"
+import { nicknameOf } from "@/lib/assessments/assessment-names"
 import {
   btpRatingLabel,
   parseBtpInstanceElementsJson,
@@ -117,7 +118,7 @@ const RESULT_COLUMNS = {
   acuteRiskRating: assessmentResults.acuteRiskRating,
   assessmentDefinitionId: assessmentInstances.assessmentDefinitionId,
   assessmentCode: assessmentDefinitions.assessmentCode,
-  assessmentName: assessmentDefinitions.assessmentName,
+  nickname: assessmentDefinitions.nickname,
 } as const
 
 async function loadResultByAppointment(appointmentId: string, assessmentCode: string) {
@@ -197,7 +198,7 @@ async function buildAssessmentResult(
 
   return {
     code: row.assessmentCode,
-    name: row.assessmentName,
+    name: nicknameOf(row),
     assessmentResultId: row.assessmentResultId,
     score: row.score,
     maxScore,

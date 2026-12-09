@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 const ASQ_QUESTIONS = [
@@ -69,7 +70,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "ASQ",
-      assessmentName: "ASQ",
+      ...tb1SeedDefinitionFields("ASQ"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: false,

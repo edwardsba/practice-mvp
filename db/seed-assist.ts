@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 type AssistOption = {
@@ -126,7 +127,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "ASSIST",
-      assessmentName: "ASSIST",
+      ...tb1SeedDefinitionFields("ASSIST"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

@@ -17,8 +17,11 @@ export async function getAssessmentDefinitions(_practiceId?: string) {
     .select({
       assessmentDefinitionId: assessmentDefinitions.assessmentDefinitionId,
       assessmentCode: assessmentDefinitions.assessmentCode,
-      assessmentName: assessmentDefinitions.assessmentName,
-      assessmentType: assessmentDefinitions.assessmentType,
+      nickname: assessmentDefinitions.nickname,
+      formalName: assessmentDefinitions.formalName,
+      clientFacingName: assessmentDefinitions.clientFacingName,
+      template: assessmentDefinitions.template,
+      instructions: assessmentDefinitions.instructions,
       description: assessmentDefinitions.description,
       scoringEnabled: assessmentDefinitions.scoringEnabled,
       clientCompletable: assessmentDefinitions.clientCompletable,
@@ -26,7 +29,7 @@ export async function getAssessmentDefinitions(_practiceId?: string) {
       isActive: assessmentDefinitions.isActive,
     })
     .from(assessmentDefinitions)
-    .orderBy(asc(assessmentDefinitions.assessmentName))
+    .orderBy(asc(assessmentDefinitions.nickname))
 
   const elementCounts = await db
     .select({

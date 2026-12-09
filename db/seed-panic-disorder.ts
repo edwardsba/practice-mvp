@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 // DSM-5-TR Severity Measure for Panic Disorder—Adult. Tier 3 severity-tracking scale, triggered from the Specific Disorder Selector
@@ -66,7 +67,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "PANIC_DISORDER",
-      assessmentName: "DSM-5-TR Severity Measure for Panic Disorder—Adult",
+      ...tb1SeedDefinitionFields("PANIC_DISORDER"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

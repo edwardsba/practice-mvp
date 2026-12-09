@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 const DES_B_QUESTIONS = [
@@ -55,7 +56,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "DES_B",
-      assessmentName: "Severity of Dissociative Symptoms - Adult (Brief Dissociative Experiences Scale, DES-B - Modified)",
+      ...tb1SeedDefinitionFields("DES_B"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

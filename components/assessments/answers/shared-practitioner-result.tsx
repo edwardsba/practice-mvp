@@ -55,7 +55,7 @@ export function SharedPractitionerResultView({
   canEdit = true,
 }: {
   clientId: string
-  /** assessment_name from the definition. */
+  /** Nickname from the definition (AT-2). */
   displayName: string
   clientName: string
   practitionerName: string

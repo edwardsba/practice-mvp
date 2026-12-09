@@ -14,6 +14,7 @@ import {
   clients,
   sessionNotes,
 } from "@/db/schema"
+import { nicknameOf } from "@/lib/assessments/assessment-names"
 import { buildPractitionerStartHref } from "@/lib/assessments/practitioner-routes"
 import {
   BACKGROUND_INTERVIEW_START_CODE,
@@ -61,7 +62,7 @@ export default async function StartAssessmentPage({
     db
       .select({
         assessmentCode: assessmentDefinitions.assessmentCode,
-        assessmentName: assessmentDefinitions.assessmentName,
+        nickname: assessmentDefinitions.nickname,
         clientCompletable: assessmentDefinitions.clientCompletable,
         practitionerCompletable: assessmentDefinitions.practitionerCompletable,
         isActive: assessmentDefinitions.isActive,
@@ -81,7 +82,7 @@ export default async function StartAssessmentPage({
       .groupBy(
         assessmentDefinitions.assessmentDefinitionId,
         assessmentDefinitions.assessmentCode,
-        assessmentDefinitions.assessmentName,
+        assessmentDefinitions.nickname,
         assessmentDefinitions.clientCompletable,
         assessmentDefinitions.practitionerCompletable,
         assessmentDefinitions.isActive
@@ -105,7 +106,11 @@ export default async function StartAssessmentPage({
 
   const { practitioner, client: clientDefs } = buildStartAssessmentList(
     definitions.map((row) => ({
-      ...row,
+      assessmentCode: row.assessmentCode,
+      assessmentName: nicknameOf(row),
+      clientCompletable: row.clientCompletable,
+      practitionerCompletable: row.practitionerCompletable,
+      isActive: row.isActive,
       elementCount: Number(row.elementCount) || 0,
     }))
   )

@@ -46,6 +46,7 @@ import {
   getFunctionalImpairmentLabelForResult,
   PHQ9_IMPAIRMENT_ELEMENT_KEY,
 } from "@/lib/assessments/impairment"
+import { nicknameOf } from "@/lib/assessments/assessment-names"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import { getMaxScoreForAssessmentDefinition } from "@/lib/assessments/max-score"
 import {
@@ -163,7 +164,7 @@ export default async function AssessmentResultDetailPage({
       structuredScoreJson: assessmentResults.structuredScoreJson,
       assessmentDate: assessmentResults.assessmentDate,
       status: assessmentResults.status,
-      assessmentName: assessmentDefinitions.assessmentName,
+      nickname: assessmentDefinitions.nickname,
       assessmentCode: assessmentDefinitions.assessmentCode,
       clientCompletable: assessmentDefinitions.clientCompletable,
       practitionerCompletable: assessmentDefinitions.practitionerCompletable,
@@ -199,6 +200,8 @@ export default async function AssessmentResultDetailPage({
   if (!result) {
     notFound()
   }
+
+  const assessmentDisplayName = nicknameOf(result)
 
   // Shared practitioner-only results layout (LRAMP, ASQ): early return — leave
   // every other layout branch below untouched. Scored questionnaires use the
@@ -377,7 +380,7 @@ export default async function AssessmentResultDetailPage({
         />
         </div>
         <EntityPageHeader
-          kicker={result.assessmentName}
+          kicker={assessmentDisplayName}
           name={clientName}
           subheading={`Completed ${formatDate(result.assessmentDate)}`}
           action={
@@ -594,7 +597,7 @@ export default async function AssessmentResultDetailPage({
         />
         </div>
         <EntityPageHeader
-          kicker={result.assessmentName}
+          kicker={assessmentDisplayName}
           name={clientName}
           subheading={`Completed ${formatDate(result.assessmentDate)}`}
           action={
@@ -711,7 +714,7 @@ export default async function AssessmentResultDetailPage({
         />
         </div>
         <EntityPageHeader
-          kicker={result.assessmentName}
+          kicker={assessmentDisplayName}
           name={clientName}
           subheading={`Completed ${formatDate(result.assessmentDate)}`}
           action={
@@ -945,7 +948,7 @@ export default async function AssessmentResultDetailPage({
         />
         </div>
         <EntityPageHeader
-          kicker={result.assessmentName}
+          kicker={assessmentDisplayName}
           name={clientName}
           subheading={`Completed ${formatDate(result.assessmentDate)}`}
           action={
@@ -965,7 +968,7 @@ export default async function AssessmentResultDetailPage({
             <dl className="grid gap-3 sm:grid-cols-2">
               <div>
                 <dt className="text-sm text-muted-foreground">Assessment name</dt>
-                <dd className="font-medium">{result.assessmentName}</dd>
+                <dd className="font-medium">{assessmentDisplayName}</dd>
               </div>
               <div>
                 <dt className="text-sm text-muted-foreground">Client name</dt>
@@ -1133,7 +1136,7 @@ export default async function AssessmentResultDetailPage({
         />
       </div>
       <EntityPageHeader
-        kicker={result.assessmentName}
+        kicker={assessmentDisplayName}
         name={clientName}
         subheading={`Completed ${formatDate(result.assessmentDate)}`}
         action={

@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 const ASRS_PART_A_QUESTIONS = [
@@ -53,7 +54,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "ASRS_PART_A",
-      assessmentName: "ASRS v1.1 — Part A (Tier 1 baseline)",
+      ...tb1SeedDefinitionFields("ASRS_PART_A"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

@@ -7,6 +7,7 @@ import {
   assessmentResponses,
   assessmentResults,
 } from "@/db/schema"
+import { nicknameOf } from "@/lib/assessments/assessment-names"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import { lrampShortDisposition } from "@/lib/assessments/lramp-summary"
 import { db } from "@/lib/db"
@@ -18,6 +19,7 @@ export type AssessmentResultListRow = {
   severity: string | null
   acuteRiskRating: string | null
   assessmentCode: string
+  /** Nickname (AT-2) for practitioner lists. */
   assessmentName: string
   /** Score-column text for LRAMP (disposition) and mse (severity); null otherwise. */
   scoreLabel: string | null
@@ -36,7 +38,7 @@ export async function loadAssessmentResultsForClient(
       severity: assessmentResults.severity,
       acuteRiskRating: assessmentResults.acuteRiskRating,
       assessmentCode: assessmentDefinitions.assessmentCode,
-      assessmentName: assessmentDefinitions.assessmentName,
+      nickname: assessmentDefinitions.nickname,
     })
     .from(assessmentResults)
     .innerJoin(
@@ -124,7 +126,7 @@ export async function loadAssessmentResultsForClient(
     severity: row.severity,
     acuteRiskRating: row.acuteRiskRating,
     assessmentCode: row.assessmentCode,
-    assessmentName: row.assessmentName,
+    assessmentName: nicknameOf(row),
     scoreLabel: scoreLabelByInstanceId.get(row.assessmentInstanceId) ?? null,
   }))
 }

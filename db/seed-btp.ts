@@ -5,6 +5,7 @@ import { Pool } from "pg"
 
 import { assessmentDefinitions } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 async function main() {
@@ -30,7 +31,7 @@ async function main() {
 
   await db.insert(assessmentDefinitions).values({
     assessmentCode: "BTP",
-    assessmentName: "Behavioural Targets Progress",
+    ...tb1SeedDefinitionFields("BTP"),
     assessmentType: "psychometric_assessment",
     scoringEnabled: false,
     clientCompletable: true,

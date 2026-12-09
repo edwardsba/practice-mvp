@@ -8,6 +8,7 @@ import {
   assessmentElements,
   assessmentOptions,
 } from "./schema"
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 import {
   IMPAIRMENT_OPTIONS,
   IMPAIRMENT_QUESTION_TEXT,
@@ -142,7 +143,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "PHQ9",
-      assessmentName: "PHQ-9",
+      ...tb1SeedDefinitionFields("PHQ9"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

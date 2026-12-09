@@ -4,6 +4,7 @@ import {
   assessmentDefinitions,
   assessmentElements,
 } from "@/db/schema"
+import { nicknameOf } from "@/lib/assessments/assessment-names"
 import {
   displayLabelForAssessment,
   orderSendableAssessments,
@@ -21,8 +22,7 @@ export async function loadSendableAssessments(): Promise<SendableAssessment[]> {
     .select({
       assessmentDefinitionId: assessmentDefinitions.assessmentDefinitionId,
       assessmentCode: assessmentDefinitions.assessmentCode,
-      assessmentName: assessmentDefinitions.assessmentName,
-      clientDisplayName: assessmentDefinitions.clientDisplayName,
+      nickname: assessmentDefinitions.nickname,
       isActive: assessmentDefinitions.isActive,
       clientCompletable: assessmentDefinitions.clientCompletable,
     })
@@ -67,15 +67,17 @@ export async function loadSendableAssessments(): Promise<SendableAssessment[]> {
         hasActiveElements: (countByDefinitionId.get(row.assessmentDefinitionId) ?? 0) > 0,
       })
     )
-    .map((row) => ({
-      assessmentCode: row.assessmentCode,
-      assessmentName: row.assessmentName,
-      displayLabel: displayLabelForAssessment({
+    .map((row) => {
+      const nickname = nicknameOf(row)
+      return {
         assessmentCode: row.assessmentCode,
-        assessmentName: row.assessmentName,
-        clientDisplayName: row.clientDisplayName,
-      }),
-    }))
+        assessmentName: nickname,
+        displayLabel: displayLabelForAssessment({
+          assessmentCode: row.assessmentCode,
+          nickname,
+        }),
+      }
+    })
 
   return orderSendableAssessments(sendable)
 }

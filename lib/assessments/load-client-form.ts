@@ -7,8 +7,8 @@ import {
   auditEvents,
   practices,
 } from "@/db/schema"
+import { clientFacingNameOf } from "@/lib/assessments/assessment-names"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
-import { clientFormIntro } from "@/lib/assessments/client-form-copy"
 import type { ClientFormLayout } from "@/lib/assessments/client-layout"
 import { definitionUsesSharedClientForm } from "@/lib/assessments/needs-shared-client-form"
 import { hashAssessmentToken } from "@/lib/assessments/token"
@@ -17,7 +17,9 @@ import { db } from "@/lib/db"
 
 export type ClientFormQuestionnaire = {
   practiceName: string
+  /** Client-facing name (AT-2). */
   assessmentName: string
+  /** AT-5 instructions; empty when none. */
   introText: string
   assessmentCode: string
   clientLayout: ClientFormLayout
@@ -39,8 +41,6 @@ function isLinkUsable(
   }
   return allowSubmitted && accessStatus === "submitted"
 }
-
-export { clientFormIntro }
 
 /**
  * Load the shared form definition for a client access link.
@@ -115,8 +115,10 @@ export async function loadClientFormForToken(
   const [definitionMeta] = await db
     .select({
       assessmentCode: assessmentDefinitions.assessmentCode,
-      assessmentName: assessmentDefinitions.assessmentName,
-      clientDisplayName: assessmentDefinitions.clientDisplayName,
+      nickname: assessmentDefinitions.nickname,
+      formalName: assessmentDefinitions.formalName,
+      clientFacingName: assessmentDefinitions.clientFacingName,
+      clientCompletable: assessmentDefinitions.clientCompletable,
     })
     .from(assessmentDefinitions)
     .where(
@@ -150,9 +152,8 @@ export async function loadClientFormForToken(
     ok: true,
     data: {
       practiceName: practice.practiceName,
-      assessmentName:
-        definitionMeta.clientDisplayName || definitionMeta.assessmentName,
-      introText: clientFormIntro(loaded.clientIntro),
+      assessmentName: clientFacingNameOf(definitionMeta),
+      introText: loaded.instructions?.trim() ?? "",
       assessmentCode: definitionMeta.assessmentCode,
       clientLayout: loaded.clientLayout,
       clientId: instance.clientId,

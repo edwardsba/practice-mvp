@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { getAssessmentDefinitions } from "@/lib/actions/assessment-definitions"
+import { nicknameOf, templateLabelOf } from "@/lib/assessments/assessment-names"
 import { requirePractitionerContext } from "@/lib/auth"
 
 function formatYesNo(value: boolean) {
@@ -37,7 +38,7 @@ export default async function AssessmentDefinitionsPage() {
             <TableRow>
               <TableHead>Name</TableHead>
               <TableHead>Code</TableHead>
-              <TableHead>Type</TableHead>
+              <TableHead>Template</TableHead>
               <TableHead>Questions</TableHead>
               <TableHead>Client completable</TableHead>
               <TableHead>Practitioner completable</TableHead>
@@ -55,28 +56,31 @@ export default async function AssessmentDefinitionsPage() {
                 </TableCell>
               </TableRow>
             ) : (
-              definitions.map((definition) => (
-                <TableRow key={definition.assessmentDefinitionId}>
-                  <TableCell>
-                    <Link
-                      href={`/settings/assessments/${encodeURIComponent(definition.assessmentCode)}`}
-                      className="font-medium text-primary hover:underline"
-                    >
-                      {definition.assessmentName}
-                    </Link>
-                  </TableCell>
-                  <TableCell>{definition.assessmentCode}</TableCell>
-                  <TableCell>{definition.assessmentType}</TableCell>
-                  <TableCell>{definition.elementCount}</TableCell>
-                  <TableCell>
-                    {formatYesNo(definition.clientCompletable)}
-                  </TableCell>
-                  <TableCell>
-                    {formatYesNo(definition.practitionerCompletable)}
-                  </TableCell>
-                  <TableCell>{formatStatus(definition.isActive)}</TableCell>
-                </TableRow>
-              ))
+              definitions.map((definition) => {
+                const nickname = nicknameOf(definition)
+                return (
+                  <TableRow key={definition.assessmentDefinitionId}>
+                    <TableCell>
+                      <Link
+                        href={`/settings/assessments/${encodeURIComponent(definition.assessmentCode)}`}
+                        className="font-medium text-primary hover:underline"
+                      >
+                        {nickname}
+                      </Link>
+                    </TableCell>
+                    <TableCell>{definition.assessmentCode}</TableCell>
+                    <TableCell>{templateLabelOf(definition.template)}</TableCell>
+                    <TableCell>{definition.elementCount}</TableCell>
+                    <TableCell>
+                      {formatYesNo(definition.clientCompletable)}
+                    </TableCell>
+                    <TableCell>
+                      {formatYesNo(definition.practitionerCompletable)}
+                    </TableCell>
+                    <TableCell>{formatStatus(definition.isActive)}</TableCell>
+                  </TableRow>
+                )
+              })
             )}
           </TableBody>
         </Table>

@@ -8,6 +8,7 @@ import {
   assessmentElements,
   assessmentOptions,
 } from "./schema"
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 import { PSF_RESPONSE_OPTIONS } from "./seed-shared"
 
 config({ path: ".env.local" })
@@ -45,7 +46,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "PSF",
-      assessmentName: "Post-Session Feedback",
+      ...tb1SeedDefinitionFields("PSF"),
       assessmentType: "psychometric_assessment",
       description:
         "As a result of this session... Please choose the answer that best describes you.",

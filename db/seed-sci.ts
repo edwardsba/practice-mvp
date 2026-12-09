@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 // IMPORTANT: SCI is scored in the OPPOSITE direction from every other instrument in this
@@ -125,7 +126,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "SCI",
-      assessmentName: "Sleep Condition Indicator (SCI)",
+      ...tb1SeedDefinitionFields("SCI"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

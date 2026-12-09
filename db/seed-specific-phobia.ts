@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 // Specific Phobia — DSM-5-TR Severity Measure for Specific Phobia—Adult. Tier 3 severity-
@@ -65,7 +66,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "SPECIFIC_PHOBIA",
-      assessmentName: "DSM-5-TR Severity Measure for Specific Phobia—Adult",
+      ...tb1SeedDefinitionFields("SPECIFIC_PHOBIA"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

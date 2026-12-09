@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 type MseOption = {
@@ -292,7 +293,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "mse",
-      assessmentName: "Mental Status Examination",
+      ...tb1SeedDefinitionFields("mse"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: false,
       clientCompletable: false,

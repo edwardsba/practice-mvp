@@ -9,6 +9,7 @@ import {
   assessmentOptions,
 } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 // Item 4 (menstrual cramps) is nominally "women only" per the reference instrument, but is
@@ -65,7 +66,7 @@ async function main() {
     .insert(assessmentDefinitions)
     .values({
       assessmentCode: "PHQ15",
-      assessmentName: "DSM-5-TR Level 2 Somatic Symptom - Adult (PHQ-15, adapted)",
+      ...tb1SeedDefinitionFields("PHQ15"),
       assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,

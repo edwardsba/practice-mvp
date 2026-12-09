@@ -69,7 +69,7 @@ function PractitionerAssessmentFormInner({
   clientName: string
   practitionerName: string
   assessmentCode: string
-  /** assessment_name from the definition (heading only; Save is plain "Save"). */
+  /** Nickname from the definition (AT-2; heading only; Save is plain "Save"). */
   displayName: string
   elements: FormElement[]
   initialAnswers: FormAnswers

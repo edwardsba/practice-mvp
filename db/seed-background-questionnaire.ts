@@ -13,6 +13,7 @@ import {
 } from "../lib/email/templates"
 import { assessmentDefinitions, emailTemplates, practices } from "./schema"
 
+import { tb1SeedDefinitionFields } from "./tb1-assessment-names"
 config({ path: ".env.local" })
 
 async function main() {
@@ -36,7 +37,7 @@ async function main() {
   } else {
     await db.insert(assessmentDefinitions).values({
       assessmentCode: BACKGROUND_ASSESSMENT_CODE,
-      assessmentName: "Background questionnaire (client self-report)",
+      ...tb1SeedDefinitionFields("BACKGROUND_SR"),
       clientDisplayName: "Background questionnaire",
       assessmentType: "client_self_report",
       scoringEnabled: false,

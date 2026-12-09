@@ -37,7 +37,9 @@ export type BackButtonProps = {
   data?: PageNavData
   /** When set, Back asks "Discard changes?" first if true (NV-4, PN-4). */
   isDirty?: boolean
-  /** Custom sentence for the "Discard changes?" dialog (defaults to generic copy). */
+  /** Custom dialog title (defaults to "Discard changes?"). */
+  discardTitle?: string
+  /** Custom sentence for the discard dialog (defaults to generic copy). */
   discardDescription?: string
   /** Optional wrapper button class (e.g. sticky bar spacing). */
   className?: string
@@ -66,6 +68,7 @@ export function BackButton({
   page,
   data = {},
   isDirty = false,
+  discardTitle,
   discardDescription,
   className,
   identifyingSearchKeys,
@@ -91,6 +94,7 @@ export function BackButton({
         data={data}
         defaultParent={defaultParent}
         isDirty={isDirty}
+        discardTitle={discardTitle}
         discardDescription={discardDescription}
         className={className}
         identifyingSearchKeys={identifyingSearchKeys}
@@ -104,6 +108,7 @@ function BackButtonInner({
   data,
   defaultParent,
   isDirty,
+  discardTitle,
   discardDescription,
   className,
   identifyingSearchKeys,
@@ -112,6 +117,7 @@ function BackButtonInner({
   data: PageNavData
   defaultParent: NavTarget
   isDirty: boolean
+  discardTitle?: string
   discardDescription?: string
   className?: string
   identifyingSearchKeys?: string[]
@@ -167,7 +173,7 @@ function BackButtonInner({
           setDiscardOpen(next)
           if (!next) setPendingHref(null)
         }}
-        title={copy.title}
+        title={discardTitle ?? copy.title}
         description={discardDescription ?? copy.description}
         confirmLabel={copy.confirmLabel}
         onConfirm={() => {

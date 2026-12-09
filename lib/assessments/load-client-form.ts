@@ -44,7 +44,7 @@ function isLinkUsable(
 
 /**
  * Load the shared form definition for a client access link.
- * Same link checks as loadQuestionnaireForToken (active / not expired / opened_at).
+ * Same link checks as the client questionnaire loader (active / not expired / opened_at).
  * Returns ok:false when the link is unusable or the definition is radio-only
  * (those stay on the legacy questionnaire path).
  */

@@ -29,7 +29,8 @@ import {
   scoreAssessment,
   type ScoreAssessmentResult,
 } from "@/lib/assessments/scoring/score-assessment"
-import { requirePractitionerContext } from "@/lib/auth"
+import { getPractitionerContext } from "@/lib/auth"
+import { SUBMIT_SIGNED_OUT_MESSAGE } from "@/lib/assessments/submit-error-copy"
 import { practiceLocalToUtc } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
@@ -130,7 +131,10 @@ export async function saveNewPractitionerAssessment(
   _prev: SavePractitionerAssessmentState,
   formData: FormData
 ): Promise<SavePractitionerAssessmentState> {
-  const context = await requirePractitionerContext()
+  const context = await getPractitionerContext()
+  if (!context) {
+    return { error: SUBMIT_SIGNED_OUT_MESSAGE }
+  }
 
   if (!(await assertClientInPractice(clientId, context.practiceId))) {
     return { error: "Client not found." }
@@ -208,7 +212,10 @@ export async function saveEditPractitionerAssessment(
   _prev: SavePractitionerAssessmentState,
   formData: FormData
 ): Promise<SavePractitionerAssessmentState> {
-  const context = await requirePractitionerContext()
+  const context = await getPractitionerContext()
+  if (!context) {
+    return { error: SUBMIT_SIGNED_OUT_MESSAGE }
+  }
 
   if (!(await assertClientInPractice(clientId, context.practiceId))) {
     return { error: "Client not found." }

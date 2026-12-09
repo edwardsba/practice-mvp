@@ -31,7 +31,7 @@ const CARRY_FORWARD_MAP: Record<
 // surfacing which cluster the selector identified, "these situations" in every question is
 // meaningless. The resolved value is written into carriedResponsesJson under the reserved
 // "__context_note" key, which load-questionnaire.ts reads separately from real elementKey
-// carry-forwards and questionnaire-form.tsx renders as a banner, never as a form field.
+// carry-forwards and the client questionnaire form renders as a banner, never as a form field.
 const CONTEXT_NOTE_KEY = "__context_note"
 const CONTEXT_NOTE_MAP: Record<string, Record<string, { sourceField: string }>> = {
   SPECIFIC_DISORDER_SELECTOR: {

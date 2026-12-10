@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict"
 
+import { LRAMP_ELEMENTS } from "@/lib/assessments/definitions/lramp"
 import {
   assignQuestionNumbers,
   type QuestionNumberElement,
@@ -131,6 +132,39 @@ function check(label: string, actual: unknown, expected: unknown) {
   check("section B restarts at 1", numbers.get("b1")?.short, "1")
   check("section B full B1", numbers.get("b1")?.full, "B1")
   check("section B sub B1.1", numbers.get("b1_1")?.full, "B1.1")
+}
+
+// --- Real LRAMP shape: sections A–F; C1–C15 then C16+ under second subheading; three levels ---
+{
+  const numbers = assignQuestionNumbers(LRAMP_ELEMENTS)
+  check("LRAMP A1", numbers.get("lramp_a1")?.full, "A1")
+  check("LRAMP B1", numbers.get("lramp_b1")?.full, "B1")
+  check("LRAMP C1", numbers.get("lramp_c01")?.full, "C1")
+  check("LRAMP C15", numbers.get("lramp_c15")?.full, "C15")
+  check(
+    "LRAMP C16 continues after subheading",
+    numbers.get("lramp_c16")?.full,
+    "C16"
+  )
+  check("LRAMP C19", numbers.get("lramp_c19")?.full, "C19")
+  check("LRAMP D1", numbers.get("lramp_d01")?.full, "D1")
+  check("LRAMP E1 letter", numbers.get("lramp_e1")?.sectionLetter, "E")
+  check("LRAMP F1 letter", numbers.get("lramp_f1")?.sectionLetter, "F")
+  check(
+    "LRAMP three-level short",
+    numbers.get("lramp_e6_1_notes")?.short,
+    "6.1.1"
+  )
+  check(
+    "LRAMP three-level full",
+    numbers.get("lramp_e6_1_notes")?.full,
+    "E6.1.1"
+  )
+  check(
+    "LRAMP B three-level",
+    numbers.get("lramp_b3_referred_to")?.full,
+    "B1.2.1"
+  )
 }
 
 console.log("question-numbers.selftest.ts: ok")

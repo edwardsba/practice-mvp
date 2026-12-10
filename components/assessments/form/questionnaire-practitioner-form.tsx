@@ -36,6 +36,7 @@ import {
 } from "@/lib/assessments/form-rules"
 import { assignQuestionNumbers } from "@/lib/assessments/question-numbers"
 import {
+  catchPractitionerSaveFailure,
   discardAnswersCopy,
   interpretSaveFailure,
   requiredAnswerCountMessage,
@@ -200,9 +201,11 @@ function QuestionnairePractitionerFormInner({
           }
           setDirty(true)
         }
-      } catch {
-        setSubmitError(SUBMIT_SEND_FAILED_MESSAGE)
-        setDirty(true)
+      } catch (error) {
+        catchPractitionerSaveFailure(error, () => {
+          setSubmitError(SUBMIT_SEND_FAILED_MESSAGE)
+          setDirty(true)
+        })
       }
     })
   }
@@ -311,7 +314,7 @@ function QuestionnairePractitionerFormInner({
 
       <div className="mt-6 border-t pt-4">
         <FormActions
-          errorMessage={countLine}
+          errorMessage={pending ? null : countLine}
           primaryLabel="Submit"
           primaryPendingLabel="Submitting…"
           pending={pending}

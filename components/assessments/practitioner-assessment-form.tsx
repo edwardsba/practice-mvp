@@ -12,20 +12,21 @@ import {
   type ComponentProps,
 } from "react"
 
+import { AssessmentDetailsCard } from "@/components/assessments/form/assessment-details-card"
 import { AssessmentFormCore } from "@/components/assessments/form/assessment-form-core"
+import { AssessmentHeader } from "@/components/assessments/form/assessment-header"
+import { AssessmentInstructions } from "@/components/assessments/form/assessment-instructions"
+import { FormActions } from "@/components/assessments/form/form-actions"
 import { QuestionnairePractitionerForm } from "@/components/assessments/form/questionnaire-practitioner-form"
 import { ConfirmPrefilledDialog } from "@/components/shared/confirm-prefilled-dialog"
 import { SectionProgressChips } from "@/components/shared/section-progress-chips"
 import { SectionNumberBadge, SectionStatusPill } from "@/components/shared/section-status-pill"
 import { BackButton } from "@/components/ui/back-button"
-import { Button } from "@/components/ui/button"
 import {
   ConfirmDialog,
-  discardChangesCopy,
 } from "@/components/ui/confirm-dialog"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
 import { useBackTarget } from "@/lib/navigation/use-back-target"
-import { Input } from "@/components/ui/input"
 import {
   prefilledConfirmDialogCopy,
   prefilledElementKeys,
@@ -37,11 +38,20 @@ import {
   type FormElement,
   type FormValidationError,
 } from "@/lib/assessments/form-rules"
-import { confirmWithWarningsTitle } from "@/lib/client-background/interview-warnings"
+import { assignQuestionNumbers } from "@/lib/assessments/question-numbers"
+import {
+  discardAnswersCopy,
+  interpretSaveFailure,
+  requiredAnswerCountMessage,
+  scrollAndFocusQuestion,
+  withRequiredQuestionErrors,
+  SUBMIT_SEND_FAILED_MESSAGE,
+} from "@/lib/assessments/practitioner-form-shared"
+import { practitionerSectionLabels } from "@/lib/assessments/practitioner-section-letters"
 import type { SavePractitionerAssessmentState } from "@/lib/assessments/save-practitioner-assessment"
 import { UNGROUPED_SECTION_KEY } from "@/lib/assessments/section-presentation"
+import { confirmWithWarningsTitle } from "@/lib/client-background/interview-warnings"
 import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
-import { attentionSaveBannerClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 export function PractitionerAssessmentForm(
@@ -75,13 +85,16 @@ export function PractitionerAssessmentForm(
   )
 }
 
+/**
+ * Practitioner assessment template (AT-15) — LRAMP, MSE.
+ */
 function PractitionerAssessmentFormInner({
   mode,
   clientId,
   clientName,
-  practitionerName,
   assessmentCode,
   displayName,
+  instructions = null,
   elements,
   initialAnswers,
   initialAssessmentDate,
@@ -91,10 +104,11 @@ function PractitionerAssessmentFormInner({
   mode: "new" | "edit"
   clientId: string
   clientName: string
-  practitionerName: string
+  practitionerName?: string
   assessmentCode: string
-  /** Nickname from the definition (AT-2; heading only; Save is plain "Save"). */
+  /** Nickname (AT-2). */
   displayName: string
+  instructions?: string | null
   elements: FormElement[]
   initialAnswers: FormAnswers
   initialAssessmentDate: string
@@ -113,9 +127,9 @@ function PractitionerAssessmentFormInner({
   const backTarget = useBackTarget(page, navData)
   const cancelHref = backTarget?.href ?? `/clients/${clientId}/assessments`
   const router = useRouter()
+
   const [answers, setAnswers] = useState<FormAnswers>(initialAnswers)
   const [assessmentDate, setAssessmentDate] = useState(initialAssessmentDate)
-  // Edit mode: everything starts confirmed. New mode: empty until tapped.
   const [confirmedKeys, setConfirmedKeys] = useState<Set<string>>(() => {
     if (mode === "edit") {
       return new Set(elements.map((el) => el.elementKey))
@@ -123,7 +137,7 @@ function PractitionerAssessmentFormInner({
     return new Set()
   })
   const [errors, setErrors] = useState<FormValidationError[]>([])
-  const [banner, setBanner] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
   const [discardOpen, setDiscardOpen] = useState(false)
   const [prefillDialogOpen, setPrefillDialogOpen] = useState(false)
@@ -131,10 +145,42 @@ function PractitionerAssessmentFormInner({
   const [pendingHref, setPendingHref] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
-  const baseSections = useMemo(
-    () => sectionStatuses(elements, answers, confirmedKeys),
-    [elements, answers, confirmedKeys]
+  const questionNumbers = useMemo(
+    () => assignQuestionNumbers(elements),
+    [elements]
   )
+  const at10Sections = useMemo(
+    () => practitionerSectionLabels(elements),
+    [elements]
+  )
+  const letterByGroup = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const section of at10Sections) {
+      map.set(section.groupLabel, section.letter)
+    }
+    return map
+  }, [at10Sections])
+  const titleByGroup = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const section of at10Sections) {
+      map.set(section.groupLabel, section.title)
+    }
+    return map
+  }, [at10Sections])
+
+  const baseSections = useMemo(() => {
+    const statuses = sectionStatuses(elements, answers, confirmedKeys)
+    return statuses.map((section) => ({
+      ...section,
+      letter:
+        letterByGroup.get(section.groupLabel) ??
+        section.letter,
+      title:
+        titleByGroup.get(section.groupLabel) ??
+        section.title,
+    }))
+  }, [elements, answers, confirmedKeys, letterByGroup, titleByGroup])
+
   const stickyHeaderRef = useRef<HTMLDivElement | null>(null)
   const sectionIdAt = useCallback(
     (index: number) => {
@@ -185,12 +231,10 @@ function PractitionerAssessmentFormInner({
   )
 
   useEffect(() => {
-    // Sections are in the page; remeasure after first paint.
     requestAnimationFrame(() => remeasure())
   }, [remeasure])
 
   useEffect(() => {
-    // Fold/unfold changes section tops — keep the current chip in sync.
     requestAnimationFrame(() => remeasure())
   }, [openSections, remeasure])
 
@@ -207,8 +251,9 @@ function PractitionerAssessmentFormInner({
     setAnswers(next)
     setDirty(true)
     if (errors.length > 0) {
-      setErrors(validateAnswers(elements, next))
+      setErrors(withRequiredQuestionErrors(validateAnswers(elements, next)))
     }
+    if (submitError) setSubmitError(null)
   }
 
   function toggleSection(groupLabel: string) {
@@ -220,7 +265,9 @@ function PractitionerAssessmentFormInner({
   }
 
   function openSectionAndScroll(groupLabel: string, letter: string) {
-    const index = baseSections.findIndex((section) => section.groupLabel === groupLabel)
+    const index = baseSections.findIndex(
+      (section) => section.groupLabel === groupLabel
+    )
     if (index >= 0) pinCurrent(index)
     setOpenSections((prev) => ({ ...prev, [groupLabel]: true }))
     const el = document.getElementById(`section-${letter}`)
@@ -246,7 +293,7 @@ function PractitionerAssessmentFormInner({
   }
 
   function submitSave(finalAnswers: FormAnswers) {
-    setBanner(null)
+    setSubmitError(null)
     setErrors([])
 
     const formData = new FormData()
@@ -258,44 +305,43 @@ function PractitionerAssessmentFormInner({
     setDirty(false)
 
     startTransition(async () => {
-      const result = await saveAction({}, formData)
-      if (result?.error) {
-        setBanner(result.error)
-        if (result.fieldErrors?.length) {
-          setErrors(result.fieldErrors)
+      try {
+        const result = await saveAction({}, formData)
+        if (result?.error) {
+          const interpreted = interpretSaveFailure(result)
+          setSubmitError(interpreted.submitError)
+          if (interpreted.fieldErrors.length > 0) {
+            setErrors(interpreted.fieldErrors)
+          }
+          setDirty(true)
         }
+      } catch {
+        setSubmitError(SUBMIT_SEND_FAILED_MESSAGE)
         setDirty(true)
-        return
       }
     })
   }
 
-  function handleSave() {
-    const fieldErrors = validateAnswers(elements, answers)
+  function handleSubmit() {
+    const fieldErrors = withRequiredQuestionErrors(
+      validateAnswers(elements, answers)
+    )
     if (fieldErrors.length > 0) {
       setErrors(fieldErrors)
-      setBanner(
-        `${fieldErrors.length} question${fieldErrors.length === 1 ? "" : "s"} still need an answer`
-      )
+      setSubmitError(requiredAnswerCountMessage(fieldErrors.length))
       const errorKeys = new Set(fieldErrors.map((e) => e.elementKey))
-      const nextOpen: Record<string, boolean> = {}
+      const nextOpen: Record<string, boolean> = { ...openSections }
       for (const section of sections) {
         const sectionHasError = elements.some(
           (el) =>
             el.groupLabel === section.groupLabel &&
             errorKeys.has(el.elementKey)
         )
-        nextOpen[section.groupLabel] = sectionHasError
+        if (sectionHasError) nextOpen[section.groupLabel] = true
       }
       setOpenSections(nextOpen)
       const firstKey = fieldErrors[0]?.elementKey
-      if (firstKey) {
-        requestAnimationFrame(() => {
-          document
-            .getElementById(`question-${firstKey}`)
-            ?.scrollIntoView({ behavior: "smooth", block: "center" })
-        })
-      }
+      if (firstKey) scrollAndFocusQuestion(firstKey)
       return
     }
 
@@ -346,57 +392,46 @@ function PractitionerAssessmentFormInner({
   }, [elements, answers, confirmedKeys, sections])
 
   const singleSection = sections.length === 1
+  const countLine =
+    errors.length > 0 ? requiredAnswerCountMessage(errors.length) : submitError
 
   return (
     <div className="pb-8">
-      <div className="mb-4 space-y-2">
-        <BackButton page={page} data={navData} isDirty={dirty} />
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {displayName}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {clientName} · {practitionerName}
-          </p>
-        </div>
-        <div className="max-w-xs space-y-1">
-          <label htmlFor="assessment_date" className="text-sm font-medium">
-            Date of assessment
-          </label>
-          <Input
-            id="assessment_date"
-            type="date"
-            value={assessmentDate}
-            onChange={(event) => {
-              setAssessmentDate(event.target.value)
-              setDirty(true)
-            }}
-            className="min-h-11"
-          />
-        </div>
+      <div className="mb-4 space-y-3">
+        <BackButton
+          page={page}
+          data={navData}
+          isDirty={dirty}
+          discardTitle="Discard your answers?"
+          discardDescription="You have unsaved answers. Discard them, or keep editing."
+        />
+        <AssessmentHeader variant="practitioner" title={displayName} />
+        <AssessmentDetailsCard
+          clientName={clientName}
+          assessmentDate={assessmentDate}
+          onAssessmentDateChange={(next) => {
+            setAssessmentDate(next)
+            setDirty(true)
+          }}
+        />
+        <AssessmentInstructions instructions={instructions} />
       </div>
 
-      <div
-        ref={stickyHeaderRef}
-        className="sticky top-0 z-20 -mx-4 border-b bg-background/95 px-4 py-3 backdrop-blur"
-      >
-        {showProgress ? (
+      {showProgress ? (
+        <div
+          ref={stickyHeaderRef}
+          className="sticky top-0 z-20 -mx-4 border-b bg-background/95 px-4 py-3 backdrop-blur"
+        >
           <SectionProgressChips
             sections={sections}
             onSelect={(section) =>
               openSectionAndScroll(section.groupLabel, section.letter)
             }
           />
-        ) : null}
-        <p
-          className={cn(
-            attentionSaveBannerClass,
-            showProgress ? "mt-2" : null
-          )}
-        >
-          Not saved yet. Nothing is saved until you press Save.
-        </p>
-      </div>
+        </div>
+      ) : (
+        <div ref={stickyHeaderRef} className="hidden" aria-hidden />
+      )}
 
       {singleSection ? (
         <div className="mt-4 rounded-lg border bg-card p-4">
@@ -408,6 +443,7 @@ function PractitionerAssessmentFormInner({
             prefilledKeys={prefilledKeys}
             errors={errors}
             disabled={pending}
+            questionNumbers={questionNumbers}
           />
         </div>
       ) : (
@@ -427,7 +463,7 @@ function PractitionerAssessmentFormInner({
                   <h2>
                     <button
                       type="button"
-                      className="flex w-full items-center gap-3 px-4 py-3 text-left"
+                      className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left"
                       aria-expanded={open}
                       onClick={() => toggleSection(section.groupLabel)}
                     >
@@ -443,7 +479,9 @@ function PractitionerAssessmentFormInner({
                   </h2>
                 )}
                 {open ? (
-                  <div className={cn("px-4 py-4", ungrouped ? null : "border-t")}>
+                  <div
+                    className={cn("px-4 py-4", ungrouped ? null : "border-t")}
+                  >
                     {section.status === "skipped" ? (
                       <p className="text-sm text-muted-foreground">
                         Not asked, because of an earlier answer.
@@ -460,6 +498,7 @@ function PractitionerAssessmentFormInner({
                         prefilledKeys={prefilledKeys}
                         errors={errors}
                         disabled={pending}
+                        questionNumbers={questionNumbers}
                       />
                     )}
                   </div>
@@ -470,31 +509,16 @@ function PractitionerAssessmentFormInner({
         </div>
       )}
 
-      <div className="mt-6 space-y-3 border-t pt-4">
-        {banner ? (
-          <p className="text-sm text-destructive" role="alert">
-            {banner}
-          </p>
-        ) : null}
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11 w-full sm:w-auto"
-            disabled={pending}
-            onClick={() => requestLeave(cancelHref)}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            className="min-h-11 w-full sm:w-auto"
-            disabled={pending}
-            onClick={handleSave}
-          >
-            {pending ? "Saving…" : "Save"}
-          </Button>
-        </div>
+      <div className="mt-6 border-t pt-4">
+        <FormActions
+          errorMessage={countLine}
+          primaryLabel="Submit"
+          primaryPendingLabel="Submitting…"
+          pending={pending}
+          onPrimary={handleSubmit}
+          secondaryLabel="Cancel"
+          onSecondary={() => requestLeave(cancelHref)}
+        />
       </div>
 
       <ConfirmDialog
@@ -503,7 +527,7 @@ function PractitionerAssessmentFormInner({
           setDiscardOpen(next)
           if (!next) setPendingHref(null)
         }}
-        {...discardChangesCopy()}
+        {...discardAnswersCopy()}
         onConfirm={confirmDiscard}
       />
 
@@ -525,7 +549,6 @@ function PractitionerAssessmentFormInner({
         tone="default"
         onConfirm={() => submitSave(answers)}
       />
-
     </div>
   )
 }

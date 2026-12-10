@@ -13,6 +13,8 @@ import {
   type FormElement,
   type FormValidationError,
 } from "@/lib/assessments/form-rules"
+import type { QuestionNumber } from "@/lib/assessments/question-numbers"
+import { REQUIRED_QUESTION_ERROR } from "@/lib/assessments/submit-error-copy"
 import { cn } from "@/lib/utils"
 
 function firstVisibleGroupMember(
@@ -49,6 +51,11 @@ export function AssessmentFormCore({
   subgroupAsCards = false,
   /** Turn off follow-up indenting (used on one-page client forms, CP-9). */
   disableIndent,
+  /**
+   * AT-11 numbers for Practitioner assessments. When set, each question shows
+   * the short number in grey and the text in bold (never as its own card).
+   */
+  questionNumbers,
 }: {
   elements: FormElement[]
   answers: FormAnswers
@@ -65,6 +72,7 @@ export function AssessmentFormCore({
   listPresentation?: ListEntryPresentation
   subgroupAsCards?: boolean
   disableIndent?: boolean
+  questionNumbers?: ReadonlyMap<string, QuestionNumber>
 }) {
   const noIndent = disableIndent ?? subgroupAsCards
   const visible = visibleElementKeys(elements, answers)
@@ -115,14 +123,27 @@ export function AssessmentFormCore({
       groupFirstMember.get(element.requiredGroupKey) === element.elementKey
 
     const showRequiredMark = element.isRequired || Boolean(isGroupFirst)
-    const errorMessage = errorByKey.get(element.elementKey)
+    const rawError = errorByKey.get(element.elementKey)
+    const errorMessage =
+      rawError === "This question is required."
+        ? REQUIRED_QUESTION_ERROR
+        : rawError
     const isTick = element.elementType === "tick"
     const isNote = element.elementType === "note"
+    const number = questionNumbers?.get(element.elementKey)
+    const useAt11 = Boolean(questionNumbers)
+    const groupLabelText = number
+      ? `${number.short}. ${element.questionText}${
+          showRequiredMark ? ", required" : ""
+        }`
+      : undefined
 
     return (
       <div
         key={element.elementKey}
         id={`question-${element.elementKey}`}
+        role={useAt11 && !isNote ? "group" : undefined}
+        aria-label={useAt11 && !isNote ? groupLabelText : undefined}
         className={cn(
           "space-y-2",
           // Practitioner forms indent follow-ups (FM-2). Client forms never indent (CP-9).
@@ -163,9 +184,20 @@ export function AssessmentFormCore({
                     ? `el-${element.elementKey}`
                     : undefined
                 }
-                className="text-sm font-medium"
+                className={cn(
+                  useAt11 ? "text-base leading-snug font-bold" : "text-sm font-medium"
+                )}
               >
-                {questionDisplayLabel(element)}
+                {useAt11 && number ? (
+                  <>
+                    <span className="font-normal text-muted-foreground">
+                      {number.short}.{" "}
+                    </span>
+                    {element.questionText}
+                  </>
+                ) : (
+                  questionDisplayLabel(element)
+                )}
                 {showRequiredMark ? (
                   <span className="ml-1 text-destructive" aria-hidden>
                     *

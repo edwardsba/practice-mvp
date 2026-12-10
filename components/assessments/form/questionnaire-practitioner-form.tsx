@@ -35,22 +35,16 @@ import {
   type FormValidationError,
 } from "@/lib/assessments/form-rules"
 import { assignQuestionNumbers } from "@/lib/assessments/question-numbers"
-import type { SavePractitionerAssessmentState } from "@/lib/assessments/save-practitioner-assessment"
 import {
-  REQUIRED_QUESTION_ERROR,
-  SUBMIT_SEND_FAILED_MESSAGE,
-  SUBMIT_SIGNED_OUT_MESSAGE,
+  discardAnswersCopy,
+  interpretSaveFailure,
   requiredAnswerCountMessage,
-} from "@/lib/assessments/submit-error-copy"
+  scrollAndFocusQuestion,
+  withRequiredQuestionErrors,
+  SUBMIT_SEND_FAILED_MESSAGE,
+} from "@/lib/assessments/practitioner-form-shared"
+import type { SavePractitionerAssessmentState } from "@/lib/assessments/save-practitioner-assessment"
 import { confirmWithWarningsTitle } from "@/lib/client-background/interview-warnings"
-
-function discardAnswersCopy() {
-  return {
-    title: "Discard your answers?",
-    description: "You have unsaved answers. Discard them, or keep editing.",
-    confirmLabel: "Discard",
-  }
-}
 
 export function QuestionnairePractitionerForm(
   props: ComponentProps<typeof QuestionnairePractitionerFormInner>
@@ -142,12 +136,7 @@ function QuestionnairePractitionerFormInner({
   const errorByKey = useMemo(() => {
     const map = new Map<string, string>()
     for (const error of errors) {
-      map.set(
-        error.elementKey,
-        error.message === "This question is required."
-          ? REQUIRED_QUESTION_ERROR
-          : error.message
-      )
+      map.set(error.elementKey, error.message)
     }
     return map
   }, [errors])
@@ -166,15 +155,7 @@ function QuestionnairePractitionerFormInner({
     setAnswers(next)
     setDirty(true)
     if (errors.length > 0) {
-      setErrors(
-        validateAnswers(elements, next).map((error) => ({
-          ...error,
-          message:
-            error.message === "This question is required."
-              ? REQUIRED_QUESTION_ERROR
-              : error.message,
-        }))
-      )
+      setErrors(withRequiredQuestionErrors(validateAnswers(elements, next)))
     }
     if (submitError) setSubmitError(null)
   }
@@ -212,22 +193,10 @@ function QuestionnairePractitionerFormInner({
       try {
         const result = await saveAction({}, formData)
         if (result?.error) {
-          const message = result.error
-          if (/sign\s*in|session|authenticated|logged\s*in/i.test(message)) {
-            setSubmitError(SUBMIT_SIGNED_OUT_MESSAGE)
-          } else if (result.fieldErrors?.length) {
-            setErrors(
-              result.fieldErrors.map((error) => ({
-                ...error,
-                message:
-                  error.message === "This question is required."
-                    ? REQUIRED_QUESTION_ERROR
-                    : error.message,
-              }))
-            )
-            setSubmitError(requiredAnswerCountMessage(result.fieldErrors.length))
-          } else {
-            setSubmitError(message)
+          const interpreted = interpretSaveFailure(result)
+          setSubmitError(interpreted.submitError)
+          if (interpreted.fieldErrors.length > 0) {
+            setErrors(interpreted.fieldErrors)
           }
           setDirty(true)
         }
@@ -239,27 +208,14 @@ function QuestionnairePractitionerFormInner({
   }
 
   function handleSubmit() {
-    const fieldErrors = validateAnswers(elements, answers).map((error) => ({
-      ...error,
-      message:
-        error.message === "This question is required."
-          ? REQUIRED_QUESTION_ERROR
-          : error.message,
-    }))
+    const fieldErrors = withRequiredQuestionErrors(
+      validateAnswers(elements, answers)
+    )
     if (fieldErrors.length > 0) {
       setErrors(fieldErrors)
       setSubmitError(requiredAnswerCountMessage(fieldErrors.length))
       const firstKey = fieldErrors[0]?.elementKey
-      if (firstKey) {
-        requestAnimationFrame(() => {
-          const el = document.getElementById(`question-${firstKey}`)
-          el?.scrollIntoView({ behavior: "smooth", block: "center" })
-          const focusable = el?.querySelector<HTMLElement>(
-            "input, textarea, button, [tabindex]"
-          )
-          focusable?.focus()
-        })
-      }
+      if (firstKey) scrollAndFocusQuestion(firstKey)
       return
     }
 

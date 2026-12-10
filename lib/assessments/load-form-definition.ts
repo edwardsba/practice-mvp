@@ -30,6 +30,8 @@ export type LoadedFormDefinition = {
   nickname: string
   formalName: string
   clientFacingName: string | null
+  /** AT-1 template. */
+  template: string
   /** Practitioner form / results heading: nickname (AT-2). */
   displayName: string
   scoringEnabled: boolean
@@ -114,6 +116,7 @@ export async function loadFormDefinitionByCode(
       nickname: assessmentDefinitions.nickname,
       formalName: assessmentDefinitions.formalName,
       clientFacingName: assessmentDefinitions.clientFacingName,
+      template: assessmentDefinitions.template,
       scoringEnabled: assessmentDefinitions.scoringEnabled,
       clientCompletable: assessmentDefinitions.clientCompletable,
       practitionerCompletable: assessmentDefinitions.practitionerCompletable,
@@ -236,6 +239,7 @@ export async function loadFormDefinitionByCode(
     nickname: definition.nickname,
     formalName: definition.formalName,
     clientFacingName: definition.clientFacingName,
+    template: definition.template,
     displayName: nicknameOf(definition),
     scoringEnabled: definition.scoringEnabled,
     clientCompletable: definition.clientCompletable,

@@ -1,15 +1,12 @@
 import { ClientAssessmentForm } from "@/app/q/[token]/client-assessment-form"
 import { InvalidLink } from "@/app/q/[token]/invalid-link"
-import { QuestionnaireForm } from "@/app/q/[token]/questionnaire-form"
+import { ClientQuestionnaireForm } from "@/components/assessments/form/client-questionnaire-form"
+import { clientAssessmentRouteForTemplate } from "@/lib/assessments/client-questionnaire-route"
+import { loadClientFormForToken } from "@/lib/assessments/load-client-form"
+import { loadClientQuestionnaireForToken } from "@/lib/assessments/load-client-questionnaire"
+import { loadAssessmentCodeForToken } from "@/lib/assessments/load-questionnaire"
+import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import { loadBatteryNavContext } from "@/lib/assessments/battery-nav"
-import {
-  assessmentUsesSharedClientForm,
-  loadClientFormForToken,
-} from "@/lib/assessments/load-client-form"
-import {
-  loadAssessmentCodeForToken,
-  loadQuestionnaireForToken,
-} from "@/lib/assessments/load-questionnaire"
 
 export default async function AssessmentQuestionnairePage({
   params,
@@ -36,7 +33,24 @@ export default async function AssessmentQuestionnairePage({
     return <InvalidLink />
   }
 
-  if (await assessmentUsesSharedClientForm(codeResult.assessmentCode)) {
+  const definition = await loadFormDefinitionByCode(codeResult.assessmentCode)
+  if (!definition) {
+    return <InvalidLink />
+  }
+
+  const route = clientAssessmentRouteForTemplate(definition.template)
+
+  if (route === "questionnaire") {
+    const loaded = await loadClientQuestionnaireForToken(token, {
+      batteryNextToken: trimmedBattery,
+    })
+    if (!loaded.ok) {
+      return <InvalidLink />
+    }
+    return <ClientQuestionnaireForm token={token} data={loaded.data} />
+  }
+
+  if (route === "client_form") {
     const shared = await loadClientFormForToken(token, { allowSubmitted })
     if (!shared.ok) {
       return <InvalidLink />
@@ -44,20 +58,5 @@ export default async function AssessmentQuestionnairePage({
     return <ClientAssessmentForm token={token} {...shared.data} />
   }
 
-  const result = await loadQuestionnaireForToken(token, {
-    allowSubmitted,
-  })
-
-  if (!result.ok) {
-    return <InvalidLink />
-  }
-
-  return (
-    <QuestionnaireForm
-      token={token}
-      batteryNextToken={trimmedBattery}
-      batteryNav={batteryNav}
-      {...result.data}
-    />
-  )
+  return <InvalidLink />
 }

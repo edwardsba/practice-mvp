@@ -645,7 +645,6 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 
 | Rule | Area | Gap | Planned fix |
 | --- | --- | --- | --- |
-| CP-2 | Scored client questionnaires | PHQ-9, GAD-7 and others still use the old radio-only client page | Move onto the shared client form |
 | PH-1, BT-1 | Buttons | The default button is 32 px tall, below the 44 px touch target | Raise the default size |
 | AS-1 | Results page | Special layouts for PSF, SAGE-SR (3 reports), PHQ-9 and GAD-7 | Move each onto the shared results view with a summary box |
 | PN-4, PN-5 | Interview editors and relationship panels | Own "Discard changes?" and remove dialogs in the interview editors, relationship panels and trees | Switch to `ConfirmDialog` when those areas are next worked on (with Ben) |
@@ -668,7 +667,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | AS-7 | Session note | Doesn't yet open the shared Start assessment process (its LRAMP block starts on its own) | Check when the session note is reviewed (with Ben) |
 | — | Main reason for attending | Stored in the old stressors record; no longer shown on the Background page | Move to the intake assessment (with Ben) |
 | PV-9 | Client privacy notice | The client forms' privacy box (from BR.6) isn't part of the templates; its wording isn't agreed, so client forms don't currently meet PV-9 | Agree the wording with Ben (possibly as the intake's collection notice), then revisit PV-9 |
-| AT-1 to AT-27, BT-8, FM-16 | Assessment forms | Built before the templates: a date field instead of the details card; "Not saved yet" banner and Save on practitioner forms; sections and questions not lettered and numbered as AT-10 and AT-11; client questionnaires on the old page (see CP-2); `client_layout` set to paged for most questionnaires; the new edge-case behaviour (AT-24, AT-26) not built; Edit still offered on client-completed results | Build rounds, planned with Ben |
+| AT-1 to AT-27, BT-8, FM-16 | Assessment forms | Built before the templates: Practitioner assessments still have a date field instead of the details card, the "Not saved yet" banner and Save (TB.3); sections and questions on Practitioner assessments and Client forms are not yet lettered and numbered as AT-10 and AT-11 (TB.3, TB.4); AT-24 and AT-26 built only for Questionnaires; Edit still offered on client-completed results (TB.5); Imported has no details card (TB.5) | Build rounds, planned with Ben |
 
 ## Appendix B: Change log
 
@@ -676,6 +675,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 10 Dec 2026 | AT-3 to AT-7, AT-11 to AT-14, AT-18, AT-19, AT-24, AT-26, BT-8, FM-16 | Questionnaire template built for client and practitioner: one panel per numbered question, client-facing title, instructions, details card with the Assessment details form, Submit with BT-8 buttons, required-answer errors with the count line, failure messages, leave warnings; Stressors moves to it; the old client questionnaire page is removed | Round TB.2 |
 | 9 Dec 2026 | AT-1, AT-2, AT-5 | Every assessment stores its template, formal name, nickname, client-facing name and instructions; the app shows the nickname, clients see the client-facing name, reports use the formal name; instructions come from the database | Round TB.1 |
 | 9 Dec 2026 | AT-1 to AT-27, BT-3, BT-8, FM-11, FM-16, PG-6, CP-1, CP-2, CP-9, AS-4, AS-5 | New section 15: four assessment templates built from shared page parts, with the Background interview as the exception; three names per assessment; details card; lettered sections and numbered questions; submitting, editing, errors, edge cases and accessibility; button layout by screen width; one main rule for required questions; sub-questions indented on client forms | Design discussion with Ben, 5 to 9 Dec |
 | 4 Dec 2026 | AS-1, CP-11, IV-3 | Clean-up: client form intros stored in the definition; Biological parents stored as a field, not a marker; seeded-card test fixed; small lint fixes; AGENTS.md interview map updated | Round CL.1 |

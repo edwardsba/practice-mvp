@@ -13,6 +13,7 @@ import {
 } from "react"
 
 import { AssessmentFormCore } from "@/components/assessments/form/assessment-form-core"
+import { QuestionnairePractitionerForm } from "@/components/assessments/form/questionnaire-practitioner-form"
 import { ConfirmPrefilledDialog } from "@/components/shared/confirm-prefilled-dialog"
 import { SectionProgressChips } from "@/components/shared/section-progress-chips"
 import { SectionNumberBadge, SectionStatusPill } from "@/components/shared/section-status-pill"
@@ -43,7 +44,30 @@ import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
 import { attentionSaveBannerClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
-export function PractitionerAssessmentForm(props: ComponentProps<typeof PractitionerAssessmentFormInner>) {
+export function PractitionerAssessmentForm(
+  props: ComponentProps<typeof PractitionerAssessmentFormInner> & {
+    template?: string
+    instructions?: string | null
+  }
+) {
+  if (props.template === "questionnaire") {
+    return (
+      <QuestionnairePractitionerForm
+        mode={props.mode}
+        clientId={props.clientId}
+        clientName={props.clientName}
+        assessmentCode={props.assessmentCode}
+        displayName={props.displayName}
+        instructions={props.instructions ?? null}
+        elements={props.elements}
+        initialAnswers={props.initialAnswers}
+        initialAssessmentDate={props.initialAssessmentDate}
+        sessionNoteId={props.sessionNoteId}
+        saveAction={props.saveAction}
+      />
+    )
+  }
+
   return (
     <Suspense fallback={null}>
       <PractitionerAssessmentFormInner {...props} />

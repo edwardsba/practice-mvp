@@ -102,6 +102,8 @@ export default async function NewPractitionerAssessmentPage({
         practitionerName={practitionerName}
         assessmentCode={assessmentCode}
         displayName={definition.displayName}
+        template={definition.template}
+        instructions={definition.instructions}
         elements={definition.elements}
         initialAnswers={defaultAnswersFromElements(definition.elements)}
         initialAssessmentDate={todayDateInput()}

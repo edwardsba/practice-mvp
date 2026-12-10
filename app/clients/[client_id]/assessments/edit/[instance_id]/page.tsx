@@ -97,6 +97,8 @@ export default async function EditPractitionerAssessmentPage({
         practitionerName={practitionerName}
         assessmentCode={instance.assessmentCode}
         displayName={definition.displayName}
+        template={definition.template}
+        instructions={definition.instructions}
         elements={definition.elements}
         initialAnswers={instance.answers}
         initialAssessmentDate={

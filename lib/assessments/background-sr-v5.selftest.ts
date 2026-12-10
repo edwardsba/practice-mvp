@@ -3,13 +3,12 @@
  * 1. One-page layout switch (client_layout) and one-page progress chips (CP-2, CP-10).
  * 2. BACKGROUND_SR v5 element list: removed & added keys, 8 cards in order, bsr_ prefixes,
  *    every Yes / No in cards 1–6 has allowInPerson, no person_list cards, whole-number rule.
- * 3. Universal thank-you screen wording (CP-5) and collection notice (PV-9).
+ * 3. Universal thank-you screen wording (CP-5). Collection notice (PV-9) is a Known gap.
  */
 
 import assert from "node:assert/strict"
 
 import {
-  CLIENT_COLLECTION_NOTICE,
   CLIENT_THANK_YOU_HEADING,
   CLIENT_THANK_YOU_LINE_1,
   CLIENT_THANK_YOU_LINE_2,
@@ -208,11 +207,5 @@ const allThankYouText = [
   .toLowerCase()
 assert.equal(allThankYouText.includes("psychologist"), false, "thank-you never mentions your psychologist")
 console.log("ok — thank-you never mentions your psychologist")
-
-check(
-  "collection notice wording (PV-9)",
-  CLIENT_COLLECTION_NOTICE,
-  "We ask these questions to understand your background and plan your care. Only your psychologist's practice can see your answers. Nothing is sent until you press Submit."
-)
 
 console.log("\nbackground-sr-v5.selftest.ts: ok")

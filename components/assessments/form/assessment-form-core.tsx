@@ -46,10 +46,9 @@ export function AssessmentFormCore({
   /**
    * Client forms (CP-9): each run of the same subgroup_label is a card titled
    * by that label (untitled when null). Practitioner forms keep subgroup headings.
-   * Also turns off follow-up indenting on client forms (CP-9).
    */
   subgroupAsCards = false,
-  /** Turn off follow-up indenting (used on one-page client forms, CP-9). */
+  /** Force-disable follow-up indenting. Default is indented (AT-9 / FM-2). */
   disableIndent,
   /**
    * AT-11 numbers for Practitioner assessments. When set, each question shows
@@ -74,7 +73,7 @@ export function AssessmentFormCore({
   disableIndent?: boolean
   questionNumbers?: ReadonlyMap<string, QuestionNumber>
 }) {
-  const noIndent = disableIndent ?? subgroupAsCards
+  const noIndent = disableIndent === true
   const visible = visibleElementKeys(elements, answers)
   const errorByKey = new Map(errors.map((e) => [e.elementKey, e.message]))
   const inScope = groupLabel

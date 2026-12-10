@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:guards": "tsx lib/ui/status-colours-guard.selftest.ts && tsx lib/navigation/page-registry-guard.selftest.ts && tsx lib/ui/viewport-units.selftest.ts && tsx lib/ui/confirm-dialog.selftest.ts && tsx lib/assessments/client-storage-guard.selftest.ts && tsx lib/assessments/assessment-names-guard.selftest.ts && tsx lib/assessments/question-numbers.selftest.ts && tsx lib/assessments/submit-error-copy.selftest.ts && tsx lib/assessments/client-questionnaire-route.selftest.ts && tsx lib/assessments/section-title-display.selftest.ts && tsx lib/assessments/practitioner-section-letters.selftest.ts && tsx lib/assessments/hidden-required.selftest.ts",
+    "test:guards": "tsx lib/ui/status-colours-guard.selftest.ts && tsx lib/navigation/page-registry-guard.selftest.ts && tsx lib/ui/viewport-units.selftest.ts && tsx lib/ui/confirm-dialog.selftest.ts && tsx lib/assessments/client-storage-guard.selftest.ts && tsx lib/assessments/assessment-names-guard.selftest.ts && tsx lib/assessments/question-numbers.selftest.ts && tsx lib/assessments/submit-error-copy.selftest.ts && tsx lib/assessments/client-questionnaire-route.selftest.ts && tsx lib/assessments/section-title-display.selftest.ts && tsx lib/assessments/practitioner-section-letters.selftest.ts && tsx lib/assessments/hidden-required.selftest.ts && tsx lib/assessments/client-form-numbers.selftest.ts && tsx lib/assessments/client-form-next.selftest.ts && tsx lib/assessments/invalid-link.selftest.ts",
     "copy:pdf-worker": "node scripts/copy-pdf-worker.mjs",
     "postinstall": "node scripts/copy-pdf-worker.mjs",
     "seed:phq9": "tsx db/seed-phq9.ts",

@@ -667,7 +667,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | AS-7 | Session note | Doesn't yet open the shared Start assessment process (its LRAMP block starts on its own) | Check when the session note is reviewed (with Ben) |
 | — | Main reason for attending | Stored in the old stressors record; no longer shown on the Background page | Move to the intake assessment (with Ben) |
 | PV-9 | Client privacy notice | The client forms' privacy box (from BR.6) isn't part of the templates; its wording isn't agreed, so client forms don't currently meet PV-9 | Agree the wording with Ben (possibly as the intake's collection notice), then revisit PV-9 |
-| AT-1 to AT-27, BT-8, FM-16 | Assessment forms | Built before the templates: sections and questions on the Client form are not yet lettered and numbered as AT-10 and AT-11 (TB.4); AT-24 and AT-26 not yet built on the Client form (TB.4); results pages don't yet show section letters and full question references (TB.5); Edit still offered on client-completed results (TB.5); Imported has no details card (TB.5); LRAMP's stored section names still begin with their letter and are stripped on display (clean-up round) | Build rounds, planned with Ben |
+| AT-1 to AT-27, BT-8, FM-16 | Assessment forms | Built before the templates: results pages don't yet show section letters and full question references (TB.5); Edit still offered on client-completed results (TB.5); Imported has no details card (TB.5); LRAMP's stored section names still begin with their letter and are stripped on display (clean-up round) | Build rounds, planned with Ben |
 
 ## Appendix B: Change log
 
@@ -675,6 +675,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 10 Dec 2026 | AT-8 to AT-11, AT-16, AT-18, AT-20, AT-24, AT-26 | Client form template built for the Background questionnaire: client-facing title, instructions, lettered sections with subheading cards, numbered questions, sub-questions indented, required-answer errors with the count line, failure message, leave warning; invalid-link page adds "Please contact the practice if you need a new link." | Round TB.4 |
 | 10 Dec 2026 | AT-8 to AT-11, AT-15, AT-19, AT-24, AT-26 | Practitioner assessment template built for LRAMP and MSE: details card, lettered sections, numbered questions and sub-questions, one Submit with BT-8 buttons, required-answer errors with the count line, failure messages; date field, banner and Save removed | Round TB.3 |
 | 10 Dec 2026 | AT-3 to AT-7, AT-11 to AT-14, AT-18, AT-19, AT-24, AT-26, BT-8, FM-16 | Questionnaire template built for client and practitioner: one panel per numbered question, client-facing title, instructions, details card with the Assessment details form, Submit with BT-8 buttons, required-answer errors with the count line, failure messages, leave warnings; Stressors moves to it; the old client questionnaire page is removed | Round TB.2 |
 | 9 Dec 2026 | AT-1, AT-2, AT-5 | Every assessment stores its template, formal name, nickname, client-facing name and instructions; the app shows the nickname, clients see the client-facing name, reports use the formal name; instructions come from the database | Round TB.1 |

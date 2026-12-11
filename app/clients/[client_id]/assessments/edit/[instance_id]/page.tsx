@@ -1,12 +1,12 @@
-import { and, eq } from "drizzle-orm"
-import { notFound } from "next/navigation"
+import { and, desc, eq } from "drizzle-orm"
+import { notFound, redirect } from "next/navigation"
 
 import { PractitionerAssessmentForm } from "@/components/assessments/practitioner-assessment-form"
 import { AppShell } from "@/components/app-shell"
-import { clients, practitionerProfiles } from "@/db/schema"
+import { assessmentResults, clients, practitionerProfiles } from "@/db/schema"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import { loadAssessmentInstanceForForm } from "@/lib/assessments/load-instance-for-form"
-import { instanceHasAccessLink } from "@/lib/assessments/instance-access-link"
+import { loadCompletedByForInstance } from "@/lib/assessments/load-stressors"
 import { canCompleteInSharedForm } from "@/lib/assessments/practitioner-routes"
 import { saveEditPractitionerAssessment } from "@/lib/assessments/save-practitioner-assessment"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -46,7 +46,29 @@ export default async function EditPractitionerAssessmentPage({
   })
   if (!instance) notFound()
 
-  if (await instanceHasAccessLink(instanceId)) notFound()
+  // AT-25: client-completed results cannot be edited — typing the URL redirects.
+  const completedBy = await loadCompletedByForInstance(instanceId)
+  if (completedBy === "client") {
+    const [currentResult] = await db
+      .select({ assessmentResultId: assessmentResults.assessmentResultId })
+      .from(assessmentResults)
+      .where(
+        and(
+          eq(assessmentResults.assessmentInstanceId, instanceId),
+          eq(assessmentResults.clientId, clientId),
+          eq(assessmentResults.practiceId, context.practiceId)
+        )
+      )
+      .orderBy(desc(assessmentResults.createdAt))
+      .limit(1)
+
+    if (currentResult) {
+      redirect(
+        `/clients/${clientId}/results/${currentResult.assessmentResultId}`
+      )
+    }
+    notFound()
+  }
 
   const definition = await loadFormDefinitionByCode(instance.assessmentCode)
   if (

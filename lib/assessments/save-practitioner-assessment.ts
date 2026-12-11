@@ -15,11 +15,11 @@ import {
   type FormElement,
   type FormResponseRow,
 } from "@/lib/assessments/form-rules"
-import { instanceHasAccessLink } from "@/lib/assessments/instance-access-link"
 import {
   loadFormDefinitionByCode,
   type LoadedFormDefinition,
 } from "@/lib/assessments/load-form-definition"
+import { loadCompletedByForInstance } from "@/lib/assessments/load-stressors"
 import {
   persistEditPractitionerAssessmentInTx,
   persistNewPractitionerAssessmentInTx,
@@ -242,8 +242,8 @@ export async function saveEditPractitionerAssessment(
     return { error: "Assessment instance not found." }
   }
 
-  // Clients' own answers must never be edited.
-  if (await instanceHasAccessLink(instanceId)) {
+  // AT-25: client-completed answers must never be edited.
+  if ((await loadCompletedByForInstance(instanceId)) === "client") {
     return {
       error: "This assessment was completed by the client and cannot be edited.",
     }

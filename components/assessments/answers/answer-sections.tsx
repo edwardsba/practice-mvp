@@ -9,6 +9,12 @@ import type {
 import { cn } from "@/lib/utils"
 
 function AnswerCell({ answer }: { answer: AnswerDisplay }) {
+  if (answer.kind === "not_answered") {
+    return (
+      <p className="text-sm text-muted-foreground italic">Not answered</p>
+    )
+  }
+
   if (answer.kind === "list") {
     return (
       <ul className="list-disc space-y-1 pl-4 text-sm font-medium">
@@ -41,30 +47,39 @@ export function AnswerSections({ sections }: { sections: AnswerSection[] }) {
     }))
   }
 
+  const lettered = sections.some((section) => section.letter != null)
+
   return (
     <div className="space-y-3">
       {sections.map((section) => {
         const open = !section.skipped && Boolean(openSections[section.groupLabel])
+        const heading =
+          section.letter != null
+            ? `${section.letter} · ${section.title}`
+            : section.title
+
         return (
           <section
-            key={section.groupLabel}
+            key={section.groupLabel || "responses"}
             className="rounded-lg border"
           >
             <h2>
               <button
                 type="button"
-                className="flex w-full items-center gap-3 px-4 py-3 text-left"
+                className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left"
                 aria-expanded={section.skipped ? false : open}
                 disabled={section.skipped}
                 onClick={() => {
                   if (!section.skipped) toggle(section.groupLabel)
                 }}
               >
-                <span className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-md border text-sm font-semibold">
-                  {section.letter}
-                </span>
+                {lettered && section.letter != null ? (
+                  <span className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-md border text-sm font-semibold">
+                    {section.letter}
+                  </span>
+                ) : null}
                 <span className="flex-1 text-sm font-semibold">
-                  {section.title}
+                  {lettered && section.letter != null ? section.title : heading}
                 </span>
                 {section.skipped ? (
                   <span className="text-xs text-muted-foreground">Not asked</span>
@@ -82,7 +97,9 @@ export function AnswerSections({ sections }: { sections: AnswerSection[] }) {
                     {section.rows.map((row, index) => {
                       if (row.kind === "subheading") {
                         return (
-                          <tr key={`sub-${section.letter}-${index}-${row.label}`}>
+                          <tr
+                            key={`sub-${section.letter ?? "q"}-${index}-${row.label}`}
+                          >
                             <td
                               colSpan={2}
                               className="px-4 pt-4 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
@@ -106,7 +123,10 @@ export function AnswerSections({ sections }: { sections: AnswerSection[] }) {
                               row.depth >= 2 && "pl-10"
                             )}
                           >
-                            {row.question}
+                            <span className="mr-2 text-muted-foreground">
+                              {row.reference}
+                            </span>
+                            <span>{row.question}</span>
                           </td>
                           <td className="w-[42%] align-top px-4 py-2.5">
                             <AnswerCell answer={row.answer} />

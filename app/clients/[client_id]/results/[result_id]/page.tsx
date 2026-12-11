@@ -4,11 +4,11 @@ import { and, asc, eq } from "drizzle-orm"
 
 import { MarkReviewedButton } from "@/app/clients/[client_id]/results/[result_id]/mark-reviewed-button"
 import { AnswerSections } from "@/components/assessments/answers/answer-sections"
+import { ResultHeader } from "@/components/assessments/answers/result-header"
 import { SharedPractitionerResultView } from "@/components/assessments/answers/shared-practitioner-result"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
 import { Badge } from "@/components/ui/badge"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -46,7 +46,10 @@ import {
   getFunctionalImpairmentLabelForResult,
   PHQ9_IMPAIRMENT_ELEMENT_KEY,
 } from "@/lib/assessments/impairment"
-import { nicknameOf } from "@/lib/assessments/assessment-names"
+import {
+  formalNameOf,
+  nicknameOf,
+} from "@/lib/assessments/assessment-names"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import { getMaxScoreForAssessmentDefinition } from "@/lib/assessments/max-score"
 import {
@@ -55,8 +58,8 @@ import {
   usesSharedResultsLayout,
 } from "@/lib/assessments/practitioner-routes"
 import { calculatePsfScore } from "@/lib/assessments/psf"
+import { canShowResultEdit } from "@/lib/assessments/result-edit"
 import { getResultSummaryBuilder } from "@/lib/assessments/result-summaries"
-import { instanceHasAccessLink } from "@/lib/assessments/instance-access-link"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { formatPractitionerPreferredName } from "@/lib/practitioner/format"
@@ -97,18 +100,6 @@ interface SageSrPersonalityStructuredData {
   interpreted?: SageSrPersonalityStoredData
   response?: SageSrPersonalityResponseParsedResult
   footerVersion?: string | null
-}
-
-function formatDate(value: Date | string | null) {
-  if (!value) return "—"
-  const date = value instanceof Date ? value : new Date(value)
-  if (Number.isNaN(date.getTime())) return String(value)
-  return date.toLocaleDateString("en-AU", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
 }
 
 /** Renders an ICD-10 code cell consistently across all three concern tiers — a real
@@ -165,6 +156,8 @@ export default async function AssessmentResultDetailPage({
       assessmentDate: assessmentResults.assessmentDate,
       status: assessmentResults.status,
       nickname: assessmentDefinitions.nickname,
+      formalName: assessmentDefinitions.formalName,
+      template: assessmentDefinitions.template,
       assessmentCode: assessmentDefinitions.assessmentCode,
       clientCompletable: assessmentDefinitions.clientCompletable,
       practitionerCompletable: assessmentDefinitions.practitionerCompletable,
@@ -202,6 +195,7 @@ export default async function AssessmentResultDetailPage({
   }
 
   const assessmentDisplayName = nicknameOf(result)
+  const assessmentFormalName = formalNameOf(result)
 
   // Shared practitioner-only results layout (LRAMP, ASQ): early return — leave
   // every other layout branch below untouched. Scored questionnaires use the
@@ -302,10 +296,24 @@ export default async function AssessmentResultDetailPage({
         })
       : null
 
+    const canEdit = canShowResultEdit({
+      template: definition.template,
+      completedBy,
+      canCompleteInSharedForm: canCompleteInSharedForm({
+        assessmentCode: definition.assessmentCode,
+        clientCompletable: definition.clientCompletable,
+        practitionerCompletable: definition.practitionerCompletable,
+        isActive: definition.isActive,
+        hasActiveElements: definition.elements.length > 0,
+      }),
+    })
+
     return (
       <SharedPractitionerResultView
         clientId={clientId}
         displayName={definition.displayName}
+        formalName={definition.formalName}
+        template={definition.template}
         clientName={`${client.firstName} ${client.lastName}`.trim()}
         practitionerName={
           practitioner
@@ -321,7 +329,7 @@ export default async function AssessmentResultDetailPage({
         elements={definition.elements}
         answers={answers}
         completedBy={completedBy}
-        canEdit={completedBy !== "client"}
+        canEdit={canEdit}
       />
     )
   }
@@ -374,23 +382,23 @@ export default async function AssessmentResultDetailPage({
     return (
       <AppShell>
         <div className="mb-6">
-          <BackButton
-          page="/clients/[client_id]/results/[result_id]"
-          data={{ clientId, clientName, resultId, resultDate: result.assessmentDate }}
-        />
+          <ResultHeader
+            clientId={clientId}
+            clientName={clientName}
+            resultId={resultId}
+            nickname={assessmentDisplayName}
+            formalName={assessmentFormalName}
+            assessmentDate={result.assessmentDate}
+            template={result.template}
+            actions={
+              <MarkReviewedButton
+                clientId={clientId}
+                resultId={resultId}
+                status={result.status}
+              />
+            }
+          />
         </div>
-        <EntityPageHeader
-          kicker={assessmentDisplayName}
-          name={clientName}
-          subheading={`Completed ${formatDate(result.assessmentDate)}`}
-          action={
-            <MarkReviewedButton
-              clientId={clientId}
-              resultId={resultId}
-              status={result.status}
-            />
-          }
-        />
 
         {!clinician && !sageSrData.response ? (
           <Card>
@@ -591,23 +599,23 @@ export default async function AssessmentResultDetailPage({
     return (
       <AppShell>
         <div className="mb-6">
-          <BackButton
-          page="/clients/[client_id]/results/[result_id]"
-          data={{ clientId, clientName, resultId, resultDate: result.assessmentDate }}
-        />
+          <ResultHeader
+            clientId={clientId}
+            clientName={clientName}
+            resultId={resultId}
+            nickname={assessmentDisplayName}
+            formalName={assessmentFormalName}
+            assessmentDate={result.assessmentDate}
+            template={result.template}
+            actions={
+              <MarkReviewedButton
+                clientId={clientId}
+                resultId={resultId}
+                status={result.status}
+              />
+            }
+          />
         </div>
-        <EntityPageHeader
-          kicker={assessmentDisplayName}
-          name={clientName}
-          subheading={`Completed ${formatDate(result.assessmentDate)}`}
-          action={
-            <MarkReviewedButton
-              clientId={clientId}
-              resultId={resultId}
-              status={result.status}
-            />
-          }
-        />
 
         {sections.length === 0 && responseItems.length === 0 ? (
           <Card>
@@ -708,23 +716,23 @@ export default async function AssessmentResultDetailPage({
     return (
       <AppShell>
         <div className="mb-6">
-          <BackButton
-          page="/clients/[client_id]/results/[result_id]"
-          data={{ clientId, clientName, resultId, resultDate: result.assessmentDate }}
-        />
+          <ResultHeader
+            clientId={clientId}
+            clientName={clientName}
+            resultId={resultId}
+            nickname={assessmentDisplayName}
+            formalName={assessmentFormalName}
+            assessmentDate={result.assessmentDate}
+            template={result.template}
+            actions={
+              <MarkReviewedButton
+                clientId={clientId}
+                resultId={resultId}
+                status={result.status}
+              />
+            }
+          />
         </div>
-        <EntityPageHeader
-          kicker={assessmentDisplayName}
-          name={clientName}
-          subheading={`Completed ${formatDate(result.assessmentDate)}`}
-          action={
-            <MarkReviewedButton
-              clientId={clientId}
-              resultId={resultId}
-              status={result.status}
-            />
-          }
-        />
 
         {traits.length === 0 && responseItems.length === 0 ? (
           <Card>
@@ -942,45 +950,23 @@ export default async function AssessmentResultDetailPage({
     return (
       <AppShell>
         <div className="mb-6">
-          <BackButton
-          page="/clients/[client_id]/results/[result_id]"
-          data={{ clientId, clientName, resultId, resultDate: result.assessmentDate }}
-        />
+          <ResultHeader
+            clientId={clientId}
+            clientName={clientName}
+            resultId={resultId}
+            nickname={assessmentDisplayName}
+            formalName={assessmentFormalName}
+            assessmentDate={result.assessmentDate}
+            template={result.template}
+            actions={
+              <MarkReviewedButton
+                clientId={clientId}
+                resultId={resultId}
+                status={result.status}
+              />
+            }
+          />
         </div>
-        <EntityPageHeader
-          kicker={assessmentDisplayName}
-          name={clientName}
-          subheading={`Completed ${formatDate(result.assessmentDate)}`}
-          action={
-            <MarkReviewedButton
-              clientId={clientId}
-              resultId={resultId}
-              status={result.status}
-            />
-          }
-        />
-
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Assessment details</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <dt className="text-sm text-muted-foreground">Assessment name</dt>
-                <dd className="font-medium">{assessmentDisplayName}</dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-foreground">Client name</dt>
-                <dd className="font-medium">{clientName}</dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-foreground">Date</dt>
-                <dd className="font-medium">{formatDate(result.assessmentDate)}</dd>
-              </div>
-            </dl>
-          </CardContent>
-        </Card>
 
         <Card className="mb-6">
           <CardHeader>
@@ -1105,20 +1091,22 @@ export default async function AssessmentResultDetailPage({
     formDefinition != null
       ? buildAnswerSections(formDefinition.elements, formAnswers)
       : []
-  const resultsHref = `/clients/${clientId}/results/${resultId}`
-    ? `/clients/${clientId}/results/${resultId}`
-    : `/clients/${clientId}/results/${resultId}`
-
-  const canShowSharedEdit =
-    formDefinition != null &&
-    canCompleteInSharedForm({
-      assessmentCode: result.assessmentCode,
-      clientCompletable: result.clientCompletable,
-      practitionerCompletable: result.practitionerCompletable,
-      isActive: result.definitionIsActive,
-      hasActiveElements: formDefinition.elements.length > 0,
-    }) &&
-    !(await instanceHasAccessLink(result.assessmentInstanceId))
+  const completedBy = await loadCompletedByForInstance(
+    result.assessmentInstanceId
+  )
+  const canShowSharedEdit = canShowResultEdit({
+    template: result.template,
+    completedBy,
+    canCompleteInSharedForm:
+      formDefinition != null &&
+      canCompleteInSharedForm({
+        assessmentCode: result.assessmentCode,
+        clientCompletable: result.clientCompletable,
+        practitionerCompletable: result.practitionerCompletable,
+        isActive: result.definitionIsActive,
+        hasActiveElements: formDefinition.elements.length > 0,
+      }),
+  })
 
   const sharedEditHref = canShowSharedEdit
     ? buildPractitionerEditHref({
@@ -1130,33 +1118,33 @@ export default async function AssessmentResultDetailPage({
   return (
     <AppShell>
       <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/results/[result_id]"
-          data={{ clientId, clientName, resultId, resultDate: result.assessmentDate }}
+        <ResultHeader
+          clientId={clientId}
+          clientName={clientName}
+          resultId={resultId}
+          nickname={assessmentDisplayName}
+          formalName={assessmentFormalName}
+          assessmentDate={result.assessmentDate}
+          template={result.template}
+          actions={
+            <>
+              {sharedEditHref ? (
+                <Button variant="outline" size="sm" className="min-h-11" asChild>
+                  <Link href={sharedEditHref}>Edit</Link>
+                </Button>
+              ) : null}
+              <MarkReviewedButton
+                clientId={clientId}
+                resultId={resultId}
+                status={result.status}
+              />
+            </>
+          }
+          belowCard={
+            completedBy === "client" ? <p>Completed by client</p> : null
+          }
         />
       </div>
-      <EntityPageHeader
-        kicker={assessmentDisplayName}
-        name={clientName}
-        subheading={`Completed ${formatDate(result.assessmentDate)}`}
-        action={
-          <div className="flex items-center gap-3">
-            {sharedEditHref ? (
-              <Link
-                href={sharedEditHref}
-                className="text-sm font-medium text-primary hover:underline"
-              >
-                Edit
-              </Link>
-            ) : null}
-            <MarkReviewedButton
-              clientId={clientId}
-              resultId={resultId}
-              status={result.status}
-            />
-          </div>
-        }
-      />
 
       <Card className="mb-6">
         <CardHeader>

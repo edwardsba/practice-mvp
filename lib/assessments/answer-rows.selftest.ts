@@ -174,11 +174,13 @@ function subheadings(rows: AnswerRow[]): string[] {
       r.kind === "answer" && r.elementKey === "lramp_e11_2_reasons"
   )
   check("E9.1 depth is 1", e91?.depth, 1)
+  check("E9.1 full reference", e91?.reference, "E9.1")
   checkTrue(
-    "E9.1 question uses short label",
-    Boolean(e91?.question.startsWith("E9.1"))
+    "E9.1 question text has no embedded number",
+    Boolean(e91?.question && !e91.question.startsWith("E9.1"))
   )
   check("E11.2 reasons depth is 2", e112Reasons?.depth, 2)
+  check("E11.2 reasons full reference", e112Reasons?.reference, "E11.4.1")
 }
 
 // --- E4 techniques + Other nested under E4 ---
@@ -236,14 +238,32 @@ function subheadings(rows: AnswerRow[]): string[] {
   })
 }
 
-// --- unanswered optional left out ---
+// --- unanswered optional shows Not answered ---
 {
   const answers = ben01LikeAnswers()
   const sections = buildAnswerSections(LRAMP_ELEMENTS, answers)
-  const cKeys = answerKeys(sections.find((s) => s.letter === "C")!.rows)
+  const cRows = sections.find((s) => s.letter === "C")!.rows
+  const comments = cRows.find(
+    (r): r is Extract<AnswerRow, { kind: "answer" }> =>
+      r.kind === "answer" && r.elementKey === "lramp_c_comments"
+  )
+  check("optional comments Not answered when empty", comments?.answer, {
+    kind: "not_answered",
+  })
   checkTrue(
-    "optional comments omitted when empty",
-    !cKeys.includes("lramp_c_comments")
+    "optional comments still listed",
+    Boolean(comments)
+  )
+}
+
+// --- section heading letter + stripped title ---
+{
+  const sections = buildAnswerSections(LRAMP_ELEMENTS, ben01LikeAnswers())
+  const c = sections.find((s) => s.letter === "C")!
+  check("C letter", c.letter, "C")
+  checkTrue(
+    "C title has no letter prefix",
+    !c.title.startsWith("C.")
   )
 }
 

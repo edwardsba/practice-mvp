@@ -71,7 +71,6 @@ async function main() {
     .values({
       assessmentCode: "ASQ",
       ...tb1SeedDefinitionFields("ASQ"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: false,
       practitionerCompletable: true,

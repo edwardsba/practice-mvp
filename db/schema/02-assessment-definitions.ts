@@ -3,15 +3,7 @@ import { pgTable, uuid, text, boolean, integer, timestamp, jsonb } from 'drizzle
 export const assessmentDefinitions = pgTable('assessment_definitions', {
   assessmentDefinitionId: uuid('assessment_definition_id').primaryKey().defaultRandom(),
   assessmentCode: text('assessment_code').notNull().unique(),
-  // Legacy: not read since TB.1; dropped in a later clean-up.
-  assessmentName: text('assessment_name').notNull(),
-  // Legacy: not read since TB.1; dropped in a later clean-up.
-  clientDisplayName: text('client_display_name'),
   clientLayout: text('client_layout').notNull().default('paged'),
-  // Legacy: not read since TB.1; dropped in a later clean-up.
-  clientIntro: text('client_intro'),
-  // Legacy: not read since TB.1; dropped in a later clean-up.
-  assessmentType: text('assessment_type').notNull().default('psychometric_assessment'),
   // AT-1: questionnaire | practitioner_assessment | client_form | imported
   template: text('template').notNull(),
   // AT-2: three names

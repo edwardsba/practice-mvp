@@ -85,4 +85,30 @@ function check(label: string, actual: unknown, expected: unknown) {
   )
 }
 
+{
+  const cleaned: QuestionNumberElement[] = [
+    {
+      elementKey: "a1",
+      elementType: "radio",
+      displayOrder: 1,
+      groupLabel: "Reason for completing",
+    },
+    {
+      elementKey: "b1",
+      elementType: "radio",
+      displayOrder: 10,
+      groupLabel: "Type of assessment conducted",
+    },
+  ]
+  const sections = practitionerSectionLabels(cleaned)
+  check("cleaned LRAMP letter A", sections[0]?.letter, "A")
+  check("cleaned LRAMP title", sections[0]?.title, "Reason for completing")
+  check("cleaned LRAMP letter B", sections[1]?.letter, "B")
+  check(
+    "cleaned LRAMP B title",
+    sections[1]?.title,
+    "Type of assessment conducted"
+  )
+}
+
 console.log("practitioner-section-letters.selftest.ts: ok")

@@ -10,7 +10,6 @@ import { resolve } from "node:path"
 
 import {
   LRAMP_ASSESSMENT_CODE,
-  LRAMP_ASSESSMENT_NAME,
   LRAMP_ELEMENTS,
 } from "../lib/assessments/definitions/lramp"
 import { TB1_NAMES_BY_CODE } from "./tb1-assessment-names"
@@ -52,8 +51,6 @@ lines.push(``)
   const names = TB1_NAMES_BY_CODE.LRAMP
   lines.push(`INSERT INTO assessment_definitions (`)
   lines.push(`  assessment_code,`)
-  lines.push(`  assessment_name,`)
-  lines.push(`  assessment_type,`)
   lines.push(`  template,`)
   lines.push(`  formal_name,`)
   lines.push(`  nickname,`)
@@ -65,8 +62,6 @@ lines.push(``)
   lines.push(`  is_active`)
   lines.push(`) VALUES (`)
   lines.push(`  ${sqlString(LRAMP_ASSESSMENT_CODE)},`)
-  lines.push(`  ${sqlString(LRAMP_ASSESSMENT_NAME)},`)
-  lines.push(`  'psychometric_assessment',`)
   lines.push(`  ${sqlString(names.template)},`)
   lines.push(`  ${sqlString(names.formalName)},`)
   lines.push(`  ${sqlString(names.nickname)},`)

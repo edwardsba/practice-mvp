@@ -68,7 +68,6 @@ async function main() {
     .values({
       assessmentCode: "SOCIAL_ANXIETY",
       ...tb1SeedDefinitionFields("SOCIAL_ANXIETY"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

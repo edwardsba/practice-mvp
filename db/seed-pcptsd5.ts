@@ -54,7 +54,6 @@ async function main() {
     .values({
       assessmentCode: "PC_PTSD5",
       ...tb1SeedDefinitionFields("PC_PTSD5"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

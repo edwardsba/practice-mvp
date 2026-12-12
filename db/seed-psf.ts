@@ -47,7 +47,6 @@ async function main() {
     .values({
       assessmentCode: "PSF",
       ...tb1SeedDefinitionFields("PSF"),
-      assessmentType: "psychometric_assessment",
       description:
         "As a result of this session... Please choose the answer that best describes you.",
       scoringEnabled: true,

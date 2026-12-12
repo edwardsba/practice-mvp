@@ -97,7 +97,6 @@ async function main() {
     .values({
       assessmentCode: "GAD7",
       ...tb1SeedDefinitionFields("GAD7"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

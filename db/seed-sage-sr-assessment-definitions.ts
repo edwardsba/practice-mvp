@@ -13,9 +13,8 @@ config({ path: ".env.local" })
 // SAGE-SR results appear alongside every other assessment in client-facing lists and
 // reports, WITHOUT implying they can be assigned/completed through the normal in-app
 // questionnaire flow (clientCompletable/practitionerCompletable both false).
-// assessmentType: 'external_import' distinguishes these from 'psychometric_assessment' —
-// downstream code (assignment UI, the questionnaire engine) should gate on this to avoid
-// offering SAGE-SR as something to "send" the way PHQ-9 or the battery gets sent.
+// Imported definitions stay out of Start assessment and client links.
+// Downstream code should not offer SAGE-SR as something to "send" the way PHQ-9 or the battery gets sent.
 const SAGE_SR_DEFINITIONS = [
   {
     assessmentCode: "SAGE_SR_CORE",
@@ -58,7 +57,6 @@ async function main() {
     await db.insert(assessmentDefinitions).values({
       assessmentCode: def.assessmentCode,
       ...tb1SeedDefinitionFields(def.assessmentCode),
-      assessmentType: "external_import",
       description: def.description,
       scoringEnabled: false, // no in-app score computation — imported results are pre-scored by TeleSage
       clientCompletable: false,

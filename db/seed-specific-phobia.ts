@@ -67,7 +67,6 @@ async function main() {
     .values({
       assessmentCode: "SPECIFIC_PHOBIA",
       ...tb1SeedDefinitionFields("SPECIFIC_PHOBIA"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

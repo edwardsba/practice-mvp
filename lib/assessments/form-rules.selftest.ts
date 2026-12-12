@@ -475,7 +475,7 @@ check("element count is 98", LRAMP_ELEMENTS.length, 98)
   const yesPath = sectionStatuses(LRAMP_ELEMENTS, validB1Yes())
   check(
     "sectionStatuses B1=Yes → no skipped C/D",
-    yesPath.filter((s) => s.status === "skipped").map((s) => s.letter),
+    yesPath.filter((s) => s.status === "skipped").map((s) => s.groupLabel),
     []
   )
   check(
@@ -487,13 +487,13 @@ check("element count is 98", LRAMP_ELEMENTS.length, 98)
   const noPath = sectionStatuses(LRAMP_ELEMENTS, validB1No())
   check(
     "sectionStatuses B1=No → C and D skipped",
-    noPath.filter((s) => s.status === "skipped").map((s) => s.letter),
-    ["C", "D"]
+    noPath.filter((s) => s.status === "skipped").map((s) => s.groupLabel),
+    ["Risk factors", "Protective factors"]
   )
   check(
     "sectionStatuses B1=No fully answered → A/B/E/F done",
     noPath
-      .filter((s) => ["A", "B", "E", "F"].includes(s.letter))
+      .filter((s) => s.status !== "skipped")
       .every((s) => s.status === "done"),
     true
   )
@@ -501,7 +501,9 @@ check("element count is 98", LRAMP_ELEMENTS.length, 98)
   const incompleteB = { ...validB1No() }
   delete incompleteB.lramp_b2
   const bStatuses = sectionStatuses(LRAMP_ELEMENTS, incompleteB)
-  const sectionB = bStatuses.find((s) => s.letter === "B")
+  const sectionB = bStatuses.find(
+    (s) => s.groupLabel === "Type of assessment conducted"
+  )
   check(
     "at-least-one group counts once in left",
     sectionB?.status === "left" && sectionB.left === 1,

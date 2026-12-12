@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { AssessmentDetailsCard } from "@/components/assessments/form/assessment-details-card"
 import { ImportedResultDetailsCard } from "@/components/assessments/answers/imported-result-details-card"
 import { BackButton } from "@/components/ui/back-button"
+import { completedByLabel } from "@/lib/assessments/completed-by-label"
 import { formatDateForInput } from "@/lib/dates/practice-time"
 
 /**
@@ -16,6 +17,7 @@ export function ResultHeader({
   formalName,
   assessmentDate,
   template,
+  completedBy,
   actions,
   belowCard,
 }: {
@@ -27,8 +29,10 @@ export function ResultHeader({
   assessmentDate: Date | string | null
   /** AT-1 template; Imported cards are editable. */
   template: string
+  /** client when completed through a client link; practitioner otherwise. */
+  completedBy: "client" | "practitioner"
   actions?: ReactNode
-  /** e.g. "Completed by client", session note line. */
+  /** e.g. session note line. */
   belowCard?: ReactNode
 }) {
   const dateInput =
@@ -43,6 +47,7 @@ export function ResultHeader({
     formalName.trim().length > 0 &&
     formalName.trim().toLowerCase() !== nickname.trim().toLowerCase()
   const imported = template === "imported"
+  const completedByText = completedByLabel({ template, completedBy })
 
   return (
     <div className="space-y-4">
@@ -74,11 +79,13 @@ export function ResultHeader({
           resultId={resultId}
           clientName={clientName}
           assessmentDate={dateInput}
+          completedByLabel={completedByText}
         />
       ) : (
         <AssessmentDetailsCard
           clientName={clientName}
           assessmentDate={dateInput}
+          completedByLabel={completedByText}
           readOnly
         />
       )}

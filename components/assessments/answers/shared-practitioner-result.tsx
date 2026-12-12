@@ -39,7 +39,6 @@ export function SharedPractitionerResultView({
   formalName,
   template,
   clientName,
-  practitionerName,
   assessmentDate,
   sessionNoteId,
   sessionDate,
@@ -57,7 +56,6 @@ export function SharedPractitionerResultView({
   formalName: string
   template: string
   clientName: string
-  practitionerName: string
   assessmentDate: Date | string | null
   sessionNoteId: string | null
   sessionDate: string | null
@@ -86,6 +84,7 @@ export function SharedPractitionerResultView({
           formalName={formalName}
           assessmentDate={assessmentDate}
           template={template}
+          completedBy={completedBy}
           actions={
             canEdit ? (
               <Button variant="outline" size="sm" className="min-h-11" asChild>
@@ -95,11 +94,6 @@ export function SharedPractitionerResultView({
           }
           belowCard={
             <>
-              {completedBy === "client" ? (
-                <p>Completed by client</p>
-              ) : (
-                <p>Completed by {practitionerName}</p>
-              )}
               {sessionNoteId ? (
                 <p>
                   Session note:{" "}

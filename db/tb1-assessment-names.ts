@@ -260,14 +260,13 @@ export const TB1_NAMES_BY_CODE: Record<string, Tb1AssessmentNameRow> = {
   },
 }
 
-/** Fields for Drizzle inserts: legacy assessment_name = formal name (NOT NULL). */
+/** Fields for Drizzle inserts of assessment definition names. */
 export function tb1SeedDefinitionFields(assessmentCode: string) {
   const row = TB1_NAMES_BY_CODE[assessmentCode]
   if (!row) {
     throw new Error(`TB.1: no name row for assessment code ${assessmentCode}`)
   }
   return {
-    assessmentName: row.formalName,
     template: row.template,
     formalName: row.formalName,
     nickname: row.nickname,

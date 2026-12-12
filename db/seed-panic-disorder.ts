@@ -68,7 +68,6 @@ async function main() {
     .values({
       assessmentCode: "PANIC_DISORDER",
       ...tb1SeedDefinitionFields("PANIC_DISORDER"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

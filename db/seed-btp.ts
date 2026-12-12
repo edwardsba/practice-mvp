@@ -32,7 +32,6 @@ async function main() {
   await db.insert(assessmentDefinitions).values({
     assessmentCode: "BTP",
     ...tb1SeedDefinitionFields("BTP"),
-    assessmentType: "psychometric_assessment",
     scoringEnabled: false,
     clientCompletable: true,
     practitionerCompletable: false,

@@ -54,7 +54,21 @@ export async function getAssessmentDefinitionByCode(assessmentCode: string) {
   await requirePractitionerContext()
 
   const [definition] = await db
-    .select()
+    .select({
+      assessmentDefinitionId: assessmentDefinitions.assessmentDefinitionId,
+      assessmentCode: assessmentDefinitions.assessmentCode,
+      nickname: assessmentDefinitions.nickname,
+      formalName: assessmentDefinitions.formalName,
+      clientFacingName: assessmentDefinitions.clientFacingName,
+      template: assessmentDefinitions.template,
+      instructions: assessmentDefinitions.instructions,
+      description: assessmentDefinitions.description,
+      scoringEnabled: assessmentDefinitions.scoringEnabled,
+      clientCompletable: assessmentDefinitions.clientCompletable,
+      practitionerCompletable: assessmentDefinitions.practitionerCompletable,
+      isActive: assessmentDefinitions.isActive,
+      clientLayout: assessmentDefinitions.clientLayout,
+    })
     .from(assessmentDefinitions)
     .where(eq(assessmentDefinitions.assessmentCode, assessmentCode))
     .limit(1)

@@ -10,8 +10,6 @@ import { resolve } from "node:path"
 
 import {
   BACKGROUND_SR_ASSESSMENT_CODE,
-  BACKGROUND_SR_ASSESSMENT_NAME,
-  BACKGROUND_SR_CLIENT_DISPLAY_NAME,
   BACKGROUND_SR_CLIENT_LAYOUT,
   BACKGROUND_SR_ELEMENTS,
   BACKGROUND_SR_V5_ADDED_KEYS,
@@ -83,10 +81,7 @@ lines.push(``)
   lines.push(`-- 2. Ensure BACKGROUND_SR definition exists and uses the one-page client layout.`)
   lines.push(`INSERT INTO assessment_definitions (`)
   lines.push(`  assessment_code,`)
-  lines.push(`  assessment_name,`)
-  lines.push(`  client_display_name,`)
   lines.push(`  client_layout,`)
-  lines.push(`  assessment_type,`)
   lines.push(`  template,`)
   lines.push(`  formal_name,`)
   lines.push(`  nickname,`)
@@ -98,10 +93,7 @@ lines.push(``)
   lines.push(`  is_active`)
   lines.push(`) VALUES (`)
   lines.push(`  ${code},`)
-  lines.push(`  ${sqlString(BACKGROUND_SR_ASSESSMENT_NAME)},`)
-  lines.push(`  ${sqlString(BACKGROUND_SR_CLIENT_DISPLAY_NAME)},`)
   lines.push(`  ${sqlString(BACKGROUND_SR_CLIENT_LAYOUT)},`)
-  lines.push(`  'client_self_report',`)
   lines.push(`  ${sqlString(names.template)},`)
   lines.push(`  ${sqlString(names.formalName)},`)
   lines.push(`  ${sqlString(names.nickname)},`)
@@ -114,10 +106,7 @@ lines.push(``)
   lines.push(`)`)
   // DO UPDATE must not overwrite TB.1 name/template/instructions columns.
   lines.push(`ON CONFLICT (assessment_code) DO UPDATE SET`)
-  lines.push(`  assessment_name = EXCLUDED.assessment_name,`)
-  lines.push(`  client_display_name = EXCLUDED.client_display_name,`)
   lines.push(`  client_layout = EXCLUDED.client_layout,`)
-  lines.push(`  assessment_type = EXCLUDED.assessment_type,`)
   lines.push(`  scoring_enabled = EXCLUDED.scoring_enabled,`)
   lines.push(`  client_completable = EXCLUDED.client_completable,`)
   lines.push(`  practitioner_completable = EXCLUDED.practitioner_completable,`)

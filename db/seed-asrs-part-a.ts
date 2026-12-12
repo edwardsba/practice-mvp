@@ -55,7 +55,6 @@ async function main() {
     .values({
       assessmentCode: "ASRS_PART_A",
       ...tb1SeedDefinitionFields("ASRS_PART_A"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

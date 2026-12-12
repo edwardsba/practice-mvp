@@ -75,7 +75,6 @@ async function main() {
     .values({
       assessmentCode: "DASS21",
       ...tb1SeedDefinitionFields("DASS21"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

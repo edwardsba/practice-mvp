@@ -21,7 +21,7 @@ Notable Next 16 conventions already used here:
 
 > **Assessment forms.** Every assessment uses one of four templates (Questionnaire, Practitioner assessment, Client form, Imported), and the Background interview is the one exception. Read design guide section 15 (AT-1 to AT-27) before working on any assessment form, results page or client link page.
 
-> **Assessment names.** Get an assessment's name only through `lib/assessments/assessment-names.ts` (`nicknameOf`, `clientFacingNameOf`, `formalNameOf`). The columns `assessment_name`, `client_display_name`, `client_intro` and `assessment_type` are legacy (TB.1) and must not be read; the guard `assessment-names-guard.selftest.ts` enforces this.
+> **Assessment names.** Get an assessment's name only through `lib/assessments/assessment-names.ts` (`nicknameOf`, `clientFacingNameOf`, `formalNameOf`). The old columns `assessment_name`, `client_display_name`, `client_intro` and `assessment_type` were dropped in migration 0106 (CL.2); the guard `assessment-names-guard.selftest.ts` stops them coming back.
 
 > **Assessment form parts.** Questionnaire (AT-14), Practitioner assessment (AT-15) and Client form (AT-16) templates are built from the shared parts in `components/assessments/form/` (header, instructions, question panel / section form core, details card, form actions, submit error line) and numbered by `lib/assessments/question-numbers.ts`. Practitioner submit/leave helpers: `lib/assessments/practitioner-form-shared.ts`. Client form helpers: `lib/assessments/client-form-shared.ts`. Don't build template layouts any other way.
 

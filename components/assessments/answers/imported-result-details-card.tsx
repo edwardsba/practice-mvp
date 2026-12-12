@@ -11,17 +11,20 @@ export function ImportedResultDetailsCard({
   resultId,
   clientName,
   assessmentDate,
+  completedByLabel,
 }: {
   clientId: string
   resultId: string
   clientName: string
   /** yyyy-MM-dd */
   assessmentDate: string
+  completedByLabel: string
 }) {
   return (
     <AssessmentDetailsCard
       clientName={clientName}
       assessmentDate={assessmentDate}
+      completedByLabel={completedByLabel}
       dateFieldLabel="Date completed"
       onSaveDateAsync={async (next) => {
         return updateImportedResultDate(clientId, resultId, next)

@@ -86,6 +86,11 @@ export type FormElement = {
   allowInPerson?: boolean
   /** person_list / history_list / checkbox exclusiveValues config. */
   listConfig?: FormListConfig | null
+  /**
+   * When false, the element is retired. Results still load it so old answers
+   * can show; numbering uses active elements only (AT-23). Default true.
+   */
+  isActive?: boolean
 }
 
 export {

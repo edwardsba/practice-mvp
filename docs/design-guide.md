@@ -675,6 +675,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 12 Dec 2026 | AT-23 | Results show only current questions, numbered as on the form; retired questions appear only when a result holds an answer, unnumbered and marked "(no longer asked)"; unscored assessments show "Completed" instead of a score; "Mark as Reviewed" removed from every results page | TB.5 fix |
 | 11 Dec 2026 | AT-17, AT-23, AT-25 | Results pages share one header (nickname, formal name, details card); answers show full references (C3.1) and "Not answered"; Edit never offered on client-completed results, and the edit route refuses them; Imported results get the details card with an audited date correction | Round TB.5 |
 | 10 Dec 2026 | AT-8 to AT-11, AT-16, AT-18, AT-20, AT-24, AT-26 | Client form template built for the Background questionnaire: client-facing title, instructions, lettered sections with subheading cards, numbered questions, sub-questions indented, required-answer errors with the count line, failure message, leave warning; invalid-link page adds "Please contact the practice if you need a new link." | Round TB.4 |
 | 10 Dec 2026 | AT-8 to AT-11, AT-15, AT-19, AT-24, AT-26 | Practitioner assessment template built for LRAMP and MSE: details card, lettered sections, numbered questions and sub-questions, one Submit with BT-8 buttons, required-answer errors with the count line, failure messages; date field, banner and Save removed | Round TB.3 |

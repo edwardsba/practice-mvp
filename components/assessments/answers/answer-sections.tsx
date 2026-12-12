@@ -123,10 +123,18 @@ export function AnswerSections({ sections }: { sections: AnswerSection[] }) {
                               row.depth >= 2 && "pl-10"
                             )}
                           >
-                            <span className="mr-2 text-muted-foreground">
-                              {row.reference}
-                            </span>
+                            {row.reference ? (
+                              <span className="mr-2 text-muted-foreground">
+                                {row.reference}
+                              </span>
+                            ) : null}
                             <span>{row.question}</span>
+                            {row.noLongerAsked ? (
+                              <span className="text-muted-foreground">
+                                {" "}
+                                (no longer asked)
+                              </span>
+                            ) : null}
                           </td>
                           <td className="w-[42%] align-top px-4 py-2.5">
                             <AnswerCell answer={row.answer} />

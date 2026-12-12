@@ -288,7 +288,7 @@ check("undefined access link → practitioner", completedByFromAccessLink(undefi
     { value: "Yes", changed: false },
   ])
 
-  // Retired questions still show in that older result's own answer table when inactive elements are passed
+  // Retired questions with answers show unnumbered + "(no longer asked)"
   const withRetired: FormElement[] = [
     ...STRESSORS_ELEMENTS,
     {
@@ -303,6 +303,7 @@ check("undefined access link → practitioner", completedByFromAccessLink(undefi
       showWhen: null,
       requiredGroupKey: null,
       helpText: null,
+      isActive: false,
       options: [
         { label: "Yes", value: "yes", displayOrder: 1, scoreValue: 0 },
         { label: "No", value: "no", displayOrder: 2, scoreValue: 0 },
@@ -310,11 +311,22 @@ check("undefined access link → practitioner", completedByFromAccessLink(undefi
     },
   ]
   const oldAnswerSections = buildAnswerSections(withRetired, history[0]!.answers)
-  assert.ok(
-    oldAnswerSections[0]!.rows.some(
+  const retiredRow = oldAnswerSections[0]!.rows.find(
+    (r) => r.kind === "answer" && r.elementKey === "st_work_study"
+  )
+  assert.ok(retiredRow && retiredRow.kind === "answer", "retired answered shows")
+  assert.equal(retiredRow.reference, null, "retired answered has no number")
+  assert.equal(retiredRow.noLongerAsked, true, "retired marked no longer asked")
+  // Unanswered retired keys are omitted
+  const withUnansweredRetired = buildAnswerSections(withRetired, {
+    st_caregivers: ["yes"],
+  })
+  assert.equal(
+    withUnansweredRetired[0]!.rows.some(
       (r) => r.kind === "answer" && r.elementKey === "st_work_study"
     ),
-    "retired question still shows in older result's answer table"
+    false,
+    "unanswered retired omitted"
   )
 }
 

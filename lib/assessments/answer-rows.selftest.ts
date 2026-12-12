@@ -5,7 +5,13 @@ import {
   type AnswerRow,
 } from "@/lib/assessments/answer-rows"
 import { LRAMP_ELEMENTS } from "@/lib/assessments/definitions/lramp"
-import type { FormAnswers } from "@/lib/assessments/form-rules"
+import {
+  STRESSORS_CATEGORIES,
+  STRESSORS_ELEMENTS,
+  STRESSORS_GROUP_LABEL,
+  STRESSORS_RETIRED_KEYS,
+} from "@/lib/assessments/definitions/stressors"
+import type { FormAnswers, FormElement } from "@/lib/assessments/form-rules"
 
 function check(name: string, actual: unknown, expected: unknown) {
   assert.deepEqual(actual, expected, name)
@@ -296,6 +302,142 @@ function subheadings(rows: AnswerRow[]): string[] {
     kind: "text",
     value: "27 Nov 2026",
   })
+}
+
+// --- Stressors-like: inactive retired + notes → refs 1–13 only ---
+{
+  const yesNo = [
+    { label: "Yes", value: "yes", displayOrder: 1, scoreValue: 0 },
+    { label: "No", value: "no", displayOrder: 2, scoreValue: 0 },
+  ]
+  const retired: FormElement[] = [
+    {
+      elementKey: "st_work_study",
+      elementType: "yes_no",
+      questionText: "Work and study",
+      groupLabel: STRESSORS_GROUP_LABEL,
+      subgroupLabel: null,
+      displayOrder: 45,
+      isRequired: false,
+      parentElementKey: null,
+      showWhen: null,
+      requiredGroupKey: null,
+      helpText: null,
+      options: yesNo,
+      isActive: false,
+    },
+    {
+      elementKey: "st_legal",
+      elementType: "yes_no",
+      questionText: "Legal matters, police or accidents",
+      groupLabel: STRESSORS_GROUP_LABEL,
+      subgroupLabel: null,
+      displayOrder: 75,
+      isRequired: false,
+      parentElementKey: null,
+      showWhen: null,
+      requiredGroupKey: null,
+      helpText: null,
+      options: yesNo,
+      isActive: false,
+    },
+    {
+      elementKey: "st_friends_note",
+      elementType: "text_list",
+      questionText: "Note (optional)",
+      groupLabel: STRESSORS_GROUP_LABEL,
+      subgroupLabel: null,
+      displayOrder: 31,
+      isRequired: false,
+      parentElementKey: "st_friends",
+      showWhen: null,
+      requiredGroupKey: null,
+      helpText: null,
+      options: [],
+      isActive: false,
+    },
+  ]
+  const withRetired = [...STRESSORS_ELEMENTS, ...retired]
+  const answers: FormAnswers = Object.fromEntries(
+    STRESSORS_CATEGORIES.map((c) => [c.key, ["no"] as string[]])
+  )
+  const sections = buildAnswerSections(withRetired, answers)
+  const rows = sections[0]!.rows.filter(
+    (r): r is Extract<AnswerRow, { kind: "answer" }> => r.kind === "answer"
+  )
+  check("Stressors refs are 1–13", rows.map((r) => r.reference), [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+  ])
+  for (const key of STRESSORS_RETIRED_KEYS) {
+    checkTrue(
+      `retired ${key} omitted when unanswered`,
+      !rows.some((r) => r.elementKey === key)
+    )
+  }
+  check("no section letter on Stressors", sections[0]!.letter, null)
+}
+
+// --- Answered inactive question: unnumbered + (no longer asked) ---
+{
+  const withRetired: FormElement[] = [
+    ...STRESSORS_ELEMENTS,
+    {
+      elementKey: "st_work_study",
+      elementType: "yes_no",
+      questionText: "Work and study",
+      groupLabel: STRESSORS_GROUP_LABEL,
+      subgroupLabel: null,
+      displayOrder: 45,
+      isRequired: false,
+      parentElementKey: null,
+      showWhen: null,
+      requiredGroupKey: null,
+      helpText: null,
+      options: [
+        { label: "Yes", value: "yes", displayOrder: 1, scoreValue: 0 },
+        { label: "No", value: "no", displayOrder: 2, scoreValue: 0 },
+      ],
+      isActive: false,
+    },
+  ]
+  const answers: FormAnswers = {
+    st_caregivers: ["yes"],
+    st_work_study: ["yes"],
+    st_money: ["no"],
+  }
+  const sections = buildAnswerSections(withRetired, answers)
+  const rows = sections[0]!.rows.filter(
+    (r): r is Extract<AnswerRow, { kind: "answer" }> => r.kind === "answer"
+  )
+  const retired = rows.find((r) => r.elementKey === "st_work_study")
+  check("retired answered has no reference", retired?.reference, null)
+  check("retired answered marked noLongerAsked", retired?.noLongerAsked, true)
+  check("retired answered shows Yes", retired?.answer, {
+    kind: "text",
+    value: "Yes",
+  })
+  const numbered = rows.filter((r) => r.reference != null)
+  checkTrue(
+    "active rows keep form numbers",
+    numbered.every((r) => /^\d+$/.test(r.reference!))
+  )
+  checkTrue(
+    "retired row follows active rows",
+    rows.findIndex((r) => r.elementKey === "st_work_study") >
+      rows.findIndex((r) => r.elementKey === "st_caregivers")
+  )
 }
 
 console.log("answer-rows.selftest.ts: ok")

@@ -27,6 +27,7 @@ import {
   presentSectionLabels,
   UNGROUPED_SECTION_KEY,
 } from "@/lib/assessments/section-presentation"
+import { stripSectionLetterPrefix } from "@/lib/assessments/section-title-display"
 
 export type AnswerDisplay =
   | { kind: "text"; value: string }
@@ -39,10 +40,12 @@ export type AnswerRow =
       kind: "answer"
       elementKey: string
       depth: number
-      /** Full reference for results (e.g. "C3.1" or "3"). */
-      reference: string
+      /** Full reference for results (e.g. "C3.1" or "3"); null when retired. */
+      reference: string | null
       question: string
       answer: AnswerDisplay
+      /** Retired question that still has an answer on this result. */
+      noLongerAsked?: boolean
     }
 
 export type AnswerSection = {
@@ -56,6 +59,10 @@ export type AnswerSection = {
 
 function elementByKey(elements: FormElement[]): Map<string, FormElement> {
   return new Map(elements.map((el) => [el.elementKey, el]))
+}
+
+function isActiveElement(element: FormElement): boolean {
+  return element.isActive !== false
 }
 
 function depthOf(
@@ -74,6 +81,11 @@ function depthOf(
 function nonBlank(values: string[] | undefined): string[] {
   if (!values) return []
   return values.map((v) => v.trim()).filter((v) => v.length > 0)
+}
+
+function hasStoredAnswer(element: FormElement, answers: FormAnswers): boolean {
+  if (element.elementType === "note") return false
+  return nonBlank(answers[element.elementKey]).length > 0
 }
 
 function formatDateAnswer(raw: string): string {
@@ -202,20 +214,38 @@ function numberElementsFor(
   }))
 }
 
+function pushSubheading(
+  rows: AnswerRow[],
+  element: FormElement,
+  lastSubgroup: { value: string | null | undefined }
+) {
+  const subgroup = element.subgroupLabel
+  if (subgroup && subgroup !== lastSubgroup.value) {
+    rows.push({ kind: "subheading", label: subgroup })
+    lastSubgroup.value = subgroup
+  } else if (!subgroup) {
+    lastSubgroup.value = null
+  }
+}
+
 /**
  * Build display sections for a completed assessment instance.
- * Sections follow group_label order; rows are visible elements in form order.
- * Blank optional (and any blank shown) questions read "Not answered".
- * Hidden sub-questions are omitted entirely.
+ * - Numbers/letters from **active** questions only (same as the form).
+ * - Inactive questions are omitted unless this result holds an answer.
+ * - Answered inactive questions are unnumbered and marked "(no longer asked)".
+ * - "Not answered" only for active shown questions left blank.
  */
 export function buildAnswerSections(
   elements: FormElement[],
   answers: FormAnswers
 ): AnswerSection[] {
-  const visible = visibleElementKeys(elements, answers)
   const byKey = elementByKey(elements)
-  const lettered = usesLetteredResultSections(elements)
-  const numbers = assignQuestionNumbers(numberElementsFor(elements, lettered))
+  const activeElements = elements.filter(isActiveElement)
+  const lettered = usesLetteredResultSections(activeElements)
+  const numbers = assignQuestionNumbers(
+    numberElementsFor(activeElements, lettered)
+  )
+  const visible = visibleElementKeys(activeElements, answers)
 
   const byLabel = new Map<string, FormElement[]>()
   if (lettered) {
@@ -230,11 +260,30 @@ export function buildAnswerSections(
   }
 
   const sectionSpecs = lettered
-    ? practitionerSectionLabels(elements).map((section) => ({
-        groupLabel: section.groupLabel,
-        letter: section.letter as string | null,
-        title: section.title,
-      }))
+    ? (() => {
+        const fromActive = practitionerSectionLabels(activeElements).map(
+          (section) => ({
+            groupLabel: section.groupLabel,
+            letter: section.letter as string | null,
+            title: section.title,
+          })
+        )
+        const seen = new Set(fromActive.map((s) => s.groupLabel))
+        // Sections that only exist as retired answered questions.
+        for (const element of elements) {
+          if (isActiveElement(element)) continue
+          if (!hasStoredAnswer(element, answers)) continue
+          const label = element.groupLabel?.trim() || ""
+          if (!label || seen.has(label)) continue
+          seen.add(label)
+          fromActive.push({
+            groupLabel: label,
+            letter: null,
+            title: stripSectionLetterPrefix(label) || label,
+          })
+        }
+        return fromActive
+      })()
     : presentSectionLabels([]).sections.map((presented) => ({
         groupLabel: presented.groupLabel,
         letter: null as string | null,
@@ -254,37 +303,50 @@ export function buildAnswerSections(
       .slice()
       .sort((a, b) => a.displayOrder - b.displayOrder)
 
-    const visibleInSection = sectionElements.filter((el) =>
-      visible.has(el.elementKey)
+    const activeInSection = sectionElements.filter(
+      (el) => isActiveElement(el) && visible.has(el.elementKey)
     )
-    const skipped = visibleInSection.length === 0
+    const retiredAnswered = sectionElements.filter(
+      (el) => !isActiveElement(el) && hasStoredAnswer(el, answers)
+    )
+
+    const skipped =
+      activeInSection.filter((el) => el.elementType !== "note").length === 0 &&
+      retiredAnswered.length === 0
 
     const rows: AnswerRow[] = []
     if (!skipped) {
-      let lastSubgroup: string | null | undefined = undefined
+      const lastSubgroup = { value: undefined as string | null | undefined }
 
-      for (const element of visibleInSection) {
+      for (const element of activeInSection) {
         if (element.elementType === "note") continue
         const number = numbers.get(element.elementKey)
         if (!number) continue
 
-        const answer = displayAnswer(element, answers)
-
-        const subgroup = element.subgroupLabel
-        if (subgroup && subgroup !== lastSubgroup) {
-          rows.push({ kind: "subheading", label: subgroup })
-          lastSubgroup = subgroup
-        } else if (!subgroup) {
-          lastSubgroup = null
-        }
-
+        pushSubheading(rows, element, lastSubgroup)
         rows.push({
           kind: "answer",
           elementKey: element.elementKey,
           depth: depthOf(element, byKey),
           reference: number.full,
           question: element.questionText,
+          answer: displayAnswer(element, answers),
+        })
+      }
+
+      for (const element of retiredAnswered) {
+        if (element.elementType === "note") continue
+        pushSubheading(rows, element, lastSubgroup)
+        const answer = displayAnswer(element, answers)
+        if (answer.kind === "not_answered") continue
+        rows.push({
+          kind: "answer",
+          elementKey: element.elementKey,
+          depth: depthOf(element, byKey),
+          reference: null,
+          question: element.questionText,
           answer,
+          noLongerAsked: true,
         })
       }
     }

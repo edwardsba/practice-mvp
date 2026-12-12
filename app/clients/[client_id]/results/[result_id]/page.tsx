@@ -2,7 +2,6 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { and, asc, eq } from "drizzle-orm"
 
-import { MarkReviewedButton } from "@/app/clients/[client_id]/results/[result_id]/mark-reviewed-button"
 import { AnswerSections } from "@/components/assessments/answers/answer-sections"
 import { ResultHeader } from "@/components/assessments/answers/result-header"
 import { SharedPractitionerResultView } from "@/components/assessments/answers/shared-practitioner-result"
@@ -61,6 +60,7 @@ import { calculatePsfScore } from "@/lib/assessments/psf"
 import { canShowResultEdit } from "@/lib/assessments/result-edit"
 import { getResultSummaryBuilder } from "@/lib/assessments/result-summaries"
 import { requirePractitionerContext } from "@/lib/auth"
+import { formatNavDate } from "@/lib/navigation/labels"
 import { db } from "@/lib/db"
 import { formatPractitionerPreferredName } from "@/lib/practitioner/format"
 import type { SageSrCoreResponseParsedResult } from "@/lib/sage-sr/parse-core-response"
@@ -154,7 +154,6 @@ export default async function AssessmentResultDetailPage({
       acuteRiskRating: assessmentResults.acuteRiskRating,
       structuredScoreJson: assessmentResults.structuredScoreJson,
       assessmentDate: assessmentResults.assessmentDate,
-      status: assessmentResults.status,
       nickname: assessmentDefinitions.nickname,
       formalName: assessmentDefinitions.formalName,
       template: assessmentDefinitions.template,
@@ -162,6 +161,7 @@ export default async function AssessmentResultDetailPage({
       clientCompletable: assessmentDefinitions.clientCompletable,
       practitionerCompletable: assessmentDefinitions.practitionerCompletable,
       definitionIsActive: assessmentDefinitions.isActive,
+      scoringEnabled: assessmentDefinitions.scoringEnabled,
       assessmentDefinitionId: assessmentInstances.assessmentDefinitionId,
       sessionNoteId: assessmentInstances.sessionNoteId,
       practitionerProfileId: assessmentInstances.practitionerProfileId,
@@ -390,13 +390,6 @@ export default async function AssessmentResultDetailPage({
             formalName={assessmentFormalName}
             assessmentDate={result.assessmentDate}
             template={result.template}
-            actions={
-              <MarkReviewedButton
-                clientId={clientId}
-                resultId={resultId}
-                status={result.status}
-              />
-            }
           />
         </div>
 
@@ -607,13 +600,6 @@ export default async function AssessmentResultDetailPage({
             formalName={assessmentFormalName}
             assessmentDate={result.assessmentDate}
             template={result.template}
-            actions={
-              <MarkReviewedButton
-                clientId={clientId}
-                resultId={resultId}
-                status={result.status}
-              />
-            }
           />
         </div>
 
@@ -724,13 +710,6 @@ export default async function AssessmentResultDetailPage({
             formalName={assessmentFormalName}
             assessmentDate={result.assessmentDate}
             template={result.template}
-            actions={
-              <MarkReviewedButton
-                clientId={clientId}
-                resultId={resultId}
-                status={result.status}
-              />
-            }
           />
         </div>
 
@@ -958,13 +937,6 @@ export default async function AssessmentResultDetailPage({
             formalName={assessmentFormalName}
             assessmentDate={result.assessmentDate}
             template={result.template}
-            actions={
-              <MarkReviewedButton
-                clientId={clientId}
-                resultId={resultId}
-                status={result.status}
-              />
-            }
           />
         </div>
 
@@ -1038,24 +1010,26 @@ export default async function AssessmentResultDetailPage({
     )
   }
 
-  const maxScore = await getMaxScoreForAssessmentDefinition(
-    result.assessmentDefinitionId
-  )
+  const maxScore = result.scoringEnabled
+    ? await getMaxScoreForAssessmentDefinition(result.assessmentDefinitionId)
+    : null
 
   let functionalImpairmentLabel: string | null = null
-  if (result.assessmentCode === "PHQ9") {
+  if (result.scoringEnabled && result.assessmentCode === "PHQ9") {
     functionalImpairmentLabel = await getFunctionalImpairmentLabelForResult(
       result.assessmentInstanceId,
       PHQ9_IMPAIRMENT_ELEMENT_KEY
     )
-  } else if (result.assessmentCode === "GAD7") {
+  } else if (result.scoringEnabled && result.assessmentCode === "GAD7") {
     functionalImpairmentLabel = await getFunctionalImpairmentLabelForResult(
       result.assessmentInstanceId,
       GAD7_IMPAIRMENT_ELEMENT_KEY
     )
   }
 
-  const formDefinition = await loadFormDefinitionByCode(result.assessmentCode)
+  const formDefinition = await loadFormDefinitionByCode(result.assessmentCode, {
+    includeInactiveElements: true,
+  })
   const answerResponseRows = formDefinition
     ? await db
         .select({
@@ -1127,18 +1101,11 @@ export default async function AssessmentResultDetailPage({
           assessmentDate={result.assessmentDate}
           template={result.template}
           actions={
-            <>
-              {sharedEditHref ? (
-                <Button variant="outline" size="sm" className="min-h-11" asChild>
-                  <Link href={sharedEditHref}>Edit</Link>
-                </Button>
-              ) : null}
-              <MarkReviewedButton
-                clientId={clientId}
-                resultId={resultId}
-                status={result.status}
-              />
-            </>
+            sharedEditHref ? (
+              <Button variant="outline" size="sm" className="min-h-11" asChild>
+                <Link href={sharedEditHref}>Edit</Link>
+              </Button>
+            ) : null
           }
           belowCard={
             completedBy === "client" ? <p>Completed by client</p> : null
@@ -1151,23 +1118,32 @@ export default async function AssessmentResultDetailPage({
           <CardTitle>Summary</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:gap-6">
-            <div>
-              <p className="text-sm text-muted-foreground">Total score</p>
-              <p className="text-4xl font-semibold tracking-tight tabular-nums">
-                {result.score}
-                <span className="text-lg font-normal text-muted-foreground">
-                  {" "}
-                  / {maxScore}
-                </span>
+          {result.scoringEnabled ? (
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:gap-6">
+              <div>
+                <p className="text-sm text-muted-foreground">Total score</p>
+                <p className="text-4xl font-semibold tracking-tight tabular-nums">
+                  {result.score}
+                  <span className="text-lg font-normal text-muted-foreground">
+                    {" "}
+                    / {maxScore}
+                  </span>
+                </p>
+              </div>
+              <div className="sm:border-l sm:pl-6">
+                <p className="text-sm text-muted-foreground">Severity</p>
+                <p className="text-xl font-medium capitalize">{result.severity}</p>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <p className="text-xl font-medium">Completed</p>
+              <p className="text-sm text-muted-foreground">
+                {formatNavDate(result.assessmentDate)}
               </p>
             </div>
-            <div className="sm:border-l sm:pl-6">
-              <p className="text-sm text-muted-foreground">Severity</p>
-              <p className="text-xl font-medium capitalize">{result.severity}</p>
-            </div>
-          </div>
-          {functionalImpairmentLabel ? (
+          )}
+          {result.scoringEnabled && functionalImpairmentLabel ? (
             <p className="text-sm">
               <span className="font-medium text-muted-foreground">
                 Functional impairment:{" "}

@@ -3,8 +3,10 @@
  * Pure — no database, no UI.
  */
 
+import { assignQuestionNumbers } from "@/lib/assessments/question-numbers"
 import {
   STRESSORS_CATEGORIES,
+  STRESSORS_ELEMENTS,
   type StressorsCategoryKey,
 } from "@/lib/assessments/definitions/stressors"
 import {
@@ -186,6 +188,17 @@ export function buildStressorsComparisonTable(
     return entry.completedBy === "client" ? `${base} · client` : base
   })
 
+  // Questionnaire-style full references (1, 2, …) — Stressors has no lettered sections.
+  const numbers = assignQuestionNumbers(
+    STRESSORS_ELEMENTS.map((el) => ({
+      elementKey: el.elementKey,
+      elementType: el.elementType,
+      displayOrder: el.displayOrder,
+      groupLabel: null,
+      parentElementKey: el.parentElementKey,
+    }))
+  )
+
   const rows: ResultSummaryComparisonRow[] = STRESSORS_CATEGORIES.map(
     (category) => {
       const values = ordered.map((entry) =>
@@ -199,9 +212,10 @@ export function buildStressorsComparisonTable(
           value !== previous
         return { value, changed }
       })
+      const reference = numbers.get(category.key)?.full
       return {
         key: category.key,
-        label: category.label,
+        label: reference ? `${reference} ${category.label}` : category.label,
         cells,
       }
     }

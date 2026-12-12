@@ -28,6 +28,11 @@ function check(name: string, actual: unknown, expected: unknown) {
   console.log(`ok — ${name}`)
 }
 
+function checkTrue(name: string, value: boolean) {
+  assert.equal(value, true, name)
+  console.log(`ok — ${name}`)
+}
+
 function makeElement(key: string, groupLabel: string | null): FormElement {
   return {
     elementKey: key,
@@ -128,11 +133,36 @@ check(
     st_intro: ["ignored"],
     st_money: ["yes"],
   })
-  check(
+  const answerKeys = sections[0]!.rows
+    .filter(
+      (r): r is Extract<(typeof sections)[0]["rows"][number], { kind: "answer" }> =>
+        r.kind === "answer"
+    )
+    .map((r) => r.elementKey)
+  checkTrue(
     "buildAnswerSections omits st_intro note row",
-    sections[0]!.rows.map((r) => (r.kind === "answer" ? r.elementKey : r.label)),
-    ["st_money"]
+    !answerKeys.includes("st_intro")
   )
+  checkTrue(
+    "buildAnswerSections includes answered st_money",
+    answerKeys.includes("st_money")
+  )
+  const money = sections[0]!.rows.find(
+    (r) => r.kind === "answer" && r.elementKey === "st_money"
+  )
+  check("st_money answered", money && money.kind === "answer" ? money.answer : null, {
+    kind: "text",
+    value: "Yes",
+  })
+  const caregivers = sections[0]!.rows.find(
+    (r) => r.kind === "answer" && r.elementKey === "st_caregivers"
+  )
+  check(
+    "unanswered Stressors category is Not answered",
+    caregivers && caregivers.kind === "answer" ? caregivers.answer : null,
+    { kind: "not_answered" }
+  )
+  check("Stressors results have no section letter", sections[0]!.letter, null)
 }
 
 console.log("form-layout-af1.selftest.ts: ok")

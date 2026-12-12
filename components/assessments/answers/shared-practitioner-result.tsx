@@ -1,27 +1,15 @@
 import Link from "next/link"
 
 import { AnswerSections } from "@/components/assessments/answers/answer-sections"
+import { ResultHeader } from "@/components/assessments/answers/result-header"
 import { ResultSummaryBox } from "@/components/assessments/answers/result-summary-box"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
 import { Button } from "@/components/ui/button"
 import { buildAnswerSections } from "@/lib/assessments/answer-rows"
 import type { FormAnswers, FormElement } from "@/lib/assessments/form-rules"
 import { buildPractitionerEditHref } from "@/lib/assessments/practitioner-routes"
 import type { ResultSummaryLine } from "@/lib/assessments/result-summaries"
 import { PRACTICE_TIMEZONE } from "@/lib/dates/practice-time"
-
-function formatAssessmentDate(value: Date | string | null): string {
-  if (!value) return "—"
-  const date = value instanceof Date ? value : new Date(value)
-  if (Number.isNaN(date.getTime())) return String(value)
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: PRACTICE_TIMEZONE,
-  })
-}
 
 function formatSessionDate(value: string | null): string {
   if (!value) return "—"
@@ -35,12 +23,21 @@ function formatSessionDate(value: string | null): string {
       timeZone: PRACTICE_TIMEZONE,
     })
   }
-  return formatAssessmentDate(value)
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return String(value)
+  return date.toLocaleDateString("en-AU", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: PRACTICE_TIMEZONE,
+  })
 }
 
 export function SharedPractitionerResultView({
   clientId,
   displayName,
+  formalName,
+  template,
   clientName,
   practitionerName,
   assessmentDate,
@@ -57,6 +54,8 @@ export function SharedPractitionerResultView({
   clientId: string
   /** Nickname from the definition (AT-2). */
   displayName: string
+  formalName: string
+  template: string
   clientName: string
   practitionerName: string
   assessmentDate: Date | string | null
@@ -75,34 +74,34 @@ export function SharedPractitionerResultView({
     clientId,
     instanceId,
   })
-  const completedByLabel =
-    completedBy === "client" ? "Completed by client" : practitionerName
 
   return (
     <AppShell>
       <div className="mx-auto w-full max-w-3xl space-y-6">
-        <div>
-          <BackButton
-            page="/clients/[client_id]/results/[result_id]"
-            data={{
-              clientId,
-              clientName,
-              resultId,
-              resultDate: assessmentDate,
-            }}
-          />
-
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
-              <h1 className="text-2xl font-semibold tracking-tight">
-                {displayName}
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                {clientName} · {completedByLabel} ·{" "}
-                {formatAssessmentDate(assessmentDate)}
-              </p>
+        <ResultHeader
+          clientId={clientId}
+          clientName={clientName}
+          resultId={resultId}
+          nickname={displayName}
+          formalName={formalName}
+          assessmentDate={assessmentDate}
+          template={template}
+          actions={
+            canEdit ? (
+              <Button variant="outline" size="sm" className="min-h-11" asChild>
+                <Link href={editHref}>Edit</Link>
+              </Button>
+            ) : null
+          }
+          belowCard={
+            <>
+              {completedBy === "client" ? (
+                <p>Completed by client</p>
+              ) : (
+                <p>Completed by {practitionerName}</p>
+              )}
               {sessionNoteId ? (
-                <p className="text-sm text-muted-foreground">
+                <p>
                   Session note:{" "}
                   <Link
                     href={`/session-notes/${sessionNoteId}`}
@@ -112,18 +111,11 @@ export function SharedPractitionerResultView({
                   </Link>
                 </p>
               ) : (
-                <p className="text-sm text-muted-foreground">
-                  Session note: not attached
-                </p>
+                <p>Session note: not attached</p>
               )}
-            </div>
-            {canEdit ? (
-              <Button variant="outline" size="sm" className="min-h-11" asChild>
-                <Link href={editHref}>Edit</Link>
-              </Button>
-            ) : null}
-          </div>
-        </div>
+            </>
+          }
+        />
 
         {summaryRows && summaryRows.length > 0 ? (
           <ResultSummaryBox rows={summaryRows} />

@@ -153,6 +153,7 @@ export async function loadFormDefinitionByCode(
       listConfigJson: assessmentElements.listConfigJson,
       domainCode: assessmentElements.domainCode,
       dataType: assessmentElements.dataType,
+      isActive: assessmentElements.isActive,
     })
     .from(assessmentElements)
     .where(
@@ -230,6 +231,7 @@ export async function loadFormDefinitionByCode(
       options: optionsByElementId.get(row.assessmentElementId) ?? [],
       allowInPerson: row.allowInPerson === true,
       listConfig: parseFormListConfig(row.listConfigJson),
+      isActive: row.isActive !== false,
     }
   })
 

@@ -1,5 +1,6 @@
 /**
  * Pure answer-row builder for the shared results answer view — no UI.
+ * Results pages only (AT-9, AT-11, AT-23).
  */
 
 import {
@@ -11,20 +12,27 @@ import {
 import {
   IN_PERSON_LABEL,
   IN_PERSON_VALUE,
-  questionDisplayLabel,
   visibleElementKeys,
   type FormAnswers,
   type FormElement,
 } from "@/lib/assessments/form-rules"
+import {
+  assignQuestionNumbers,
+  type QuestionNumberElement,
+} from "@/lib/assessments/question-numbers"
 import { PRACTICE_TIMEZONE } from "@/lib/dates/practice-time"
+import { practitionerSectionLabels } from "@/lib/assessments/practitioner-section-letters"
+import { hasLetterSectionPrefix } from "@/lib/assessments/section-presentation"
 import {
   presentSectionLabels,
   UNGROUPED_SECTION_KEY,
 } from "@/lib/assessments/section-presentation"
+import { stripSectionLetterPrefix } from "@/lib/assessments/section-title-display"
 
 export type AnswerDisplay =
   | { kind: "text"; value: string }
   | { kind: "list"; values: string[] }
+  | { kind: "not_answered" }
 
 export type AnswerRow =
   | { kind: "subheading"; label: string }
@@ -32,13 +40,18 @@ export type AnswerRow =
       kind: "answer"
       elementKey: string
       depth: number
+      /** Full reference for results (e.g. "C3.1" or "3"); null when retired. */
+      reference: string | null
       question: string
       answer: AnswerDisplay
+      /** Retired question that still has an answer on this result. */
+      noLongerAsked?: boolean
     }
 
 export type AnswerSection = {
   groupLabel: string
-  letter: string
+  /** Section letter A–Z when lettered; null for questionnaires (no letter). */
+  letter: string | null
   title: string
   skipped: boolean
   rows: AnswerRow[]
@@ -46,6 +59,10 @@ export type AnswerSection = {
 
 function elementByKey(elements: FormElement[]): Map<string, FormElement> {
   return new Map(elements.map((el) => [el.elementKey, el]))
+}
+
+function isActiveElement(element: FormElement): boolean {
+  return element.isActive !== false
 }
 
 function depthOf(
@@ -64,6 +81,11 @@ function depthOf(
 function nonBlank(values: string[] | undefined): string[] {
   if (!values) return []
   return values.map((v) => v.trim()).filter((v) => v.length > 0)
+}
+
+function hasStoredAnswer(element: FormElement, answers: FormAnswers): boolean {
+  if (element.elementType === "note") return false
+  return nonBlank(answers[element.elementKey]).length > 0
 }
 
 function formatDateAnswer(raw: string): string {
@@ -90,10 +112,14 @@ function formatDateAnswer(raw: string): string {
 function displayAnswer(
   element: FormElement,
   answers: FormAnswers
-): AnswerDisplay | null {
-  if (element.elementType === "note") return null
+): AnswerDisplay {
+  if (element.elementType === "note") {
+    return { kind: "not_answered" }
+  }
   const values = nonBlank(answers[element.elementKey])
-  if (values.length === 0) return null
+  if (values.length === 0) {
+    return { kind: "not_answered" }
+  }
 
   switch (element.elementType) {
     case "radio":
@@ -116,7 +142,7 @@ function displayAnswer(
       const labels = [...selected]
         .map((value) => optionLabels.get(value) ?? value)
         .filter(Boolean)
-      if (labels.length === 0) return null
+      if (labels.length === 0) return { kind: "not_answered" }
       return { kind: "list", values: labels }
     }
     case "tick":
@@ -128,10 +154,14 @@ function displayAnswer(
         .map((raw) => parsePersonListEntry(raw, element.listConfig))
         .filter((entry): entry is NonNullable<typeof entry> => entry != null)
         .map((entry) => {
-          const { name, details } = formatPersonListEntryLine(entry, element.listConfig, "readonly")
+          const { name, details } = formatPersonListEntryLine(
+            entry,
+            element.listConfig,
+            "readonly"
+          )
           return details ? `${name} · ${details}` : name
         })
-      if (lines.length === 0) return null
+      if (lines.length === 0) return { kind: "not_answered" }
       return { kind: "list", values: lines }
     }
     case "history_list": {
@@ -139,7 +169,7 @@ function displayAnswer(
         .map((raw) => parseHistoryListEntry(raw))
         .filter((entry): entry is NonNullable<typeof entry> => entry != null)
         .map((entry) => formatHistoryListEntryLine(entry))
-      if (lines.length === 0) return null
+      if (lines.length === 0) return { kind: "not_answered" }
       return { kind: "list", values: lines }
     }
     case "long_text":
@@ -153,34 +183,118 @@ function displayAnswer(
 }
 
 /**
+ * Questionnaires (AT-14): no lettered sections — even when a single unprefixed
+ * group_label is stored for form layout (e.g. Stressors).
+ * Practitioner / client forms with letter-prefixed or multiple sections are lettered.
+ */
+export function usesLetteredResultSections(elements: FormElement[]): boolean {
+  const labels = [
+    ...new Set(
+      elements
+        .map((el) => el.groupLabel?.trim() || "")
+        .filter((label) => label.length > 0)
+    ),
+  ]
+  if (labels.length === 0) return false
+  if (labels.some((label) => hasLetterSectionPrefix(label))) return true
+  return labels.length > 1
+}
+
+function numberElementsFor(
+  elements: FormElement[],
+  lettered: boolean
+): QuestionNumberElement[] {
+  return elements.map((el) => ({
+    elementKey: el.elementKey,
+    elementType: el.elementType,
+    displayOrder: el.displayOrder,
+    groupLabel: lettered ? el.groupLabel : null,
+    subgroupLabel: el.subgroupLabel,
+    parentElementKey: el.parentElementKey,
+  }))
+}
+
+function pushSubheading(
+  rows: AnswerRow[],
+  element: FormElement,
+  lastSubgroup: { value: string | null | undefined }
+) {
+  const subgroup = element.subgroupLabel
+  if (subgroup && subgroup !== lastSubgroup.value) {
+    rows.push({ kind: "subheading", label: subgroup })
+    lastSubgroup.value = subgroup
+  } else if (!subgroup) {
+    lastSubgroup.value = null
+  }
+}
+
+/**
  * Build display sections for a completed assessment instance.
- * Sections follow group_label order; rows are visible answered elements only.
- * When every element has a null group_label, returns one ungrouped section.
+ * - Numbers/letters from **active** questions only (same as the form).
+ * - Inactive questions are omitted unless this result holds an answer.
+ * - Answered inactive questions are unnumbered and marked "(no longer asked)".
+ * - "Not answered" only for active shown questions left blank.
  */
 export function buildAnswerSections(
   elements: FormElement[],
   answers: FormAnswers
 ): AnswerSection[] {
-  const visible = visibleElementKeys(elements, answers)
   const byKey = elementByKey(elements)
+  const activeElements = elements.filter(isActiveElement)
+  const lettered = usesLetteredResultSections(activeElements)
+  const numbers = assignQuestionNumbers(
+    numberElementsFor(activeElements, lettered)
+  )
+  const visible = visibleElementKeys(activeElements, answers)
 
-  const orderedLabels: string[] = []
   const byLabel = new Map<string, FormElement[]>()
-
-  for (const element of elements) {
-    const label = element.groupLabel
-    if (!label) continue
-    if (!byLabel.has(label)) {
-      byLabel.set(label, [])
-      orderedLabels.push(label)
+  if (lettered) {
+    for (const element of elements) {
+      const label = element.groupLabel
+      if (!label) continue
+      if (!byLabel.has(label)) {
+        byLabel.set(label, [])
+      }
+      byLabel.get(label)!.push(element)
     }
-    byLabel.get(label)!.push(element)
   }
 
-  const presentation = presentSectionLabels(orderedLabels)
+  const sectionSpecs = lettered
+    ? (() => {
+        const fromActive = practitionerSectionLabels(activeElements).map(
+          (section) => ({
+            groupLabel: section.groupLabel,
+            letter: section.letter as string | null,
+            title: section.title,
+          })
+        )
+        const seen = new Set(fromActive.map((s) => s.groupLabel))
+        // Sections that only exist as retired answered questions.
+        for (const element of elements) {
+          if (isActiveElement(element)) continue
+          if (!hasStoredAnswer(element, answers)) continue
+          const label = element.groupLabel?.trim() || ""
+          if (!label || seen.has(label)) continue
+          seen.add(label)
+          fromActive.push({
+            groupLabel: label,
+            letter: null,
+            title: stripSectionLetterPrefix(label) || label,
+          })
+        }
+        return fromActive
+      })()
+    : presentSectionLabels([]).sections.map((presented) => ({
+        groupLabel: presented.groupLabel,
+        letter: null as string | null,
+        title:
+          presented.groupLabel === UNGROUPED_SECTION_KEY
+            ? "Responses"
+            : presented.title || "Responses",
+      }))
 
-  return presentation.sections.map((presented) => {
-    const groupLabel = presented.groupLabel
+  return sectionSpecs.map((spec) => {
+    const groupLabel = spec.groupLabel
     const sectionElements = (
       groupLabel === UNGROUPED_SECTION_KEY
         ? elements
@@ -189,41 +303,58 @@ export function buildAnswerSections(
       .slice()
       .sort((a, b) => a.displayOrder - b.displayOrder)
 
-    const visibleInSection = sectionElements.filter((el) =>
-      visible.has(el.elementKey)
+    const activeInSection = sectionElements.filter(
+      (el) => isActiveElement(el) && visible.has(el.elementKey)
     )
-    const skipped = visibleInSection.length === 0
+    const retiredAnswered = sectionElements.filter(
+      (el) => !isActiveElement(el) && hasStoredAnswer(el, answers)
+    )
+
+    const skipped =
+      activeInSection.filter((el) => el.elementType !== "note").length === 0 &&
+      retiredAnswered.length === 0
 
     const rows: AnswerRow[] = []
     if (!skipped) {
-      let lastSubgroup: string | null | undefined = undefined
+      const lastSubgroup = { value: undefined as string | null | undefined }
 
-      for (const element of visibleInSection) {
-        const answer = displayAnswer(element, answers)
-        if (!answer) continue
+      for (const element of activeInSection) {
+        if (element.elementType === "note") continue
+        const number = numbers.get(element.elementKey)
+        if (!number) continue
 
-        const subgroup = element.subgroupLabel
-        if (subgroup && subgroup !== lastSubgroup) {
-          rows.push({ kind: "subheading", label: subgroup })
-          lastSubgroup = subgroup
-        } else if (!subgroup) {
-          lastSubgroup = null
-        }
-
+        pushSubheading(rows, element, lastSubgroup)
         rows.push({
           kind: "answer",
           elementKey: element.elementKey,
           depth: depthOf(element, byKey),
-          question: questionDisplayLabel(element),
+          reference: number.full,
+          question: element.questionText,
+          answer: displayAnswer(element, answers),
+        })
+      }
+
+      for (const element of retiredAnswered) {
+        if (element.elementType === "note") continue
+        pushSubheading(rows, element, lastSubgroup)
+        const answer = displayAnswer(element, answers)
+        if (answer.kind === "not_answered") continue
+        rows.push({
+          kind: "answer",
+          elementKey: element.elementKey,
+          depth: depthOf(element, byKey),
+          reference: null,
+          question: element.questionText,
           answer,
+          noLongerAsked: true,
         })
       }
     }
 
     return {
       groupLabel,
-      letter: presented.badge,
-      title: presented.title || "Responses",
+      letter: spec.letter,
+      title: spec.title,
       skipped,
       rows,
     }

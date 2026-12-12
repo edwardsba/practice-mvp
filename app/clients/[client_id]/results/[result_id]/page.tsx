@@ -30,7 +30,6 @@ import {
   assessmentResponses,
   assessmentResults,
   clients,
-  practitionerProfiles,
   sessionNotes,
 } from "@/db/schema"
 import { buildAnswerSections } from "@/lib/assessments/answer-rows"
@@ -62,7 +61,6 @@ import { getResultSummaryBuilder } from "@/lib/assessments/result-summaries"
 import { requirePractitionerContext } from "@/lib/auth"
 import { formatNavDate } from "@/lib/navigation/labels"
 import { db } from "@/lib/db"
-import { formatPractitionerPreferredName } from "@/lib/practitioner/format"
 import type { SageSrCoreResponseParsedResult } from "@/lib/sage-sr/parse-core-response"
 import type {
   SageSrCoreStoredClinicianData,
@@ -164,7 +162,6 @@ export default async function AssessmentResultDetailPage({
       scoringEnabled: assessmentDefinitions.scoringEnabled,
       assessmentDefinitionId: assessmentInstances.assessmentDefinitionId,
       sessionNoteId: assessmentInstances.sessionNoteId,
-      practitionerProfileId: assessmentInstances.practitionerProfileId,
     })
     .from(assessmentResults)
     .innerJoin(
@@ -243,21 +240,6 @@ export default async function AssessmentResultDetailPage({
 
     const answers = answersFromResponseRows(responseRows)
 
-    const [practitioner] = await db
-      .select({
-        firstName: practitionerProfiles.firstName,
-        preferredName: practitionerProfiles.preferredName,
-        lastName: practitionerProfiles.lastName,
-      })
-      .from(practitionerProfiles)
-      .where(
-        eq(
-          practitionerProfiles.practitionerProfileId,
-          result.practitionerProfileId
-        )
-      )
-      .limit(1)
-
     let sessionDate: string | null = null
     if (result.sessionNoteId) {
       const [note] = await db
@@ -315,11 +297,6 @@ export default async function AssessmentResultDetailPage({
         formalName={definition.formalName}
         template={definition.template}
         clientName={`${client.firstName} ${client.lastName}`.trim()}
-        practitionerName={
-          practitioner
-            ? formatPractitionerPreferredName(practitioner)
-            : "Practitioner"
-        }
         assessmentDate={result.assessmentDate}
         sessionNoteId={result.sessionNoteId}
         sessionDate={sessionDate}
@@ -390,6 +367,7 @@ export default async function AssessmentResultDetailPage({
             formalName={assessmentFormalName}
             assessmentDate={result.assessmentDate}
             template={result.template}
+            completedBy="client"
           />
         </div>
 
@@ -600,6 +578,7 @@ export default async function AssessmentResultDetailPage({
             formalName={assessmentFormalName}
             assessmentDate={result.assessmentDate}
             template={result.template}
+            completedBy="client"
           />
         </div>
 
@@ -710,6 +689,7 @@ export default async function AssessmentResultDetailPage({
             formalName={assessmentFormalName}
             assessmentDate={result.assessmentDate}
             template={result.template}
+            completedBy="client"
           />
         </div>
 
@@ -925,6 +905,9 @@ export default async function AssessmentResultDetailPage({
     const psfResult = calculatePsfScore(
       responses.map((response) => response.scoreValue)
     )
+    const completedBy = await loadCompletedByForInstance(
+      result.assessmentInstanceId
+    )
 
     return (
       <AppShell>
@@ -937,6 +920,7 @@ export default async function AssessmentResultDetailPage({
             formalName={assessmentFormalName}
             assessmentDate={result.assessmentDate}
             template={result.template}
+            completedBy={completedBy}
           />
         </div>
 
@@ -1100,15 +1084,13 @@ export default async function AssessmentResultDetailPage({
           formalName={assessmentFormalName}
           assessmentDate={result.assessmentDate}
           template={result.template}
+          completedBy={completedBy}
           actions={
             sharedEditHref ? (
               <Button variant="outline" size="sm" className="min-h-11" asChild>
                 <Link href={sharedEditHref}>Edit</Link>
               </Button>
             ) : null
-          }
-          belowCard={
-            completedBy === "client" ? <p>Completed by client</p> : null
           }
         />
       </div>

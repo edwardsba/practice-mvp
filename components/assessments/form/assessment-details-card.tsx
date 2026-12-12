@@ -25,6 +25,7 @@ export function AssessmentDetailsCard({
   onSaveDateAsync,
   readOnly = false,
   dateFieldLabel = "Date",
+  completedByLabel,
 }: {
   clientName: string
   /** yyyy-MM-dd */
@@ -35,6 +36,8 @@ export function AssessmentDetailsCard({
   /** Non-tappable card (results that are not Imported). */
   readOnly?: boolean
   dateFieldLabel?: string
+  /** Results pages only: "Completed by client" or "Completed by practitioner". */
+  completedByLabel?: string
 }) {
   const [open, setOpen] = useState(false)
   const [draftDate, setDraftDate] = useState(assessmentDate)
@@ -93,6 +96,9 @@ export function AssessmentDetailsCard({
         {clientName}
       </span>
       <span className="text-sm text-muted-foreground">{dateLabel}</span>
+      {completedByLabel ? (
+        <span className="text-sm text-muted-foreground">{completedByLabel}</span>
+      ) : null}
     </>
   )
 

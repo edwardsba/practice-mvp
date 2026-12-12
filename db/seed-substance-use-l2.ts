@@ -67,7 +67,6 @@ async function main() {
     .values({
       assessmentCode: "SUBSTANCE_USE_L2",
       ...tb1SeedDefinitionFields("SUBSTANCE_USE_L2"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

@@ -76,7 +76,6 @@ async function main() {
     .values({
       assessmentCode: "PCL5",
       ...tb1SeedDefinitionFields("PCL5"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

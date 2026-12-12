@@ -75,7 +75,6 @@ async function main() {
     .values({
       assessmentCode: "LEVEL1_XC",
       ...tb1SeedDefinitionFields("LEVEL1_XC"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

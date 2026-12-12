@@ -602,7 +602,7 @@ Each part is built once as a shared component and used by every template that li
 ### 15E. After submitting, editing and errors
 
 - **AT-22 After Submit.** Clients: the one shared thank-you page (CP-5), which never names the practitioner. Practitioners: the new result's results page (AT-23), whose back arrow goes to the client's Assessments.
-- **AT-23 Results page.** The shared results view for every template (AS-1, AS-3): header with the nickname and, under it, the formal name; the details card; the summary box; then every shown question with its full reference (AT-11) and answer, in form order. An optional question left blank shows "Not answered".
+- **AT-23 Results page.** The shared results view for every template (AS-1, AS-3): header with the nickname and, under it, the formal name; the details card, which on results pages adds a third line under the date, "Completed by client" or "Completed by practitioner" (Imported: client); the summary box; then every shown question with its full reference (AT-11) and answer, in form order. An optional question left blank shows "Not answered".
 - **AT-24 Missing required answers.** Each missed question gets a red outline and "Please answer this question." under it (FM-4). The page scrolls to the first one and moves focus to it. A red line above the Submit button also says how many need an answer ("2 questions need an answer"), so the reason is visible where the button was tapped. The errors clear as each question is answered.
 - **AT-25 Editing an earlier result** (practitioner). Only results the practitioner completed can be edited. A client's answers are kept as the client gave them and are never changed by the practitioner: a client-completed result has no Edit. Editing opens the same form with the saved answers filled in and the details card showing the result's date. Submit updates that result (never a new one) and returns to its results page. Cancel follows AT-19.
 
@@ -667,14 +667,13 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | AS-7 | Session note | Doesn't yet open the shared Start assessment process (its LRAMP block starts on its own) | Check when the session note is reviewed (with Ben) |
 | — | Main reason for attending | Stored in the old stressors record; no longer shown on the Background page | Move to the intake assessment (with Ben) |
 | PV-9 | Client privacy notice | The client forms' privacy box (from BR.6) isn't part of the templates; its wording isn't agreed, so client forms don't currently meet PV-9 | Agree the wording with Ben (possibly as the intake's collection notice), then revisit PV-9 |
-| AT-1 to AT-27, BT-8, FM-16 | Assessment forms | Built before the templates: LRAMP's stored section names still begin with their letter and are stripped on display (clean-up round) | Build rounds, planned with Ben |
-
 ## Appendix B: Change log
 
 One row per change to the guide, newest first. Retired rules are recorded here and never reused.
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 12 Dec 2026 | AT-23 | Results details card shows "Completed by client" or "Completed by practitioner"; legacy assessment columns dropped, LRAMP's stored section letters removed and questionnaire layouts tidied (migration 0106) | Round CL.2 |
 | 12 Dec 2026 | AT-23 | Results show only current questions, numbered as on the form; retired questions appear only when a result holds an answer, unnumbered and marked "(no longer asked)"; unscored assessments show "Completed" instead of a score; "Mark as Reviewed" removed from every results page | TB.5 fix |
 | 11 Dec 2026 | AT-17, AT-23, AT-25 | Results pages share one header (nickname, formal name, details card); answers show full references (C3.1) and "Not answered"; Edit never offered on client-completed results, and the edit route refuses them; Imported results get the details card with an audited date correction | Round TB.5 |
 | 10 Dec 2026 | AT-8 to AT-11, AT-16, AT-18, AT-20, AT-24, AT-26 | Client form template built for the Background questionnaire: client-facing title, instructions, lettered sections with subheading cards, numbered questions, sub-questions indented, required-answer errors with the count line, failure message, leave warning; invalid-link page adds "Please contact the practice if you need a new link." | Round TB.4 |

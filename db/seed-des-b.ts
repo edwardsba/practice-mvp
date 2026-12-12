@@ -57,7 +57,6 @@ async function main() {
     .values({
       assessmentCode: "DES_B",
       ...tb1SeedDefinitionFields("DES_B"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

@@ -128,7 +128,6 @@ async function main() {
     .values({
       assessmentCode: "ASSIST",
       ...tb1SeedDefinitionFields("ASSIST"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

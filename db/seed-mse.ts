@@ -294,7 +294,6 @@ async function main() {
     .values({
       assessmentCode: "mse",
       ...tb1SeedDefinitionFields("mse"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: false,
       clientCompletable: false,
       practitionerCompletable: true,

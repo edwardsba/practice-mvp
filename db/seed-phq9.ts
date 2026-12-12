@@ -144,7 +144,6 @@ async function main() {
     .values({
       assessmentCode: "PHQ9",
       ...tb1SeedDefinitionFields("PHQ9"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

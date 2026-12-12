@@ -159,7 +159,6 @@ async function main() {
     .values({
       assessmentCode: "PID5_FBF",
       ...tb1SeedDefinitionFields("PID5_FBF"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

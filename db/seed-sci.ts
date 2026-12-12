@@ -127,7 +127,6 @@ async function main() {
     .values({
       assessmentCode: "SCI",
       ...tb1SeedDefinitionFields("SCI"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

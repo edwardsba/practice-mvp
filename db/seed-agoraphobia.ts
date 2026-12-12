@@ -68,7 +68,6 @@ async function main() {
     .values({
       assessmentCode: "AGORAPHOBIA",
       ...tb1SeedDefinitionFields("AGORAPHOBIA"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

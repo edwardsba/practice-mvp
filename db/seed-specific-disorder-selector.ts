@@ -84,7 +84,6 @@ async function main() {
     .values({
       assessmentCode: "SPECIFIC_DISORDER_SELECTOR",
       ...tb1SeedDefinitionFields("SPECIFIC_DISORDER_SELECTOR"),
-      assessmentType: "psychometric_assessment",
       scoringEnabled: true,
       clientCompletable: true,
       practitionerCompletable: true,

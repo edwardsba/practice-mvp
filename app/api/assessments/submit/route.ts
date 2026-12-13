@@ -31,6 +31,7 @@ import { scoreAssessment } from "@/lib/assessments/scoring/score-assessment"
 import { db } from "@/lib/db"
 
 type SubmitBody = {
+  stepId?: string
   responses?: Record<string, string>
 }
 
@@ -55,9 +56,14 @@ export async function POST(request: Request) {
     )
   }
 
-  const step = await resolveSubmitStep()
+  const step = await resolveSubmitStep(body.stepId)
   if (!step.ok) {
-    return NextResponse.json({ error: step.error }, { status: step.status })
+    return NextResponse.json(
+      step.reload
+        ? { error: step.error, reload: true }
+        : { error: step.error },
+      { status: step.status }
+    )
   }
 
   const { accessLink, session } = step

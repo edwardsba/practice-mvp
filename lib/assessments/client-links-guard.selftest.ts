@@ -54,6 +54,7 @@ for (const scope of scopes) {
       hits.push("browser storage together with a token")
     }
 
+    // A stepId prop is allowed: it names the step on screen and is not a secret.
     if (
       /<ClientQuestionnaireForm\b[^>]*\btoken\s*=/.test(source) ||
       /<ClientAssessmentForm\b[^>]*\btoken\s*=/.test(source)

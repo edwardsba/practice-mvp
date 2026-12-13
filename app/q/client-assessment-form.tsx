@@ -46,6 +46,7 @@ import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
 type SubmitResponse = {
   success?: boolean
   next?: boolean
+  reload?: boolean
   error?: string
   fieldErrors?: FormValidationError[]
 }
@@ -54,12 +55,14 @@ type SubmitResponse = {
  * Client form template (AT-16) — Background questionnaire and future client forms.
  */
 export function ClientAssessmentForm({
+  stepId,
   practiceName,
   assessmentName,
   introText,
   clientLayout = "paged",
   elements,
 }: {
+  stepId: string
   practiceName: string
   assessmentName: string
   introText: string
@@ -329,9 +332,14 @@ export function ClientAssessmentForm({
       const response = await fetch("/api/assessments/submit-form", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers }),
+        body: JSON.stringify({ stepId, answers }),
       })
       const data = (await response.json()) as SubmitResponse
+      if (data.reload) {
+        router.replace("/q")
+        router.refresh()
+        return
+      }
       if (!response.ok || !data.success) {
         if (data.fieldErrors?.length) {
           setErrors(withRequiredQuestionErrors(data.fieldErrors))

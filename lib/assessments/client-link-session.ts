@@ -86,6 +86,23 @@ export function currentClientLinkStepId(
   return null
 }
 
+const ACCESS_LINK_ID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * True only when the page named the current step: expected is a uuid and
+ * equals the current step's access link id.
+ */
+export function submitStepMatches(
+  expected: unknown,
+  current: string
+): boolean {
+  if (typeof expected !== "string") return false
+  const value = expected.trim()
+  if (!value || !ACCESS_LINK_ID_RE.test(value)) return false
+  return value === current
+}
+
 /** True when a later step in the chain is still unsubmitted. */
 export function chainHasLaterUnsubmittedStep(
   fromNextAccessLinkId: string | null,

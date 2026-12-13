@@ -82,6 +82,7 @@ export default async function ClientLinkPage() {
     return (
       <ClientQuestionnaireForm
         key={stepId}
+        stepId={stepId}
         data={loaded.data}
       />
     )
@@ -92,7 +93,13 @@ export default async function ClientLinkPage() {
     if (!shared.ok) {
       return <InvalidLink />
     }
-    return <ClientAssessmentForm key={shared.data.instanceId} {...shared.data} />
+    return (
+      <ClientAssessmentForm
+        key={shared.data.instanceId}
+        stepId={stepId}
+        {...shared.data}
+      />
+    )
   }
 
   return <InvalidLink />

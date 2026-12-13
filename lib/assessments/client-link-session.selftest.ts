@@ -9,6 +9,7 @@ import {
   clientLinkSessionCookieOptions,
   clientLinkSessionExpiry,
   currentClientLinkStepId,
+  submitStepMatches,
   type ClientLinkChainRow,
 } from "@/lib/assessments/client-link-session"
 
@@ -95,5 +96,13 @@ check(
   }),
   "x"
 )
+
+const stepA = "11111111-1111-4111-8111-111111111111"
+const stepB = "22222222-2222-4222-8222-222222222222"
+check("equal step ids match", submitStepMatches(stepA, stepA), true)
+check("different step ids do not match", submitStepMatches(stepB, stepA), false)
+check("missing step id does not match", submitStepMatches(undefined, stepA), false)
+check("empty step id does not match", submitStepMatches("", stepA), false)
+check("non-uuid step id does not match", submitStepMatches("step-1", stepA), false)
 
 console.log("client-link-session.selftest.ts: ok")

@@ -31,6 +31,7 @@ type SubmitResponse = {
   success?: boolean
   error?: string
   next?: boolean
+  reload?: boolean
   fieldErrors?: FormValidationError[]
 }
 
@@ -42,8 +43,10 @@ function mergeInitialAnswers(data: ClientQuestionnaireData): FormAnswers {
  * Client Questionnaire template (AT-14). One page; no privacy box (PV-9 gap).
  */
 export function ClientQuestionnaireForm({
+  stepId,
   data,
 }: {
+  stepId: string
   data: ClientQuestionnaireData
 }) {
   const router = useRouter()
@@ -198,9 +201,14 @@ export function ClientQuestionnaireForm({
     const response = await fetch("/api/assessments/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ responses }),
+      body: JSON.stringify({ stepId, responses }),
     })
     const body = (await response.json()) as SubmitResponse
+    if (body.reload) {
+      router.replace("/q")
+      router.refresh()
+      return
+    }
     if (!response.ok || !body.success) {
       setSubmitError(body.error?.trim() || SUBMIT_SEND_FAILED_MESSAGE)
       return
@@ -213,9 +221,14 @@ export function ClientQuestionnaireForm({
     const response = await fetch("/api/assessments/submit-form", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ answers }),
+      body: JSON.stringify({ stepId, answers }),
     })
     const body = (await response.json()) as SubmitResponse
+    if (body.reload) {
+      router.replace("/q")
+      router.refresh()
+      return
+    }
     if (!response.ok || !body.success) {
       if (body.fieldErrors?.length) {
         setErrors(

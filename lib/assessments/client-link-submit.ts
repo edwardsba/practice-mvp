@@ -5,7 +5,10 @@
 
 import { cookies } from "next/headers"
 
-import { CLIENT_LINK_SESSION_COOKIE } from "@/lib/assessments/client-link-session"
+import {
+  CLIENT_LINK_SESSION_COOKIE,
+  submitStepMatches,
+} from "@/lib/assessments/client-link-session"
 import {
   accessLinkIsExpired,
   endClientLinkSession,
@@ -25,9 +28,11 @@ export type SubmitStepResult =
         Awaited<ReturnType<typeof loadAccessLinkForSession>>
       >
     }
-  | { ok: false; status: number; error: string }
+  | { ok: false; status: number; error: string; reload?: boolean }
 
-export async function resolveSubmitStep(): Promise<SubmitStepResult> {
+export async function resolveSubmitStep(
+  expectedStepId: unknown
+): Promise<SubmitStepResult> {
   const jar = await cookies()
   const rawSession = jar.get(CLIENT_LINK_SESSION_COOKIE)?.value
   const session = await loadLiveClientLinkSession(rawSession)
@@ -40,6 +45,14 @@ export async function resolveSubmitStep(): Promise<SubmitStepResult> {
   }
 
   const stepId = await resolveCurrentClientLinkStep(session.entryAccessLinkId)
+  if (stepId && !submitStepMatches(expectedStepId, stepId)) {
+    return {
+      ok: false,
+      status: 409,
+      error: "This page is out of date.",
+      reload: true,
+    }
+  }
   if (!stepId) {
     const entry = await loadAccessLinkForSession(
       session.entryAccessLinkId,

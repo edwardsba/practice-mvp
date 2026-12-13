@@ -489,7 +489,7 @@ The app holds health information, the most sensitive kind of personal informatio
   - **One submission per step.** A submitted step can't be opened or submitted again; if something needs changing, the practitioner sends a new copy. A battery is one session that moves to the next unsubmitted step; there's no Back to a submitted step.
   - **Expiry.** Links expire 7 days after they're sent.
   - **Same answer for every failure.** Unknown, expired and used links, and missing sessions, all show the one invalid-link page. Expired and used links are recorded as `assessment_link.invalid` with the reason, never the token, cookie or IP address. The firewall's logs cover the rest.
-  - **Protected requests.** Client pages are sent with `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and `noindex`. Submits identify the step only from the session cookie and must come from the app's own origin.
+  - **Protected requests.** Client pages are sent with `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and `noindex`. Submits identify the step from the session cookie, must name the step the page showed (a mismatch reloads the page, and nothing is saved), and must come from the app's own origin.
   - **Rate limited.** The Vercel firewall limits all requests to `/q` and the client submit routes to 30 a minute per IP address, then blocks that address for 10 minutes. On Hobby this is one rule; on Pro, pages and submits get separate rules. Throttling, never lockout, following NIST SP 800-63B-4.
 
 ## 15. Assessment templates (AT)

@@ -33,6 +33,7 @@ import { prepareClientFormSubmission } from "@/lib/assessments/submit-client-for
 import { db } from "@/lib/db"
 
 type SubmitFormBody = {
+  stepId?: string
   answers?: FormAnswers
 }
 
@@ -69,9 +70,14 @@ export async function POST(request: Request) {
     )
   }
 
-  const step = await resolveSubmitStep()
+  const step = await resolveSubmitStep(body.stepId)
   if (!step.ok) {
-    return NextResponse.json({ error: step.error }, { status: step.status })
+    return NextResponse.json(
+      step.reload
+        ? { error: step.error, reload: true }
+        : { error: step.error },
+      { status: step.status }
+    )
   }
 
   const { accessLink, session } = step

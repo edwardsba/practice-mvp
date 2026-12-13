@@ -26,6 +26,7 @@ import {
   SUBMIT_SEND_FAILED_MESSAGE,
   requiredAnswerCountMessage,
 } from "@/lib/assessments/submit-error-copy"
+import { useScrollToTopOnMount } from "@/lib/ui/use-scroll-to-top-on-mount"
 
 type SubmitResponse = {
   success?: boolean
@@ -50,6 +51,8 @@ export function ClientQuestionnaireForm({
   data: ClientQuestionnaireData
 }) {
   const router = useRouter()
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  useScrollToTopOnMount(headingRef)
   const [answers, setAnswers] = useState<FormAnswers>(() => mergeInitialAnswers(data))
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -307,6 +310,7 @@ export function ClientQuestionnaireForm({
           variant="client"
           practiceName={data.practiceName}
           title={data.title}
+          headingRef={headingRef}
         />
         <AssessmentInstructions instructions={data.instructions} />
         {data.contextNote ? (

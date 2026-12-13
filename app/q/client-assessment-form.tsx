@@ -42,6 +42,7 @@ import { assignQuestionNumbers } from "@/lib/assessments/question-numbers"
 import { practitionerSectionLabels } from "@/lib/assessments/practitioner-section-letters"
 import { UNGROUPED_SECTION_KEY } from "@/lib/assessments/section-presentation"
 import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
+import { useScrollToTopOnMount } from "@/lib/ui/use-scroll-to-top-on-mount"
 
 type SubmitResponse = {
   success?: boolean
@@ -73,6 +74,8 @@ export function ClientAssessmentForm({
   elements: FormElement[]
 }) {
   const router = useRouter()
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  useScrollToTopOnMount(headingRef)
   const isOnePage = isOnePageClientLayout(clientLayout)
 
   const initialApplied = useMemo(
@@ -380,6 +383,7 @@ export function ClientAssessmentForm({
           variant="client"
           practiceName={practiceName}
           title={assessmentName}
+          headingRef={headingRef}
         />
         <AssessmentInstructions instructions={introText} />
       </div>

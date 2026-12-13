@@ -11,7 +11,6 @@ import { clientFacingNameOf } from "@/lib/assessments/assessment-names"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import type { ClientFormLayout } from "@/lib/assessments/client-layout"
 import { definitionUsesSharedClientForm } from "@/lib/assessments/needs-shared-client-form"
-import { hashAssessmentToken } from "@/lib/assessments/token"
 import type { FormElement } from "@/lib/assessments/form-rules"
 import { db } from "@/lib/db"
 
@@ -28,18 +27,11 @@ export type ClientFormQuestionnaire = {
   elements: FormElement[]
 }
 
-function isLinkUsable(
-  accessStatus: string,
-  expiresAt: Date,
-  allowSubmitted = false
-) {
+function isLinkUsable(accessStatus: string, expiresAt: Date) {
   if (expiresAt.getTime() <= Date.now()) {
     return false
   }
-  if (accessStatus === "active") {
-    return true
-  }
-  return allowSubmitted && accessStatus === "submitted"
+  return accessStatus === "active"
 }
 
 /**
@@ -49,24 +41,26 @@ function isLinkUsable(
  * (those stay on the legacy questionnaire path).
  */
 export async function loadClientFormForToken(
-  rawToken: string,
-  loadOptions?: { allowSubmitted?: boolean }
+  accessLinkId: string,
+  scope?: { practiceId: string; clientId: string }
 ): Promise<{ ok: true; data: ClientFormQuestionnaire } | { ok: false }> {
-  const tokenHash = hashAssessmentToken(rawToken)
-
   const [accessLink] = await db
     .select()
     .from(assessmentAccessLinks)
-    .where(eq(assessmentAccessLinks.tokenHash, tokenHash))
+    .where(eq(assessmentAccessLinks.assessmentAccessLinkId, accessLinkId))
     .limit(1)
 
   if (
     !accessLink ||
-    !isLinkUsable(
-      accessLink.accessStatus,
-      accessLink.expiresAt,
-      loadOptions?.allowSubmitted
-    )
+    !isLinkUsable(accessLink.accessStatus, accessLink.expiresAt)
+  ) {
+    return { ok: false }
+  }
+
+  if (
+    scope &&
+    (accessLink.practiceId !== scope.practiceId ||
+      accessLink.clientId !== scope.clientId)
   ) {
     return { ok: false }
   }

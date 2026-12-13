@@ -21,7 +21,7 @@ check(
 
 const pagePath = join(
   import.meta.dirname,
-  "../../app/q/[token]/invalid-link.tsx"
+  "../../app/q/invalid-link.tsx"
 )
 const source = readFileSync(pagePath, "utf8")
 assert.match(

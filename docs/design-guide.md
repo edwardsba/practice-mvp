@@ -456,7 +456,7 @@ Every page, with its type and default parent. Pages marked † are known gaps (A
 | New email template | `/settings/email-templates/new` | Record form | Email templates |
 | Edit email template | `/settings/email-templates/[template_id]/edit` | Record form | Email templates |
 
-Outside the map: `/` and `/clients/[client_id]/intake-interview` (redirects; the second is to be retired), `/login`, `/q/[token]` (client page, CP).
+Outside the map: `/` and `/clients/[client_id]/intake-interview` (redirects; the second is to be retired), `/login`, `/q/[token]` (opens a client link (PV-11)), `/q` (client page, CP).
 
 ## 14. Privacy and security (PV)
 
@@ -475,7 +475,7 @@ The app holds health information, the most sensitive kind of personal informatio
   - logs, error messages or analytics;
   - email subjects or bodies, beyond the client's first name and a link;
   - commit messages, code comments, test fixtures or screenshots (use the known test clients only).
-- **PV-3 Deny by default.** Row-level security is on for every table, with no anonymous access. Practitioner pages and routes require a signed-in user. Client pages (CP) reach data only through server routes that check an unexpired link token, and a submitted link can't be used again. Repeated wrong attempts are blocked.
+- **PV-3 Deny by default.** Row-level security is on for every table, with no anonymous access. Practitioner pages and routes require a signed-in user. Client pages (CP) reach data only through a client link session (PV-11).
 - **PV-4 Encrypted, and not left on devices.** All traffic uses HTTPS. Data at rest stays encrypted (Supabase). Client answers are never kept in browser storage; only non-sensitive interface state is.
 - **PV-5 Keep only as long as needed.** Drafts are deleted on Submit and when their link expires. Links expire. Records are kept for Ben's retention period and then deleted or archived as that policy says. Records that must be kept use soft-delete, never silent removal.
 - **PV-6 Audit trail.** Viewing, changing, sending and deleting client records is recorded in the audit log (who, what, when), never with the clinical content itself.
@@ -483,6 +483,14 @@ The app holds health information, the most sensitive kind of personal informatio
 - **PV-8 No secrets in the repo.** The repo is public. Keys, tokens and passwords live only in environment variables, never in code, prompts, SQL or commit messages.
 - **PV-9 Tell clients plainly.** Every client form says what is collected, why, and who will see it, and that nothing is shared until they press Submit.
 - **PV-10 Every round checks privacy.** Each prompt states its privacy impact, or "none". Each review checks the change against PV-1 to PV-9. The monthly health audit checks them too. A change that touches client data and doesn't meet a PV rule doesn't merge.
+- **PV-11 Client links.** One rule for every link a client opens: single questionnaires, batteries, client forms and the intake.
+  - **Secret and unguessable.** Each link holds 32 random bytes from a secure generator. Only its SHA-256 hash is stored. A raw token is never written to the database, logs, browser storage, audit events or a second link; only the first step's token leaves the server, in the email.
+  - **Out of the address bar at once.** Opening `/q/[token]` swaps the token for a session and redirects to `/q`. The session cookie is `__Host-`, HttpOnly, Secure and SameSite=Lax; only its hash is stored. Each open starts a new session and ends older ones for that link. A session lasts 24 hours, never longer than the link.
+  - **One submission per step.** A submitted step can't be opened or submitted again; if something needs changing, the practitioner sends a new copy. A battery is one session that moves to the next unsubmitted step; there's no Back to a submitted step.
+  - **Expiry.** Links expire 7 days after they're sent.
+  - **Same answer for every failure.** Unknown, expired and used links, and missing sessions, all show the one invalid-link page. Expired and used links are recorded as `assessment_link.invalid` with the reason, never the token, cookie or IP address. The firewall's logs cover the rest.
+  - **Protected requests.** Client pages are sent with `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and `noindex`. Submits identify the step only from the session cookie and must come from the app's own origin.
+  - **Rate limited.** The Vercel firewall limits all requests to `/q` and the client submit routes to 30 a minute per IP address, then blocks that address for 10 minutes. On Hobby this is one rule; on Pro, pages and submits get separate rules. Throttling, never lockout, following NIST SP 800-63B-4.
 
 ## 15. Assessment templates (AT)
 
@@ -667,12 +675,14 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | AS-7 | Session note | Doesn't yet open the shared Start assessment process (its LRAMP block starts on its own) | Check when the session note is reviewed (with Ben) |
 | — | Main reason for attending | Stored in the old stressors record; no longer shown on the Background page | Move to the intake assessment (with Ben) |
 | PV-9 | Client privacy notice | The client forms' privacy box (from BR.6) isn't part of the templates; its wording isn't agreed, so client forms don't currently meet PV-9 | Agree the wording with Ben (possibly as the intake's collection notice), then revisit PV-9 |
+| PV-11 | Hosting | Vercel Hobby allows one rate-limit rule and doesn't permit commercial use | Upgrade to Pro before real client data; then split the page and submit limits |
 ## Appendix B: Change log
 
 One row per change to the guide, newest first. Retired rules are recorded here and never reused.
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 14 Dec 2026 | PV-3, PV-11, section 13 | Client links: tokens swapped for a session at once, never stored raw; one submission per step; no Back to submitted steps; invalid attempts recorded; rate limiting by the Vercel firewall (migrations 0107, 0108) | Round IN.1 |
 | 12 Dec 2026 | AT-23 | Results details card shows "Completed by client" or "Completed by practitioner"; legacy assessment columns dropped, LRAMP's stored section letters removed and questionnaire layouts tidied (migration 0106) | Round CL.2 |
 | 12 Dec 2026 | AT-23 | Results show only current questions, numbered as on the form; retired questions appear only when a result holds an answer, unnumbered and marked "(no longer asked)"; unscored assessments show "Completed" instead of a score; "Mark as Reviewed" removed from every results page | TB.5 fix |
 | 11 Dec 2026 | AT-17, AT-23, AT-25 | Results pages share one header (nickname, formal name, details card); answers show full references (C3.1) and "Not answered"; Edit never offered on client-completed results, and the edit route refuses them; Imported results get the details card with an audited date correction | Round TB.5 |

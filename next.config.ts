@@ -2,6 +2,17 @@ import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["pdfkit", "pdfjs-dist"],
+  async headers() {
+    const clientLinkHeaders = [
+      { key: "Cache-Control", value: "no-store" },
+      { key: "Referrer-Policy", value: "no-referrer" },
+      { key: "X-Robots-Tag", value: "noindex, nofollow" },
+    ]
+    return [
+      { source: "/q", headers: clientLinkHeaders },
+      { source: "/q/:path*", headers: clientLinkHeaders },
+    ]
+  },
   outputFileTracingIncludes: {
     "/api/sage-sr/import": [
       "./node_modules/pdfjs-dist/legacy/**/*",

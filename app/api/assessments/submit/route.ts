@@ -12,32 +12,33 @@ import {
   auditEvents,
 } from "@/db/schema"
 import {
-  buildNextQuestionnaireUrl,
   completeBatteryIfLastLink,
   markBatteryInProgress,
-  validateBatteryNextToken,
 } from "@/lib/assessments/battery-chain"
 import {
   LINK_ALREADY_USED_MESSAGE,
   LinkAlreadyUsedError,
   assertAccessLinkClaimed,
 } from "@/lib/assessments/claim-access-link"
+import { requestOriginMatchesApp } from "@/lib/assessments/client-link-session"
+import {
+  finishClientLinkSubmit,
+  resolveSubmitStep,
+} from "@/lib/assessments/client-link-submit"
+import { recordInvalidClientLink } from "@/lib/assessments/client-link-session-store"
 import { evaluateAndAppendTriggers } from "@/lib/assessments/evaluate-triggers"
 import { scoreAssessment } from "@/lib/assessments/scoring/score-assessment"
-import { hashAssessmentToken } from "@/lib/assessments/token"
 import { db } from "@/lib/db"
 
 type SubmitBody = {
-  token?: string
   responses?: Record<string, string>
-  batteryNextToken?: string
-}
-
-function isLinkSubmittable(accessStatus: string, expiresAt: Date) {
-  return accessStatus === "active" && expiresAt.getTime() > Date.now()
 }
 
 export async function POST(request: Request) {
+  if (!requestOriginMatchesApp(request)) {
+    return NextResponse.json({ error: "Forbidden." }, { status: 403 })
+  }
+
   let body: SubmitBody
   try {
     body = (await request.json()) as SubmitBody
@@ -45,47 +46,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 })
   }
 
-  const rawToken = body.token?.trim()
   const responses = body.responses
-  const batteryNextToken = body.batteryNextToken?.trim()
 
-  if (!rawToken || !responses || typeof responses !== "object") {
+  if (!responses || typeof responses !== "object") {
     return NextResponse.json(
-      { error: "token and responses are required." },
+      { error: "responses are required." },
       { status: 400 }
     )
   }
 
-  const tokenHash = hashAssessmentToken(rawToken)
-
-  const [accessLink] = await db
-    .select()
-    .from(assessmentAccessLinks)
-    .where(eq(assessmentAccessLinks.tokenHash, tokenHash))
-    .limit(1)
-
-  if (!accessLink) {
-    return NextResponse.json(
-      { error: "This link is no longer valid." },
-      { status: 400 }
-    )
+  const step = await resolveSubmitStep()
+  if (!step.ok) {
+    return NextResponse.json({ error: step.error }, { status: step.status })
   }
 
-  const isResubmit = accessLink.accessStatus === "submitted"
-
-  if (isResubmit) {
-    if (accessLink.expiresAt.getTime() <= Date.now()) {
-      return NextResponse.json(
-        { error: "This link is no longer valid." },
-        { status: 400 }
-      )
-    }
-  } else if (!isLinkSubmittable(accessLink.accessStatus, accessLink.expiresAt)) {
-    return NextResponse.json(
-      { error: "This link is no longer valid." },
-      { status: 400 }
-    )
-  }
+  const { accessLink, session } = step
 
   const [instance] = await db
     .select({
@@ -236,22 +211,6 @@ export async function POST(request: Request) {
     )
   }
 
-  if (batteryNextToken) {
-    const batteryValid = await validateBatteryNextToken(
-      accessLink.assessmentAccessLinkId,
-      instance.clientId,
-      instance.practiceId,
-      batteryNextToken,
-      { allowSubmittedNext: isResubmit }
-    )
-    if (!batteryValid) {
-      return NextResponse.json(
-        { error: "This questionnaire link is not valid." },
-        { status: 400 }
-      )
-    }
-  }
-
   const scored = scoreAssessment({
     assessmentCode: definition.assessmentCode,
     responses: responseRows.map((row) => {
@@ -275,199 +234,114 @@ export async function POST(request: Request) {
 
   try {
     await db.transaction(async (tx) => {
-      if (isResubmit) {
-        for (const row of responseRows) {
-          const [existing] = await tx
-            .select({
-              assessmentResponseId: assessmentResponses.assessmentResponseId,
-            })
-            .from(assessmentResponses)
-            .where(
-              and(
-                eq(
-                  assessmentResponses.assessmentInstanceId,
-                  instance.assessmentInstanceId
-                ),
-                eq(
-                  assessmentResponses.assessmentElementId,
-                  row.assessmentElementId
-                )
-              )
-            )
-            .limit(1)
-
-          if (existing) {
-            await tx
-              .update(assessmentResponses)
-              .set({
-                responseValue: row.responseValue,
-                scoreValue: row.scoreValue,
-              })
-              .where(
-                eq(
-                  assessmentResponses.assessmentResponseId,
-                  existing.assessmentResponseId
-                )
-              )
-          } else {
-            await tx.insert(assessmentResponses).values({
-              assessmentInstanceId: instance.assessmentInstanceId,
-              assessmentElementId: row.assessmentElementId,
-              clientId: instance.clientId,
-              practiceId: instance.practiceId,
-              responseValue: row.responseValue,
-              scoreValue: row.scoreValue,
-            })
-          }
-        }
-
-        await tx
-          .update(assessmentResults)
-          .set({
-            score: resultScore,
-            severity,
-            structuredScoreJson: structuredScore,
-            assessmentDate: now,
-          })
-          .where(
+      // Claim the active link first so a double tap cannot insert two results.
+      const claimed = await tx
+        .update(assessmentAccessLinks)
+        .set({
+          accessStatus: "submitted",
+          submittedAt: now,
+          updatedAt: now,
+        })
+        .where(
+          and(
             eq(
-              assessmentResults.assessmentInstanceId,
-              instance.assessmentInstanceId
-            )
+              assessmentAccessLinks.assessmentAccessLinkId,
+              accessLink.assessmentAccessLinkId
+            ),
+            eq(assessmentAccessLinks.accessStatus, "active")
           )
+        )
+        .returning({
+          assessmentAccessLinkId: assessmentAccessLinks.assessmentAccessLinkId,
+        })
+      assertAccessLinkClaimed(claimed)
 
-        await tx
-          .update(assessmentInstances)
-          .set({
-            updatedAt: now,
-          })
-          .where(
-            eq(
-              assessmentInstances.assessmentInstanceId,
-              instance.assessmentInstanceId
-            )
-          )
-      } else {
-        // Claim the active link first so a double tap cannot insert two results.
-        const claimed = await tx
-          .update(assessmentAccessLinks)
-          .set({
-            accessStatus: "submitted",
-            submittedAt: now,
-            updatedAt: now,
-          })
-          .where(
-            and(
-              eq(
-                assessmentAccessLinks.assessmentAccessLinkId,
-                accessLink.assessmentAccessLinkId
-              ),
-              eq(assessmentAccessLinks.accessStatus, "active")
-            )
-          )
-          .returning({
-            assessmentAccessLinkId: assessmentAccessLinks.assessmentAccessLinkId,
-          })
-        assertAccessLinkClaimed(claimed)
+      await tx.insert(assessmentResponses).values(
+        responseRows.map((row) => ({
+          assessmentInstanceId: instance.assessmentInstanceId,
+          assessmentElementId: row.assessmentElementId,
+          clientId: instance.clientId,
+          practiceId: instance.practiceId,
+          responseValue: row.responseValue,
+          scoreValue: row.scoreValue,
+        }))
+      )
 
-        await tx.insert(assessmentResponses).values(
-          responseRows.map((row) => ({
-            assessmentInstanceId: instance.assessmentInstanceId,
-            assessmentElementId: row.assessmentElementId,
-            clientId: instance.clientId,
-            practiceId: instance.practiceId,
-            responseValue: row.responseValue,
-            scoreValue: row.scoreValue,
-          }))
+      await tx
+        .update(assessmentInstances)
+        .set({
+          status: "submitted",
+          submittedAt: now,
+          updatedAt: now,
+        })
+        .where(
+          eq(
+            assessmentInstances.assessmentInstanceId,
+            instance.assessmentInstanceId
+          )
         )
 
-        await tx
-          .update(assessmentInstances)
-          .set({
-            status: "submitted",
-            submittedAt: now,
-            updatedAt: now,
-          })
-          .where(
-            eq(
-              assessmentInstances.assessmentInstanceId,
-              instance.assessmentInstanceId
-            )
-          )
-
-        const [result] = await tx
-          .insert(assessmentResults)
-          .values({
-            assessmentInstanceId: instance.assessmentInstanceId,
-            clientId: instance.clientId,
-            practiceId: instance.practiceId,
-            score: resultScore,
-            severity,
-            structuredScoreJson: structuredScore,
-            assessmentDate: now,
-          })
-          .returning({ assessmentResultId: assessmentResults.assessmentResultId })
-
-        await tx.insert(auditEvents).values({
-          practiceId: instance.practiceId,
+      const [result] = await tx
+        .insert(assessmentResults)
+        .values({
+          assessmentInstanceId: instance.assessmentInstanceId,
           clientId: instance.clientId,
-          eventType: "assessment.submitted",
-          entityType: "assessment_instance",
-          entityId: instance.assessmentInstanceId,
-        })
-
-        await tx.insert(auditEvents).values({
           practiceId: instance.practiceId,
-          clientId: instance.clientId,
-          eventType: "assessment_result.scored",
-          entityType: "assessment_result",
-          entityId: result.assessmentResultId,
+          score: resultScore,
+          severity,
+          structuredScoreJson: structuredScore,
+          assessmentDate: now,
         })
-      }
+        .returning({ assessmentResultId: assessmentResults.assessmentResultId })
+
+      await tx.insert(auditEvents).values({
+        practiceId: instance.practiceId,
+        clientId: instance.clientId,
+        eventType: "assessment.submitted",
+        entityType: "assessment_instance",
+        entityId: instance.assessmentInstanceId,
+      })
+
+      await tx.insert(auditEvents).values({
+        practiceId: instance.practiceId,
+        clientId: instance.clientId,
+        eventType: "assessment_result.scored",
+        entityType: "assessment_result",
+        entityId: result.assessmentResultId,
+      })
     })
 
-    if (!isResubmit) {
-      // Diagnostic battery trigger evaluation: may reactively create a new module (e.g. ASRS
-      // Part B) and set nextAccessLinkId/nextRawToken on this access link — which is why
-      // buildNextQuestionnaireUrl below is checked unconditionally, not just when the client
-      // already knew about a next link at page-load time (batteryNextToken).
-      await evaluateAndAppendTriggers({
-        assessmentInstanceId: instance.assessmentInstanceId,
-        assessmentCode: definition.assessmentCode,
-        score: resultScore,
-        structuredScore,
-        clientId: instance.clientId,
-        practiceId: instance.practiceId,
-        practitionerProfileId: instance.practitionerProfileId,
-      })
+    await evaluateAndAppendTriggers({
+      assessmentInstanceId: instance.assessmentInstanceId,
+      assessmentCode: definition.assessmentCode,
+      score: resultScore,
+      structuredScore,
+      clientId: instance.clientId,
+      practiceId: instance.practiceId,
+      practitionerProfileId: instance.practitionerProfileId,
+    })
 
-      if (batteryNextToken) {
-        await markBatteryInProgress(accessLink.assessmentAccessLinkId)
-      }
+    await markBatteryInProgress(accessLink.assessmentAccessLinkId)
+
+    const { next } = await finishClientLinkSubmit(
+      session,
+      accessLink.assessmentAccessLinkId
+    )
+
+    if (next) {
+      return NextResponse.json({ success: true, next: true })
     }
 
-    const nextUrl = await buildNextQuestionnaireUrl(accessLink.assessmentAccessLinkId)
-
-    if (nextUrl) {
-      return NextResponse.json({
-        success: true,
-        nextUrl,
-      })
-    }
-
-    const batteryComplete = await completeBatteryIfLastLink(
+    await completeBatteryIfLastLink(
       accessLink.assessmentAccessLinkId,
       instance.clientId,
       instance.practiceId
     )
 
-    if (batteryComplete) {
-      return NextResponse.json({ success: true, batteryComplete: true })
-    }
-
     return NextResponse.json({ success: true })
   } catch (error) {
     if (error instanceof LinkAlreadyUsedError) {
+      await recordInvalidClientLink(accessLink, "used")
       return NextResponse.json(
         { error: LINK_ALREADY_USED_MESSAGE },
         { status: 400 }

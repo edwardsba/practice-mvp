@@ -1,5 +1,6 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { ClientThankYou } from "@/components/assessments/client-thank-you"
@@ -44,6 +45,7 @@ import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
 
 type SubmitResponse = {
   success?: boolean
+  next?: boolean
   error?: string
   fieldErrors?: FormValidationError[]
 }
@@ -52,14 +54,12 @@ type SubmitResponse = {
  * Client form template (AT-16) — Background questionnaire and future client forms.
  */
 export function ClientAssessmentForm({
-  token,
   practiceName,
   assessmentName,
   introText,
   clientLayout = "paged",
   elements,
 }: {
-  token: string
   practiceName: string
   assessmentName: string
   introText: string
@@ -69,6 +69,7 @@ export function ClientAssessmentForm({
   instanceId?: string
   elements: FormElement[]
 }) {
+  const router = useRouter()
   const isOnePage = isOnePageClientLayout(clientLayout)
 
   const initialApplied = useMemo(
@@ -328,7 +329,7 @@ export function ClientAssessmentForm({
       const response = await fetch("/api/assessments/submit-form", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, answers }),
+        body: JSON.stringify({ answers }),
       })
       const data = (await response.json()) as SubmitResponse
       if (!response.ok || !data.success) {
@@ -342,6 +343,11 @@ export function ClientAssessmentForm({
       }
       setDirty(false)
       dirtyRef.current = false
+      if (data.next) {
+        router.replace("/q")
+        router.refresh()
+        return
+      }
       setSubmitted(true)
     } catch {
       setSubmitError(SUBMIT_SEND_FAILED_MESSAGE)

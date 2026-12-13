@@ -38,9 +38,23 @@ export const assessmentAccessLinks = pgTable('assessment_access_links', {
   submittedAt: timestamp('submitted_at', { withTimezone: true }),
   failedAttemptCount: integer('failed_attempt_count').notNull().default(0),
   nextAccessLinkId: uuid('next_access_link_id'),
-  nextRawToken: text('next_raw_token'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+/**
+ * Client link session (PV-11). The cookie value is never stored; only its SHA-256 hash.
+ * RLS is enabled with no policies (deny by default).
+ */
+export const clientLinkSessions = pgTable('client_link_sessions', {
+  clientLinkSessionId: uuid('client_link_session_id').primaryKey().defaultRandom(),
+  sessionHash: text('session_hash').notNull().unique(),
+  entryAccessLinkId: uuid('entry_access_link_id').notNull().references(() => assessmentAccessLinks.assessmentAccessLinkId),
+  practiceId: uuid('practice_id').notNull().references(() => practices.practiceId),
+  clientId: uuid('client_id').notNull().references(() => clients.clientId),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  endedAt: timestamp('ended_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
 /**

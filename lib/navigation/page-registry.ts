@@ -1083,6 +1083,15 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
 }
 
+/**
+ * Client pages have no NV type (NV-1). /q is the client page (CP).
+ * /q/[token] only opens a client link (PV-11) and is not a page.
+ */
+export const CLIENT_LINK_ROUTES = {
+  page: "app/q/page.tsx",
+  opener: "app/q/[token]/route.ts",
+} as const
+
 export function getPageEntry(key: PageRegistryKey): PageRegistryEntry {
   return PAGE_REGISTRY[key]
 }

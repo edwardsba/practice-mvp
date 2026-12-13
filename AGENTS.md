@@ -76,8 +76,8 @@ Prefer putting reusable business logic in `lib/<domain>/`, not in pages or route
 - **Scope every tenant-owned read/update/delete by `context.practiceId`.** Do not trust a client-supplied `practiceId` or bare entity ID without verifying practice ownership.
 - Tenant isolation is enforced in application queries — do not assume DB RLS covers a missing filter.
 - `lib/supabase/admin.ts` (service role) is server-only **by convention only** — unlike `lib/db.ts`, it has no build-time `import "server-only"` guard, so a bad import wouldn't be caught until runtime (missing env var). Never import it from client code.
-- Public routes in `proxy.ts`: `/login`, `/q/*`, `/api/assessments/submit`, `/api/cron/*`. Preserve these when changing the proxy.
-- Questionnaire access uses hashed, expiring tokens (`app/q/[token]`).
+- Public routes in `proxy.ts`: `/login`, `/q`, `/q/*`, `/api/assessments/submit`, `/api/assessments/submit-form`, `/api/cron/*`. Preserve these when changing the proxy.
+- Questionnaire access uses hashed, expiring tokens. `/q/[token]` opens a client link and `/q` is the client page (PV-11).
 - Cron: `Authorization: Bearer ${CRON_SECRET}` on `/api/cron/*` (see `vercel.json`).
 
 Current limitation: first active membership only; effectively single-practice / single-timezone deployment. See `lib/dates/practice-time.ts` before multi-timezone work.

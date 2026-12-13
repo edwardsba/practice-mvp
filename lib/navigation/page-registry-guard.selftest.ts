@@ -4,7 +4,7 @@
  */
 
 import assert from "node:assert/strict"
-import { readdirSync, readFileSync, statSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
 
 import {
@@ -25,7 +25,8 @@ const REPO_ROOT = join(import.meta.dirname, "../..")
 const EXCLUDED_PAGE_PATHS = new Set([
   "app/page.tsx",
   "app/login/page.tsx",
-  "app/q/[token]/page.tsx",
+  // Client page (CP). /q/[token] only opens a link (route handler, PV-11).
+  "app/q/page.tsx",
   "app/clients/[client_id]/intake-interview/page.tsx",
 ])
 
@@ -257,6 +258,25 @@ function findAppPages(): { rel: string; route: string }[] {
     violations,
     [],
     `Forbidden back navigation patterns (NV-3.7 / NV-8):\n${violations.join("\n")}`
+  )
+}
+
+// --- client link routes (PV-11): /q is the client page; /q/[token] only opens a link ---
+{
+  assert.equal(
+    existsSync(join(REPO_ROOT, "app/q/page.tsx")),
+    true,
+    "app/q/page.tsx is the client page"
+  )
+  assert.equal(
+    existsSync(join(REPO_ROOT, "app/q/[token]/route.ts")),
+    true,
+    "app/q/[token]/route.ts opens a client link"
+  )
+  assert.equal(
+    existsSync(join(REPO_ROOT, "app/q/[token]/page.tsx")),
+    false,
+    "app/q/[token]/page.tsx must not exist; the token route only opens a link"
   )
 }
 

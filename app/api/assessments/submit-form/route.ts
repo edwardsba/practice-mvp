@@ -10,25 +10,31 @@ import {
   auditEvents,
 } from "@/db/schema"
 import {
+  completeBatteryIfLastLink,
+  markBatteryInProgress,
+} from "@/lib/assessments/battery-chain"
+import {
   LINK_ALREADY_USED_MESSAGE,
   LinkAlreadyUsedError,
   assertAccessLinkClaimed,
 } from "@/lib/assessments/claim-access-link"
+import { requestOriginMatchesApp } from "@/lib/assessments/client-link-session"
+import {
+  finishClientLinkSubmit,
+  resolveSubmitStep,
+} from "@/lib/assessments/client-link-submit"
+import { recordInvalidClientLink } from "@/lib/assessments/client-link-session-store"
+import { evaluateAndAppendTriggers } from "@/lib/assessments/evaluate-triggers"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import { definitionUsesSharedClientForm } from "@/lib/assessments/needs-shared-client-form"
 import { scoreAssessment } from "@/lib/assessments/scoring/score-assessment"
 import { prepareClientFormSubmission } from "@/lib/assessments/submit-client-form"
-import { hashAssessmentToken } from "@/lib/assessments/token"
 import { db } from "@/lib/db"
 
 type SubmitFormBody = {
-  token?: string
+  stepId?: string
   answers?: FormAnswers
-}
-
-function isLinkSubmittable(accessStatus: string, expiresAt: Date) {
-  return accessStatus === "active" && expiresAt.getTime() > Date.now()
 }
 
 function parseAnswers(value: unknown): FormAnswers | null {
@@ -44,6 +50,10 @@ function parseAnswers(value: unknown): FormAnswers | null {
 }
 
 export async function POST(request: Request) {
+  if (!requestOriginMatchesApp(request)) {
+    return NextResponse.json({ error: "Forbidden." }, { status: 403 })
+  }
+
   let body: SubmitFormBody
   try {
     body = (await request.json()) as SubmitFormBody
@@ -51,38 +61,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 })
   }
 
-  const rawToken = body.token?.trim()
   const answers = parseAnswers(body.answers)
 
-  if (!rawToken || !answers) {
+  if (!answers) {
     return NextResponse.json(
-      { error: "token and answers are required." },
+      { error: "answers are required." },
       { status: 400 }
     )
   }
 
-  const tokenHash = hashAssessmentToken(rawToken)
-
-  const [accessLink] = await db
-    .select()
-    .from(assessmentAccessLinks)
-    .where(eq(assessmentAccessLinks.tokenHash, tokenHash))
-    .limit(1)
-
-  if (!accessLink) {
+  const step = await resolveSubmitStep(body.stepId)
+  if (!step.ok) {
     return NextResponse.json(
-      { error: "This link is no longer valid." },
-      { status: 400 }
+      step.reload
+        ? { error: step.error, reload: true }
+        : { error: step.error },
+      { status: step.status }
     )
   }
 
-  // Shared-form client path: first submit only (thank-you; link cannot be reused).
-  if (!isLinkSubmittable(accessLink.accessStatus, accessLink.expiresAt)) {
-    return NextResponse.json(
-      { error: "This link is no longer valid." },
-      { status: 400 }
-    )
-  }
+  const { accessLink, session } = step
 
   const [instance] = await db
     .select({
@@ -90,6 +88,7 @@ export async function POST(request: Request) {
       assessmentDefinitionId: assessmentInstances.assessmentDefinitionId,
       clientId: assessmentInstances.clientId,
       practiceId: assessmentInstances.practiceId,
+      practitionerProfileId: assessmentInstances.practitionerProfileId,
     })
     .from(assessmentInstances)
     .where(
@@ -280,9 +279,37 @@ export async function POST(request: Request) {
       }
     })
 
+    await evaluateAndAppendTriggers({
+      assessmentInstanceId: instance.assessmentInstanceId,
+      assessmentCode: definition.assessmentCode,
+      score: scored?.score ?? null,
+      structuredScore: scored?.structuredScoreJson ?? null,
+      clientId: instance.clientId,
+      practiceId: instance.practiceId,
+      practitionerProfileId: instance.practitionerProfileId,
+    })
+
+    await markBatteryInProgress(accessLink.assessmentAccessLinkId)
+
+    const { next } = await finishClientLinkSubmit(
+      session,
+      accessLink.assessmentAccessLinkId
+    )
+
+    if (next) {
+      return NextResponse.json({ success: true, next: true })
+    }
+
+    await completeBatteryIfLastLink(
+      accessLink.assessmentAccessLinkId,
+      instance.clientId,
+      instance.practiceId
+    )
+
     return NextResponse.json({ success: true })
   } catch (error) {
     if (error instanceof LinkAlreadyUsedError) {
+      await recordInvalidClientLink(accessLink, "used")
       return NextResponse.json(
         { error: LINK_ALREADY_USED_MESSAGE },
         { status: 400 }

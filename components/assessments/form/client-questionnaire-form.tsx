@@ -26,21 +26,13 @@ import {
   SUBMIT_SEND_FAILED_MESSAGE,
   requiredAnswerCountMessage,
 } from "@/lib/assessments/submit-error-copy"
-import {
-  currentQuestionnaireUrl,
-  extractTokenFromQuestionnairePath,
-  readBatteryForwardUrl,
-  readBatteryPreviousUrl,
-  writeBatteryForwardUrl,
-  writeBatteryPreviousUrl,
-} from "@/lib/assessments/battery-session"
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import { useScrollToTopOnMount } from "@/lib/ui/use-scroll-to-top-on-mount"
 
 type SubmitResponse = {
   success?: boolean
   error?: string
-  nextUrl?: string
+  next?: boolean
+  reload?: boolean
   fieldErrors?: FormValidationError[]
 }
 
@@ -52,15 +44,16 @@ function mergeInitialAnswers(data: ClientQuestionnaireData): FormAnswers {
  * Client Questionnaire template (AT-14). One page; no privacy box (PV-9 gap).
  */
 export function ClientQuestionnaireForm({
-  token,
+  stepId,
   data,
 }: {
-  token: string
+  stepId: string
   data: ClientQuestionnaireData
 }) {
   const router = useRouter()
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  useScrollToTopOnMount(headingRef)
   const [answers, setAnswers] = useState<FormAnswers>(() => mergeInitialAnswers(data))
-  const [previousUrl, setPreviousUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [errors, setErrors] = useState<FormValidationError[]>([])
@@ -73,15 +66,14 @@ export function ClientQuestionnaireForm({
   }, [dirty])
 
   useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect -- sync when token / payload changes */
+    /* eslint-disable react-hooks/set-state-in-effect -- sync when the step payload changes */
     setAnswers(mergeInitialAnswers(data))
-    setPreviousUrl(readBatteryPreviousUrl(token))
     setErrors([])
     setSubmitError(null)
     setSubmitted(false)
     setDirty(false)
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [token, data])
+  }, [data])
 
   useEffect(() => {
     function onBeforeUnload(event: BeforeUnloadEvent) {
@@ -177,12 +169,15 @@ export function ClientQuestionnaireForm({
     }
   }
 
-  function rememberBatteryNavigation(nextUrl: string) {
-    const nextToken = extractTokenFromQuestionnairePath(nextUrl)
-    if (!nextToken) return
-    const currentUrl = currentQuestionnaireUrl()
-    writeBatteryPreviousUrl(nextToken, currentUrl)
-    writeBatteryForwardUrl(token, nextUrl)
+  function afterSubmit(body: SubmitResponse) {
+    setDirty(false)
+    dirtyRef.current = false
+    if (body.next) {
+      router.replace("/q")
+      router.refresh()
+      return
+    }
+    setSubmitted(true)
   }
 
   async function submitLegacy() {
@@ -206,45 +201,37 @@ export function ClientQuestionnaireForm({
       if (id && value !== undefined) responses[id] = value
     }
 
-    const payload: {
-      token: string
-      responses: Record<string, string>
-      batteryNextToken?: string
-    } = { token, responses }
-    if (data.batteryNextToken) payload.batteryNextToken = data.batteryNextToken
-
     const response = await fetch("/api/assessments/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ stepId, responses }),
     })
     const body = (await response.json()) as SubmitResponse
+    if (body.reload) {
+      router.replace("/q")
+      router.refresh()
+      return
+    }
     if (!response.ok || !body.success) {
       setSubmitError(body.error?.trim() || SUBMIT_SEND_FAILED_MESSAGE)
       return
     }
 
-    setDirty(false)
-    dirtyRef.current = false
-
-    const forwardUrl = readBatteryForwardUrl(token)
-    const navigateUrl = forwardUrl ?? body.nextUrl
-    if (navigateUrl) {
-      if (!forwardUrl && body.nextUrl) rememberBatteryNavigation(body.nextUrl)
-      router.push(navigateUrl)
-      router.refresh()
-      return
-    }
-    setSubmitted(true)
+    afterSubmit(body)
   }
 
   async function submitShared() {
     const response = await fetch("/api/assessments/submit-form", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, answers }),
+      body: JSON.stringify({ stepId, answers }),
     })
     const body = (await response.json()) as SubmitResponse
+    if (body.reload) {
+      router.replace("/q")
+      router.refresh()
+      return
+    }
     if (!response.ok || !body.success) {
       if (body.fieldErrors?.length) {
         setErrors(
@@ -262,9 +249,7 @@ export function ClientQuestionnaireForm({
       }
       return
     }
-    setDirty(false)
-    dirtyRef.current = false
-    setSubmitted(true)
+    afterSubmit(body)
   }
 
   async function handleSubmit() {
@@ -307,20 +292,10 @@ export function ClientQuestionnaireForm({
     }
   }
 
-  function handlePrevious() {
-    const targetUrl = previousUrl ?? readBatteryPreviousUrl(token)
-    if (!targetUrl) return
-    setSubmitError(null)
-    router.push(targetUrl)
-    router.refresh()
-  }
-
   if (submitted) {
     return <ClientThankYou practiceName={data.practiceName} />
   }
 
-  const showPrevious =
-    data.batteryNav.isBatteryStep && Boolean(previousUrl)
   const showNext =
     data.batteryNav.isBatteryStep && !data.batteryNav.isLastInBattery
   const primaryLabel = showNext ? "Next Page →" : "Submit"
@@ -335,6 +310,7 @@ export function ClientQuestionnaireForm({
           variant="client"
           practiceName={data.practiceName}
           title={data.title}
+          headingRef={headingRef}
         />
         <AssessmentInstructions instructions={data.instructions} />
         {data.contextNote ? (
@@ -377,33 +353,12 @@ export function ClientQuestionnaireForm({
       </div>
 
       <div className="mt-8 space-y-3 border-t pt-4">
-        {showPrevious ? (
-          <div className={cn("flex gap-3", "justify-between")}>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              onClick={handlePrevious}
-              disabled={loading}
-            >
-              ← Previous
-            </Button>
-            <FormActions
-              className="flex-1"
-              errorMessage={countLine}
-              primaryLabel={primaryLabel}
-              pending={loading}
-              onPrimary={() => void handleSubmit()}
-            />
-          </div>
-        ) : (
-          <FormActions
-            errorMessage={countLine}
-            primaryLabel={primaryLabel}
-            pending={loading}
-            onPrimary={() => void handleSubmit()}
-          />
-        )}
+        <FormActions
+          errorMessage={countLine}
+          primaryLabel={primaryLabel}
+          pending={loading}
+          onPrimary={() => void handleSubmit()}
+        />
       </div>
     </div>
   )

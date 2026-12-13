@@ -82,14 +82,12 @@ export async function evaluateAndAppendTriggers(
   const [currentLink] = await db
     .select({
       nextAccessLinkId: assessmentAccessLinks.nextAccessLinkId,
-      nextRawToken: assessmentAccessLinks.nextRawToken,
     })
     .from(assessmentAccessLinks)
     .where(eq(assessmentAccessLinks.assessmentAccessLinkId, module.assessmentAccessLinkId))
     .limit(1)
 
   const originalNextAccessLinkId = currentLink?.nextAccessLinkId ?? null
-  const originalNextRawToken = currentLink?.nextRawToken ?? null
 
   const rules = await db
     .select()
@@ -195,14 +193,12 @@ export async function evaluateAndAppendTriggers(
   // the newly appended chain, so the reactive detour rejoins the original path afterward.
   if (
     tailAccessLinkId !== module.assessmentAccessLinkId &&
-    originalNextAccessLinkId &&
-    originalNextRawToken
+    originalNextAccessLinkId
   ) {
     await db
       .update(assessmentAccessLinks)
       .set({
         nextAccessLinkId: originalNextAccessLinkId,
-        nextRawToken: originalNextRawToken,
         updatedAt: new Date(),
       })
       .where(eq(assessmentAccessLinks.assessmentAccessLinkId, tailAccessLinkId))

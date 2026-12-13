@@ -124,7 +124,6 @@ export async function appendTriggeredModule(
         .update(assessmentAccessLinks)
         .set({
           nextAccessLinkId: newAccessLinkId,
-          nextRawToken: rawToken,
           updatedAt: new Date(),
         })
         .where(

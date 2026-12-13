@@ -1,5 +1,5 @@
 /**
- * Token helpers for /q/[token] routing.
+ * Access-link helpers for the client page /q.
  * Full questionnaire payloads load via load-client-questionnaire.ts (AT-14).
  */
 
@@ -10,44 +10,25 @@ import {
   assessmentDefinitions,
   assessmentInstances,
 } from "@/db/schema"
-import { hashAssessmentToken } from "@/lib/assessments/token"
 import { db } from "@/lib/db"
 
-function isLinkUsable(
-  accessStatus: string,
-  expiresAt: Date,
-  allowSubmitted = false
-) {
+function isLinkUsable(accessStatus: string, expiresAt: Date) {
   if (expiresAt.getTime() <= Date.now()) {
     return false
   }
-
-  if (accessStatus === "active") {
-    return true
-  }
-
-  return allowSubmitted && accessStatus === "submitted"
+  return accessStatus === "active"
 }
 
-async function findUsableAccessLink(
-  rawToken: string,
-  loadOptions?: { allowSubmitted?: boolean }
-) {
-  const tokenHash = hashAssessmentToken(rawToken)
-
+async function findUsableAccessLink(accessLinkId: string) {
   const [accessLink] = await db
     .select()
     .from(assessmentAccessLinks)
-    .where(eq(assessmentAccessLinks.tokenHash, tokenHash))
+    .where(eq(assessmentAccessLinks.assessmentAccessLinkId, accessLinkId))
     .limit(1)
 
   if (
     !accessLink ||
-    !isLinkUsable(
-      accessLink.accessStatus,
-      accessLink.expiresAt,
-      loadOptions?.allowSubmitted
-    )
+    !isLinkUsable(accessLink.accessStatus, accessLink.expiresAt)
   ) {
     return null
   }
@@ -56,11 +37,18 @@ async function findUsableAccessLink(
 }
 
 export async function loadAssessmentCodeForToken(
-  rawToken: string,
-  loadOptions?: { allowSubmitted?: boolean }
+  accessLinkId: string,
+  scope?: { practiceId: string; clientId: string }
 ): Promise<{ ok: true; assessmentCode: string } | { ok: false }> {
-  const accessLink = await findUsableAccessLink(rawToken, loadOptions)
+  const accessLink = await findUsableAccessLink(accessLinkId)
   if (!accessLink) return { ok: false }
+  if (
+    scope &&
+    (accessLink.practiceId !== scope.practiceId ||
+      accessLink.clientId !== scope.clientId)
+  ) {
+    return { ok: false }
+  }
 
   const [instance] = await db
     .select({

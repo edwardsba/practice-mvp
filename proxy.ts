@@ -26,6 +26,7 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
   const isPublic =
     pathname === "/login" ||
+    pathname === "/q" ||
     pathname.startsWith("/q/") ||
     pathname === "/api/assessments/submit" ||
     pathname === "/api/assessments/submit-form" ||

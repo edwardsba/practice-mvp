@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm"
 
 import { assessmentAccessLinks } from "@/db/schema"
-import { hashAssessmentToken } from "@/lib/assessments/token"
 import { db } from "@/lib/db"
 
 export type BatteryNavContext = {
@@ -12,18 +11,15 @@ export type BatteryNavContext = {
 }
 
 export async function loadBatteryNavContext(
-  rawToken: string,
-  batteryNextToken?: string
+  accessLinkId: string
 ): Promise<BatteryNavContext> {
-  const tokenHash = hashAssessmentToken(rawToken)
-
   const [accessLink] = await db
     .select({
       assessmentAccessLinkId: assessmentAccessLinks.assessmentAccessLinkId,
-      nextRawToken: assessmentAccessLinks.nextRawToken,
+      nextAccessLinkId: assessmentAccessLinks.nextAccessLinkId,
     })
     .from(assessmentAccessLinks)
-    .where(eq(assessmentAccessLinks.tokenHash, tokenHash))
+    .where(eq(assessmentAccessLinks.assessmentAccessLinkId, accessLinkId))
     .limit(1)
 
   if (!accessLink) {
@@ -49,11 +45,10 @@ export async function loadBatteryNavContext(
     .limit(1)
 
   const hasPrevious = Boolean(previousLink)
-  const isBatteryStep = Boolean(
-    hasPrevious || batteryNextToken || accessLink.nextRawToken
-  )
+  const hasNext = Boolean(accessLink.nextAccessLinkId)
+  const isBatteryStep = hasPrevious || hasNext
   const isFirstInBattery = !hasPrevious
-  const isLastInBattery = !batteryNextToken
+  const isLastInBattery = !hasNext
 
   return {
     hasPrevious,

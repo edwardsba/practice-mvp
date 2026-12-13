@@ -3,6 +3,7 @@ import { eq, inArray, or } from "drizzle-orm"
 import {
   appointments,
   assessmentAccessLinks,
+  clientLinkSessions,
   assessmentElements,
   assessmentInstances,
   assessmentOptions,
@@ -186,8 +187,9 @@ export async function getAppointmentCascadeSummary(
  *   6. session_notes (references appointments AND battery_instances)
  *   7. battery_instances (references assessment_instances AND
  *      assessment_access_links — safe now that session_notes is gone)
- *   8. assessment_access_links (references assessment_instances — safe
- *      now that battery_instances and communications no longer point to it)
+ *   8. client_link_sessions for those links, then assessment_access_links
+ *      (references assessment_instances — safe now that battery_instances
+ *      and communications no longer point to it)
  *   9. assessment_instances (parent of everything above)
  *   10. appointments (the root — safe now that everything pointing at it is gone)
  *
@@ -257,6 +259,15 @@ export async function cascadeDeleteAppointment(
   }
 
   if (ids.assessmentAccessLinkIds.length) {
+    await tx
+      .delete(clientLinkSessions)
+      .where(
+        inArray(
+          clientLinkSessions.entryAccessLinkId,
+          ids.assessmentAccessLinkIds
+        )
+      )
+
     await tx
       .delete(assessmentAccessLinks)
       .where(

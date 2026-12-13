@@ -122,17 +122,19 @@ export async function createBatteryInstance(
   }
 
   const expiresAt = new Date(Date.now() + LINK_TTL_MS)
-  const chain = requestedCodes.map((code) => ({
-    code,
-    rawToken: randomBytes(32).toString("hex"),
-    tokenHash: "",
-    instanceId: "",
-    accessLinkId: "",
-  }))
-
-  for (const item of chain) {
-    item.tokenHash = hashAssessmentToken(item.rawToken)
-  }
+  const chain = requestedCodes.map((code, index) => {
+    // Later steps still get a random token so token_hash stays unique;
+    // only the hash is kept. The raw value is discarded after hashing.
+    const rawToken = randomBytes(32).toString("hex")
+    const tokenHash = hashAssessmentToken(rawToken)
+    return {
+      code,
+      rawToken: index === 0 ? rawToken : "",
+      tokenHash,
+      instanceId: "",
+      accessLinkId: "",
+    }
+  })
 
   let firstAccessLinkId: string
 
@@ -191,7 +193,6 @@ export async function createBatteryInstance(
           .update(assessmentAccessLinks)
           .set({
             nextAccessLinkId: nextItem.accessLinkId,
-            nextRawToken: nextItem.rawToken,
             updatedAt: new Date(),
           })
           .where(
@@ -261,10 +262,7 @@ export async function createBatteryInstance(
   }
 
   const first = chain[0]
-  const second = chain[1]
-  const linkUrl = second
-    ? `${appUrl}/q/${first.rawToken}?battery=${encodeURIComponent(second.rawToken)}`
-    : `${appUrl}/q/${first.rawToken}`
+  const linkUrl = `${appUrl}/q/${first.rawToken}`
 
   return {
     ok: true,

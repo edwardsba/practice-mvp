@@ -1,5 +1,6 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { ClientThankYou } from "@/components/assessments/client-thank-you"
@@ -41,9 +42,12 @@ import { assignQuestionNumbers } from "@/lib/assessments/question-numbers"
 import { practitionerSectionLabels } from "@/lib/assessments/practitioner-section-letters"
 import { UNGROUPED_SECTION_KEY } from "@/lib/assessments/section-presentation"
 import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
+import { useScrollToTopOnMount } from "@/lib/ui/use-scroll-to-top-on-mount"
 
 type SubmitResponse = {
   success?: boolean
+  next?: boolean
+  reload?: boolean
   error?: string
   fieldErrors?: FormValidationError[]
 }
@@ -52,14 +56,14 @@ type SubmitResponse = {
  * Client form template (AT-16) — Background questionnaire and future client forms.
  */
 export function ClientAssessmentForm({
-  token,
+  stepId,
   practiceName,
   assessmentName,
   introText,
   clientLayout = "paged",
   elements,
 }: {
-  token: string
+  stepId: string
   practiceName: string
   assessmentName: string
   introText: string
@@ -69,6 +73,9 @@ export function ClientAssessmentForm({
   instanceId?: string
   elements: FormElement[]
 }) {
+  const router = useRouter()
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  useScrollToTopOnMount(headingRef)
   const isOnePage = isOnePageClientLayout(clientLayout)
 
   const initialApplied = useMemo(
@@ -328,9 +335,14 @@ export function ClientAssessmentForm({
       const response = await fetch("/api/assessments/submit-form", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, answers }),
+        body: JSON.stringify({ stepId, answers }),
       })
       const data = (await response.json()) as SubmitResponse
+      if (data.reload) {
+        router.replace("/q")
+        router.refresh()
+        return
+      }
       if (!response.ok || !data.success) {
         if (data.fieldErrors?.length) {
           setErrors(withRequiredQuestionErrors(data.fieldErrors))
@@ -342,6 +354,11 @@ export function ClientAssessmentForm({
       }
       setDirty(false)
       dirtyRef.current = false
+      if (data.next) {
+        router.replace("/q")
+        router.refresh()
+        return
+      }
       setSubmitted(true)
     } catch {
       setSubmitError(SUBMIT_SEND_FAILED_MESSAGE)
@@ -366,6 +383,7 @@ export function ClientAssessmentForm({
           variant="client"
           practiceName={practiceName}
           title={assessmentName}
+          headingRef={headingRef}
         />
         <AssessmentInstructions instructions={introText} />
       </div>

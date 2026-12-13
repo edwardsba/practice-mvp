@@ -6,7 +6,6 @@ import {
   assessmentElements,
   assessmentInstances,
   assessmentOptions,
-  assessmentResponses,
   auditEvents,
   practices,
 } from "@/db/schema"
@@ -27,7 +26,6 @@ import type {
   FormShowWhen,
 } from "@/lib/assessments/form-rules"
 import { definitionUsesSharedClientForm } from "@/lib/assessments/needs-shared-client-form"
-import { hashAssessmentToken } from "@/lib/assessments/token"
 import { db } from "@/lib/db"
 
 export type ClientQuestionnaireConditionalSkip = {
@@ -51,7 +49,6 @@ export type ClientQuestionnaireData = {
   submittedAnswers: FormAnswers
   contextNote: string | null
   conditionalSkip: ClientQuestionnaireConditionalSkip | null
-  batteryNextToken?: string
   batteryNav: BatteryNavContext
 }
 
@@ -88,14 +85,9 @@ function parseShowWhen(value: unknown): FormShowWhen | null {
   return { key, in: values as string[] }
 }
 
-function isLinkUsable(
-  accessStatus: string,
-  expiresAt: Date,
-  allowSubmitted = false
-) {
+function isLinkUsable(accessStatus: string, expiresAt: Date) {
   if (expiresAt.getTime() <= Date.now()) return false
-  if (accessStatus === "active") return true
-  return allowSubmitted && accessStatus === "submitted"
+  return accessStatus === "active"
 }
 
 async function loadElementsForQuestionnaire(
@@ -159,29 +151,32 @@ async function loadElementsForQuestionnaire(
 }
 
 /**
- * Load a client Questionnaire (AT-14) for /q/[token].
+ * Load a client Questionnaire (AT-14) for the current client-link step.
  * Returns ok:false when the link is unusable or the definition is not a questionnaire.
  */
 export async function loadClientQuestionnaireForToken(
-  rawToken: string,
-  options?: { batteryNextToken?: string }
+  accessLinkId: string,
+  scope?: { practiceId: string; clientId: string }
 ): Promise<{ ok: true; data: ClientQuestionnaireData } | { ok: false }> {
-  const tokenHash = hashAssessmentToken(rawToken)
-  const batteryNav = await loadBatteryNavContext(
-    rawToken,
-    options?.batteryNextToken
-  )
-  const allowSubmitted = batteryNav.isBatteryStep
+  const batteryNav = await loadBatteryNavContext(accessLinkId)
 
   const [accessLink] = await db
     .select()
     .from(assessmentAccessLinks)
-    .where(eq(assessmentAccessLinks.tokenHash, tokenHash))
+    .where(eq(assessmentAccessLinks.assessmentAccessLinkId, accessLinkId))
     .limit(1)
 
   if (
     !accessLink ||
-    !isLinkUsable(accessLink.accessStatus, accessLink.expiresAt, allowSubmitted)
+    !isLinkUsable(accessLink.accessStatus, accessLink.expiresAt)
+  ) {
+    return { ok: false }
+  }
+
+  if (
+    scope &&
+    (accessLink.practiceId !== scope.practiceId ||
+      accessLink.clientId !== scope.clientId)
   ) {
     return { ok: false }
   }
@@ -348,30 +343,6 @@ export async function loadClientQuestionnaireForToken(
   }
 
   const submittedAnswers: FormAnswers = {}
-  if (accessLink.accessStatus === "submitted" && allowSubmitted) {
-    const existingRows = await db
-      .select({
-        assessmentElementId: assessmentResponses.assessmentElementId,
-        responseValue: assessmentResponses.responseValue,
-      })
-      .from(assessmentResponses)
-      .where(
-        eq(
-          assessmentResponses.assessmentInstanceId,
-          instance.assessmentInstanceId
-        )
-      )
-    const keyById = new Map(
-      Object.entries(elementIdByKey).map(([key, id]) => [id, key])
-    )
-    for (const row of existingRows) {
-      const key = keyById.get(row.assessmentElementId)
-      if (!key) continue
-      const existing = submittedAnswers[key] ?? []
-      existing.push(row.responseValue)
-      submittedAnswers[key] = existing
-    }
-  }
 
   const [practice] = await db
     .select({ practiceName: practices.practiceName })
@@ -396,7 +367,6 @@ export async function loadClientQuestionnaireForToken(
       submittedAnswers,
       contextNote,
       conditionalSkip,
-      batteryNextToken: options?.batteryNextToken,
       batteryNav,
     },
   }

@@ -263,4 +263,26 @@ check(
   3
 )
 
+check(
+  "pinned, then cleared, then scrolled to the last section gives the last index",
+  (() => {
+    const pinned = currentSectionFromViewport({
+      sectionTops: [-40, 220, 480, 760],
+      headerHeight: 96,
+      viewportHeight: 700,
+      atBottom: false,
+      pinnedIndex: 1,
+    })
+    if (pinned !== 1) return pinned
+    return currentSectionFromViewport({
+      sectionTops: [-900, -520, -180, 40],
+      headerHeight: 96,
+      viewportHeight: 700,
+      atBottom: true,
+      pinnedIndex: null,
+    })
+  })(),
+  3
+)
+
 console.log("section-current.selftest.ts: ok")

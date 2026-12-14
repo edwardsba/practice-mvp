@@ -532,6 +532,24 @@ export function validateAnswers(
     }
   }
 
+  // Intake on-file marker is accepted only on the four Medicare / NDIS keys.
+  const onFileKeys = new Set([
+    "in_medicare_number",
+    "in_medicare_irn",
+    "in_medicare_expiry",
+    "in_ndis_number",
+  ])
+  for (const element of elements) {
+    if (!visible.has(element.elementKey)) continue
+    const values = answers[element.elementKey] ?? []
+    if (!values.some((value) => value.trim() === "on_file")) continue
+    if (onFileKeys.has(element.elementKey)) continue
+    errors.push({
+      elementKey: element.elementKey,
+      message: "Invalid option selected.",
+    })
+  }
+
   // Whole-number validation for short_text fields flagged listConfig.wholeNumber
   for (const element of elements) {
     if (!visible.has(element.elementKey)) continue

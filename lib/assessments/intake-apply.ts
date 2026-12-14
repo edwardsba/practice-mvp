@@ -15,6 +15,7 @@ import {
 } from "@/db/schema"
 import { parsePersonListEntry } from "@/lib/assessments/form-lists"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
+import { INTAKE_ON_FILE_VALUE } from "@/lib/assessments/intake-prefill"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 
@@ -108,6 +109,12 @@ export type IntakePlan = {
 function firstAnswer(answers: FormAnswers, key: string): string {
   const value = answers[key]?.[0]
   return typeof value === "string" ? value.trim() : ""
+}
+
+/** Typed value for a Medicare or NDIS field. `on_file` means no new value. */
+export function intakeTypedAnswer(answers: FormAnswers, key: string): string {
+  const value = firstAnswer(answers, key)
+  return value === INTAKE_ON_FILE_VALUE ? "" : value
 }
 
 function ticked(answers: FormAnswers, value: string): boolean {
@@ -212,9 +219,9 @@ export function planIntakeChanges(
   let medicare: IntakePlan["medicare"] = null
   if (ticked(answers, "medicare")) {
     const valid = medicareDetailsValid(
-      firstAnswer(answers, "in_medicare_number"),
-      firstAnswer(answers, "in_medicare_irn"),
-      firstAnswer(answers, "in_medicare_expiry")
+      intakeTypedAnswer(answers, "in_medicare_number"),
+      intakeTypedAnswer(answers, "in_medicare_irn"),
+      intakeTypedAnswer(answers, "in_medicare_expiry")
     )
     if (valid) {
       const existing = current.medicareClaim
@@ -249,7 +256,7 @@ export function planIntakeChanges(
 
   let ndis: IntakePlan["ndis"] = null
   if (ticked(answers, "ndis")) {
-    const number = firstAnswer(answers, "in_ndis_number")
+    const number = intakeTypedAnswer(answers, "in_ndis_number")
     if (number) {
       const managed = firstAnswer(answers, "in_ndis_managed")
       const planManagement =

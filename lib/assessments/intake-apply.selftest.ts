@@ -313,4 +313,40 @@ const futureDob = planIntakeChanges(
 )
 check("a future date of birth is never written", futureDob.clientUpdates.dateOfBirth, undefined)
 
+const keptOnFile = planIntakeChanges(
+  {
+    in_funding: ["medicare", "ndis"],
+    in_medicare_number: ["on_file"],
+    in_medicare_irn: ["on_file"],
+    in_medicare_expiry: ["on_file"],
+    in_ndis_number: ["on_file"],
+    in_ndis_managed: ["plan_manager"],
+  },
+  onFile,
+  "2026-12-14"
+)
+check("on_file makes no Medicare change", keptOnFile.medicare, null)
+check("on_file keeps the NDIS number and plan management", keptOnFile.ndis, null)
+
+const keptOnFilePlanChange = planIntakeChanges(
+  {
+    in_funding: ["ndis"],
+    in_ndis_number: ["on_file"],
+    in_ndis_managed: ["self_managed"],
+  },
+  onFile,
+  "2026-12-14"
+)
+check(
+  "on_file NDIS still updates changed plan management",
+  keptOnFilePlanChange.ndis,
+  {
+    action: "update",
+    claimId: "ndis-1",
+    insuranceReferenceNumber: "430000000",
+    planManagement: "self_managed",
+    planManagementOnly: true,
+  }
+)
+
 console.log("intake-apply.selftest.ts: ok")

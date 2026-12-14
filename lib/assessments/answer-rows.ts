@@ -4,6 +4,10 @@
  */
 
 import {
+  INTAKE_ON_FILE_KEYS,
+  intakeOnFileDisplay,
+} from "@/lib/assessments/intake-prefill"
+import {
   formatHistoryListEntryLine,
   formatPersonListEntryLine,
   parseHistoryListEntry,
@@ -174,7 +178,14 @@ function displayAnswer(
     }
     case "long_text":
     case "short_text":
-      return { kind: "text", value: values[0] }
+      return {
+        kind: "text",
+        value: (INTAKE_ON_FILE_KEYS as readonly string[]).includes(
+          element.elementKey
+        )
+          ? intakeOnFileDisplay(values[0]!)
+          : values[0]!,
+      }
     case "date":
       return { kind: "text", value: formatDateAnswer(values[0]) }
     default:

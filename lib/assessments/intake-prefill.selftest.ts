@@ -9,6 +9,9 @@ import {
   DATE_OF_BIRTH_FUTURE_ERROR,
   dateOfBirthIsFuture,
   dateOfBirthNeedsCheck,
+  INTAKE_ON_FILE_VALUE,
+  intakeOnFileDisplay,
+  markUnchangedOnFileAnswers,
 } from "@/lib/assessments/intake-prefill"
 
 const result = buildIntakePrefill({
@@ -82,5 +85,39 @@ assert.equal(
   DATE_OF_BIRTH_FUTURE_ERROR,
   "Date of birth can't be in the future."
 )
+
+const unchanged = markUnchangedOnFileAnswers(
+  { in_funding: ["medicare", "ndis"] },
+  {
+    medicareOnFile: true,
+    medicareChanged: false,
+    ndisOnFile: true,
+    ndisChanged: false,
+  }
+)
+assert.deepEqual(unchanged.in_medicare_number, [INTAKE_ON_FILE_VALUE])
+assert.deepEqual(unchanged.in_medicare_irn, [INTAKE_ON_FILE_VALUE])
+assert.deepEqual(unchanged.in_medicare_expiry, [INTAKE_ON_FILE_VALUE])
+assert.deepEqual(unchanged.in_ndis_number, [INTAKE_ON_FILE_VALUE])
+
+const afterChange = markUnchangedOnFileAnswers(
+  {
+    in_funding: ["medicare", "ndis"],
+    in_medicare_number: ["2123456701"],
+    in_medicare_irn: ["2"],
+    in_medicare_expiry: ["03/2028"],
+    in_ndis_number: ["430000111"],
+  },
+  {
+    medicareOnFile: true,
+    medicareChanged: true,
+    ndisOnFile: true,
+    ndisChanged: true,
+  }
+)
+assert.deepEqual(afterChange.in_medicare_number, ["2123456701"])
+assert.deepEqual(afterChange.in_ndis_number, ["430000111"])
+assert.equal(intakeOnFileDisplay("on_file"), "On file, not changed")
+assert.equal(intakeOnFileDisplay("2123456701"), "2123456701")
 
 console.log("intake-prefill.selftest.ts: ok")

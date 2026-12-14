@@ -6,6 +6,49 @@
 import { serializePersonListEntry } from "@/lib/assessments/form-lists"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
 
+/** Saved when the client keeps Medicare or NDIS details that are already on file. */
+export const INTAKE_ON_FILE_VALUE = "on_file"
+
+export const INTAKE_ON_FILE_LABEL = "On file, not changed"
+
+export const INTAKE_ON_FILE_KEYS = [
+  "in_medicare_number",
+  "in_medicare_irn",
+  "in_medicare_expiry",
+  "in_ndis_number",
+] as const
+
+export function intakeOnFileDisplay(value: string): string {
+  return value === INTAKE_ON_FILE_VALUE ? INTAKE_ON_FILE_LABEL : value
+}
+
+/** Mark unchanged on-file Medicare and NDIS fields for submit. */
+export function markUnchangedOnFileAnswers(
+  answers: FormAnswers,
+  input: {
+    medicareOnFile: boolean
+    medicareChanged: boolean
+    ndisOnFile: boolean
+    ndisChanged: boolean
+  }
+): FormAnswers {
+  const next = { ...answers }
+  const funding = next.in_funding ?? []
+  if (
+    input.medicareOnFile &&
+    !input.medicareChanged &&
+    funding.includes("medicare")
+  ) {
+    next.in_medicare_number = [INTAKE_ON_FILE_VALUE]
+    next.in_medicare_irn = [INTAKE_ON_FILE_VALUE]
+    next.in_medicare_expiry = [INTAKE_ON_FILE_VALUE]
+  }
+  if (input.ndisOnFile && !input.ndisChanged && funding.includes("ndis")) {
+    next.in_ndis_number = [INTAKE_ON_FILE_VALUE]
+  }
+  return next
+}
+
 export type IntakePrefillRecord = {
   firstName: string | null
   lastName: string | null

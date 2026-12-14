@@ -14,6 +14,7 @@ import {
   dateOfBirthIsFuture,
   dateOfBirthNeedsCheck,
   formatDobLong,
+  markUnchangedOnFileAnswers,
 } from "@/lib/assessments/intake-prefill"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { SectionProgressChips } from "@/components/shared/section-progress-chips"
@@ -409,16 +410,12 @@ export function ClientAssessmentForm({
   }
 
   function answersForSubmit(): FormAnswers {
-    const next = { ...answers }
-    if (intakeOnFile?.medicareLabel && !medicareChanged) {
-      delete next.in_medicare_number
-      delete next.in_medicare_irn
-      delete next.in_medicare_expiry
-    }
-    if (intakeOnFile?.ndisLabel && !ndisChanged) {
-      delete next.in_ndis_number
-    }
-    return next
+    return markUnchangedOnFileAnswers(answers, {
+      medicareOnFile: Boolean(intakeOnFile?.medicareLabel),
+      medicareChanged,
+      ndisOnFile: Boolean(intakeOnFile?.ndisLabel),
+      ndisChanged,
+    })
   }
 
   async function handleSend() {

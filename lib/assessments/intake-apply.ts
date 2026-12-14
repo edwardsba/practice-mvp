@@ -85,6 +85,8 @@ export type IntakePlan = {
         claimId: string | null
         insuranceReferenceNumber: string
         planManagement: string | null
+        /** Update plan management only; leave the stored number as it is. */
+        planManagementOnly?: boolean
       }
     | null
   /** Insurance and private health never create a claim. */
@@ -275,6 +277,31 @@ export function planIntakeChanges(
         audits.push({
           field: "planManagement",
           previous: existing?.planManagement ?? null,
+        })
+      }
+    } else if (current.ndisClaim) {
+      const managed = firstAnswer(answers, "in_ndis_managed")
+      const planManagement =
+        managed === "plan_manager"
+          ? "plan_managed"
+          : managed === "self_managed"
+            ? "self_managed"
+            : null
+      if (
+        planManagement &&
+        planManagement !== (current.ndisClaim.planManagement ?? null)
+      ) {
+        ndis = {
+          action: "update",
+          claimId: current.ndisClaim.claimId,
+          insuranceReferenceNumber:
+            current.ndisClaim.insuranceReferenceNumber ?? "",
+          planManagement,
+          planManagementOnly: true,
+        }
+        audits.push({
+          field: "planManagement",
+          previous: current.ndisClaim.planManagement ?? null,
         })
       }
     }
@@ -542,7 +569,9 @@ export async function applyIntakeChanges(
       await tx
         .update(claims)
         .set({
-          insuranceReferenceNumber: plan.ndis.insuranceReferenceNumber,
+          ...(plan.ndis.planManagementOnly
+            ? {}
+            : { insuranceReferenceNumber: plan.ndis.insuranceReferenceNumber }),
           planManagement: plan.ndis.planManagement,
           updatedAt: now,
         })

@@ -43,10 +43,64 @@ export function intakeLinkFieldKey(assessmentInstanceId: string, item: string): 
   return `intake.${assessmentInstanceId}.${item}`
 }
 
+export type IntakeHeldDetails = {
+  mainContact: { name: string; organisation: string | null } | null
+  supervisingNames: string[]
+  medicalContactNames: string[]
+  insurerOrganisationNames: string[]
+  planManagerOrganisationName: string | null
+}
+
+const HELD_TITLES = new Set(["dr", "mr", "mrs", "ms", "miss", "prof", "professor"])
+
+/** Case-insensitive, collapsed spaces, leading titles removed, punctuation ignored. */
+export function normaliseHeldName(value: string): string {
+  const parts = value
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(" ")
+    .filter(Boolean)
+  while (parts.length > 0 && HELD_TITLES.has(parts[0]!)) parts.shift()
+  return parts.join(" ")
+}
+
+function sameHeldName(left: string, right: string): boolean {
+  return normaliseHeldName(left) === normaliseHeldName(right)
+}
+
+export function isAlreadyHeld(item: IntakeLinkItem, held: IntakeHeldDetails): boolean {
+  if (item.item === "gp") {
+    if (!held.mainContact) return false
+    return (
+      sameHeldName(item.name, held.mainContact.name) &&
+      sameHeldName(item.clinic, held.mainContact.organisation ?? "")
+    )
+  }
+  if (item.item.startsWith("prescriber.")) {
+    return held.supervisingNames.some((name) => sameHeldName(item.name, name))
+  }
+  if (item.item.startsWith("professional.")) {
+    return held.medicalContactNames.some((name) => sameHeldName(item.name, name))
+  }
+  if (item.item === "insurer" || item.item === "health_fund") {
+    return held.insurerOrganisationNames.some((name) => sameHeldName(item.name, name))
+  }
+  if (item.item === "plan_manager") {
+    return (
+      held.planManagerOrganisationName != null &&
+      sameHeldName(item.name, held.planManagerOrganisationName)
+    )
+  }
+  return false
+}
+
 export function intakeLinkItems(
   assessmentInstanceId: string,
   answers: FormAnswers,
-  decisions: InterviewAnswersJson["clientDecisions"]
+  decisions: InterviewAnswersJson["clientDecisions"],
+  held?: IntakeHeldDetails
 ): IntakeLinkItem[] {
   const items: IntakeLinkItem[] = []
 
@@ -144,12 +198,14 @@ export function intakeLinkItems(
     })
   }
 
-  return items.map((item) => {
-    const decision = decisions[item.fieldKey]
-    return {
-      ...item,
-      decided: Boolean(decision),
-      decision: decision?.choice,
-    }
-  })
+  return items
+    .filter((item) => !(held && isAlreadyHeld(item, held)))
+    .map((item) => {
+      const decision = decisions[item.fieldKey]
+      return {
+        ...item,
+        decided: Boolean(decision),
+        decision: decision?.choice,
+      }
+    })
 }

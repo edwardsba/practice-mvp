@@ -205,7 +205,47 @@ const noNumbers = planIntakeChanges(
   "2026-12-14"
 )
 check("no Medicare numbers submitted gives no claim change", noNumbers.medicare, null)
-check("no NDIS numbers submitted gives no claim change", noNumbers.ndis, null)
+check("no NDIS number and a changed plan management updates that claim", noNumbers.ndis, {
+  action: "update",
+  claimId: "ndis-1",
+  insuranceReferenceNumber: "430000000",
+  planManagement: "self_managed",
+  planManagementOnly: true,
+})
+check(
+  "plan management change is audited with the previous value",
+  noNumbers.audits.find((row) => row.field === "planManagement")?.previous,
+  "plan_managed"
+)
+check(
+  "plan management change does not audit the NDIS number",
+  noNumbers.audits.some((row) => row.field === "insuranceReferenceNumber"),
+  false
+)
+
+const sameManagement = planIntakeChanges(
+  {
+    in_funding: ["ndis"],
+    in_ndis_managed: ["plan_manager"],
+  },
+  onFile,
+  "2026-12-14"
+)
+check(
+  "no NDIS number and the same plan management gives no claim change",
+  sameManagement.ndis,
+  null
+)
+
+const noClaimNoNumber = planIntakeChanges(
+  {
+    in_funding: ["ndis"],
+    in_ndis_managed: ["self_managed"],
+  },
+  current,
+  "2026-12-14"
+)
+check("NDIS is never created without a number", noClaimNoNumber.ndis, null)
 
 const editedContact = planIntakeChanges(
   {

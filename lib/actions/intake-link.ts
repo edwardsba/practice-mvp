@@ -1,6 +1,6 @@
 "use server"
 
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, inArray } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 
 import {
@@ -27,7 +27,12 @@ import {
   sanitizeInterviewAnswers,
   setClientDecision,
 } from "@/lib/client-background/interview-answers"
-import { intakeLinkItems, type IntakeLinkItem } from "@/lib/client-background/intake-link-items"
+import {
+  intakeLinkItems,
+  type IntakeHeldDetails,
+  type IntakeLinkItem,
+} from "@/lib/client-background/intake-link-items"
+import { loadMedicalContactsForClient } from "@/lib/medical-contacts/load"
 import {
   ORGANISATION_BEST_MATCH_THRESHOLD,
   PROFESSIONAL_BEST_MATCH_THRESHOLD,
@@ -136,6 +141,98 @@ async function interviewRow(clientId: string, practiceId: string) {
   return row ?? null
 }
 
+function professionalFullName(row: {
+  title: string | null
+  firstName: string
+  lastName: string
+}): string {
+  return [row.title, row.firstName, row.lastName]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(" ")
+}
+
+async function loadHeldIntakeDetails(
+  clientId: string,
+  practiceId: string
+): Promise<IntakeHeldDetails> {
+  const contacts = await loadMedicalContactsForClient(clientId, practiceId)
+  const main =
+    contacts.find((row) => row.isMain) ??
+    (contacts.length === 1 ? contacts[0] ?? null : null)
+
+  const [background] = await db
+    .select({ medicationJson: clientBackgrounds.medicationJson })
+    .from(clientBackgrounds)
+    .where(
+      and(
+        eq(clientBackgrounds.clientId, clientId),
+        eq(clientBackgrounds.practiceId, practiceId)
+      )
+    )
+    .limit(1)
+  const supervisingIds = sanitizeMedicationSupervision(
+    background?.medicationJson
+  ).supervisingProfessionalIds
+  const supervisingRows =
+    supervisingIds.length === 0
+      ? []
+      : await db
+          .select({
+            title: professionals.title,
+            firstName: professionals.firstName,
+            lastName: professionals.lastName,
+          })
+          .from(professionals)
+          .where(
+            and(
+              eq(professionals.practiceId, practiceId),
+              inArray(professionals.professionalId, supervisingIds)
+            )
+          )
+
+  const claimRows = await db
+    .select({
+      code: claimTypes.code,
+      organisationName: professionalOrganisations.organisationName,
+    })
+    .from(claims)
+    .innerJoin(claimTypes, eq(claims.claimTypeId, claimTypes.claimTypeId))
+    .leftJoin(
+      professionalOrganisations,
+      eq(
+        professionalOrganisations.organisationId,
+        claims.insuranceOrganisationId
+      )
+    )
+    .where(
+      and(
+        eq(claims.clientId, clientId),
+        eq(claims.practiceId, practiceId),
+        eq(claims.isActive, true)
+      )
+    )
+
+  const ndis = claimRows.find((row) => row.code === "ndis")
+
+  return {
+    mainContact: main
+      ? {
+          name: professionalFullName(main.professional),
+          organisation: main.organisationName ?? null,
+        }
+      : null,
+    supervisingNames: supervisingRows.map((row) => professionalFullName(row)),
+    medicalContactNames: contacts.map((row) =>
+      professionalFullName(row.professional)
+    ),
+    insurerOrganisationNames: claimRows
+      .filter((row) => row.code === "insurer" && row.organisationName)
+      .map((row) => row.organisationName as string),
+    planManagerOrganisationName: ndis?.organisationName ?? null,
+  }
+}
+
 export async function loadIntakeLinkStateAction(clientId: string): Promise<{
   items: IntakeLinkItem[]
   error?: string
@@ -150,8 +247,9 @@ export async function loadIntakeLinkStateAction(clientId: string): Promise<{
   const decisions = interview
     ? sanitizeInterviewAnswers(interview.answersJson).clientDecisions
     : {}
+  const held = await loadHeldIntakeDetails(clientId, context.practiceId)
   return {
-    items: intakeLinkItems(latest.instanceId, latest.answers, decisions),
+    items: intakeLinkItems(latest.instanceId, latest.answers, decisions, held),
   }
 }
 

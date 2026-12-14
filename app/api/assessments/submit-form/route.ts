@@ -29,6 +29,7 @@ import type { FormAnswers } from "@/lib/assessments/form-rules"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import { definitionUsesSharedClientForm } from "@/lib/assessments/needs-shared-client-form"
 import { scoreAssessment } from "@/lib/assessments/scoring/score-assessment"
+import { applyIntakeChanges } from "@/lib/assessments/intake-apply"
 import { prepareClientFormSubmission } from "@/lib/assessments/submit-client-form"
 import { db } from "@/lib/db"
 
@@ -275,6 +276,14 @@ export async function POST(request: Request) {
           eventType: "assessment_result.scored",
           entityType: "assessment_result",
           entityId: result.assessmentResultId,
+        })
+      }
+
+      if (definition.assessmentCode === "INTAKE") {
+        await applyIntakeChanges(tx, {
+          clientId: instance.clientId,
+          practiceId: instance.practiceId,
+          answers: prepared.answers,
         })
       }
     })

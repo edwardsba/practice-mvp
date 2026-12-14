@@ -31,6 +31,7 @@ import {
   formatMedicareCardDisplay,
   isInsurerClaim,
   isMedicareClaim,
+  isNdisClaim,
 } from "@/lib/funding/format"
 import { formatReportType } from "@/lib/reports/snapshot"
 import { BackButton } from "@/components/ui/back-button"
@@ -56,6 +57,7 @@ export default async function ClaimDetailPage({
 
   const showMedicare = isMedicareClaim(claim.claimTypeCode)
   const showInsurance = isInsurerClaim(claim.claimTypeCode)
+  const showNdis = isNdisClaim(claim.claimTypeCode)
   const approvalNameById = new Map(
     claim.fundingApprovals.map((approval) => [
       approval.fundingApprovalId,
@@ -120,6 +122,32 @@ export default async function ClaimDetailPage({
                   <dt className="text-sm text-muted-foreground">Expiry</dt>
                   <dd className="font-medium">
                     {displayValue(formatMedicareExpiry(claim.medicareExpiry))}
+                  </dd>
+                </div>
+              </>
+            ) : null}
+            {showNdis ? (
+              <>
+                <div>
+                  <dt className="text-sm text-muted-foreground">NDIS number</dt>
+                  <dd className="font-medium">
+                    {displayValue(claim.insuranceReferenceNumber)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-muted-foreground">Plan management</dt>
+                  <dd className="font-medium">
+                    {claim.planManagement === "plan_managed"
+                      ? "Plan managed"
+                      : claim.planManagement === "self_managed"
+                        ? "Self-managed"
+                        : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-muted-foreground">Plan manager</dt>
+                  <dd className="font-medium">
+                    {displayValue(claim.insuranceOrganisationName)}
                   </dd>
                 </div>
               </>

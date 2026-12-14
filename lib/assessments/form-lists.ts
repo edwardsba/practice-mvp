@@ -16,6 +16,9 @@ export const PERSON_LIST_FIELD_KEYS = [
   "howEnded",
   "passedAway",
   "deathYear",
+  "phone",
+  "role",
+  "organisation",
 ] as const
 
 export type PersonListFieldKey = (typeof PERSON_LIST_FIELD_KEYS)[number]
@@ -41,6 +44,9 @@ export const DEFAULT_LIST_FIELD_LABELS: Record<FormListFieldLabelKey, string> = 
   howEnded: "How it ended",
   passedAway: "Passed away",
   deathYear: "Year they passed away (if you know)",
+  phone: "Phone",
+  role: "Role",
+  organisation: "Organisation",
   what: "What",
   when: "When",
 }
@@ -159,6 +165,9 @@ export type PersonListEntry = {
   passedAway?: true
   /** Year of death; kept only when passedAway is true. */
   deathYear?: number
+  phone?: string
+  role?: string
+  organisation?: string
 }
 
 export type HistoryListEntry = {
@@ -311,6 +320,18 @@ export function parsePersonListEntry(
     const howEnded = choiceValue(parsed.howEnded, config?.howEndedChoices)
     if (howEnded) entry.howEnded = howEnded
   }
+  if (fields.has("phone")) {
+    const phone = asTrimmedString(parsed.phone)
+    if (phone) entry.phone = phone
+  }
+  if (fields.has("role")) {
+    const role = asTrimmedString(parsed.role)
+    if (role) entry.role = role
+  }
+  if (fields.has("organisation")) {
+    const organisation = asTrimmedString(parsed.organisation)
+    if (organisation) entry.organisation = organisation
+  }
 
   return isPersonEntryBlank(entry) ? null : entry
 }
@@ -325,7 +346,10 @@ export function isPersonEntryBlank(entry: PersonListEntry): boolean {
     entry.toYear == null &&
     entry.howEnded == null &&
     entry.passedAway !== true &&
-    entry.deathYear == null
+    entry.deathYear == null &&
+    entry.phone == null &&
+    entry.role == null &&
+    entry.organisation == null
   )
 }
 
@@ -414,6 +438,9 @@ export function formatPersonListEntryLine(
   }
   const howEnded = choiceLabel(entry.howEnded, config?.howEndedChoices)
   if (howEnded) bits.push(howEnded)
+  if (entry.role) bits.push(entry.role)
+  if (entry.organisation) bits.push(entry.organisation)
+  if (entry.phone) bits.push(entry.phone)
   return { name, details: bits.join(" · ") }
 }
 

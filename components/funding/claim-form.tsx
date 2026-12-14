@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label"
 import {
   isInsurerClaim,
   isMedicareClaim,
+  isNdisClaim,
 } from "@/lib/funding/format"
 import { safeReturnTo } from "@/lib/navigation/safe-return-to"
 import { cn } from "@/lib/utils"
@@ -52,6 +53,7 @@ type ClaimInitialValues = {
   medicareExpiry?: string | null
   insuranceOrganisationId?: string | null
   insuranceReferenceNumber?: string | null
+  planManagement?: string | null
   startDate?: string | null
   endDate?: string | null
 }
@@ -93,6 +95,10 @@ export function ClaimForm({
 
   const showMedicare = isMedicareClaim(selectedClaimType?.code)
   const showInsurance = isInsurerClaim(selectedClaimType?.code)
+  const showNdis = isNdisClaim(selectedClaimType?.code)
+  const [planManagement, setPlanManagement] = useState(
+    initialValues?.planManagement ?? ""
+  )
 
   useEffect(() => {
     if (state.success && state.claimId) {
@@ -176,6 +182,63 @@ export function ClaimForm({
               medicareIrn={initialValues?.medicareIrn}
               medicareExpiry={initialValues?.medicareExpiry}
             />
+          ) : null}
+
+          {showNdis ? (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="insurance_reference_number">NDIS number</Label>
+                <Input
+                  id="insurance_reference_number"
+                  name="insurance_reference_number"
+                  defaultValue={initialValues?.insuranceReferenceNumber ?? ""}
+                />
+              </div>
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">Plan management</legend>
+                <label className="flex min-h-11 cursor-pointer items-center gap-2">
+                  <input
+                    type="radio"
+                    name="plan_management"
+                    value="plan_managed"
+                    checked={planManagement === "plan_managed"}
+                    onChange={() => setPlanManagement("plan_managed")}
+                  />
+                  Plan managed
+                </label>
+                <label className="flex min-h-11 cursor-pointer items-center gap-2">
+                  <input
+                    type="radio"
+                    name="plan_management"
+                    value="self_managed"
+                    checked={planManagement === "self_managed"}
+                    onChange={() => setPlanManagement("self_managed")}
+                  />
+                  Self-managed
+                </label>
+              </fieldset>
+              {planManagement === "plan_managed" ? (
+                <div className="space-y-2">
+                  <Label htmlFor="insurance_organisation_id">Plan manager</Label>
+                  <select
+                    id="insurance_organisation_id"
+                    name="insurance_organisation_id"
+                    defaultValue={initialValues?.insuranceOrganisationId ?? ""}
+                    className={selectClassName}
+                  >
+                    <option value="">Select organisation</option>
+                    {organisations.map((org) => (
+                      <option
+                        key={org.organisationId}
+                        value={org.organisationId}
+                      >
+                        {org.organisationName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+            </>
           ) : null}
 
           {showInsurance ? (

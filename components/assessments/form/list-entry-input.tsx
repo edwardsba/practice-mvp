@@ -530,6 +530,22 @@ export function ListEntryInput({
               </div>
             )
           }
+          if (field === "phone" || field === "role" || field === "organisation") {
+            return (
+              <div key={field} className="space-y-1.5">
+                <p className="text-sm font-medium">{listFieldLabel(config, field)}</p>
+                <Input
+                  type={field === "phone" ? "tel" : "text"}
+                  value={person[field] ?? ""}
+                  disabled={disabled}
+                  className="min-h-11"
+                  onChange={(event) =>
+                    setPerson({ ...person, [field]: event.target.value })
+                  }
+                />
+              </div>
+            )
+          }
           if (field === "howEnded") {
             const optionsList = (config?.howEndedChoices ?? []).map((c, i) => ({
               label: c.label,

@@ -62,6 +62,7 @@ export function ClientAssessmentForm({
   introText,
   clientLayout = "paged",
   elements,
+  initialAnswers,
 }: {
   stepId: string
   practiceName: string
@@ -72,6 +73,7 @@ export function ClientAssessmentForm({
   clientId?: string
   instanceId?: string
   elements: FormElement[]
+  initialAnswers?: FormAnswers
 }) {
   const router = useRouter()
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -79,8 +81,13 @@ export function ClientAssessmentForm({
   const isOnePage = isOnePageClientLayout(clientLayout)
 
   const initialApplied = useMemo(
-    () => applyConditionPrefills(elements, {}, emptyConditionPrefillState()),
-    [elements]
+    () =>
+      applyConditionPrefills(
+        elements,
+        initialAnswers ?? {},
+        emptyConditionPrefillState()
+      ),
+    [elements, initialAnswers]
   )
   const [answers, setAnswers] = useState<FormAnswers>(initialApplied.answers)
   const [conditionPrefill, setConditionPrefill] =

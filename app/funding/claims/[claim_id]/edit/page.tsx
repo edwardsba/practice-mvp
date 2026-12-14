@@ -66,6 +66,7 @@ export default async function EditClaimPage({
           medicareExpiry: claim.medicareExpiry,
           insuranceOrganisationId: claim.insuranceOrganisationId,
           insuranceReferenceNumber: claim.insuranceReferenceNumber,
+          planManagement: claim.planManagement,
           startDate: claim.startDate,
           endDate: claim.endDate,
         }}

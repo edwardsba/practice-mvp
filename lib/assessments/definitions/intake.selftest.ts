@@ -1,0 +1,97 @@
+/**
+ * DB-free: Intake definition keys, required fields, show-when, and Yes / No options.
+ */
+
+import assert from "node:assert/strict"
+
+import {
+  INTAKE_ELEMENTS,
+  INTAKE_PREFILL_BY_KEY,
+} from "@/lib/assessments/definitions/intake"
+
+function check(label: string, actual: unknown, expected: unknown) {
+  assert.deepEqual(actual, expected, label)
+  console.log(`ok — ${label}`)
+}
+
+const keys = INTAKE_ELEMENTS.map((element) => element.elementKey)
+check("keys are unique", new Set(keys).size, keys.length)
+check(
+  "keys use the in_ prefix",
+  keys.every((key) => key.startsWith("in_")),
+  true
+)
+
+check(
+  "only first name, last name and date of birth are required",
+  INTAKE_ELEMENTS.filter((element) => element.isRequired).map(
+    (element) => element.elementKey
+  ),
+  ["in_first_name", "in_last_name", "in_date_of_birth"]
+)
+
+function showWhenOf(key: string) {
+  return INTAKE_ELEMENTS.find((element) => element.elementKey === key)?.showWhen
+}
+
+check("medicare number shows for medicare", showWhenOf("in_medicare_number"), {
+  key: "in_funding",
+  in: ["medicare"],
+})
+check("medicare IRN shows for medicare", showWhenOf("in_medicare_irn"), {
+  key: "in_funding",
+  in: ["medicare"],
+})
+check("medicare expiry shows for medicare", showWhenOf("in_medicare_expiry"), {
+  key: "in_funding",
+  in: ["medicare"],
+})
+check("NDIS number shows for ndis", showWhenOf("in_ndis_number"), {
+  key: "in_funding",
+  in: ["ndis"],
+})
+check("plan management shows for ndis", showWhenOf("in_ndis_managed"), {
+  key: "in_funding",
+  in: ["ndis"],
+})
+check("plan manager shows for plan_manager", showWhenOf("in_plan_manager"), {
+  key: "in_ndis_managed",
+  in: ["plan_manager"],
+})
+check("insurer shows for insurance claim", showWhenOf("in_claim_insurer"), {
+  key: "in_funding",
+  in: ["insurance_claim"],
+})
+check("claim number shows for insurance claim", showWhenOf("in_claim_number"), {
+  key: "in_funding",
+  in: ["insurance_claim"],
+})
+check("health fund shows for private health", showWhenOf("in_health_fund"), {
+  key: "in_funding",
+  in: ["private_health"],
+})
+check("prescribers show for medication yes", showWhenOf("in_prescribers"), {
+  key: "in_medication",
+  in: ["yes"],
+})
+
+check(
+  "no intake Yes / No has the in person option",
+  INTAKE_ELEMENTS.filter((element) => element.elementType === "yes_no").every(
+    (element) => element.allowInPerson !== true
+  ),
+  true
+)
+
+check(
+  "prefill sources are the four client fields",
+  INTAKE_PREFILL_BY_KEY,
+  {
+    in_first_name: "client.first_name",
+    in_last_name: "client.last_name",
+    in_phone: "client.phone",
+    in_email: "client.email",
+  }
+)
+
+console.log("intake.selftest.ts: ok")

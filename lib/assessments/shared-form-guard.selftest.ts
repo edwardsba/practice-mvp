@@ -28,6 +28,8 @@ const RADIO_ALLOWLIST: Record<string, string> = {
     "Treatment-plan single-select fields (non-assessment)",
   "components/funding/funding-approval-form.tsx":
     "Funding approval form radios (non-assessment)",
+  "components/funding/claim-form.tsx":
+    "NDIS plan management radios (non-assessment)",
   "components/client-background/relationship-panel-shared.tsx":
     "Relationship panel radios (non-assessment)",
   "app/clients/[client_id]/reports/new/report-form.tsx":

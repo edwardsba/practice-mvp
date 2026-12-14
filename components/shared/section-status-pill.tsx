@@ -30,7 +30,7 @@ export function SectionStatusPill({
   section,
   className,
 }: {
-  section: Pick<SectionStatus, "status" | "left" | "toConfirm" | "hasDefaults" | "clientChanges" | "toCheck" | "warnings">
+  section: Pick<SectionStatus, "status" | "left" | "toConfirm" | "hasDefaults" | "clientChanges" | "toCheck" | "warnings" | "toLink">
   className?: string
 }) {
   const tone =

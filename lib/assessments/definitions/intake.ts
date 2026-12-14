@@ -314,6 +314,7 @@ const DRAFTS: ElementDraft[] = [
       startEmpty: true,
       itemNoun: "Contact",
       fields: ["firstName", "role", "phone"],
+      requiredForAdd: ["firstName", "phone"],
       labels: {
         firstName: "Name",
         role: "Relationship to you",
@@ -375,6 +376,7 @@ const DRAFTS: ElementDraft[] = [
       startEmpty: true,
       itemNoun: "Person",
       fields: ["firstName", "role", "organisation"],
+      requiredForAdd: ["firstName"],
       labels: {
         firstName: "Name",
         role: "Role (for example psychiatrist or GP)",
@@ -398,6 +400,7 @@ const DRAFTS: ElementDraft[] = [
       startEmpty: true,
       itemNoun: "Professional",
       fields: ["firstName", "role", "organisation"],
+      requiredForAdd: ["firstName"],
       labels: {
         firstName: "Name",
         role: "Role (for example psychiatrist or GP)",

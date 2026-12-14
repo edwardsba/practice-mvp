@@ -56,6 +56,11 @@ export function AssessmentFormCore({
    * the short number in grey and the text in bold (never as its own card).
    */
   questionNumbers,
+  onDateBlur,
+  medicareOnFile,
+  ndisOnFile,
+  onChangeMedicare,
+  onChangeNdis,
 }: {
   elements: FormElement[]
   answers: FormAnswers
@@ -73,6 +78,11 @@ export function AssessmentFormCore({
   subgroupAsCards?: boolean
   disableIndent?: boolean
   questionNumbers?: ReadonlyMap<string, QuestionNumber>
+  onDateBlur?: (elementKey: string, value: string) => void
+  medicareOnFile?: string | null
+  ndisOnFile?: string | null
+  onChangeMedicare?: () => void
+  onChangeNdis?: () => void
 }) {
   const noIndent = disableIndent === true
   const visible = visibleElementKeys(elements, answers)
@@ -130,6 +140,19 @@ export function AssessmentFormCore({
         : rawError
     const isTick = element.elementType === "tick"
     const isNote = element.elementType === "note"
+    if (
+      medicareOnFile &&
+      (element.elementKey === "in_medicare_irn" ||
+        element.elementKey === "in_medicare_expiry")
+    ) {
+      return null
+    }
+    const onFileRow =
+      medicareOnFile && element.elementKey === "in_medicare_number"
+        ? { label: medicareOnFile, onChange: () => onChangeMedicare?.() }
+        : ndisOnFile && element.elementKey === "in_ndis_number"
+          ? { label: ndisOnFile, onChange: () => onChangeNdis?.() }
+          : null
     const number = questionNumbers?.get(element.elementKey)
     const useAt11 = Boolean(questionNumbers)
     const groupLabelText = number
@@ -229,6 +252,12 @@ export function AssessmentFormCore({
                 element.elementType === "person_list" &&
                 Boolean(conditionHintKeys?.has(element.elementKey))
               }
+              onDateBlur={
+                element.elementKey === "in_date_of_birth"
+                  ? (value) => onDateBlur?.(element.elementKey, value)
+                  : undefined
+              }
+              onFileRow={onFileRow}
             />
           )}
 

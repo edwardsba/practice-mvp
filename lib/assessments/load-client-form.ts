@@ -5,16 +5,23 @@ import {
   assessmentDefinitions,
   assessmentInstances,
   auditEvents,
+  claimTypes,
+  claims,
+  clientBackgrounds,
+  clientEmergencyContacts,
   clients,
   practices,
 } from "@/db/schema"
+import { buildIntakePrefill } from "@/lib/assessments/intake-prefill"
+import { loadMedicalContactsForClient } from "@/lib/medical-contacts/load"
+import { asc } from "drizzle-orm"
 import { clientFacingNameOf } from "@/lib/assessments/assessment-names"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import type { ClientFormLayout } from "@/lib/assessments/client-layout"
 import { definitionUsesSharedClientForm } from "@/lib/assessments/needs-shared-client-form"
 import {
   INTAKE_ASSESSMENT_CODE,
-  INTAKE_PREFILL_BY_KEY,
+  INTAKE_ELEMENTS,
 } from "@/lib/assessments/definitions/intake"
 import type { FormAnswers, FormElement } from "@/lib/assessments/form-rules"
 import { db } from "@/lib/db"
@@ -32,6 +39,12 @@ export type ClientFormQuestionnaire = {
   elements: FormElement[]
   /** Intake pre-fill from the client's own record. Empty for other forms. */
   initialAnswers?: FormAnswers
+  /** Medicare / NDIS on-file display, and the pre-filled date of birth. */
+  intakeOnFile?: {
+    medicareLabel: string | null
+    ndisLabel: string | null
+    dateOfBirth: string | null
+  }
 }
 
 function isLinkUsable(accessStatus: string, expiresAt: Date) {
@@ -150,13 +163,19 @@ export async function loadClientFormForToken(
   }
 
   let initialAnswers: FormAnswers | undefined
+  let intakeOnFile: ClientFormQuestionnaire["intakeOnFile"]
   if (definitionMeta.assessmentCode === INTAKE_ASSESSMENT_CODE) {
     const [client] = await db
       .select({
         firstName: clients.firstName,
         lastName: clients.lastName,
+        preferredName: clients.preferredName,
+        dateOfBirth: clients.dateOfBirth,
         phone: clients.phone,
         email: clients.email,
+        address: clients.address,
+        reminderOptOut: clients.reminderOptOut,
+        preSessionOptOut: clients.preSessionOptOut,
       })
       .from(clients)
       .where(
@@ -167,16 +186,117 @@ export async function loadClientFormForToken(
       )
       .limit(1)
     if (client) {
-      const sources: Record<string, string | null> = {
-        "client.first_name": client.firstName,
-        "client.last_name": client.lastName,
-        "client.phone": client.phone,
-        "client.email": client.email,
-      }
-      initialAnswers = {}
-      for (const [key, source] of Object.entries(INTAKE_PREFILL_BY_KEY)) {
-        const value = sources[source]?.trim()
-        if (value) initialAnswers[key] = [value]
+      const claimRows = await db
+        .select({
+          code: claimTypes.code,
+          medicareCardNumber: claims.medicareCardNumber,
+          medicareIrn: claims.medicareIrn,
+          medicareExpiry: claims.medicareExpiry,
+          insuranceReferenceNumber: claims.insuranceReferenceNumber,
+          planManagement: claims.planManagement,
+        })
+        .from(claims)
+        .innerJoin(claimTypes, eq(claims.claimTypeId, claimTypes.claimTypeId))
+        .where(
+          and(
+            eq(claims.clientId, instance.clientId),
+            eq(claims.practiceId, accessLink.practiceId),
+            eq(claims.isActive, true)
+          )
+        )
+      const medicareRow = claimRows.find((row) => row.code === "medicare") ?? null
+      const ndisRow = claimRows.find((row) => row.code === "ndis") ?? null
+      const emergencyContacts = await db
+        .select({
+          contactId: clientEmergencyContacts.contactId,
+          name: clientEmergencyContacts.name,
+          role: clientEmergencyContacts.role,
+          phone: clientEmergencyContacts.phone,
+        })
+        .from(clientEmergencyContacts)
+        .where(
+          and(
+            eq(clientEmergencyContacts.clientId, instance.clientId),
+            eq(clientEmergencyContacts.practiceId, accessLink.practiceId)
+          )
+        )
+        .orderBy(asc(clientEmergencyContacts.displayOrder))
+      const medical = await loadMedicalContactsForClient(
+        instance.clientId,
+        accessLink.practiceId
+      )
+      const main =
+        medical.find((row) => row.isMain) ??
+        (medical.length === 1 ? medical[0] ?? null : null)
+      const [background] = await db
+        .select({ medicationJson: clientBackgrounds.medicationJson })
+        .from(clientBackgrounds)
+        .where(
+          and(
+            eq(clientBackgrounds.clientId, instance.clientId),
+            eq(clientBackgrounds.practiceId, accessLink.practiceId)
+          )
+        )
+        .limit(1)
+      const medication =
+        background?.medicationJson &&
+        typeof background.medicationJson === "object" &&
+        !Array.isArray(background.medicationJson)
+          ? (background.medicationJson as Record<string, unknown>).takingMedication
+          : null
+      const takingMedication =
+        medication === "yes" || medication === "no" || medication === true || medication === false
+          ? medication
+          : null
+      const professionalName = (row: (typeof medical)[number]) =>
+        [row.professional.title, row.professional.firstName, row.professional.lastName]
+          .map((part) => part?.trim())
+          .filter(Boolean)
+          .join(" ")
+      const prefill = buildIntakePrefill({
+        firstName: client.firstName,
+        lastName: client.lastName,
+        preferredName: client.preferredName,
+        dateOfBirth: client.dateOfBirth,
+        phone: client.phone,
+        email: client.email,
+        address: client.address,
+        reminderOptOut: client.reminderOptOut,
+        preSessionOptOut: client.preSessionOptOut,
+        medicare: medicareRow
+          ? {
+              cardNumber: medicareRow.medicareCardNumber,
+              irn: medicareRow.medicareIrn,
+              expiry: medicareRow.medicareExpiry,
+            }
+          : null,
+        ndis: ndisRow
+          ? {
+              number: ndisRow.insuranceReferenceNumber,
+              planManagement: ndisRow.planManagement,
+            }
+          : null,
+        emergencyContacts,
+        mainMedicalContact: main
+          ? {
+              name: professionalName(main),
+              organisation: main.organisationName ?? null,
+            }
+          : null,
+        otherMedicalContacts: medical
+          .filter((row) => row.medicalContactId !== main?.medicalContactId)
+          .map((row) => ({
+            name: professionalName(row),
+            profession: row.professional.professionName,
+            organisation: row.organisationName ?? null,
+          })),
+        takingMedication,
+      })
+      initialAnswers = prefill.answers
+      intakeOnFile = {
+        medicareLabel: prefill.medicareOnFile,
+        ndisLabel: prefill.ndisOnFile,
+        dateOfBirth: prefill.prefilledDateOfBirth,
       }
     }
   }
@@ -191,8 +311,22 @@ export async function loadClientFormForToken(
       clientLayout: loaded.clientLayout,
       clientId: instance.clientId,
       instanceId: instance.assessmentInstanceId,
-      elements: loaded.elements,
+      elements:
+        definitionMeta.assessmentCode === INTAKE_ASSESSMENT_CODE
+          ? loaded.elements.map((element) => {
+              const source = INTAKE_ELEMENTS.find(
+                (item) => item.elementKey === element.elementKey
+              )
+              const requiredForAdd = source?.listConfig?.requiredForAdd
+              if (!requiredForAdd || !element.listConfig) return element
+              return {
+                ...element,
+                listConfig: { ...element.listConfig, requiredForAdd },
+              }
+            })
+          : loaded.elements,
       initialAnswers,
+      intakeOnFile,
     },
   }
 }

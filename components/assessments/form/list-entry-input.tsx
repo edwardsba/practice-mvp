@@ -13,8 +13,11 @@ import {
   EMPTY_LIST_CARD_JSON,
   formatHistoryListEntryLine,
   formatPersonListEntryLine,
+  firstEmptyRequiredForAddField,
   isHistoryEntryBlank,
   isPersonEntryBlank,
+  lastCardReadyForAdd,
+  requiredForAddHint,
   listCardHasTypedContent,
   listCardTitle,
   listFieldLabel,
@@ -175,8 +178,24 @@ export function ListEntryInput({
     setDraft({})
   }
 
+  const addBlocked =
+    useCards && values.length > 0 && !lastCardReadyForAdd(mode, values, config)
+
+  function focusFirstEmptyKeyField() {
+    const index = values.length - 1
+    if (index < 0) return
+    const field = firstEmptyRequiredForAddField(mode, values[index] ?? "", config)
+    const targetId =
+      field === "firstName" || field === "what" || !field
+        ? `${id}-card-${index}-first`
+        : `${id}-card-${index}-${field}`
+    const el = document.getElementById(targetId)
+    if (el instanceof HTMLElement) el.focus()
+  }
+
   function startAdd() {
     if (disabled) return
+    if (addBlocked) return
     if (useCards) {
       const next = [...values, EMPTY_LIST_CARD_JSON]
       focusIndexRef.current = next.length - 1
@@ -536,6 +555,11 @@ export function ListEntryInput({
               <div key={field} className="space-y-1.5">
                 <p className="text-sm font-medium">{listFieldLabel(config, field)}</p>
                 <Input
+                  id={
+                    options?.cardIndex != null
+                      ? `${fieldIdPrefix}-${field}`
+                      : undefined
+                  }
                   type={field === "phone" ? "tel" : "text"}
                   value={person[field] ?? ""}
                   disabled={disabled}
@@ -764,13 +788,25 @@ export function ListEntryInput({
         })}
 
         {!disabled && allowAdd ? (
-          <button
-            type="button"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-dashed px-3 text-sm"
-            onClick={startAdd}
-          >
-            {addButtonText}
-          </button>
+          <div className="space-y-1">
+            <button
+              type="button"
+              disabled={addBlocked}
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-dashed px-3 text-sm disabled:opacity-50"
+              onClick={startAdd}
+            >
+              {addButtonText}
+            </button>
+            {addBlocked ? (
+              <button
+                type="button"
+                className="min-h-11 w-full text-left text-sm text-muted-foreground underline-offset-4 hover:underline"
+                onClick={focusFirstEmptyKeyField}
+              >
+                {requiredForAddHint(mode, config)}
+              </button>
+            ) : null}
+          </div>
         ) : null}
 
         {removeConfirmDialog()}

@@ -28,6 +28,7 @@ import {
   MedicationSupervisionRow,
 } from "@/components/client-background/medical-supervision-panel"
 import { CaregiversSection } from "@/components/client-background/caregivers-section"
+import { IntakeLinkLines } from "@/components/client-background/intake-link-lines"
 import {
   CurrentStressorsSection,
   type LatestStressorsSummary,
@@ -192,6 +193,7 @@ export function BackgroundSectionsView({
   renderInterviewFooter,
   renderHistoryHeadingAnswer,
   onHistoryHeadingAdd,
+  intakeLinkItems = [],
 }: {
   mode: BackgroundViewMode
   clientId: string
@@ -244,8 +246,15 @@ export function BackgroundSectionsView({
   renderInterviewFooter?: (section: InterviewSectionDef) => ReactNode
   renderHistoryHeadingAnswer?: (screeningKey: HistoryQuestionKey) => ReactNode
   onHistoryHeadingAdd?: (screeningKey: HistoryQuestionKey) => void
+  intakeLinkItems?: import("@/lib/client-background/intake-link-items").IntakeLinkItem[]
 }) {
   const [openEditor, setOpenEditor] = useState<BackgroundEditorKey | null>(null)
+  const [intakeLinkCounts, setIntakeLinkCounts] = useState({
+    section2: intakeLinkItems.filter((item) => item.section === 2 && !item.decided)
+      .length,
+    section4: intakeLinkItems.filter((item) => item.section === 4 && !item.decided)
+      .length,
+  })
   const { highlightClass, isHighlighted, triggerHighlight } = useSectionHighlight()
 
   const medicareClaim = useMemo(() => pickMedicareClaim(claims), [claims])
@@ -259,6 +268,50 @@ export function BackgroundSectionsView({
     const model = sections1To10[section.number]!
     const defaultEditor = editorForSection(section.number)
     const openDefault = defaultEditor ? () => setOpenEditor(defaultEditor) : undefined
+
+    if (section.number === 2 && isInterview) {
+      return (
+        <div className="divide-y">
+            <IntakeLinkLines
+            clientId={clientId}
+            section={2}
+            initialItems={intakeLinkItems}
+            onCounts={setIntakeLinkCounts}
+          />
+          {model.visibleRows.map((row) => {
+            const openRow =
+              row.id === "s2_medicare"
+                ? () => setOpenEditor("medicare")
+                : openDefault
+            return (
+              <InterviewSectionRowView
+                key={row.id}
+                row={row}
+                disabled={busy}
+                onOpenSection={row.href ? undefined : openRow}
+                onClientChoice={onClientChoice}
+                onYesNoSelect={onYesNoSelect}
+              />
+            )
+          })}
+          {model.stillToAsk.length > 0 && openDefault ? (
+            <StillToAskButton
+              items={model.stillToAsk}
+              onOpen={() => {
+                if (
+                  model.stillToAsk.length === 1 &&
+                  model.stillToAsk[0]?.id === "s2_medicare"
+                ) {
+                  setOpenEditor("medicare")
+                  return
+                }
+                openDefault()
+              }}
+            />
+          ) : null}
+        </div>
+      )
+    }
 
     if (section.number === 3) {
       return (
@@ -313,6 +366,14 @@ export function BackgroundSectionsView({
     if (section.number === 4) {
       return (
         <div className="divide-y">
+          {isInterview ? (
+            <IntakeLinkLines
+              clientId={clientId}
+              section={4}
+              initialItems={intakeLinkItems}
+              onCounts={setIntakeLinkCounts}
+            />
+          ) : null}
           {medicalContactLines.length === 0 ? (
             <EmptyListAddRow
               emptyLabel="No treating professionals"
@@ -536,10 +597,16 @@ export function BackgroundSectionsView({
                   if (isInterview) {
                     const status = findSectionStatus(sectionStatuses, section.id)
                     if (!status) return null
+                    const toLink =
+                      section.number === 2
+                        ? intakeLinkCounts.section2
+                        : section.number === 4
+                          ? intakeLinkCounts.section4
+                          : 0
                     return (
                       <InterviewNumberedSection
                         key={section.id}
-                        section={status}
+                        section={toLink > 0 ? { ...status, toLink } : status}
                         open={open}
                         onToggle={() => onToggleSection(section.number)}
                         className={highlightClass(`section-${section.number}`)}

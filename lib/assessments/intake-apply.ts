@@ -15,6 +15,7 @@ import {
 } from "@/db/schema"
 import { parsePersonListEntry } from "@/lib/assessments/form-lists"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
+import { todayDateString } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
@@ -42,7 +43,12 @@ export type IntakeCurrent = {
     insuranceReferenceNumber: string | null
     planManagement: string | null
   } | null
-  emergencyContacts: { name: string; phone: string | null }[]
+  emergencyContacts: {
+    contactId?: string
+    name: string
+    role?: string | null
+    phone: string | null
+  }[]
   takingMedication: boolean | null
 }
 
@@ -84,6 +90,12 @@ export type IntakePlan = {
   /** Insurance and private health never create a claim. */
   insurerClaims: never[]
   emergencyContactsToAdd: {
+    name: string
+    role: string | null
+    phone: string | null
+  }[]
+  emergencyContactsToUpdate: {
+    contactId: string
     name: string
     role: string | null
     phone: string | null
@@ -134,7 +146,8 @@ function sameContact(
 
 export function planIntakeChanges(
   answers: FormAnswers,
-  current: IntakeCurrent
+  current: IntakeCurrent,
+  today: string = todayDateString()
 ): IntakePlan {
   const clientUpdates: IntakePlan["clientUpdates"] = {}
   const audits: IntakeAudit[] = []
@@ -164,6 +177,7 @@ export function planIntakeChanges(
   for (const item of textFields) {
     const next = firstAnswer(answers, item.answer)
     if (!next) continue
+    if (item.field === "dateOfBirth" && next > today) continue
     if ((item.current ?? "") === next) continue
     ;(clientUpdates as Record<string, string>)[item.field] = next
     audits.push({ field: item.field, previous: item.current ?? null })
@@ -267,7 +281,9 @@ export function planIntakeChanges(
   }
 
   const emergencyContactsToAdd: IntakePlan["emergencyContactsToAdd"] = []
+  const emergencyContactsToUpdate: IntakePlan["emergencyContactsToUpdate"] = []
   const seen = [...current.emergencyContacts]
+  const submittedIds = new Set<string>()
   for (const raw of answers.in_emergency_contacts ?? []) {
     const entry = parsePersonListEntry(raw, {
       fields: ["firstName", "role", "phone"],
@@ -276,10 +292,38 @@ export function planIntakeChanges(
     if (!name) continue
     const phone = entry?.phone?.trim() || null
     const role = entry?.role?.trim() || null
+    const contactId = entry?.contactId?.trim()
+    const existing = contactId
+      ? current.emergencyContacts.find((contact) => contact.contactId === contactId)
+      : undefined
+    if (existing?.contactId) {
+      submittedIds.add(existing.contactId)
+      const same =
+        existing.name.trim() === name &&
+        (existing.phone ?? "").trim() === (phone ?? "") &&
+        (existing.role ?? "").trim() === (role ?? "")
+      if (!same) {
+        emergencyContactsToUpdate.push({
+          contactId: existing.contactId,
+          name,
+          role,
+          phone,
+        })
+        audits.push({ field: "emergencyContact", previous: existing.name })
+      }
+      continue
+    }
     if (seen.some((contact) => sameContact(contact, name, phone))) continue
     emergencyContactsToAdd.push({ name, role, phone })
     seen.push({ name, phone })
     audits.push({ field: "emergencyContact", previous: null })
+  }
+  for (const contact of current.emergencyContacts) {
+    if (!contact.contactId || submittedIds.has(contact.contactId)) continue
+    audits.push({
+      field: "emergencyContactRemovedByClient",
+      previous: contact.contactId,
+    })
   }
 
   let takingMedication: boolean | null = null
@@ -302,6 +346,7 @@ export function planIntakeChanges(
     ndis,
     insurerClaims: [],
     emergencyContactsToAdd,
+    emergencyContactsToUpdate,
     takingMedication,
   }
 }
@@ -381,7 +426,9 @@ export async function applyIntakeChanges(
 
   const contacts = await tx
     .select({
+      contactId: clientEmergencyContacts.contactId,
       name: clientEmergencyContacts.name,
+      role: clientEmergencyContacts.role,
       phone: clientEmergencyContacts.phone,
       displayOrder: clientEmergencyContacts.displayOrder,
     })
@@ -437,7 +484,9 @@ export async function applyIntakeChanges(
         }
       : null,
     emergencyContacts: contacts.map((row) => ({
+      contactId: row.contactId,
       name: row.name,
+      role: row.role,
       phone: row.phone,
     })),
     takingMedication: taking,
@@ -517,6 +566,24 @@ export async function applyIntakeChanges(
     }
   }
 
+  for (const contact of plan.emergencyContactsToUpdate) {
+    await tx
+      .update(clientEmergencyContacts)
+      .set({
+        name: contact.name,
+        role: contact.role,
+        phone: contact.phone,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(clientEmergencyContacts.contactId, contact.contactId),
+          eq(clientEmergencyContacts.clientId, input.clientId),
+          eq(clientEmergencyContacts.practiceId, input.practiceId)
+        )
+      )
+  }
+
   if (plan.emergencyContactsToAdd.length > 0) {
     let order =
       contacts.reduce((max, row) => Math.max(max, row.displayOrder), 0) + 1
@@ -565,7 +632,10 @@ export async function applyIntakeChanges(
       eventType: "client_record.updated_from_intake",
       entityType: "client",
       entityId: input.clientId,
-      actorMetadataJson: { field: audit.field, previous: audit.previous },
+      actorMetadataJson:
+        audit.field === "emergencyContactRemovedByClient"
+          ? { field: audit.field, contactId: audit.previous }
+          : { field: audit.field, previous: audit.previous },
     })
   }
 }

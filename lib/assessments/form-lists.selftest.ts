@@ -3,6 +3,7 @@
  */
 import assert from "node:assert/strict"
 
+import { INTAKE_ELEMENTS } from "@/lib/assessments/definitions/intake"
 import { LRAMP_ELEMENTS } from "@/lib/assessments/definitions/lramp"
 import {
   cleanHistoryListValues,
@@ -20,6 +21,8 @@ import {
   presetPersonListAnswers,
   serializeHistoryListEntry,
   serializePersonListEntry,
+  requiredForAddFields,
+  isListCardCompletelyEmpty,
   setPersonPassedAway,
   toggleExclusiveCheckboxValues,
   type FormListConfig,
@@ -789,6 +792,55 @@ check(
   "startEmpty is kept on list config",
   parseFormListConfig({ addButtonLabel: "+ Add a contact", startEmpty: true })
     ?.startEmpty,
+  true
+)
+
+check(
+  "person lists default requiredForAdd to firstName",
+  requiredForAddFields("person", null),
+  ["firstName"]
+)
+check(
+  "history lists default requiredForAdd to what",
+  requiredForAddFields("history", null),
+  ["what"]
+)
+check(
+  "intake emergency contacts require name and phone",
+  requiredForAddFields(
+    "person",
+    INTAKE_ELEMENTS.find((element) => element.elementKey === "in_emergency_contacts")
+      ?.listConfig
+  ),
+  ["firstName", "phone"]
+)
+check(
+  "intake prescribers require a name",
+  requiredForAddFields(
+    "person",
+    INTAKE_ELEMENTS.find((element) => element.elementKey === "in_prescribers")
+      ?.listConfig
+  ),
+  ["firstName"]
+)
+check(
+  "intake other professionals require a name",
+  requiredForAddFields(
+    "person",
+    INTAKE_ELEMENTS.find(
+      (element) => element.elementKey === "in_other_professionals"
+    )?.listConfig
+  ),
+  ["firstName"]
+)
+check(
+  "a completely empty card is ignored",
+  cleanPersonListValues(["{}"], { fields: ["firstName", "phone"] }),
+  []
+)
+check(
+  "an empty card does not count as filled",
+  isListCardCompletelyEmpty("person", "{}", { fields: ["firstName"] }),
   true
 )
 

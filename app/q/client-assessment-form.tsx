@@ -8,6 +8,12 @@ import { AssessmentFormCore } from "@/components/assessments/form/assessment-for
 import { AssessmentHeader } from "@/components/assessments/form/assessment-header"
 import { AssessmentInstructions } from "@/components/assessments/form/assessment-instructions"
 import { FormActions } from "@/components/assessments/form/form-actions"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import {
+  dateOfBirthNeedsCheck,
+  formatDobLong,
+} from "@/lib/assessments/intake-prefill"
+import { todayDateString } from "@/lib/dates/practice-time"
 import { SectionProgressChips } from "@/components/shared/section-progress-chips"
 import { SectionNumberBadge } from "@/components/shared/section-status-pill"
 import {
@@ -64,6 +70,7 @@ export function ClientAssessmentForm({
   clientLayout = "paged",
   elements,
   initialAnswers,
+  intakeOnFile,
 }: {
   stepId: string
   practiceName: string
@@ -75,6 +82,11 @@ export function ClientAssessmentForm({
   instanceId?: string
   elements: FormElement[]
   initialAnswers?: FormAnswers
+  intakeOnFile?: {
+    medicareLabel: string | null
+    ndisLabel: string | null
+    dateOfBirth: string | null
+  }
 }) {
   const router = useRouter()
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -100,7 +112,14 @@ export function ClientAssessmentForm({
   const [sectionIndex, setSectionIndex] = useState(0)
   const [dirty, setDirty] = useState(false)
   const dirtyRef = useRef(false)
-
+  const [medicareChanged, setMedicareChanged] = useState(false)
+  const [ndisChanged, setNdisChanged] = useState(false)
+  const confirmedDob = useRef(new Set<string>())
+  const [dobPrompt, setDobPrompt] = useState<{
+    value: string
+    reason: "future" | "different"
+    submitAfter: boolean
+  } | null>(null)
   useEffect(() => {
     dirtyRef.current = dirty
   }, [dirty])
@@ -314,7 +333,42 @@ export function ClientAssessmentForm({
     goToSection(safeIndex - 1)
   }
 
+  function dobCheck(value: string) {
+    if (!elements.some((el) => el.elementKey === "in_date_of_birth")) {
+      return null
+    }
+    if (confirmedDob.current.has(value.trim())) return null
+    return dateOfBirthNeedsCheck(
+      value,
+      intakeOnFile?.dateOfBirth ?? null,
+      todayDateString()
+    )
+  }
+
+  function answersForSubmit(): FormAnswers {
+    const next = { ...answers }
+    if (intakeOnFile?.medicareLabel && !medicareChanged) {
+      delete next.in_medicare_number
+      delete next.in_medicare_irn
+      delete next.in_medicare_expiry
+    }
+    if (intakeOnFile?.ndisLabel && !ndisChanged) {
+      delete next.in_ndis_number
+    }
+    return next
+  }
+
   async function handleSend() {
+    const dob = answers.in_date_of_birth?.[0] ?? ""
+    const reason = dobCheck(dob)
+    if (reason) {
+      setDobPrompt({ value: dob.trim(), reason, submitAfter: true })
+      return
+    }
+    await sendAnswers()
+  }
+
+  async function sendAnswers() {
     setSubmitError(null)
     const fieldErrors = withRequiredQuestionErrors(
       validateAnswers(elements, answers)
@@ -343,7 +397,7 @@ export function ClientAssessmentForm({
       const response = await fetch("/api/assessments/submit-form", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ stepId, answers }),
+        body: JSON.stringify({ stepId, answers: answersForSubmit() }),
       })
       const data = (await response.json()) as SubmitResponse
       if (data.reload) {
@@ -452,6 +506,22 @@ export function ClientAssessmentForm({
                     subgroupAsCards
                     questionNumbers={questionNumbers}
                     conditionHintKeys={conditionHintKeys}
+                    medicareOnFile={
+                      medicareChanged ? null : intakeOnFile?.medicareLabel
+                    }
+                    ndisOnFile={ndisChanged ? null : intakeOnFile?.ndisLabel}
+                    onChangeMedicare={() => setMedicareChanged(true)}
+                    onChangeNdis={() => setNdisChanged(true)}
+                    onDateBlur={(_key, value) => {
+                      const reason = dobCheck(value)
+                      if (reason) {
+                        setDobPrompt({
+                          value: value.trim(),
+                          reason,
+                          submitAfter: false,
+                        })
+                      }
+                    }}
                   />
                 )}
               </section>
@@ -489,10 +559,57 @@ export function ClientAssessmentForm({
               subgroupAsCards
               questionNumbers={questionNumbers}
               conditionHintKeys={conditionHintKeys}
+              medicareOnFile={
+                medicareChanged ? null : intakeOnFile?.medicareLabel
+              }
+              ndisOnFile={ndisChanged ? null : intakeOnFile?.ndisLabel}
+              onChangeMedicare={() => setMedicareChanged(true)}
+              onChangeNdis={() => setNdisChanged(true)}
+              onDateBlur={(_key, value) => {
+                const reason = dobCheck(value)
+                if (reason) {
+                  setDobPrompt({
+                    value: value.trim(),
+                    reason,
+                    submitAfter: false,
+                  })
+                }
+              }}
             />
           )}
         </section>
       ) : null}
+
+      <ConfirmDialog
+        open={dobPrompt != null}
+        onOpenChange={(open) => {
+          if (!open) {
+            const focus =
+              dobPrompt != null && !confirmedDob.current.has(dobPrompt.value)
+            setDobPrompt(null)
+            if (focus) {
+              requestAnimationFrame(() => {
+                document.getElementById("el-in_date_of_birth")?.focus()
+              })
+            }
+          }
+        }}
+        title="Check your date of birth"
+        description={
+          dobPrompt?.reason === "future"
+            ? `That date is in the future. Is ${formatDobLong(dobPrompt.value)} right?`
+            : `This is different from the date of birth we have on file. Is ${formatDobLong(dobPrompt?.value ?? "")} right?`
+        }
+        confirmLabel="Yes, it's right"
+        cancelLabel="Change it"
+        tone="default"
+        onConfirm={() => {
+          if (dobPrompt) confirmedDob.current.add(dobPrompt.value)
+          const shouldSubmit = dobPrompt?.submitAfter === true
+          setDobPrompt(null)
+          if (shouldSubmit) void sendAnswers()
+        }}
+      />
 
       <div className="mt-6 border-t pt-4">
         {isOnePage ? (

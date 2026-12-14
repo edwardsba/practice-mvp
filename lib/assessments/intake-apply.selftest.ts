@@ -166,4 +166,111 @@ check("insurance only creates no medicare claim", insuranceOnly.medicare, null)
 check("insurance only creates no NDIS claim", insuranceOnly.ndis, null)
 check("insurance only creates no insurer claim", insuranceOnly.insurerClaims, [])
 
+const onFile: IntakeCurrent = {
+  ...current,
+  client: { ...current.client, dateOfBirth: "1990-01-02" },
+  medicareClaim: {
+    claimId: "med-1",
+    medicareCardNumber: "2123456701",
+    medicareIrn: "2",
+    medicareExpiry: "2028-03",
+  },
+  ndisClaim: {
+    claimId: "ndis-1",
+    insuranceReferenceNumber: "430000000",
+    planManagement: "plan_managed",
+  },
+  emergencyContacts: [
+    {
+      contactId: "ec-1",
+      name: "Sam",
+      role: "Friend",
+      phone: "0411111111",
+    },
+    {
+      contactId: "ec-2",
+      name: "Pat",
+      role: "Sibling",
+      phone: "0422222222",
+    },
+  ],
+}
+
+const noNumbers = planIntakeChanges(
+  {
+    in_funding: ["medicare", "ndis"],
+    in_ndis_managed: ["self_managed"],
+  },
+  onFile,
+  "2026-12-14"
+)
+check("no Medicare numbers submitted gives no claim change", noNumbers.medicare, null)
+check("no NDIS numbers submitted gives no claim change", noNumbers.ndis, null)
+
+const editedContact = planIntakeChanges(
+  {
+    in_emergency_contacts: [
+      serializePersonListEntry({
+        firstName: "Sam",
+        role: "Friend",
+        phone: "0499999999",
+        contactId: "ec-1",
+      }),
+      serializePersonListEntry({
+        firstName: "Pat",
+        role: "Sibling",
+        phone: "0422222222",
+        contactId: "ec-2",
+      }),
+    ],
+  },
+  onFile,
+  "2026-12-14"
+)
+check("edited pre-filled contact updates it", editedContact.emergencyContactsToUpdate, [
+  {
+    contactId: "ec-1",
+    name: "Sam",
+    role: "Friend",
+    phone: "0499999999",
+  },
+])
+check("edited pre-filled contact is not added again", editedContact.emergencyContactsToAdd, [])
+
+const removedContact = planIntakeChanges(
+  {
+    in_emergency_contacts: [
+      serializePersonListEntry({
+        firstName: "Sam",
+        role: "Friend",
+        phone: "0411111111",
+        contactId: "ec-1",
+      }),
+    ],
+  },
+  onFile,
+  "2026-12-14"
+)
+check(
+  "removed pre-filled contact records the flag",
+  removedContact.audits.some(
+    (row) =>
+      row.field === "emergencyContactRemovedByClient" && row.previous === "ec-2"
+  ),
+  true
+)
+check("removed pre-filled contact is not deleted", removedContact.emergencyContactsToUpdate, [])
+check(
+  "unchanged pre-filled contact creates nothing",
+  removedContact.emergencyContactsToAdd,
+  []
+)
+
+const futureDob = planIntakeChanges(
+  { in_date_of_birth: ["2099-01-01"] },
+  onFile,
+  "2026-12-14"
+)
+check("a future date of birth is never written", futureDob.clientUpdates.dateOfBirth, undefined)
+
 console.log("intake-apply.selftest.ts: ok")

@@ -125,6 +125,84 @@ export type FormListConfig = {
   seedEntry?: FormListSeedEntry
   /** short_text: restrict input to a whole number (numeric keypad + validation). */
   wholeNumber?: boolean
+  /**
+   * Client-form lists: fields the last card must have before "+ Add …" works.
+   * Defaults to firstName (person) or what (history).
+   */
+  requiredForAdd?: string[]
+}
+
+/** Fields the last client-form card needs before another card can be added. */
+export function requiredForAddFields(
+  mode: "person" | "history",
+  config: FormListConfig | null | undefined
+): string[] {
+  if (config?.requiredForAdd && config.requiredForAdd.length > 0) {
+    return config.requiredForAdd
+  }
+  return mode === "history" ? ["what"] : ["firstName"]
+}
+
+function cardFieldValue(raw: string, field: string): string {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return ""
+  }
+  if (!isRecord(parsed)) return ""
+  const value = parsed[field]
+  if (typeof value === "string") return value.trim()
+  if (typeof value === "number") return String(value)
+  return ""
+}
+
+/** True when the last card has every requiredForAdd field filled. */
+export function lastCardReadyForAdd(
+  mode: "person" | "history",
+  values: readonly string[],
+  config: FormListConfig | null | undefined
+): boolean {
+  if (values.length === 0) return true
+  const last = values[values.length - 1] ?? ""
+  return requiredForAddFields(mode, config).every(
+    (field) => cardFieldValue(last, field).length > 0
+  )
+}
+
+export function firstEmptyRequiredForAddField(
+  mode: "person" | "history",
+  raw: string,
+  config: FormListConfig | null | undefined
+): string | null {
+  for (const field of requiredForAddFields(mode, config)) {
+    if (!cardFieldValue(raw, field)) return field
+  }
+  return null
+}
+
+export function requiredForAddHint(
+  mode: "person" | "history",
+  config: FormListConfig | null | undefined
+): string {
+  const fields = requiredForAddFields(mode, config)
+  if (fields.includes("firstName") && fields.includes("phone")) {
+    return "Fill in the name and phone first."
+  }
+  return "Fill in the name first."
+}
+
+/** True when a list card has no typed field values. */
+export function isListCardCompletelyEmpty(
+  mode: "person" | "history",
+  raw: string,
+  config: FormListConfig | null | undefined
+): boolean {
+  if (mode === "person") {
+    const entry = parsePersonListEntry(raw, config)
+    return entry == null
+  }
+  return parseHistoryListEntry(raw) == null
 }
 
 /** Empty card JSON kept in client form state until the client types something (CP-7). */
@@ -173,6 +251,8 @@ export type PersonListEntry = {
   phone?: string
   role?: string
   organisation?: string
+  /** Emergency contact this card was pre-filled from. Not shown. */
+  contactId?: string
 }
 
 export type HistoryListEntry = {
@@ -337,6 +417,8 @@ export function parsePersonListEntry(
     const organisation = asTrimmedString(parsed.organisation)
     if (organisation) entry.organisation = organisation
   }
+  const contactId = asTrimmedString(parsed.contactId)
+  if (contactId) entry.contactId = contactId
 
   return isPersonEntryBlank(entry) ? null : entry
 }
@@ -668,6 +750,13 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
   if (value.allowAdd === false) config.allowAdd = false
   if (value.allowAdd === true) config.allowAdd = true
   if (value.startEmpty === true) config.startEmpty = true
+  if (Array.isArray(value.requiredForAdd)) {
+    const requiredForAdd = value.requiredForAdd
+      .filter((item): item is string => typeof item === "string")
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0)
+    if (requiredForAdd.length > 0) config.requiredForAdd = requiredForAdd
+  }
 
   if (isRecord(value.prefill)) {
     const when = parseConditionWhen(value.prefill.when)
@@ -699,6 +788,7 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
     !config.presetEntries &&
     config.allowAdd === undefined &&
     config.startEmpty !== true &&
+    !config.requiredForAdd &&
     !config.prefill &&
     !config.seedEntry &&
     config.wholeNumber !== true

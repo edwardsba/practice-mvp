@@ -186,6 +186,7 @@ export function InterviewPage({
   lrampStartHref = null,
   latestStressors = null,
   latestClientStressors = null,
+  intakeLinkItems = [],
 }: {
   clientId: string
   practiceId: string
@@ -206,6 +207,7 @@ export function InterviewPage({
   lrampStartHref?: string | null
   latestStressors?: LatestStressorsSummary | null
   latestClientStressors?: LatestStressorsSummary | null
+  intakeLinkItems?: import("@/lib/client-background/intake-link-items").IntakeLinkItem[]
 }) {
   const router = useRouter()
   const identityRef = useRef(data.demographics.identity)
@@ -1116,6 +1118,7 @@ export function InterviewPage({
           sectionOpen={sectionOpen}
           onToggleSection={toggleSection}
           latestStressors={latestStressors}
+          intakeLinkItems={intakeLinkItems}
           onContactSaved={(nextContact, nextIdentity) => {
             setContactOverride({ basis: contactClient, value: nextContact })
             applyDemographics({ identity: nextIdentity })

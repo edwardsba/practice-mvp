@@ -10,6 +10,8 @@ import { AssessmentInstructions } from "@/components/assessments/form/assessment
 import { FormActions } from "@/components/assessments/form/form-actions"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
+  DATE_OF_BIRTH_FUTURE_ERROR,
+  dateOfBirthIsFuture,
   dateOfBirthNeedsCheck,
   formatDobLong,
 } from "@/lib/assessments/intake-prefill"
@@ -117,9 +119,9 @@ export function ClientAssessmentForm({
   const confirmedDob = useRef(new Set<string>())
   const [dobPrompt, setDobPrompt] = useState<{
     value: string
-    reason: "future" | "different"
     submitAfter: boolean
   } | null>(null)
+  const dobKept = useRef(false)
   useEffect(() => {
     dirtyRef.current = dirty
   }, [dirty])
@@ -259,9 +261,19 @@ export function ClientAssessmentForm({
       }
     }
     if (errors.length > 0) {
-      setErrors(
-        withRequiredQuestionErrors(validateAnswers(elements, applied.answers))
+      const nextErrors = withRequiredQuestionErrors(
+        validateAnswers(elements, applied.answers)
+      ).filter((error) => error.elementKey !== "in_date_of_birth" || error.message !== DATE_OF_BIRTH_FUTURE_ERROR)
+      const future = dateOfBirthIsFuture(
+        applied.answers.in_date_of_birth?.[0] ?? "",
+        todayDateString()
       )
+        ? {
+            elementKey: "in_date_of_birth",
+            message: DATE_OF_BIRTH_FUTURE_ERROR,
+          }
+        : null
+      setErrors(future ? [...nextErrors, future] : nextErrors)
     }
     if (submitError) setSubmitError(null)
   }
@@ -345,6 +357,43 @@ export function ClientAssessmentForm({
     )
   }
 
+  function futureDobError(
+    value: string
+  ): FormValidationError | null {
+    if (!elements.some((el) => el.elementKey === "in_date_of_birth")) {
+      return null
+    }
+    if (!dateOfBirthIsFuture(value, todayDateString())) return null
+    return {
+      elementKey: "in_date_of_birth",
+      message: DATE_OF_BIRTH_FUTURE_ERROR,
+    }
+  }
+
+  function restoreOnFileDateOfBirth() {
+    const held = intakeOnFile?.dateOfBirth?.trim()
+    if (!held) return
+    updateAnswers(
+      { ...answers, in_date_of_birth: [held] },
+      "in_date_of_birth"
+    )
+  }
+
+  function onDateOfBirthBlur(value: string) {
+    const future = futureDobError(value)
+    if (future) {
+      setErrors((current) => [
+        ...current.filter((error) => error.elementKey !== "in_date_of_birth"),
+        future,
+      ])
+      return
+    }
+    const reason = dobCheck(value)
+    if (reason) {
+      setDobPrompt({ value: value.trim(), submitAfter: false })
+    }
+  }
+
   function answersForSubmit(): FormAnswers {
     const next = { ...answers }
     if (intakeOnFile?.medicareLabel && !medicareChanged) {
@@ -360,9 +409,29 @@ export function ClientAssessmentForm({
 
   async function handleSend() {
     const dob = answers.in_date_of_birth?.[0] ?? ""
+    const future = futureDobError(dob)
+    if (future) {
+      const fieldErrors = withRequiredQuestionErrors(
+        validateAnswers(elements, answers)
+      )
+      const combined = [
+        future,
+        ...fieldErrors.filter(
+          (error) => error.elementKey !== "in_date_of_birth"
+        ),
+      ]
+      setErrors(combined)
+      setSubmitError(
+        fieldErrors.length > 0
+          ? requiredAnswerCountMessage(fieldErrors.length)
+          : null
+      )
+      scrollAndFocusQuestion("in_date_of_birth")
+      return
+    }
     const reason = dobCheck(dob)
     if (reason) {
-      setDobPrompt({ value: dob.trim(), reason, submitAfter: true })
+      setDobPrompt({ value: dob.trim(), submitAfter: true })
       return
     }
     await sendAnswers()
@@ -373,6 +442,8 @@ export function ClientAssessmentForm({
     const fieldErrors = withRequiredQuestionErrors(
       validateAnswers(elements, answers)
     )
+    const future = futureDobError(answers.in_date_of_birth?.[0] ?? "")
+    if (future) fieldErrors.unshift(future)
     if (fieldErrors.length > 0) {
       if (!isOnePage) {
         const firstKey = fieldErrors[0]?.elementKey
@@ -512,16 +583,7 @@ export function ClientAssessmentForm({
                     ndisOnFile={ndisChanged ? null : intakeOnFile?.ndisLabel}
                     onChangeMedicare={() => setMedicareChanged(true)}
                     onChangeNdis={() => setNdisChanged(true)}
-                    onDateBlur={(_key, value) => {
-                      const reason = dobCheck(value)
-                      if (reason) {
-                        setDobPrompt({
-                          value: value.trim(),
-                          reason,
-                          submitAfter: false,
-                        })
-                      }
-                    }}
+                    onDateBlur={(_key, value) => onDateOfBirthBlur(value)}
                   />
                 )}
               </section>
@@ -565,16 +627,7 @@ export function ClientAssessmentForm({
               ndisOnFile={ndisChanged ? null : intakeOnFile?.ndisLabel}
               onChangeMedicare={() => setMedicareChanged(true)}
               onChangeNdis={() => setNdisChanged(true)}
-              onDateBlur={(_key, value) => {
-                const reason = dobCheck(value)
-                if (reason) {
-                  setDobPrompt({
-                    value: value.trim(),
-                    reason,
-                    submitAfter: false,
-                  })
-                }
-              }}
+              onDateBlur={(_key, value) => onDateOfBirthBlur(value)}
             />
           )}
         </section>
@@ -584,26 +637,18 @@ export function ClientAssessmentForm({
         open={dobPrompt != null}
         onOpenChange={(open) => {
           if (!open) {
-            const focus =
-              dobPrompt != null && !confirmedDob.current.has(dobPrompt.value)
+            if (!dobKept.current) restoreOnFileDateOfBirth()
+            dobKept.current = false
             setDobPrompt(null)
-            if (focus) {
-              requestAnimationFrame(() => {
-                document.getElementById("el-in_date_of_birth")?.focus()
-              })
-            }
           }
         }}
-        title="Check your date of birth"
-        description={
-          dobPrompt?.reason === "future"
-            ? `That date is in the future. Is ${formatDobLong(dobPrompt.value)} right?`
-            : `This is different from the date of birth we have on file. Is ${formatDobLong(dobPrompt?.value ?? "")} right?`
-        }
-        confirmLabel="Yes, it's right"
-        cancelLabel="Change it"
+        title="Change your date of birth?"
+        description={`We have ${formatDobLong(intakeOnFile?.dateOfBirth ?? "")} on file. You've entered ${formatDobLong(dobPrompt?.value ?? "")}.`}
+        confirmLabel="Change date"
+        cancelLabel="Don't change date"
         tone="default"
         onConfirm={() => {
+          dobKept.current = true
           if (dobPrompt) confirmedDob.current.add(dobPrompt.value)
           const shouldSubmit = dobPrompt?.submitAfter === true
           setDobPrompt(null)

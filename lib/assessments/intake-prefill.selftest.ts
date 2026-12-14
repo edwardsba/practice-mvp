@@ -4,7 +4,12 @@
 
 import assert from "node:assert/strict"
 
-import { buildIntakePrefill } from "@/lib/assessments/intake-prefill"
+import {
+  buildIntakePrefill,
+  DATE_OF_BIRTH_FUTURE_ERROR,
+  dateOfBirthIsFuture,
+  dateOfBirthNeedsCheck,
+} from "@/lib/assessments/intake-prefill"
 
 const result = buildIntakePrefill({
   firstName: "Alex",
@@ -56,5 +61,24 @@ assert.deepEqual(result.answers.in_pre_session, ["yes"])
 assert.deepEqual(result.answers.in_ndis_managed, ["plan_manager"])
 assert.equal(result.prefilledDateOfBirth, "1990-01-02")
 assert.deepEqual(result.answers.in_medication, ["yes"])
+
+assert.equal(
+  dateOfBirthNeedsCheck("1991-03-04", "1990-01-02", "2026-12-14"),
+  "different"
+)
+assert.equal(
+  dateOfBirthNeedsCheck("1990-01-02", "1990-01-02", "2026-12-14"),
+  null
+)
+assert.equal(
+  dateOfBirthNeedsCheck("2099-01-01", "1990-01-02", "2026-12-14"),
+  null,
+  "a future date is not a dialog case"
+)
+assert.equal(dateOfBirthIsFuture("2099-01-01", "2026-12-14"), true)
+assert.equal(
+  DATE_OF_BIRTH_FUTURE_ERROR,
+  "Date of birth can't be in the future."
+)
 
 console.log("intake-prefill.selftest.ts: ok")

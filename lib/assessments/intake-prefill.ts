@@ -186,14 +186,23 @@ export function formatDobLong(iso: string): string {
   return `${Number(match[3])} ${month} ${match[1]}`
 }
 
+export const DATE_OF_BIRTH_FUTURE_ERROR =
+  "Date of birth can't be in the future."
+
+export function dateOfBirthIsFuture(value: string, today: string): boolean {
+  const next = value.trim()
+  return /^\d{4}-\d{2}-\d{2}$/.test(next) && next > today
+}
+
+/** A changed date of birth needs the confirm dialog. A future date is a field error, not a dialog. */
 export function dateOfBirthNeedsCheck(
   value: string,
   prefilled: string | null | undefined,
   today: string
-): "future" | "different" | null {
+): "different" | null {
   const next = value.trim()
   if (!/^\d{4}-\d{2}-\d{2}$/.test(next)) return null
-  if (next > today) return "future"
+  if (dateOfBirthIsFuture(next, today)) return null
   const held = (prefilled ?? "").trim()
   if (held && next !== held) return "different"
   return null

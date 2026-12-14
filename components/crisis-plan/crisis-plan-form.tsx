@@ -154,7 +154,7 @@ export function CrisisPlanForm({
                 name="date_of_plan"
                 type="date"
                 required
-                className="text-sm [&::-webkit-date-and-time-value]:text-left"
+                className="text-sm"
                 defaultValue={
                   formatDateForInput(plan?.dateOfPlan ?? null) || todayDateInput()
                 }

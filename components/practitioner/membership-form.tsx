@@ -33,11 +33,6 @@ const selectClassName = cn(
   "flex h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
 )
 
-const timeInputClassName = cn(
-  "block h-9 w-full max-w-full min-w-0 appearance-none py-1",
-  "[&::-webkit-date-and-time-value]:min-w-0 [&::-webkit-date-and-time-value]:text-left"
-)
-
 type PracticeOption = {
   practiceId: string
   practiceName: string
@@ -313,7 +308,7 @@ export function MembershipForm({
                           onChange={(event) =>
                             updateBlock(index, "startTime", event.target.value)
                           }
-                          className={timeInputClassName}
+                          className="min-h-11"
                         />
                       </div>
                       <div className="min-w-0 space-y-1">
@@ -324,7 +319,7 @@ export function MembershipForm({
                           onChange={(event) =>
                             updateBlock(index, "endTime", event.target.value)
                           }
-                          className={timeInputClassName}
+                          className="min-h-11"
                         />
                       </div>
                       <div className="min-w-0 space-y-1">

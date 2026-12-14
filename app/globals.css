@@ -131,4 +131,7 @@
   [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
   }
+  input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
+  }
 }

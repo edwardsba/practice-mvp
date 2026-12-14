@@ -70,11 +70,6 @@ const selectClassName = cn(
   "flex h-9 w-full max-w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
 )
 
-const dateInputClassName = cn(
-  "block h-9 w-full max-w-full min-w-0 appearance-none py-1",
-  "[&::-webkit-date-and-time-value]:min-w-0 [&::-webkit-date-and-time-value]:text-left"
-)
-
 const initialSaveState: SaveReportDraftState = {}
 
 export function ReportForm({
@@ -863,7 +858,7 @@ export function ReportForm({
                 type="date"
                 value={reportDate}
                 onChange={(e) => setReportDate(e.target.value)}
-                className={dateInputClassName}
+                className="min-h-11"
               />
             </div>
           </CardContent>
@@ -1000,7 +995,7 @@ export function ReportForm({
                         type="date"
                         value={dateRangeStart}
                         onChange={(e) => handleStartChange(e.target.value)}
-                        className={dateInputClassName}
+                        className="min-h-11"
                       />
                     </div>
                     <div className="min-w-0 space-y-2">
@@ -1010,7 +1005,7 @@ export function ReportForm({
                         type="date"
                         value={dateRangeEnd}
                         onChange={(e) => handleEndChange(e.target.value)}
-                        className={dateInputClassName}
+                        className="min-h-11"
                       />
                     </div>
                   </div>

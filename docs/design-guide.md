@@ -684,6 +684,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 14 Dec 2026 | FM | Date and time fields fit their box on iPhone (shared input) | Round IN.2a.1 (phone testing) |
 | 14 Dec 2026 | CP-7, CP-9 | Intake funding: one card per payment option, not indented; lists on the intake start with only "+ Add"; hidden panels not shown; one-page chips follow the section in view; NDIS number and plan management on the interview (migration 0110) | Round IN.2a (phone testing) |
 | 14 Dec 2026 | CP-3, CP-11, AT-16 | Intake client form: four sections, three required questions, pre-fill from the client record, answers update the record (audited); Private health insurance claim type; NDIS plan management (migration 0109) | Round IN.2 |
 | 14 Dec 2026 | PV-3, PV-11, section 13 | Client links: tokens swapped for a session at once, never stored raw; one submission per step; no Back to submitted steps; invalid attempts recorded; rate limiting by the Vercel firewall (migrations 0107, 0108) | Round IN.1 |

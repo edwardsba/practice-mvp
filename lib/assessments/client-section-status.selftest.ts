@@ -479,4 +479,55 @@ check(
   4
 )
 
+check(
+  "section D with medication No, GP No, and no other professionals has nothing left",
+  countVisibleUnansweredQuestions(
+    INTAKE_ELEMENTS,
+    { in_medication: ["no"], in_has_gp: ["no"] },
+    "Your doctors and health professionals"
+  ),
+  0
+)
+check(
+  "section D with an other-professional card and no name has one left",
+  countVisibleUnansweredQuestions(
+    INTAKE_ELEMENTS,
+    {
+      in_medication: ["no"],
+      in_has_gp: ["no"],
+      in_other_professionals: [
+        serializePersonListEntry({ role: "Physiotherapist" }),
+      ],
+    },
+    "Your doctors and health professionals"
+  ),
+  1
+)
+check(
+  "section C with no emergency contacts has nothing left",
+  countVisibleUnansweredQuestions(
+    INTAKE_ELEMENTS,
+    {},
+    "Emergency contacts"
+  ),
+  0
+)
+check(
+  "a person list without startEmpty and no cards still counts as unanswered",
+  countVisibleUnansweredQuestions(
+    [
+      el({
+        elementKey: "people",
+        elementType: "person_list",
+        questionText: "People",
+        groupLabel: "About you",
+        listConfig: { fields: ["firstName"] },
+      }),
+    ],
+    {},
+    "About you"
+  ),
+  1
+)
+
 console.log("client-section-status.selftest: ok")

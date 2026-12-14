@@ -10,8 +10,29 @@ import {
   type FormAnswers,
   type FormElement,
 } from "@/lib/assessments/form-rules"
+import { isListCardCompletelyEmpty } from "@/lib/assessments/form-lists"
 import { UNGROUPED_SECTION_KEY } from "@/lib/assessments/section-presentation"
 import type { SectionStatus } from "@/lib/section-status"
+
+/** A start-empty list with no cards, or only blank cards, counts as answered for the chip. */
+function startEmptyListHasNoCards(
+  element: FormElement,
+  answers: FormAnswers
+): boolean {
+  if (
+    element.elementType !== "person_list" &&
+    element.elementType !== "history_list"
+  ) {
+    return false
+  }
+  if (element.listConfig?.startEmpty !== true) return false
+  const values = answers[element.elementKey] ?? []
+  if (values.length === 0) return true
+  const mode = element.elementType === "person_list" ? "person" : "history"
+  return values.every((raw) =>
+    isListCardCompletelyEmpty(mode, raw, element.listConfig)
+  )
+}
 
 /**
  * Count visible questions on a page that still have no answer (CP-10).
@@ -36,6 +57,7 @@ export function countVisibleUnansweredQuestions(
     if (!visible.has(element.elementKey)) continue
     if (element.elementType === "note") continue
     if (answeredKeys?.has(element.elementKey)) continue
+    if (startEmptyListHasNoCards(element, answers)) continue
     if (!elementHasAnswer(element, answers)) left += 1
   }
   return left

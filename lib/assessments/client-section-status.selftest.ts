@@ -15,6 +15,7 @@ import {
   type FormListConfig,
 } from "@/lib/assessments/form-lists"
 import type { FormAnswers, FormElement } from "@/lib/assessments/form-rules"
+import { INTAKE_ELEMENTS } from "@/lib/assessments/definitions/intake"
 import { sectionProgressClass } from "@/lib/section-status"
 import type { SectionStatus } from "@/lib/section-status"
 import { currentProgressChipClass } from "@/lib/ui/status-colours"
@@ -450,5 +451,32 @@ check(
     0
   )
 }
+
+const fundingAnswers: FormAnswers = {
+  in_funding: ["medicare", "ndis"],
+  in_ndis_managed: ["plan_manager"],
+  in_plan_manager: ["A plan manager"],
+}
+const onFileKeys = new Set([
+  "in_medicare_number",
+  "in_medicare_irn",
+  "in_medicare_expiry",
+  "in_ndis_number",
+])
+check(
+  "on-file Medicare and NDIS number fields count as answered",
+  countVisibleUnansweredQuestions(
+    INTAKE_ELEMENTS,
+    fundingAnswers,
+    "Funding",
+    onFileKeys
+  ),
+  0
+)
+check(
+  "without answeredKeys the four empty number fields stay unanswered",
+  countVisibleUnansweredQuestions(INTAKE_ELEMENTS, fundingAnswers, "Funding"),
+  4
+)
 
 console.log("client-section-status.selftest: ok")

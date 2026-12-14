@@ -22,7 +22,8 @@ import type { SectionStatus } from "@/lib/section-status"
 export function countVisibleUnansweredQuestions(
   elements: FormElement[],
   answers: FormAnswers,
-  groupLabel: string
+  groupLabel: string,
+  answeredKeys?: ReadonlySet<string>
 ): number {
   const visible = visibleElementKeys(elements, answers)
   let left = 0
@@ -34,6 +35,7 @@ export function countVisibleUnansweredQuestions(
     if (!inGroup) continue
     if (!visible.has(element.elementKey)) continue
     if (element.elementType === "note") continue
+    if (answeredKeys?.has(element.elementKey)) continue
     if (!elementHasAnswer(element, answers)) left += 1
   }
   return left

@@ -159,6 +159,19 @@ export function ClientAssessmentForm({
     return map
   }, [at10Sections])
 
+  const onFileAnsweredKeys = useMemo(() => {
+    const keys = new Set<string>()
+    if (intakeOnFile?.medicareLabel && !medicareChanged) {
+      keys.add("in_medicare_number")
+      keys.add("in_medicare_irn")
+      keys.add("in_medicare_expiry")
+    }
+    if (intakeOnFile?.ndisLabel && !ndisChanged) {
+      keys.add("in_ndis_number")
+    }
+    return keys
+  }, [intakeOnFile?.medicareLabel, intakeOnFile?.ndisLabel, medicareChanged, ndisChanged])
+
   const baseSections = useMemo(() => {
     return sectionStatuses(elements, answers, new Set()).map((section) => ({
       ...section,
@@ -168,10 +181,11 @@ export function ClientAssessmentForm({
       left: countVisibleUnansweredQuestions(
         elements,
         answers,
-        section.groupLabel
+        section.groupLabel,
+        onFileAnsweredKeys
       ),
     }))
-  }, [elements, answers, letterByGroup, titleByGroup])
+  }, [elements, answers, letterByGroup, titleByGroup, onFileAnsweredKeys])
 
   const [visitedSectionKeys, setVisitedSectionKeys] = useState<string[]>(() =>
     isOnePage && baseSections[0]?.groupLabel ? [baseSections[0].groupLabel] : []

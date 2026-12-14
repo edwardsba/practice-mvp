@@ -16,6 +16,9 @@ export const PERSON_LIST_FIELD_KEYS = [
   "howEnded",
   "passedAway",
   "deathYear",
+  "phone",
+  "role",
+  "organisation",
 ] as const
 
 export type PersonListFieldKey = (typeof PERSON_LIST_FIELD_KEYS)[number]
@@ -41,6 +44,9 @@ export const DEFAULT_LIST_FIELD_LABELS: Record<FormListFieldLabelKey, string> = 
   howEnded: "How it ended",
   passedAway: "Passed away",
   deathYear: "Year they passed away (if you know)",
+  phone: "Phone",
+  role: "Role",
+  organisation: "Organisation",
   what: "What",
   when: "When",
 }
@@ -102,6 +108,11 @@ export type FormListConfig = {
   /** person_list: when false, hide the "+ Add" control. Default true. */
   allowAdd?: boolean
   /**
+   * Client-form person_list: start with no card, only the "+ Add …" button.
+   * Used by lists with no opening question, and by intake lists.
+   */
+  startEmpty?: boolean
+  /**
    * Any element: when `when` becomes true and the element has no answer yet,
    * set it to `value` (CP-11). Never overwrites; never clears when the
    * condition stops.
@@ -159,6 +170,9 @@ export type PersonListEntry = {
   passedAway?: true
   /** Year of death; kept only when passedAway is true. */
   deathYear?: number
+  phone?: string
+  role?: string
+  organisation?: string
 }
 
 export type HistoryListEntry = {
@@ -311,6 +325,18 @@ export function parsePersonListEntry(
     const howEnded = choiceValue(parsed.howEnded, config?.howEndedChoices)
     if (howEnded) entry.howEnded = howEnded
   }
+  if (fields.has("phone")) {
+    const phone = asTrimmedString(parsed.phone)
+    if (phone) entry.phone = phone
+  }
+  if (fields.has("role")) {
+    const role = asTrimmedString(parsed.role)
+    if (role) entry.role = role
+  }
+  if (fields.has("organisation")) {
+    const organisation = asTrimmedString(parsed.organisation)
+    if (organisation) entry.organisation = organisation
+  }
 
   return isPersonEntryBlank(entry) ? null : entry
 }
@@ -325,7 +351,10 @@ export function isPersonEntryBlank(entry: PersonListEntry): boolean {
     entry.toYear == null &&
     entry.howEnded == null &&
     entry.passedAway !== true &&
-    entry.deathYear == null
+    entry.deathYear == null &&
+    entry.phone == null &&
+    entry.role == null &&
+    entry.organisation == null
   )
 }
 
@@ -414,6 +443,9 @@ export function formatPersonListEntryLine(
   }
   const howEnded = choiceLabel(entry.howEnded, config?.howEndedChoices)
   if (howEnded) bits.push(howEnded)
+  if (entry.role) bits.push(entry.role)
+  if (entry.organisation) bits.push(entry.organisation)
+  if (entry.phone) bits.push(entry.phone)
   return { name, details: bits.join(" · ") }
 }
 
@@ -635,6 +667,7 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
 
   if (value.allowAdd === false) config.allowAdd = false
   if (value.allowAdd === true) config.allowAdd = true
+  if (value.startEmpty === true) config.startEmpty = true
 
   if (isRecord(value.prefill)) {
     const when = parseConditionWhen(value.prefill.when)
@@ -665,6 +698,7 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
     !config.exclusiveValues &&
     !config.presetEntries &&
     config.allowAdd === undefined &&
+    config.startEmpty !== true &&
     !config.prefill &&
     !config.seedEntry &&
     config.wholeNumber !== true

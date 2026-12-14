@@ -57,6 +57,7 @@ export type InterviewClaimFactInput = {
   medicareExpiry?: string | null
   insuranceOrganisationName?: string | null
   insuranceReferenceNumber?: string | null
+  planManagement?: string | null
   startDate?: string | null
   endDate?: string | null
   approvals: Array<{
@@ -93,9 +94,23 @@ export function claimGroupFactLines(
   if (matching.length === 0) return []
   const lines: string[] = []
   for (const claim of matching) {
-    const bits = [claim.claimTypeName]
-    if (claim.insuranceOrganisationName?.trim()) bits.push(claim.insuranceOrganisationName.trim())
-    if (claim.insuranceReferenceNumber?.trim()) bits.push(`Ref ${claim.insuranceReferenceNumber.trim()}`)
+    const bits: string[] = []
+    if (kind === "ndis") {
+      if (claim.insuranceReferenceNumber?.trim()) {
+        bits.push(`NDIS number ${claim.insuranceReferenceNumber.trim()}`)
+      } else {
+        bits.push(claim.claimTypeName)
+      }
+      if (claim.planManagement === "plan_managed") bits.push("Plan managed")
+      if (claim.planManagement === "self_managed") bits.push("Self-managed")
+      if (claim.insuranceOrganisationName?.trim()) {
+        bits.push(claim.insuranceOrganisationName.trim())
+      }
+    } else {
+      bits.push(claim.claimTypeName)
+      if (claim.insuranceOrganisationName?.trim()) bits.push(claim.insuranceOrganisationName.trim())
+      if (claim.insuranceReferenceNumber?.trim()) bits.push(`Ref ${claim.insuranceReferenceNumber.trim()}`)
+    }
     const dates = [formatDisplayDate(claim.startDate), formatDisplayDate(claim.endDate)]
       .filter((part) => part !== "—")
       .join(" – ")
@@ -149,6 +164,7 @@ export function interviewClaimsFromModel(model: ClaimsPageModel): InterviewClaim
     medicareExpiry: claim.medicareExpiry,
     insuranceOrganisationName: claim.insuranceOrganisationName,
     insuranceReferenceNumber: claim.insuranceReferenceNumber,
+    planManagement: claim.planManagement,
     startDate: claim.startDate,
     endDate: claim.endDate,
     approvals: claim.approvals.map((approval) => ({

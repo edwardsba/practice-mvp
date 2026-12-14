@@ -50,7 +50,8 @@ function isNumbered(element: QuestionNumberElement): boolean {
  * - Sub-questions: dotted suffixes at each depth (3.1, 3.1.1)
  */
 export function assignQuestionNumbers(
-  elements: readonly QuestionNumberElement[]
+  elements: readonly QuestionNumberElement[],
+  visibleKeys?: ReadonlySet<string>
 ): Map<string, QuestionNumber> {
   const ordered = [...elements].sort((a, b) => a.displayOrder - b.displayOrder)
   const byKey = new Map(ordered.map((el) => [el.elementKey, el]))
@@ -86,6 +87,7 @@ export function assignQuestionNumbers(
 
   function numberFor(el: QuestionNumberElement): QuestionNumber | null {
     if (!isNumbered(el)) return null
+    if (visibleKeys && !visibleKeys.has(el.elementKey)) return null
     if (result.has(el.elementKey)) return result.get(el.elementKey) ?? null
 
     const parentKey = el.parentElementKey?.trim() || null
@@ -96,6 +98,7 @@ export function assignQuestionNumbers(
       } else {
         const parentNum = numberFor(parentEl)
         if (!parentNum) return null
+        if (visibleKeys && !visibleKeys.has(el.elementKey)) return null
         const next = (childCounters.get(parentKey) ?? 0) + 1
         childCounters.set(parentKey, next)
         const short = `${parentNum.short}.${next}`

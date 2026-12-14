@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict"
 
+import { subgroupCardHasVisibleQuestion } from "@/lib/assessments/form-rules"
 import { assignQuestionNumbers } from "@/lib/assessments/question-numbers"
 import { practitionerSectionLabels } from "@/lib/assessments/practitioner-section-letters"
 import type { QuestionNumberElement } from "@/lib/assessments/question-numbers"
@@ -117,5 +118,22 @@ function check(label: string, actual: unknown, expected: unknown) {
   check("note not numbered", numbers.has("g_note"), false)
   check("H1", numbers.get("h1")?.full, "H1")
 }
+
+check(
+  "hidden subheading card is not shown",
+  subgroupCardHasVisibleQuestion(
+    [{ elementKey: "in_medicare_number" }, { elementKey: "in_medicare_irn" }],
+    new Set(["in_funding"])
+  ),
+  false
+)
+check(
+  "subheading card with a visible question is shown",
+  subgroupCardHasVisibleQuestion(
+    [{ elementKey: "in_medicare_number" }, { elementKey: "in_medicare_irn" }],
+    new Set(["in_medicare_number"])
+  ),
+  true
+)
 
 console.log("client-form-numbers.selftest.ts: ok")

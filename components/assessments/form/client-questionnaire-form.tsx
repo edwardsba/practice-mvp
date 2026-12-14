@@ -86,8 +86,12 @@ export function ClientQuestionnaireForm({
   }, [])
 
   const numbers = useMemo(
-    () => assignQuestionNumbers(data.elements),
-    [data.elements]
+    () =>
+      assignQuestionNumbers(
+        data.elements,
+        visibleElementKeys(data.elements, answers)
+      ),
+    [data.elements, answers]
   )
 
   const gateValue = data.conditionalSkip

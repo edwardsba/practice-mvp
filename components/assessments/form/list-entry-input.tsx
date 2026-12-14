@@ -105,6 +105,7 @@ export function ListEntryInput({
   // Client cards (CP-7): when a list becomes visible with no entries, add one empty card.
   useEffect(() => {
     if (!useCards || usePresets || disabled || !allowAdd) return
+    if (config?.startEmpty) return
     if (values.length > 0) return
     onChange([EMPTY_LIST_CARD_JSON])
     focusIndexRef.current = 0
@@ -526,6 +527,22 @@ export function ListEntryInput({
                     if (!Number.isInteger(n)) return
                     setPerson({ ...person, [field]: n })
                   }}
+                />
+              </div>
+            )
+          }
+          if (field === "phone" || field === "role" || field === "organisation") {
+            return (
+              <div key={field} className="space-y-1.5">
+                <p className="text-sm font-medium">{listFieldLabel(config, field)}</p>
+                <Input
+                  type={field === "phone" ? "tel" : "text"}
+                  value={person[field] ?? ""}
+                  disabled={disabled}
+                  className="min-h-11"
+                  onChange={(event) =>
+                    setPerson({ ...person, [field]: event.target.value })
+                  }
                 />
               </div>
             )

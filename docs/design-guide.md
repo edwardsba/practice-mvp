@@ -251,15 +251,15 @@ What clients see (assessment links and, later, the pre-session form) is calm, pl
 
 - **CP-1 No app chrome:** no menu and no practitioner data. Just the practice name, the client-facing name (AT-2) and the instructions (AT-5).
 - **CP-2 The shared form engine only,** laid out as a Questionnaire (AT-14) or a Client form (AT-16), with a final 'Submit'. No saving before Submit until the client portal exists (PV-4).
-- **CP-3 Nothing is required** unless clinically necessary. Every Yes / No question offers "I'd rather talk about it in person".
+- **CP-3 Nothing is required** unless clinically necessary. Every Yes / No question offers "I'd rather talk about it in person". The intake (AT-16) is the exception: its administrative questions may be required (first name, last name, date of birth), and its Yes / No questions offer only Yes and No.
 - **CP-4 Wording speaks to the client** ("you"), at a reading age of about 12.
 - **CP-5 After sending:** the one shared thank-you page ('Thank you. Your answers have been submitted. You can close this page now.'). It never names the practitioner. The link can't be used again.
 - **CP-6 Colours:** only grey, amber and green for progress, and red for errors. Purple is never shown to clients.
-- **CP-7 People and history entries** No client form collects other people's details; people are recorded in the interview. History entries on client forms are cards on the page, never a pop-up: one full-width card per entry, titled by what's typed (or "Entry 2" until then), with its fields open and "+ Add another …" under the last card. A "Yes" that opens a list adds the first card. Remove asks first, with the shared confirm dialog, only when the card has something typed in.
+- **CP-7 People and history entries** No client form collects other people's details; people are recorded in the interview. The intake is the exception: it collects emergency contacts and the client's health professionals (AT-16). History entries on client forms are cards on the page, never a pop-up: one full-width card per entry, titled by what's typed (or "Entry 2" until then), with its fields open and "+ Add another …" under the last card. A "Yes" that opens a list adds the first card. Remove asks first, with the shared confirm dialog, only when the card has something typed in. A list with no opening question, and any list on the intake, starts with only its "+ Add …" button.
 - **CP-8 Keep it simple.** Client forms collect the simple case. When an answer shows the situation is complicated (e.g. raised by someone other than their biological parents), the form stops asking and leaves it for the interview, with a short note to the client. Free-text detail is asked in the interview, not the client form.
-- **CP-9 Panels.** On client forms, each subgroup is its own card, titled by the subgroup label. Every question can be answered, if only with "No", "None of these", "Not sure" or "I'd rather talk about it in person". Sub-questions are indented, as everywhere (AT-9).
+- **CP-9 Panels.** On client forms, each subgroup is its own card, titled by the subgroup label. Every question can be answered, if only with "No", "None of these", "Not sure" or "I'd rather talk about it in person". Sub-questions are indented, as everywhere (AT-9). A panel whose questions are all hidden (for example, a payment option not ticked) is not shown.
 - **CP-10 Progress chips** follow PG-6. On client forms: the current page is dark; not opened is grey; visited with any visible question unanswered is amber, with the count; visited with everything answered is green. "Answered" includes No, None of these, Not sure and I'd rather talk about it in person. On a one-page client form, the chips follow the card in view.
-- **CP-11 Helpful pre-fills.** A client form may fill in an answer or add a first card from an earlier answer (e.g. Divorced → "Yes" to past relationships and a "Your former partner" card). It only fills what's unanswered, never overwrites the client, and shows "Filled in from your relationship status. Change it if it's not right." until they change it. (Not used by the Background self-report since v5.)
+- **CP-11 Helpful pre-fills.** A client form may fill in an answer or add a first card from an earlier answer (e.g. Divorced → "Yes" to past relationships and a "Your former partner" card). It only fills what's unanswered, never overwrites the client, and shows "Filled in from your relationship status. Change it if it's not right." until they change it. (Not used by the Background self-report since v5.) The intake also pre-fills first name, last name, mobile and email from the client's own record, on the same terms.
 
 ## 11. Assessments and results (AS)
 
@@ -583,6 +583,8 @@ Each part is built once as a shared component and used by every template that li
 
   **One page by default,** to keep it simple. A long form may be split into pages, one section per page, decided form by form and recorded in its definition.
 
+  **Intake.** Sent before the first appointment. One page, sections A About you, B Funding, C Emergency contacts, D Your doctors and health professionals; the Agreement follows as its own step. Its answers are kept as given and also update the client record, active Medicare and NDIS claims, emergency contacts and the medication record, with each replaced value kept in the audit trail. Anything that must link to the practitioner's lists (insurers, plan managers, professionals) stays with the answers until the practitioner links it.
+
 - **AT-17 Imported.** No form.
 
 | # | Part | |
@@ -682,6 +684,9 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 14 Dec 2026 | FM | Date and time fields fit their box on iPhone (shared input) | Round IN.2a.1 (phone testing) |
+| 14 Dec 2026 | CP-7, CP-9 | Intake funding: one card per payment option, not indented; lists on the intake start with only "+ Add"; hidden panels not shown; one-page chips follow the section in view; NDIS number and plan management on the interview (migration 0110) | Round IN.2a (phone testing) |
+| 14 Dec 2026 | CP-3, CP-11, AT-16 | Intake client form: four sections, three required questions, pre-fill from the client record, answers update the record (audited); Private health insurance claim type; NDIS plan management (migration 0109) | Round IN.2 |
 | 14 Dec 2026 | PV-3, PV-11, section 13 | Client links: tokens swapped for a session at once, never stored raw; one submission per step; no Back to submitted steps; invalid attempts recorded; rate limiting by the Vercel firewall (migrations 0107, 0108) | Round IN.1 |
 | 12 Dec 2026 | AT-23 | Results details card shows "Completed by client" or "Completed by practitioner"; legacy assessment columns dropped, LRAMP's stored section letters removed and questionnaire layouts tidied (migration 0106) | Round CL.2 |
 | 12 Dec 2026 | AT-23 | Results show only current questions, numbered as on the form; retired questions appear only when a result holds an answer, unnumbered and marked "(no longer asked)"; unscored assessments show "Completed" instead of a score; "Mark as Reviewed" removed from every results page | TB.5 fix |

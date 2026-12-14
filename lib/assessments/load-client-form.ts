@@ -1,17 +1,22 @@
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 
 import {
   assessmentAccessLinks,
   assessmentDefinitions,
   assessmentInstances,
   auditEvents,
+  clients,
   practices,
 } from "@/db/schema"
 import { clientFacingNameOf } from "@/lib/assessments/assessment-names"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import type { ClientFormLayout } from "@/lib/assessments/client-layout"
 import { definitionUsesSharedClientForm } from "@/lib/assessments/needs-shared-client-form"
-import type { FormElement } from "@/lib/assessments/form-rules"
+import {
+  INTAKE_ASSESSMENT_CODE,
+  INTAKE_PREFILL_BY_KEY,
+} from "@/lib/assessments/definitions/intake"
+import type { FormAnswers, FormElement } from "@/lib/assessments/form-rules"
 import { db } from "@/lib/db"
 
 export type ClientFormQuestionnaire = {
@@ -25,6 +30,8 @@ export type ClientFormQuestionnaire = {
   clientId: string
   instanceId: string
   elements: FormElement[]
+  /** Intake pre-fill from the client's own record. Empty for other forms. */
+  initialAnswers?: FormAnswers
 }
 
 function isLinkUsable(accessStatus: string, expiresAt: Date) {
@@ -142,6 +149,38 @@ export async function loadClientFormForToken(
     return { ok: false }
   }
 
+  let initialAnswers: FormAnswers | undefined
+  if (definitionMeta.assessmentCode === INTAKE_ASSESSMENT_CODE) {
+    const [client] = await db
+      .select({
+        firstName: clients.firstName,
+        lastName: clients.lastName,
+        phone: clients.phone,
+        email: clients.email,
+      })
+      .from(clients)
+      .where(
+        and(
+          eq(clients.clientId, instance.clientId),
+          eq(clients.practiceId, accessLink.practiceId)
+        )
+      )
+      .limit(1)
+    if (client) {
+      const sources: Record<string, string | null> = {
+        "client.first_name": client.firstName,
+        "client.last_name": client.lastName,
+        "client.phone": client.phone,
+        "client.email": client.email,
+      }
+      initialAnswers = {}
+      for (const [key, source] of Object.entries(INTAKE_PREFILL_BY_KEY)) {
+        const value = sources[source]?.trim()
+        if (value) initialAnswers[key] = [value]
+      }
+    }
+  }
+
   return {
     ok: true,
     data: {
@@ -153,6 +192,7 @@ export async function loadClientFormForToken(
       clientId: instance.clientId,
       instanceId: instance.assessmentInstanceId,
       elements: loaded.elements,
+      initialAnswers,
     },
   }
 }

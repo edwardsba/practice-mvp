@@ -68,3 +68,42 @@ export function currentSectionFromPositions(input: CurrentSectionPositions): num
   }
   return current
 }
+
+/**
+ * Current section from viewport positions, so the chip follows the card in view
+ * even when the page scroll offset is reported as 0.
+ */
+export function currentSectionFromViewport(input: {
+  sectionTops: readonly number[]
+  headerHeight: number
+  viewportHeight: number
+  atBottom: boolean
+  pinnedIndex?: number | null
+}): number {
+  const tops = input.sectionTops
+  const count = tops.length
+  if (count === 0) return 0
+
+  const pinned = input.pinnedIndex
+  if (pinned != null && pinned >= 0 && pinned < count) return pinned
+
+  const viewportHeight = Math.max(0, input.viewportHeight)
+  const headerHeight = Math.max(0, input.headerHeight)
+
+  if (input.atBottom) {
+    let lastOnScreen = 0
+    for (let i = 0; i < count; i++) {
+      if (tops[i]! < viewportHeight) lastOnScreen = i
+    }
+    return lastOnScreen
+  }
+
+  const lookLine =
+    headerHeight + Math.max(0, viewportHeight - headerHeight) * 0.25
+  let current = 0
+  for (let i = 0; i < count; i++) {
+    if (tops[i]! <= lookLine) current = i
+    else break
+  }
+  return current
+}

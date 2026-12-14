@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Input } from "@/components/ui/input"
 import type {
   CompletedAppointment,
   PsfFeedbackSession,
@@ -81,24 +82,22 @@ export function FeedbackOverTimeTable({
           <label htmlFor="feedback_date_start" className="text-sm font-medium">
             From
           </label>
-          <input
+          <Input
             id="feedback_date_start"
             type="date"
             value={dateStart}
             onChange={(e) => setDateStart(e.target.value)}
-            className="flex h-9 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
           />
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="feedback_date_end" className="text-sm font-medium">
             To
           </label>
-          <input
+          <Input
             id="feedback_date_end"
             type="date"
             value={dateEnd}
             onChange={(e) => setDateEnd(e.target.value)}
-            className="flex h-9 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
           />
         </div>
         {(dateStart || dateEnd) && (

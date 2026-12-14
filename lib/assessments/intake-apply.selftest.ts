@@ -1,0 +1,169 @@
+/**
+ * DB-free: planIntakeChanges for the intake client form.
+ */
+
+import assert from "node:assert/strict"
+
+import {
+  planIntakeChanges,
+  type IntakeCurrent,
+} from "@/lib/assessments/intake-apply"
+import { serializePersonListEntry } from "@/lib/assessments/form-lists"
+import type { FormAnswers } from "@/lib/assessments/form-rules"
+
+function check(label: string, actual: unknown, expected: unknown) {
+  assert.deepEqual(actual, expected, label)
+  console.log(`ok — ${label}`)
+}
+
+const current: IntakeCurrent = {
+  client: {
+    firstName: "Alex",
+    preferredName: null,
+    lastName: "Sample",
+    dateOfBirth: null,
+    email: "old@example.test",
+    phone: "0400000000",
+    address: null,
+    reminderOptOut: false,
+    preSessionOptOut: false,
+  },
+  medicareClaim: null,
+  ndisClaim: null,
+  emergencyContacts: [{ name: "Sam", phone: "0411111111" }],
+  takingMedication: null,
+}
+
+const full: FormAnswers = {
+  in_first_name: ["Alexa"],
+  in_last_name: ["Sample"],
+  in_preferred_name: ["Al"],
+  in_date_of_birth: ["1990-01-02"],
+  in_phone: ["0422222222"],
+  in_email: ["new@example.test"],
+  in_address: ["1 Test Street"],
+  in_reminders: ["no"],
+  in_pre_session: ["yes"],
+  in_funding: ["medicare", "ndis", "insurance_claim", "private_health"],
+  in_medicare_number: ["2123 45670 1"],
+  in_medicare_irn: ["1"],
+  in_medicare_expiry: ["03/2028"],
+  in_ndis_number: ["430000000"],
+  in_ndis_managed: ["plan_manager"],
+  in_plan_manager: ["A plan manager"],
+  in_claim_insurer: ["An insurer"],
+  in_claim_number: ["ABC"],
+  in_health_fund: ["A fund"],
+  in_emergency_contacts: [
+    serializePersonListEntry({
+      firstName: "Sam",
+      role: "Friend",
+      phone: "0411111111",
+    }),
+    serializePersonListEntry({
+      firstName: "Jo",
+      role: "Sibling",
+      phone: "0433333333",
+    }),
+  ],
+  in_medication: ["yes"],
+}
+
+const planned = planIntakeChanges(full, current)
+
+check("full set updates first name", planned.clientUpdates.firstName, "Alexa")
+check("full set updates preferred name", planned.clientUpdates.preferredName, "Al")
+check("full set updates date of birth", planned.clientUpdates.dateOfBirth, "1990-01-02")
+check("full set updates phone", planned.clientUpdates.phone, "0422222222")
+check("full set updates email", planned.clientUpdates.email, "new@example.test")
+check("full set updates address", planned.clientUpdates.address, "1 Test Street")
+check("unchanged last name is not rewritten", planned.clientUpdates.lastName, undefined)
+
+check("reminders No sets reminder opt out", planned.clientUpdates.reminderOptOut, true)
+check(
+  "pre-session Yes clears pre-session opt out",
+  planned.clientUpdates.preSessionOptOut,
+  undefined
+)
+
+check("valid medicare creates a claim", planned.medicare?.action, "create")
+check("medicare card stores digits", planned.medicare?.medicareCardNumber, "2123456701")
+check("medicare expiry stored as YYYY-MM", planned.medicare?.medicareExpiry, "2028-03")
+
+check("NDIS creates a claim", planned.ndis?.action, "create")
+check("NDIS number is stored", planned.ndis?.insuranceReferenceNumber, "430000000")
+check("plan manager maps to plan_managed", planned.ndis?.planManagement, "plan_managed")
+
+check("insurance and private health create no claim", planned.insurerClaims, [])
+
+check(
+  "duplicate emergency contact is skipped",
+  planned.emergencyContactsToAdd.map((row) => row.name),
+  ["Jo"]
+)
+
+check("medication Yes is planned", planned.takingMedication, true)
+
+check(
+  "previous first name is recorded",
+  planned.audits.find((row) => row.field === "firstName")?.previous,
+  "Alex"
+)
+check(
+  "previous reminder value is recorded",
+  planned.audits.find((row) => row.field === "reminderOptOut")?.previous,
+  false
+)
+check(
+  "new medicare previous card is null",
+  planned.audits.find((row) => row.field === "medicareCardNumber")?.previous,
+  null
+)
+
+const blanks = planIntakeChanges(
+  {
+    in_first_name: ["  "],
+    in_last_name: [""],
+    in_phone: [],
+    in_email: ["   "],
+    in_address: [""],
+  },
+  current
+)
+check("blanks never clear a field", blanks.clientUpdates, {})
+check("blanks record no field change", blanks.audits, [])
+
+const invalidMedicare = planIntakeChanges(
+  {
+    in_funding: ["medicare"],
+    in_medicare_number: ["123"],
+    in_medicare_irn: ["1"],
+    in_medicare_expiry: ["03/2028"],
+  },
+  current
+)
+check("invalid Medicare number gives no claim change", invalidMedicare.medicare, null)
+
+const selfManaged = planIntakeChanges(
+  {
+    in_funding: ["ndis"],
+    in_ndis_number: ["430000001"],
+    in_ndis_managed: ["self_managed"],
+  },
+  current
+)
+check("self managed maps to self_managed", selfManaged.ndis?.planManagement, "self_managed")
+
+const insuranceOnly = planIntakeChanges(
+  {
+    in_funding: ["insurance_claim", "private_health"],
+    in_claim_insurer: ["An insurer"],
+    in_health_fund: ["A fund"],
+  },
+  current
+)
+check("insurance only creates no medicare claim", insuranceOnly.medicare, null)
+check("insurance only creates no NDIS claim", insuranceOnly.ndis, null)
+check("insurance only creates no insurer claim", insuranceOnly.insurerClaims, [])
+
+console.log("intake-apply.selftest.ts: ok")

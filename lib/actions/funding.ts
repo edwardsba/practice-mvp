@@ -415,6 +415,7 @@ export async function getClaimById(claimId: string) {
       insuranceOrganisationId: claims.insuranceOrganisationId,
       insuranceOrganisationName: professionalOrganisations.organisationName,
       insuranceReferenceNumber: claims.insuranceReferenceNumber,
+      planManagement: claims.planManagement,
       startDate: claims.startDate,
       endDate: claims.endDate,
     })
@@ -518,6 +519,11 @@ export async function upsertClaim(
     String(formData.get("insurance_organisation_id") ?? "").trim() || null
   const insuranceReferenceNumber =
     String(formData.get("insurance_reference_number") ?? "").trim() || null
+  const planManagementRaw = String(formData.get("plan_management") ?? "").trim()
+  const planManagement =
+    planManagementRaw === "plan_managed" || planManagementRaw === "self_managed"
+      ? planManagementRaw
+      : null
   const startDate = String(formData.get("start_date") ?? "").trim() || null
   const endDate = String(formData.get("end_date") ?? "").trim() || null
   const medicareExpiry = parseMedicareExpiryFromForm(formData)
@@ -598,8 +604,12 @@ export async function upsertClaim(
           medicareCardNumber,
           medicareIrn,
           medicareExpiry,
-          insuranceOrganisationId,
+          insuranceOrganisationId:
+            claimTypeRow.code === "ndis" && planManagement !== "plan_managed"
+              ? null
+              : insuranceOrganisationId,
           insuranceReferenceNumber,
+          planManagement: claimTypeRow.code === "ndis" ? planManagement : null,
           startDate,
           endDate,
           updatedAt: now,
@@ -650,8 +660,12 @@ export async function upsertClaim(
           medicareCardNumber,
           medicareIrn,
           medicareExpiry,
-          insuranceOrganisationId,
+          insuranceOrganisationId:
+            claimTypeRow.code === "ndis" && planManagement !== "plan_managed"
+              ? null
+              : insuranceOrganisationId,
           insuranceReferenceNumber,
+          planManagement: claimTypeRow.code === "ndis" ? planManagement : null,
           startDate,
           endDate,
           updatedAt: now,

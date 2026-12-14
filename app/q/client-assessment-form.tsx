@@ -33,6 +33,7 @@ import {
   sectionStatuses,
   showSectionProgressBar,
   validateAnswers,
+  visibleElementKeys,
   type ConditionPrefillState,
   type FormAnswers,
   type FormElement,
@@ -62,6 +63,7 @@ export function ClientAssessmentForm({
   introText,
   clientLayout = "paged",
   elements,
+  initialAnswers,
 }: {
   stepId: string
   practiceName: string
@@ -72,6 +74,7 @@ export function ClientAssessmentForm({
   clientId?: string
   instanceId?: string
   elements: FormElement[]
+  initialAnswers?: FormAnswers
 }) {
   const router = useRouter()
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -79,8 +82,13 @@ export function ClientAssessmentForm({
   const isOnePage = isOnePageClientLayout(clientLayout)
 
   const initialApplied = useMemo(
-    () => applyConditionPrefills(elements, {}, emptyConditionPrefillState()),
-    [elements]
+    () =>
+      applyConditionPrefills(
+        elements,
+        initialAnswers ?? {},
+        emptyConditionPrefillState()
+      ),
+    [elements, initialAnswers]
   )
   const [answers, setAnswers] = useState<FormAnswers>(initialApplied.answers)
   const [conditionPrefill, setConditionPrefill] =
@@ -108,8 +116,8 @@ export function ClientAssessmentForm({
   }, [])
 
   const questionNumbers = useMemo(
-    () => assignQuestionNumbers(elements),
-    [elements]
+    () => assignQuestionNumbers(elements, visibleElementKeys(elements, answers)),
+    [elements, answers]
   )
   const at10Sections = useMemo(
     () => practitionerSectionLabels(elements),

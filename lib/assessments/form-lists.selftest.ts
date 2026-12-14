@@ -744,4 +744,52 @@ check(
   { exclusiveValues: ["alone"] }
 )
 
+const contactConfig = {
+  addButtonLabel: "+ Add a contact",
+  fields: ["firstName", "role", "phone"] as Array<"firstName" | "role" | "phone">,
+  labels: { firstName: "Name", role: "Relationship to you", phone: "Phone" },
+}
+check(
+  "person parse keeps phone, role and organisation",
+  parsePersonListEntry(
+    JSON.stringify({
+      firstName: "Jo",
+      role: "Sibling",
+      phone: "0400 000 000",
+      organisation: "A clinic",
+    }),
+    { fields: ["firstName", "role", "phone", "organisation"] }
+  ),
+  {
+    firstName: "Jo",
+    role: "Sibling",
+    phone: "0400 000 000",
+    organisation: "A clinic",
+  }
+)
+check(
+  "contact fields parse with the intake config",
+  parsePersonListEntry(
+    JSON.stringify({ firstName: "Jo", role: "Sibling", phone: "0400 000 000" }),
+    contactConfig
+  ),
+  { firstName: "Jo", role: "Sibling", phone: "0400 000 000" }
+)
+check(
+  "collapsed contact line includes role and phone",
+  formatPersonListEntryLine(
+    { firstName: "Jo", role: "Sibling", phone: "0400 000 000" },
+    contactConfig,
+    "readonly"
+  ),
+  { name: "Jo", details: "Sibling · 0400 000 000" }
+)
+
+check(
+  "startEmpty is kept on list config",
+  parseFormListConfig({ addButtonLabel: "+ Add a contact", startEmpty: true })
+    ?.startEmpty,
+  true
+)
+
 console.log("form-lists.selftest.ts: ok")

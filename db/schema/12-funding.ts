@@ -50,6 +50,8 @@ export const claims = pgTable('claims', {
   insuranceOrganisationId: uuid('insurance_organisation_id')
     .references(() => professionalOrganisations.organisationId),
   insuranceReferenceNumber: text('insurance_reference_number'),
+  /** plan_managed | self_managed. Used by NDIS claims. */
+  planManagement: text('plan_management'),
   startDate: text('start_date'),
   endDate: text('end_date'),
   isActive: boolean('is_active').notNull().default(true),

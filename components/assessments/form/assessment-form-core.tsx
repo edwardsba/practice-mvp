@@ -8,6 +8,7 @@ import { PrefilledTag } from "@/components/shared/prefilled-tag"
 import {
   CONDITION_PREFILL_HINT,
   questionDisplayLabel,
+  subgroupCardHasVisibleQuestion,
   visibleElementKeys,
   type FormAnswers,
   type FormElement,
@@ -267,7 +268,9 @@ export function AssessmentFormCore({
 
     return (
       <div className="space-y-4">
-        {buckets.map((bucket, index) => (
+        {buckets
+          .filter((bucket) => subgroupCardHasVisibleQuestion(bucket.elements, visible))
+          .map((bucket, index) => (
           <div
             key={`panel-${bucket.label ?? "none"}-${bucket.elements[0]?.elementKey ?? index}`}
             className="space-y-5 rounded-lg border bg-card p-4"

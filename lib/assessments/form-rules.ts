@@ -398,6 +398,14 @@ export function applyConditionPrefills(
   }
 }
 
+/** A subheading card shows only when at least one of its questions is visible (CP-9). */
+export function subgroupCardHasVisibleQuestion(
+  elements: readonly { elementKey: string }[],
+  visible: ReadonlySet<string>
+): boolean {
+  return elements.some((element) => visible.has(element.elementKey))
+}
+
 /**
  * An element is visible when its parent (if any) is visible AND its show_when
  * condition holds (or is null). A hidden element's answers never count toward

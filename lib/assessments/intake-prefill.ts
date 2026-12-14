@@ -133,6 +133,7 @@ export function buildIntakePrefill(record: IntakePrefillRecord): IntakePrefillRe
   }
 
   if (record.mainMedicalContact) {
+    answers.in_has_gp = ["yes"]
     put(answers, "in_gp_name", text(record.mainMedicalContact.name))
     put(answers, "in_gp_clinic", text(record.mainMedicalContact.organisation))
   }

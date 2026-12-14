@@ -61,6 +61,8 @@ assert.deepEqual(result.answers.in_pre_session, ["yes"])
 assert.deepEqual(result.answers.in_ndis_managed, ["plan_manager"])
 assert.equal(result.prefilledDateOfBirth, "1990-01-02")
 assert.deepEqual(result.answers.in_medication, ["yes"])
+assert.deepEqual(result.answers.in_has_gp, ["yes"])
+assert.deepEqual(result.answers.in_gp_name, ["Dr Lee"])
 
 assert.equal(
   dateOfBirthNeedsCheck("1991-03-04", "1990-01-02", "2026-12-14"),

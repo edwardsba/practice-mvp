@@ -105,7 +105,7 @@ export function intakeLinkItems(
   const items: IntakeLinkItem[] = []
 
   const gpName = first(answers, "in_gp_name")
-  if (gpName) {
+  if (gpName && first(answers, "in_has_gp") === "yes") {
     const clinic = first(answers, "in_gp_clinic")
     items.push({
       item: "gp",

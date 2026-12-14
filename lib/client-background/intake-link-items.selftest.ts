@@ -23,6 +23,7 @@ const held: IntakeHeldDetails = {
 const unchangedGp = intakeLinkItems(
   "instance-1",
   {
+    in_has_gp: ["yes"],
     in_gp_name: ["michelle lee"],
     in_gp_clinic: ["Junction Medical"],
   },
@@ -38,6 +39,7 @@ assert.equal(
 const differentGp = intakeLinkItems(
   "instance-1",
   {
+    in_has_gp: ["yes"],
     in_gp_name: ["Dr Alex Chen"],
     in_gp_clinic: ["Junction Medical"],
   },

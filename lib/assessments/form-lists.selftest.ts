@@ -23,6 +23,8 @@ import {
   serializePersonListEntry,
   requiredForAddFields,
   isListCardCompletelyEmpty,
+  isPersonEntryBlank,
+  lastCardReadyForAdd,
   setPersonPassedAway,
   toggleExclusiveCheckboxValues,
   type FormListConfig,
@@ -842,6 +844,60 @@ check(
   "an empty card does not count as filled",
   isListCardCompletelyEmpty("person", "{}", { fields: ["firstName"] }),
   true
+)
+
+check(
+  "keepTyping keeps a trailing space",
+  parsePersonListEntry(
+    JSON.stringify({ firstName: "Dr " }),
+    { fields: ["firstName"] },
+    { keepTyping: true }
+  )?.firstName,
+  "Dr "
+)
+check(
+  "keepTyping keeps an internal space",
+  parsePersonListEntry(
+    JSON.stringify({ firstName: "Dr Lee" }),
+    { fields: ["firstName"] },
+    { keepTyping: true }
+  )?.firstName,
+  "Dr Lee"
+)
+check(
+  "without keepTyping, surrounding spaces are trimmed",
+  parsePersonListEntry(
+    JSON.stringify({ firstName: "  Dr Lee  " }),
+    { fields: ["firstName"] }
+  )?.firstName,
+  "Dr Lee"
+)
+const spacesOnly = parsePersonListEntry(
+  JSON.stringify({ firstName: "   " }),
+  { fields: ["firstName"] },
+  { keepTyping: true }
+)
+check(
+  "keepTyping spaces-only name is still blank",
+  spacesOnly != null && isPersonEntryBlank(spacesOnly),
+  true
+)
+check(
+  "keepTyping spaces-only name is not ready for Add",
+  lastCardReadyForAdd(
+    "person",
+    [JSON.stringify({ firstName: "   " })],
+    { fields: ["firstName"] }
+  ),
+  false
+)
+check(
+  "cleanPersonListValues still trims",
+  cleanPersonListValues(
+    [JSON.stringify({ firstName: "  Dr Lee  " })],
+    { fields: ["firstName"] }
+  ),
+  [JSON.stringify({ firstName: "Dr Lee" })]
 )
 
 console.log("form-lists.selftest.ts: ok")

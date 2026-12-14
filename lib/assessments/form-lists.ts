@@ -270,6 +270,21 @@ function asTrimmedString(value: unknown): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined
 }
 
+/** Keep the text exactly as typed, including spaces. Empty string is omitted. */
+function asTypedString(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined
+  return value.length > 0 ? value : undefined
+}
+
+function blankText(value: string | undefined): boolean {
+  return value == null || value.trim().length === 0
+}
+
+export type ListParseOptions = {
+  /** Keep free-text fields exactly as typed while a card is being edited. */
+  keepTyping?: boolean
+}
+
 function asIntInRange(value: unknown, min: number, max: number): number | undefined {
   if (typeof value === "number" && Number.isInteger(value) && value >= min && value <= max) {
     return value
@@ -347,7 +362,8 @@ export function formatPassedAwayPhrase(entry: PersonListEntry): string {
 /** Parse one person_list JSON string; drop unknown keys and bad values. */
 export function parsePersonListEntry(
   raw: string,
-  config: FormListConfig | null | undefined
+  config: FormListConfig | null | undefined,
+  options?: ListParseOptions
 ): PersonListEntry | null {
   let parsed: unknown
   try {
@@ -363,9 +379,11 @@ export function parsePersonListEntry(
     )
   )
   const entry: PersonListEntry = {}
+  const keepTyping = options?.keepTyping === true
+  const textField = keepTyping ? asTypedString : asTrimmedString
 
   if (fields.has("firstName")) {
-    const firstName = asTrimmedString(parsed.firstName)
+    const firstName = textField(parsed.firstName)
     if (firstName) entry.firstName = firstName
   }
   if (fields.has("passedAway") && parsed.passedAway === true) {
@@ -406,42 +424,52 @@ export function parsePersonListEntry(
     if (howEnded) entry.howEnded = howEnded
   }
   if (fields.has("phone")) {
-    const phone = asTrimmedString(parsed.phone)
+    const phone = textField(parsed.phone)
     if (phone) entry.phone = phone
   }
   if (fields.has("role")) {
-    const role = asTrimmedString(parsed.role)
+    const role = textField(parsed.role)
     if (role) entry.role = role
   }
   if (fields.has("organisation")) {
-    const organisation = asTrimmedString(parsed.organisation)
+    const organisation = textField(parsed.organisation)
     if (organisation) entry.organisation = organisation
   }
   const contactId = asTrimmedString(parsed.contactId)
   if (contactId) entry.contactId = contactId
 
+  if (keepTyping) {
+    const hasText = [entry.firstName, entry.phone, entry.role, entry.organisation].some(
+      (value) => typeof value === "string" && value.length > 0
+    )
+    if (isPersonEntryBlank(entry) && !hasText) return null
+    return entry
+  }
   return isPersonEntryBlank(entry) ? null : entry
 }
 
 export function isPersonEntryBlank(entry: PersonListEntry): boolean {
   return (
-    entry.firstName == null &&
+    blankText(entry.firstName) &&
     entry.age == null &&
-    entry.relationship == null &&
+    blankText(entry.relationship) &&
     entry.livesWith == null &&
     entry.fromYear == null &&
     entry.toYear == null &&
-    entry.howEnded == null &&
+    blankText(entry.howEnded) &&
     entry.passedAway !== true &&
     entry.deathYear == null &&
-    entry.phone == null &&
-    entry.role == null &&
-    entry.organisation == null
+    blankText(entry.phone) &&
+    blankText(entry.role) &&
+    blankText(entry.organisation)
   )
 }
 
 /** Parse one history_list JSON string; drop unknown keys and blank entries. */
-export function parseHistoryListEntry(raw: string): HistoryListEntry | null {
+export function parseHistoryListEntry(
+  raw: string,
+  options?: ListParseOptions
+): HistoryListEntry | null {
   let parsed: unknown
   try {
     parsed = JSON.parse(raw)
@@ -450,15 +478,24 @@ export function parseHistoryListEntry(raw: string): HistoryListEntry | null {
   }
   if (!isRecord(parsed)) return null
   const entry: HistoryListEntry = {}
-  const what = asTrimmedString(parsed.what)
-  const when = asTrimmedString(parsed.when)
+  const keepTyping = options?.keepTyping === true
+  const textField = keepTyping ? asTypedString : asTrimmedString
+  const what = textField(parsed.what)
+  const when = textField(parsed.when)
   if (what) entry.what = what
   if (when) entry.when = when
+  if (keepTyping) {
+    const hasText =
+      (typeof entry.what === "string" && entry.what.length > 0) ||
+      (typeof entry.when === "string" && entry.when.length > 0)
+    if (isHistoryEntryBlank(entry) && !hasText) return null
+    return entry
+  }
   return entry.what == null && entry.when == null ? null : entry
 }
 
 export function isHistoryEntryBlank(entry: HistoryListEntry): boolean {
-  return entry.what == null && entry.when == null
+  return blankText(entry.what) && blankText(entry.when)
 }
 
 export function serializePersonListEntry(entry: PersonListEntry): string {

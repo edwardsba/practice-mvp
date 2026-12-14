@@ -135,9 +135,9 @@ export function ListEntryInput({
     }
     const raw = values[index]
     if (mode === "person") {
-      setDraft(parsePersonListEntry(raw, config) ?? {})
+      setDraft(parsePersonListEntry(raw, config, { keepTyping: true }) ?? {})
     } else {
-      setDraft(parseHistoryListEntry(raw) ?? {})
+      setDraft(parseHistoryListEntry(raw, { keepTyping: true }) ?? {})
     }
     setOpenIndex(index)
   }
@@ -208,11 +208,11 @@ export function ListEntryInput({
   }
 
   function readPersonCard(raw: string): PersonListEntry {
-    return parsePersonListEntry(raw, config) ?? {}
+    return parsePersonListEntry(raw, config, { keepTyping: true }) ?? {}
   }
 
   function readHistoryCard(raw: string): HistoryListEntry {
-    return parseHistoryListEntry(raw) ?? {}
+    return parseHistoryListEntry(raw, { keepTyping: true }) ?? {}
   }
 
   function updateCard(index: number, next: PersonListEntry | HistoryListEntry) {
@@ -220,14 +220,25 @@ export function ListEntryInput({
     while (base.length <= index) base.push(EMPTY_LIST_CARD_JSON)
     if (mode === "person") {
       const person = next as PersonListEntry
-      base[index] = isPersonEntryBlank(person)
-        ? EMPTY_LIST_CARD_JSON
-        : serializePersonListEntry(person)
+      const personHasTypedText = [
+        person.firstName,
+        person.phone,
+        person.role,
+        person.organisation,
+      ].some((value) => typeof value === "string" && value.length > 0)
+      base[index] =
+        isPersonEntryBlank(person) && !personHasTypedText
+          ? EMPTY_LIST_CARD_JSON
+          : serializePersonListEntry(person)
     } else {
       const history = next as HistoryListEntry
-      base[index] = isHistoryEntryBlank(history)
-        ? EMPTY_LIST_CARD_JSON
-        : serializeHistoryListEntry(history)
+      const historyHasTypedText =
+        (typeof history.what === "string" && history.what.length > 0) ||
+        (typeof history.when === "string" && history.when.length > 0)
+      base[index] =
+        isHistoryEntryBlank(history) && !historyHasTypedText
+          ? EMPTY_LIST_CARD_JSON
+          : serializeHistoryListEntry(history)
     }
     onChange(base)
   }
@@ -679,7 +690,7 @@ export function ListEntryInput({
       <div className={cn(useCards ? "space-y-3" : "space-y-3")} id={id}>
         {presets.map((preset, index) => {
           const person =
-            parsePersonListEntry(rows[index] ?? "", config) ?? {
+            parsePersonListEntry(rows[index] ?? "", config, { keepTyping: true }) ?? {
               relationship: preset.relationship,
             }
           return (

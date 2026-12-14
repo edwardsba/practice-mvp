@@ -81,6 +81,7 @@ export async function loadClaimsPageForClient(
       medicareExpiry: claims.medicareExpiry,
       insuranceOrganisationName: professionalOrganisations.organisationName,
       insuranceReferenceNumber: claims.insuranceReferenceNumber,
+      planManagement: claims.planManagement,
     })
     .from(claims)
     .innerJoin(claimTypes, eq(claims.claimTypeId, claimTypes.claimTypeId))
@@ -230,6 +231,7 @@ export async function loadClaimsPageForClient(
     medicareExpiry: row.medicareExpiry,
     insuranceOrganisationName: row.insuranceOrganisationName,
     insuranceReferenceNumber: row.insuranceReferenceNumber,
+    planManagement: row.planManagement,
   }))
 
   const model = buildClaimsPageModel(

@@ -785,4 +785,11 @@ check(
   { name: "Jo", details: "Sibling · 0400 000 000" }
 )
 
+check(
+  "startEmpty is kept on list config",
+  parseFormListConfig({ addButtonLabel: "+ Add a contact", startEmpty: true })
+    ?.startEmpty,
+  true
+)
+
 console.log("form-lists.selftest.ts: ok")

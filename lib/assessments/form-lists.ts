@@ -108,6 +108,11 @@ export type FormListConfig = {
   /** person_list: when false, hide the "+ Add" control. Default true. */
   allowAdd?: boolean
   /**
+   * Client-form person_list: start with no card, only the "+ Add …" button.
+   * Used by lists with no opening question, and by intake lists.
+   */
+  startEmpty?: boolean
+  /**
    * Any element: when `when` becomes true and the element has no answer yet,
    * set it to `value` (CP-11). Never overwrites; never clears when the
    * condition stops.
@@ -662,6 +667,7 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
 
   if (value.allowAdd === false) config.allowAdd = false
   if (value.allowAdd === true) config.allowAdd = true
+  if (value.startEmpty === true) config.startEmpty = true
 
   if (isRecord(value.prefill)) {
     const when = parseConditionWhen(value.prefill.when)
@@ -692,6 +698,7 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
     !config.exclusiveValues &&
     !config.presetEntries &&
     config.allowAdd === undefined &&
+    config.startEmpty !== true &&
     !config.prefill &&
     !config.seedEntry &&
     config.wholeNumber !== true

@@ -105,6 +105,7 @@ export function ListEntryInput({
   // Client cards (CP-7): when a list becomes visible with no entries, add one empty card.
   useEffect(() => {
     if (!useCards || usePresets || disabled || !allowAdd) return
+    if (config?.startEmpty) return
     if (values.length > 0) return
     onChange([EMPTY_LIST_CARD_JSON])
     focusIndexRef.current = 0

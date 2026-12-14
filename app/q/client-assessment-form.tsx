@@ -33,6 +33,7 @@ import {
   sectionStatuses,
   showSectionProgressBar,
   validateAnswers,
+  visibleElementKeys,
   type ConditionPrefillState,
   type FormAnswers,
   type FormElement,
@@ -115,8 +116,8 @@ export function ClientAssessmentForm({
   }, [])
 
   const questionNumbers = useMemo(
-    () => assignQuestionNumbers(elements),
-    [elements]
+    () => assignQuestionNumbers(elements, visibleElementKeys(elements, answers)),
+    [elements, answers]
   )
   const at10Sections = useMemo(
     () => practitionerSectionLabels(elements),

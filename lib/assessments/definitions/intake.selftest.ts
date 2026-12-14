@@ -84,6 +84,32 @@ check(
 )
 
 check(
+  "Medicare questions are not sub-questions",
+  INTAKE_ELEMENTS.filter((element) =>
+    ["in_medicare_number", "in_medicare_irn", "in_medicare_expiry"].includes(
+      element.elementKey
+    )
+  ).every(
+    (element) =>
+      element.parentElementKey == null && element.subgroupLabel === "Medicare"
+  ),
+  true
+)
+check(
+  "plan manager stays a sub-question of the radio",
+  INTAKE_ELEMENTS.find((element) => element.elementKey === "in_plan_manager")
+    ?.parentElementKey,
+  "in_ndis_managed"
+)
+check(
+  "intake lists start empty",
+  INTAKE_ELEMENTS.filter((element) => element.elementType === "person_list").every(
+    (element) => element.listConfig?.startEmpty === true
+  ),
+  true
+)
+
+check(
   "prefill sources are the four client fields",
   INTAKE_PREFILL_BY_KEY,
   {

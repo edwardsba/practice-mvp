@@ -24,6 +24,7 @@ export type ClaimsPageClaimInput = {
   medicareExpiry?: string | null
   insuranceOrganisationName?: string | null
   insuranceReferenceNumber?: string | null
+  planManagement?: string | null
 }
 
 export type ClaimsPageApprovalInput = {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 
-import { currentSectionFromPositions } from "@/lib/section-current"
+import { currentSectionFromViewport } from "@/lib/section-current"
 
 /**
  * Tracks which foldable section is under the sticky header on a one-page form
@@ -41,23 +41,36 @@ export function useScrollCurrentSection(input: {
       commitIndex(0)
       return
     }
-    const headerHeight = headerRef.current?.getBoundingClientRect().height ?? 0
-    const scrollY = window.scrollY
+    const headerBox = headerRef.current?.getBoundingClientRect()
+    const headerHeight = headerBox?.height ?? 0
+    const scrollY =
+      window.scrollY ||
+      document.documentElement.scrollTop ||
+      document.body.scrollTop ||
+      0
+    const viewportHeight = window.innerHeight
+    const documentHeight = Math.max(
+      document.documentElement.scrollHeight,
+      document.body.scrollHeight
+    )
     const sectionTops: number[] = []
     for (let i = 0; i < sectionCount; i++) {
       const el = document.getElementById(sectionIdAt(i))
       if (!el) {
-        sectionTops.push(scrollY + headerHeight + i)
+        sectionTops.push(headerHeight + i)
         continue
       }
-      sectionTops.push(el.getBoundingClientRect().top + scrollY)
+      sectionTops.push(el.getBoundingClientRect().top)
     }
-    const next = currentSectionFromPositions({
+    const atBottom =
+      documentHeight > viewportHeight + 1 &&
+      scrollY > 0 &&
+      scrollY + viewportHeight >= documentHeight - 1
+    const next = currentSectionFromViewport({
       sectionTops,
-      headerHeight,
-      scrollY,
-      viewportHeight: window.innerHeight,
-      documentHeight: document.documentElement.scrollHeight,
+      headerHeight: headerBox?.bottom ?? headerHeight,
+      viewportHeight,
+      atBottom,
       pinnedIndex: pinnedRef.current,
     })
     commitIndex(next)
@@ -84,11 +97,16 @@ export function useScrollCurrentSection(input: {
   useEffect(() => {
     scheduleMeasure()
     window.addEventListener("scroll", scheduleMeasure, { passive: true })
+    document.addEventListener("scroll", scheduleMeasure, {
+      passive: true,
+      capture: true,
+    })
     window.addEventListener("resize", scheduleMeasure)
     const onScrollEnd = () => clearPin()
     window.addEventListener("scrollend", onScrollEnd)
     return () => {
       window.removeEventListener("scroll", scheduleMeasure)
+      document.removeEventListener("scroll", scheduleMeasure, true)
       window.removeEventListener("resize", scheduleMeasure)
       window.removeEventListener("scrollend", onScrollEnd)
       if (rafRef.current) cancelAnimationFrame(rafRef.current)

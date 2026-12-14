@@ -4,7 +4,10 @@
 
 import assert from "node:assert/strict"
 
-import { currentSectionFromPositions } from "@/lib/section-current"
+import {
+  currentSectionFromPositions,
+  currentSectionFromViewport,
+} from "@/lib/section-current"
 
 function check(label: string, actual: unknown, expected: unknown) {
   assert.equal(actual, expected, label)
@@ -236,6 +239,28 @@ check(
     documentHeight: 2000,
   }),
   1
+)
+
+check(
+  "scrolled into section 2 of 4 with a sticky header gives index 1",
+  currentSectionFromViewport({
+    sectionTops: [-200, 180, 520, 860],
+    headerHeight: 96,
+    viewportHeight: 700,
+    atBottom: false,
+  }),
+  1
+)
+
+check(
+  "scrolled to the bottom gives the last section",
+  currentSectionFromViewport({
+    sectionTops: [-900, -520, -180, 40],
+    headerHeight: 96,
+    viewportHeight: 700,
+    atBottom: true,
+  }),
+  3
 )
 
 console.log("section-current.selftest.ts: ok")

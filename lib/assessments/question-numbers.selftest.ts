@@ -167,4 +167,83 @@ function check(label: string, actual: unknown, expected: unknown) {
   )
 }
 
+{
+  const elements: QuestionNumberElement[] = [
+    {
+      elementKey: "in_funding",
+      elementType: "checkbox",
+      displayOrder: 10,
+      groupLabel: "Funding",
+      parentElementKey: null,
+    },
+    {
+      elementKey: "in_medicare_number",
+      elementType: "short_text",
+      displayOrder: 20,
+      groupLabel: "Funding",
+      parentElementKey: null,
+    },
+    {
+      elementKey: "in_medicare_irn",
+      elementType: "short_text",
+      displayOrder: 30,
+      groupLabel: "Funding",
+      parentElementKey: null,
+    },
+    {
+      elementKey: "in_medicare_expiry",
+      elementType: "short_text",
+      displayOrder: 40,
+      groupLabel: "Funding",
+      parentElementKey: null,
+    },
+    {
+      elementKey: "in_ndis_number",
+      elementType: "short_text",
+      displayOrder: 50,
+      groupLabel: "Funding",
+      parentElementKey: null,
+    },
+    {
+      elementKey: "in_ndis_managed",
+      elementType: "radio",
+      displayOrder: 60,
+      groupLabel: "Funding",
+      parentElementKey: null,
+    },
+    {
+      elementKey: "in_plan_manager",
+      elementType: "short_text",
+      displayOrder: 70,
+      groupLabel: "Funding",
+      parentElementKey: "in_ndis_managed",
+    },
+    {
+      elementKey: "in_health_fund",
+      elementType: "short_text",
+      displayOrder: 80,
+      groupLabel: "Funding",
+      parentElementKey: null,
+    },
+  ]
+  const visible = new Set([
+    "in_funding",
+    "in_medicare_number",
+    "in_medicare_irn",
+    "in_medicare_expiry",
+    "in_ndis_number",
+    "in_ndis_managed",
+    "in_plan_manager",
+  ])
+  const numbers = assignQuestionNumbers(elements, visible)
+  check("visible numbering starts at 1", numbers.get("in_funding")?.short, "1")
+  check("visible Medicare starts at 2", numbers.get("in_medicare_number")?.short, "2")
+  check("visible Medicare IRN is 3", numbers.get("in_medicare_irn")?.short, "3")
+  check("visible Medicare expiry is 4", numbers.get("in_medicare_expiry")?.short, "4")
+  check("visible NDIS number is 5", numbers.get("in_ndis_number")?.short, "5")
+  check("visible NDIS plan is 6", numbers.get("in_ndis_managed")?.short, "6")
+  check("visible plan manager is 6.1", numbers.get("in_plan_manager")?.short, "6.1")
+  check("hidden health fund is not numbered", numbers.has("in_health_fund"), false)
+}
+
 console.log("question-numbers.selftest.ts: ok")

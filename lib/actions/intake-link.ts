@@ -39,14 +39,9 @@ import {
   rankByScore,
   scoreOrganisationMatch,
   scoreProfessionalMatch,
-  splitTypedPersonName,
 } from "@/lib/client-background/intake-link-match"
 import { sanitizeMedicationSupervision } from "@/lib/client-background/medication"
 import { db } from "@/lib/db"
-import {
-  upsertProfessional,
-  upsertProfessionalOrganisation,
-} from "@/lib/actions/contacts"
 
 export type IntakeLinkCandidate = {
   id: string
@@ -549,9 +544,6 @@ export async function linkIntakeItemAction(input: {
   item: string
   fieldKey: string
   targetId?: string
-  createNew?: boolean
-  newName?: string
-  newClinic?: string
   insurerKind?: "WorkCover" | "Private"
   makeMain?: boolean
 }): Promise<{ error?: string; needsMainConfirm?: boolean; mainName?: string }> {
@@ -569,45 +561,7 @@ export async function linkIntakeItemAction(input: {
   let entityType = "client_medical_contact"
 
   if (target.kind === "professional") {
-    let professionalId = input.targetId ?? null
-    if (input.createNew) {
-      const split = splitTypedPersonName(input.newName?.trim() || target.name)
-      const links: { organisationId: string }[] = []
-      const clinic = (input.newClinic ?? target.clinic).trim()
-      if (clinic) {
-        const [existingOrg] = await db
-          .select({ organisationId: professionalOrganisations.organisationId })
-          .from(professionalOrganisations)
-          .where(
-            and(
-              eq(professionalOrganisations.practiceId, context.practiceId),
-              eq(professionalOrganisations.organisationName, clinic)
-            )
-          )
-          .limit(1)
-        let organisationId: string | undefined = existingOrg?.organisationId
-        if (!organisationId) {
-          const created = await upsertProfessionalOrganisation(context.practiceId, {
-            organisationName: clinic,
-          })
-          if ("error" in created && created.error) return { error: created.error }
-          organisationId =
-            "organisationId" in created
-              ? created.organisationId ?? undefined
-              : undefined
-        }
-        if (organisationId) links.push({ organisationId })
-      }
-      const saved = await upsertProfessional(context.practiceId, {
-        firstName: split.firstName,
-        lastName: split.lastName,
-        title: split.title,
-        organisationLinks: links,
-      })
-      if ("error" in saved && saved.error) return { error: saved.error }
-      professionalId =
-        "professionalId" in saved ? saved.professionalId ?? null : null
-    }
+    const professionalId = input.targetId ?? null
     if (!professionalId) return { error: "Choose a professional." }
 
     if (target.item === "gp") {
@@ -687,16 +641,7 @@ export async function linkIntakeItemAction(input: {
       }
     }
   } else {
-    let organisationId = input.targetId ?? null
-    if (input.createNew) {
-      const name = (input.newName?.trim() || target.name).trim()
-      const created = await upsertProfessionalOrganisation(context.practiceId, {
-        organisationName: name,
-      })
-      if ("error" in created && created.error) return { error: created.error }
-      organisationId =
-        "organisationId" in created ? created.organisationId ?? null : null
-    }
+    const organisationId = input.targetId ?? null
     if (!organisationId) return { error: "Choose an organisation." }
     const [org] = await db
       .select({ organisationId: professionalOrganisations.organisationId })

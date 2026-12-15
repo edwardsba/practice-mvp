@@ -140,7 +140,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
   A question with entries recorded under it reads Yes (No is disabled until they're removed).
 
   Yellow lines are warnings (FM-11). Purple lines can be accepted all at once ("Accept N client changes and confirm"); yellow lines can't. No "Nothing to record" button where Yes / No lines are used.
-- **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). Client forms don't collect people; people are created in the interview. Professionals and organisations a client typed on the intake (GP, prescribers, other professionals, insurer, health fund, plan manager) appear in interview sections 2 and 4 with Link and ✗. Link opens a side panel with the closest matches first (never linked automatically) and Add new, pre-filled; linking creates the medical contact or claim.
+- **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). Client forms don't collect people; people are created in the interview. Professionals and organisations a client typed on the intake (GP, prescribers, other professionals, insurer, health fund, plan manager) appear in interview sections 2 and 4 with Link and ✗. Link opens a side panel with the closest matches first (never linked automatically) and Add new, pre-filled; linking creates the medical contact or claim. '+ Add new' follows PN-6: the shared professional or organisation form, pre-filled from the client's answer; closing the saved details links it.
 - **FM-11 Confirm with warnings.** Confirm is never blocked by open items. Unanswered questions and yellow lines are warnings: Confirm asks "Confirm with N warning(s)?", listing them, with Confirm anyway or Go back. Confirming leaves yellow items yellow, and the section shows "Confirmed · N warnings". One confirmation process throughout. This is the one exception to FM-16.
 
 ### 4D. Section forms
@@ -159,14 +159,15 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
 
 | Need | Use |
 | --- | --- |
-| View or edit one person, event, contact or claim | Shared `SidePanel`: info page first, Edit opens the form |
-| Add a new item from a tree or list | Shared `SidePanel`, opening straight to the form |
+| Add or edit any record (contacts, emergency contacts, client details, appointments, claims, approvals, memberships, settings items, practice and practitioner details) | Shared `SidePanel` over the page you came from: add opens straight to the form; view opens the details, Edit opens the form |
+| The assessment family (assessments, background interview, treatment plans, crisis plans), reports, email templates | Its own page (AT templates govern the assessment family) |
 | Confirm something risky (delete, discard changes, send) | Shared `ConfirmDialog` (`components/ui/confirm-dialog.tsx`, PN-5) |
 | Send, choose, or pick from a short menu | Dialog or dropdown menu |
-| A whole new record with many sections | Its own page, not a dialog |
+
+  At most two panels deep; the second has a back arrow to the first. Forms still on their own pages are listed in Known gaps until they move.
 
 - **PN-2 Side panel.** It slides in from the right over a dimmed page, with × top right. Tapping outside or Escape closes it; if the form has changes, it asks "Discard changes?" first. Details: AGENTS.md, "Trees and panels: one look". Section forms use the layout in FM-13.
-- **PN-3 Save** in the panel shows the item's info page. Close or tap outside to go back.
+- **PN-3 Save** in the panel shows the item's details in the same panel, to review what was saved. Close or tap outside to go back to the page you were on.
 - **PN-4 No browser pop-ups.** Never `window.confirm` or `window.alert`. They can't be styled, and they break on phones.
 - **PN-5 One confirm dialog.** Every "are you sure" in the app uses the shared `ConfirmDialog`.
     - **Ask only when something would be lost:** typed information, a saved record, or something sent. Never for an empty item, and never for something easily undone.
@@ -174,6 +175,7 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
     - **One sentence:** what happens; add "This can't be undone." only when true. First name or initials only (PV-2).
     - **Buttons:** Cancel and the action, labelled with the title's verb, in the destructive style. On phones both are full width, with the action first; from `md` up, Cancel is on the left and the action on the right.
     - **Highest-risk deletes** (e.g. a client) also ask the user to type DELETE.
+- **PN-6 Add while choosing.** When you're choosing a record (a contact, an organisation) and it isn't listed, '+ Add new…' opens the shared form in a panel. Save shows its details (PN-3); closing the details confirms the choice, so you're back where you started with the new record chosen. × before saving changes nothing.
 
 ## 6. Lists, tables, trees and empty states (LS)
 
@@ -655,6 +657,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 
 | Rule | Area | Gap | Planned fix |
 | --- | --- | --- | --- |
+| PN-1 | Forms | Contacts, funding, appointments, settings, client details, practice and practitioner forms are still full pages; the interview's '+ Add professional' links and the funding form's Sheet don't follow PN-6 | Move area by area |
 | PH-1, BT-1 | Buttons | The default button is 32 px tall, below the 44 px touch target | Raise the default size |
 | AS-1 | Results page | Special layouts for PSF, SAGE-SR (3 reports), PHQ-9 and GAD-7 | Move each onto the shared results view with a summary box |
 | PN-4, PN-5 | Interview editors and relationship panels | Own "Discard changes?" and remove dialogs in the interview editors, relationship panels and trees | Switch to `ConfirmDialog` when those areas are next worked on (with Ben) |
@@ -684,6 +687,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 16 Dec 2026 | PN-1, PN-3, PN-6, FM-10 | IN.2b.10: forms open in side panels (PN-1); Save shows details (PN-3); add while choosing (PN-6); Link uses the shared contact forms (FM-10). | Round IN.2b.10 |
 | 15 Dec 2026 | CP-11 | IN.2b.8: kept Medicare/NDIS details show as "On file, not changed" (CP-11). | Round IN.2b.8 |
 | 15 Dec 2026 | CP-7, CP-10 | IN.2b.7: empty start-empty lists count as answered for chips (CP-7, CP-10). | Round IN.2b.7 |
 | 15 Dec 2026 | CP-10, CP-11 | IN.2b.6: on-file Medicare/NDIS counts as answered for chips (CP-11). | Round IN.2b.6 |

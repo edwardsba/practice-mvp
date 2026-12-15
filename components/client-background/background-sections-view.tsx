@@ -274,6 +274,7 @@ export function BackgroundSectionsView({
         <div className="divide-y">
             <IntakeLinkLines
             clientId={clientId}
+            practiceId={practiceId}
             section={2}
             initialItems={intakeLinkItems}
             onCounts={setIntakeLinkCounts}
@@ -369,6 +370,7 @@ export function BackgroundSectionsView({
           {isInterview ? (
             <IntakeLinkLines
               clientId={clientId}
+              practiceId={practiceId}
               section={4}
               initialItems={intakeLinkItems}
               onCounts={setIntakeLinkCounts}

@@ -1,9 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import { useActionState } from "react"
+import { useActionState, useEffect, useRef, useState } from "react"
 
-import type { ContactsFormState } from "@/lib/actions/contacts"
+import type {
+  ContactsFormState,
+  SavedOrganisationSummary,
+} from "@/lib/actions/contacts"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -33,6 +36,9 @@ export function OrganisationForm({
   initialValues,
   submitLabel,
   cancelHref,
+  onSaved,
+  onCancel,
+  onDirtyChange,
 }: {
   action: (
     prevState: ContactsFormState,
@@ -40,12 +46,80 @@ export function OrganisationForm({
   ) => Promise<ContactsFormState>
   initialValues?: OrganisationInitialValues
   submitLabel: string
-  cancelHref: string
+  cancelHref?: string
+  onSaved?: (organisation: SavedOrganisationSummary) => void
+  onCancel?: () => void
+  onDirtyChange?: (dirty: boolean) => void
 }) {
   const [state, formAction, pending] = useActionState(action, {})
+  const handledSave = useRef<string | null>(null)
+  const [organisationName, setOrganisationName] = useState(
+    initialValues?.organisationName ?? ""
+  )
+  const [organisationType, setOrganisationType] = useState(
+    initialValues?.organisationType ?? ""
+  )
+  const [streetAddress, setStreetAddress] = useState(
+    initialValues?.streetAddress ?? ""
+  )
+  const [postalAddress, setPostalAddress] = useState(
+    initialValues?.postalAddress ?? ""
+  )
+  const [phone, setPhone] = useState(initialValues?.phone ?? "")
+  const [fax, setFax] = useState(initialValues?.fax ?? "")
+  const [faxEmail, setFaxEmail] = useState(initialValues?.faxEmail ?? "")
+  const [email, setEmail] = useState(initialValues?.email ?? "")
+  const [claimsEmail, setClaimsEmail] = useState(
+    initialValues?.claimsEmail ?? ""
+  )
+  const [secureMessaging, setSecureMessaging] = useState(
+    initialValues?.secureMessaging ?? ""
+  )
+  const [website, setWebsite] = useState(initialValues?.website ?? "")
+
+  useEffect(() => {
+    if (!onDirtyChange) return
+    const dirty =
+      organisationName !== (initialValues?.organisationName ?? "") ||
+      organisationType !== (initialValues?.organisationType ?? "") ||
+      streetAddress !== (initialValues?.streetAddress ?? "") ||
+      postalAddress !== (initialValues?.postalAddress ?? "") ||
+      phone !== (initialValues?.phone ?? "") ||
+      fax !== (initialValues?.fax ?? "") ||
+      faxEmail !== (initialValues?.faxEmail ?? "") ||
+      email !== (initialValues?.email ?? "") ||
+      claimsEmail !== (initialValues?.claimsEmail ?? "") ||
+      secureMessaging !== (initialValues?.secureMessaging ?? "") ||
+      website !== (initialValues?.website ?? "")
+    onDirtyChange(dirty)
+  }, [
+    claimsEmail,
+    email,
+    fax,
+    faxEmail,
+    initialValues,
+    onDirtyChange,
+    organisationName,
+    organisationType,
+    phone,
+    postalAddress,
+    secureMessaging,
+    streetAddress,
+    website,
+  ])
+
+  useEffect(() => {
+    const organisation = state.organisation
+    if (!organisation || !onSaved) return
+    if (handledSave.current === organisation.organisationId) return
+    handledSave.current = organisation.organisationId
+    onSaved(organisation)
+  }, [onSaved, state.organisation])
 
   return (
     <form action={formAction} className="space-y-6">
+      {onSaved ? <input type="hidden" name="stay_on_page" value="1" /> : null}
+
       <Card className="max-w-2xl">
         <CardHeader>
           <CardTitle>Organisation details</CardTitle>
@@ -57,7 +131,9 @@ export function OrganisationForm({
               id="organisation_name"
               name="organisation_name"
               required
-              defaultValue={initialValues?.organisationName ?? ""}
+              value={organisationName}
+              onChange={(event) => setOrganisationName(event.target.value)}
+              className="min-h-11"
             />
           </div>
           <div className="space-y-2">
@@ -65,7 +141,9 @@ export function OrganisationForm({
             <Input
               id="organisation_type"
               name="organisation_type"
-              defaultValue={initialValues?.organisationType ?? ""}
+              value={organisationType}
+              onChange={(event) => setOrganisationType(event.target.value)}
+              className="min-h-11"
             />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -74,7 +152,9 @@ export function OrganisationForm({
               <Input
                 id="street_address"
                 name="street_address"
-                defaultValue={initialValues?.streetAddress ?? ""}
+                value={streetAddress}
+                onChange={(event) => setStreetAddress(event.target.value)}
+                className="min-h-11"
               />
             </div>
             <div className="space-y-2">
@@ -82,7 +162,9 @@ export function OrganisationForm({
               <Input
                 id="postal_address"
                 name="postal_address"
-                defaultValue={initialValues?.postalAddress ?? ""}
+                value={postalAddress}
+                onChange={(event) => setPostalAddress(event.target.value)}
+                className="min-h-11"
               />
             </div>
           </div>
@@ -92,7 +174,9 @@ export function OrganisationForm({
               <Input
                 id="phone"
                 name="phone"
-                defaultValue={initialValues?.phone ?? ""}
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                className="min-h-11"
               />
             </div>
             <div className="space-y-2">
@@ -100,7 +184,9 @@ export function OrganisationForm({
               <Input
                 id="fax"
                 name="fax"
-                defaultValue={initialValues?.fax ?? ""}
+                value={fax}
+                onChange={(event) => setFax(event.target.value)}
+                className="min-h-11"
               />
             </div>
           </div>
@@ -110,8 +196,10 @@ export function OrganisationForm({
               id="fax_email"
               name="fax_email"
               type="email"
-              defaultValue={initialValues?.faxEmail ?? ""}
+              value={faxEmail}
+              onChange={(event) => setFaxEmail(event.target.value)}
               placeholder="e.g. fax@organisation.com.au"
+              className="min-h-11"
             />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -121,7 +209,9 @@ export function OrganisationForm({
                 id="email"
                 name="email"
                 type="email"
-                defaultValue={initialValues?.email ?? ""}
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className="min-h-11"
               />
             </div>
             <div className="space-y-2">
@@ -130,7 +220,9 @@ export function OrganisationForm({
                 id="claims_email"
                 name="claims_email"
                 type="email"
-                defaultValue={initialValues?.claimsEmail ?? ""}
+                value={claimsEmail}
+                onChange={(event) => setClaimsEmail(event.target.value)}
+                className="min-h-11"
               />
             </div>
           </div>
@@ -140,7 +232,9 @@ export function OrganisationForm({
               <Input
                 id="secure_messaging"
                 name="secure_messaging"
-                defaultValue={initialValues?.secureMessaging ?? ""}
+                value={secureMessaging}
+                onChange={(event) => setSecureMessaging(event.target.value)}
+                className="min-h-11"
               />
             </div>
             <div className="space-y-2">
@@ -148,7 +242,9 @@ export function OrganisationForm({
               <Input
                 id="website"
                 name="website"
-                defaultValue={initialValues?.website ?? ""}
+                value={website}
+                onChange={(event) => setWebsite(event.target.value)}
+                className="min-h-11"
               />
             </div>
           </div>
@@ -161,12 +257,23 @@ export function OrganisationForm({
       </Card>
 
       <div className="flex gap-3">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending} className="min-h-11">
           {pending ? "Saving…" : submitLabel}
         </Button>
-        <Button type="button" variant="outline" asChild>
-          <Link href={cancelHref}>Cancel</Link>
-        </Button>
+        {onCancel ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+        ) : cancelHref ? (
+          <Button type="button" variant="outline" className="min-h-11" asChild>
+            <Link href={cancelHref}>Cancel</Link>
+          </Button>
+        ) : null}
       </div>
     </form>
   )

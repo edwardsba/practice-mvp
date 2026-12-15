@@ -27,9 +27,26 @@ import {
 } from "@/lib/delete/delete-utils"
 import type { ProfessionalOption } from "@/lib/client-background/professionals"
 
+export type SavedOrganisationSummary = {
+  organisationId: string
+  organisationName: string
+  organisationType: string | null
+  streetAddress: string | null
+  postalAddress: string | null
+  phone: string | null
+  fax: string | null
+  faxEmail: string | null
+  email: string | null
+  claimsEmail: string | null
+  secureMessaging: string | null
+  website: string | null
+}
+
 export type ContactsFormState = {
   error?: string
   professional?: ProfessionalOption
+  /** Returned when OrganisationForm posts stay_on_page=1 (panel embed). */
+  organisation?: SavedOrganisationSummary
 }
 
 export type OrganisationLinkInput = {
@@ -576,6 +593,41 @@ export async function saveProfessionalOrganisationAction(
     savedOrganisationId = result.organisationId
   } catch {
     return { error: "Unable to save organisation. Please try again." }
+  }
+
+  if (formData.get("stay_on_page") === "1") {
+    if (!savedOrganisationId) {
+      return { error: "Unable to save organisation. Please try again." }
+    }
+    const [organisation] = await db
+      .select({
+        organisationId: professionalOrganisations.organisationId,
+        organisationName: professionalOrganisations.organisationName,
+        organisationType: professionalOrganisations.organisationType,
+        streetAddress: professionalOrganisations.streetAddress,
+        postalAddress: professionalOrganisations.postalAddress,
+        phone: professionalOrganisations.phone,
+        fax: professionalOrganisations.fax,
+        faxEmail: professionalOrganisations.faxEmail,
+        email: professionalOrganisations.email,
+        claimsEmail: professionalOrganisations.claimsEmail,
+        secureMessaging: professionalOrganisations.secureMessaging,
+        website: professionalOrganisations.website,
+      })
+      .from(professionalOrganisations)
+      .where(
+        and(
+          eq(professionalOrganisations.organisationId, savedOrganisationId),
+          eq(professionalOrganisations.practiceId, practiceId)
+        )
+      )
+      .limit(1)
+    if (!organisation) {
+      return { error: "Unable to save organisation. Please try again." }
+    }
+    revalidatePath("/contacts/organisations")
+    revalidatePath(`/contacts/organisations/${savedOrganisationId}`)
+    return { organisation }
   }
 
   if (returnTo) {

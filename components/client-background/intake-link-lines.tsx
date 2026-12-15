@@ -168,42 +168,88 @@ export function IntakeLinkLines({
           title={`Link: ${openItem.name} (${openItem.role})`}
           onDismiss={() => setOpenItem(null)}
         >
-          <div className="space-y-3">
-            {openItem.item === "insurer" ? (
-              <div className="flex flex-wrap gap-2">
-                {(["WorkCover", "Private"] as const).map((kind) => (
-                  <button
-                    key={kind}
-                    type="button"
-                    className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm ${
-                      insurerKind === kind ? "border-primary" : ""
-                    }`}
-                    onClick={() => setInsurerKind(kind)}
-                  >
-                    {kind}
-                  </button>
+          {/* Same padding + scroll as section-form body (FM-10); SidePanel
+              default body is overflow-hidden with no padding when there is no footer. */}
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <div className="space-y-3">
+              {openItem.item === "insurer" ? (
+                <div className="flex flex-wrap gap-2">
+                  {(["WorkCover", "Private"] as const).map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm ${
+                        insurerKind === kind ? "border-primary" : ""
+                      }`}
+                      onClick={() => setInsurerKind(kind)}
+                    >
+                      {kind}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <Input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search"
+                className="min-h-11"
+              />
+              <ul className="space-y-2">
+                {candidates.map((candidate) => (
+                  <li key={candidate.id}>
+                    <button
+                      type="button"
+                      className="flex min-h-11 w-full items-center justify-between rounded-md border px-3 text-left text-sm"
+                      disabled={busy}
+                      onClick={() =>
+                        void link({
+                          clientId,
+                          item: openItem.item,
+                          fieldKey: openItem.fieldKey,
+                          targetId: candidate.id,
+                          insurerKind:
+                            insurerKind === "WorkCover" || insurerKind === "Private"
+                              ? insurerKind
+                              : undefined,
+                        })
+                      }
+                    >
+                      <span>{candidate.label}</span>
+                      {candidate.bestMatch ? (
+                        <span className="text-xs text-muted-foreground">Best match</span>
+                      ) : null}
+                    </button>
+                  </li>
                 ))}
-              </div>
-            ) : null}
-            <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search"
-              className="min-h-11"
-            />
-            <ul className="space-y-2">
-              {candidates.map((candidate) => (
-                <li key={candidate.id}>
-                  <button
+              </ul>
+              {adding ? (
+                <div className="space-y-2">
+                  <Input
+                    value={newName}
+                    onChange={(event) => setNewName(event.target.value)}
+                    className="min-h-11"
+                    aria-label="Name"
+                  />
+                  {openItem.kind === "professional" ? (
+                    <Input
+                      value={newClinic}
+                      onChange={(event) => setNewClinic(event.target.value)}
+                      className="min-h-11"
+                      aria-label="Clinic"
+                    />
+                  ) : null}
+                  <Button
                     type="button"
-                    className="flex min-h-11 w-full items-center justify-between rounded-md border px-3 text-left text-sm"
+                    className="min-h-11 w-full"
                     disabled={busy}
                     onClick={() =>
                       void link({
                         clientId,
                         item: openItem.item,
                         fieldKey: openItem.fieldKey,
-                        targetId: candidate.id,
+                        createNew: true,
+                        newName,
+                        newClinic,
                         insurerKind:
                           insurerKind === "WorkCover" || insurerKind === "Private"
                             ? insurerKind
@@ -211,68 +257,26 @@ export function IntakeLinkLines({
                       })
                     }
                   >
-                    <span>{candidate.label}</span>
-                    {candidate.bestMatch ? (
-                      <span className="text-xs text-muted-foreground">Best match</span>
-                    ) : null}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {adding ? (
-              <div className="space-y-2">
-                <Input
-                  value={newName}
-                  onChange={(event) => setNewName(event.target.value)}
-                  className="min-h-11"
-                  aria-label="Name"
-                />
-                {openItem.kind === "professional" ? (
-                  <Input
-                    value={newClinic}
-                    onChange={(event) => setNewClinic(event.target.value)}
-                    className="min-h-11"
-                    aria-label="Clinic"
-                  />
-                ) : null}
-                <Button
+                    Save
+                  </Button>
+                </div>
+              ) : (
+                <button
                   type="button"
-                  className="min-h-11 w-full"
-                  disabled={busy}
-                  onClick={() =>
-                    void link({
-                      clientId,
-                      item: openItem.item,
-                      fieldKey: openItem.fieldKey,
-                      createNew: true,
-                      newName,
-                      newClinic,
-                      insurerKind:
-                        insurerKind === "WorkCover" || insurerKind === "Private"
-                          ? insurerKind
-                          : undefined,
-                    })
-                  }
+                  className="inline-flex min-h-11 items-center text-sm font-medium text-primary"
+                  onClick={() => setAdding(true)}
                 >
-                  Save
-                </Button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="inline-flex min-h-11 items-center text-sm font-medium text-primary"
-                onClick={() => setAdding(true)}
-              >
-                {openItem.kind === "professional"
-                  ? "+ Add new professional"
-                  : "+ Add new organisation"}
-              </button>
-            )}
-            {error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {error}
-              </p>
-            ) : null}
+                  {openItem.kind === "professional"
+                    ? "+ Add new professional"
+                    : "+ Add new organisation"}
+                </button>
+              )}
+              {error ? (
+                <p className="text-sm text-destructive" role="alert">
+                  {error}
+                </p>
+              ) : null}
+            </div>
           </div>
         </SidePanel>
       ) : null}

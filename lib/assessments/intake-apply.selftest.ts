@@ -5,6 +5,7 @@
 import assert from "node:assert/strict"
 
 import {
+  medicationJsonForIntakeAnswer,
   planIntakeChanges,
   type IntakeCurrent,
 } from "@/lib/assessments/intake-apply"
@@ -102,7 +103,7 @@ check(
   ["Jo"]
 )
 
-check("medication Yes is planned", planned.takingMedication, true)
+check("medication Yes is planned as yes", planned.takingMedication, "yes")
 
 check(
   "previous first name is recorded",
@@ -347,6 +348,80 @@ check(
     planManagement: "self_managed",
     planManagementOnly: true,
   }
+)
+
+const medicationYes = planIntakeChanges(
+  { in_medication: ["yes"] },
+  { ...current, takingMedication: null }
+)
+check("Yes plans takingMedication as yes", medicationYes.takingMedication, "yes")
+check(
+  "Yes audits previous as null",
+  medicationYes.audits.find((row) => row.field === "takingMedication")?.previous,
+  null
+)
+
+const medicationNo = planIntakeChanges(
+  { in_medication: ["no"] },
+  { ...current, takingMedication: "yes" }
+)
+check("No plans takingMedication as no", medicationNo.takingMedication, "no")
+check(
+  "No clears supervisingProfessionalIds",
+  medicationJsonForIntakeAnswer(
+    { takingMedication: "yes", supervisingProfessionalIds: ["pro-1"] },
+    "no"
+  ),
+  { takingMedication: "no", supervisingProfessionalIds: [] }
+)
+check(
+  "Yes keeps existing supervisingProfessionalIds",
+  medicationJsonForIntakeAnswer(
+    { takingMedication: "no", supervisingProfessionalIds: ["pro-1"] },
+    "yes"
+  ),
+  { takingMedication: "yes", supervisingProfessionalIds: ["pro-1"] }
+)
+
+const sameAsBooleanTrue = planIntakeChanges(
+  { in_medication: ["yes"] },
+  { ...current, takingMedication: true }
+)
+check(
+  "current true compared with Yes is no change",
+  sameAsBooleanTrue.takingMedication,
+  null
+)
+check(
+  "current true compared with Yes records no medication audit",
+  sameAsBooleanTrue.audits.some((row) => row.field === "takingMedication"),
+  false
+)
+
+const sameAsYesString = planIntakeChanges(
+  { in_medication: ["yes"] },
+  { ...current, takingMedication: "yes" }
+)
+check(
+  'current "yes" compared with Yes is no change',
+  sameAsYesString.takingMedication,
+  null
+)
+
+const fromBooleanFalse = planIntakeChanges(
+  { in_medication: ["yes"] },
+  { ...current, takingMedication: false }
+)
+check(
+  "current false compared with Yes plans yes",
+  fromBooleanFalse.takingMedication,
+  "yes"
+)
+check(
+  "audit previous keeps the stored boolean",
+  fromBooleanFalse.audits.find((row) => row.field === "takingMedication")
+    ?.previous,
+  false
 )
 
 console.log("intake-apply.selftest.ts: ok")

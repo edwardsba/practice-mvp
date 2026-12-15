@@ -16,6 +16,7 @@ import {
 import { parsePersonListEntry } from "@/lib/assessments/form-lists"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
 import { INTAKE_ON_FILE_VALUE } from "@/lib/assessments/intake-prefill"
+import type { TakingMedicationAnswer } from "@/lib/client-background/types"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 
@@ -50,7 +51,8 @@ export type IntakeCurrent = {
     role?: string | null
     phone: string | null
   }[]
-  takingMedication: boolean | null
+  /** Stored value as read (boolean legacy or "yes"/"no"). */
+  takingMedication: TakingMedicationAnswer | boolean | null
 }
 
 export type IntakeAudit = {
@@ -103,7 +105,34 @@ export type IntakePlan = {
     role: string | null
     phone: string | null
   }[]
-  takingMedication: boolean | null
+  takingMedication: TakingMedicationAnswer | null
+}
+
+/** Normalize boolean or "yes"/"no" to the app's TakingMedicationAnswer. */
+export function normalizeTakingMedication(
+  value: unknown
+): TakingMedicationAnswer | null {
+  if (value === true || value === "yes") return "yes"
+  if (value === false || value === "no") return "no"
+  return null
+}
+
+/**
+ * Next medication_json after an intake Yes/No answer.
+ * "no" clears supervisingProfessionalIds (same rule as the interview panel).
+ */
+export function medicationJsonForIntakeAnswer(
+  current: Record<string, unknown> | null | undefined,
+  takingMedication: TakingMedicationAnswer
+): Record<string, unknown> {
+  const next: Record<string, unknown> = {
+    ...(current ?? {}),
+    takingMedication,
+  }
+  if (takingMedication === "no") {
+    next.supervisingProfessionalIds = []
+  }
+  return next
 }
 
 function firstAnswer(answers: FormAnswers, key: string): string {
@@ -360,11 +389,11 @@ export function planIntakeChanges(
     })
   }
 
-  let takingMedication: boolean | null = null
+  let takingMedication: TakingMedicationAnswer | null = null
   const medication = firstAnswer(answers, "in_medication")
   if (medication === "yes" || medication === "no") {
-    const next = medication === "yes"
-    if (current.takingMedication !== next) {
+    const next: TakingMedicationAnswer = medication
+    if (normalizeTakingMedication(current.takingMedication) !== next) {
       takingMedication = next
       audits.push({
         field: "takingMedication",
@@ -495,9 +524,13 @@ export async function applyIntakeChanges(
     !Array.isArray(background.medicationJson)
       ? (background.medicationJson as Record<string, unknown>)
       : null
+  const rawTaking = medicationRecord?.takingMedication
   const taking =
-    typeof medicationRecord?.takingMedication === "boolean"
-      ? medicationRecord.takingMedication
+    rawTaking === true ||
+    rawTaking === false ||
+    rawTaking === "yes" ||
+    rawTaking === "no"
+      ? rawTaking
       : null
 
   const plan = planIntakeChanges(input.answers, {
@@ -637,10 +670,10 @@ export async function applyIntakeChanges(
   }
 
   if (plan.takingMedication !== null) {
-    const nextJson = {
-      ...(medicationRecord ?? {}),
-      takingMedication: plan.takingMedication,
-    }
+    const nextJson = medicationJsonForIntakeAnswer(
+      medicationRecord,
+      plan.takingMedication
+    )
     if (background) {
       await tx
         .update(clientBackgrounds)
@@ -655,7 +688,7 @@ export async function applyIntakeChanges(
       await tx.insert(clientBackgrounds).values({
         clientId: input.clientId,
         practiceId: input.practiceId,
-        medicationJson: { takingMedication: plan.takingMedication },
+        medicationJson: nextJson,
       })
     }
   }

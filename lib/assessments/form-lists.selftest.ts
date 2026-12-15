@@ -17,6 +17,7 @@ import {
   parseFormListConfig,
   parseHistoryListEntry,
   parsePersonListEntry,
+  personListDisplayName,
   personListPresetsAnswered,
   presetPersonListAnswers,
   serializeHistoryListEntry,
@@ -817,23 +818,33 @@ check(
   ["firstName", "phone"]
 )
 check(
-  "intake prescribers require a name",
+  "intake prescribers require a last name",
   requiredForAddFields(
     "person",
     INTAKE_ELEMENTS.find((element) => element.elementKey === "in_prescribers")
       ?.listConfig
   ),
-  ["firstName"]
+  ["lastName"]
 )
 check(
-  "intake other professionals require a name",
+  "intake other professionals require a last name",
   requiredForAddFields(
     "person",
     INTAKE_ELEMENTS.find(
       (element) => element.elementKey === "in_other_professionals"
     )?.listConfig
   ),
-  ["firstName"]
+  ["lastName"]
+)
+check(
+  "personListDisplayName joins first and last",
+  personListDisplayName({ firstName: "Sam", lastName: "Taylor" }),
+  "Sam Taylor"
+)
+check(
+  "personListDisplayName uses last name alone",
+  personListDisplayName({ firstName: "", lastName: "Lee" }),
+  "Lee"
 )
 check(
   "a completely empty card is ignored",

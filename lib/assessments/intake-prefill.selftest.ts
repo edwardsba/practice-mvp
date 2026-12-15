@@ -41,9 +41,18 @@ const result = buildIntakePrefill({
       phone: "0411111111",
     },
   ],
-  mainMedicalContact: { name: "Dr Lee", organisation: "Junction Medical" },
+  mainMedicalContact: {
+    firstName: "",
+    lastName: "Lee",
+    organisation: "Junction Medical",
+  },
   otherMedicalContacts: [
-    { name: "Pat Chen", profession: "Physiotherapist", organisation: "City Physio" },
+    {
+      firstName: "Pat",
+      lastName: "Chen",
+      profession: "Physiotherapist",
+      organisation: "City Physio",
+    },
   ],
   takingMedication: "yes",
 })
@@ -65,7 +74,9 @@ assert.deepEqual(result.answers.in_ndis_managed, ["plan_manager"])
 assert.equal(result.prefilledDateOfBirth, "1990-01-02")
 assert.deepEqual(result.answers.in_medication, ["yes"])
 assert.deepEqual(result.answers.in_has_gp, ["yes"])
-assert.deepEqual(result.answers.in_gp_name, ["Dr Lee"])
+assert.deepEqual(result.answers.in_gp_first_name, undefined)
+assert.deepEqual(result.answers.in_gp_last_name, ["Lee"])
+assert.deepEqual(result.answers.in_gp_clinic, ["Junction Medical"])
 
 assert.equal(
   dateOfBirthNeedsCheck("1991-03-04", "1990-01-02", "2026-12-14"),

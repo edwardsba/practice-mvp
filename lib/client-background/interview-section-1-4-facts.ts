@@ -140,12 +140,10 @@ export function medicalContactFactLines(contact: {
   name: string
   organisationName: string | null
   phone: string | null
-  isMain: boolean
 }): string[] {
   const lines = [contact.name.trim() || "Unnamed"]
   if (contact.organisationName?.trim()) lines.push(contact.organisationName.trim())
   lines.push(`Phone: ${formatAustralianPhone(contact.phone) || "Not recorded"}`)
-  if (contact.isMain) lines.push("Main")
   return lines
 }
 

@@ -152,9 +152,7 @@ async function loadHeldIntakeDetails(
   practiceId: string
 ): Promise<IntakeHeldDetails> {
   const contacts = await loadMedicalContactsForClient(clientId, practiceId)
-  const main =
-    contacts.find((row) => row.isMain) ??
-    (contacts.length === 1 ? contacts[0] ?? null : null)
+  const main = contacts.find((row) => row.isMain) ?? null
 
   const [background] = await db
     .select({ medicationJson: clientBackgrounds.medicationJson })

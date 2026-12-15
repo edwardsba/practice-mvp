@@ -50,8 +50,11 @@ const organisations = [
   { organisationId: "org-clinic", organisationName: "City Medical Centre" },
 ]
 
+const leeParts = namePartsForIntakePrefill("Dr Lee")
 const unmatched = buildProfessionalIntakePrefill({
-  name: "Dr Lee",
+  title: leeParts.title,
+  firstName: leeParts.firstName,
+  lastName: leeParts.lastName,
   role: "Physiotherapist",
   clinic: "Bondi Physio",
   professions,
@@ -77,8 +80,11 @@ check(
   "The client wrote: Bondi Physio"
 )
 
+const samParts = namePartsForIntakePrefill("Sam Taylor")
 const caseMatch = buildProfessionalIntakePrefill({
-  name: "Sam Taylor",
+  title: samParts.title,
+  firstName: samParts.firstName,
+  lastName: samParts.lastName,
   role: "physiotherapist",
   clinic: "city medical centre",
   professions,

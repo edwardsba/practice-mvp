@@ -6,13 +6,19 @@
 import { parsePersonListEntry } from "@/lib/assessments/form-lists"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
 import type { InterviewAnswersJson } from "@/lib/client-background/interview-answers"
+import { intakeProfessionalName } from "@/lib/client-background/intake-professional-name"
+import { PERSON_NAME_TITLES } from "@/lib/client-background/intake-link-match"
 
 export type IntakeLinkItem = {
   item: string
   fieldKey: string
   section: 2 | 4
   line: string
+  /** Display name for matching and UI. */
   name: string
+  firstName: string
+  lastName: string
+  title: string | null
   role: string
   clinic: string
   kind: "professional" | "organisation"
@@ -31,12 +37,38 @@ function parts(values: Array<string | undefined>): string {
   return values.map((value) => value?.trim()).filter(Boolean).join(" · ")
 }
 
+const PROFESSIONAL_LIST_FIELDS = [
+  "firstName",
+  "lastName",
+  "role",
+  "organisation",
+] as const
+
 function listEntries(answers: FormAnswers, key: string) {
   return (answers[key] ?? [])
-    .map((raw) =>
-      parsePersonListEntry(raw, { fields: ["firstName", "role", "organisation"] })
-    )
-    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry?.firstName))
+    .map((raw) => {
+      let parsed: Record<string, unknown> | null = null
+      try {
+        const value = JSON.parse(raw) as unknown
+        if (value && typeof value === "object" && !Array.isArray(value)) {
+          parsed = value as Record<string, unknown>
+        }
+      } catch {
+        parsed = null
+      }
+      const entry = parsePersonListEntry(raw, {
+        fields: [...PROFESSIONAL_LIST_FIELDS],
+      })
+      if (!entry) return null
+      const hasSeparateLast = parsed != null && "lastName" in parsed
+      const name = intakeProfessionalName({
+        firstName: entry.firstName,
+        lastName: hasSeparateLast ? (entry.lastName ?? "") : undefined,
+      })
+      if (!name.display) return null
+      return { entry, name }
+    })
+    .filter((row): row is NonNullable<typeof row> => Boolean(row))
 }
 
 export function intakeLinkFieldKey(assessmentInstanceId: string, item: string): string {
@@ -51,19 +83,17 @@ export type IntakeHeldDetails = {
   planManagerOrganisationName: string | null
 }
 
-const HELD_TITLES = new Set(["dr", "mr", "mrs", "ms", "miss", "prof", "professor"])
-
 /** Case-insensitive, collapsed spaces, leading titles removed, punctuation ignored. */
 export function normaliseHeldName(value: string): string {
-  const parts = value
+  const tokens = value
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .replace(/\s+/g, " ")
     .trim()
     .split(" ")
     .filter(Boolean)
-  while (parts.length > 0 && HELD_TITLES.has(parts[0]!)) parts.shift()
-  return parts.join(" ")
+  while (tokens.length > 0 && PERSON_NAME_TITLES.has(tokens[0]!)) tokens.shift()
+  return tokens.join(" ")
 }
 
 function sameHeldName(left: string, right: string): boolean {
@@ -96,6 +126,23 @@ export function isAlreadyHeld(item: IntakeLinkItem, held: IntakeHeldDetails): bo
   return false
 }
 
+function gpNameFromAnswers(answers: FormAnswers) {
+  const hasNew =
+    answers.in_gp_first_name != null || answers.in_gp_last_name != null
+  if (hasNew) {
+    return intakeProfessionalName({
+      firstName: first(answers, "in_gp_first_name"),
+      lastName:
+        answers.in_gp_last_name != null
+          ? first(answers, "in_gp_last_name")
+          : "",
+    })
+  }
+  const legacy = first(answers, "in_gp_name")
+  if (!legacy) return null
+  return intakeProfessionalName({ firstName: legacy })
+}
+
 export function intakeLinkItems(
   assessmentInstanceId: string,
   answers: FormAnswers,
@@ -104,30 +151,37 @@ export function intakeLinkItems(
 ): IntakeLinkItem[] {
   const items: IntakeLinkItem[] = []
 
-  const gpName = first(answers, "in_gp_name")
-  if (gpName && first(answers, "in_has_gp") === "yes") {
-    const clinic = first(answers, "in_gp_clinic")
-    items.push({
-      item: "gp",
-      fieldKey: intakeLinkFieldKey(assessmentInstanceId, "gp"),
-      section: 4,
-      line: `GP: ${parts([gpName, clinic])}`,
-      name: gpName,
-      role: "GP",
-      clinic,
-      kind: "professional",
-      decided: false,
-    })
+  if (first(answers, "in_has_gp") === "yes") {
+    const gp = gpNameFromAnswers(answers)
+    if (gp?.display) {
+      const clinic = first(answers, "in_gp_clinic")
+      items.push({
+        item: "gp",
+        fieldKey: intakeLinkFieldKey(assessmentInstanceId, "gp"),
+        section: 4,
+        line: `GP: ${parts([gp.display, clinic])}`,
+        name: gp.display,
+        firstName: gp.firstName,
+        lastName: gp.lastName,
+        title: gp.title,
+        role: "GP",
+        clinic,
+        kind: "professional",
+        decided: false,
+      })
+    }
   }
 
-  listEntries(answers, "in_prescribers").forEach((entry, index) => {
-    const name = entry.firstName ?? ""
+  listEntries(answers, "in_prescribers").forEach(({ entry, name }, index) => {
     items.push({
       item: `prescriber.${index}`,
       fieldKey: intakeLinkFieldKey(assessmentInstanceId, `prescriber.${index}`),
       section: 4,
-      line: `Prescriber: ${parts([name, entry.role, entry.organisation])}`,
-      name,
+      line: `Prescriber: ${parts([name.display, entry.role, entry.organisation])}`,
+      name: name.display,
+      firstName: name.firstName,
+      lastName: name.lastName,
+      title: name.title,
       role: entry.role?.trim() || "Prescriber",
       clinic: entry.organisation ?? "",
       kind: "professional",
@@ -135,14 +189,19 @@ export function intakeLinkItems(
     })
   })
 
-  listEntries(answers, "in_other_professionals").forEach((entry, index) => {
-    const name = entry.firstName ?? ""
+  listEntries(answers, "in_other_professionals").forEach(({ entry, name }, index) => {
     items.push({
       item: `professional.${index}`,
-      fieldKey: intakeLinkFieldKey(assessmentInstanceId, `professional.${index}`),
+      fieldKey: intakeLinkFieldKey(
+        assessmentInstanceId,
+        `professional.${index}`
+      ),
       section: 4,
-      line: `Professional: ${parts([name, entry.role, entry.organisation])}`,
-      name,
+      line: `Professional: ${parts([name.display, entry.role, entry.organisation])}`,
+      name: name.display,
+      firstName: name.firstName,
+      lastName: name.lastName,
+      title: name.title,
       role: entry.role?.trim() || "Professional",
       clinic: entry.organisation ?? "",
       kind: "professional",
@@ -159,6 +218,9 @@ export function intakeLinkItems(
       section: 2,
       line: `Insurance claim: ${parts([insurer, claimNumber])}`,
       name: insurer,
+      firstName: "",
+      lastName: "",
+      title: null,
       role: "Insurer",
       clinic: insurer,
       kind: "organisation",
@@ -176,6 +238,9 @@ export function intakeLinkItems(
       section: 2,
       line: `Private health insurance: ${fund}`,
       name: fund,
+      firstName: "",
+      lastName: "",
+      title: null,
       role: "Health fund",
       clinic: fund,
       kind: "organisation",
@@ -191,6 +256,9 @@ export function intakeLinkItems(
       section: 2,
       line: `NDIS plan manager: ${manager}`,
       name: manager,
+      firstName: "",
+      lastName: "",
+      title: null,
       role: "Plan manager",
       clinic: manager,
       kind: "organisation",

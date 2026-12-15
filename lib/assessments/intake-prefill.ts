@@ -75,11 +75,13 @@ export type IntakePrefillRecord = {
     phone: string | null
   }[]
   mainMedicalContact: {
-    name: string
+    firstName: string
+    lastName: string
     organisation: string | null
   } | null
   otherMedicalContacts: {
-    name: string
+    firstName: string
+    lastName: string
     profession: string | null
     organisation: string | null
   }[]
@@ -177,14 +179,16 @@ export function buildIntakePrefill(record: IntakePrefillRecord): IntakePrefillRe
 
   if (record.mainMedicalContact) {
     answers.in_has_gp = ["yes"]
-    put(answers, "in_gp_name", text(record.mainMedicalContact.name))
+    put(answers, "in_gp_first_name", text(record.mainMedicalContact.firstName))
+    put(answers, "in_gp_last_name", text(record.mainMedicalContact.lastName))
     put(answers, "in_gp_clinic", text(record.mainMedicalContact.organisation))
   }
 
   if (record.otherMedicalContacts.length > 0) {
     answers.in_other_professionals = record.otherMedicalContacts.map((contact) =>
       serializePersonListEntry({
-        firstName: contact.name,
+        firstName: contact.firstName || undefined,
+        lastName: contact.lastName || undefined,
         role: contact.profession ?? undefined,
         organisation: contact.organisation ?? undefined,
       })

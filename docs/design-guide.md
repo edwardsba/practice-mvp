@@ -140,7 +140,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
   A question with entries recorded under it reads Yes (No is disabled until they're removed).
 
   Yellow lines are warnings (FM-11). Purple lines can be accepted all at once ("Accept N client changes and confirm"); yellow lines can't. No "Nothing to record" button where Yes / No lines are used.
-- **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). Client forms don't collect people; people are created in the interview. Professionals and organisations a client typed on the intake (GP, prescribers, other professionals, insurer, health fund, plan manager) appear in interview sections 2 and 4 with Link and ✗. Link opens a side panel with the closest matches first (never linked automatically) and Add new, pre-filled; linking creates the medical contact or claim. '+ Add new' follows PN-6: the shared professional or organisation form, pre-filled from the client's answer; closing the saved details links it.
+- **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). Client forms don't collect people; people are created in the interview. Professionals and organisations a client typed on the intake (GP, prescribers, other professionals, insurer, health fund, plan manager) appear in interview sections 2 and 4 with Link and ✗. Link opens a side panel with the closest matches first (never linked automatically) and Add new, pre-filled; linking creates the medical contact or claim. Linking the intake's GP sets that contact as Main; nothing else does. '+ Add new' follows PN-6: the shared professional or organisation form, pre-filled from the client's answer; closing the saved details links it.
 - **FM-11 Confirm with warnings.** Confirm is never blocked by open items. Unanswered questions and yellow lines are warnings: Confirm asks "Confirm with N warning(s)?", listing them, with Confirm anyway or Go back. Confirming leaves yellow items yellow, and the section shows "Confirmed · N warnings". One confirmation process throughout. This is the one exception to FM-16.
 
 ### 4D. Section forms
@@ -234,6 +234,7 @@ All dates show in the practice's time zone, in one format, from one shared helpe
 - **DT-3 Labels** are questions or short nouns: "Date of birth", "Do they live with you?".
 - **DT-4 Messages** are one short sentence: "Saved.", "Couldn't save. Try again."
 - **DT-5 Voice.** Client-facing wording talks to the client ("you"); practitioner wording talks about the client ("client"). Exception: an assessment shared by client and practitioner uses the client's wording (AS-9).
+- **DT-6 Medical professionals.** Wherever a client's professionals are listed, two lines come first: Main GP and Prescribing doctor. Each shows a name or, in the muted style, 'Not recorded' ('No medication' for the prescriber when the client takes none). Everyone else is under 'Other professionals'. Main is only ever set on purpose (by the practitioner, or by linking the intake's GP); a client's only professional is not Main by default.
 
 ## 9. Phone and touch (PH)
 
@@ -585,7 +586,7 @@ Each part is built once as a shared component and used by every template that li
 
   **One page by default,** to keep it simple. A long form may be split into pages, one section per page, decided form by form and recorded in its definition.
 
-  **Intake.** Sent before the first appointment. One page, sections A About you, B Funding, C Emergency contacts, D Your doctors and health professionals; the Agreement follows as its own step. Its answers are kept as given and also update the client record, active Medicare and NDIS claims, emergency contacts and the medication record, with each replaced value kept in the audit trail. Anything that must link to the practitioner's lists (insurers, plan managers, professionals) stays with the answers until the practitioner links it.
+  **Intake.** Sent before the first appointment. One page, sections A About you, B Funding, C Emergency contacts, D Your doctors and health professionals; the Agreement follows as its own step. Its answers are kept as given and also update the client record, active Medicare and NDIS claims, emergency contacts and the medication record, with each replaced value kept in the audit trail. Anything that must link to the practitioner's lists (insurers, plan managers, professionals) stays with the answers until the practitioner links it. Health professionals (GP, prescribers, others) are asked for first name ('If you know it') and last name separately; last name is the key detail for '+ Add another'. Emergency contacts keep one Name field.
 
 - **AT-17 Imported.** No form.
 
@@ -687,6 +688,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 16 Dec 2026 | AT-16, FM-10, DT-6 | IN.2b.12: first/last names for professionals on the intake (AT-16); Main only on purpose (FM-10, DT-6); Main GP and Prescribing doctor always shown (DT-6). | Round IN.2b.12 |
 | 16 Dec 2026 | PN-1, PN-3, PN-6, FM-10 | IN.2b.10: forms open in side panels (PN-1); Save shows details (PN-3); add while choosing (PN-6); Link uses the shared contact forms (FM-10). | Round IN.2b.10 |
 | 15 Dec 2026 | CP-11 | IN.2b.8: kept Medicare/NDIS details show as "On file, not changed" (CP-11). | Round IN.2b.8 |
 | 15 Dec 2026 | CP-7, CP-10 | IN.2b.7: empty start-empty lists count as answered for chips (CP-7, CP-10). | Round IN.2b.7 |

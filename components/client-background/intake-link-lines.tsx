@@ -297,7 +297,9 @@ export function IntakeLinkLines({
     setError(null)
     const options = await ensureFormOptions()
     const prefill = buildProfessionalIntakePrefill({
-      name: openItem.name,
+      firstName: openItem.firstName,
+      lastName: openItem.lastName,
+      title: openItem.title,
       role: openItem.role,
       clinic: openItem.clinic,
       professions: options.professions,

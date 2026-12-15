@@ -21,6 +21,7 @@ import {
   listCardHasTypedContent,
   listCardTitle,
   listFieldLabel,
+  listFieldHelp,
   parseHistoryListEntry,
   parsePersonListEntry,
   PERSON_LIST_FIELD_KEYS,
@@ -186,7 +187,7 @@ export function ListEntryInput({
     if (index < 0) return
     const field = firstEmptyRequiredForAddField(mode, values[index] ?? "", config)
     const targetId =
-      field === "firstName" || field === "what" || !field
+      field === "firstName" || field === "lastName" || field === "what" || !field
         ? `${id}-card-${index}-first`
         : `${id}-card-${index}-${field}`
     const el = document.getElementById(targetId)
@@ -222,6 +223,7 @@ export function ListEntryInput({
       const person = next as PersonListEntry
       const personHasTypedText = [
         person.firstName,
+        person.lastName,
         person.phone,
         person.role,
         person.organisation,
@@ -382,6 +384,7 @@ export function ListEntryInput({
         {personFields.map((field) => {
           if (field === "relationship" && options?.hideRelationship) return null
           if (field === "firstName") {
+            const help = listFieldHelp(config, "firstName")
             return (
               <div key={field} className="space-y-1.5">
                 <p className="text-sm font-medium">{firstNameLabel}</p>
@@ -398,8 +401,34 @@ export function ListEntryInput({
                     setPerson({ ...person, firstName: event.target.value })
                   }
                 />
-                {firstNameLabel === "First name or initials" ? (
+                {help ? (
+                  <p className="text-xs text-muted-foreground">{help}</p>
+                ) : firstNameLabel === "First name or initials" ? (
                   <p className="text-xs text-muted-foreground">Initials are fine.</p>
+                ) : null}
+              </div>
+            )
+          }
+          if (field === "lastName") {
+            const help = listFieldHelp(config, "lastName")
+            return (
+              <div key={field} className="space-y-1.5">
+                <p className="text-sm font-medium">{listFieldLabel(config, "lastName")}</p>
+                <Input
+                  id={
+                    options?.cardIndex != null
+                      ? `${id}-card-${options.cardIndex}-last`
+                      : undefined
+                  }
+                  value={person.lastName ?? ""}
+                  disabled={disabled}
+                  className="min-h-11"
+                  onChange={(event) =>
+                    setPerson({ ...person, lastName: event.target.value })
+                  }
+                />
+                {help ? (
+                  <p className="text-xs text-muted-foreground">{help}</p>
                 ) : null}
               </div>
             )

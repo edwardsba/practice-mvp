@@ -280,6 +280,7 @@ export default async function EditClientPage({
                   clientId={clientId}
                   contacts={medicalContactItems}
                   professionals={reasonSupport.professionals}
+                  medication={background.medication}
                 />
               </section>
             </div>

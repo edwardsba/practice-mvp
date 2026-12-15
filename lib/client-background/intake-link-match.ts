@@ -3,7 +3,16 @@
  * Pure. Case-insensitive; titles such as "Dr" are ignored; last name weighs most.
  */
 
-const TITLES = new Set(["dr", "mr", "mrs", "ms", "miss", "prof", "professor"])
+/** Shared title tokens for intake name parsing and match scoring. */
+export const PERSON_NAME_TITLES = new Set([
+  "dr",
+  "mr",
+  "mrs",
+  "ms",
+  "miss",
+  "prof",
+  "professor",
+])
 
 export const PROFESSIONAL_BEST_MATCH_THRESHOLD = 80
 export const ORGANISATION_BEST_MATCH_THRESHOLD = 60
@@ -14,7 +23,7 @@ function tokens(value: string): string[] {
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
     .map((token) => token.trim())
-    .filter((token) => token.length > 0 && !TITLES.has(token))
+    .filter((token) => token.length > 0 && !PERSON_NAME_TITLES.has(token))
 }
 
 export function scoreProfessionalMatch(
@@ -75,13 +84,30 @@ export function rankByScore<T>(
   return ranked
 }
 
-export function splitTypedPersonName(typed: string): { firstName: string; lastName: string; title: string | null } {
+/**
+ * Split a typed display name for matching only.
+ * Prefer `intakeProfessionalName` when saving or prefilling a record (IN.2b.11 / IN.2b.12).
+ */
+export function splitTypedPersonName(typed: string): {
+  firstName: string
+  lastName: string
+  title: string | null
+} {
   const parts = typed.trim().split(/\s+/).filter(Boolean)
   let title: string | null = null
-  if (parts[0] && TITLES.has(parts[0].replace(/\./g, "").toLowerCase())) {
+  if (
+    parts[0] &&
+    PERSON_NAME_TITLES.has(parts[0].replace(/\./g, "").toLowerCase())
+  ) {
     title = parts.shift() ?? null
   }
-  if (parts.length === 0) return { firstName: typed.trim() || "Unknown", lastName: typed.trim() || "Unknown", title }
+  if (parts.length === 0) {
+    return {
+      firstName: typed.trim() || "Unknown",
+      lastName: typed.trim() || "Unknown",
+      title,
+    }
+  }
   if (parts.length === 1) return { firstName: parts[0]!, lastName: parts[0]!, title }
   return { firstName: parts[0]!, lastName: parts.slice(1).join(" "), title }
 }

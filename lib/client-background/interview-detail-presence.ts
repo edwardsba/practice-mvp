@@ -155,7 +155,6 @@ export function detailPresenceForInterview(input: DetailPresenceInput): Record<s
         name: contact.name,
         organisationName: contact.organisationName,
         phone: contact.phone,
-        isMain: contact.isMain,
       })
     )
   }

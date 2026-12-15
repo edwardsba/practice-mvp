@@ -74,10 +74,15 @@ check("prescribers show for medication yes", showWhenOf("in_prescribers"), {
   key: "in_medication",
   in: ["yes"],
 })
-check("GP name shows when the client has a GP", showWhenOf("in_gp_name"), {
+check("GP first name shows when the client has a GP", showWhenOf("in_gp_first_name"), {
   key: "in_has_gp",
   in: ["yes"],
 })
+check("GP last name shows when the client has a GP", showWhenOf("in_gp_last_name"), {
+  key: "in_has_gp",
+  in: ["yes"],
+})
+check("retired GP name kept inactive", INTAKE_ELEMENTS.find((e) => e.elementKey === "in_gp_name")?.isActive, false)
 check("GP clinic shows when the client has a GP", showWhenOf("in_gp_clinic"), {
   key: "in_has_gp",
   in: ["yes"],
@@ -92,6 +97,8 @@ check(
     "in_prescribers",
     "in_has_gp",
     "in_gp_name",
+    "in_gp_first_name",
+    "in_gp_last_name",
     "in_gp_clinic",
     "in_other_professionals",
   ]
@@ -168,6 +175,26 @@ check(
     in_phone: "client.phone",
     in_email: "client.email",
   }
+)
+
+
+check(
+  "prescribers require last name to add another",
+  INTAKE_ELEMENTS.find((element) => element.elementKey === "in_prescribers")
+    ?.listConfig?.requiredForAdd,
+  ["lastName"]
+)
+check(
+  "prescribers ask for first and last name",
+  INTAKE_ELEMENTS.find((element) => element.elementKey === "in_prescribers")
+    ?.listConfig?.fields,
+  ["firstName", "lastName", "role", "organisation"]
+)
+check(
+  "other professionals require last name to add another",
+  INTAKE_ELEMENTS.find((element) => element.elementKey === "in_other_professionals")
+    ?.listConfig?.requiredForAdd,
+  ["lastName"]
 )
 
 console.log("intake.selftest.ts: ok")

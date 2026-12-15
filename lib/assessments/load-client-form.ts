@@ -225,9 +225,7 @@ export async function loadClientFormForToken(
         instance.clientId,
         accessLink.practiceId
       )
-      const main =
-        medical.find((row) => row.isMain) ??
-        (medical.length === 1 ? medical[0] ?? null : null)
+      const main = medical.find((row) => row.isMain) ?? null
       const [background] = await db
         .select({ medicationJson: clientBackgrounds.medicationJson })
         .from(clientBackgrounds)
@@ -248,11 +246,6 @@ export async function loadClientFormForToken(
         medication === "yes" || medication === "no" || medication === true || medication === false
           ? medication
           : null
-      const professionalName = (row: (typeof medical)[number]) =>
-        [row.professional.title, row.professional.firstName, row.professional.lastName]
-          .map((part) => part?.trim())
-          .filter(Boolean)
-          .join(" ")
       const prefill = buildIntakePrefill({
         firstName: client.firstName,
         lastName: client.lastName,
@@ -279,14 +272,16 @@ export async function loadClientFormForToken(
         emergencyContacts,
         mainMedicalContact: main
           ? {
-              name: professionalName(main),
+              firstName: main.professional.firstName,
+              lastName: main.professional.lastName,
               organisation: main.organisationName ?? null,
             }
           : null,
         otherMedicalContacts: medical
           .filter((row) => row.medicalContactId !== main?.medicalContactId)
           .map((row) => ({
-            name: professionalName(row),
+            firstName: row.professional.firstName,
+            lastName: row.professional.lastName,
             profession: row.professional.professionName,
             organisation: row.organisationName ?? null,
           })),

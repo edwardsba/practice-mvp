@@ -171,11 +171,12 @@ export default async function BackgroundInterviewRoute({
         }))}
         medicalContactLines={medicalContacts.contacts.map((row) => ({
           id: row.medicalContactId,
+          professionalId: row.professionalId,
           name: professionalOptionLabel(row.professional),
           professionName: row.professional.professionName,
           organisationName: row.organisationName ?? null,
           phone: row.phone ?? null,
-          isMain: row.isResolvedMain,
+          isMain: row.isMain,
         }))}
         emergencyContactRows={emergencyContacts}
         interviewClaims={interviewClaims}

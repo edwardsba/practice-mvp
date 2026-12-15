@@ -8,6 +8,7 @@ export const IN_PERSON_LABEL = "I'd rather talk about it in person"
 
 export const PERSON_LIST_FIELD_KEYS = [
   "firstName",
+  "lastName",
   "age",
   "relationship",
   "livesWith",
@@ -36,6 +37,7 @@ export type FormListChoice = {
 /** Default field labels when the definition omits `labels`. */
 export const DEFAULT_LIST_FIELD_LABELS: Record<FormListFieldLabelKey, string> = {
   firstName: "First name",
+  lastName: "Last name",
   age: "Age",
   relationship: "Relationship",
   livesWith: "Lives with you?",
@@ -95,6 +97,8 @@ export type FormListConfig = {
   howEndedChoices?: FormListChoice[]
   /** Optional field labels (client vs practitioner wording). Unknown keys dropped. */
   labels?: Partial<Record<FormListFieldLabelKey, string>>
+  /** Optional muted help under a field (e.g. firstName "If you know it"). */
+  helps?: Partial<Record<FormListFieldLabelKey, string>>
   /**
    * checkbox: values that clear all others when ticked, and are cleared when
    * any other value is ticked (e.g. `["none"]`, `["alone"]`).
@@ -189,6 +193,9 @@ export function requiredForAddHint(
   if (fields.includes("firstName") && fields.includes("phone")) {
     return "Fill in the name and phone first."
   }
+  if (fields.includes("lastName") && !fields.includes("firstName")) {
+    return "Fill in the last name first."
+  }
   return "Fill in the name first."
 }
 
@@ -238,6 +245,7 @@ export function readListCardSeedTitle(raw: string): string | undefined {
 
 export type PersonListEntry = {
   firstName?: string
+  lastName?: string
   age?: number
   relationship?: string
   livesWith?: "yes" | "no"
@@ -334,6 +342,25 @@ export function listFieldLabel(
   return DEFAULT_LIST_FIELD_LABELS[key]
 }
 
+export function listFieldHelp(
+  config: FormListConfig | null | undefined,
+  key: FormListFieldLabelKey
+): string | null {
+  const custom = config?.helps?.[key]
+  if (typeof custom === "string" && custom.trim()) return custom.trim()
+  return null
+}
+
+/** Card / collapsed title from first + last (last alone if no first). */
+export function personListDisplayName(entry: {
+  firstName?: string | null
+  lastName?: string | null
+}): string {
+  return [entry.firstName?.trim(), entry.lastName?.trim()]
+    .filter(Boolean)
+    .join(" ")
+}
+
 /**
  * Tick or untick passedAway. Age is kept when ticked (label becomes
  * "Age when they passed away" in the editor). Unticking clears deathYear.
@@ -385,6 +412,10 @@ export function parsePersonListEntry(
   if (fields.has("firstName")) {
     const firstName = textField(parsed.firstName)
     if (firstName) entry.firstName = firstName
+  }
+  if (fields.has("lastName")) {
+    const lastName = textField(parsed.lastName)
+    if (lastName) entry.lastName = lastName
   }
   if (fields.has("passedAway") && parsed.passedAway === true) {
     entry.passedAway = true
@@ -439,9 +470,13 @@ export function parsePersonListEntry(
   if (contactId) entry.contactId = contactId
 
   if (keepTyping) {
-    const hasText = [entry.firstName, entry.phone, entry.role, entry.organisation].some(
-      (value) => typeof value === "string" && value.length > 0
-    )
+    const hasText = [
+      entry.firstName,
+      entry.lastName,
+      entry.phone,
+      entry.role,
+      entry.organisation,
+    ].some((value) => typeof value === "string" && value.length > 0)
     if (isPersonEntryBlank(entry) && !hasText) return null
     return entry
   }
@@ -451,6 +486,7 @@ export function parsePersonListEntry(
 export function isPersonEntryBlank(entry: PersonListEntry): boolean {
   return (
     blankText(entry.firstName) &&
+    blankText(entry.lastName) &&
     entry.age == null &&
     blankText(entry.relationship) &&
     entry.livesWith == null &&
@@ -541,7 +577,7 @@ export function formatPersonListEntryLine(
   config: FormListConfig | null | undefined,
   audience: PersonListAudience = "readonly"
 ): { name: string; details: string } {
-  const name = entry.firstName?.trim() || "Unnamed"
+  const name = personListDisplayName(entry) || "Unnamed"
   const bits: string[] = []
   if (entry.passedAway !== true && entry.age != null) bits.push(String(entry.age))
   const relationship = choiceLabel(entry.relationship, config?.relationshipChoices)
@@ -608,7 +644,9 @@ export function listCardTitle(
 ): string {
   if (options?.presetTitle?.trim()) return options.presetTitle.trim()
   if (mode === "person") {
-    const name = (entry as PersonListEntry | undefined)?.firstName?.trim()
+    const name = entry
+      ? personListDisplayName(entry as PersonListEntry)
+      : ""
     if (name) return name
   } else {
     const what = (entry as HistoryListEntry | undefined)?.what?.trim()
@@ -681,7 +719,7 @@ export function personListEntriesAnswered(
   if (!values || values.length === 0) return false
   for (const raw of values) {
     const entry = parsePersonListEntry(raw, config)
-    if (!entry?.firstName?.trim()) return false
+    if (!entry || !personListDisplayName(entry)) return false
   }
   return true
 }
@@ -891,7 +929,7 @@ export function personListPresetsAnswered(
   if (!values || values.length < presets.length) return false
   for (let i = 0; i < presets.length; i++) {
     const entry = parsePersonListEntry(values[i] ?? "", config)
-    if (!entry?.firstName?.trim()) return false
+    if (!entry || !personListDisplayName(entry)) return false
   }
   return true
 }

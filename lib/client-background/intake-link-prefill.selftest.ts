@@ -8,12 +8,38 @@ import assert from "node:assert/strict"
 import {
   buildOrganisationIntakePrefill,
   buildProfessionalIntakePrefill,
+  namePartsForIntakePrefill,
 } from "@/lib/client-background/intake-link-prefill"
 
 function check(label: string, actual: unknown, expected: unknown) {
   assert.deepEqual(actual, expected, label)
   console.log(`ok — ${label}`)
 }
+
+check("Dr Lee → title Dr, first empty, last Lee", namePartsForIntakePrefill("Dr Lee"), {
+  title: "Dr",
+  firstName: "",
+  lastName: "Lee",
+})
+check("Lee → first empty, last Lee", namePartsForIntakePrefill("Lee"), {
+  title: null,
+  firstName: "",
+  lastName: "Lee",
+})
+check(
+  "Dr Sarah Smith → Dr, Sarah, Smith",
+  namePartsForIntakePrefill("Dr Sarah Smith"),
+  {
+    title: "Dr",
+    firstName: "Sarah",
+    lastName: "Smith",
+  }
+)
+check("Dr alone → both names empty", namePartsForIntakePrefill("Dr"), {
+  title: "Dr",
+  firstName: "",
+  lastName: "",
+})
 
 const professions = [
   { professionId: "prof-physio", professionName: "Physiotherapist" },
@@ -33,7 +59,7 @@ const unmatched = buildProfessionalIntakePrefill({
 })
 
 check("Dr Lee title", unmatched.title, "Dr")
-check("Dr Lee first name", unmatched.firstName, "Lee")
+check("Dr Lee first name empty", unmatched.firstName, "")
 check("Dr Lee last name", unmatched.lastName, "Lee")
 check("Physiotherapist profession id", unmatched.professionId, "prof-physio")
 check("unmatched clinic leaves organisation empty", unmatched.organisationLinks, [
@@ -70,6 +96,13 @@ check(
   "org-clinic"
 )
 check("matched clinic has no help text", caseMatch.organisationHelpText, null)
+check("two-word name keeps first and last", {
+  firstName: caseMatch.firstName,
+  lastName: caseMatch.lastName,
+}, {
+  firstName: "Sam",
+  lastName: "Taylor",
+})
 
 const planManager = buildOrganisationIntakePrefill("  Acme Plan Managers  ")
 check("plan-manager prefill uses the typed name", planManager, {

@@ -5,6 +5,7 @@
 import assert from "node:assert/strict"
 
 import {
+  intakeLinkFieldKey,
   intakeLinkItems,
   type IntakeHeldDetails,
 } from "@/lib/client-background/intake-link-items"
@@ -102,5 +103,51 @@ const gpLine = splitDifferent.find((item) => item.item === "gp")
 assert.equal(gpLine?.firstName, "")
 assert.equal(gpLine?.lastName, "Chen")
 assert.equal(gpLine?.name, "Chen")
+
+const athertonHeld: IntakeHeldDetails = {
+  mainContact: {
+    name: "Michael Atherton",
+    organisation: "Junction Medical",
+  },
+  supervisingNames: [],
+  medicalContactNames: ["Michael Atherton"],
+  insurerOrganisationNames: [],
+  planManagerOrganisationName: null,
+}
+const athertonAnswers = {
+  in_has_gp: ["yes"],
+  in_gp_first_name: ["Michael"],
+  in_gp_last_name: ["Atherton"],
+  in_gp_clinic: ["Junction Medical"],
+}
+const athertonFieldKey = intakeLinkFieldKey("instance-1", "gp")
+
+const linkedMatchingGp = intakeLinkItems(
+  "instance-1",
+  athertonAnswers,
+  {
+    [athertonFieldKey]: {
+      choice: "used",
+      at: "2026-12-16T00:00:00.000Z",
+    },
+  },
+  athertonHeld
+)
+const linkedGp = linkedMatchingGp.find((item) => item.item === "gp")
+assert.ok(linkedGp, "linked GP that matches held name is still shown for Undo")
+assert.equal(linkedGp.decided, true)
+assert.equal(linkedGp.decision, "used")
+
+const undecidedMatchingGp = intakeLinkItems(
+  "instance-1",
+  athertonAnswers,
+  {},
+  athertonHeld
+)
+assert.equal(
+  undecidedMatchingGp.some((item) => item.item === "gp"),
+  false,
+  "undecided GP that matches held name is hidden"
+)
 
 console.log("intake-link-items.selftest.ts: ok")

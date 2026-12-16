@@ -267,7 +267,11 @@ export function intakeLinkItems(
   }
 
   return items
-    .filter((item) => !(held && isAlreadyHeld(item, held)))
+    .filter((item) => {
+      // Decided lines (linked or ✗) always stay so Undo shows (FM-10 / IN.2b.13).
+      if (decisions[item.fieldKey]) return true
+      return !(held && isAlreadyHeld(item, held))
+    })
     .map((item) => {
       const decision = decisions[item.fieldKey]
       return {

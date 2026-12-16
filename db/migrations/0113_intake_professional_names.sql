@@ -10,8 +10,7 @@ BEGIN;
 UPDATE assessment_elements e
 SET
   is_active = false,
-  display_order = 240,
-  updated_at = NOW()
+  display_order = 240
 FROM assessment_definitions d
 WHERE e.assessment_definition_id = d.assessment_definition_id
   AND d.assessment_code = 'INTAKE'
@@ -131,8 +130,7 @@ WHERE assessment_elements.assessment_instance_id IS NULL;
 
 UPDATE assessment_elements e
 SET
-  display_order = 270,
-  updated_at = NOW()
+  display_order = 270
 FROM assessment_definitions d
 WHERE e.assessment_definition_id = d.assessment_definition_id
   AND d.assessment_code = 'INTAKE'
@@ -158,8 +156,7 @@ SET
     "helps": {
       "firstName": "If you know it"
     }
-  }'::jsonb,
-  updated_at = NOW()
+  }'::jsonb
 FROM assessment_definitions d
 WHERE e.assessment_definition_id = d.assessment_definition_id
   AND d.assessment_code = 'INTAKE'
@@ -183,8 +180,7 @@ SET
     "helps": {
       "firstName": "If you know it"
     }
-  }'::jsonb,
-  updated_at = NOW()
+  }'::jsonb
 FROM assessment_definitions d
 WHERE e.assessment_definition_id = d.assessment_definition_id
   AND d.assessment_code = 'INTAKE'

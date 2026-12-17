@@ -134,6 +134,11 @@ export type FormListConfig = {
    * Defaults to firstName (person) or what (history).
    */
   requiredForAdd?: string[]
+  /**
+   * Any element: custom message when a required answer is missing
+   * (e.g. Agreement tick). Defaults to "This question is required."
+   */
+  requiredMessage?: string
 }
 
 /** Fields the last client-form card needs before another card can be added. */
@@ -851,6 +856,9 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
 
   if (value.wholeNumber === true) config.wholeNumber = true
 
+  const requiredMessage = asTrimmedString(value.requiredMessage)
+  if (requiredMessage) config.requiredMessage = requiredMessage
+
   // Need at least one meaningful field so empty objects don't become configs.
   if (
     !config.addButtonLabel &&
@@ -866,7 +874,8 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
     !config.requiredForAdd &&
     !config.prefill &&
     !config.seedEntry &&
-    config.wholeNumber !== true
+    config.wholeNumber !== true &&
+    !config.requiredMessage
   ) {
     return null
   }

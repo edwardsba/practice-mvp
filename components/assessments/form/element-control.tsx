@@ -27,6 +27,7 @@ export function ElementControl({
   showConditionHint = false,
   onDateBlur,
   onFileRow,
+  showRequiredMark = false,
 }: {
   element: FormElement
   values: string[]
@@ -42,6 +43,8 @@ export function ElementControl({
   onDateBlur?: (value: string) => void
   /** Medicare or NDIS number already on file: show the partial row instead of the input. */
   onFileRow?: { label: string; onChange: () => void } | null
+  /** Tick only: red * at the end of the label (AT-12). */
+  showRequiredMark?: boolean
 }) {
   const id = `el-${element.elementKey}`
 
@@ -127,7 +130,14 @@ export function ElementControl({
             onChange={() => onChange(checked ? [] : [TICK_VALUE])}
             className="size-4 shrink-0 rounded border border-muted-foreground"
           />
-          <span className="text-sm font-medium">{element.questionText}</span>
+          <span className="text-sm font-medium">
+            {element.questionText}
+            {showRequiredMark ? (
+              <span className="ml-1 text-destructive" aria-hidden>
+                *
+              </span>
+            ) : null}
+          </span>
         </label>
       )
     }

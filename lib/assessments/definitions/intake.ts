@@ -12,7 +12,7 @@ export const INTAKE_NICKNAME = "Intake"
 export const INTAKE_CLIENT_FACING_NAME = "Your details"
 export const INTAKE_CLIENT_LAYOUT = "one_page" as const
 export const INTAKE_INSTRUCTIONS =
-  "Your details help me look after you and arrange payment. The client agreement on the next page explains how they're kept and used."
+  "Your details help me look after you and arrange payment. The client agreement explains how they're kept and used."
 
 export const INTAKE_PREFILL_FROM = [
   "client.first_name",

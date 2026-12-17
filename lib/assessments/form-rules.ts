@@ -479,7 +479,9 @@ export function validateAnswers(
     if (!hasAnswer(element, answers)) {
       errors.push({
         elementKey: element.elementKey,
-        message: "This question is required.",
+        message:
+          element.listConfig?.requiredMessage?.trim() ||
+          "This question is required.",
       })
     }
   }

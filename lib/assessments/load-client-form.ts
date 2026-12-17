@@ -12,10 +12,16 @@ import {
   clients,
   practices,
 } from "@/db/schema"
+import { loadCurrentAgreementVersion } from "@/lib/agreement/load"
+import type { AgreementBlock } from "@/lib/agreement/types"
 import { buildIntakePrefill } from "@/lib/assessments/intake-prefill"
 import { loadMedicalContactsForClient } from "@/lib/medical-contacts/load"
 import { asc } from "drizzle-orm"
 import { clientFacingNameOf } from "@/lib/assessments/assessment-names"
+import {
+  loadBatteryNavContext,
+  type BatteryNavContext,
+} from "@/lib/assessments/battery-nav"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import type { ClientFormLayout } from "@/lib/assessments/client-layout"
 import { definitionUsesSharedClientForm } from "@/lib/assessments/needs-shared-client-form"
@@ -25,6 +31,15 @@ import {
 } from "@/lib/assessments/definitions/intake"
 import type { FormAnswers, FormElement } from "@/lib/assessments/form-rules"
 import { db } from "@/lib/db"
+
+export const AGREEMENT_ASSESSMENT_CODE = "AGREEMENT"
+
+export type ClientFormAgreement = {
+  versionId: string
+  versionNumber: number
+  isDraft: boolean
+  blocks: AgreementBlock[]
+}
 
 export type ClientFormQuestionnaire = {
   practiceName: string
@@ -45,6 +60,10 @@ export type ClientFormQuestionnaire = {
     ndisLabel: string | null
     dateOfBirth: string | null
   }
+  /** Current agreement text for AGREEMENT forms (CP-12). */
+  agreement?: ClientFormAgreement
+  /** Multi-step link position (same as questionnaire loader). */
+  batteryNav: BatteryNavContext
 }
 
 function isLinkUsable(accessStatus: string, expiresAt: Date) {
@@ -160,6 +179,22 @@ export async function loadClientFormForToken(
 
   if (!practice) {
     return { ok: false }
+  }
+
+  const batteryNav = await loadBatteryNavContext(accessLink.assessmentAccessLinkId)
+
+  let agreement: ClientFormAgreement | undefined
+  if (definitionMeta.assessmentCode === AGREEMENT_ASSESSMENT_CODE) {
+    const current = await loadCurrentAgreementVersion(accessLink.practiceId)
+    if (!current) {
+      return { ok: false }
+    }
+    agreement = {
+      versionId: current.agreementVersionId,
+      versionNumber: current.versionNumber,
+      isDraft: current.isDraft,
+      blocks: current.bodyJson,
+    }
   }
 
   let initialAnswers: FormAnswers | undefined
@@ -322,6 +357,8 @@ export async function loadClientFormForToken(
           : loaded.elements,
       initialAnswers,
       intakeOnFile,
+      agreement,
+      batteryNav,
     },
   }
 }

@@ -1,3 +1,8 @@
+import {
+  clientNeedsAgreement,
+  loadCurrentAgreementVersion,
+} from "@/lib/agreement/load"
+import { withAgreementStep } from "@/lib/agreement/chain"
 import { loadSendableAssessmentByUpperCode } from "@/lib/assessments/load-sendable-assessments"
 import {
   orderSendableAssessments,
@@ -59,5 +64,18 @@ export async function resolveBatteryChainCodes(
       return smartGoals.length > 0
     })
 
-  return { ok: true, codes, smartGoals }
+  const needsAgreement = await clientNeedsAgreement(clientId, practiceId)
+  const withAgreement = withAgreementStep(codes, needsAgreement)
+
+  if (withAgreement.some((code) => code.toUpperCase() === "AGREEMENT")) {
+    const current = await loadCurrentAgreementVersion(practiceId)
+    if (!current) {
+      return {
+        ok: false,
+        error: "There's no current agreement to send.",
+      }
+    }
+  }
+
+  return { ok: true, codes: withAgreement, smartGoals }
 }

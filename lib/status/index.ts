@@ -75,6 +75,11 @@ export const ASQ_STATUS_CONFIG: Record<string, StatusConfig> = {
   completed: { label: "Completed", variant: "success" },
 }
 
+export const AGREEMENT_STATUS_CONFIG: Record<string, StatusConfig> = {
+  needed: { label: "Agreement needed", variant: "warning" },
+  accepted: { label: "Accepted", variant: "success" },
+}
+
 export function getStatusConfig(
   map: Record<string, StatusConfig>,
   status: string

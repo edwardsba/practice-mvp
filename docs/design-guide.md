@@ -254,7 +254,7 @@ What clients see (assessment links and, later, the pre-session form) is calm, pl
 
 - **CP-1 No app chrome:** no menu and no practitioner data. Just the practice name, the client-facing name (AT-2) and the instructions (AT-5).
 - **CP-2 The shared form engine only,** laid out as a Questionnaire (AT-14) or a Client form (AT-16), with a final 'Submit'. No saving before Submit until the client portal exists (PV-4).
-- **CP-3 Nothing is required** unless clinically necessary. Every Yes / No question offers "I'd rather talk about it in person". The intake (AT-16) is the exception: its administrative questions may be required (first name, last name, date of birth), and its Yes / No questions offer only Yes and No.
+- **CP-3 Nothing is required** unless clinically or legally necessary. Every Yes / No question offers "I'd rather talk about it in person". The intake (AT-16) is the exception: its administrative questions may be required (first name, last name, date of birth), and its Yes / No questions offer only Yes and No.
 - **CP-4 Wording speaks to the client** ("you"), at a reading age of about 12.
 - **CP-5 After sending:** the one shared thank-you page ('Thank you. Your answers have been submitted. You can close this page now.'). It never names the practitioner. The link can't be used again.
 - **CP-6 Colours:** only grey, amber and green for progress, and red for errors. Purple is never shown to clients.
@@ -263,6 +263,7 @@ What clients see (assessment links and, later, the pre-session form) is calm, pl
 - **CP-9 Panels.** On client forms, each subgroup is its own card, titled by the subgroup label. Every question can be answered, if only with "No", "None of these", "Not sure" or "I'd rather talk about it in person". Sub-questions are indented, as everywhere (AT-9). A panel whose questions are all hidden (for example, a payment option not ticked) is not shown.
 - **CP-10 Progress chips** follow PG-6. On client forms: the current page is dark; not opened is grey; visited with any visible question unanswered is amber, with the count; visited with everything answered is green. "Answered" includes No, None of these, Not sure and I'd rather talk about it in person. On a one-page client form, the chips follow the card in view.
 - **CP-11 Helpful pre-fills.** A client form may fill in an answer or add a first card from an earlier answer (e.g. Divorced → "Yes" to past relationships and a "Your former partner" card). It only fills what's unanswered, never overwrites the client, and shows "Filled in from your relationship status. Change it if it's not right." until they change it. (Not used by the Background self-report since v5.) The intake also pre-fills first name, last name, mobile and email from the client's own record, on the same terms. For a client already on file, the intake pre-fills what's held: details, preferences, emergency contacts, GP and professionals, and medication. Medicare and NDIS numbers are shown only as their last three digits, with Change to enter new ones. A detail shown as on file counts as answered for the section chip (CP-10), until the client taps Change. If the client keeps it, the answer is saved as on file and the results show "On file, not changed". A changed date of birth is confirmed with the shared confirm dialog ("Change your date of birth?", with Change date and Don't change date, which puts back the date on file); a date in the future is an error and can't be submitted. Removing a pre-filled emergency contact doesn't delete it; it's flagged to the practitioner.
+- **CP-12 The Agreement.** A client form with one question: the full agreement on the page (never a scroll box or a link), its version number, one tick ("I have read this agreement and I accept it.") and Submit. It follows the Intake when the client hasn't accepted the current version, and can be sent on its own. A version's text never changes; a change to the service is a new version. Each acceptance stores the version, the name on file, and the date and time, and makes one PDF with a fingerprint. It's a record of its own, not an assessment result. No typed name, signature, IP address or device details. A draft version says "Draft, for testing only" on the page, the client page and every PDF page. The client page's Agreement card shows "Agreement needed" (amber) or "Accepted" (green), with Send agreement or Download PDF.
 
 ## 11. Assessments and results (AS)
 
@@ -545,7 +546,7 @@ Each part is built once as a shared component and used by every template that li
   - **Not numbered:** instructions, notes and headings.
   - **On the form** only the number shows ("3.", "3.1"), because the section heading shows the letter. **On results pages and in reports** the full reference shows ("C3.1").
   - **Display only.** Numbers are worked out from question order and never stored. Answers stay linked by question key, so reordering or adding questions never changes saved answers.
-- **AT-12 Required mark.** A required question shows a red * after its text. Optional questions have no mark. A sub-question is required only while it is shown. Which questions are required is set per assessment; on client forms, only what is clinically necessary (CP-3).
+- **AT-12 Required mark.** A required question shows a red * after its text. Optional questions have no mark. A sub-question is required only while it is shown. Which questions are required is set per assessment; on client forms, only what is clinically necessary (CP-3). On a single tick box, the * sits at the end of its label.
 - **AT-13 Buttons.** At the end of the form, never floating (FM-14), laid out by screen width (BT-8). One primary button per form (BT-2). Labels: Submit (send the form), Cancel (practitioner: leave without saving), Back and Next (between pages of a split Client form).
 
 ### 15C. The templates, part by part
@@ -584,9 +585,9 @@ Each part is built once as a shared component and used by every template that li
 | 5 | Buttons (AT-13) | Submit; Back and Next between pages when split |
 | 6 | After Submit (AT-22) | Thank-you page |
 
-  **One page by default,** to keep it simple. A long form may be split into pages, one section per page, decided form by form and recorded in its definition.
+  **One page by default,** to keep it simple. A long form may be split into pages, one section per page, decided form by form and recorded in its definition. When another step follows in the same link, the last button reads 'Next Page →'.
 
-  **Intake.** Sent before the first appointment. One page, sections A About you, B Funding, C Emergency contacts, D Your doctors and health professionals; the Agreement follows as its own step. Its answers are kept as given and also update the client record, active Medicare and NDIS claims, emergency contacts and the medication record, with each replaced value kept in the audit trail. Anything that must link to the practitioner's lists (insurers, plan managers, professionals) stays with the answers until the practitioner links it. Health professionals (GP, prescribers, others) are asked for first name ('If you know it') and last name separately; last name is the key detail for '+ Add another'. Emergency contacts keep one Name field.
+  **Intake.** Sent before the first appointment. One page, sections A About you, B Funding, C Emergency contacts, D Your doctors and health professionals; the Agreement follows as its own step when it's needed (CP-12). Its answers are kept as given and also update the client record, active Medicare and NDIS claims, emergency contacts and the medication record, with each replaced value kept in the audit trail. Anything that must link to the practitioner's lists (insurers, plan managers, professionals) stays with the answers until the practitioner links it. Health professionals (GP, prescribers, others) are asked for first name ('If you know it') and last name separately; last name is the key detail for '+ Add another'. Emergency contacts keep one Name field.
 
 - **AT-17 Imported.** No form.
 
@@ -616,7 +617,7 @@ Each part is built once as a shared component and used by every template that li
 
 - **AT-22 After Submit.** Clients: the one shared thank-you page (CP-5), which never names the practitioner. Practitioners: the new result's results page (AT-23), whose back arrow goes to the client's Assessments.
 - **AT-23 Results page.** The shared results view for every template (AS-1, AS-3): header with the nickname and, under it, the formal name; the details card, which on results pages adds a third line under the date, "Completed by client" or "Completed by practitioner" (Imported: client); the summary box; then every shown question with its full reference (AT-11) and answer, in form order. An optional question left blank shows "Not answered".
-- **AT-24 Missing required answers.** Each missed question gets a red outline and "Please answer this question." under it (FM-4). The page scrolls to the first one and moves focus to it. A red line above the Submit button also says how many need an answer ("2 questions need an answer"), so the reason is visible where the button was tapped. The errors clear as each question is answered.
+- **AT-24 Missing required answers.** Each missed question gets a red outline and "Please answer this question." under it (FM-4). The page scrolls to the first one and moves focus to it. A red line above the Submit button also says how many need an answer ("2 questions need an answer"), so the reason is visible where the button was tapped. The errors clear as each question is answered. A question can have its own message for a missing answer (Agreement: 'Tick the box to accept the agreement.'). A form with one question shows no count line.
 - **AT-25 Editing an earlier result** (practitioner). Only results the practitioner completed can be edited. A client's answers are kept as the client gave them and are never changed by the practitioner: a client-completed result has no Edit. Editing opens the same form with the saved answers filled in and the details card showing the result's date. Submit updates that result (never a new one) and returns to its results page. Cancel follows AT-19.
 
 ### 15F. Edge cases
@@ -682,12 +683,14 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | — | Main reason for attending | Stored in the old stressors record; no longer shown on the Background page | Move to the intake assessment (with Ben) |
 | PV-9 | Client privacy notice | The client forms' privacy box (from BR.6) isn't part of the templates; its wording isn't agreed, so client forms don't currently meet PV-9 | Agree the wording with Ben (possibly as the intake's collection notice), then revisit PV-9 |
 | PV-11 | Hosting | Vercel Hobby allows one rate-limit rule and doesn't permit commercial use | Upgrade to Pro before real client data; then split the page and submit limits |
+| CP-12 | Agreement | Version 1 is an unchecked draft with two details to confirm and an APS Charter that isn't attached | Legal check, then version 2, before real client data |
 ## Appendix B: Change log
 
 One row per change to the guide, newest first. Retired rules are recorded here and never reused.
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 18 Dec 2026 | CP-3, CP-12, AT-12, AT-16, AT-24 | The Agreement: a step after the Intake, versioned text, acceptance record and PDF, Agreement card on the client page (migration 0114) | Round IN.3 |
 | 17 Dec 2026 | AT-6, IV-9 | IN.2b.14: interview chips evenly spaced, no part gaps (AT-6, IV-9). | Round IN.2b.14 |
 | 16 Dec 2026 | AT-16, FM-10, DT-6 | IN.2b.12: first/last names for professionals on the intake (AT-16); Main only on purpose (FM-10, DT-6); Main GP and Prescribing doctor always shown (DT-6). | Round IN.2b.12 |
 | 16 Dec 2026 | PN-1, PN-3, PN-6, FM-10 | IN.2b.10: forms open in side panels (PN-1); Save shows details (PN-3); add while choosing (PN-6); Link uses the shared contact forms (FM-10). | Round IN.2b.10 |

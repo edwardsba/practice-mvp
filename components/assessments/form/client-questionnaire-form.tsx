@@ -21,6 +21,7 @@ import {
   type FormAnswers,
   type FormValidationError,
 } from "@/lib/assessments/form-rules"
+import { clientPrimarySubmitLabel } from "@/lib/assessments/client-submit-label"
 import {
   REQUIRED_QUESTION_ERROR,
   SUBMIT_SEND_FAILED_MESSAGE,
@@ -302,7 +303,7 @@ export function ClientQuestionnaireForm({
 
   const showNext =
     data.batteryNav.isBatteryStep && !data.batteryNav.isLastInBattery
-  const primaryLabel = showNext ? "Next Page →" : "Submit"
+  const primaryLabel = clientPrimarySubmitLabel(showNext)
 
   const countLine =
     errors.length > 0 ? requiredAnswerCountMessage(errors.length) : submitError

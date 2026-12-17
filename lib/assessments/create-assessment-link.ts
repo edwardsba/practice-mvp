@@ -9,6 +9,7 @@ import {
   auditEvents,
   clients,
 } from "@/db/schema"
+import { loadCurrentAgreementVersion } from "@/lib/agreement/load"
 import { canCreateClientAssessmentLink } from "@/lib/assessments/sendable-assessments"
 import { hashAssessmentToken } from "@/lib/assessments/token"
 import { db } from "@/lib/db"
@@ -41,6 +42,26 @@ export async function createAssessmentLink(
 ): Promise<CreateAssessmentLinkResult> {
   const { clientId, practiceId, practitionerProfileId, assessmentCode, userId } =
     params
+
+  if (assessmentCode.toUpperCase() === "INTAKE") {
+    return {
+      ok: false,
+      error:
+        "The Intake can't be sent on its own. Use a multi-step send so the Agreement can follow when needed.",
+      status: 400,
+    }
+  }
+
+  if (assessmentCode.toUpperCase() === "AGREEMENT") {
+    const current = await loadCurrentAgreementVersion(practiceId)
+    if (!current) {
+      return {
+        ok: false,
+        error: "There's no current agreement to send.",
+        status: 400,
+      }
+    }
+  }
 
   const [client] = await db
     .select({

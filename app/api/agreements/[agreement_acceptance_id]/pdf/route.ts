@@ -3,6 +3,11 @@ import { createHash } from "node:crypto"
 import { NextResponse } from "next/server"
 
 import { agreementPdfFilename } from "@/lib/agreement/format"
+import {
+  AgreementAcceptanceNotFoundError,
+  agreementPdfDownloadErrorResponse,
+  isAgreementAcceptanceId,
+} from "@/lib/agreement/pdf-download-error"
 import { ensureAgreementPdfStored } from "@/lib/agreement/store-agreement-pdf"
 import { requirePractitionerContext } from "@/lib/auth"
 import { auditEvents } from "@/db/schema"
@@ -20,14 +25,27 @@ export async function GET(_request: Request, { params }: RouteParams) {
   const context = await requirePractitionerContext()
   const { agreement_acceptance_id: agreementAcceptanceId } = await params
 
+  if (!isAgreementAcceptanceId(agreementAcceptanceId)) {
+    const { status, error } = agreementPdfDownloadErrorResponse({
+      kind: "not_found",
+    })
+    return NextResponse.json({ error }, { status })
+  }
+
   let stored
   try {
     stored = await ensureAgreementPdfStored(
       agreementAcceptanceId,
       context.practiceId
     )
-  } catch {
-    return NextResponse.json({ error: "Not found." }, { status: 404 })
+  } catch (error) {
+    const failure =
+      error instanceof AgreementAcceptanceNotFoundError
+        ? ({ kind: "not_found" } as const)
+        : ({ kind: "pdf_failed" } as const)
+    const { status, error: message } =
+      agreementPdfDownloadErrorResponse(failure)
+    return NextResponse.json({ error: message }, { status })
   }
 
   const digest = sha256Hex(stored.buffer)
@@ -41,6 +59,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
   await db.insert(auditEvents).values({
     practiceId: context.practiceId,
     userId: context.userId,
+    clientId: stored.clientId,
     eventType: "agreement.pdf_downloaded",
     entityType: "agreement_acceptance",
     entityId: agreementAcceptanceId,

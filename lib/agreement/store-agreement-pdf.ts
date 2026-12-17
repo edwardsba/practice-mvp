@@ -8,6 +8,7 @@ import {
   practices,
 } from "@/db/schema"
 import { generateAgreementPdfBuffer } from "@/lib/agreement/generate-agreement-pdf"
+import { AgreementAcceptanceNotFoundError } from "@/lib/agreement/pdf-download-error"
 import type { AgreementBlock } from "@/lib/agreement/types"
 import { db } from "@/lib/db"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -28,6 +29,7 @@ export type StoredAgreementPdf = {
   buffer: Buffer
   versionNumber: number
   acceptedAt: Date
+  clientId: string
 }
 
 /**
@@ -77,7 +79,7 @@ export async function ensureAgreementPdfStored(
     .limit(1)
 
   if (!row) {
-    throw new Error("Agreement acceptance not found.")
+    throw new AgreementAcceptanceNotFoundError()
   }
 
   const storagePath = `${row.clientId}/${row.agreementAcceptanceId}.pdf`
@@ -97,6 +99,7 @@ export async function ensureAgreementPdfStored(
       buffer,
       versionNumber: row.versionNumber,
       acceptedAt: row.acceptedAt,
+      clientId: row.clientId,
     }
   }
 
@@ -143,6 +146,7 @@ export async function ensureAgreementPdfStored(
       buffer,
       versionNumber: row.versionNumber,
       acceptedAt: row.acceptedAt,
+      clientId: row.clientId,
     }
   }
 
@@ -214,6 +218,7 @@ export async function ensureAgreementPdfStored(
       buffer: racedBuffer,
       versionNumber: row.versionNumber,
       acceptedAt: row.acceptedAt,
+      clientId: row.clientId,
     }
   }
 
@@ -257,5 +262,6 @@ export async function ensureAgreementPdfStored(
     buffer,
     versionNumber: row.versionNumber,
     acceptedAt: row.acceptedAt,
+    clientId: row.clientId,
   }
 }

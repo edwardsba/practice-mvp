@@ -12,6 +12,7 @@ import {
   AGREEMENT_PDF_DRAFT_BANNER,
   generateAgreementPdf,
 } from "@/lib/agreement/generate-agreement-pdf"
+import { agreementPdfDownloadErrorResponse } from "@/lib/agreement/pdf-download-error"
 import { agreementFingerprint } from "@/lib/agreement/plain-text"
 import { agreementVersionMatchesCurrent } from "@/lib/agreement/version-check"
 import {
@@ -253,13 +254,27 @@ check(
   "2026-12-18"
 )
 
+check(
+  "missing acceptance → 404",
+  agreementPdfDownloadErrorResponse({ kind: "not_found" }),
+  { status: 404, error: "Not found." }
+)
+check(
+  "pdf failed → 500",
+  agreementPdfDownloadErrorResponse({ kind: "pdf_failed" }),
+  {
+    status: 500,
+    error: "The PDF couldn't be made. Please try again.",
+  }
+)
+
 async function runPdfChecks() {
-  const draft = await generateAgreementPdf({
+  const full = await generateAgreementPdf({
     practiceName: "Test Practice",
     title: "Client agreement",
     versionNumber: 1,
     isDraft: true,
-    blocks: AGREEMENT_V1_BLOCKS.slice(0, 8),
+    blocks: AGREEMENT_V1_BLOCKS,
     acceptance: {
       acceptedName: "Test Person",
       acceptedAt,
@@ -267,20 +282,27 @@ async function runPdfChecks() {
       bodySha256: AGREEMENT_V1_FINGERPRINT,
     },
   })
-  assert.ok(draft.buffer.toString("utf8", 0, 4) === "%PDF", "PDF magic")
-  assert.ok(draft.pageChrome.length > 1, "more than one page")
+  assert.ok(full.buffer.toString("utf8", 0, 4) === "%PDF", "PDF magic")
+  check("v1 PDF page count after footers", full.pageChrome.length, 4)
   assert.ok(
-    draft.pageChrome.every((page) => page.draftBanner === AGREEMENT_PDF_DRAFT_BANNER),
+    full.pageChrome.every(
+      (page) => page.draftBanner === AGREEMENT_PDF_DRAFT_BANNER
+    ),
     "draft banner on every page"
   )
   console.log("ok — draft PDF chrome")
 
-  const live = await generateAgreementPdf({
+  const short = await generateAgreementPdf({
     practiceName: "Test Practice",
     title: "Client agreement",
     versionNumber: 1,
     isDraft: false,
-    blocks: AGREEMENT_V1_BLOCKS.slice(0, 8),
+    blocks: [
+      {
+        type: "paragraph",
+        runs: [{ text: "A short agreement for one page." }],
+      },
+    ],
     acceptance: {
       acceptedName: "Test Person",
       acceptedAt,
@@ -288,8 +310,9 @@ async function runPdfChecks() {
       bodySha256: AGREEMENT_V1_FINGERPRINT,
     },
   })
+  check("short non-draft PDF page count", short.pageChrome.length, 1)
   assert.ok(
-    live.pageChrome.every((page) => page.draftBanner === null),
+    short.pageChrome.every((page) => page.draftBanner === null),
     "no draft banner when not draft"
   )
   console.log("ok — non-draft PDF chrome")

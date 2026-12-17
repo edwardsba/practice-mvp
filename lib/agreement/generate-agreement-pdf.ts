@@ -206,6 +206,8 @@ export function drawAgreementPdf(
   const total = range.count
   for (let i = 0; i < total; i++) {
     doc.switchToPage(range.start + i)
+    // Footers sit below the content margin; zero bottom so PDFKit does not add pages.
+    doc.page.margins.bottom = 0
     doc
       .font("Helvetica")
       .fontSize(9)

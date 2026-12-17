@@ -3,12 +3,19 @@ import { notFound } from "next/navigation"
 import { and, eq } from "drizzle-orm"
 
 import { ClientSummaryPanel } from "@/app/clients/[client_id]/client-summary-menu"
+import { ClientAgreementCard } from "@/components/clients/client-agreement-card"
 import { ClientContactDetailsCard } from "@/components/clients/client-contact-details-card"
 import {
   ClientPanel,
   ClientPanelField,
   ClientPanelFields,
 } from "@/components/clients/client-panel"
+import { agreementCardModel } from "@/lib/agreement/card-state"
+import {
+  clientNeedsAgreement,
+  loadCurrentAgreementVersion,
+  loadLatestAcceptance,
+} from "@/lib/agreement/load"
 import { ClientStatusControl } from "@/components/clients/client-status-control"
 import { ReferralFundingQuickView } from "@/components/clients/referral-funding-quick-view"
 import { AppShell } from "@/components/app-shell"
@@ -158,6 +165,34 @@ export default async function ClientDetailPage({
     activeTreatmentPlan?.smartGoalItems ?? []
   )
 
+  const [currentAgreement, latestAgreementAcceptance, needsAgreement] =
+    await Promise.all([
+      loadCurrentAgreementVersion(context.practiceId),
+      loadLatestAcceptance(clientId, context.practiceId),
+      clientNeedsAgreement(clientId, context.practiceId),
+    ])
+  const agreementCard = agreementCardModel(
+    currentAgreement
+      ? {
+          currentVersionNumber: currentAgreement.versionNumber,
+          currentIsDraft: currentAgreement.isDraft,
+          currentAccepted: !needsAgreement,
+          latestAcceptance: latestAgreementAcceptance
+            ? {
+                agreementAcceptanceId:
+                  latestAgreementAcceptance.agreementAcceptanceId,
+                versionNumber: latestAgreementAcceptance.versionNumber,
+                acceptedAt: latestAgreementAcceptance.acceptedAt,
+              }
+            : null,
+        }
+      : null
+  )
+  const agreementSendChips = defaultBatteryAssessments.map((chip) => ({
+    ...chip,
+    selected: chip.code.toUpperCase() === "AGREEMENT",
+  }))
+
   let emergencyContacts: Awaited<ReturnType<typeof loadEmergencyContacts>> = []
   try {
     emergencyContacts = await loadEmergencyContacts(
@@ -295,6 +330,18 @@ export default async function ClientDetailPage({
           }}
           identity={background?.demographics.identity ?? emptyIdentity()}
         />
+
+        {agreementCard ? (
+          <ClientAgreementCard
+            model={agreementCard}
+            practiceId={context.practiceId}
+            clientId={clientId}
+            clientEmail={client.email?.trim() || null}
+            practitionerProfileId={context.practitionerProfileId}
+            templateVariables={questionnaireTemplateVariables}
+            agreementChips={agreementSendChips}
+          />
+        ) : null}
 
         <ClientPanel
           title="Emergency details"

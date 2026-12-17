@@ -16,6 +16,8 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { StatusBadge } from "@/components/ui/status-badge"
+import type { StatusConfig } from "@/lib/status"
 import { cn } from "@/lib/utils"
 
 export function ClientPanelFields({
@@ -103,6 +105,19 @@ type ClientPanelExpand = ClientPanelBase & {
   menuContent?: never
   openHref?: never
   openLabel?: never
+  status?: never
+  statusMap?: never
+}
+
+type ClientPanelStatus = ClientPanelBase & {
+  control: "status"
+  status: string
+  statusMap: Record<string, StatusConfig>
+  menuContent?: never
+  expandedContent?: never
+  openHref?: never
+  openLabel?: never
+  defaultExpanded?: never
 }
 
 export type ClientPanelProps =
@@ -110,9 +125,10 @@ export type ClientPanelProps =
   | ClientPanelOpen
   | ClientPanelEdit
   | ClientPanelExpand
+  | ClientPanelStatus
 
 /**
- * Shared client-details panel: title + one control (menu / open / expand) + body.
+ * Shared client-details panel: title + one control (menu / open / expand / status) + body.
  */
 export function ClientPanel(props: ClientPanelProps) {
   const { title, children, className, control, id } = props
@@ -127,6 +143,9 @@ export function ClientPanel(props: ClientPanelProps) {
     >
       <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 px-4 py-0">
         <CardTitle className="text-base font-semibold">{title}</CardTitle>
+        {control === "status" ? (
+          <StatusBadge status={props.status} statusMap={props.statusMap} />
+        ) : null}
         {control === "menu" ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

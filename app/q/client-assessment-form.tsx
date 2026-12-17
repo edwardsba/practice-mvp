@@ -3,12 +3,16 @@
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
+import { AgreementBody } from "@/components/agreement/agreement-body"
 import { ClientThankYou } from "@/components/assessments/client-thank-you"
 import { AssessmentFormCore } from "@/components/assessments/form/assessment-form-core"
 import { AssessmentHeader } from "@/components/assessments/form/assessment-header"
 import { AssessmentInstructions } from "@/components/assessments/form/assessment-instructions"
 import { FormActions } from "@/components/assessments/form/form-actions"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import type { ClientFormAgreement } from "@/lib/assessments/load-client-form"
+import type { BatteryNavContext } from "@/lib/assessments/battery-nav"
+import { clientPrimarySubmitLabel } from "@/lib/assessments/client-submit-label"
 import {
   DATE_OF_BIRTH_FUTURE_ERROR,
   dateOfBirthIsFuture,
@@ -74,6 +78,8 @@ export function ClientAssessmentForm({
   elements,
   initialAnswers,
   intakeOnFile,
+  agreement,
+  batteryNav,
 }: {
   stepId: string
   practiceName: string
@@ -90,6 +96,8 @@ export function ClientAssessmentForm({
     ndisLabel: string | null
     dateOfBirth: string | null
   }
+  agreement?: ClientFormAgreement
+  batteryNav?: BatteryNavContext
 }) {
   const router = useRouter()
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -479,7 +487,13 @@ export function ClientAssessmentForm({
       const response = await fetch("/api/assessments/submit-form", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ stepId, answers: answersForSubmit() }),
+        body: JSON.stringify({
+          stepId,
+          answers: answersForSubmit(),
+          ...(agreement
+            ? { agreementVersionId: agreement.versionId }
+            : {}),
+        }),
       })
       const data = (await response.json()) as SubmitResponse
       if (data.reload) {
@@ -517,8 +531,19 @@ export function ClientAssessmentForm({
 
   const ungrouped = currentSection?.groupLabel === UNGROUPED_SECTION_KEY
   const singleSection = sections.length === 1
+  const answerableCount = elements.filter(
+    (element) => element.elementType !== "note"
+  ).length
   const countLine =
-    errors.length > 0 ? requiredAnswerCountMessage(errors.length) : submitError
+    errors.length > 0
+      ? answerableCount <= 1
+        ? null
+        : requiredAnswerCountMessage(errors.length)
+      : submitError
+  const hasLaterStep = Boolean(
+    batteryNav?.isBatteryStep && !batteryNav.isLastInBattery
+  )
+  const primaryLabel = clientPrimarySubmitLabel(hasLaterStep)
 
   return (
     <div className="mx-auto w-full max-w-lg px-4 py-8 pb-16">
@@ -529,8 +554,20 @@ export function ClientAssessmentForm({
           title={assessmentName}
           headingRef={headingRef}
         />
+        {agreement ? (
+          <p className="text-sm text-muted-foreground">
+            Version {agreement.versionNumber}
+            {agreement.isDraft ? " · Draft, for testing only" : null}
+          </p>
+        ) : null}
         <AssessmentInstructions instructions={introText} />
       </div>
+
+      {agreement ? (
+        <div className="mb-6">
+          <AgreementBody blocks={agreement.blocks} />
+        </div>
+      ) : null}
 
       {showProgress && sections.length > 0 ? (
         <div
@@ -671,7 +708,7 @@ export function ClientAssessmentForm({
         {isOnePage ? (
           <FormActions
             errorMessage={loading ? null : countLine}
-            primaryLabel="Submit"
+            primaryLabel={primaryLabel}
             primaryPendingLabel="Submitting…"
             pending={loading}
             onPrimary={() => void handleSend()}
@@ -679,7 +716,7 @@ export function ClientAssessmentForm({
         ) : isLast ? (
           <FormActions
             errorMessage={loading ? null : countLine}
-            primaryLabel="Submit"
+            primaryLabel={primaryLabel}
             primaryPendingLabel="Submitting…"
             pending={loading}
             onPrimary={() => void handleSend()}
@@ -698,6 +735,11 @@ export function ClientAssessmentForm({
             secondaryDisabled={loading || isFirst}
           />
         )}
+        {agreement ? (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Not ready to accept? Contact the practice before your appointment.
+          </p>
+        ) : null}
       </div>
     </div>
   )

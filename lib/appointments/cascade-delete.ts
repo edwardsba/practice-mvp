@@ -42,6 +42,7 @@ export type AppointmentCascadeSummary = {
  *   assessment_results      -> assessment_instances
  *   battery_instances       -> assessment_instances (x4), assessment_access_links (x6)
  *   communications          -> assessment_access_links (kept, not deleted — see below)
+ *   agreement_acceptances   -> assessment_instances (ON DELETE SET NULL; acceptance kept)
  *
  * Accepts either the plain db client (for a read-only summary) or an
  * open transaction (for the actual delete), since both expose the same

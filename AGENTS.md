@@ -140,6 +140,7 @@ Shared mutations that span multiple routes may live under `lib/actions/`.
 | Treatment / crisis plans | under `app/clients/[client_id]/` | `lib/treatment-plans/`, `lib/crisis-plans/` | `06`, `07` |
 | Communications / email | client communications + modals | `lib/email/`, `lib/communications/` | `13`, `15` |
 | Practice / practitioner | `app/practice/`, `app/practitioner/`, `app/settings/` | `lib/practitioner/` | `11` |
+| Agreement | client form `AGREEMENT` on `/q`; card on `app/clients/[client_id]/`; PDF `GET /api/agreements/[agreement_acceptance_id]/pdf` | `lib/agreement/` (versions, accept, PDF, chain); bucket `agreement-pdfs` | `21-agreements` |
 
 Assessment instruments are data-driven (definitions/elements/options). Seed via `npm run seed:*` scripts. Batteries can append modules from DB trigger rules.
 
@@ -263,7 +264,7 @@ No committed `.env.example`. Typical vars (from code usage):
 
 Never log or return secrets, raw assessment tokens, or unnecessary clinical payloads.
 
-Storage buckets include report/session-note/treatment/crisis PDFs and practitioner signatures — use existing helpers in `lib/`.
+Storage buckets include report/session-note/treatment/crisis/agreement PDFs and practitioner signatures — use existing helpers in `lib/`.
 
 ## Testing and validation
 

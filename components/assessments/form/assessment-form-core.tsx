@@ -182,20 +182,13 @@ export function AssessmentFormCore({
           {isNote ? (
             <p className="text-sm text-muted-foreground">{element.questionText}</p>
           ) : isTick ? (
-            <div>
-              {showRequiredMark ? (
-                <p className="text-sm font-medium">
-                  <span className="text-destructive" aria-hidden>
-                    *
-                  </span>
-                </p>
-              ) : null}
-              {isGroupFirst ? (
+            isGroupFirst ? (
+              <div>
                 <p className="text-xs text-muted-foreground">
                   Answer at least one of these.
                 </p>
-              ) : null}
-            </div>
+              </div>
+            ) : null
           ) : (
             <div>
               <label
@@ -248,6 +241,7 @@ export function AssessmentFormCore({
               error={Boolean(errorMessage)}
               disabled={disabled}
               listPresentation={listPresentation}
+              showRequiredMark={isTick ? showRequiredMark : false}
               showConditionHint={
                 element.elementType === "person_list" &&
                 Boolean(conditionHintKeys?.has(element.elementKey))

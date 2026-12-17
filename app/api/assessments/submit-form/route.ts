@@ -10,6 +10,13 @@ import {
   auditEvents,
 } from "@/db/schema"
 import {
+  AgreementStaleError,
+  recordAgreementAcceptance,
+} from "@/lib/agreement/accept"
+import { loadCurrentAgreementVersion } from "@/lib/agreement/load"
+import { ensureAgreementPdfStored } from "@/lib/agreement/store-agreement-pdf"
+import { agreementVersionMatchesCurrent } from "@/lib/agreement/version-check"
+import {
   completeBatteryIfLastLink,
   markBatteryInProgress,
 } from "@/lib/assessments/battery-chain"
@@ -26,6 +33,7 @@ import {
 import { recordInvalidClientLink } from "@/lib/assessments/client-link-session-store"
 import { evaluateAndAppendTriggers } from "@/lib/assessments/evaluate-triggers"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
+import { AGREEMENT_ASSESSMENT_CODE } from "@/lib/assessments/load-client-form"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import { definitionUsesSharedClientForm } from "@/lib/assessments/needs-shared-client-form"
 import { scoreAssessment } from "@/lib/assessments/scoring/score-assessment"
@@ -36,6 +44,7 @@ import { db } from "@/lib/db"
 type SubmitFormBody = {
   stepId?: string
   answers?: FormAnswers
+  agreementVersionId?: unknown
 }
 
 function parseAnswers(value: unknown): FormAnswers | null {
@@ -130,6 +139,25 @@ export async function POST(request: Request) {
     )
   }
 
+  const isAgreement = definition.assessmentCode === AGREEMENT_ASSESSMENT_CODE
+
+  if (isAgreement) {
+    const current = await loadCurrentAgreementVersion(instance.practiceId)
+    const versionCheck = agreementVersionMatchesCurrent(
+      body.agreementVersionId,
+      current?.agreementVersionId
+    )
+    if (!versionCheck.ok) {
+      return NextResponse.json(
+        {
+          error: "This agreement has been updated. Please read the new version.",
+          reload: true,
+        },
+        { status: 409 }
+      )
+    }
+  }
+
   const prepared = prepareClientFormSubmission(definition.elements, answers)
   if (!prepared.ok) {
     return NextResponse.json(
@@ -167,21 +195,23 @@ export async function POST(request: Request) {
     }
   })
 
-  const scored = definition.scoringEnabled
-    ? scoreAssessment({
-        assessmentCode: definition.assessmentCode,
-        responses: responseValues.map((row) => ({
-          assessmentElementId: row.assessmentElementId,
-          elementKey: row.elementKey,
-          domainCode: row.domainCode,
-          dataType: row.dataType,
-          scoreValue: row.scoreValue,
-          responseValue: row.responseValue,
-        })),
-      })
-    : null
+  const scored =
+    !isAgreement && definition.scoringEnabled
+      ? scoreAssessment({
+          assessmentCode: definition.assessmentCode,
+          responses: responseValues.map((row) => ({
+            assessmentElementId: row.assessmentElementId,
+            elementKey: row.elementKey,
+            domainCode: row.domainCode,
+            dataType: row.dataType,
+            scoreValue: row.scoreValue,
+            responseValue: row.responseValue,
+          })),
+        })
+      : null
 
   const now = new Date()
+  let agreementAcceptanceId: string | null = null
 
   try {
     await db.transaction(async (tx) => {
@@ -235,68 +265,94 @@ export async function POST(request: Request) {
           )
         )
 
-      const [result] = await tx
-        .insert(assessmentResults)
-        .values(
-          scored
-            ? {
-                assessmentInstanceId: instance.assessmentInstanceId,
-                clientId: instance.clientId,
-                practiceId: instance.practiceId,
-                score: scored.score,
-                severity: scored.severity,
-                structuredScoreJson: scored.structuredScoreJson,
-                assessmentDate: now,
-              }
-            : {
-                assessmentInstanceId: instance.assessmentInstanceId,
-                clientId: instance.clientId,
-                practiceId: instance.practiceId,
-                score: null,
-                severity: null,
-                structuredScoreJson: null,
-                status: "completed",
-                assessmentDate: now,
-              }
-        )
-        .returning({ assessmentResultId: assessmentResults.assessmentResultId })
+      if (isAgreement) {
+        const acceptance = await recordAgreementAcceptance(tx, {
+          practiceId: instance.practiceId,
+          clientId: instance.clientId,
+          assessmentInstanceId: instance.assessmentInstanceId,
+          agreementVersionId: String(body.agreementVersionId).trim(),
+          acceptedAt: now,
+        })
+        agreementAcceptanceId = acceptance.agreementAcceptanceId
+      } else {
+        const [result] = await tx
+          .insert(assessmentResults)
+          .values(
+            scored
+              ? {
+                  assessmentInstanceId: instance.assessmentInstanceId,
+                  clientId: instance.clientId,
+                  practiceId: instance.practiceId,
+                  score: scored.score,
+                  severity: scored.severity,
+                  structuredScoreJson: scored.structuredScoreJson,
+                  assessmentDate: now,
+                }
+              : {
+                  assessmentInstanceId: instance.assessmentInstanceId,
+                  clientId: instance.clientId,
+                  practiceId: instance.practiceId,
+                  score: null,
+                  severity: null,
+                  structuredScoreJson: null,
+                  status: "completed",
+                  assessmentDate: now,
+                }
+          )
+          .returning({
+            assessmentResultId: assessmentResults.assessmentResultId,
+          })
 
-      await tx.insert(auditEvents).values({
-        practiceId: instance.practiceId,
-        clientId: instance.clientId,
-        eventType: "assessment.submitted",
-        entityType: "assessment_instance",
-        entityId: instance.assessmentInstanceId,
-      })
-
-      if (scored) {
         await tx.insert(auditEvents).values({
           practiceId: instance.practiceId,
           clientId: instance.clientId,
-          eventType: "assessment_result.scored",
-          entityType: "assessment_result",
-          entityId: result.assessmentResultId,
+          eventType: "assessment.submitted",
+          entityType: "assessment_instance",
+          entityId: instance.assessmentInstanceId,
         })
-      }
 
-      if (definition.assessmentCode === "INTAKE") {
-        await applyIntakeChanges(tx, {
-          clientId: instance.clientId,
-          practiceId: instance.practiceId,
-          answers: prepared.answers,
-        })
+        if (scored) {
+          await tx.insert(auditEvents).values({
+            practiceId: instance.practiceId,
+            clientId: instance.clientId,
+            eventType: "assessment_result.scored",
+            entityType: "assessment_result",
+            entityId: result.assessmentResultId,
+          })
+        }
+
+        if (definition.assessmentCode === "INTAKE") {
+          await applyIntakeChanges(tx, {
+            clientId: instance.clientId,
+            practiceId: instance.practiceId,
+            answers: prepared.answers,
+          })
+        }
       }
     })
 
-    await evaluateAndAppendTriggers({
-      assessmentInstanceId: instance.assessmentInstanceId,
-      assessmentCode: definition.assessmentCode,
-      score: scored?.score ?? null,
-      structuredScore: scored?.structuredScoreJson ?? null,
-      clientId: instance.clientId,
-      practiceId: instance.practiceId,
-      practitionerProfileId: instance.practitionerProfileId,
-    })
+    if (!isAgreement) {
+      await evaluateAndAppendTriggers({
+        assessmentInstanceId: instance.assessmentInstanceId,
+        assessmentCode: definition.assessmentCode,
+        score: scored?.score ?? null,
+        structuredScore: scored?.structuredScoreJson ?? null,
+        clientId: instance.clientId,
+        practiceId: instance.practiceId,
+        practitionerProfileId: instance.practitionerProfileId,
+      })
+    }
+
+    if (isAgreement && agreementAcceptanceId) {
+      try {
+        await ensureAgreementPdfStored(
+          agreementAcceptanceId,
+          instance.practiceId
+        )
+      } catch {
+        // Acceptance stands; PDF is made on first download.
+      }
+    }
 
     await markBatteryInProgress(accessLink.assessmentAccessLinkId)
 
@@ -317,6 +373,12 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
+    if (error instanceof AgreementStaleError) {
+      return NextResponse.json(
+        { error: error.message, reload: true },
+        { status: 409 }
+      )
+    }
     if (error instanceof LinkAlreadyUsedError) {
       await recordInvalidClientLink(accessLink, "used")
       return NextResponse.json(

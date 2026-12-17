@@ -607,7 +607,7 @@ export function BackgroundSectionsView({
                       <CardHeader>
                         <button
                           type="button"
-                          className="flex min-h-11 w-full items-center justify-between gap-3 text-left"
+                          className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 text-left"
                           aria-expanded={open}
                           onClick={() => onToggleSection(section.number)}
                         >

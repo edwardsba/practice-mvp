@@ -14,6 +14,7 @@ import {
   type FormElement,
   type FormValidationError,
 } from "@/lib/assessments/form-rules"
+import { subgroupCardNeedsPanel } from "@/lib/assessments/subgroup-card-panel"
 import type { QuestionNumber } from "@/lib/assessments/question-numbers"
 import { REQUIRED_QUESTION_ERROR } from "@/lib/assessments/submit-error-copy"
 import { cn } from "@/lib/utils"
@@ -293,17 +294,27 @@ export function AssessmentFormCore({
       <div className="space-y-4">
         {buckets
           .filter((bucket) => subgroupCardHasVisibleQuestion(bucket.elements, visible))
-          .map((bucket, index) => (
+          .map((bucket, index) => {
+          const needsPanel = subgroupCardNeedsPanel(
+            bucket.label,
+            bucket.elements
+          )
+          return (
           <div
             key={`panel-${bucket.label ?? "none"}-${bucket.elements[0]?.elementKey ?? index}`}
-            className="space-y-5 rounded-lg border bg-card p-4"
+            className={
+              needsPanel
+                ? "space-y-5 rounded-lg border bg-card p-4"
+                : "space-y-5"
+            }
           >
             {bucket.label ? (
               <h3 className="text-sm font-semibold">{bucket.label}</h3>
             ) : null}
             {bucket.elements.map((element) => renderElement(element, 0))}
           </div>
-        ))}
+          )
+        })}
       </div>
     )
   }

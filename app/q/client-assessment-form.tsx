@@ -595,7 +595,11 @@ export function ClientAssessmentForm({
               <section
                 key={section.groupLabel || "ungrouped"}
                 id={`section-${section.letter}`}
-                className="scroll-mt-20 space-y-5 rounded-lg border bg-card p-4"
+                className={
+                  singleSection
+                    ? "scroll-mt-20 space-y-5"
+                    : "scroll-mt-20 space-y-5 rounded-lg border bg-card p-4"
+                }
               >
                 {sectionUngrouped || singleSection ? null : (
                   <div className="flex items-center gap-3">

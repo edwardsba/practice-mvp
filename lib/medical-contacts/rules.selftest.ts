@@ -26,7 +26,18 @@ function med(
 assert.equal(resolveMainMedicalContact([]), null)
 
 const only = { id: "a", isMain: false }
-assert.equal(resolveMainMedicalContact([only]), only)
+assert.equal(
+  resolveMainMedicalContact([only]),
+  null,
+  "one contact that is not Main → null"
+)
+
+const soleMain = { id: "solo-main", isMain: true }
+assert.equal(
+  resolveMainMedicalContact([soleMain]),
+  soleMain,
+  "one contact that is Main → it"
+)
 
 const marked = { id: "b", isMain: true }
 const other = { id: "c", isMain: false }

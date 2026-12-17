@@ -40,6 +40,8 @@ export type SectionStatus = {
    * When status === "done" and warnings > 0, pill reads "Confirmed · N warning(s)".
    */
   warnings?: number
+  /** Intake items waiting to be linked (Round IN.2b). */
+  toLink?: number
   /**
    * True when any element in the section has a default-selection option
    * (used for "Confirmed" vs "Complete" done wording).
@@ -111,9 +113,17 @@ export function aggregateSectionStatus(
 export function statusPillLabel(
   section: Pick<
     SectionStatus,
-    "status" | "left" | "toConfirm" | "hasDefaults" | "clientChanges" | "toCheck" | "warnings"
+    | "status"
+    | "left"
+    | "toConfirm"
+    | "hasDefaults"
+    | "clientChanges"
+    | "toCheck"
+    | "warnings"
+    | "toLink"
   >
 ): string {
+  if ((section.toLink ?? 0) > 0) return `${section.toLink} to link`
   if (section.status === "skipped") return "Skipped"
   if (section.status === "done") {
     const warnings = section.warnings ?? 0

@@ -170,9 +170,28 @@ export default async function ClientDetailPage({
 
   const backgroundPanel = buildBackgroundPanelSummary(background)
   const mainMedicalContact = resolveMainMedicalContact(medicalContacts)
-  const medicalContactLine = mainMedicalContact
-    ? formatMedicalContactLabel(mainMedicalContact.professional)
-    : "None recorded"
+  const mainGpLine = mainMedicalContact
+    ? [
+        formatMedicalContactLabel(mainMedicalContact.professional),
+        mainMedicalContact.organisationName?.trim(),
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "Not recorded"
+  const medication = background?.medication
+  const supervisorIds = medication?.supervisingProfessionalIds ?? []
+  const supervisorNames = supervisorIds
+    .map((id) => {
+      const row = medicalContacts.find((contact) => contact.professionalId === id)
+      return row ? formatMedicalContactLabel(row.professional) : null
+    })
+    .filter((name): name is string => Boolean(name))
+  const prescribingDoctorLine =
+    supervisorNames.length > 0
+      ? supervisorNames.join(", ")
+      : medication?.takingMedication === "no"
+        ? "No medication"
+        : "Not recorded"
   const crisisPlanLabel = formatCrisisPlanSummary(activeCrisisPlan)
 
   const treatmentPlanHref = activeTreatmentPlan
@@ -301,7 +320,7 @@ export default async function ClientDetailPage({
                 )}
               </span>
             </ClientPanelField>
-            <ClientPanelField label="Medical contact">
+            <ClientPanelField label="Main GP">
               <span
                 className={
                   !mainMedicalContact
@@ -309,7 +328,18 @@ export default async function ClientDetailPage({
                     : undefined
                 }
               >
-                {medicalContactLine}
+                {mainGpLine}
+              </span>
+            </ClientPanelField>
+            <ClientPanelField label="Prescribing doctor">
+              <span
+                className={
+                  supervisorNames.length === 0
+                    ? "font-normal text-muted-foreground"
+                    : undefined
+                }
+              >
+                {prescribingDoctorLine}
               </span>
             </ClientPanelField>
             <ClientPanelField label="Crisis plan">

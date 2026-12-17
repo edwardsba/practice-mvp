@@ -14,7 +14,6 @@ export function SectionProgressChips({
   onSelect,
   className,
   compactScrollable = false,
-  partBreakAfter,
 }: {
   sections: SectionStatus[]
   onSelect: (section: SectionStatus) => void
@@ -24,8 +23,6 @@ export function SectionProgressChips({
    * The active dark chip scrolls into view automatically.
    */
   compactScrollable?: boolean
-  /** 1-based positions after which an extra 8 px part gap is inserted (e.g. [4, 12]). */
-  partBreakAfter?: readonly number[]
 }) {
   const chipRefs = useRef<Array<HTMLButtonElement | null>>([])
   const currentIndex = sections.findIndex((section) => section.isCurrent)
@@ -35,8 +32,6 @@ export function SectionProgressChips({
     const chip = chipRefs.current[currentIndex]
     chip?.scrollIntoView?.({ inline: "nearest", block: "nearest", behavior: "smooth" })
   }, [compactScrollable, currentIndex])
-
-  const breakSet = partBreakAfter ? new Set(partBreakAfter) : null
 
   return (
     <div
@@ -49,7 +44,6 @@ export function SectionProgressChips({
     >
       {sections.map((section, index) => {
         const chipLabel = progressChipAriaLabel(section)
-        const hasPartGapBefore = breakSet != null && breakSet.has(index)
         return (
           <button
             key={section.groupLabel}
@@ -62,7 +56,6 @@ export function SectionProgressChips({
               compactScrollable
                 ? "flex size-9 shrink-0 items-center justify-center rounded-md border text-xs font-semibold"
                 : "flex h-11 min-h-11 flex-1 items-center justify-center rounded-md border px-1 text-sm font-semibold",
-              hasPartGapBefore && "ml-2",
               sectionProgressClass(section)
             )}
             aria-label={chipLabel}

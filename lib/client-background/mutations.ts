@@ -1624,8 +1624,17 @@ export async function saveInterviewAnswersBulk(input: {
         .limit(1)
       if (!existing) return { error: "There is no background interview in progress." }
       // Section sign-off only comes from confirmInterviewSection, which checks the questions.
+      const storedDecisions = sanitizeInterviewAnswers(existing.answersJson).clientDecisions
+      const clientDecisions = { ...supplied.clientDecisions }
+      for (const key of Object.keys(clientDecisions)) {
+        if (key.startsWith("intake.")) delete clientDecisions[key]
+      }
+      for (const [key, value] of Object.entries(storedDecisions)) {
+        if (key.startsWith("intake.")) clientDecisions[key] = value
+      }
       const answers: InterviewAnswersJson = {
         ...supplied,
+        clientDecisions,
         sections: sanitizeInterviewAnswers(existing.answersJson).sections,
       }
       const screening = mergeScreeningMirror(sanitizeScreening(existing.screeningJson), answers)

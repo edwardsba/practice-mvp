@@ -24,8 +24,11 @@ export function useScrollCurrentSection(input: {
     onIndexChangeRef.current = onIndexChange
   }, [onIndexChange])
   const pinnedRef = useRef<number | null>(null)
+  const pinnedAtRef = useRef(0)
   const rafRef = useRef(0)
   const pinClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const clearPinRef = useRef<() => void>(() => {})
+  const scheduleMeasureRef = useRef<() => void>(() => {})
 
   const commitIndex = useCallback((next: number) => {
     const prev = currentIndexRef.current
@@ -95,35 +98,55 @@ export function useScrollCurrentSection(input: {
   }, [scheduleMeasure])
 
   useEffect(() => {
-    scheduleMeasure()
-    window.addEventListener("scroll", scheduleMeasure, { passive: true })
-    document.addEventListener("scroll", scheduleMeasure, {
+    clearPinRef.current = clearPin
+    scheduleMeasureRef.current = scheduleMeasure
+  }, [clearPin, scheduleMeasure])
+
+  useEffect(() => {
+    const measure = () => scheduleMeasureRef.current()
+    const onScroll = () => {
+      // A lost timer must not keep the tapped chip current after the jump.
+      if (
+        pinnedRef.current != null &&
+        Date.now() - pinnedAtRef.current >= 800
+      ) {
+        clearPinRef.current()
+        return
+      }
+      measure()
+    }
+    const onScrollEnd = () => clearPinRef.current()
+    measure()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    document.addEventListener("scroll", onScroll, {
       passive: true,
       capture: true,
     })
-    window.addEventListener("resize", scheduleMeasure)
-    const onScrollEnd = () => clearPin()
+    window.addEventListener("resize", measure)
     window.addEventListener("scrollend", onScrollEnd)
+    document.addEventListener("scrollend", onScrollEnd, true)
     return () => {
-      window.removeEventListener("scroll", scheduleMeasure)
-      document.removeEventListener("scroll", scheduleMeasure, true)
-      window.removeEventListener("resize", scheduleMeasure)
+      window.removeEventListener("scroll", onScroll)
+      document.removeEventListener("scroll", onScroll, true)
+      window.removeEventListener("resize", measure)
       window.removeEventListener("scrollend", onScrollEnd)
+      document.removeEventListener("scrollend", onScrollEnd, true)
       if (rafRef.current) cancelAnimationFrame(rafRef.current)
       if (pinClearTimerRef.current) clearTimeout(pinClearTimerRef.current)
     }
-  }, [clearPin, scheduleMeasure])
+  }, [])
 
   /** Mark a section current immediately and keep it until scroll settles. */
   function pinCurrent(index: number) {
     if (index < 0 || index >= sectionCount) return
     pinnedRef.current = index
+    pinnedAtRef.current = Date.now()
     commitIndex(index)
     if (pinClearTimerRef.current) clearTimeout(pinClearTimerRef.current)
     // Fallback when scrollend is missing (older Safari): clear after smooth scroll.
     pinClearTimerRef.current = setTimeout(() => {
       pinClearTimerRef.current = null
-      clearPin()
+      clearPinRef.current()
     }, 800)
   }
 

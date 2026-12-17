@@ -25,6 +25,8 @@ export function ElementControl({
   disabled,
   listPresentation = "inline",
   showConditionHint = false,
+  onDateBlur,
+  onFileRow,
 }: {
   element: FormElement
   values: string[]
@@ -37,6 +39,9 @@ export function ElementControl({
   listPresentation?: ListEntryPresentation
   /** CP-11 muted line on a seeded person_list card. */
   showConditionHint?: boolean
+  onDateBlur?: (value: string) => void
+  /** Medicare or NDIS number already on file: show the partial row instead of the input. */
+  onFileRow?: { label: string; onChange: () => void } | null
 }) {
   const id = `el-${element.elementKey}`
 
@@ -182,6 +187,21 @@ export function ElementControl({
       )
 
     case "short_text":
+      if (onFileRow) {
+        return (
+          <div className="flex min-h-11 items-center justify-between gap-3 rounded-md border px-3 py-2">
+            <p className="text-sm">{onFileRow.label}</p>
+            <button
+              type="button"
+              className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+              onClick={onFileRow.onChange}
+              disabled={disabled}
+            >
+              Change
+            </button>
+          </div>
+        )
+      }
       return (
         <Input
           id={id}
@@ -205,6 +225,7 @@ export function ElementControl({
           value={values[0] ?? ""}
           disabled={disabled}
           onChange={(event) => onChange([event.target.value])}
+          onBlur={(event) => onDateBlur?.(event.target.value)}
           className={cn(
             "min-h-11 max-w-xs",
             error && "border-destructive focus-visible:ring-destructive/40"

@@ -67,6 +67,10 @@ export function ProfessionalForm({
   cancelHref,
   onSaved,
   onCancel,
+  onDirtyChange,
+  organisationHelpText,
+  onCreateOrganisation,
+  externalOrganisation,
 }: {
   action: (
     prevState: ContactsFormState,
@@ -86,10 +90,21 @@ export function ProfessionalForm({
     professionName: string | null
   }) => void
   onCancel?: () => void
+  onDirtyChange?: (dirty: boolean) => void
+  /** Help under the organisation field (e.g. unmatched intake clinic). */
+  organisationHelpText?: string | null
+  /**
+   * When set (panel embed), Create Organisation opens a nested panel instead of
+   * navigating to /contacts/organisations/new.
+   */
+  onCreateOrganisation?: () => void
+  /** Apply a newly created organisation from a nested panel (PN-6). */
+  externalOrganisation?: OrganisationOption | null
 }) {
   const router = useRouter()
   const [state, formAction, pending] = useActionState(action, {})
   const handledSave = useRef<string | null>(null)
+  const appliedExternalOrg = useRef<string | null>(null)
   const [organisationOptions, setOrganisationOptions] =
     useState<OrganisationOption[]>(organisations)
   const [title, setTitle] = useState(initialValues?.title ?? "")
@@ -158,6 +173,55 @@ export function ProfessionalForm({
     onSaved(professional)
   }, [onSaved, state.professional])
 
+  useEffect(() => {
+    if (!externalOrganisation) return
+    if (appliedExternalOrg.current === externalOrganisation.organisationId) return
+    appliedExternalOrg.current = externalOrganisation.organisationId
+    setOrganisationOptions((current) =>
+      current.some(
+        (row) => row.organisationId === externalOrganisation.organisationId
+      )
+        ? current
+        : [...current, externalOrganisation]
+    )
+    setLinks((current) => {
+      const emptyIndex = current.findIndex((link) => !link.organisationId)
+      if (emptyIndex !== -1) {
+        return current.map((link, i) =>
+          i === emptyIndex
+            ? { ...link, organisationId: externalOrganisation.organisationId }
+            : link
+        )
+      }
+      return [
+        ...current,
+        { ...emptyLink(), organisationId: externalOrganisation.organisationId },
+      ]
+    })
+  }, [externalOrganisation])
+
+  useEffect(() => {
+    if (!onDirtyChange) return
+    const initialLinks = initialValues?.organisationLinks.length
+      ? initialValues.organisationLinks
+      : [emptyLink()]
+    const dirty =
+      title !== (initialValues?.title ?? "") ||
+      firstName !== (initialValues?.firstName ?? "") ||
+      lastName !== (initialValues?.lastName ?? "") ||
+      professionId !== (initialValues?.professionId ?? "") ||
+      JSON.stringify(links) !== JSON.stringify(initialLinks)
+    onDirtyChange(dirty)
+  }, [
+    firstName,
+    initialValues,
+    lastName,
+    links,
+    onDirtyChange,
+    professionId,
+    title,
+  ])
+
   const updateLink = (
     index: number,
     field: keyof OrganisationLinkInput,
@@ -181,6 +245,11 @@ export function ProfessionalForm({
   }
 
   function handleCreateOrganisationClick() {
+    if (onCreateOrganisation) {
+      onCreateOrganisation()
+      return
+    }
+
     const draft: ProfessionalFormDraft = {
       title,
       firstName,
@@ -302,6 +371,11 @@ export function ProfessionalForm({
                     </option>
                   ))}
                 </select>
+                {index === 0 && organisationHelpText ? (
+                  <p className="text-sm text-muted-foreground">
+                    {organisationHelpText}
+                  </p>
+                ) : null}
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">

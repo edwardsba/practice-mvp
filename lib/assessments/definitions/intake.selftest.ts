@@ -74,6 +74,63 @@ check("prescribers show for medication yes", showWhenOf("in_prescribers"), {
   key: "in_medication",
   in: ["yes"],
 })
+check("GP first name shows when the client has a GP", showWhenOf("in_gp_first_name"), {
+  key: "in_has_gp",
+  in: ["yes"],
+})
+check("GP last name shows when the client has a GP", showWhenOf("in_gp_last_name"), {
+  key: "in_has_gp",
+  in: ["yes"],
+})
+check("retired GP name kept inactive", INTAKE_ELEMENTS.find((e) => e.elementKey === "in_gp_name")?.isActive, false)
+check("GP clinic shows when the client has a GP", showWhenOf("in_gp_clinic"), {
+  key: "in_has_gp",
+  in: ["yes"],
+})
+check(
+  "section D order",
+  INTAKE_ELEMENTS.filter(
+    (element) => element.groupLabel === "Your doctors and health professionals"
+  ).map((element) => element.elementKey),
+  [
+    "in_medication",
+    "in_prescribers",
+    "in_has_gp",
+    "in_gp_name",
+    "in_gp_first_name",
+    "in_gp_last_name",
+    "in_gp_clinic",
+    "in_other_professionals",
+  ]
+)
+check(
+  "section D has the new GP question",
+  INTAKE_ELEMENTS.some((element) => element.elementKey === "in_has_gp"),
+  true
+)
+check(
+  "section D uses three subgroup cards",
+  [
+    ...new Set(
+      INTAKE_ELEMENTS.filter(
+        (element) =>
+          element.groupLabel === "Your doctors and health professionals"
+      ).map((element) => element.subgroupLabel)
+    ),
+  ],
+  ["Medication", "Your GP", "Other health professionals"]
+)
+check(
+  "prescriber question wording",
+  INTAKE_ELEMENTS.find((element) => element.elementKey === "in_prescribers")
+    ?.questionText,
+  "Who prescribes your medication?"
+)
+check(
+  "GP help text",
+  INTAKE_ELEMENTS.find((element) => element.elementKey === "in_has_gp")?.helpText,
+  "Only fill this in if your GP isn't the doctor who prescribes your medication."
+)
 
 check(
   "no intake Yes / No has the in person option",
@@ -118,6 +175,26 @@ check(
     in_phone: "client.phone",
     in_email: "client.email",
   }
+)
+
+
+check(
+  "prescribers require last name to add another",
+  INTAKE_ELEMENTS.find((element) => element.elementKey === "in_prescribers")
+    ?.listConfig?.requiredForAdd,
+  ["lastName"]
+)
+check(
+  "prescribers ask for first and last name",
+  INTAKE_ELEMENTS.find((element) => element.elementKey === "in_prescribers")
+    ?.listConfig?.fields,
+  ["firstName", "lastName", "role", "organisation"]
+)
+check(
+  "other professionals require last name to add another",
+  INTAKE_ELEMENTS.find((element) => element.elementKey === "in_other_professionals")
+    ?.listConfig?.requiredForAdd,
+  ["lastName"]
 )
 
 console.log("intake.selftest.ts: ok")

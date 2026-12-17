@@ -121,7 +121,7 @@ for (const element of INTAKE_ELEMENTS) {
   lines.push(`  'text',`)
   lines.push(`  ${element.displayOrder},`)
   lines.push(`  ${element.isRequired},`)
-  lines.push(`  true,`)
+  lines.push(`  ${element.isActive === false ? "false" : "true"},`)
   lines.push(`  ${sqlNullableString(element.groupLabel)},`)
   lines.push(`  ${sqlNullableString(element.subgroupLabel)},`)
   lines.push(`  ${sqlNullableString(element.parentElementKey)},`)

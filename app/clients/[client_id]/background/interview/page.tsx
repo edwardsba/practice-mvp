@@ -15,6 +15,7 @@ import {
   chooseTodaysSessionNote,
 } from "@/lib/assessments/start-list"
 import { requirePractitionerContext } from "@/lib/auth"
+import { loadIntakeLinkStateAction } from "@/lib/actions/intake-link"
 import { loadClientBackground, loadInProgressInterview, loadLatestBackgroundSelfReport, loadReasonSupport } from "@/lib/client-background/load"
 import { ensureFamilyOfOrigin } from "@/lib/client-background/mutations"
 import { loadEmergencyContacts } from "@/lib/crisis-plans/load"
@@ -170,11 +171,12 @@ export default async function BackgroundInterviewRoute({
         }))}
         medicalContactLines={medicalContacts.contacts.map((row) => ({
           id: row.medicalContactId,
+          professionalId: row.professionalId,
           name: professionalOptionLabel(row.professional),
           professionName: row.professional.professionName,
           organisationName: row.organisationName ?? null,
           phone: row.phone ?? null,
-          isMain: row.isResolvedMain,
+          isMain: row.isMain,
         }))}
         emergencyContactRows={emergencyContacts}
         interviewClaims={interviewClaims}
@@ -205,6 +207,7 @@ export default async function BackgroundInterviewRoute({
               }
             : null
         }
+        intakeLinkItems={(await loadIntakeLinkStateAction(clientId)).items}
         latestClientStressors={
           latestClientStressors
             ? {

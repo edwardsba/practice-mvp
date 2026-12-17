@@ -140,7 +140,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
   A question with entries recorded under it reads Yes (No is disabled until they're removed).
 
   Yellow lines are warnings (FM-11). Purple lines can be accepted all at once ("Accept N client changes and confirm"); yellow lines can't. No "Nothing to record" button where Yes / No lines are used.
-- **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). Client forms don't collect people; people are created in the interview.
+- **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). Client forms don't collect people; people are created in the interview. Professionals and organisations a client typed on the intake (GP, prescribers, other professionals, insurer, health fund, plan manager) appear in interview sections 2 and 4 with Link and ✗. Link opens a side panel with the closest matches first (never linked automatically) and Add new, pre-filled; linking creates the medical contact or claim. Linking the intake's GP sets that contact as Main; nothing else does. '+ Add new' follows PN-6: the shared professional or organisation form, pre-filled from the client's answer; closing the saved details links it.
 - **FM-11 Confirm with warnings.** Confirm is never blocked by open items. Unanswered questions and yellow lines are warnings: Confirm asks "Confirm with N warning(s)?", listing them, with Confirm anyway or Go back. Confirming leaves yellow items yellow, and the section shows "Confirmed · N warnings". One confirmation process throughout. This is the one exception to FM-16.
 
 ### 4D. Section forms
@@ -159,14 +159,15 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
 
 | Need | Use |
 | --- | --- |
-| View or edit one person, event, contact or claim | Shared `SidePanel`: info page first, Edit opens the form |
-| Add a new item from a tree or list | Shared `SidePanel`, opening straight to the form |
+| Add or edit any record (contacts, emergency contacts, client details, appointments, claims, approvals, memberships, settings items, practice and practitioner details) | Shared `SidePanel` over the page you came from: add opens straight to the form; view opens the details, Edit opens the form |
+| The assessment family (assessments, background interview, treatment plans, crisis plans), reports, email templates | Its own page (AT templates govern the assessment family) |
 | Confirm something risky (delete, discard changes, send) | Shared `ConfirmDialog` (`components/ui/confirm-dialog.tsx`, PN-5) |
 | Send, choose, or pick from a short menu | Dialog or dropdown menu |
-| A whole new record with many sections | Its own page, not a dialog |
+
+  At most two panels deep; the second has a back arrow to the first. Forms still on their own pages are listed in Known gaps until they move.
 
 - **PN-2 Side panel.** It slides in from the right over a dimmed page, with × top right. Tapping outside or Escape closes it; if the form has changes, it asks "Discard changes?" first. Details: AGENTS.md, "Trees and panels: one look". Section forms use the layout in FM-13.
-- **PN-3 Save** in the panel shows the item's info page. Close or tap outside to go back.
+- **PN-3 Save** in the panel shows the item's details in the same panel, to review what was saved. Close or tap outside to go back to the page you were on.
 - **PN-4 No browser pop-ups.** Never `window.confirm` or `window.alert`. They can't be styled, and they break on phones.
 - **PN-5 One confirm dialog.** Every "are you sure" in the app uses the shared `ConfirmDialog`.
     - **Ask only when something would be lost:** typed information, a saved record, or something sent. Never for an empty item, and never for something easily undone.
@@ -174,6 +175,7 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
     - **One sentence:** what happens; add "This can't be undone." only when true. First name or initials only (PV-2).
     - **Buttons:** Cancel and the action, labelled with the title's verb, in the destructive style. On phones both are full width, with the action first; from `md` up, Cancel is on the left and the action on the right.
     - **Highest-risk deletes** (e.g. a client) also ask the user to type DELETE.
+- **PN-6 Add while choosing.** When you're choosing a record (a contact, an organisation) and it isn't listed, '+ Add new…' opens the shared form in a panel. Save shows its details (PN-3); closing the details confirms the choice, so you're back where you started with the new record chosen. × before saving changes nothing.
 
 ## 6. Lists, tables, trees and empty states (LS)
 
@@ -232,6 +234,7 @@ All dates show in the practice's time zone, in one format, from one shared helpe
 - **DT-3 Labels** are questions or short nouns: "Date of birth", "Do they live with you?".
 - **DT-4 Messages** are one short sentence: "Saved.", "Couldn't save. Try again."
 - **DT-5 Voice.** Client-facing wording talks to the client ("you"); practitioner wording talks about the client ("client"). Exception: an assessment shared by client and practitioner uses the client's wording (AS-9).
+- **DT-6 Medical professionals.** Wherever a client's professionals are listed, two lines come first: Main GP and Prescribing doctor. Each shows a name or, in the muted style, 'Not recorded' ('No medication' for the prescriber when the client takes none). Everyone else is under 'Other professionals'. Main is only ever set on purpose (by the practitioner, or by linking the intake's GP); a client's only professional is not Main by default.
 
 ## 9. Phone and touch (PH)
 
@@ -255,11 +258,11 @@ What clients see (assessment links and, later, the pre-session form) is calm, pl
 - **CP-4 Wording speaks to the client** ("you"), at a reading age of about 12.
 - **CP-5 After sending:** the one shared thank-you page ('Thank you. Your answers have been submitted. You can close this page now.'). It never names the practitioner. The link can't be used again.
 - **CP-6 Colours:** only grey, amber and green for progress, and red for errors. Purple is never shown to clients.
-- **CP-7 People and history entries** No client form collects other people's details; people are recorded in the interview. The intake is the exception: it collects emergency contacts and the client's health professionals (AT-16). History entries on client forms are cards on the page, never a pop-up: one full-width card per entry, titled by what's typed (or "Entry 2" until then), with its fields open and "+ Add another …" under the last card. A "Yes" that opens a list adds the first card. Remove asks first, with the shared confirm dialog, only when the card has something typed in. A list with no opening question, and any list on the intake, starts with only its "+ Add …" button.
+- **CP-7 People and history entries** No client form collects other people's details; people are recorded in the interview. The intake is the exception: it collects emergency contacts and the client's health professionals (AT-16). History entries on client forms are cards on the page, never a pop-up: one full-width card per entry, titled by what's typed (or "Entry 2" until then), with its fields open and "+ Add another …" under the last card. A "Yes" that opens a list adds the first card. Remove asks first, with the shared confirm dialog, only when the card has something typed in. A list with no opening question, and any list on the intake, starts with only its "+ Add …" button. An empty list like this counts as answered for the section chip (CP-10); a card that has been added still needs its key details. A list's "+ Add …" works only once the last card has its key details (for example name and phone); until then it is greyed out with a short hint. An empty card is ignored on Submit.
 - **CP-8 Keep it simple.** Client forms collect the simple case. When an answer shows the situation is complicated (e.g. raised by someone other than their biological parents), the form stops asking and leaves it for the interview, with a short note to the client. Free-text detail is asked in the interview, not the client form.
 - **CP-9 Panels.** On client forms, each subgroup is its own card, titled by the subgroup label. Every question can be answered, if only with "No", "None of these", "Not sure" or "I'd rather talk about it in person". Sub-questions are indented, as everywhere (AT-9). A panel whose questions are all hidden (for example, a payment option not ticked) is not shown.
 - **CP-10 Progress chips** follow PG-6. On client forms: the current page is dark; not opened is grey; visited with any visible question unanswered is amber, with the count; visited with everything answered is green. "Answered" includes No, None of these, Not sure and I'd rather talk about it in person. On a one-page client form, the chips follow the card in view.
-- **CP-11 Helpful pre-fills.** A client form may fill in an answer or add a first card from an earlier answer (e.g. Divorced → "Yes" to past relationships and a "Your former partner" card). It only fills what's unanswered, never overwrites the client, and shows "Filled in from your relationship status. Change it if it's not right." until they change it. (Not used by the Background self-report since v5.) The intake also pre-fills first name, last name, mobile and email from the client's own record, on the same terms.
+- **CP-11 Helpful pre-fills.** A client form may fill in an answer or add a first card from an earlier answer (e.g. Divorced → "Yes" to past relationships and a "Your former partner" card). It only fills what's unanswered, never overwrites the client, and shows "Filled in from your relationship status. Change it if it's not right." until they change it. (Not used by the Background self-report since v5.) The intake also pre-fills first name, last name, mobile and email from the client's own record, on the same terms. For a client already on file, the intake pre-fills what's held: details, preferences, emergency contacts, GP and professionals, and medication. Medicare and NDIS numbers are shown only as their last three digits, with Change to enter new ones. A detail shown as on file counts as answered for the section chip (CP-10), until the client taps Change. If the client keeps it, the answer is saved as on file and the results show "On file, not changed". A changed date of birth is confirmed with the shared confirm dialog ("Change your date of birth?", with Change date and Don't change date, which puts back the date on file); a date in the future is an error and can't be submitted. Removing a pre-filled emergency contact doesn't delete it; it's flagged to the practitioner.
 
 ## 11. Assessments and results (AS)
 
@@ -530,7 +533,7 @@ Each part is built once as a shared component and used by every template that li
   - That form changes only the date: it defaults to today and can't be in the future. The client can never be changed. Save returns to the form with the card updated; Back with a change asks "Discard changes?" (PN-5).
   - The practitioner isn't shown. The result records the signed-in practitioner.
 - **AT-5 Instructions.** Plain text under the header (or under the details card), in the same words for client and practitioner, e.g. "Over the last 2 weeks, how often have you been bothered by any of the following problems?". Left out when the assessment has none. Never inside a question panel.
-- **AT-6 Progress chips.** One chip per section, in a bar at the top that stays visible while scrolling. Tapping a chip opens and scrolls to its section. The current chip follows the section in view (or the page, on a form split into pages). Colours: PG-6 on practitioner forms, CP-10 on client forms. No chips when there is only one section (FM-15). Chips track sections, never questions.
+- **AT-6 Progress chips.** One chip per section, in a bar at the top that stays visible while scrolling. Tapping a chip opens and scrolls to its section. The current chip follows the section in view (or the page, on a form split into pages). Colours: PG-6 on practitioner forms, CP-10 on client forms. No chips when there is only one section (FM-15). Chips track sections, never questions. Chips are evenly spaced; parts (IV-9) are not marked in the chip row.
 - **AT-7 Question panel** (standard layout). One card per question, holding, in order: the question number (AT-11) in grey, the question text in bold, the required mark (AT-12), then the answers as full-width rows, one per line (FM-1). Used only by Questionnaires.
 - **AT-8 Section panel** (section layout). One card per section, with the section letter and heading at the top (AT-10). Questions sit inside it one after another, each as: number, question text, required mark, answer rows. Questions are never cards inside the section card. A subheading inside a section is a small heading within the card; on Client forms, each subheading is its own card instead (CP-9). Sections can be folded on Practitioner assessments.
 - **AT-9 Sub-questions.** A sub-question (follow-up) appears only when the answer that opens it is chosen. It sits directly under that answer, indented with a 2 px grey line (FM-2), on every template that has them. If the opening answer changes, the sub-question disappears and its answer is not saved (Now). Questionnaires have no sub-questions.
@@ -583,7 +586,7 @@ Each part is built once as a shared component and used by every template that li
 
   **One page by default,** to keep it simple. A long form may be split into pages, one section per page, decided form by form and recorded in its definition.
 
-  **Intake.** Sent before the first appointment. One page, sections A About you, B Funding, C Emergency contacts, D Your doctors and health professionals; the Agreement follows as its own step. Its answers are kept as given and also update the client record, active Medicare and NDIS claims, emergency contacts and the medication record, with each replaced value kept in the audit trail. Anything that must link to the practitioner's lists (insurers, plan managers, professionals) stays with the answers until the practitioner links it.
+  **Intake.** Sent before the first appointment. One page, sections A About you, B Funding, C Emergency contacts, D Your doctors and health professionals; the Agreement follows as its own step. Its answers are kept as given and also update the client record, active Medicare and NDIS claims, emergency contacts and the medication record, with each replaced value kept in the audit trail. Anything that must link to the practitioner's lists (insurers, plan managers, professionals) stays with the answers until the practitioner links it. Health professionals (GP, prescribers, others) are asked for first name ('If you know it') and last name separately; last name is the key detail for '+ Add another'. Emergency contacts keep one Name field.
 
 - **AT-17 Imported.** No form.
 
@@ -655,6 +658,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 
 | Rule | Area | Gap | Planned fix |
 | --- | --- | --- | --- |
+| PN-1 | Forms | Contacts, funding, appointments, settings, client details, practice and practitioner forms are still full pages; the interview's '+ Add professional' links and the funding form's Sheet don't follow PN-6 | Move area by area |
 | PH-1, BT-1 | Buttons | The default button is 32 px tall, below the 44 px touch target | Raise the default size |
 | AS-1 | Results page | Special layouts for PSF, SAGE-SR (3 reports), PHQ-9 and GAD-7 | Move each onto the shared results view with a summary box |
 | PN-4, PN-5 | Interview editors and relationship panels | Own "Discard changes?" and remove dialogs in the interview editors, relationship panels and trees | Switch to `ConfirmDialog` when those areas are next worked on (with Ben) |
@@ -684,6 +688,13 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 17 Dec 2026 | AT-6, IV-9 | IN.2b.14: interview chips evenly spaced, no part gaps (AT-6, IV-9). | Round IN.2b.14 |
+| 16 Dec 2026 | AT-16, FM-10, DT-6 | IN.2b.12: first/last names for professionals on the intake (AT-16); Main only on purpose (FM-10, DT-6); Main GP and Prescribing doctor always shown (DT-6). | Round IN.2b.12 |
+| 16 Dec 2026 | PN-1, PN-3, PN-6, FM-10 | IN.2b.10: forms open in side panels (PN-1); Save shows details (PN-3); add while choosing (PN-6); Link uses the shared contact forms (FM-10). | Round IN.2b.10 |
+| 15 Dec 2026 | CP-11 | IN.2b.8: kept Medicare/NDIS details show as "On file, not changed" (CP-11). | Round IN.2b.8 |
+| 15 Dec 2026 | CP-7, CP-10 | IN.2b.7: empty start-empty lists count as answered for chips (CP-7, CP-10). | Round IN.2b.7 |
+| 15 Dec 2026 | CP-10, CP-11 | IN.2b.6: on-file Medicare/NDIS counts as answered for chips (CP-11). | Round IN.2b.6 |
+| 14 Dec 2026 | CP-7, CP-11, FM-10 | Intake pre-fills held details (Medicare and NDIS partly hidden; date of birth confirmed); "+ Add" needs the last card filled; typed professionals and organisations linked from interview sections 2 and 4 | Round IN.2b |
 | 14 Dec 2026 | FM | Date and time fields fit their box on iPhone (shared input) | Round IN.2a.1 (phone testing) |
 | 14 Dec 2026 | CP-7, CP-9 | Intake funding: one card per payment option, not indented; lists on the intake start with only "+ Add"; hidden panels not shown; one-page chips follow the section in view; NDIS number and plan management on the interview (migration 0110) | Round IN.2a (phone testing) |
 | 14 Dec 2026 | CP-3, CP-11, AT-16 | Intake client form: four sections, three required questions, pre-fill from the client record, answers update the record (audited); Private health insurance claim type; NDIS plan management (migration 0109) | Round IN.2 |

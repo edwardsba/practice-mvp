@@ -15,6 +15,7 @@ import {
   type FormListConfig,
 } from "@/lib/assessments/form-lists"
 import type { FormAnswers, FormElement } from "@/lib/assessments/form-rules"
+import { INTAKE_ELEMENTS } from "@/lib/assessments/definitions/intake"
 import { sectionProgressClass } from "@/lib/section-status"
 import type { SectionStatus } from "@/lib/section-status"
 import { currentProgressChipClass } from "@/lib/ui/status-colours"
@@ -450,5 +451,83 @@ check(
     0
   )
 }
+
+const fundingAnswers: FormAnswers = {
+  in_funding: ["medicare", "ndis"],
+  in_ndis_managed: ["plan_manager"],
+  in_plan_manager: ["A plan manager"],
+}
+const onFileKeys = new Set([
+  "in_medicare_number",
+  "in_medicare_irn",
+  "in_medicare_expiry",
+  "in_ndis_number",
+])
+check(
+  "on-file Medicare and NDIS number fields count as answered",
+  countVisibleUnansweredQuestions(
+    INTAKE_ELEMENTS,
+    fundingAnswers,
+    "Funding",
+    onFileKeys
+  ),
+  0
+)
+check(
+  "without answeredKeys the four empty number fields stay unanswered",
+  countVisibleUnansweredQuestions(INTAKE_ELEMENTS, fundingAnswers, "Funding"),
+  4
+)
+
+check(
+  "section D with medication No, GP No, and no other professionals has nothing left",
+  countVisibleUnansweredQuestions(
+    INTAKE_ELEMENTS,
+    { in_medication: ["no"], in_has_gp: ["no"] },
+    "Your doctors and health professionals"
+  ),
+  0
+)
+check(
+  "section D with an other-professional card and no name has one left",
+  countVisibleUnansweredQuestions(
+    INTAKE_ELEMENTS,
+    {
+      in_medication: ["no"],
+      in_has_gp: ["no"],
+      in_other_professionals: [
+        serializePersonListEntry({ role: "Physiotherapist" }),
+      ],
+    },
+    "Your doctors and health professionals"
+  ),
+  1
+)
+check(
+  "section C with no emergency contacts has nothing left",
+  countVisibleUnansweredQuestions(
+    INTAKE_ELEMENTS,
+    {},
+    "Emergency contacts"
+  ),
+  0
+)
+check(
+  "a person list without startEmpty and no cards still counts as unanswered",
+  countVisibleUnansweredQuestions(
+    [
+      el({
+        elementKey: "people",
+        elementType: "person_list",
+        questionText: "People",
+        groupLabel: "About you",
+        listConfig: { fields: ["firstName"] },
+      }),
+    ],
+    {},
+    "About you"
+  ),
+  1
+)
 
 console.log("client-section-status.selftest: ok")

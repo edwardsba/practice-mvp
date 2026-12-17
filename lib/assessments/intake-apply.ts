@@ -15,6 +15,9 @@ import {
 } from "@/db/schema"
 import { parsePersonListEntry } from "@/lib/assessments/form-lists"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
+import { INTAKE_ON_FILE_VALUE } from "@/lib/assessments/intake-prefill"
+import type { TakingMedicationAnswer } from "@/lib/client-background/types"
+import { todayDateString } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
@@ -42,8 +45,14 @@ export type IntakeCurrent = {
     insuranceReferenceNumber: string | null
     planManagement: string | null
   } | null
-  emergencyContacts: { name: string; phone: string | null }[]
-  takingMedication: boolean | null
+  emergencyContacts: {
+    contactId?: string
+    name: string
+    role?: string | null
+    phone: string | null
+  }[]
+  /** Stored value as read (boolean legacy or "yes"/"no"). */
+  takingMedication: TakingMedicationAnswer | boolean | null
 }
 
 export type IntakeAudit = {
@@ -79,6 +88,8 @@ export type IntakePlan = {
         claimId: string | null
         insuranceReferenceNumber: string
         planManagement: string | null
+        /** Update plan management only; leave the stored number as it is. */
+        planManagementOnly?: boolean
       }
     | null
   /** Insurance and private health never create a claim. */
@@ -88,12 +99,51 @@ export type IntakePlan = {
     role: string | null
     phone: string | null
   }[]
-  takingMedication: boolean | null
+  emergencyContactsToUpdate: {
+    contactId: string
+    name: string
+    role: string | null
+    phone: string | null
+  }[]
+  takingMedication: TakingMedicationAnswer | null
+}
+
+/** Normalize boolean or "yes"/"no" to the app's TakingMedicationAnswer. */
+export function normalizeTakingMedication(
+  value: unknown
+): TakingMedicationAnswer | null {
+  if (value === true || value === "yes") return "yes"
+  if (value === false || value === "no") return "no"
+  return null
+}
+
+/**
+ * Next medication_json after an intake Yes/No answer.
+ * "no" clears supervisingProfessionalIds (same rule as the interview panel).
+ */
+export function medicationJsonForIntakeAnswer(
+  current: Record<string, unknown> | null | undefined,
+  takingMedication: TakingMedicationAnswer
+): Record<string, unknown> {
+  const next: Record<string, unknown> = {
+    ...(current ?? {}),
+    takingMedication,
+  }
+  if (takingMedication === "no") {
+    next.supervisingProfessionalIds = []
+  }
+  return next
 }
 
 function firstAnswer(answers: FormAnswers, key: string): string {
   const value = answers[key]?.[0]
   return typeof value === "string" ? value.trim() : ""
+}
+
+/** Typed value for a Medicare or NDIS field. `on_file` means no new value. */
+export function intakeTypedAnswer(answers: FormAnswers, key: string): string {
+  const value = firstAnswer(answers, key)
+  return value === INTAKE_ON_FILE_VALUE ? "" : value
 }
 
 function ticked(answers: FormAnswers, value: string): boolean {
@@ -134,7 +184,8 @@ function sameContact(
 
 export function planIntakeChanges(
   answers: FormAnswers,
-  current: IntakeCurrent
+  current: IntakeCurrent,
+  today: string = todayDateString()
 ): IntakePlan {
   const clientUpdates: IntakePlan["clientUpdates"] = {}
   const audits: IntakeAudit[] = []
@@ -164,6 +215,7 @@ export function planIntakeChanges(
   for (const item of textFields) {
     const next = firstAnswer(answers, item.answer)
     if (!next) continue
+    if (item.field === "dateOfBirth" && next > today) continue
     if ((item.current ?? "") === next) continue
     ;(clientUpdates as Record<string, string>)[item.field] = next
     audits.push({ field: item.field, previous: item.current ?? null })
@@ -196,9 +248,9 @@ export function planIntakeChanges(
   let medicare: IntakePlan["medicare"] = null
   if (ticked(answers, "medicare")) {
     const valid = medicareDetailsValid(
-      firstAnswer(answers, "in_medicare_number"),
-      firstAnswer(answers, "in_medicare_irn"),
-      firstAnswer(answers, "in_medicare_expiry")
+      intakeTypedAnswer(answers, "in_medicare_number"),
+      intakeTypedAnswer(answers, "in_medicare_irn"),
+      intakeTypedAnswer(answers, "in_medicare_expiry")
     )
     if (valid) {
       const existing = current.medicareClaim
@@ -233,7 +285,7 @@ export function planIntakeChanges(
 
   let ndis: IntakePlan["ndis"] = null
   if (ticked(answers, "ndis")) {
-    const number = firstAnswer(answers, "in_ndis_number")
+    const number = intakeTypedAnswer(answers, "in_ndis_number")
     if (number) {
       const managed = firstAnswer(answers, "in_ndis_managed")
       const planManagement =
@@ -263,11 +315,38 @@ export function planIntakeChanges(
           previous: existing?.planManagement ?? null,
         })
       }
+    } else if (current.ndisClaim) {
+      const managed = firstAnswer(answers, "in_ndis_managed")
+      const planManagement =
+        managed === "plan_manager"
+          ? "plan_managed"
+          : managed === "self_managed"
+            ? "self_managed"
+            : null
+      if (
+        planManagement &&
+        planManagement !== (current.ndisClaim.planManagement ?? null)
+      ) {
+        ndis = {
+          action: "update",
+          claimId: current.ndisClaim.claimId,
+          insuranceReferenceNumber:
+            current.ndisClaim.insuranceReferenceNumber ?? "",
+          planManagement,
+          planManagementOnly: true,
+        }
+        audits.push({
+          field: "planManagement",
+          previous: current.ndisClaim.planManagement ?? null,
+        })
+      }
     }
   }
 
   const emergencyContactsToAdd: IntakePlan["emergencyContactsToAdd"] = []
+  const emergencyContactsToUpdate: IntakePlan["emergencyContactsToUpdate"] = []
   const seen = [...current.emergencyContacts]
+  const submittedIds = new Set<string>()
   for (const raw of answers.in_emergency_contacts ?? []) {
     const entry = parsePersonListEntry(raw, {
       fields: ["firstName", "role", "phone"],
@@ -276,17 +355,45 @@ export function planIntakeChanges(
     if (!name) continue
     const phone = entry?.phone?.trim() || null
     const role = entry?.role?.trim() || null
+    const contactId = entry?.contactId?.trim()
+    const existing = contactId
+      ? current.emergencyContacts.find((contact) => contact.contactId === contactId)
+      : undefined
+    if (existing?.contactId) {
+      submittedIds.add(existing.contactId)
+      const same =
+        existing.name.trim() === name &&
+        (existing.phone ?? "").trim() === (phone ?? "") &&
+        (existing.role ?? "").trim() === (role ?? "")
+      if (!same) {
+        emergencyContactsToUpdate.push({
+          contactId: existing.contactId,
+          name,
+          role,
+          phone,
+        })
+        audits.push({ field: "emergencyContact", previous: existing.name })
+      }
+      continue
+    }
     if (seen.some((contact) => sameContact(contact, name, phone))) continue
     emergencyContactsToAdd.push({ name, role, phone })
     seen.push({ name, phone })
     audits.push({ field: "emergencyContact", previous: null })
   }
+  for (const contact of current.emergencyContacts) {
+    if (!contact.contactId || submittedIds.has(contact.contactId)) continue
+    audits.push({
+      field: "emergencyContactRemovedByClient",
+      previous: contact.contactId,
+    })
+  }
 
-  let takingMedication: boolean | null = null
+  let takingMedication: TakingMedicationAnswer | null = null
   const medication = firstAnswer(answers, "in_medication")
   if (medication === "yes" || medication === "no") {
-    const next = medication === "yes"
-    if (current.takingMedication !== next) {
+    const next: TakingMedicationAnswer = medication
+    if (normalizeTakingMedication(current.takingMedication) !== next) {
       takingMedication = next
       audits.push({
         field: "takingMedication",
@@ -302,6 +409,7 @@ export function planIntakeChanges(
     ndis,
     insurerClaims: [],
     emergencyContactsToAdd,
+    emergencyContactsToUpdate,
     takingMedication,
   }
 }
@@ -381,7 +489,9 @@ export async function applyIntakeChanges(
 
   const contacts = await tx
     .select({
+      contactId: clientEmergencyContacts.contactId,
       name: clientEmergencyContacts.name,
+      role: clientEmergencyContacts.role,
       phone: clientEmergencyContacts.phone,
       displayOrder: clientEmergencyContacts.displayOrder,
     })
@@ -414,9 +524,13 @@ export async function applyIntakeChanges(
     !Array.isArray(background.medicationJson)
       ? (background.medicationJson as Record<string, unknown>)
       : null
+  const rawTaking = medicationRecord?.takingMedication
   const taking =
-    typeof medicationRecord?.takingMedication === "boolean"
-      ? medicationRecord.takingMedication
+    rawTaking === true ||
+    rawTaking === false ||
+    rawTaking === "yes" ||
+    rawTaking === "no"
+      ? rawTaking
       : null
 
   const plan = planIntakeChanges(input.answers, {
@@ -437,7 +551,9 @@ export async function applyIntakeChanges(
         }
       : null,
     emergencyContacts: contacts.map((row) => ({
+      contactId: row.contactId,
       name: row.name,
+      role: row.role,
       phone: row.phone,
     })),
     takingMedication: taking,
@@ -493,7 +609,9 @@ export async function applyIntakeChanges(
       await tx
         .update(claims)
         .set({
-          insuranceReferenceNumber: plan.ndis.insuranceReferenceNumber,
+          ...(plan.ndis.planManagementOnly
+            ? {}
+            : { insuranceReferenceNumber: plan.ndis.insuranceReferenceNumber }),
           planManagement: plan.ndis.planManagement,
           updatedAt: now,
         })
@@ -517,6 +635,24 @@ export async function applyIntakeChanges(
     }
   }
 
+  for (const contact of plan.emergencyContactsToUpdate) {
+    await tx
+      .update(clientEmergencyContacts)
+      .set({
+        name: contact.name,
+        role: contact.role,
+        phone: contact.phone,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(clientEmergencyContacts.contactId, contact.contactId),
+          eq(clientEmergencyContacts.clientId, input.clientId),
+          eq(clientEmergencyContacts.practiceId, input.practiceId)
+        )
+      )
+  }
+
   if (plan.emergencyContactsToAdd.length > 0) {
     let order =
       contacts.reduce((max, row) => Math.max(max, row.displayOrder), 0) + 1
@@ -534,10 +670,10 @@ export async function applyIntakeChanges(
   }
 
   if (plan.takingMedication !== null) {
-    const nextJson = {
-      ...(medicationRecord ?? {}),
-      takingMedication: plan.takingMedication,
-    }
+    const nextJson = medicationJsonForIntakeAnswer(
+      medicationRecord,
+      plan.takingMedication
+    )
     if (background) {
       await tx
         .update(clientBackgrounds)
@@ -552,7 +688,7 @@ export async function applyIntakeChanges(
       await tx.insert(clientBackgrounds).values({
         clientId: input.clientId,
         practiceId: input.practiceId,
-        medicationJson: { takingMedication: plan.takingMedication },
+        medicationJson: nextJson,
       })
     }
   }
@@ -565,7 +701,10 @@ export async function applyIntakeChanges(
       eventType: "client_record.updated_from_intake",
       entityType: "client",
       entityId: input.clientId,
-      actorMetadataJson: { field: audit.field, previous: audit.previous },
+      actorMetadataJson:
+        audit.field === "emergencyContactRemovedByClient"
+          ? { field: audit.field, contactId: audit.previous }
+          : { field: audit.field, previous: audit.previous },
     })
   }
 }

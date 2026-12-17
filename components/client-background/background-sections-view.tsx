@@ -28,6 +28,8 @@ import {
   MedicationSupervisionRow,
 } from "@/components/client-background/medical-supervision-panel"
 import { CaregiversSection } from "@/components/client-background/caregivers-section"
+import { IntakeLinkLines } from "@/components/client-background/intake-link-lines"
+import { MedicalProfessionalsSummary } from "@/components/medical-contacts/medical-professionals-summary"
 import {
   CurrentStressorsSection,
   type LatestStressorsSummary,
@@ -60,8 +62,6 @@ import {
 } from "@/lib/client-background/interview-stressors"
 import {
   emergencyContactFactLines,
-  isGpProfession,
-  medicalContactFactLines,
   pickMedicareClaim,
   type InterviewClaimFactInput,
 } from "@/lib/client-background/interview-section-1-4-facts"
@@ -100,6 +100,7 @@ export type BackgroundEditorKey =
 
 export type BackgroundMedicalContactLine = {
   id: string
+  professionalId: string
   name: string
   professionName: string | null
   organisationName: string | null
@@ -192,6 +193,7 @@ export function BackgroundSectionsView({
   renderInterviewFooter,
   renderHistoryHeadingAnswer,
   onHistoryHeadingAdd,
+  intakeLinkItems = [],
 }: {
   mode: BackgroundViewMode
   clientId: string
@@ -244,8 +246,15 @@ export function BackgroundSectionsView({
   renderInterviewFooter?: (section: InterviewSectionDef) => ReactNode
   renderHistoryHeadingAnswer?: (screeningKey: HistoryQuestionKey) => ReactNode
   onHistoryHeadingAdd?: (screeningKey: HistoryQuestionKey) => void
+  intakeLinkItems?: import("@/lib/client-background/intake-link-items").IntakeLinkItem[]
 }) {
   const [openEditor, setOpenEditor] = useState<BackgroundEditorKey | null>(null)
+  const [intakeLinkCounts, setIntakeLinkCounts] = useState({
+    section2: intakeLinkItems.filter((item) => item.section === 2 && !item.decided)
+      .length,
+    section4: intakeLinkItems.filter((item) => item.section === 4 && !item.decided)
+      .length,
+  })
   const { highlightClass, isHighlighted, triggerHighlight } = useSectionHighlight()
 
   const medicareClaim = useMemo(() => pickMedicareClaim(claims), [claims])
@@ -259,6 +268,51 @@ export function BackgroundSectionsView({
     const model = sections1To10[section.number]!
     const defaultEditor = editorForSection(section.number)
     const openDefault = defaultEditor ? () => setOpenEditor(defaultEditor) : undefined
+
+    if (section.number === 2 && isInterview) {
+      return (
+        <div className="divide-y">
+            <IntakeLinkLines
+            clientId={clientId}
+            practiceId={practiceId}
+            section={2}
+            initialItems={intakeLinkItems}
+            onCounts={setIntakeLinkCounts}
+          />
+          {model.visibleRows.map((row) => {
+            const openRow =
+              row.id === "s2_medicare"
+                ? () => setOpenEditor("medicare")
+                : openDefault
+            return (
+              <InterviewSectionRowView
+                key={row.id}
+                row={row}
+                disabled={busy}
+                onOpenSection={row.href ? undefined : openRow}
+                onClientChoice={onClientChoice}
+                onYesNoSelect={onYesNoSelect}
+              />
+            )
+          })}
+          {model.stillToAsk.length > 0 && openDefault ? (
+            <StillToAskButton
+              items={model.stillToAsk}
+              onOpen={() => {
+                if (
+                  model.stillToAsk.length === 1 &&
+                  model.stillToAsk[0]?.id === "s2_medicare"
+                ) {
+                  setOpenEditor("medicare")
+                  return
+                }
+                openDefault()
+              }}
+            />
+          ) : null}
+        </div>
+      )
+    }
 
     if (section.number === 3) {
       return (
@@ -313,51 +367,21 @@ export function BackgroundSectionsView({
     if (section.number === 4) {
       return (
         <div className="divide-y">
-          {medicalContactLines.length === 0 ? (
-            <EmptyListAddRow
-              emptyLabel="No treating professionals"
-              onAdd={() => setOpenEditor("medical")}
+          {isInterview ? (
+            <IntakeLinkLines
+              clientId={clientId}
+              practiceId={practiceId}
+              section={4}
+              initialItems={intakeLinkItems}
+              onCounts={setIntakeLinkCounts}
             />
-          ) : (
-            <>
-              {medicalContactLines.map((row) => (
-                <div key={row.id} className="space-y-1 py-2.5">
-                  <p className="text-xs text-muted-foreground">
-                    {isGpProfession(row.professionName) ? "GP" : "Treating professional"}
-                  </p>
-                  <button
-                    type="button"
-                    className="flex min-h-11 w-full flex-col justify-center rounded-sm text-left text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => setOpenEditor("medical")}
-                  >
-                    {medicalContactFactLines({
-                      name: row.name,
-                      organisationName: row.organisationName,
-                      phone: row.phone,
-                      isMain: row.isMain,
-                    }).map((line) => (
-                      <span
-                        key={line}
-                        className="underline decoration-muted-foreground/50 decoration-1 underline-offset-4"
-                      >
-                        {line}
-                      </span>
-                    ))}
-                  </button>
-                </div>
-              ))}
-              <div className="py-2">
-                <button
-                  type="button"
-                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                  onClick={() => setOpenEditor("medical")}
-                >
-                  <PlusCircle className="size-4" aria-hidden />
-                  Add treating professional
-                </button>
-              </div>
-            </>
-          )}
+          ) : null}
+          <MedicalProfessionalsSummary
+            contacts={medicalContactLines}
+            medication={medication}
+            onOpen={() => setOpenEditor("medical")}
+            onAdd={() => setOpenEditor("medical")}
+          />
           <div id="check-medication" className="scroll-mt-24">
             <MedicationSupervisionRow
               medication={medication}
@@ -536,10 +560,16 @@ export function BackgroundSectionsView({
                   if (isInterview) {
                     const status = findSectionStatus(sectionStatuses, section.id)
                     if (!status) return null
+                    const toLink =
+                      section.number === 2
+                        ? intakeLinkCounts.section2
+                        : section.number === 4
+                          ? intakeLinkCounts.section4
+                          : 0
                     return (
                       <InterviewNumberedSection
                         key={section.id}
-                        section={status}
+                        section={toLink > 0 ? { ...status, toLink } : status}
                         open={open}
                         onToggle={() => onToggleSection(section.number)}
                         className={highlightClass(`section-${section.number}`)}

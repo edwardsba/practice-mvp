@@ -3,6 +3,7 @@
  */
 import assert from "node:assert/strict"
 
+import { INTAKE_ELEMENTS } from "@/lib/assessments/definitions/intake"
 import { LRAMP_ELEMENTS } from "@/lib/assessments/definitions/lramp"
 import {
   cleanHistoryListValues,
@@ -16,10 +17,15 @@ import {
   parseFormListConfig,
   parseHistoryListEntry,
   parsePersonListEntry,
+  personListDisplayName,
   personListPresetsAnswered,
   presetPersonListAnswers,
   serializeHistoryListEntry,
   serializePersonListEntry,
+  requiredForAddFields,
+  isListCardCompletelyEmpty,
+  isPersonEntryBlank,
+  lastCardReadyForAdd,
   setPersonPassedAway,
   toggleExclusiveCheckboxValues,
   type FormListConfig,
@@ -790,6 +796,119 @@ check(
   parseFormListConfig({ addButtonLabel: "+ Add a contact", startEmpty: true })
     ?.startEmpty,
   true
+)
+
+check(
+  "person lists default requiredForAdd to firstName",
+  requiredForAddFields("person", null),
+  ["firstName"]
+)
+check(
+  "history lists default requiredForAdd to what",
+  requiredForAddFields("history", null),
+  ["what"]
+)
+check(
+  "intake emergency contacts require name and phone",
+  requiredForAddFields(
+    "person",
+    INTAKE_ELEMENTS.find((element) => element.elementKey === "in_emergency_contacts")
+      ?.listConfig
+  ),
+  ["firstName", "phone"]
+)
+check(
+  "intake prescribers require a last name",
+  requiredForAddFields(
+    "person",
+    INTAKE_ELEMENTS.find((element) => element.elementKey === "in_prescribers")
+      ?.listConfig
+  ),
+  ["lastName"]
+)
+check(
+  "intake other professionals require a last name",
+  requiredForAddFields(
+    "person",
+    INTAKE_ELEMENTS.find(
+      (element) => element.elementKey === "in_other_professionals"
+    )?.listConfig
+  ),
+  ["lastName"]
+)
+check(
+  "personListDisplayName joins first and last",
+  personListDisplayName({ firstName: "Sam", lastName: "Taylor" }),
+  "Sam Taylor"
+)
+check(
+  "personListDisplayName uses last name alone",
+  personListDisplayName({ firstName: "", lastName: "Lee" }),
+  "Lee"
+)
+check(
+  "a completely empty card is ignored",
+  cleanPersonListValues(["{}"], { fields: ["firstName", "phone"] }),
+  []
+)
+check(
+  "an empty card does not count as filled",
+  isListCardCompletelyEmpty("person", "{}", { fields: ["firstName"] }),
+  true
+)
+
+check(
+  "keepTyping keeps a trailing space",
+  parsePersonListEntry(
+    JSON.stringify({ firstName: "Dr " }),
+    { fields: ["firstName"] },
+    { keepTyping: true }
+  )?.firstName,
+  "Dr "
+)
+check(
+  "keepTyping keeps an internal space",
+  parsePersonListEntry(
+    JSON.stringify({ firstName: "Dr Lee" }),
+    { fields: ["firstName"] },
+    { keepTyping: true }
+  )?.firstName,
+  "Dr Lee"
+)
+check(
+  "without keepTyping, surrounding spaces are trimmed",
+  parsePersonListEntry(
+    JSON.stringify({ firstName: "  Dr Lee  " }),
+    { fields: ["firstName"] }
+  )?.firstName,
+  "Dr Lee"
+)
+const spacesOnly = parsePersonListEntry(
+  JSON.stringify({ firstName: "   " }),
+  { fields: ["firstName"] },
+  { keepTyping: true }
+)
+check(
+  "keepTyping spaces-only name is still blank",
+  spacesOnly != null && isPersonEntryBlank(spacesOnly),
+  true
+)
+check(
+  "keepTyping spaces-only name is not ready for Add",
+  lastCardReadyForAdd(
+    "person",
+    [JSON.stringify({ firstName: "   " })],
+    { fields: ["firstName"] }
+  ),
+  false
+)
+check(
+  "cleanPersonListValues still trims",
+  cleanPersonListValues(
+    [JSON.stringify({ firstName: "  Dr Lee  " })],
+    { fields: ["firstName"] }
+  ),
+  [JSON.stringify({ firstName: "Dr Lee" })]
 )
 
 console.log("form-lists.selftest.ts: ok")

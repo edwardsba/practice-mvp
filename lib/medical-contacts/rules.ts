@@ -25,14 +25,12 @@ export type MedicalContactWithProfessional = MedicalContactRecord & {
 }
 
 /**
- * Main contact: sole contact wins even if is_main is false;
- * otherwise the one marked is_main; otherwise none.
+ * Main contact: only the contact with isMain = true (DT-6).
+ * A sole contact is not Main by default.
  */
 export function resolveMainMedicalContact<T extends { isMain: boolean }>(
   contacts: T[]
 ): T | null {
-  if (contacts.length === 0) return null
-  if (contacts.length === 1) return contacts[0]
   return contacts.find((contact) => contact.isMain) ?? null
 }
 

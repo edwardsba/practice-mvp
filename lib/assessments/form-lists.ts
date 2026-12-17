@@ -8,6 +8,7 @@ export const IN_PERSON_LABEL = "I'd rather talk about it in person"
 
 export const PERSON_LIST_FIELD_KEYS = [
   "firstName",
+  "lastName",
   "age",
   "relationship",
   "livesWith",
@@ -36,6 +37,7 @@ export type FormListChoice = {
 /** Default field labels when the definition omits `labels`. */
 export const DEFAULT_LIST_FIELD_LABELS: Record<FormListFieldLabelKey, string> = {
   firstName: "First name",
+  lastName: "Last name",
   age: "Age",
   relationship: "Relationship",
   livesWith: "Lives with you?",
@@ -95,6 +97,8 @@ export type FormListConfig = {
   howEndedChoices?: FormListChoice[]
   /** Optional field labels (client vs practitioner wording). Unknown keys dropped. */
   labels?: Partial<Record<FormListFieldLabelKey, string>>
+  /** Optional muted help under a field (e.g. firstName "If you know it"). */
+  helps?: Partial<Record<FormListFieldLabelKey, string>>
   /**
    * checkbox: values that clear all others when ticked, and are cleared when
    * any other value is ticked (e.g. `["none"]`, `["alone"]`).
@@ -125,6 +129,87 @@ export type FormListConfig = {
   seedEntry?: FormListSeedEntry
   /** short_text: restrict input to a whole number (numeric keypad + validation). */
   wholeNumber?: boolean
+  /**
+   * Client-form lists: fields the last card must have before "+ Add …" works.
+   * Defaults to firstName (person) or what (history).
+   */
+  requiredForAdd?: string[]
+}
+
+/** Fields the last client-form card needs before another card can be added. */
+export function requiredForAddFields(
+  mode: "person" | "history",
+  config: FormListConfig | null | undefined
+): string[] {
+  if (config?.requiredForAdd && config.requiredForAdd.length > 0) {
+    return config.requiredForAdd
+  }
+  return mode === "history" ? ["what"] : ["firstName"]
+}
+
+function cardFieldValue(raw: string, field: string): string {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return ""
+  }
+  if (!isRecord(parsed)) return ""
+  const value = parsed[field]
+  if (typeof value === "string") return value.trim()
+  if (typeof value === "number") return String(value)
+  return ""
+}
+
+/** True when the last card has every requiredForAdd field filled. */
+export function lastCardReadyForAdd(
+  mode: "person" | "history",
+  values: readonly string[],
+  config: FormListConfig | null | undefined
+): boolean {
+  if (values.length === 0) return true
+  const last = values[values.length - 1] ?? ""
+  return requiredForAddFields(mode, config).every(
+    (field) => cardFieldValue(last, field).length > 0
+  )
+}
+
+export function firstEmptyRequiredForAddField(
+  mode: "person" | "history",
+  raw: string,
+  config: FormListConfig | null | undefined
+): string | null {
+  for (const field of requiredForAddFields(mode, config)) {
+    if (!cardFieldValue(raw, field)) return field
+  }
+  return null
+}
+
+export function requiredForAddHint(
+  mode: "person" | "history",
+  config: FormListConfig | null | undefined
+): string {
+  const fields = requiredForAddFields(mode, config)
+  if (fields.includes("firstName") && fields.includes("phone")) {
+    return "Fill in the name and phone first."
+  }
+  if (fields.includes("lastName") && !fields.includes("firstName")) {
+    return "Fill in the last name first."
+  }
+  return "Fill in the name first."
+}
+
+/** True when a list card has no typed field values. */
+export function isListCardCompletelyEmpty(
+  mode: "person" | "history",
+  raw: string,
+  config: FormListConfig | null | undefined
+): boolean {
+  if (mode === "person") {
+    const entry = parsePersonListEntry(raw, config)
+    return entry == null
+  }
+  return parseHistoryListEntry(raw) == null
 }
 
 /** Empty card JSON kept in client form state until the client types something (CP-7). */
@@ -160,6 +245,7 @@ export function readListCardSeedTitle(raw: string): string | undefined {
 
 export type PersonListEntry = {
   firstName?: string
+  lastName?: string
   age?: number
   relationship?: string
   livesWith?: "yes" | "no"
@@ -173,6 +259,8 @@ export type PersonListEntry = {
   phone?: string
   role?: string
   organisation?: string
+  /** Emergency contact this card was pre-filled from. Not shown. */
+  contactId?: string
 }
 
 export type HistoryListEntry = {
@@ -188,6 +276,21 @@ function asTrimmedString(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined
   const trimmed = value.trim()
   return trimmed.length > 0 ? trimmed : undefined
+}
+
+/** Keep the text exactly as typed, including spaces. Empty string is omitted. */
+function asTypedString(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined
+  return value.length > 0 ? value : undefined
+}
+
+function blankText(value: string | undefined): boolean {
+  return value == null || value.trim().length === 0
+}
+
+export type ListParseOptions = {
+  /** Keep free-text fields exactly as typed while a card is being edited. */
+  keepTyping?: boolean
 }
 
 function asIntInRange(value: unknown, min: number, max: number): number | undefined {
@@ -239,6 +342,25 @@ export function listFieldLabel(
   return DEFAULT_LIST_FIELD_LABELS[key]
 }
 
+export function listFieldHelp(
+  config: FormListConfig | null | undefined,
+  key: FormListFieldLabelKey
+): string | null {
+  const custom = config?.helps?.[key]
+  if (typeof custom === "string" && custom.trim()) return custom.trim()
+  return null
+}
+
+/** Card / collapsed title from first + last (last alone if no first). */
+export function personListDisplayName(entry: {
+  firstName?: string | null
+  lastName?: string | null
+}): string {
+  return [entry.firstName?.trim(), entry.lastName?.trim()]
+    .filter(Boolean)
+    .join(" ")
+}
+
 /**
  * Tick or untick passedAway. Age is kept when ticked (label becomes
  * "Age when they passed away" in the editor). Unticking clears deathYear.
@@ -267,7 +389,8 @@ export function formatPassedAwayPhrase(entry: PersonListEntry): string {
 /** Parse one person_list JSON string; drop unknown keys and bad values. */
 export function parsePersonListEntry(
   raw: string,
-  config: FormListConfig | null | undefined
+  config: FormListConfig | null | undefined,
+  options?: ListParseOptions
 ): PersonListEntry | null {
   let parsed: unknown
   try {
@@ -283,10 +406,16 @@ export function parsePersonListEntry(
     )
   )
   const entry: PersonListEntry = {}
+  const keepTyping = options?.keepTyping === true
+  const textField = keepTyping ? asTypedString : asTrimmedString
 
   if (fields.has("firstName")) {
-    const firstName = asTrimmedString(parsed.firstName)
+    const firstName = textField(parsed.firstName)
     if (firstName) entry.firstName = firstName
+  }
+  if (fields.has("lastName")) {
+    const lastName = textField(parsed.lastName)
+    if (lastName) entry.lastName = lastName
   }
   if (fields.has("passedAway") && parsed.passedAway === true) {
     entry.passedAway = true
@@ -326,40 +455,57 @@ export function parsePersonListEntry(
     if (howEnded) entry.howEnded = howEnded
   }
   if (fields.has("phone")) {
-    const phone = asTrimmedString(parsed.phone)
+    const phone = textField(parsed.phone)
     if (phone) entry.phone = phone
   }
   if (fields.has("role")) {
-    const role = asTrimmedString(parsed.role)
+    const role = textField(parsed.role)
     if (role) entry.role = role
   }
   if (fields.has("organisation")) {
-    const organisation = asTrimmedString(parsed.organisation)
+    const organisation = textField(parsed.organisation)
     if (organisation) entry.organisation = organisation
   }
+  const contactId = asTrimmedString(parsed.contactId)
+  if (contactId) entry.contactId = contactId
 
+  if (keepTyping) {
+    const hasText = [
+      entry.firstName,
+      entry.lastName,
+      entry.phone,
+      entry.role,
+      entry.organisation,
+    ].some((value) => typeof value === "string" && value.length > 0)
+    if (isPersonEntryBlank(entry) && !hasText) return null
+    return entry
+  }
   return isPersonEntryBlank(entry) ? null : entry
 }
 
 export function isPersonEntryBlank(entry: PersonListEntry): boolean {
   return (
-    entry.firstName == null &&
+    blankText(entry.firstName) &&
+    blankText(entry.lastName) &&
     entry.age == null &&
-    entry.relationship == null &&
+    blankText(entry.relationship) &&
     entry.livesWith == null &&
     entry.fromYear == null &&
     entry.toYear == null &&
-    entry.howEnded == null &&
+    blankText(entry.howEnded) &&
     entry.passedAway !== true &&
     entry.deathYear == null &&
-    entry.phone == null &&
-    entry.role == null &&
-    entry.organisation == null
+    blankText(entry.phone) &&
+    blankText(entry.role) &&
+    blankText(entry.organisation)
   )
 }
 
 /** Parse one history_list JSON string; drop unknown keys and blank entries. */
-export function parseHistoryListEntry(raw: string): HistoryListEntry | null {
+export function parseHistoryListEntry(
+  raw: string,
+  options?: ListParseOptions
+): HistoryListEntry | null {
   let parsed: unknown
   try {
     parsed = JSON.parse(raw)
@@ -368,15 +514,24 @@ export function parseHistoryListEntry(raw: string): HistoryListEntry | null {
   }
   if (!isRecord(parsed)) return null
   const entry: HistoryListEntry = {}
-  const what = asTrimmedString(parsed.what)
-  const when = asTrimmedString(parsed.when)
+  const keepTyping = options?.keepTyping === true
+  const textField = keepTyping ? asTypedString : asTrimmedString
+  const what = textField(parsed.what)
+  const when = textField(parsed.when)
   if (what) entry.what = what
   if (when) entry.when = when
+  if (keepTyping) {
+    const hasText =
+      (typeof entry.what === "string" && entry.what.length > 0) ||
+      (typeof entry.when === "string" && entry.when.length > 0)
+    if (isHistoryEntryBlank(entry) && !hasText) return null
+    return entry
+  }
   return entry.what == null && entry.when == null ? null : entry
 }
 
 export function isHistoryEntryBlank(entry: HistoryListEntry): boolean {
-  return entry.what == null && entry.when == null
+  return blankText(entry.what) && blankText(entry.when)
 }
 
 export function serializePersonListEntry(entry: PersonListEntry): string {
@@ -422,7 +577,7 @@ export function formatPersonListEntryLine(
   config: FormListConfig | null | undefined,
   audience: PersonListAudience = "readonly"
 ): { name: string; details: string } {
-  const name = entry.firstName?.trim() || "Unnamed"
+  const name = personListDisplayName(entry) || "Unnamed"
   const bits: string[] = []
   if (entry.passedAway !== true && entry.age != null) bits.push(String(entry.age))
   const relationship = choiceLabel(entry.relationship, config?.relationshipChoices)
@@ -489,7 +644,9 @@ export function listCardTitle(
 ): string {
   if (options?.presetTitle?.trim()) return options.presetTitle.trim()
   if (mode === "person") {
-    const name = (entry as PersonListEntry | undefined)?.firstName?.trim()
+    const name = entry
+      ? personListDisplayName(entry as PersonListEntry)
+      : ""
     if (name) return name
   } else {
     const what = (entry as HistoryListEntry | undefined)?.what?.trim()
@@ -562,7 +719,7 @@ export function personListEntriesAnswered(
   if (!values || values.length === 0) return false
   for (const raw of values) {
     const entry = parsePersonListEntry(raw, config)
-    if (!entry?.firstName?.trim()) return false
+    if (!entry || !personListDisplayName(entry)) return false
   }
   return true
 }
@@ -668,6 +825,13 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
   if (value.allowAdd === false) config.allowAdd = false
   if (value.allowAdd === true) config.allowAdd = true
   if (value.startEmpty === true) config.startEmpty = true
+  if (Array.isArray(value.requiredForAdd)) {
+    const requiredForAdd = value.requiredForAdd
+      .filter((item): item is string => typeof item === "string")
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0)
+    if (requiredForAdd.length > 0) config.requiredForAdd = requiredForAdd
+  }
 
   if (isRecord(value.prefill)) {
     const when = parseConditionWhen(value.prefill.when)
@@ -699,6 +863,7 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
     !config.presetEntries &&
     config.allowAdd === undefined &&
     config.startEmpty !== true &&
+    !config.requiredForAdd &&
     !config.prefill &&
     !config.seedEntry &&
     config.wholeNumber !== true
@@ -764,7 +929,7 @@ export function personListPresetsAnswered(
   if (!values || values.length < presets.length) return false
   for (let i = 0; i < presets.length; i++) {
     const entry = parsePersonListEntry(values[i] ?? "", config)
-    if (!entry?.firstName?.trim()) return false
+    if (!entry || !personListDisplayName(entry)) return false
   }
   return true
 }

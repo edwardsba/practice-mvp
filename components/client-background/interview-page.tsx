@@ -1068,7 +1068,6 @@ export function InterviewPage({
           <SectionProgressChips
             sections={sectionStatuses}
             compactScrollable
-            partBreakAfter={[4, 12]}
             onSelect={(section) => {
               const index = INTERVIEW_SECTIONS.findIndex(
                 (item) => item.id === section.groupLabel

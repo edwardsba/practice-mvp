@@ -1,0 +1,11 @@
+---
+description: Reuse first. Applies to every change.
+alwaysApply: true
+---
+
+Before you create any new page, component, panel, form, field type, list, email, PDF, helper or process (design guide GU-8):
+
+1. Search for what already exists: `docs/design-guide.md`, `components/shared`, `components/ui`, `lib`, and the shared parts named in `AGENTS.md`.
+2. If something existing does the job, use it. Extend it if needed. Never copy it or build a second version beside it.
+3. If the prompt doesn't name the shared part to use and you can't find one, or you'd need something new that the prompt doesn't ask for, don't invent it. Stop, and say in your final message what you looked for, what exists, and what's missing, so Claude can confirm with Ben.
+4. Guard tests (`npm run test:guards`) protect shared processes. Never add to a guard's allow-list unless the prompt says so.

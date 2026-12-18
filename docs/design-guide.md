@@ -35,6 +35,7 @@
   - Each section opens with one sentence saying what it covers. A section that grows past about a screen is split into lettered parts (e.g. IV-A, IV-B), keeping its rule IDs.
   - Feature-specific detail (one screen's exact layout) belongs in that feature's mockup board and code comments. The guide keeps the rule that applies everywhere.
 - **GU-7 Mockups** on the design canvas follow this guide. A mockup is never a source of truth on its own.
+- **GU-8 Reuse first.** Before designing or building anything new (a page, panel, form, field, list, email, PDF, helper or process), check what exists: this guide, the shared code (`components/shared`, `components/ui`, `lib`) and the decisions doc. If something does the job, use it, extended if needed, never copied. Something new, or a second way of doing something, is built only after Ben has been shown what exists and has confirmed he wants it (GU-5). Every process lives once in shared code, so changing it changes the whole app; a guard test protects it where possible.
 
 ## 1. Pages (PG)
 
@@ -696,6 +697,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 19 Dec 2026 | GU-8 | Reuse first: check existing designs and shared code first; anything new only after Ben confirms; Cursor always-on rule added | Round GU.1 |
 | 19 Dec 2026 | PN-1, PN-2, PN-3, PN-6, NV-4, NV-10, FM-13, PH-4 | One shared panel process (PN-2) built in components/shared/record-panel/ with a guard; PN-3, PN-6 and NV-10 retired into it; interview Link panels moved onto it | Round PN.2 |
 | 18 Dec 2026 | CP-3, CP-12, AT-12, AT-16, AT-24 | The Agreement: a step after the Intake, versioned text, acceptance record and PDF, Agreement card on the client page (migration 0114) | Round IN.3 |
 | 17 Dec 2026 | AT-6, IV-9 | IN.2b.14: interview chips evenly spaced, no part gaps (AT-6, IV-9). | Round IN.2b.14 |

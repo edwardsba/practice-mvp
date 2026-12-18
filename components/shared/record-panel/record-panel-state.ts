@@ -5,7 +5,11 @@
 
 export type RecordStep = "choose" | "form" | "details"
 
-export type RecordPanelMode = "choose" | "add"
+export type RecordPanelMode = "choose" | "add" | "view" | "edit"
+
+export type RecordDetailsFlags = {
+  promptPreSession?: boolean
+}
 
 export type RecordPanelLevel = {
   recordType: string
@@ -15,7 +19,7 @@ export type RecordPanelLevel = {
   dirty: boolean
 }
 
-export type DiscardThen = "close" | "choose"
+export type DiscardThen = "close" | "choose" | "details"
 
 export type RecordPanelProcessState = {
   open: boolean
@@ -31,15 +35,20 @@ export type RecordPanelProcessState = {
   relatedRefused: boolean
   /** Id waiting for onChosen after pick or after closing saved details. */
   pendingChosenId: string | null
+  /** Flags passed from Save through to the details step. */
+  detailsFlags: RecordDetailsFlags | null
 }
 
 export type RecordPanelEvent =
   | { type: "open-choose"; recordType: string }
   | { type: "open-add"; recordType: string }
+  | { type: "open-view"; recordType: string; id: string }
+  | { type: "open-edit"; recordType: string; id: string }
   | { type: "pick-candidate"; id: string }
   | { type: "chosen-result"; accepted: boolean }
   | { type: "add-new" }
-  | { type: "save"; id: string; title: string }
+  | { type: "edit" }
+  | { type: "save"; id: string; title: string; details?: RecordDetailsFlags }
   | { type: "close-details" }
   | { type: "cancel-form" }
   | { type: "request-close" }
@@ -52,11 +61,15 @@ export type RecordPanelEvent =
   | { type: "dismiss-related" }
   | { type: "refresh-form-load" }
 
-function emptyLevel(recordType: string, step: RecordStep): RecordPanelLevel {
+function emptyLevel(
+  recordType: string,
+  step: RecordStep,
+  recordId: string | null = null
+): RecordPanelLevel {
   return {
     recordType,
     step,
-    recordId: null,
+    recordId,
     recordTitle: null,
     dirty: false,
   }
@@ -64,12 +77,19 @@ function emptyLevel(recordType: string, step: RecordStep): RecordPanelLevel {
 
 export function initialRecordPanelState(
   recordType: string,
-  mode: RecordPanelMode
+  mode: RecordPanelMode,
+  recordId?: string
 ): RecordPanelProcessState {
+  const step: RecordStep =
+    mode === "choose" ? "choose" : mode === "view" ? "details" : "form"
   return {
     open: true,
     mode,
-    primary: emptyLevel(recordType, mode === "choose" ? "choose" : "form"),
+    primary: emptyLevel(
+      recordType,
+      step,
+      mode === "view" || mode === "edit" ? (recordId ?? null) : null
+    ),
     secondary: null,
     discardOpen: false,
     discardLevel: null,
@@ -77,6 +97,7 @@ export function initialRecordPanelState(
     relatedApplied: null,
     relatedRefused: false,
     pendingChosenId: null,
+    detailsFlags: null,
   }
 }
 
@@ -89,6 +110,7 @@ function closeAll(state: RecordPanelProcessState): RecordPanelProcessState {
     discardLevel: null,
     discardThen: null,
     pendingChosenId: null,
+    detailsFlags: null,
     primary: { ...state.primary, dirty: false },
   }
 }
@@ -112,6 +134,25 @@ function activeLevel(state: RecordPanelProcessState): {
 } {
   if (state.secondary) return { level: 2, panel: state.secondary }
   return { level: 1, panel: state.primary }
+}
+
+function formCancelThen(state: RecordPanelProcessState): DiscardThen {
+  if (state.mode === "choose" && !state.primary.recordId) return "choose"
+  if (state.primary.recordId) return "details"
+  return "close"
+}
+
+function returnToDetails(
+  state: RecordPanelProcessState
+): RecordPanelProcessState {
+  return {
+    ...state,
+    primary: {
+      ...state.primary,
+      step: "details",
+      dirty: false,
+    },
+  }
 }
 
 function applyDiscard(state: RecordPanelProcessState): RecordPanelProcessState {
@@ -138,6 +179,9 @@ function applyDiscard(state: RecordPanelProcessState): RecordPanelProcessState {
       },
     }
   }
+  if (then === "details") {
+    return returnToDetails(cleared)
+  }
   return closeAll(cleared)
 }
 
@@ -145,7 +189,13 @@ export function reduceRecordPanel(
   state: RecordPanelProcessState,
   event: RecordPanelEvent
 ): RecordPanelProcessState {
-  if (!state.open && event.type !== "open-choose" && event.type !== "open-add") {
+  if (
+    !state.open &&
+    event.type !== "open-choose" &&
+    event.type !== "open-add" &&
+    event.type !== "open-view" &&
+    event.type !== "open-edit"
+  ) {
     return state
   }
 
@@ -154,6 +204,10 @@ export function reduceRecordPanel(
       return initialRecordPanelState(event.recordType, "choose")
     case "open-add":
       return initialRecordPanelState(event.recordType, "add")
+    case "open-view":
+      return initialRecordPanelState(event.recordType, "view", event.id)
+    case "open-edit":
+      return initialRecordPanelState(event.recordType, "edit", event.id)
 
     case "pick-candidate":
       if (state.primary.step !== "choose" || state.secondary) return state
@@ -166,7 +220,10 @@ export function reduceRecordPanel(
       if (state.primary.step !== "details" || !state.primary.recordId) {
         return state
       }
-      return { ...state, pendingChosenId: state.primary.recordId }
+      if (state.mode === "choose") {
+        return { ...state, pendingChosenId: state.primary.recordId }
+      }
+      return closeAll(state)
     }
 
     case "chosen-result":
@@ -181,6 +238,20 @@ export function reduceRecordPanel(
         primary: emptyLevel(state.primary.recordType, "form"),
       }
 
+    case "edit":
+      if (state.primary.step !== "details" || !state.primary.recordId) {
+        return state
+      }
+      if (state.secondary) return state
+      return {
+        ...state,
+        primary: {
+          ...state.primary,
+          step: "form",
+          dirty: false,
+        },
+      }
+
     case "save": {
       if (state.secondary) {
         return reduceRecordPanel(state, {
@@ -192,6 +263,7 @@ export function reduceRecordPanel(
       if (state.primary.step !== "form") return state
       return {
         ...state,
+        detailsFlags: event.details ?? null,
         primary: {
           ...state.primary,
           step: "details",
@@ -209,18 +281,18 @@ export function reduceRecordPanel(
         return { ...state, secondary: null }
       }
       if (state.primary.step !== "form") return state
+      const then = formCancelThen(state)
       if (state.primary.dirty) {
-        return askDiscard(
-          state,
-          1,
-          state.mode === "choose" ? "choose" : "close"
-        )
+        return askDiscard(state, 1, then)
       }
-      if (state.mode === "choose") {
+      if (then === "choose") {
         return {
           ...state,
           primary: emptyLevel(state.primary.recordType, "choose"),
         }
+      }
+      if (then === "details") {
+        return returnToDetails(state)
       }
       return closeAll(state)
     }
@@ -234,11 +306,7 @@ export function reduceRecordPanel(
         return reduceRecordPanel(state, { type: "close-details" })
       }
       if (panel.step === "form" && panel.dirty) {
-        return askDiscard(
-          state,
-          level,
-          level === 1 && state.mode === "choose" ? "close" : "close"
-        )
+        return askDiscard(state, level, "close")
       }
       if (level === 2) return { ...state, secondary: null }
       return closeAll(state)

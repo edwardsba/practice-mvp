@@ -178,6 +178,12 @@ function run(
     source.includes("getProfessionalOrganisationById"),
     true
   )
+  check("9 appointment form wired", source.includes("AppointmentForm"), true)
+  check("9 appointment details wired", source.includes("AppointmentDetails"), true)
+  check("9 appointment loader wired", source.includes("getAppointmentDetails"), true)
+  check("9 client form wired", source.includes("ClientRecordForm"), true)
+  check("9 client details wired", source.includes("ClientRecordDetails"), true)
+  check("9 client loader wired", source.includes("getClientRecordDetails"), true)
 }
 
 // 10. Second-level save, then a form-load refresh, still ends on details.
@@ -195,4 +201,92 @@ function run(
   check("10 refresh keeps details", state.secondary?.step, "details")
   check("10 refresh keeps the saved id", state.secondary?.recordId, "org-10")
   check("10 first form still open", state.primary.step, "form")
+}
+
+// 11. View opens on details; Edit moves to the form; Save returns to details.
+{
+  let state = initialRecordPanelState("appointment", "view", "appt-11")
+  check("11 view opens on details", state.primary.step, "details")
+  check("11 view holds the id", state.primary.recordId, "appt-11")
+  state = reduceRecordPanel(state, { type: "edit" })
+  check("11 edit moves to the form", state.primary.step, "form")
+  check("11 edit keeps the id", state.primary.recordId, "appt-11")
+  state = reduceRecordPanel(state, {
+    type: "save",
+    id: "appt-11",
+    title: "Appointment",
+    details: { promptPreSession: true },
+  })
+  check("11 save returns to details", state.primary.step, "details")
+  check("11 save keeps pre-session flag", state.detailsFlags?.promptPreSession, true)
+  state = reduceRecordPanel(state, { type: "close-details" })
+  check("11 closing view details closes the panel", state.open, false)
+}
+
+// 12. Edit mode opens on the form; Save shows details; Cancel returns to details.
+{
+  let state = initialRecordPanelState("appointment", "edit", "appt-12")
+  check("12 edit opens on the form", state.primary.step, "form")
+  check("12 edit holds the id", state.primary.recordId, "appt-12")
+  state = reduceRecordPanel(state, { type: "cancel-form" })
+  check("12 clean cancel returns to details", state.primary.step, "details")
+  check("12 cancel keeps the panel open", state.open, true)
+
+  state = initialRecordPanelState("appointment", "edit", "appt-12")
+  state = reduceRecordPanel(state, {
+    type: "save",
+    id: "appt-12",
+    title: "Appointment",
+  })
+  check("12 edit save shows details", state.primary.step, "details")
+  check("12 edit save keeps the id", state.primary.recordId, "appt-12")
+}
+
+// 13. Dirty edit form asks to discard; confirming returns to details when cancel asked.
+{
+  let state = initialRecordPanelState("appointment", "edit", "appt-13")
+  state = reduceRecordPanel(state, { type: "set-dirty", dirty: true, level: 1 })
+  state = reduceRecordPanel(state, { type: "cancel-form" })
+  check("13 dirty cancel asks to discard", state.discardOpen, true)
+  state = reduceRecordPanel(state, { type: "confirm-discard" })
+  check("13 confirm discard returns to details", state.primary.step, "details")
+  check("13 confirm discard keeps the panel open", state.open, true)
+}
+
+// 14. Appointment form → add client → save → close → client chosen on the appointment.
+{
+  let state = initialRecordPanelState("appointment", "add")
+  state = run(
+    state,
+    { type: "open-related", recordType: "client" },
+    { type: "related-save", id: "client-14", title: "Client 14" },
+    { type: "close-related-details" }
+  )
+  check("14 second panel closed", state.secondary, null)
+  check("14 appointment form still open", state.primary.step, "form")
+  check("14 client chosen", state.relatedApplied, {
+    id: "client-14",
+    label: "Client 14",
+  })
+  state = reduceRecordPanel(state, {
+    type: "open-related",
+    recordType: "client",
+  })
+  check("14 can open client again after close", state.secondary?.recordType, "client")
+}
+
+// 15. Add appointment save shows details; closing does not require onChosen.
+{
+  let state = initialRecordPanelState("appointment", "add")
+  state = reduceRecordPanel(state, {
+    type: "save",
+    id: "appt-15",
+    title: "Appointment",
+    details: { promptPreSession: true },
+  })
+  check("15 add save shows details", state.primary.step, "details")
+  check("15 add save keeps the flag", state.detailsFlags?.promptPreSession, true)
+  state = reduceRecordPanel(state, { type: "close-details" })
+  check("15 close details closes add panel", state.open, false)
+  check("15 close details does not wait for choose", state.pendingChosenId, null)
 }

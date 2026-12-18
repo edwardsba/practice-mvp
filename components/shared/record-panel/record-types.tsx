@@ -7,6 +7,14 @@
 
 import { useMemo, type ReactNode } from "react"
 
+import {
+  createAppointment,
+  updateAppointment,
+} from "@/app/appointments/actions"
+import { AppointmentDetails } from "@/components/appointments/appointment-details"
+import { AppointmentForm } from "@/components/appointments/appointment-form"
+import { ClientRecordDetails } from "@/components/clients/client-record-details"
+import { ClientRecordForm } from "@/components/clients/client-record-form"
 import { OrganisationDetails } from "@/components/contacts/organisation-details"
 import { OrganisationForm } from "@/components/contacts/organisation-form"
 import { ProfessionalDetails } from "@/components/contacts/professional-details"
@@ -16,6 +24,13 @@ import {
   discardCopyForRecordType,
   type RecordTypeId,
 } from "@/components/shared/record-panel/record-type-meta"
+import type { RecordDetailsFlags } from "@/components/shared/record-panel/record-panel-state"
+import { getClientRecordDetails } from "@/app/clients/actions"
+import {
+  getAppointmentDetails,
+  getAppointmentFormContext,
+  type AppointmentFormContext,
+} from "@/lib/actions/appointments"
 import {
   getProfessionalById,
   getProfessionalOrganisationById,
@@ -25,6 +40,7 @@ import {
   saveProfessionalOrganisationAction,
   type SavedOrganisationSummary,
 } from "@/lib/actions/contacts"
+import { formatClientNameLastFirst } from "@/lib/appointments/format"
 import { formatProfessionalName } from "@/lib/contacts/format"
 
 export type { RecordTypeId }
@@ -38,11 +54,22 @@ export type RecordFormRenderProps = {
   practiceId: string
   prefill: unknown
   formContext: unknown
-  onSaved: (saved: { id: string; title: string }) => void
+  recordId?: string | null
+  onSaved: (saved: {
+    id: string
+    title: string
+    details?: RecordDetailsFlags
+  }) => void
   onCancel: () => void
   onDirtyChange: (dirty: boolean) => void
   onCreateRelated?: () => void
   relatedChoice?: RelatedRecordChoice | null
+  onDeleted?: () => void
+}
+
+export type RecordDetailsRenderProps = {
+  onEdit?: () => void
+  detailsFlags?: RecordDetailsFlags | null
 }
 
 export type RecordTypeEntry = {
@@ -55,7 +82,10 @@ export type RecordTypeEntry = {
   titleOf: (loaded: unknown) => string
   loadFormContext: (practiceId: string) => Promise<unknown>
   renderForm: (props: RecordFormRenderProps) => ReactNode
-  renderDetails: (loaded: unknown) => ReactNode
+  renderDetails: (
+    loaded: unknown,
+    options?: RecordDetailsRenderProps
+  ) => ReactNode
   /** Build the related-record prefill from the parent form's prefill. */
   relatedPrefillFrom?: (parentPrefill: unknown) => unknown
 }
@@ -66,6 +96,14 @@ type ProfessionalLoaded = NonNullable<
 
 type OrganisationLoaded = NonNullable<
   Awaited<ReturnType<typeof getProfessionalOrganisationById>>
+>
+
+type AppointmentLoaded = NonNullable<
+  Awaited<ReturnType<typeof getAppointmentDetails>>
+>
+
+type ClientLoaded = NonNullable<
+  Awaited<ReturnType<typeof getClientRecordDetails>>
 >
 
 type ProfessionalFormContext = {
@@ -100,6 +138,14 @@ type OrganisationPrefill = {
   claimsEmail?: string | null
   secureMessaging?: string | null
   website?: string | null
+}
+
+type AppointmentPrefill = {
+  clientId?: string
+  appointmentDate?: string
+  appointmentTime?: string
+  date?: string
+  time?: string
 }
 
 const emptyOrganisationPrefill: Required<OrganisationPrefill> = {
@@ -232,6 +278,117 @@ function OrganisationRecordForm({
   )
 }
 
+function AppointmentRecordForm({
+  practiceId,
+  prefill,
+  formContext,
+  recordId,
+  onSaved,
+  onCancel,
+  onDirtyChange,
+  onCreateRelated,
+  relatedChoice,
+  onDeleted,
+}: RecordFormRenderProps) {
+  const context = formContext as AppointmentFormContext & {
+    appointment?: AppointmentLoaded["appointment"] | null
+  }
+  const action = useMemo(
+    () =>
+      recordId
+        ? updateAppointment.bind(null, recordId)
+        : createAppointment,
+    [recordId]
+  )
+  const values = useMemo(
+    () => (prefill ?? {}) as AppointmentPrefill,
+    [prefill]
+  )
+  const appointment = context.appointment ?? null
+  const initialValues = useMemo(() => {
+    if (appointment) {
+      return {
+        clientId: appointment.clientId,
+        appointmentDate: appointment.appointmentDate,
+        appointmentTime: appointment.appointmentTime,
+        durationMinutes: appointment.durationMinutes,
+        mode: appointment.mode,
+        fundingApprovalId: appointment.fundingApprovalId,
+        appointmentTypeId: appointment.appointmentTypeId,
+        membershipId: appointment.membershipId ?? "",
+        notes: appointment.notes,
+      }
+    }
+    const date = values.appointmentDate ?? values.date ?? ""
+    const time = values.appointmentTime ?? values.time ?? ""
+    const prefilledTime =
+      time && /^\d{2}:\d{2}$/.test(time) ? `${time}:00` : time
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return {
+        clientId: values.clientId ?? "",
+        appointmentDate: date,
+        appointmentTime: prefilledTime,
+        durationMinutes: 50,
+        notes: null,
+      }
+    }
+    if (values.clientId) {
+      return {
+        clientId: values.clientId,
+        appointmentDate: "",
+        appointmentTime: "",
+        durationMinutes: 50,
+        notes: null,
+      }
+    }
+    return undefined
+  }, [appointment, values])
+
+  return (
+    <AppointmentForm
+      action={action}
+      clients={context.clients}
+      practiceId={practiceId}
+      availabilityBlocks={context.availabilityBlocks}
+      practiceMemberships={context.practiceMemberships}
+      timeIntervalMinutes={context.timeIntervalMinutes}
+      initialValues={initialValues}
+      submitLabel="Save appointment"
+      appointmentId={recordId ?? undefined}
+      onCreateRelated={onCreateRelated}
+      relatedChoice={relatedChoice}
+      onDirtyChange={onDirtyChange}
+      onCancel={onCancel}
+      onDeleted={onDeleted}
+      onSaved={(saved) => {
+        onSaved({
+          id: saved.appointmentId,
+          title: "Appointment",
+          details: saved.promptPreSession
+            ? { promptPreSession: true }
+            : undefined,
+        })
+      }}
+    />
+  )
+}
+
+function ClientRecordFormEntry({
+  onSaved,
+  onCancel,
+  onDirtyChange,
+}: RecordFormRenderProps) {
+  return (
+    <ClientRecordForm
+      onSaved={(saved) => {
+        onSaved({ id: saved.clientId, title: saved.title })
+      }}
+      onCancel={onCancel}
+      onDirtyChange={onDirtyChange}
+    />
+  )
+}
+
 export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
   professional: {
     id: "professional",
@@ -288,6 +445,58 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
         showLinkedProfessionals={false}
       />
     ),
+  },
+  appointment: {
+    id: "appointment",
+    addTitle: RECORD_TYPE_META.appointment.addTitle,
+    addNewLabel: RECORD_TYPE_META.appointment.addNewLabel,
+    relatedType: RECORD_TYPE_META.appointment.relatedType,
+    discardCopy: () => discardCopyForRecordType("appointment"),
+    load: (id) => getAppointmentDetails(id),
+    titleOf: (loaded) => {
+      const data = loaded as AppointmentLoaded
+      return formatClientNameLastFirst(
+        data.appointment.clientFirstName,
+        data.appointment.clientLastName
+      )
+    },
+    loadFormContext: async () => getAppointmentFormContext(),
+    renderForm: (props) => <AppointmentRecordForm {...props} />,
+    renderDetails: (loaded, options) => {
+      const data = loaded as AppointmentLoaded
+      return (
+        <AppointmentDetails
+          appointment={data.appointment}
+          linkedSessionNote={data.linkedSessionNote}
+          autoOpenPreSession={Boolean(options?.detailsFlags?.promptPreSession)}
+          onEdit={() => options?.onEdit?.()}
+        />
+      )
+    },
+  },
+  client: {
+    id: "client",
+    addTitle: RECORD_TYPE_META.client.addTitle,
+    addNewLabel: RECORD_TYPE_META.client.addNewLabel,
+    relatedType: RECORD_TYPE_META.client.relatedType,
+    discardCopy: () => discardCopyForRecordType("client"),
+    load: (id) => getClientRecordDetails(id),
+    titleOf: (loaded) => {
+      const data = loaded as ClientLoaded
+      return formatClientNameLastFirst(data.firstName, data.lastName)
+    },
+    loadFormContext: async () => null,
+    renderForm: (props) => <ClientRecordFormEntry {...props} />,
+    renderDetails: (loaded) => {
+      const data = loaded as ClientLoaded
+      return (
+        <ClientRecordDetails
+          clientId={data.clientId}
+          contact={data.contact}
+          identity={data.identity}
+        />
+      )
+    },
   },
 }
 

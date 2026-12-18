@@ -1,7 +1,9 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { Suspense } from "react"
 import { and, eq } from "drizzle-orm"
 
+import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { AppShell } from "@/components/app-shell"
 import { BackButton } from "@/components/ui/back-button"
 import { Button } from "@/components/ui/button"
@@ -25,6 +27,7 @@ import {
   formatAppointmentTime,
 } from "@/lib/appointments/format"
 import { loadAppointmentsForClient } from "@/lib/appointments/load"
+import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { APPOINTMENT_STATUS_CONFIG, SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
@@ -77,7 +80,13 @@ export default async function ClientAppointmentsPage({
         subheading={`${appointments.length} appointment${appointments.length === 1 ? "" : "s"}`}
         action={
           <Button asChild>
-            <Link href={`/appointments/new?clientId=${clientId}`}>
+            <Link
+              href={newAppointmentPanelHref(
+                `/clients/${clientId}/appointments`,
+                undefined,
+                { clientId }
+              )}
+            >
               Add Appointment
             </Link>
           </Button>
@@ -167,6 +176,9 @@ export default async function ClientAppointmentsPage({
           </TableBody>
         </Table>
       </div>
+      <Suspense fallback={null}>
+        <AppointmentPanelHost practiceId={context.practiceId} />
+      </Suspense>
     </AppShell>
   )
 }

@@ -1,6 +1,8 @@
 import Link from "next/link"
+import { Suspense } from "react"
 
 import { getPractitionerProfile } from "@/app/practitioner/actions"
+import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { CalendarControls } from "@/components/calendar/calendar-controls"
 import { CalendarMonthView } from "@/components/calendar/calendar-month-view"
 import { CalendarTimedGrid } from "@/components/calendar/calendar-timed-grid"
@@ -16,6 +18,7 @@ import {
   parseAnchorDate,
   parseCalendarView,
 } from "@/lib/calendar/dates"
+import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
 import { formatTimeForInput } from "@/lib/calendar/time-slots"
 
 export default async function CalendarPage({
@@ -32,6 +35,10 @@ export default async function CalendarPage({
     date: dateParam,
     clientId,
   } = await searchParams
+  const calendarParams = new URLSearchParams()
+  if (viewParam) calendarParams.set("view", viewParam)
+  if (dateParam) calendarParams.set("date", dateParam)
+  if (clientId) calendarParams.set("clientId", clientId)
   const context = await requirePractitionerContext()
   const view = parseCalendarView(viewParam)
   const anchorDate = parseAnchorDate(dateParam)
@@ -72,7 +79,14 @@ export default async function CalendarPage({
       <div className="mb-6 hidden sm:flex sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">Calendar</h1>
         <Button asChild>
-          <Link href="/appointments/new">New Appointment</Link>
+          <Link
+            href={newAppointmentPanelHref("/calendar", calendarParams, {
+              date: anchorDate,
+              clientId,
+            })}
+          >
+            New Appointment
+          </Link>
         </Button>
       </div>
 
@@ -97,8 +111,13 @@ export default async function CalendarPage({
           calendarSettings={calendarSettings}
           availabilityBlocks={availabilityBlocks}
           clientId={clientId}
+          calendarView={view}
+          calendarDate={anchorDate}
         />
       )}
+      <Suspense fallback={null}>
+        <AppointmentPanelHost practiceId={context.practiceId} />
+      </Suspense>
     </AppShell>
   )
 }

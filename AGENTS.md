@@ -15,6 +15,8 @@ Notable Next 16 conventions already used here:
 
 # practice-mvp — Agent Guide
 
+> **Reuse first (GU-8).** Never build something new before checking what exists in the design guide and the shared code. Use it, extend it, never copy it. Anything new needs Ben's confirmation first, through Claude's prompt. See `.cursor/rules/reuse-first.mdc`.
+
 > **Design guide first.** Before any UI work, read [`docs/design-guide.md`](./docs/design-guide.md), the single source of truth for how the app looks and behaves. It wins over anything in this file that disagrees. Cite its rule IDs (e.g. FM-3).
 
 > **Pages and the back arrow.** Every page has a type and a registry entry (design guide section 13, NV-1 to NV-10). Read NV before adding, moving or linking pages. The guard test `lib/navigation/page-registry-guard.selftest.ts` must pass.

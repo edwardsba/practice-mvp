@@ -5,7 +5,7 @@
  * Adding a type later means adding one entry here and nothing else.
  */
 
-import type { ReactNode } from "react"
+import { useMemo, type ReactNode } from "react"
 
 import { OrganisationDetails } from "@/components/contacts/organisation-details"
 import { OrganisationForm } from "@/components/contacts/organisation-form"
@@ -16,7 +16,15 @@ import {
   discardCopyForRecordType,
   type RecordTypeId,
 } from "@/components/shared/record-panel/record-type-meta"
-import type { SavedOrganisationSummary } from "@/lib/actions/contacts"
+import {
+  getProfessionalById,
+  getProfessionalOrganisationById,
+  getProfessionalOrganisations,
+  getProfessions,
+  saveProfessionalAction,
+  saveProfessionalOrganisationAction,
+  type SavedOrganisationSummary,
+} from "@/lib/actions/contacts"
 import { formatProfessionalName } from "@/lib/contacts/format"
 
 export type { RecordTypeId }
@@ -53,19 +61,11 @@ export type RecordTypeEntry = {
 }
 
 type ProfessionalLoaded = NonNullable<
-  Awaited<
-    ReturnType<
-      typeof import("@/lib/actions/contacts").getProfessionalById
-    >
-  >
+  Awaited<ReturnType<typeof getProfessionalById>>
 >
 
 type OrganisationLoaded = NonNullable<
-  Awaited<
-    ReturnType<
-      typeof import("@/lib/actions/contacts").getProfessionalOrganisationById
-    >
-  >
+  Awaited<ReturnType<typeof getProfessionalOrganisationById>>
 >
 
 type ProfessionalFormContext = {
@@ -116,6 +116,122 @@ const emptyOrganisationPrefill: Required<OrganisationPrefill> = {
   website: null,
 }
 
+function ProfessionalRecordForm({
+  practiceId,
+  prefill,
+  formContext,
+  onSaved,
+  onCancel,
+  onDirtyChange,
+  onCreateRelated,
+  relatedChoice,
+}: RecordFormRenderProps) {
+  const action = useMemo(
+    () => saveProfessionalAction.bind(null, practiceId, undefined, null),
+    [practiceId]
+  )
+  const context = formContext as ProfessionalFormContext
+  const values = useMemo(
+    () => (prefill ?? {}) as ProfessionalPrefill,
+    [prefill]
+  )
+  const initialValues = useMemo(
+    () => ({
+      title: values.title ?? null,
+      firstName: values.firstName ?? "",
+      lastName: values.lastName ?? "",
+      professionId: values.professionId ?? null,
+      organisationLinks: values.organisationLinks?.length
+        ? values.organisationLinks
+        : [
+            {
+              organisationId: "",
+              medicareProviderNumber: "",
+              directSecureMessaging: "",
+              directPhone: "",
+              directEmail: "",
+            },
+          ],
+    }),
+    [values]
+  )
+
+  return (
+    <ProfessionalForm
+      action={action}
+      professions={context.professions}
+      organisations={context.organisations}
+      initialValues={initialValues}
+      submitLabel="Save professional"
+      organisationHelpText={values.organisationHelpText}
+      onCreateRelated={onCreateRelated}
+      onCreateOrganisation={onCreateRelated}
+      externalOrganisation={
+        relatedChoice
+          ? {
+              organisationId: relatedChoice.id,
+              organisationName: relatedChoice.label,
+            }
+          : null
+      }
+      onDirtyChange={onDirtyChange}
+      onCancel={onCancel}
+      onSaved={(professional) => {
+        onSaved({
+          id: professional.professionalId,
+          title: formatProfessionalName(
+            professional.title,
+            professional.firstName,
+            professional.lastName
+          ),
+        })
+      }}
+    />
+  )
+}
+
+function OrganisationRecordForm({
+  practiceId,
+  prefill,
+  onSaved,
+  onCancel,
+  onDirtyChange,
+}: RecordFormRenderProps) {
+  const action = useMemo(
+    () =>
+      saveProfessionalOrganisationAction.bind(
+        null,
+        practiceId,
+        undefined,
+        null
+      ),
+    [practiceId]
+  )
+  const initialValues = useMemo(
+    () => ({
+      ...emptyOrganisationPrefill,
+      ...((prefill ?? {}) as OrganisationPrefill),
+    }),
+    [prefill]
+  )
+
+  return (
+    <OrganisationForm
+      action={action}
+      initialValues={initialValues}
+      submitLabel="Save organisation"
+      onDirtyChange={onDirtyChange}
+      onCancel={onCancel}
+      onSaved={(organisation: SavedOrganisationSummary) => {
+        onSaved({
+          id: organisation.organisationId,
+          title: organisation.organisationName,
+        })
+      }}
+    />
+  )
+}
+
 export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
   professional: {
     id: "professional",
@@ -123,10 +239,7 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
     addNewLabel: RECORD_TYPE_META.professional.addNewLabel,
     relatedType: RECORD_TYPE_META.professional.relatedType,
     discardCopy: () => discardCopyForRecordType("professional"),
-    load: async (id) => {
-      const { getProfessionalById } = await import("@/lib/actions/contacts")
-      return getProfessionalById(id)
-    },
+    load: (id) => getProfessionalById(id),
     titleOf: (loaded) => {
       const data = loaded as ProfessionalLoaded
       return formatProfessionalName(
@@ -136,9 +249,6 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
       )
     },
     loadFormContext: async (practiceId) => {
-      const { getProfessions, getProfessionalOrganisations } = await import(
-        "@/lib/actions/contacts"
-      )
       const [professions, organisations] = await Promise.all([
         getProfessions(practiceId),
         getProfessionalOrganisations(practiceId),
@@ -151,78 +261,7 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
         })),
       } satisfies ProfessionalFormContext
     },
-    renderForm: ({
-      practiceId,
-      prefill,
-      formContext,
-      onSaved,
-      onCancel,
-      onDirtyChange,
-      onCreateRelated,
-      relatedChoice,
-    }) => {
-      const context = formContext as ProfessionalFormContext
-      const values = (prefill ?? {}) as ProfessionalPrefill
-      return (
-        <ProfessionalForm
-          action={async (prev, formData) => {
-            const { saveProfessionalAction } = await import(
-              "@/lib/actions/contacts"
-            )
-            return saveProfessionalAction(
-              practiceId,
-              undefined,
-              null,
-              prev,
-              formData
-            )
-          }}
-          professions={context.professions}
-          organisations={context.organisations}
-          initialValues={{
-            title: values.title ?? null,
-            firstName: values.firstName ?? "",
-            lastName: values.lastName ?? "",
-            professionId: values.professionId ?? null,
-            organisationLinks: values.organisationLinks?.length
-              ? values.organisationLinks
-              : [
-                  {
-                    organisationId: "",
-                    medicareProviderNumber: "",
-                    directSecureMessaging: "",
-                    directPhone: "",
-                    directEmail: "",
-                  },
-                ],
-          }}
-          submitLabel="Save professional"
-          organisationHelpText={values.organisationHelpText}
-          onCreateRelated={onCreateRelated}
-          onCreateOrganisation={onCreateRelated}
-          externalOrganisation={
-            relatedChoice
-              ? {
-                  organisationId: relatedChoice.id,
-                  organisationName: relatedChoice.label,
-                }
-              : null
-          }
-          onDirtyChange={onDirtyChange}
-          onCancel={onCancel}
-          onSaved={(professional) => {
-            onSaved({
-              id: professional.professionalId,
-              title: formatProfessionalName(
-                professional.title,
-                professional.firstName,
-                professional.lastName
-              ),
-            })
-          }}
-        />
-      )
-    },
+    renderForm: (props) => <ProfessionalRecordForm {...props} />,
     renderDetails: (loaded) => (
       <ProfessionalDetails
         data={loaded as ProfessionalLoaded}
@@ -236,55 +275,13 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
     addNewLabel: RECORD_TYPE_META.organisation.addNewLabel,
     relatedType: RECORD_TYPE_META.organisation.relatedType,
     discardCopy: () => discardCopyForRecordType("organisation"),
-    load: async (id) => {
-      const { getProfessionalOrganisationById } = await import(
-        "@/lib/actions/contacts"
-      )
-      return getProfessionalOrganisationById(id)
-    },
+    load: (id) => getProfessionalOrganisationById(id),
     titleOf: (loaded) => {
       const data = loaded as OrganisationLoaded
       return data.organisation.organisationName
     },
     loadFormContext: async () => null,
-    renderForm: ({
-      practiceId,
-      prefill,
-      onSaved,
-      onCancel,
-      onDirtyChange,
-    }) => {
-      const values = {
-        ...emptyOrganisationPrefill,
-        ...((prefill ?? {}) as OrganisationPrefill),
-      }
-      return (
-        <OrganisationForm
-          action={async (prev, formData) => {
-            const { saveProfessionalOrganisationAction } = await import(
-              "@/lib/actions/contacts"
-            )
-            return saveProfessionalOrganisationAction(
-              practiceId,
-              undefined,
-              null,
-              prev,
-              formData
-            )
-          }}
-          initialValues={values}
-          submitLabel="Save organisation"
-          onDirtyChange={onDirtyChange}
-          onCancel={onCancel}
-          onSaved={(organisation: SavedOrganisationSummary) => {
-            onSaved({
-              id: organisation.organisationId,
-              title: organisation.organisationName,
-            })
-          }}
-        />
-      )
-    },
+    renderForm: (props) => <OrganisationRecordForm {...props} />,
     renderDetails: (loaded) => (
       <OrganisationDetails
         data={loaded as OrganisationLoaded}

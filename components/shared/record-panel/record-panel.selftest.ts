@@ -9,6 +9,7 @@ import { join } from "node:path"
 import {
   initialRecordPanelState,
   reduceRecordPanel,
+  shouldLoadRelatedForm,
   type RecordPanelProcessState,
 } from "@/components/shared/record-panel/record-panel-state"
 import {
@@ -177,4 +178,21 @@ function run(
     source.includes("getProfessionalOrganisationById"),
     true
   )
+}
+
+// 10. Second-level save, then a form-load refresh, still ends on details.
+{
+  let state = initialRecordPanelState("professional", "choose")
+  state = run(
+    state,
+    { type: "add-new" },
+    { type: "open-related", recordType: "organisation" },
+    { type: "related-save", id: "org-10", title: "Harbour Clinic" }
+  )
+  check("10 save shows organisation details", state.secondary?.step, "details")
+  check("10 form load does not run on details", shouldLoadRelatedForm(state), false)
+  state = reduceRecordPanel(state, { type: "refresh-form-load" })
+  check("10 refresh keeps details", state.secondary?.step, "details")
+  check("10 refresh keeps the saved id", state.secondary?.recordId, "org-10")
+  check("10 first form still open", state.primary.step, "form")
 }

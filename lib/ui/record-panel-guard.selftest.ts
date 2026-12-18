@@ -119,3 +119,23 @@ for (const [path, reason] of Object.entries(ALLOWLIST)) {
 console.log(
   `ok — ${Object.keys(ALLOWLIST).length} allow-list entries still use a panel`
 )
+
+const ACTION_DYNAMIC_IMPORT =
+  /await\s+import\(\s*["']@\/lib\/actions\/[^"']+["']\s*\)/
+const recordPanelDir = join(REPO_ROOT, "components/shared/record-panel")
+const dynamicActionImports: string[] = []
+for (const file of walkTs(recordPanelDir)) {
+  const rel = relative(REPO_ROOT, file).replace(/\\/g, "/")
+  const source = readFileSync(file, "utf8")
+  if (ACTION_DYNAMIC_IMPORT.test(source)) dynamicActionImports.push(rel)
+}
+assert.deepEqual(
+  dynamicActionImports,
+  [],
+  `components/shared/record-panel/ must import server actions statically, not with await import():\n${dynamicActionImports
+    .map((f) => `  - ${f}`)
+    .join("\n")}`
+)
+console.log(
+  "ok — record-panel files do not dynamically import lib/actions"
+)

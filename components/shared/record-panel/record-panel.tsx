@@ -4,11 +4,20 @@
  * Shared record panel process (PN-2): choose, form, details, and one nested panel.
  */
 
-import { useEffect, useReducer, useRef, useState, type ReactNode } from "react"
+import {
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
 
 import {
   reduceRecordPanel,
   initialRecordPanelState,
+  shouldLoadPrimaryForm,
+  shouldLoadRelatedForm,
   type RecordPanelEvent,
 } from "@/components/shared/record-panel/record-panel-state"
 import {
@@ -109,8 +118,15 @@ export function RecordPanel(props: RecordPanelProps) {
   const relatedType = entry.relatedType
   const relatedEntry = relatedType ? recordTypeEntry(relatedType) : null
   const search = props.mode === "choose" ? props.search : null
-  const prefill = props.prefill
-  const relatedPrefill = props.relatedPrefill
+  const prefillRef = useRef(props.prefill)
+  const relatedPrefillRef = useRef(props.relatedPrefill)
+  const primaryFormOpen = shouldLoadPrimaryForm(state)
+  const relatedFormOpen = shouldLoadRelatedForm(state)
+
+  useEffect(() => {
+    prefillRef.current = props.prefill
+    relatedPrefillRef.current = props.relatedPrefill
+  }, [props.prefill, props.relatedPrefill])
 
   useEffect(() => {
     if (!open || !search || state.primary.step !== "choose") return
@@ -121,10 +137,10 @@ export function RecordPanel(props: RecordPanelProps) {
   }, [open, search, query, state.primary.step])
 
   useEffect(() => {
-    if (!open || state.primary.step !== "form") return
+    if (!primaryFormOpen) return
     let cancelled = false
     void Promise.all([
-      resolvePrefill(prefill),
+      resolvePrefill(prefillRef.current),
       entry.loadFormContext(practiceId),
     ]).then(([nextPrefill, context]) => {
       if (cancelled) return
@@ -133,23 +149,22 @@ export function RecordPanel(props: RecordPanelProps) {
     return () => {
       cancelled = true
     }
-  }, [open, state.primary.step, practiceId, entry, prefill])
+  }, [primaryFormOpen, practiceId, entry])
 
   useEffect(() => {
-    if (!open || !state.secondary || state.secondary.step !== "form") return
-    if (!relatedEntry) return
+    if (!relatedFormOpen || !relatedEntry) return
     let cancelled = false
     void relatedEntry.loadFormContext(practiceId).then((context) => {
       if (cancelled) return
       setRelatedFormLoad({
-        prefill: relatedPrefill ?? null,
+        prefill: relatedPrefillRef.current ?? null,
         context,
       })
     })
     return () => {
       cancelled = true
     }
-  }, [open, state.secondary, practiceId, relatedEntry, relatedPrefill])
+  }, [relatedFormOpen, practiceId, relatedEntry])
 
   useEffect(() => {
     if (!open || state.primary.step !== "details" || !state.primary.recordId) {
@@ -208,6 +223,30 @@ export function RecordPanel(props: RecordPanelProps) {
         chosenLock.current = false
       })
   }, [state.pendingChosenId])
+
+  const markPrimaryDirty = useCallback((dirty: boolean) => {
+    dispatch({ type: "set-dirty", dirty, level: 1 })
+  }, [])
+  const markRelatedDirty = useCallback((dirty: boolean) => {
+    dispatch({ type: "set-dirty", dirty, level: 2 })
+  }, [])
+  const cancelPrimaryForm = useCallback(() => {
+    dispatch({ type: "cancel-form" })
+  }, [])
+  const dismissRelated = useCallback(() => {
+    dispatch({ type: "dismiss-related" })
+  }, [])
+  const savePrimary = useCallback((saved: { id: string; title: string }) => {
+    dispatch({ type: "save", id: saved.id, title: saved.title })
+  }, [])
+  const saveRelated = useCallback((saved: { id: string; title: string }) => {
+    dispatch({ type: "related-save", id: saved.id, title: saved.title })
+  }, [])
+  const openRelated = useCallback(() => {
+    if (!relatedType) return
+    setRelatedFormLoad(null)
+    dispatch({ type: "open-related", recordType: relatedType })
+  }, [relatedType])
 
   if (!open) return null
 
@@ -314,25 +353,10 @@ export function RecordPanel(props: RecordPanelProps) {
                 practiceId,
                 prefill: formLoad.prefill,
                 formContext: formLoad.context,
-                onSaved: (saved) => {
-                  dispatch({
-                    type: "save",
-                    id: saved.id,
-                    title: saved.title,
-                  })
-                },
-                onCancel: () => dispatch({ type: "cancel-form" }),
-                onDirtyChange: (dirty) =>
-                  dispatch({ type: "set-dirty", dirty, level: 1 }),
-                onCreateRelated: relatedType
-                  ? () => {
-                      setRelatedFormLoad(null)
-                      dispatch({
-                        type: "open-related",
-                        recordType: relatedType,
-                      })
-                    }
-                  : undefined,
+                onSaved: savePrimary,
+                onCancel: cancelPrimaryForm,
+                onDirtyChange: markPrimaryDirty,
+                onCreateRelated: relatedType ? openRelated : undefined,
                 relatedChoice,
               })
             ) : (
@@ -362,7 +386,7 @@ export function RecordPanel(props: RecordPanelProps) {
           variant="section-form"
           title={relatedTitle()}
           dirty={false}
-          onDismiss={() => dispatch({ type: "dismiss-related" })}
+          onDismiss={dismissRelated}
         >
           {state.secondary.step === "form" ? (
             relatedFormLoad ? (
@@ -370,16 +394,9 @@ export function RecordPanel(props: RecordPanelProps) {
                 practiceId,
                 prefill: relatedFormLoad.prefill,
                 formContext: relatedFormLoad.context,
-                onSaved: (saved) => {
-                  dispatch({
-                    type: "related-save",
-                    id: saved.id,
-                    title: saved.title,
-                  })
-                },
-                onCancel: () => dispatch({ type: "dismiss-related" }),
-                onDirtyChange: (dirty) =>
-                  dispatch({ type: "set-dirty", dirty, level: 2 }),
+                onSaved: saveRelated,
+                onCancel: dismissRelated,
+                onDirtyChange: markRelatedDirty,
                 onCreateRelated: () =>
                   dispatch({
                     type: "open-related",

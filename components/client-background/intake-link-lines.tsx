@@ -149,6 +149,17 @@ export function IntakeLinkLines({
     })
   }
 
+  const beforeAdd = useCallback(() => {
+    if (
+      openItem?.item === "insurer" &&
+      insurerKind !== "WorkCover" &&
+      insurerKind !== "Private"
+    ) {
+      return "Choose WorkCover or Private."
+    }
+    return null
+  }, [insurerKind, openItem])
+
   const onClose = useCallback(() => {
     setOpenItem(null)
     setError(null)
@@ -247,16 +258,7 @@ export function IntakeLinkLines({
               </div>
             ) : null
           }
-          beforeAdd={() => {
-            if (
-              openItem.item === "insurer" &&
-              insurerKind !== "WorkCover" &&
-              insurerKind !== "Private"
-            ) {
-              return "Choose WorkCover or Private."
-            }
-            return null
-          }}
+          beforeAdd={beforeAdd}
           prefill={prefill}
           relatedPrefill={relatedPrefill}
           error={error}

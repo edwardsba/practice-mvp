@@ -50,6 +50,7 @@ export type RecordPanelEvent =
   | { type: "related-save"; id: string; title: string }
   | { type: "close-related-details" }
   | { type: "dismiss-related" }
+  | { type: "refresh-form-load" }
 
 function emptyLevel(recordType: string, step: RecordStep): RecordPanelLevel {
   return {
@@ -246,16 +247,22 @@ export function reduceRecordPanel(
     case "set-dirty": {
       const level = event.level ?? (state.secondary ? 2 : 1)
       if (level === 2 && state.secondary) {
+        if (state.secondary.dirty === event.dirty) return state
         return {
           ...state,
           secondary: { ...state.secondary, dirty: event.dirty },
         }
       }
+      if (state.primary.dirty === event.dirty) return state
       return {
         ...state,
         primary: { ...state.primary, dirty: event.dirty },
       }
     }
+
+    case "refresh-form-load":
+      // A page refresh may re-run form loading. Saved details stay on details.
+      return state
 
     case "confirm-discard":
       if (!state.discardOpen) return state
@@ -320,6 +327,15 @@ export function reduceRecordPanel(
     default:
       return state
   }
+}
+
+/** True when that level is on the form step and should load the form once. */
+export function shouldLoadPrimaryForm(state: RecordPanelProcessState): boolean {
+  return state.open && state.primary.step === "form"
+}
+
+export function shouldLoadRelatedForm(state: RecordPanelProcessState): boolean {
+  return state.open && state.secondary?.step === "form"
 }
 
 /** Discard wording source title for the level that would lose changes (PN-5). */

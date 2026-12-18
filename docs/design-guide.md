@@ -140,13 +140,13 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
   A question with entries recorded under it reads Yes (No is disabled until they're removed).
 
   Yellow lines are warnings (FM-11). Purple lines can be accepted all at once ("Accept N client changes and confirm"); yellow lines can't. No "Nothing to record" button where Yes / No lines are used.
-- **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). Client forms don't collect people; people are created in the interview. Professionals and organisations a client typed on the intake (GP, prescribers, other professionals, insurer, health fund, plan manager) appear in interview sections 2 and 4 with Link and ✗. Link opens a side panel with the closest matches first (never linked automatically) and Add new, pre-filled; linking creates the medical contact or claim. Linking the intake's GP sets that contact as Main; nothing else does. '+ Add new' follows PN-6: the shared professional or organisation form, pre-filled from the client's answer; closing the saved details links it.
+- **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). Client forms don't collect people; people are created in the interview. Professionals and organisations a client typed on the intake (GP, prescribers, other professionals, insurer, health fund, plan manager) appear in interview sections 2 and 4 with Link and ✗. Link opens a side panel with the closest matches first (never linked automatically) and Add new, pre-filled; linking creates the medical contact or claim. Linking the intake's GP sets that contact as Main; nothing else does. '+ Add new' follows PN-2: the shared professional or organisation form, pre-filled from the client's answer; closing the saved details links it.
 - **FM-11 Confirm with warnings.** Confirm is never blocked by open items. Unanswered questions and yellow lines are warnings: Confirm asks "Confirm with N warning(s)?", listing them, with Confirm anyway or Go back. Confirming leaves yellow items yellow, and the section shows "Confirmed · N warnings". One confirmation process throughout. This is the one exception to FM-16.
 
 ### 4D. Section forms
 
 - **FM-12 One form per section, used everywhere.** Each section of client information has one form that edits the whole group at once (e.g. Personal details: contact details plus ethnicity and religion). Lists (emergency contacts, professionals, people, history items) have one form per entry, with ⊕ to add. The same form opens from the client page, the Background page, the interview and anywhere else that edits that information.
-- **FM-13 Section form panel.** Section forms open in the shared `SidePanel`. On phones it's full screen, with "← Back" and the title at the top and Save fixed at the bottom. On computers it's a 560 px panel from the right, with the page visible beside it. Save returns to the same place on the page, and the changed section briefly highlights. Back with changes asks "Discard changes?" (PN-5).
+- **FM-13 Section form panel.** Section forms open in the shared `SidePanel`. Layout and steps as PN-2. Save returns to the same place on the page, and the changed section briefly highlights. Back with changes asks "Discard changes?" (PN-5).
 - **FM-14 Form buttons at the end.** Assessment forms (practitioner, client and the background interview) put their main buttons (Cancel and Save, Submit, Complete) at the end of the form, not in a floating bar. The sticky header and leave warnings stay. Section form panels (FM-13) are the exception: Save stays fixed at the bottom of the panel.
 - **FM-15 One-section forms** show no progress bar and no section card. The questions sit directly under the header.
 - **FM-16 Required questions: one main rule.** An unanswered required question stops Save, Submit and Next (AT-24). This applies to every form unless a rule names an exception. **Exception:** the Background interview (FM-11).
@@ -164,10 +164,16 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
 | Confirm something risky (delete, discard changes, send) | Shared `ConfirmDialog` (`components/ui/confirm-dialog.tsx`, PN-5) |
 | Send, choose, or pick from a short menu | Dialog or dropdown menu |
 
-  At most two panels deep; the second has a back arrow to the first. Forms still on their own pages are listed in Known gaps until they move.
+  Forms still on their own pages are listed in Known gaps until they move.
 
-- **PN-2 Side panel.** It slides in from the right over a dimmed page, with × top right. Tapping outside or Escape closes it; if the form has changes, it asks "Discard changes?" first. Details: AGENTS.md, "Trees and panels: one look". Section forms use the layout in FM-13.
-- **PN-3 Save** in the panel shows the item's details in the same panel, to review what was saved. Close or tap outside to go back to the page you were on.
+- **PN-2 The side panel: one process.** Built once in `components/shared/record-panel/`; every add, edit, view and choose uses it, so a change here changes the whole app. A guard stops screens building their own.
+    1. It opens over the page you're on. On a phone it fills the screen; on a computer it's 440 px for a record and 560 px for a section form.
+    2. Add opens the form. Tapping an item opens its details; Edit opens the form.
+    3. Choosing a record shows a search and "+ Add new …". From a choosing step the form replaces the search in the same panel; from inside another form the new record opens in a second panel on top. Never a third.
+    4. Save shows the saved details. Closing them returns you to where you started, with the new record chosen if you were choosing. A section form's details are the page itself, so its Save returns to the page with the section highlighted (FM-13).
+    5. ×, Back, tapping outside or Escape leaves without saving; with changes, "Discard changes?" comes first (PN-5). Leaving a second panel returns to the first with nothing chosen.
+    6. Nothing saves until Save (FM-8).
+- **PN-3** Retired 19 Dec 2026, now part of PN-2.
 - **PN-4 No browser pop-ups.** Never `window.confirm` or `window.alert`. They can't be styled, and they break on phones.
 - **PN-5 One confirm dialog.** Every "are you sure" in the app uses the shared `ConfirmDialog`.
     - **Ask only when something would be lost:** typed information, a saved record, or something sent. Never for an empty item, and never for something easily undone.
@@ -175,7 +181,7 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
     - **One sentence:** what happens; add "This can't be undone." only when true. First name or initials only (PV-2).
     - **Buttons:** Cancel and the action, labelled with the title's verb, in the destructive style. On phones both are full width, with the action first; from `md` up, Cancel is on the left and the action on the right.
     - **Highest-risk deletes** (e.g. a client) also ask the user to type DELETE.
-- **PN-6 Add while choosing.** When you're choosing a record (a contact, an organisation) and it isn't listed, '+ Add new…' opens the shared form in a panel. Save shows its details (PN-3); closing the details confirms the choice, so you're back where you started with the new record chosen. × before saving changes nothing.
+- **PN-6** Retired 19 Dec 2026, now part of PN-2.
 
 ## 6. Lists, tables, trees and empty states (LS)
 
@@ -243,7 +249,7 @@ Every screen is designed for a 390 px phone first, then widened for desktop.
 - **PH-1 Touch targets** are at least 44 × 44 px: buttons, radio rows, ⊕, value links and list rows.
 - **PH-2 One column** on phones. Side-by-side fields only for Year / Month / Day.
 - **PH-3 Inputs** use 16 px text, so iOS doesn't zoom in.
-- **PH-4 Side panels** take about 88% of the width on a phone, and a fixed width on desktop.
+- **PH-4 Side panels** follow PN-2: full screen on a phone, fixed width on a computer.
 - **PH-5 Footers.** In side panels, Save stays fixed at the bottom. Assessment forms (client, practitioner and the background interview) put their buttons at the end of the form, never fixed (FM-14), so they never cover questions or ride on top of the keyboard.
 - **PH-6 Typing** never closes the keyboard or moves the page. Fields keep focus while typing.
 - **PH-7 Pop-ups fit the visible screen.** Dialogs and panels use `dvh`, never `vh`, so Safari's toolbars never hide their bottom; they scroll inside, and every button can be reached. The guard `lib/ui/viewport-units.selftest.ts` checks this.
@@ -344,7 +350,7 @@ Record forms and Guided forms are never a parent. Section 13B lists every page w
   5. Back goes to the remembered parent. If there is none, or it no longer exists, Back goes to the default parent.
   6. The memory lives in the browser tab. A new tab, a bookmark or a pasted link starts with the default parent.
   7. Never use browser history (`router.back`, `history.back`) for the back arrow.
-- **NV-4 Forms.** A form's back arrow does the same as its Cancel: it goes to the form's parent, and if the form has changes it asks "Discard changes?" first (PN-2, PN-4). Save never returns to the form: Edit → Save shows the record; New → Save shows the new record.
+- **NV-4 Forms.** A form's back arrow does the same as its Cancel: it goes to the form's parent, and if the form has changes it asks "Discard changes?" first (PN-2, PN-4). Save never returns to the form: Edit → Save shows the record; New → Save shows the new record. This covers forms on their own pages. Panels follow PN-2.
 - **NV-5 The label** always says where Back goes, worked out from the same parent as the address. It is never typed separately on a page.
 
 | Destination type | Label | Example |
@@ -373,7 +379,7 @@ Record forms and Guided forms are never a parent. Section 13B lists every page w
   5. For forms, make Back and Cancel go to the form's parent, and make Save show the record (NV-4).
   6. Run the registry guard test.
   7. In the final message, state the page's type, default parent and allowed parents.
-- **NV-10 Create and return.** A form may open a New form for a record it needs (Edit professional → New organisation; Funding approval → New claim). That form's Cancel and Save go back to the form that opened it, and Save brings the new record back already selected. These handoffs are the only use of `safeReturnTo`, and parent memory ignores them.
+- **NV-10** Retired 19 Dec 2026, now part of PN-2.
 
 ### 13B. Page map
 
@@ -659,7 +665,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 
 | Rule | Area | Gap | Planned fix |
 | --- | --- | --- | --- |
-| PN-1 | Forms | Contacts, funding, appointments, settings, client details, practice and practitioner forms are still full pages; the interview's '+ Add professional' links and the funding form's Sheet don't follow PN-6 | Move area by area |
+| PN-1, PN-2 | Forms and panels | Contacts, funding, appointments, settings, client details, practice and practitioner forms are still full pages; the panels on the guard's allow-list (trees, Background sections, assessment details, funding Sheet) don't use the shared process yet | Move area by area (panels rollout) |
 | PH-1, BT-1 | Buttons | The default button is 32 px tall, below the 44 px touch target | Raise the default size |
 | AS-1 | Results page | Special layouts for PSF, SAGE-SR (3 reports), PHQ-9 and GAD-7 | Move each onto the shared results view with a summary box |
 | PN-4, PN-5 | Interview editors and relationship panels | Own "Discard changes?" and remove dialogs in the interview editors, relationship panels and trees | Switch to `ConfirmDialog` when those areas are next worked on (with Ben) |
@@ -690,6 +696,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 19 Dec 2026 | PN-1, PN-2, PN-3, PN-6, NV-4, NV-10, FM-13, PH-4 | One shared panel process (PN-2) built in components/shared/record-panel/ with a guard; PN-3, PN-6 and NV-10 retired into it; interview Link panels moved onto it | Round PN.2 |
 | 18 Dec 2026 | CP-3, CP-12, AT-12, AT-16, AT-24 | The Agreement: a step after the Intake, versioned text, acceptance record and PDF, Agreement card on the client page (migration 0114) | Round IN.3 |
 | 17 Dec 2026 | AT-6, IV-9 | IN.2b.14: interview chips evenly spaced, no part gaps (AT-6, IV-9). | Round IN.2b.14 |
 | 16 Dec 2026 | AT-16, FM-10, DT-6 | IN.2b.12: first/last names for professionals on the intake (AT-16); Main only on purpose (FM-10, DT-6); Main GP and Prescribing doctor always shown (DT-6). | Round IN.2b.12 |

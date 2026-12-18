@@ -1,0 +1,332 @@
+/**
+ * Pure step logic for the shared record panel (PN-2).
+ * No React, no database — record-panel.selftest.ts drives this reducer.
+ */
+
+export type RecordStep = "choose" | "form" | "details"
+
+export type RecordPanelMode = "choose" | "add"
+
+export type RecordPanelLevel = {
+  recordType: string
+  step: RecordStep
+  recordId: string | null
+  recordTitle: string | null
+  dirty: boolean
+}
+
+export type DiscardThen = "close" | "choose"
+
+export type RecordPanelProcessState = {
+  open: boolean
+  mode: RecordPanelMode
+  primary: RecordPanelLevel
+  secondary: RecordPanelLevel | null
+  discardOpen: boolean
+  discardLevel: 1 | 2 | null
+  discardThen: DiscardThen | null
+  /** Set when the second panel's details are closed after Save. */
+  relatedApplied: { id: string; label: string } | null
+  /** True after a related request from the second panel was refused. */
+  relatedRefused: boolean
+  /** Id waiting for onChosen after pick or after closing saved details. */
+  pendingChosenId: string | null
+}
+
+export type RecordPanelEvent =
+  | { type: "open-choose"; recordType: string }
+  | { type: "open-add"; recordType: string }
+  | { type: "pick-candidate"; id: string }
+  | { type: "chosen-result"; accepted: boolean }
+  | { type: "add-new" }
+  | { type: "save"; id: string; title: string }
+  | { type: "close-details" }
+  | { type: "cancel-form" }
+  | { type: "request-close" }
+  | { type: "set-dirty"; dirty: boolean; level?: 1 | 2 }
+  | { type: "confirm-discard" }
+  | { type: "cancel-discard" }
+  | { type: "open-related"; recordType: string }
+  | { type: "related-save"; id: string; title: string }
+  | { type: "close-related-details" }
+  | { type: "dismiss-related" }
+
+function emptyLevel(recordType: string, step: RecordStep): RecordPanelLevel {
+  return {
+    recordType,
+    step,
+    recordId: null,
+    recordTitle: null,
+    dirty: false,
+  }
+}
+
+export function initialRecordPanelState(
+  recordType: string,
+  mode: RecordPanelMode
+): RecordPanelProcessState {
+  return {
+    open: true,
+    mode,
+    primary: emptyLevel(recordType, mode === "choose" ? "choose" : "form"),
+    secondary: null,
+    discardOpen: false,
+    discardLevel: null,
+    discardThen: null,
+    relatedApplied: null,
+    relatedRefused: false,
+    pendingChosenId: null,
+  }
+}
+
+function closeAll(state: RecordPanelProcessState): RecordPanelProcessState {
+  return {
+    ...state,
+    open: false,
+    secondary: null,
+    discardOpen: false,
+    discardLevel: null,
+    discardThen: null,
+    pendingChosenId: null,
+    primary: { ...state.primary, dirty: false },
+  }
+}
+
+function askDiscard(
+  state: RecordPanelProcessState,
+  level: 1 | 2,
+  then: DiscardThen
+): RecordPanelProcessState {
+  return {
+    ...state,
+    discardOpen: true,
+    discardLevel: level,
+    discardThen: then,
+  }
+}
+
+function activeLevel(state: RecordPanelProcessState): {
+  level: 1 | 2
+  panel: RecordPanelLevel
+} {
+  if (state.secondary) return { level: 2, panel: state.secondary }
+  return { level: 1, panel: state.primary }
+}
+
+function applyDiscard(state: RecordPanelProcessState): RecordPanelProcessState {
+  const level = state.discardLevel
+  const then = state.discardThen
+  const cleared: RecordPanelProcessState = {
+    ...state,
+    discardOpen: false,
+    discardLevel: null,
+    discardThen: null,
+  }
+  if (level === 2) {
+    return { ...cleared, secondary: null }
+  }
+  if (then === "choose") {
+    return {
+      ...cleared,
+      primary: {
+        ...cleared.primary,
+        step: "choose",
+        recordId: null,
+        recordTitle: null,
+        dirty: false,
+      },
+    }
+  }
+  return closeAll(cleared)
+}
+
+export function reduceRecordPanel(
+  state: RecordPanelProcessState,
+  event: RecordPanelEvent
+): RecordPanelProcessState {
+  if (!state.open && event.type !== "open-choose" && event.type !== "open-add") {
+    return state
+  }
+
+  switch (event.type) {
+    case "open-choose":
+      return initialRecordPanelState(event.recordType, "choose")
+    case "open-add":
+      return initialRecordPanelState(event.recordType, "add")
+
+    case "pick-candidate":
+      if (state.primary.step !== "choose" || state.secondary) return state
+      return { ...state, pendingChosenId: event.id }
+
+    case "close-details": {
+      if (state.secondary) {
+        return reduceRecordPanel(state, { type: "close-related-details" })
+      }
+      if (state.primary.step !== "details" || !state.primary.recordId) {
+        return state
+      }
+      return { ...state, pendingChosenId: state.primary.recordId }
+    }
+
+    case "chosen-result":
+      if (!state.pendingChosenId) return state
+      if (event.accepted) return closeAll(state)
+      return { ...state, pendingChosenId: null }
+
+    case "add-new":
+      if (state.primary.step !== "choose" || state.secondary) return state
+      return {
+        ...state,
+        primary: emptyLevel(state.primary.recordType, "form"),
+      }
+
+    case "save": {
+      if (state.secondary) {
+        return reduceRecordPanel(state, {
+          type: "related-save",
+          id: event.id,
+          title: event.title,
+        })
+      }
+      if (state.primary.step !== "form") return state
+      return {
+        ...state,
+        primary: {
+          ...state.primary,
+          step: "details",
+          recordId: event.id,
+          recordTitle: event.title,
+          dirty: false,
+        },
+      }
+    }
+
+    case "cancel-form": {
+      if (state.secondary) {
+        if (state.secondary.step !== "form") return state
+        if (state.secondary.dirty) return askDiscard(state, 2, "close")
+        return { ...state, secondary: null }
+      }
+      if (state.primary.step !== "form") return state
+      if (state.primary.dirty) {
+        return askDiscard(
+          state,
+          1,
+          state.mode === "choose" ? "choose" : "close"
+        )
+      }
+      if (state.mode === "choose") {
+        return {
+          ...state,
+          primary: emptyLevel(state.primary.recordType, "choose"),
+        }
+      }
+      return closeAll(state)
+    }
+
+    case "request-close": {
+      const { level, panel } = activeLevel(state)
+      if (level === 2 && panel.step === "details") {
+        return reduceRecordPanel(state, { type: "close-related-details" })
+      }
+      if (level === 1 && panel.step === "details") {
+        return reduceRecordPanel(state, { type: "close-details" })
+      }
+      if (panel.step === "form" && panel.dirty) {
+        return askDiscard(
+          state,
+          level,
+          level === 1 && state.mode === "choose" ? "close" : "close"
+        )
+      }
+      if (level === 2) return { ...state, secondary: null }
+      return closeAll(state)
+    }
+
+    case "set-dirty": {
+      const level = event.level ?? (state.secondary ? 2 : 1)
+      if (level === 2 && state.secondary) {
+        return {
+          ...state,
+          secondary: { ...state.secondary, dirty: event.dirty },
+        }
+      }
+      return {
+        ...state,
+        primary: { ...state.primary, dirty: event.dirty },
+      }
+    }
+
+    case "confirm-discard":
+      if (!state.discardOpen) return state
+      return applyDiscard(state)
+
+    case "cancel-discard":
+      return {
+        ...state,
+        discardOpen: false,
+        discardLevel: null,
+        discardThen: null,
+      }
+
+    case "open-related": {
+      if (state.secondary) {
+        return { ...state, relatedRefused: true }
+      }
+      if (state.primary.step !== "form") return state
+      return {
+        ...state,
+        relatedRefused: false,
+        secondary: emptyLevel(event.recordType, "form"),
+      }
+    }
+
+    case "related-save":
+      if (!state.secondary || state.secondary.step !== "form") return state
+      return {
+        ...state,
+        secondary: {
+          ...state.secondary,
+          step: "details",
+          recordId: event.id,
+          recordTitle: event.title,
+          dirty: false,
+        },
+      }
+
+    case "close-related-details": {
+      if (!state.secondary || state.secondary.step !== "details") return state
+      if (!state.secondary.recordId) return { ...state, secondary: null }
+      return {
+        ...state,
+        secondary: null,
+        relatedApplied: {
+          id: state.secondary.recordId,
+          label: state.secondary.recordTitle ?? "",
+        },
+      }
+    }
+
+    case "dismiss-related":
+      if (!state.secondary) return state
+      if (state.secondary.step === "form" && state.secondary.dirty) {
+        return askDiscard(state, 2, "close")
+      }
+      if (state.secondary.step === "details") {
+        return reduceRecordPanel(state, { type: "close-related-details" })
+      }
+      return { ...state, secondary: null }
+
+    default:
+      return state
+  }
+}
+
+/** Discard wording source title for the level that would lose changes (PN-5). */
+export function discardTargetStep(
+  state: RecordPanelProcessState
+): RecordPanelLevel | null {
+  if (!state.discardOpen) return null
+  if (state.discardLevel === 2) return state.secondary
+  return state.primary
+}

@@ -1,0 +1,180 @@
+/**
+ * DB-free: shared record panel step logic (PN-2). Test data only.
+ */
+
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+
+import {
+  initialRecordPanelState,
+  reduceRecordPanel,
+  type RecordPanelProcessState,
+} from "@/components/shared/record-panel/record-panel-state"
+import {
+  RECORD_TYPE_META,
+  discardCopyForRecordType,
+  recordTypeIds,
+} from "@/components/shared/record-panel/record-type-meta"
+
+function check(label: string, actual: unknown, expected: unknown) {
+  assert.deepEqual(actual, expected, label)
+  console.log(`ok — ${label}`)
+}
+
+function run(
+  state: RecordPanelProcessState,
+  ...events: Parameters<typeof reduceRecordPanel>[1][]
+): RecordPanelProcessState {
+  return events.reduce(reduceRecordPanel, state)
+}
+
+// 1. Choose → pick a candidate → onChosen called with its id; true closes.
+{
+  let state = initialRecordPanelState("professional", "choose")
+  state = reduceRecordPanel(state, { type: "pick-candidate", id: "cand-1" })
+  check("1 pick sets pending chosen id", state.pendingChosenId, "cand-1")
+  check("1 still on choose before onChosen", state.primary.step, "choose")
+  state = reduceRecordPanel(state, { type: "chosen-result", accepted: true })
+  check("1 true closes", state.open, false)
+}
+
+// 2. onChosen returns false → the panel stays on the same step.
+{
+  let state = initialRecordPanelState("professional", "choose")
+  state = reduceRecordPanel(state, { type: "pick-candidate", id: "cand-2" })
+  state = reduceRecordPanel(state, { type: "chosen-result", accepted: false })
+  check("2 stays open", state.open, true)
+  check("2 stays on choose", state.primary.step, "choose")
+  check("2 pending cleared", state.pendingChosenId, null)
+}
+
+// 3. Choose → "+ Add new" → form → Save → details → close → onChosen with the new id.
+{
+  let state = initialRecordPanelState("professional", "choose")
+  state = run(
+    state,
+    { type: "add-new" },
+    { type: "save", id: "new-pro", title: "Lee, Sam" }
+  )
+  check("3 save shows details", state.primary.step, "details")
+  check("3 details hold the new id", state.primary.recordId, "new-pro")
+  state = reduceRecordPanel(state, { type: "close-details" })
+  check("3 close details asks onChosen with the new id", state.pendingChosenId, "new-pro")
+  state = reduceRecordPanel(state, { type: "chosen-result", accepted: true })
+  check("3 then closes", state.open, false)
+}
+
+// 4. Form → Cancel → back to choose; with no choose step, Cancel closes.
+{
+  let state = initialRecordPanelState("professional", "choose")
+  state = run(state, { type: "add-new" }, { type: "cancel-form" })
+  check("4 cancel returns to choose", state.primary.step, "choose")
+  check("4 cancel keeps the panel open", state.open, true)
+
+  let addOnly = initialRecordPanelState("organisation", "add")
+  addOnly = reduceRecordPanel(addOnly, { type: "cancel-form" })
+  check("4 add-only cancel closes", addOnly.open, false)
+}
+
+// 5. Dirty form → close asks to discard; clean form closes at once.
+{
+  let dirty = initialRecordPanelState("professional", "choose")
+  dirty = run(
+    dirty,
+    { type: "add-new" },
+    { type: "set-dirty", dirty: true, level: 1 },
+    { type: "request-close" }
+  )
+  check("5 dirty close asks to discard", dirty.discardOpen, true)
+  check("5 dirty close stays open until confirm", dirty.open, true)
+  dirty = reduceRecordPanel(dirty, { type: "confirm-discard" })
+  check("5 confirm discard closes", dirty.open, false)
+
+  let clean = initialRecordPanelState("professional", "choose")
+  clean = run(clean, { type: "add-new" }, { type: "request-close" })
+  check("5 clean close leaves at once", clean.open, false)
+  check("5 clean close does not ask", clean.discardOpen, false)
+}
+
+// 6. Form → related record → second panel; a related request from the second panel is refused.
+{
+  let state = initialRecordPanelState("professional", "choose")
+  state = run(
+    state,
+    { type: "add-new" },
+    { type: "open-related", recordType: "organisation" }
+  )
+  check("6 second panel opens", state.secondary?.step, "form")
+  check("6 second panel is the organisation", state.secondary?.recordType, "organisation")
+  state = reduceRecordPanel(state, {
+    type: "open-related",
+    recordType: "organisation",
+  })
+  check("6 third panel refused", state.relatedRefused, true)
+  check("6 still only one nested panel", state.secondary?.recordType, "organisation")
+}
+
+// 7. Second panel: Save → details → close → the first form receives the new record as chosen.
+{
+  let state = initialRecordPanelState("professional", "choose")
+  state = run(
+    state,
+    { type: "add-new" },
+    { type: "open-related", recordType: "organisation" },
+    { type: "related-save", id: "org-9", title: "Harbour Clinic" },
+    { type: "close-related-details" }
+  )
+  check("7 second panel closed", state.secondary, null)
+  check("7 first form still open", state.primary.step, "form")
+  check("7 related record chosen", state.relatedApplied, {
+    id: "org-9",
+    label: "Harbour Clinic",
+  })
+}
+
+// 8. Leaving the second panel without saving → the first form is unchanged.
+{
+  let state = initialRecordPanelState("professional", "choose")
+  state = run(
+    state,
+    { type: "add-new" },
+    { type: "set-dirty", dirty: true, level: 1 },
+    { type: "open-related", recordType: "organisation" },
+    { type: "dismiss-related" }
+  )
+  check("8 second panel gone", state.secondary, null)
+  check("8 first form still on form", state.primary.step, "form")
+  check("8 first form still dirty", state.primary.dirty, true)
+  check("8 nothing chosen", state.relatedApplied, null)
+}
+
+// 9. Every registry entry has a form, details, loader, titles and discard wording.
+{
+  const source = readFileSync(
+    join(import.meta.dirname, "record-types.tsx"),
+    "utf8"
+  )
+  for (const id of recordTypeIds()) {
+    const meta = RECORD_TYPE_META[id]
+    check(`9 ${id} add title`, meta.addTitle.length > 0, true)
+    check(`9 ${id} add-new label`, meta.addNewLabel.startsWith("+ Add new"), true)
+    const copy = discardCopyForRecordType(id)
+    check(`9 ${id} discard title`, copy.title, "Discard changes?")
+    check(
+      `9 ${id} discard names the form`,
+      copy.description.includes(meta.discardFormTitle),
+      true
+    )
+  }
+  check("9 professional form wired", source.includes("ProfessionalForm"), true)
+  check("9 professional details wired", source.includes("ProfessionalDetails"), true)
+  check("9 professional loader wired", source.includes("getProfessionalById"), true)
+  check("9 organisation form wired", source.includes("OrganisationForm"), true)
+  check("9 organisation details wired", source.includes("OrganisationDetails"), true)
+  check(
+    "9 organisation loader wired",
+    source.includes("getProfessionalOrganisationById"),
+    true
+  )
+}

@@ -205,6 +205,7 @@ Relationship and history trees share one visual system and one add control:
 | ⊕ button + choice row | `components/client-background/tree-add-control.tsx` (`TreeAddControl`, `TreeAddChoiceRow`, `TreeLineRow`) |
 | Which lines get ⊕ / which choices | `lib/client-background/tree-add.ts` |
 | Side panel shell (slide-in, backdrop, title, summary, leading, close, context, footer) | `components/shared/side-panel.tsx` (`SidePanel`, `SidePanelFooter`) |
+| Record panel process and record-type registry | `components/shared/record-panel/` |
 | Info-page field lists (every field, empty → Not recorded) | `lib/client-background/panel-info.ts` |
 | Info-page layout + Connected + Edit footer | `components/client-background/panel-info-view.tsx` |
 
@@ -217,6 +218,8 @@ Relationship and history trees share one visual system and one add control:
 Left bars are straight with square corners at every level; hover/selected soft fills sit inside the bar and must not bend it.
 
 Do not add a second tree look, a second ⊕ control, a second side-panel shell, or a second info/form layout. Interview sections 11, 12, 13 and 14 and the Client Background page must use these.
+
+New panels use the shared process; the guard `lib/ui/record-panel-guard.selftest.ts` enforces it.
 
 ### Background interview: confirm by section
 

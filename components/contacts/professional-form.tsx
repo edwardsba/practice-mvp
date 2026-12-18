@@ -70,6 +70,7 @@ export function ProfessionalForm({
   onDirtyChange,
   organisationHelpText,
   onCreateOrganisation,
+  onCreateRelated,
   externalOrganisation,
 }: {
   action: (
@@ -98,7 +99,12 @@ export function ProfessionalForm({
    * navigating to /contacts/organisations/new.
    */
   onCreateOrganisation?: () => void
-  /** Apply a newly created organisation from a nested panel (PN-6). */
+  /**
+   * When set (panel embed), Create Organisation opens a nested panel instead of
+   * navigating to /contacts/organisations/new.
+   */
+  onCreateRelated?: () => void
+  /** Apply a newly created organisation from a nested panel (PN-2). */
   externalOrganisation?: OrganisationOption | null
 }) {
   const router = useRouter()
@@ -245,8 +251,9 @@ export function ProfessionalForm({
   }
 
   function handleCreateOrganisationClick() {
-    if (onCreateOrganisation) {
-      onCreateOrganisation()
+    const openRelated = onCreateRelated ?? onCreateOrganisation
+    if (openRelated) {
+      openRelated()
       return
     }
 

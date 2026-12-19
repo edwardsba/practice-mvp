@@ -9,7 +9,7 @@ import {
   type ExportSessionNotesState,
 } from "@/app/session-notes/actions"
 import { ClientPanel } from "@/components/clients/client-panel"
-import { SendCommunicationModal } from "@/components/email/send-communication-modal"
+import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -183,7 +183,8 @@ export function ClientSummaryPanel({
       ) : null}
 
       {templateVariables ? (
-        <SendCommunicationModal
+        <SendEmailPanel
+          kind="communication"
           open={modalOpen}
           onOpenChange={setModalOpen}
           practiceId={practiceId}

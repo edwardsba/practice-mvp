@@ -3,7 +3,7 @@
 import { useState } from "react"
 
 import { ClientPanel } from "@/components/clients/client-panel"
-import { SendCommunicationModal } from "@/components/email/send-communication-modal"
+import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { Button } from "@/components/ui/button"
 import type { AgreementCardModel } from "@/lib/agreement/card-state"
 import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
@@ -68,7 +68,8 @@ export function ClientAgreementCard({
       </ClientPanel>
 
       {templateVariables ? (
-        <SendCommunicationModal
+        <SendEmailPanel
+          kind="communication"
           open={sendOpen}
           onOpenChange={setSendOpen}
           practiceId={practiceId}

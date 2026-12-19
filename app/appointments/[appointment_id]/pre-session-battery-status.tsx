@@ -3,7 +3,7 @@
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { SendPreSessionQuestionnaireModal } from "@/components/session-notes/send-pre-session-questionnaire-modal"
+import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 
 export function PreSessionBatteryStatus({
   appointmentId,
@@ -50,7 +50,8 @@ export function PreSessionBatteryStatus({
         </div>
       ) : null}
 
-      <SendPreSessionQuestionnaireModal
+      <SendEmailPanel
+        kind="pre_session"
         open={modalOpen}
         onOpenChange={setModalOpen}
         appointmentId={appointmentId}

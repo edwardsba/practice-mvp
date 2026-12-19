@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 
 import { CommunicationPreferencesCard } from "@/app/clients/[client_id]/communication-preferences-card"
-import { SendCommunicationModal } from "@/components/email/send-communication-modal"
+import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { BackButton } from "@/components/ui/back-button"
 import { Button } from "@/components/ui/button"
 import { EntityPageHeader } from "@/components/ui/entity-page-header"
@@ -291,7 +291,8 @@ export function CommunicationsPageClient({
       </Dialog>
 
       {templateVariables ? (
-        <SendCommunicationModal
+        <SendEmailPanel
+          kind="communication"
           open={sendModalOpen}
           onOpenChange={setSendModalOpen}
           practiceId={practiceId}

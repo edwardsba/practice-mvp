@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { SendReportEmailModal } from "@/components/report/send-report-email-modal"
+import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { Button } from "@/components/ui/button"
 import type { ReportEmailVariables } from "@/lib/email/report-templates"
 
@@ -57,7 +57,8 @@ export function ReportActionsToolbar({
       ) : null}
 
       {defaultSendTo ? (
-        <SendReportEmailModal
+        <SendEmailPanel
+          kind="report"
           open={emailModalOpen}
           onOpenChange={setEmailModalOpen}
           reportId={reportId}

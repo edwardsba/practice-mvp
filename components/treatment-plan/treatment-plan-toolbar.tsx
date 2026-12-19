@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { SendTreatmentPlanEmailModal } from "@/components/treatment-plan/send-treatment-plan-email-modal"
+import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { Button } from "@/components/ui/button"
 import type { TreatmentPlanEmailVariables } from "@/lib/email/treatment-plan-templates"
 
@@ -44,7 +44,8 @@ export function TreatmentPlanToolbar({
       ) : null}
 
       {clientEmail ? (
-        <SendTreatmentPlanEmailModal
+        <SendEmailPanel
+          kind="treatment_plan"
           open={emailModalOpen}
           onOpenChange={setEmailModalOpen}
           to={clientEmail}

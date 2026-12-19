@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { SendCrisisPlanEmailModal } from "@/components/crisis-plan/send-crisis-plan-email-modal"
+import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { Button } from "@/components/ui/button"
 import type { CrisisPlanEmailVariables } from "@/lib/email/crisis-plan-templates"
 
@@ -44,7 +44,8 @@ export function CrisisPlanToolbar({
       ) : null}
 
       {clientEmail ? (
-        <SendCrisisPlanEmailModal
+        <SendEmailPanel
+          kind="crisis_plan"
           open={emailModalOpen}
           onOpenChange={setEmailModalOpen}
           to={clientEmail}

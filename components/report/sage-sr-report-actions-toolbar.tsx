@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { SendReportEmailModal } from "@/components/report/send-report-email-modal"
+import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { Button } from "@/components/ui/button"
 import type { ReportEmailVariables } from "@/lib/email/report-templates"
 
@@ -33,7 +33,8 @@ export function SageSrReportActionsToolbar({
         <p className="text-sm font-medium text-foreground">{emailStatus}</p>
       ) : null}
 
-      <SendReportEmailModal
+      <SendEmailPanel
+        kind="report"
         open={emailModalOpen}
         onOpenChange={setEmailModalOpen}
         reportId={reportId}

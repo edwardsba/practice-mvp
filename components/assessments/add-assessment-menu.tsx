@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 import { ImportSageSrDialog } from "@/app/clients/[client_id]/assessments/import-sage-sr-dialog"
-import { SendCommunicationModal } from "@/components/email/send-communication-modal"
+import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -96,7 +96,8 @@ export function AddAssessmentMenu({
       ) : null}
 
       {templateVariables ? (
-        <SendCommunicationModal
+        <SendEmailPanel
+          kind="communication"
           open={sendOpen}
           onOpenChange={setSendOpen}
           practiceId={practiceId}

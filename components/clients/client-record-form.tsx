@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState, useEffect, useRef, useState } from "react"
+import { startTransition, useActionState, useEffect, useRef, useState } from "react"
 
 import { createClient, type ClientFormState } from "@/app/clients/actions"
 import {
@@ -98,8 +98,11 @@ export function ClientRecordForm({
   const [checking, setChecking] = useState(false)
   const [warnings, setWarnings] = useState<string[]>([])
   const [warningOpen, setWarningOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const saveStarted = useRef(false)
+  const sawPending = useRef(false)
 
-  const busy = checking || pending
+  const busy = checking || pending || warningOpen || saving
 
   useEffect(() => {
     if (!state.success || !state.clientId) return
@@ -116,7 +119,12 @@ export function ClientRecordForm({
   }, [contact, onDirtyChange])
 
   function submitContact() {
-    formAction(contactFormData(contact))
+    if (saveStarted.current || pending || saving) return
+    saveStarted.current = true
+    setSaving(true)
+    startTransition(() => {
+      formAction(contactFormData(contact))
+    })
   }
 
   async function checkThenSave() {
@@ -142,6 +150,18 @@ export function ClientRecordForm({
       setChecking(false)
     }
   }
+
+  useEffect(() => {
+    if (pending) {
+      sawPending.current = true
+      return
+    }
+    if (sawPending.current) {
+      sawPending.current = false
+      saveStarted.current = false
+      setSaving(false)
+    }
+  }, [pending])
 
   return (
     <>

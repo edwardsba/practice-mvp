@@ -3,13 +3,31 @@
 import { useActionState, useEffect, useRef, useState } from "react"
 
 import { createClient, type ClientFormState } from "@/app/clients/actions"
+import {
+  ControlledContactDetailsFields,
+  type ContactDetailsClient,
+} from "@/components/clients/contact-details-form"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { findClientsWithSameContact } from "@/lib/actions/appointments"
 
 const initialState: ClientFormState = {}
+
+const emptyContact: ContactDetailsClient = {
+  firstName: "",
+  preferredName: null,
+  lastName: "",
+  dateOfBirth: null,
+  email: null,
+  phone: null,
+  address: null,
+  commsOptOut: false,
+  reminderOptOut: false,
+  preSessionOptOut: false,
+  postSessionOptOut: false,
+  adminCommsOptOut: false,
+  onlineBookingPermitted: false,
+}
 
 type DuplicateName = { firstName: string; lastName: string }
 
@@ -28,6 +46,42 @@ function saveWithWarningsTitle(count: number): string {
   return count === 1 ? "Save with 1 warning?" : `Save with ${count} warnings?`
 }
 
+function contactFormData(contact: ContactDetailsClient): FormData {
+  const data = new FormData()
+  data.set("first_name", contact.firstName)
+  data.set("last_name", contact.lastName)
+  data.set("preferred_name", contact.preferredName ?? "")
+  data.set("date_of_birth", contact.dateOfBirth ?? "")
+  data.set("phone", contact.phone ?? "")
+  data.set("email", contact.email ?? "")
+  data.set("address", contact.address ?? "")
+  if (contact.commsOptOut) data.set("comms_opt_out", "on")
+  if (contact.reminderOptOut) data.set("reminder_opt_out", "on")
+  if (contact.preSessionOptOut) data.set("pre_session_opt_out", "on")
+  if (contact.postSessionOptOut) data.set("post_session_opt_out", "on")
+  if (contact.adminCommsOptOut) data.set("admin_comms_opt_out", "on")
+  if (contact.onlineBookingPermitted) data.set("online_booking_permitted", "on")
+  return data
+}
+
+function contactIsDirty(contact: ContactDetailsClient): boolean {
+  return (
+    contact.firstName !== "" ||
+    contact.lastName !== "" ||
+    (contact.preferredName ?? "") !== "" ||
+    (contact.dateOfBirth ?? "") !== "" ||
+    (contact.phone ?? "") !== "" ||
+    (contact.email ?? "") !== "" ||
+    (contact.address ?? "") !== "" ||
+    contact.commsOptOut ||
+    contact.reminderOptOut ||
+    contact.preSessionOptOut ||
+    contact.postSessionOptOut ||
+    contact.adminCommsOptOut ||
+    contact.onlineBookingPermitted
+  )
+}
+
 export function ClientRecordForm({
   onSaved,
   onCancel,
@@ -39,12 +93,8 @@ export function ClientRecordForm({
 }) {
   const [state, formAction, pending] = useActionState(createClient, initialState)
   const handledSave = useRef<string | null>(null)
-  const formRef = useRef<HTMLFormElement>(null)
-  const allowSubmit = useRef(false)
-  const [firstName, setFirstName] = useState("")
-  const [lastName, setLastName] = useState("")
-  const [email, setEmail] = useState("")
-  const [phone, setPhone] = useState("")
+  const [contact, setContact] = useState<ContactDetailsClient>(emptyContact)
+  const [showAll, setShowAll] = useState(false)
   const [checking, setChecking] = useState(false)
   const [warnings, setWarnings] = useState<string[]>([])
   const [warningOpen, setWarningOpen] = useState(false)
@@ -57,37 +107,37 @@ export function ClientRecordForm({
     handledSave.current = state.clientId
     onSaved({
       clientId: state.clientId,
-      title: `${lastName}, ${firstName}`.trim(),
+      title: `${contact.lastName}, ${contact.firstName}`.trim(),
     })
-  }, [firstName, lastName, onSaved, state.clientId, state.success])
+  }, [contact.firstName, contact.lastName, onSaved, state.clientId, state.success])
 
   useEffect(() => {
-    onDirtyChange(
-      firstName !== "" || lastName !== "" || email !== "" || phone !== ""
-    )
-  }, [email, firstName, lastName, onDirtyChange, phone])
+    onDirtyChange(contactIsDirty(contact))
+  }, [contact, onDirtyChange])
 
-  function submitForm() {
-    allowSubmit.current = true
-    formRef.current?.requestSubmit()
+  function submitContact() {
+    formAction(contactFormData(contact))
   }
 
   async function checkThenSave() {
     setChecking(true)
     try {
-      const result = await findClientsWithSameContact({ email, phone })
+      const result = await findClientsWithSameContact({
+        email: contact.email,
+        phone: contact.phone,
+      })
       const lines = [
         ...result.emailMatches.map((match) => duplicateLine(match, "email")),
         ...result.phoneMatches.map((match) => duplicateLine(match, "phone")),
       ]
       if (lines.length === 0) {
-        submitForm()
+        submitContact()
         return
       }
       setWarnings(lines)
       setWarningOpen(true)
     } catch {
-      submitForm()
+      submitContact()
     } finally {
       setChecking(false)
     }
@@ -96,59 +146,29 @@ export function ClientRecordForm({
   return (
     <>
       <form
-        ref={formRef}
-        action={formAction}
         className="space-y-4"
         onSubmit={(event) => {
-          if (allowSubmit.current) {
-            allowSubmit.current = false
-            return
-          }
           event.preventDefault()
           if (busy) return
+          if (!contact.firstName.trim() || !contact.lastName.trim()) return
           void checkThenSave()
         }}
       >
-        <div className="space-y-2">
-          <Label htmlFor="first_name">First name</Label>
-          <Input
-            id="first_name"
-            name="first_name"
-            required
-            value={firstName}
-            onChange={(event) => setFirstName(event.target.value)}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="last_name">Last name</Label>
-          <Input
-            id="last_name"
-            name="last_name"
-            required
-            value={lastName}
-            onChange={(event) => setLastName(event.target.value)}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="phone">Phone</Label>
-          <Input
-            id="phone"
-            name="phone"
-            type="tel"
-            value={phone}
-            onChange={(event) => setPhone(event.target.value)}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </div>
+        <ControlledContactDetailsFields
+          idPrefix="add-client"
+          value={contact}
+          onChange={setContact}
+          show={showAll ? "all" : "essentials"}
+        />
+        {showAll ? null : (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setShowAll(true)}
+          >
+            Show all details
+          </Button>
+        )}
         {state.error ? (
           <p className="text-sm text-destructive" role="alert">
             {state.error}
@@ -172,7 +192,7 @@ export function ClientRecordForm({
         cancelLabel="Go back"
         tone="default"
         onConfirm={() => {
-          submitForm()
+          submitContact()
         }}
       />
     </>

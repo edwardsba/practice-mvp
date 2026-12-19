@@ -8,6 +8,7 @@ import { clients } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { loadClientBackground } from "@/lib/client-background/load"
 import { emptyIdentity } from "@/lib/client-background/types"
+import { readContactFormData } from "@/lib/clients/contact-form-data"
 import { db } from "@/lib/db"
 import { todayDateString } from "@/lib/dates/practice-time"
 import {
@@ -78,25 +79,28 @@ export async function createClient(
 ): Promise<ClientFormState> {
   const context = await requirePractitionerContext()
 
-  const firstName = String(formData.get("first_name") ?? "").trim()
-  const lastName = String(formData.get("last_name") ?? "").trim()
-  const email = String(formData.get("email") ?? "").trim() || null
-  const phone = String(formData.get("phone") ?? "").trim() || null
-  const dateOfBirth = String(formData.get("date_of_birth") ?? "").trim() || null
-
-  if (!firstName || !lastName) {
-    return { error: "First name and last name are required." }
+  const parsed = readContactFormData(formData)
+  if ("error" in parsed) {
+    return { error: parsed.error }
   }
 
   const [created] = await db
     .insert(clients)
     .values({
       practiceId: context.practiceId,
-      firstName,
-      lastName,
-      email,
-      phone,
-      dateOfBirth,
+      firstName: parsed.firstName,
+      lastName: parsed.lastName,
+      preferredName: parsed.preferredName,
+      email: parsed.email,
+      phone: parsed.phone,
+      dateOfBirth: parsed.dateOfBirth,
+      address: parsed.address,
+      commsOptOut: parsed.commsOptOut,
+      reminderOptOut: parsed.reminderOptOut,
+      preSessionOptOut: parsed.preSessionOptOut,
+      postSessionOptOut: parsed.postSessionOptOut,
+      adminCommsOptOut: parsed.adminCommsOptOut,
+      onlineBookingPermitted: parsed.onlineBookingPermitted,
     })
     .returning({ clientId: clients.clientId })
 

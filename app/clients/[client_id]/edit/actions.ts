@@ -6,6 +6,7 @@ import { redirect } from "next/navigation"
 
 import { auditEvents, clients } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
+import { readContactFormData } from "@/lib/clients/contact-form-data"
 import {
   buildEditDetailsHref,
   type EditDetailsPanelId,
@@ -50,26 +51,25 @@ export async function updateClientContactDetails(
 ): Promise<UpdateClientFormState> {
   const context = await requirePractitionerContext()
 
-  const firstName = String(formData.get("first_name") ?? "").trim()
-  const lastName = String(formData.get("last_name") ?? "").trim()
-  const preferredName =
-    String(formData.get("preferred_name") ?? "").trim() || null
-  const email = String(formData.get("email") ?? "").trim() || null
-  const phone = String(formData.get("phone") ?? "").trim() || null
-  const dateOfBirth = String(formData.get("date_of_birth") ?? "").trim() || null
-  const address = String(formData.get("address") ?? "").trim() || null
-
-  const commsOptOut = formData.get("comms_opt_out") === "on"
-  const reminderOptOut = formData.get("reminder_opt_out") === "on"
-  const preSessionOptOut = formData.get("pre_session_opt_out") === "on"
-  const postSessionOptOut = formData.get("post_session_opt_out") === "on"
-  const adminCommsOptOut = formData.get("admin_comms_opt_out") === "on"
-  const onlineBookingPermitted =
-    formData.get("online_booking_permitted") === "on"
-
-  if (!firstName || !lastName) {
-    return { error: "First name and last name are required." }
+  const parsed = readContactFormData(formData)
+  if ("error" in parsed) {
+    return { error: parsed.error }
   }
+  const {
+    firstName,
+    lastName,
+    preferredName,
+    email,
+    phone,
+    dateOfBirth,
+    address,
+    commsOptOut,
+    reminderOptOut,
+    preSessionOptOut,
+    postSessionOptOut,
+    adminCommsOptOut,
+    onlineBookingPermitted,
+  } = parsed
 
   const existing = await requireActiveClient(clientId, context.practiceId)
   if (!existing) {

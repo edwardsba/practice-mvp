@@ -60,3 +60,13 @@ const options = [
   assert.match(kinds, /data\.initialTemplateKey/)
   console.log("ok — communication kind load uses initialTemplateKey")
 }
+
+{
+  const kinds = readFileSync(join(import.meta.dirname, "send-kinds.tsx"), "utf8")
+  assert.match(kinds, /WELCOME_SEND_ASSESSMENT_CODES/)
+  assert.match(
+    kinds,
+    /createQuestionnaireLink\(data, \[\.\.\.WELCOME_SEND_ASSESSMENT_CODES\]\)/
+  )
+  console.log("ok — welcome send requests the INTAKE battery codes")
+}

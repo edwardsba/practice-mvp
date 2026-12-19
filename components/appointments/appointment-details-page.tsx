@@ -4,28 +4,27 @@ import { useRouter } from "next/navigation"
 
 import {
   AppointmentDetails,
-  type AppointmentDetailsAppointment,
-  type AppointmentDetailsSessionNote,
+  type AppointmentDetailsData,
 } from "@/components/appointments/appointment-details"
 import { editAppointmentPanelHref } from "@/lib/appointments/panel-url"
 
 export function AppointmentDetailsPage({
-  appointment,
-  linkedSessionNote,
+  details,
   autoOpenPreSession,
 }: {
-  appointment: AppointmentDetailsAppointment
-  linkedSessionNote: AppointmentDetailsSessionNote
+  details: AppointmentDetailsData
   autoOpenPreSession: boolean
 }) {
   const router = useRouter()
   return (
     <AppointmentDetails
-      appointment={appointment}
-      linkedSessionNote={linkedSessionNote}
-      autoOpenPreSession={autoOpenPreSession}
+      key={details.appointment.appointmentId}
+      details={details}
+      autoOpenPreSession={
+        autoOpenPreSession && !details.isFirstAppointment
+      }
       onEdit={() => {
-        router.replace(editAppointmentPanelHref(appointment.appointmentId))
+        router.replace(editAppointmentPanelHref(details.appointment.appointmentId))
       }}
     />
   )

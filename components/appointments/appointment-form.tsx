@@ -116,6 +116,7 @@ export function AppointmentForm({
   onSaved?: (saved: {
     appointmentId: string
     promptPreSession: boolean
+    offerWelcome: boolean
   }) => void
   onCancel?: () => void
   onDirtyChange?: (dirty: boolean) => void
@@ -283,8 +284,15 @@ export function AppointmentForm({
     onSaved({
       appointmentId: state.appointmentId,
       promptPreSession: Boolean(state.promptPreSession),
+      offerWelcome: Boolean(state.offerWelcome),
     })
-  }, [onSaved, state.appointmentId, state.promptPreSession, state.success])
+  }, [
+    onSaved,
+    state.appointmentId,
+    state.offerWelcome,
+    state.promptPreSession,
+    state.success,
+  ])
 
   useEffect(() => {
     if (!onDirtyChange) return

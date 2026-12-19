@@ -9,6 +9,7 @@ import { createPortal } from "react-dom"
 
 import {
   applyLoadedCommunicationTemplate,
+  communicationHasUnfilledVariables,
   emptySendKindFields,
   loadCommunicationTemplateById,
   sendFieldsDirty,
@@ -29,6 +30,7 @@ import {
   type TreatmentPlanSendData,
 } from "@/components/shared/send-email-panel/send-kinds"
 import { SidePanel } from "@/components/shared/side-panel"
+import { getAppointmentEmailTemplateVariables } from "@/lib/actions/appointments"
 import { Button } from "@/components/ui/button"
 import {
   ConfirmDialog,
@@ -76,6 +78,7 @@ function kindDataOf(props: SendEmailPanelProps): SendKindData {
       templateVariables: props.templateVariables,
       defaultAssessments: props.defaultAssessments,
       initialTemplateKey: props.initialTemplateKey,
+      appointmentId: props.appointmentId,
     }
   }
   if (props.kind === "treatment_plan") {
@@ -226,9 +229,18 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
       templateId
     )
     if (!loaded) return
+    let templateVariables = data.templateVariables
+    if (data.appointmentId) {
+      const appointmentVariables = await getAppointmentEmailTemplateVariables(
+        data.appointmentId
+      )
+      if (appointmentVariables) {
+        templateVariables = { ...templateVariables, ...appointmentVariables }
+      }
+    }
     const applied = applyLoadedCommunicationTemplate(
       loaded,
-      data.templateVariables
+      templateVariables
     )
     setFields((current) => ({
       ...current,
@@ -437,6 +449,16 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
               {entry.attachmentLine ? (
                 <p className="text-sm text-muted-foreground">
                   {entry.attachmentLine}
+                </p>
+              ) : null}
+
+              {kind === "communication" &&
+              communicationHasUnfilledVariables(
+                fields.subject,
+                fields.message
+              ) ? (
+                <p className="text-sm text-muted-foreground">
+                  Some email details could not be filled in.
                 </p>
               ) : null}
 

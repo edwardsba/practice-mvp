@@ -27,6 +27,11 @@ import {
   DEFAULT_BACKGROUND_QUESTIONNAIRE_SUBJECT,
   DEFAULT_QUESTIONNAIRE_MESSAGE,
   DEFAULT_QUESTIONNAIRE_SUBJECT,
+  DEFAULT_WELCOME_BUTTON_LABEL,
+  DEFAULT_WELCOME_MESSAGE,
+  DEFAULT_WELCOME_NAME,
+  DEFAULT_WELCOME_SUBJECT,
+  WELCOME_TEMPLATE_KEY,
 } from "../lib/email/templates"
 import { emailTemplates, practices } from "./schema"
 
@@ -97,6 +102,16 @@ This is a reminder that you have an appointment on {appointment_date} at {appoin
     defaultBcc: null as string | null,
     hasActionButton: true,
     actionButtonLabel: DEFAULT_BACKGROUND_QUESTIONNAIRE_BUTTON_LABEL,
+  },
+  {
+    templateKey: WELCOME_TEMPLATE_KEY,
+    name: DEFAULT_WELCOME_NAME,
+    subject: DEFAULT_WELCOME_SUBJECT,
+    message: DEFAULT_WELCOME_MESSAGE,
+    defaultCc: null as string | null,
+    defaultBcc: null as string | null,
+    hasActionButton: true,
+    actionButtonLabel: DEFAULT_WELCOME_BUTTON_LABEL,
   },
   {
     templateKey: "post_session",

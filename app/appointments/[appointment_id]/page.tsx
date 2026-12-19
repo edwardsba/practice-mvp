@@ -5,9 +5,8 @@ import { AppointmentDetailsPage } from "@/components/appointments/appointment-de
 import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { AppShell } from "@/components/app-shell"
 import { BackButton } from "@/components/ui/back-button"
-import { loadAppointmentForPractice } from "@/lib/appointments/load"
+import { getAppointmentDetails } from "@/lib/actions/appointments"
 import { requirePractitionerContext } from "@/lib/auth"
-import { loadSessionNoteForAppointment } from "@/lib/session-notes/load"
 
 export default async function AppointmentDetailPage({
   params,
@@ -20,14 +19,13 @@ export default async function AppointmentDetailPage({
   const { promptPreSession } = await searchParams
   const context = await requirePractitionerContext()
 
-  const [appointment, linkedSessionNote] = await Promise.all([
-    loadAppointmentForPractice(appointmentId, context.practiceId),
-    loadSessionNoteForAppointment(appointmentId, context.practiceId),
-  ])
+  const details = await getAppointmentDetails(appointmentId)
 
-  if (!appointment) {
+  if (!details) {
     notFound()
   }
+
+  const appointment = details.appointment
 
   return (
     <AppShell>
@@ -42,8 +40,7 @@ export default async function AppointmentDetailPage({
         />
       </div>
       <AppointmentDetailsPage
-        appointment={appointment}
-        linkedSessionNote={linkedSessionNote}
+        details={details}
         autoOpenPreSession={promptPreSession === "1"}
       />
       <Suspense fallback={null}>

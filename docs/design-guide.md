@@ -185,6 +185,7 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
     - **Highest-risk deletes** (e.g. a client) also ask the user to type DELETE.
 - **PN-6** Retired 19 Dec 2026, now part of PN-2.
 - **PN-7 One send panel.** Every email or communication is sent from the shared send panel (`components/shared/send-email-panel/`), a side panel over the page you're on. Each kind of email (communication, treatment plan, report, crisis plan, pre-session questionnaire) is one entry in its registry. Send closes it and returns you to the page; with changes, leaving asks "Discard changes?" (PN-5). Opened from inside a record panel, it is the second panel. A guard stops screens building their own.
+  - **Welcome email.** After a client's first appointment is saved, the details offer "Send welcome email?"; never sent automatically. Template "Welcome" (protected) with the Intake → Agreement link. On a same-day first appointment it replaces the automatic pre-session prompt.
 
 ## 6. Lists, tables, trees and empty states (LS)
 
@@ -699,6 +700,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 19 Dec 2026 | PN-7 | Welcome email: offered after a first appointment is saved; protected Welcome template with the Intake → Agreement link; replaces the same-day pre-session prompt for first appointments | Round IN.4b |
 | 19 Dec 2026 | PN-1, PN-7 | One send panel: the five send pop-ups become one shared side panel with a registry of send kinds; guard added | Round EM.1 |
 | 19 Dec 2026 | GU-8 | Reuse first: check existing designs and shared code first; anything new only after Ben confirms; Cursor always-on rule added | Round GU.1 |
 | 19 Dec 2026 | PN-1, PN-2, PN-3, PN-6, NV-4, NV-10, FM-13, PH-4 | One shared panel process (PN-2) built in components/shared/record-panel/ with a guard; PN-3, PN-6 and NV-10 retired into it; interview Link panels moved onto it | Round PN.2 |

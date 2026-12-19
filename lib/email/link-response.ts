@@ -23,6 +23,7 @@ export function buildTemplateVariablesFromLinkResponse(
     expiresAt: Date
     appointmentDate?: string | null
     appointmentTime?: string | null
+    appointmentLocation?: string | null
   }
 ): QuestionnaireEmailTemplateVariables {
   return {
@@ -35,6 +36,9 @@ export function buildTemplateVariablesFromLinkResponse(
       : {}),
     ...(data.appointmentTime
       ? { appointment_time: formatAppointmentTime(data.appointmentTime) }
+      : {}),
+    ...(data.appointmentLocation
+      ? { appointment_location: data.appointmentLocation }
       : {}),
   }
 }

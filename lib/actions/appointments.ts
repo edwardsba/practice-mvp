@@ -6,10 +6,21 @@ import { getActiveClients } from "@/app/clients/actions"
 import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { clients } from "@/db/schema"
 import { getMemberships } from "@/lib/actions/practitioner-practice"
+import {
+  isClientsFirstAppointment,
+  loadAppointmentEmailTemplateVariables,
+  welcomeEmailSentAt,
+} from "@/lib/appointments/first-appointment"
 import { loadAppointmentForPractice } from "@/lib/appointments/load"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { buildTemplateVariablesFromLinkResponse } from "@/lib/email/link-response"
+import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { loadSessionNoteForAppointment } from "@/lib/session-notes/load"
+
+function estimatedLinkExpiry(): Date {
+  return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+}
 
 export type AppointmentFormContext = {
   clients: Array<{
@@ -37,7 +48,44 @@ export async function getAppointmentDetails(appointmentId: string) {
     loadSessionNoteForAppointment(appointmentId, context.practiceId),
   ])
   if (!appointment) return null
-  return { appointment, linkedSessionNote }
+
+  const [isFirstAppointment, welcomeSentAt, emailContext] = await Promise.all([
+    isClientsFirstAppointment(appointmentId, context.practiceId),
+    welcomeEmailSentAt(appointment.clientId, context.practiceId),
+    getQuestionnaireEmailContext(
+      context.practiceId,
+      appointment.practitionerProfileId
+    ),
+  ])
+
+  const templateVariables = emailContext
+    ? buildTemplateVariablesFromLinkResponse({
+        clientFirstName: appointment.clientFirstName,
+        practiceName: emailContext.practiceName,
+        practitionerName: emailContext.practitionerName,
+        expiresAt: estimatedLinkExpiry(),
+      })
+    : null
+
+  return {
+    appointment,
+    linkedSessionNote,
+    isFirstAppointment,
+    welcomeEmailSentAt: welcomeSentAt,
+    practiceId: context.practiceId,
+    practitionerProfileId: context.practitionerProfileId,
+    templateVariables,
+  }
+}
+
+export async function getAppointmentEmailTemplateVariables(
+  appointmentId: string
+) {
+  const context = await requirePractitionerContext()
+  return loadAppointmentEmailTemplateVariables(
+    appointmentId,
+    context.practiceId
+  )
 }
 
 export async function getAppointmentFormContext(): Promise<AppointmentFormContext> {

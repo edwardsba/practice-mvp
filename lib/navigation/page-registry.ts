@@ -791,6 +791,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
     route: "/appointments/new",
     type: "record-form",
     formMode: "new",
+    // Redirects to /calendar?panel=new-appointment (IN.4a).
     // Main-list / calendar can open this without a client yet; fall back to all appointments.
     family: (data) => {
       const id = data.clientId ?? data.queryClientId
@@ -816,6 +817,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
     route: "/appointments/[appointment_id]/edit",
     type: "record-form",
     formMode: "edit",
+    // Redirects to /appointments/<id>?panel=edit-appointment&id=<id> (IN.4a).
     family: clientFamily,
     defaultParent: (data) => ({
       href: `/appointments/${data.appointmentId}`,

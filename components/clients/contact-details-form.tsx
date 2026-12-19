@@ -87,11 +87,16 @@ export function ControlledContactDetailsFields({
   idPrefix,
   value,
   onChange,
+  show = "all",
 }: {
   idPrefix: string
   value: ContactDetailsClient
   onChange: (next: ContactDetailsClient) => void
+  /** `"essentials"` is first name, last name, phone and email. Default `"all"`. */
+  show?: "essentials" | "all"
 }) {
+  const essentialsOnly = show === "essentials"
+
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
@@ -116,31 +121,35 @@ export function ControlledContactDetailsFields({
         />
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-preferred_name`}>Preferred name</Label>
-        <Input
-          id={`${idPrefix}-preferred_name`}
-          className={mobileInputClass}
-          value={value.preferredName ?? ""}
-          placeholder="Optional — used in headers and interview"
-          onChange={(event) =>
-            onChange({ ...value, preferredName: event.target.value || null })
-          }
-        />
-      </div>
+      {essentialsOnly ? null : (
+        <div className="space-y-1.5">
+          <Label htmlFor={`${idPrefix}-preferred_name`}>Preferred name</Label>
+          <Input
+            id={`${idPrefix}-preferred_name`}
+            className={mobileInputClass}
+            value={value.preferredName ?? ""}
+            placeholder="Optional — used in headers and interview"
+            onChange={(event) =>
+              onChange({ ...value, preferredName: event.target.value || null })
+            }
+          />
+        </div>
+      )}
 
-      <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-date_of_birth`}>Date of birth</Label>
-        <Input
-          id={`${idPrefix}-date_of_birth`}
-          className={mobileInputClass}
-          type="date"
-          value={formatDateForInput(value.dateOfBirth)}
-          onChange={(event) =>
-            onChange({ ...value, dateOfBirth: event.target.value || null })
-          }
-        />
-      </div>
+      {essentialsOnly ? null : (
+        <div className="space-y-1.5">
+          <Label htmlFor={`${idPrefix}-date_of_birth`}>Date of birth</Label>
+          <Input
+            id={`${idPrefix}-date_of_birth`}
+            className={mobileInputClass}
+            type="date"
+            value={formatDateForInput(value.dateOfBirth)}
+            onChange={(event) =>
+              onChange({ ...value, dateOfBirth: event.target.value || null })
+            }
+          />
+        </div>
+      )}
 
       <div className="space-y-1.5">
         <Label htmlFor={`${idPrefix}-phone`}>Phone</Label>
@@ -164,39 +173,43 @@ export function ControlledContactDetailsFields({
         />
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-address`}>Address</Label>
-        <Input
-          id={`${idPrefix}-address`}
-          className={mobileInputClass}
-          value={value.address ?? ""}
-          placeholder="e.g. 123 Smith St, Sydney NSW 2000"
-          onChange={(event) => onChange({ ...value, address: event.target.value || null })}
-        />
-      </div>
+      {essentialsOnly ? null : (
+        <div className="space-y-1.5">
+          <Label htmlFor={`${idPrefix}-address`}>Address</Label>
+          <Input
+            id={`${idPrefix}-address`}
+            className={mobileInputClass}
+            value={value.address ?? ""}
+            placeholder="e.g. 123 Smith St, Sydney NSW 2000"
+            onChange={(event) => onChange({ ...value, address: event.target.value || null })}
+          />
+        </div>
+      )}
 
-      <fieldset className="space-y-3 border-t pt-4">
-        <legend className="text-sm font-semibold">Communication preferences</legend>
-        {COMMUNICATION_PREFERENCE_FIELDS.map((field) => {
-          const id = `${idPrefix}-${field.name}`
-          return (
-            <label
-              key={field.key}
-              htmlFor={id}
-              className={cn("flex min-h-11 cursor-pointer items-center gap-3 text-sm")}
-            >
-              <Checkbox
-                id={id}
-                checked={value[field.key]}
-                onCheckedChange={(checked) =>
-                  onChange({ ...value, [field.key]: checked === true })
-                }
-              />
-              <span>{field.label}</span>
-            </label>
-          )
-        })}
-      </fieldset>
+      {essentialsOnly ? null : (
+        <fieldset className="space-y-3 border-t pt-4">
+          <legend className="text-sm font-semibold">Communication preferences</legend>
+          {COMMUNICATION_PREFERENCE_FIELDS.map((field) => {
+            const id = `${idPrefix}-${field.name}`
+            return (
+              <label
+                key={field.key}
+                htmlFor={id}
+                className={cn("flex min-h-11 cursor-pointer items-center gap-3 text-sm")}
+              >
+                <Checkbox
+                  id={id}
+                  checked={value[field.key]}
+                  onCheckedChange={(checked) =>
+                    onChange({ ...value, [field.key]: checked === true })
+                  }
+                />
+                <span>{field.label}</span>
+              </label>
+            )
+          })}
+        </fieldset>
+      )}
     </div>
   )
 }

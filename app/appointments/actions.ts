@@ -45,6 +45,9 @@ async function applyAppointmentCancellation(
 
 export type AppointmentFormState = {
   error?: string
+  success?: boolean
+  appointmentId?: string
+  promptPreSession?: boolean
 }
 
 export type TestAutomationsState = {
@@ -193,14 +196,17 @@ export async function createAppointment(
   revalidatePath("/calendar")
   revalidatePath(`/clients/${parsed.clientId}`)
 
-  // Same-day bookings need the pre-session send dialog (the scheduled
-  // reminder/pre-session sweep only ever looks for "tomorrow").
-  if (createdAppointmentId && parsed.appointmentDate === todayDateString()) {
-    redirect(`/appointments/${createdAppointmentId}?promptPreSession=1`)
+  if (!createdAppointmentId) {
+    return { error: "Unable to save appointment. Please try again." }
   }
 
-  // NV-4: New → Save shows the new record.
-  redirect(`/appointments/${createdAppointmentId}`)
+  // Same-day bookings need the pre-session send dialog (the scheduled
+  // reminder/pre-session sweep only ever looks for "tomorrow").
+  return {
+    success: true,
+    appointmentId: createdAppointmentId,
+    promptPreSession: parsed.appointmentDate === todayDateString(),
+  }
 }
 
 export async function updateAppointment(
@@ -278,17 +284,16 @@ export async function updateAppointment(
   }
 
   // Mirror createAppointment: reschedule onto today needs the pre-session
-  // dialog. The page itself already guards autoOpen on !preSessionBatterySentAt.
+  // dialog. The details step already guards autoOpen on !preSessionBatterySentAt.
   const movedToToday =
     existing.appointmentDate !== todayDateString() &&
     parsed.appointmentDate === todayDateString()
 
-  if (movedToToday) {
-    redirect(`/appointments/${appointmentId}?promptPreSession=1`)
+  return {
+    success: true,
+    appointmentId,
+    promptPreSession: movedToToday,
   }
-
-  // NV-4: Edit → Save shows the record.
-  redirect(`/appointments/${appointmentId}`)
 }
 
 export async function getAppointmentDeleteStatus(appointmentId: string) {
@@ -389,7 +394,7 @@ export async function deleteAppointment(
   revalidatePath("/calendar")
   revalidatePath(`/appointments/${appointmentId}`)
   revalidatePath(`/clients/${appointment.clientId}`)
-  redirect("/appointments")
+  return { success: true }
 }
 
 export async function transitionAppointmentStatus(

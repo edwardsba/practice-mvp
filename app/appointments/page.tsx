@@ -1,6 +1,8 @@
 import Link from "next/link"
+import { Suspense } from "react"
 
 import { AppointmentsFilter } from "@/app/appointments/appointments-filter"
+import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { TestAutomationsButton } from "@/app/appointments/test-automations-button"
 import { AppShell } from "@/components/app-shell"
 import { RecordPageVisit } from "@/components/ui/back-button"
@@ -27,6 +29,7 @@ import {
 } from "@/lib/appointments/format"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import { loadAppointmentsForPractice } from "@/lib/appointments/load"
+import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
 import { requirePractitionerContext } from "@/lib/auth"
 import { APPOINTMENT_STATUS_CONFIG, SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
 
@@ -57,7 +60,9 @@ export default async function AppointmentsPage({
         heading="Appointments"
         action={
           <Button asChild>
-            <Link href="/appointments/new">Add Appointment</Link>
+            <Link href={newAppointmentPanelHref("/appointments")}>
+              Add Appointment
+            </Link>
           </Button>
         }
       />
@@ -166,6 +171,9 @@ export default async function AppointmentsPage({
           </TableBody>
         </Table>
       </div>
+      <Suspense fallback={null}>
+        <AppointmentPanelHost practiceId={context.practiceId} />
+      </Suspense>
     </AppShell>
   )
 }

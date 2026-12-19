@@ -6,7 +6,9 @@ import {
   formatDayShortLabel,
   newAppointmentUrl,
   parseDateString,
+  type CalendarView,
 } from "@/lib/calendar/dates"
+import { viewAppointmentPanelHref } from "@/lib/appointments/panel-url"
 import {
   isSlotAvailable,
   type AvailabilityBlock,
@@ -32,15 +34,38 @@ type CalendarSettings = {
   intervalMinutes: number
 }
 
+function calendarSearchParams(
+  view: CalendarView,
+  date: string,
+  clientId?: string
+): URLSearchParams {
+  const params = new URLSearchParams()
+  if (view !== "week") params.set("view", view)
+  params.set("date", date)
+  if (clientId) params.set("clientId", clientId)
+  return params
+}
+
 function AppointmentBlock({
   appointment,
   rowSpan,
   detailed,
+  calendarView,
+  calendarDate,
+  clientId,
 }: {
   appointment: CalendarAppointment
   rowSpan: number
   detailed: boolean
+  calendarView: CalendarView
+  calendarDate: string
+  clientId?: string
 }) {
+  const href = viewAppointmentPanelHref(
+    "/calendar",
+    appointment.appointmentId,
+    calendarSearchParams(calendarView, calendarDate, clientId)
+  )
   const blockHeight = rowSpan * CALENDAR_SLOT_HEIGHT_PX - 8
   const showExtraDetail = detailed && blockHeight >= 72
   const isCancelled = appointment.status === "cancelled"
@@ -48,7 +73,7 @@ function AppointmentBlock({
   if (!showExtraDetail) {
     return (
       <Link
-        href={`/appointments/${appointment.appointmentId}`}
+        href={href}
         className={cn(
           "flex h-full min-h-0 flex-col justify-center truncate rounded-md border px-1 text-[10px] font-medium leading-tight sm:px-2 sm:text-xs",
           isCancelled
@@ -76,7 +101,7 @@ function AppointmentBlock({
 
   return (
     <Link
-      href={`/appointments/${appointment.appointmentId}`}
+      href={href}
       className={cn(
         "flex h-full min-h-0 flex-col justify-center gap-1 truncate rounded-md border px-2 py-1.5 text-xs font-medium leading-tight",
         isCancelled
@@ -118,6 +143,8 @@ function TimedGridTable({
   intervalMinutes,
   availabilityBlocks,
   clientId,
+  calendarView,
+  calendarDate,
 }: {
   days: string[]
   appointments: CalendarAppointment[]
@@ -126,6 +153,8 @@ function TimedGridTable({
   intervalMinutes: number
   availabilityBlocks: AvailabilityBlock[]
   clientId?: string
+  calendarView: CalendarView
+  calendarDate: string
 }) {
   const today = todayDateString()
   const isDayView = days.length === 1
@@ -206,6 +235,9 @@ function TimedGridTable({
                         appointment={cell.appointment}
                         rowSpan={cell.rowSpan}
                         detailed={isDayView}
+                        calendarView={calendarView}
+                        calendarDate={calendarDate}
+                        clientId={clientId}
                       />
                     </td>
                   )
@@ -217,7 +249,10 @@ function TimedGridTable({
                     className="border-b border-l p-0 align-top"
                   >
                     <Link
-                      href={newAppointmentUrl(day, slot, clientId)}
+                      href={newAppointmentUrl(day, slot, clientId, {
+                        view: calendarView,
+                        date: calendarDate,
+                      })}
                       className={cn(
                         "block truncate",
                         available
@@ -244,12 +279,16 @@ export function CalendarTimedGrid({
   calendarSettings,
   availabilityBlocks,
   clientId,
+  calendarView,
+  calendarDate,
 }: {
   days: string[]
   appointments: CalendarAppointment[]
   calendarSettings: CalendarSettings
   availabilityBlocks: AvailabilityBlock[]
   clientId?: string
+  calendarView: CalendarView
+  calendarDate: string
 }) {
   const startMinutes = parseTimeStringToMinutes(calendarSettings.startTime)
   const mobileSlots = generateCalendarTimeSlotsFromSettings(
@@ -274,6 +313,8 @@ export function CalendarTimedGrid({
           intervalMinutes={MOBILE_INTERVAL_MINUTES}
           availabilityBlocks={availabilityBlocks}
           clientId={clientId}
+          calendarView={calendarView}
+          calendarDate={calendarDate}
         />
       </div>
       <div className="hidden md:block">
@@ -285,6 +326,8 @@ export function CalendarTimedGrid({
           intervalMinutes={calendarSettings.intervalMinutes}
           availabilityBlocks={availabilityBlocks}
           clientId={clientId}
+          calendarView={calendarView}
+          calendarDate={calendarDate}
         />
       </div>
     </>

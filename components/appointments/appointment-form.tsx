@@ -1,11 +1,15 @@
 "use client"
 
-import Link from "next/link"
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { FundingApprovalSelect } from "@/components/appointments/funding-approval-select"
 
-import type { AppointmentFormState } from "@/app/appointments/actions"
+import {
+  deleteAppointment,
+  getAppointmentDeleteStatus,
+  type AppointmentFormState,
+} from "@/app/appointments/actions"
+import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -42,6 +46,11 @@ type ClientOption = {
   lastName: string
 }
 
+type RelatedClientChoice = {
+  id: string
+  label: string
+}
+
 type PracticeMembership = {
   membershipId: string
   practiceName: string
@@ -59,6 +68,22 @@ type AppointmentInitialValues = {
   notes: string | null
 }
 
+function clientLabel(client: ClientOption): string {
+  return `${client.lastName}, ${client.firstName}`
+}
+
+function parseRelatedClient(choice: RelatedClientChoice): ClientOption {
+  const comma = choice.label.indexOf(",")
+  if (comma === -1) {
+    return { clientId: choice.id, firstName: choice.label, lastName: "" }
+  }
+  return {
+    clientId: choice.id,
+    lastName: choice.label.slice(0, comma).trim(),
+    firstName: choice.label.slice(comma + 1).trim(),
+  }
+}
+
 export function AppointmentForm({
   action,
   clients,
@@ -68,7 +93,13 @@ export function AppointmentForm({
   timeIntervalMinutes = 15,
   initialValues,
   submitLabel,
-  cancelHref,
+  appointmentId,
+  onSaved,
+  onCancel,
+  onDirtyChange,
+  onCreateRelated,
+  relatedChoice,
+  onDeleted,
 }: {
   action: (
     prevState: AppointmentFormState,
@@ -81,9 +112,21 @@ export function AppointmentForm({
   timeIntervalMinutes?: number
   initialValues?: AppointmentInitialValues
   submitLabel: string
-  cancelHref: string
+  appointmentId?: string
+  onSaved?: (saved: {
+    appointmentId: string
+    promptPreSession: boolean
+  }) => void
+  onCancel?: () => void
+  onDirtyChange?: (dirty: boolean) => void
+  onCreateRelated?: () => void
+  relatedChoice?: RelatedClientChoice | null
+  onDeleted?: () => void
 }) {
   const [state, formAction, pending] = useActionState(action, {})
+  const handledSave = useRef<string | null>(null)
+  const appliedRelated = useRef<string | null>(null)
+  const [clientOptions, setClientOptions] = useState<ClientOption[]>(clients)
   const [selectedClientId, setSelectedClientId] = useState(
     initialValues?.clientId ?? ""
   )
@@ -109,7 +152,13 @@ export function AppointmentForm({
   const [membershipId, setMembershipId] = useState(
     initialValues?.membershipId ?? ""
   )
+  const [notes, setNotes] = useState(initialValues?.notes ?? "")
   const [fundingApprovalSelected, setFundingApprovalSelected] = useState(false)
+  const [deleteStatus, setDeleteStatus] = useState<{
+    blockedReason?: string
+    requiresCascadeConfirmation?: boolean
+    cascadeConfirmationMessage?: string
+  } | null>(null)
   const isManualTypeSelection = useRef(Boolean(initialValues?.appointmentTypeId))
   const userPickedType = useRef(false)
 
@@ -214,199 +263,293 @@ export function AppointmentForm({
     availabilityBlocks,
   ])
 
-  return (
-    <form action={formAction} className="space-y-6">
-      <Card className="max-w-xl">
-        <CardContent className="space-y-4 pt-6">
-          <div className="space-y-2">
-            <Label htmlFor="client_id">Client</Label>
-            <select
-              id="client_id"
-              name="client_id"
-              required
-              value={selectedClientId}
-              onChange={(event) => setSelectedClientId(event.target.value)}
-              className={selectClassName}
-            >
-              <option value="" disabled>
-                Select a client
-              </option>
-              {clients.map((client) => (
-                <option key={client.clientId} value={client.clientId}>
-                  {client.lastName}, {client.firstName}
-                </option>
-              ))}
-            </select>
-          </div>
+  useEffect(() => {
+    if (!relatedChoice) return
+    if (appliedRelated.current === relatedChoice.id) return
+    appliedRelated.current = relatedChoice.id
+    const next = parseRelatedClient(relatedChoice)
+    setClientOptions((current) =>
+      current.some((row) => row.clientId === next.clientId)
+        ? current
+        : [...current, next]
+    )
+    setSelectedClientId(next.clientId)
+  }, [relatedChoice])
 
-          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-            <div className="min-w-0 space-y-2">
-              <Label htmlFor="appointment_date">Date</Label>
-              <Input
-                id="appointment_date"
-                name="appointment_date"
-                type="date"
-                required
-                value={selectedDate}
-                onChange={(event) => {
-                  if (!userPickedType.current) {
-                    isManualTypeSelection.current = false
-                  }
-                  setSelectedDate(event.target.value)
-                }}
-                className="min-h-11"
-              />
-            </div>
-            <div className="min-w-0 space-y-2">
-              <Label htmlFor="appointment_time">Time</Label>
+  useEffect(() => {
+    if (!state.success || !state.appointmentId || !onSaved) return
+    if (handledSave.current === state.appointmentId) return
+    handledSave.current = state.appointmentId
+    onSaved({
+      appointmentId: state.appointmentId,
+      promptPreSession: Boolean(state.promptPreSession),
+    })
+  }, [onSaved, state.appointmentId, state.promptPreSession, state.success])
+
+  useEffect(() => {
+    if (!onDirtyChange) return
+    const dirty =
+      selectedClientId !== (initialValues?.clientId ?? "") ||
+      selectedDate !== formatDateForInput(initialValues?.appointmentDate ?? null) ||
+      selectedTime !== formatTimeForInput(initialValues?.appointmentTime ?? null) ||
+      duration !== String(initialValues?.durationMinutes ?? 50) ||
+      mode !== (initialValues?.mode ?? "face_to_face") ||
+      membershipId !== (initialValues?.membershipId ?? "") ||
+      notes !== (initialValues?.notes ?? "") ||
+      selectedAppointmentTypeId !== (initialValues?.appointmentTypeId ?? "")
+    onDirtyChange(dirty)
+  }, [
+    duration,
+    initialValues,
+    membershipId,
+    mode,
+    notes,
+    onDirtyChange,
+    selectedAppointmentTypeId,
+    selectedClientId,
+    selectedDate,
+    selectedTime,
+  ])
+
+  useEffect(() => {
+    if (!appointmentId) return
+    let cancelled = false
+    void getAppointmentDeleteStatus(appointmentId).then((status) => {
+      if (!cancelled) setDeleteStatus(status)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [appointmentId])
+
+  const deleteAction = useMemo(() => {
+    if (!appointmentId) return null
+    return async (options?: { acknowledgeReports?: boolean }) => {
+      const result = await deleteAppointment(
+        appointmentId,
+        practiceId,
+        options
+      )
+      if (result?.success) onDeleted?.()
+      return result
+    }
+  }, [appointmentId, onDeleted, practiceId])
+
+  return (
+    <>
+      <form action={formAction} className="space-y-6">
+        <Card className="max-w-xl">
+          <CardContent className="space-y-4 pt-6">
+            <div className="space-y-2">
+              <Label htmlFor="client_id">Client</Label>
               <select
-                id="appointment_time"
-                name="appointment_time"
+                id="client_id"
+                name="client_id"
                 required
-                value={selectedTime}
-                onChange={(event) => {
-                  if (!userPickedType.current) {
-                    isManualTypeSelection.current = false
-                  }
-                  setSelectedTime(event.target.value)
-                }}
+                value={selectedClientId}
+                onChange={(event) => setSelectedClientId(event.target.value)}
                 className={selectClassName}
               >
                 <option value="" disabled>
-                  Select a time
+                  Select a client
                 </option>
-                {timeOptions.map((time) => (
-                  <option key={time} value={time}>
-                    {formatTimeLabel(time)}
+                {clientOptions.map((client) => (
+                  <option key={client.clientId} value={client.clientId}>
+                    {clientLabel(client)}
                   </option>
                 ))}
               </select>
-            </div>
-          </div>
-
-          <div className="min-w-0 space-y-2">
-            <Label htmlFor="funding_approval_id">Funding approval</Label>
-            <FundingApprovalSelect
-              key={selectedClientId}
-              clientId={selectedClientId}
-              defaultValue={initialValues?.fundingApprovalId}
-              onSelectionChange={handleFundingApprovalChange}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="appointment_type_id">Appointment type</Label>
-            <select
-              id="appointment_type_id"
-              name="appointment_type_id"
-              value={selectedAppointmentTypeId}
-              onChange={(event) => {
-                isManualTypeSelection.current = true
-                userPickedType.current = true
-                setSelectedAppointmentTypeId(event.target.value)
-              }}
-              disabled={!selectedClientId || loadingAppointmentTypes}
-              className={selectClassName}
-            >
-              <option value="">Select appointment type</option>
-              {appointmentTypeOptions.map((option) => (
-                <option
-                  key={option.appointmentTypeId}
-                  value={option.appointmentTypeId}
+              {onCreateRelated ? (
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 items-center text-sm font-medium text-primary"
+                  onClick={onCreateRelated}
                 >
-                  {option.nickname}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="duration_minutes">Duration</Label>
-              <select
-                id="duration_minutes"
-                name="duration_minutes"
-                required
-                value={duration}
-                onChange={(event) => setDuration(event.target.value)}
-                className={selectClassName}
-              >
-                {APPOINTMENT_DURATIONS.map((durationOption) => (
-                  <option key={durationOption} value={durationOption}>
-                    {durationOption} min
-                  </option>
-                ))}
-              </select>
+                  + Add new client
+                </button>
+              ) : null}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="mode">Mode</Label>
-              <select
-                id="mode"
-                name="mode"
-                required
-                value={mode}
-                onChange={(event) => setMode(event.target.value)}
-                className={selectClassName}
-              >
-                {APPOINTMENT_MODES.map((modeOption) => (
-                  <option key={modeOption} value={modeOption}>
-                    {APPOINTMENT_MODE_LABELS[modeOption]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+              <div className="min-w-0 space-y-2">
+                <Label htmlFor="appointment_date">Date</Label>
+                <Input
+                  id="appointment_date"
+                  name="appointment_date"
+                  type="date"
+                  required
+                  value={selectedDate}
+                  onChange={(event) => {
+                    if (!userPickedType.current) {
+                      isManualTypeSelection.current = false
+                    }
+                    setSelectedDate(event.target.value)
+                  }}
+                  className="min-h-11"
+                />
+              </div>
+              <div className="min-w-0 space-y-2">
+                <Label htmlFor="appointment_time">Time</Label>
+                <select
+                  id="appointment_time"
+                  name="appointment_time"
+                  required
+                  value={selectedTime}
+                  onChange={(event) => {
+                    if (!userPickedType.current) {
+                      isManualTypeSelection.current = false
+                    }
+                    setSelectedTime(event.target.value)
+                  }}
+                  className={selectClassName}
+                >
+                  <option value="" disabled>
+                    Select a time
+                  </option>
+                  {timeOptions.map((time) => (
+                    <option key={time} value={time}>
+                      {formatTimeLabel(time)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="min-w-0 space-y-2">
+              <Label htmlFor="funding_approval_id">Funding approval</Label>
+              <FundingApprovalSelect
+                key={selectedClientId}
+                clientId={selectedClientId}
+                defaultValue={initialValues?.fundingApprovalId}
+                onSelectionChange={handleFundingApprovalChange}
+              />
+            </div>
+
             <div className="space-y-2">
-              <Label htmlFor="membership_id">Location</Label>
+              <Label htmlFor="appointment_type_id">Appointment type</Label>
               <select
-                id="membership_id"
-                name="membership_id"
-                value={membershipId}
-                onChange={(event) => setMembershipId(event.target.value)}
+                id="appointment_type_id"
+                name="appointment_type_id"
+                value={selectedAppointmentTypeId}
+                onChange={(event) => {
+                  isManualTypeSelection.current = true
+                  userPickedType.current = true
+                  setSelectedAppointmentTypeId(event.target.value)
+                }}
+                disabled={!selectedClientId || loadingAppointmentTypes}
                 className={selectClassName}
               >
-                <option value="">Select practice</option>
-                {practiceMemberships.map((membership) => (
+                <option value="">Select appointment type</option>
+                {appointmentTypeOptions.map((option) => (
                   <option
-                    key={membership.membershipId}
-                    value={membership.membershipId}
+                    key={option.appointmentTypeId}
+                    value={option.appointmentTypeId}
                   >
-                    {membership.practiceName}
+                    {option.nickname}
                   </option>
                 ))}
               </select>
             </div>
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="notes">Notes</Label>
-            <Textarea
-              id="notes"
-              name="notes"
-              rows={4}
-              defaultValue={initialValues?.notes ?? ""}
-            />
-          </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="duration_minutes">Duration</Label>
+                <select
+                  id="duration_minutes"
+                  name="duration_minutes"
+                  required
+                  value={duration}
+                  onChange={(event) => setDuration(event.target.value)}
+                  className={selectClassName}
+                >
+                  {APPOINTMENT_DURATIONS.map((durationOption) => (
+                    <option key={durationOption} value={durationOption}>
+                      {durationOption} min
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="mode">Mode</Label>
+                <select
+                  id="mode"
+                  name="mode"
+                  required
+                  value={mode}
+                  onChange={(event) => setMode(event.target.value)}
+                  className={selectClassName}
+                >
+                  {APPOINTMENT_MODES.map((modeOption) => (
+                    <option key={modeOption} value={modeOption}>
+                      {APPOINTMENT_MODE_LABELS[modeOption]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-          {state.error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {state.error}
-            </p>
-          ) : null}
-        </CardContent>
-      </Card>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="membership_id">Location</Label>
+                <select
+                  id="membership_id"
+                  name="membership_id"
+                  value={membershipId}
+                  onChange={(event) => setMembershipId(event.target.value)}
+                  className={selectClassName}
+                >
+                  <option value="">Select practice</option>
+                  {practiceMemberships.map((membership) => (
+                    <option
+                      key={membership.membershipId}
+                      value={membership.membershipId}
+                    >
+                      {membership.practiceName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-      <div className="flex gap-3">
-        <Button type="submit" disabled={pending}>
-          {pending ? "Saving…" : submitLabel}
-        </Button>
-        <Button type="button" variant="outline" asChild>
-          <Link href={cancelHref}>Cancel</Link>
-        </Button>
-      </div>
-    </form>
+            <div className="space-y-2">
+              <Label htmlFor="notes">Notes</Label>
+              <Textarea
+                id="notes"
+                name="notes"
+                rows={4}
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+              />
+            </div>
+
+            {state.error ? (
+              <p className="text-sm text-destructive" role="alert">
+                {state.error}
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        <div className="flex gap-3">
+          <Button type="submit" disabled={pending}>
+            {pending ? "Saving…" : submitLabel}
+          </Button>
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+
+      {appointmentId && deleteAction && deleteStatus ? (
+        <EntityDeleteSection
+          entityName="Appointment"
+          blockedReason={deleteStatus.blockedReason}
+          requiresReportConfirmation={deleteStatus.requiresCascadeConfirmation}
+          confirmationMessage={deleteStatus.cascadeConfirmationMessage}
+          deleteAction={deleteAction}
+        />
+      ) : null}
+    </>
   )
 }
 

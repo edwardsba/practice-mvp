@@ -6,6 +6,9 @@ import { redirect } from "next/navigation"
 
 import { clients } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
+import { loadClientBackground } from "@/lib/client-background/load"
+import { emptyIdentity } from "@/lib/client-background/types"
+import { readContactFormData } from "@/lib/clients/contact-form-data"
 import { db } from "@/lib/db"
 import { todayDateString } from "@/lib/dates/practice-time"
 import {
@@ -24,6 +27,7 @@ import {
 export type ClientFormState = {
   error?: string
   success?: boolean
+  clientId?: string
 }
 
 export async function getActiveClients() {
@@ -75,27 +79,74 @@ export async function createClient(
 ): Promise<ClientFormState> {
   const context = await requirePractitionerContext()
 
-  const firstName = String(formData.get("first_name") ?? "").trim()
-  const lastName = String(formData.get("last_name") ?? "").trim()
-  const email = String(formData.get("email") ?? "").trim() || null
-  const phone = String(formData.get("phone") ?? "").trim() || null
-  const dateOfBirth = String(formData.get("date_of_birth") ?? "").trim() || null
-
-  if (!firstName || !lastName) {
-    return { error: "First name and last name are required." }
+  const parsed = readContactFormData(formData)
+  if ("error" in parsed) {
+    return { error: parsed.error }
   }
 
-  await db.insert(clients).values({
-    practiceId: context.practiceId,
-    firstName,
-    lastName,
-    email,
-    phone,
-    dateOfBirth,
-  })
+  const [created] = await db
+    .insert(clients)
+    .values({
+      practiceId: context.practiceId,
+      firstName: parsed.firstName,
+      lastName: parsed.lastName,
+      preferredName: parsed.preferredName,
+      email: parsed.email,
+      phone: parsed.phone,
+      dateOfBirth: parsed.dateOfBirth,
+      address: parsed.address,
+      commsOptOut: parsed.commsOptOut,
+      reminderOptOut: parsed.reminderOptOut,
+      preSessionOptOut: parsed.preSessionOptOut,
+      postSessionOptOut: parsed.postSessionOptOut,
+      adminCommsOptOut: parsed.adminCommsOptOut,
+      onlineBookingPermitted: parsed.onlineBookingPermitted,
+    })
+    .returning({ clientId: clients.clientId })
 
   revalidatePath("/clients")
-  return { success: true }
+  return { success: true, clientId: created.clientId }
+}
+
+export async function getClientRecordDetails(clientId: string) {
+  const context = await requirePractitionerContext()
+  const [client] = await db
+    .select()
+    .from(clients)
+    .where(
+      and(
+        eq(clients.clientId, clientId),
+        eq(clients.practiceId, context.practiceId),
+        eq(clients.isActive, true)
+      )
+    )
+    .limit(1)
+
+  if (!client) return null
+
+  const background = await loadClientBackground(clientId, context.practiceId)
+
+  return {
+    clientId,
+    firstName: client.firstName,
+    lastName: client.lastName,
+    contact: {
+      firstName: client.firstName,
+      preferredName: client.preferredName,
+      lastName: client.lastName,
+      dateOfBirth: client.dateOfBirth,
+      email: client.email,
+      phone: client.phone,
+      address: client.address,
+      commsOptOut: client.commsOptOut,
+      reminderOptOut: client.reminderOptOut,
+      preSessionOptOut: client.preSessionOptOut,
+      postSessionOptOut: client.postSessionOptOut,
+      adminCommsOptOut: client.adminCommsOptOut,
+      onlineBookingPermitted: client.onlineBookingPermitted,
+    },
+    identity: background?.demographics.identity ?? emptyIdentity(),
+  }
 }
 
 export async function getClientDeleteStatus(clientId: string) {

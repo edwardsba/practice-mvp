@@ -86,7 +86,10 @@ export function CalendarControls({
           </div>
           <Button size="icon-sm" asChild>
             <Link
-              href={newAppointmentUrl(anchorDate, undefined, clientId)}
+              href={newAppointmentUrl(anchorDate, undefined, clientId, {
+                view,
+                date: anchorDate,
+              })}
               aria-label="New appointment"
             >
               <Plus />

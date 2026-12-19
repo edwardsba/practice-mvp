@@ -18,8 +18,12 @@ import {
   initialRecordPanelState,
   shouldLoadPrimaryForm,
   shouldLoadRelatedForm,
+  applyRecordDeleted,
+  type RecordDetailsFlags,
   type RecordPanelEvent,
+  type RecordPanelMode,
 } from "@/components/shared/record-panel/record-panel-state"
+import { RECORD_TYPE_META } from "@/components/shared/record-panel/record-type-meta"
 import {
   recordTypeEntry,
   type RecordTypeId,
@@ -42,8 +46,9 @@ type SharedProps = {
   recordType: RecordTypeId
   prefill?: RecordPanelPrefill
   relatedPrefill?: unknown
-  onChosen: (id: string) => boolean | Promise<boolean>
+  onChosen?: (id: string) => boolean | Promise<boolean>
   onClose: () => void
+  onDeleted?: (id: string) => void
   error?: string | null
 }
 
@@ -54,13 +59,28 @@ export type RecordPanelChooseProps = SharedProps & {
   extra?: ReactNode
   /** Return an error string to stay on the choosing step (e.g. insurer kind). */
   beforeAdd?: () => string | null
+  onChosen: (id: string) => boolean | Promise<boolean>
 }
 
 export type RecordPanelAddProps = SharedProps & {
   mode: "add"
 }
 
-export type RecordPanelProps = RecordPanelChooseProps | RecordPanelAddProps
+export type RecordPanelViewProps = SharedProps & {
+  mode: "view"
+  id: string
+}
+
+export type RecordPanelEditProps = SharedProps & {
+  mode: "edit"
+  id: string
+}
+
+export type RecordPanelProps =
+  | RecordPanelChooseProps
+  | RecordPanelAddProps
+  | RecordPanelViewProps
+  | RecordPanelEditProps
 
 function PanelBody({ children }: { children: ReactNode }) {
   return <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
@@ -73,8 +93,13 @@ async function resolvePrefill(prefill: RecordPanelPrefill | undefined) {
   return prefill ?? null
 }
 
+function openingId(props: RecordPanelProps): string | undefined {
+  if (props.mode === "view" || props.mode === "edit") return props.id
+  return undefined
+}
+
 export function RecordPanel(props: RecordPanelProps) {
-  const { open, practiceId, recordType, onChosen, onClose } = props
+  const { open, practiceId, recordType, onClose } = props
   const [state, dispatch] = useReducer(
     (
       current: ReturnType<typeof initialRecordPanelState>,
@@ -84,7 +109,8 @@ export function RecordPanel(props: RecordPanelProps) {
     () =>
       initialRecordPanelState(
         recordType,
-        props.mode === "choose" ? "choose" : "add"
+        props.mode as RecordPanelMode,
+        openingId(props)
       )
   )
   const [query, setQuery] = useState("")
@@ -108,11 +134,13 @@ export function RecordPanel(props: RecordPanelProps) {
   } | null>(null)
   const searchGen = useRef(0)
   const chosenLock = useRef(false)
-  const onChosenRef = useRef(onChosen)
+  const onChosenRef = useRef(props.onChosen)
+  const onCloseRef = useRef(onClose)
 
   useEffect(() => {
-    onChosenRef.current = onChosen
-  }, [onChosen])
+    onChosenRef.current = props.onChosen
+    onCloseRef.current = onClose
+  }, [props.onChosen, onClose])
 
   const entry = recordTypeEntry(recordType)
   const relatedType = entry.relatedType
@@ -122,6 +150,7 @@ export function RecordPanel(props: RecordPanelProps) {
   const relatedPrefillRef = useRef(props.relatedPrefill)
   const primaryFormOpen = shouldLoadPrimaryForm(state)
   const relatedFormOpen = shouldLoadRelatedForm(state)
+  const editingId = state.primary.recordId
 
   useEffect(() => {
     prefillRef.current = props.prefill
@@ -142,14 +171,25 @@ export function RecordPanel(props: RecordPanelProps) {
     void Promise.all([
       resolvePrefill(prefillRef.current),
       entry.loadFormContext(practiceId),
-    ]).then(([nextPrefill, context]) => {
+      editingId ? entry.load(editingId) : Promise.resolve(null),
+    ]).then(([nextPrefill, context, loaded]) => {
       if (cancelled) return
-      setFormLoad({ prefill: nextPrefill, context })
+      const appointmentLoaded =
+        recordType === "appointment" && loaded && typeof loaded === "object"
+          ? (loaded as { appointment?: unknown }).appointment
+          : null
+      setFormLoad({
+        prefill: nextPrefill,
+        context:
+          appointmentLoaded && context && typeof context === "object"
+            ? { ...(context as object), appointment: appointmentLoaded }
+            : context,
+      })
     })
     return () => {
       cancelled = true
     }
-  }, [primaryFormOpen, practiceId, entry])
+  }, [primaryFormOpen, practiceId, entry, editingId, recordType])
 
   useEffect(() => {
     if (!relatedFormOpen || !relatedEntry) return
@@ -202,14 +242,19 @@ export function RecordPanel(props: RecordPanelProps) {
 
   useEffect(() => {
     if (!open) return
-    if (!state.open) onClose()
-  }, [open, state.open, onClose])
+    if (!state.open) onCloseRef.current()
+  }, [open, state.open])
 
   useEffect(() => {
     const id = state.pendingChosenId
     if (!id || chosenLock.current) return
+    const onChosen = onChosenRef.current
+    if (!onChosen) {
+      dispatch({ type: "chosen-result", accepted: true })
+      return
+    }
     chosenLock.current = true
-    void Promise.resolve(onChosenRef.current(id))
+    void Promise.resolve(onChosen(id))
       .then((accepted) => {
         dispatch({ type: "chosen-result", accepted })
       })
@@ -236,9 +281,17 @@ export function RecordPanel(props: RecordPanelProps) {
   const dismissRelated = useCallback(() => {
     dispatch({ type: "dismiss-related" })
   }, [])
-  const savePrimary = useCallback((saved: { id: string; title: string }) => {
-    dispatch({ type: "save", id: saved.id, title: saved.title })
-  }, [])
+  const savePrimary = useCallback(
+    (saved: { id: string; title: string; details?: RecordDetailsFlags }) => {
+      dispatch({
+        type: "save",
+        id: saved.id,
+        title: saved.title,
+        details: saved.details,
+      })
+    },
+    []
+  )
   const saveRelated = useCallback((saved: { id: string; title: string }) => {
     dispatch({ type: "related-save", id: saved.id, title: saved.title })
   }, [])
@@ -247,6 +300,20 @@ export function RecordPanel(props: RecordPanelProps) {
     setRelatedFormLoad(null)
     dispatch({ type: "open-related", recordType: relatedType })
   }, [relatedType])
+  const startEdit = useCallback(() => {
+    setFormLoad(null)
+    dispatch({ type: "edit" })
+  }, [])
+  const closeAfterDelete = useCallback(() => {
+    const deletedId = state.primary.recordId
+    if (!deletedId) {
+      dispatch({ type: "request-close" })
+      return
+    }
+    applyRecordDeleted(deletedId, props.onDeleted, () => {
+      dispatch({ type: "request-close" })
+    })
+  }, [props.onDeleted, state.primary.recordId])
 
   if (!open) return null
 
@@ -262,6 +329,14 @@ export function RecordPanel(props: RecordPanelProps) {
     state.secondary?.recordId && relatedLoaded?.id === state.secondary.recordId
       ? relatedLoaded.data
       : null
+  const detailsTitle =
+    primaryDetails && entry.titleOf(primaryDetails)
+      ? entry.titleOf(primaryDetails)
+      : state.primary.recordTitle
+  const relatedDetailsTitle =
+    relatedDetails && relatedEntry
+      ? relatedEntry.titleOf(relatedDetails)
+      : state.secondary?.recordTitle
 
   function startAdd() {
     if (props.mode === "choose" && props.beforeAdd) {
@@ -280,14 +355,18 @@ export function RecordPanel(props: RecordPanelProps) {
     if (state.primary.step === "choose" && props.mode === "choose") {
       return props.title
     }
-    if (state.primary.step === "form") return entry.addTitle
-    return state.primary.recordTitle ?? entry.addTitle
+    if (state.primary.step === "form") {
+      return state.primary.recordId
+        ? RECORD_TYPE_META[recordType].editTitle
+        : entry.addTitle
+    }
+    return detailsTitle ?? entry.addTitle
   }
 
   function relatedTitle(): string {
     if (!relatedEntry || !state.secondary) return ""
     if (state.secondary.step === "form") return relatedEntry.addTitle
-    return state.secondary.recordTitle ?? relatedEntry.addTitle
+    return relatedDetailsTitle ?? relatedEntry.addTitle
   }
 
   return (
@@ -353,11 +432,13 @@ export function RecordPanel(props: RecordPanelProps) {
                 practiceId,
                 prefill: formLoad.prefill,
                 formContext: formLoad.context,
+                recordId: state.primary.recordId,
                 onSaved: savePrimary,
                 onCancel: cancelPrimaryForm,
                 onDirtyChange: markPrimaryDirty,
                 onCreateRelated: relatedType ? openRelated : undefined,
                 relatedChoice,
+                onDeleted: closeAfterDelete,
               })
             ) : (
               <p className="text-sm text-muted-foreground">Loading…</p>
@@ -367,7 +448,10 @@ export function RecordPanel(props: RecordPanelProps) {
           {state.primary.step === "details" ? (
             <div className="space-y-3">
               {primaryDetails ? (
-                entry.renderDetails(primaryDetails)
+                entry.renderDetails(primaryDetails, {
+                  onEdit: startEdit,
+                  detailsFlags: state.detailsFlags,
+                })
               ) : (
                 <p className="text-sm text-muted-foreground">Loading…</p>
               )}

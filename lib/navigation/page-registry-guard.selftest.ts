@@ -280,4 +280,26 @@ function findAppPages(): { rel: string; route: string }[] {
   )
 }
 
+// --- retired appointment form pages redirect into the shared panel (IN.4a) ---
+{
+  const newPage = readFileSync(
+    join(REPO_ROOT, "app/appointments/new/page.tsx"),
+    "utf8"
+  )
+  assert.ok(
+    newPage.includes("redirect(") &&
+      newPage.includes("newAppointmentPanelHref"),
+    "/appointments/new must redirect to the calendar panel"
+  )
+  const editPage = readFileSync(
+    join(REPO_ROOT, "app/appointments/[appointment_id]/edit/page.tsx"),
+    "utf8"
+  )
+  assert.ok(
+    editPage.includes("redirect(") &&
+      editPage.includes("editAppointmentPanelHref"),
+    "/appointments/[appointment_id]/edit must redirect to the appointment panel"
+  )
+}
+
 console.log("page-registry-guard.selftest.ts: ok")

@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
 import type { QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
+import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
 import { formatSessionNoteDate } from "@/lib/session-notes/format"
 
 const exportInitial: ExportSessionNotesState = {}
@@ -72,7 +73,11 @@ export function ClientSummaryPanel({
     }
   }
 
-  const newAppointmentHref = `/appointments/new?clientId=${clientId}`
+  const newAppointmentHref = newAppointmentPanelHref(
+    `/clients/${clientId}`,
+    undefined,
+    { clientId }
+  )
   const addNoteAction = createDraftSessionNote.bind(null, clientId, null)
 
   const menuContent = (

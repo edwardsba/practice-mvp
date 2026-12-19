@@ -1,0 +1,220 @@
+"use client"
+
+import { startTransition, useActionState, useEffect, useRef, useState } from "react"
+
+import { createClient, type ClientFormState } from "@/app/clients/actions"
+import {
+  ControlledContactDetailsFields,
+  type ContactDetailsClient,
+} from "@/components/clients/contact-details-form"
+import { Button } from "@/components/ui/button"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { findClientsWithSameContact } from "@/lib/actions/appointments"
+
+const initialState: ClientFormState = {}
+
+const emptyContact: ContactDetailsClient = {
+  firstName: "",
+  preferredName: null,
+  lastName: "",
+  dateOfBirth: null,
+  email: null,
+  phone: null,
+  address: null,
+  commsOptOut: false,
+  reminderOptOut: false,
+  preSessionOptOut: false,
+  postSessionOptOut: false,
+  adminCommsOptOut: false,
+  onlineBookingPermitted: false,
+}
+
+type DuplicateName = { firstName: string; lastName: string }
+
+function duplicateLine(
+  match: DuplicateName,
+  kind: "email" | "phone"
+): string {
+  const name = `${match.firstName} ${match.lastName}`.trim()
+  if (kind === "email") {
+    return `${name} has this email. Check it's not the same person. You can still save.`
+  }
+  return `${name} has this phone number. Check it's not the same person. You can still save.`
+}
+
+function saveWithWarningsTitle(count: number): string {
+  return count === 1 ? "Save with 1 warning?" : `Save with ${count} warnings?`
+}
+
+function contactFormData(contact: ContactDetailsClient): FormData {
+  const data = new FormData()
+  data.set("first_name", contact.firstName)
+  data.set("last_name", contact.lastName)
+  data.set("preferred_name", contact.preferredName ?? "")
+  data.set("date_of_birth", contact.dateOfBirth ?? "")
+  data.set("phone", contact.phone ?? "")
+  data.set("email", contact.email ?? "")
+  data.set("address", contact.address ?? "")
+  if (contact.commsOptOut) data.set("comms_opt_out", "on")
+  if (contact.reminderOptOut) data.set("reminder_opt_out", "on")
+  if (contact.preSessionOptOut) data.set("pre_session_opt_out", "on")
+  if (contact.postSessionOptOut) data.set("post_session_opt_out", "on")
+  if (contact.adminCommsOptOut) data.set("admin_comms_opt_out", "on")
+  if (contact.onlineBookingPermitted) data.set("online_booking_permitted", "on")
+  return data
+}
+
+function contactIsDirty(contact: ContactDetailsClient): boolean {
+  return (
+    contact.firstName !== "" ||
+    contact.lastName !== "" ||
+    (contact.preferredName ?? "") !== "" ||
+    (contact.dateOfBirth ?? "") !== "" ||
+    (contact.phone ?? "") !== "" ||
+    (contact.email ?? "") !== "" ||
+    (contact.address ?? "") !== "" ||
+    contact.commsOptOut ||
+    contact.reminderOptOut ||
+    contact.preSessionOptOut ||
+    contact.postSessionOptOut ||
+    contact.adminCommsOptOut ||
+    contact.onlineBookingPermitted
+  )
+}
+
+export function ClientRecordForm({
+  onSaved,
+  onCancel,
+  onDirtyChange,
+}: {
+  onSaved: (saved: { clientId: string; title: string }) => void
+  onCancel: () => void
+  onDirtyChange: (dirty: boolean) => void
+}) {
+  const [state, formAction, pending] = useActionState(createClient, initialState)
+  const handledSave = useRef<string | null>(null)
+  const [contact, setContact] = useState<ContactDetailsClient>(emptyContact)
+  const [showAll, setShowAll] = useState(false)
+  const [checking, setChecking] = useState(false)
+  const [warnings, setWarnings] = useState<string[]>([])
+  const [warningOpen, setWarningOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const saveStarted = useRef(false)
+  const sawPending = useRef(false)
+
+  const busy = checking || pending || warningOpen || saving
+
+  useEffect(() => {
+    if (!state.success || !state.clientId) return
+    if (handledSave.current === state.clientId) return
+    handledSave.current = state.clientId
+    onSaved({
+      clientId: state.clientId,
+      title: `${contact.lastName}, ${contact.firstName}`.trim(),
+    })
+  }, [contact.firstName, contact.lastName, onSaved, state.clientId, state.success])
+
+  useEffect(() => {
+    onDirtyChange(contactIsDirty(contact))
+  }, [contact, onDirtyChange])
+
+  function submitContact() {
+    if (saveStarted.current || pending || saving) return
+    saveStarted.current = true
+    setSaving(true)
+    startTransition(() => {
+      formAction(contactFormData(contact))
+    })
+  }
+
+  async function checkThenSave() {
+    setChecking(true)
+    try {
+      const result = await findClientsWithSameContact({
+        email: contact.email,
+        phone: contact.phone,
+      })
+      const lines = [
+        ...result.emailMatches.map((match) => duplicateLine(match, "email")),
+        ...result.phoneMatches.map((match) => duplicateLine(match, "phone")),
+      ]
+      if (lines.length === 0) {
+        submitContact()
+        return
+      }
+      setWarnings(lines)
+      setWarningOpen(true)
+    } catch {
+      submitContact()
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  useEffect(() => {
+    if (pending) {
+      sawPending.current = true
+      return
+    }
+    if (sawPending.current) {
+      sawPending.current = false
+      saveStarted.current = false
+      setSaving(false)
+    }
+  }, [pending])
+
+  return (
+    <>
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (busy) return
+          if (!contact.firstName.trim() || !contact.lastName.trim()) return
+          void checkThenSave()
+        }}
+      >
+        <ControlledContactDetailsFields
+          idPrefix="add-client"
+          value={contact}
+          onChange={setContact}
+          show={showAll ? "all" : "essentials"}
+        />
+        {showAll ? null : (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setShowAll(true)}
+          >
+            Show all details
+          </Button>
+        )}
+        {state.error ? (
+          <p className="text-sm text-destructive" role="alert">
+            {state.error}
+          </p>
+        ) : null}
+        <div className="flex gap-3">
+          <Button type="submit" disabled={busy}>
+            {busy ? "Saving…" : "Save client"}
+          </Button>
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+      <ConfirmDialog
+        open={warningOpen}
+        onOpenChange={setWarningOpen}
+        title={saveWithWarningsTitle(warnings.length)}
+        items={warnings}
+        confirmLabel="Save anyway"
+        cancelLabel="Go back"
+        tone="default"
+        onConfirm={() => {
+          submitContact()
+        }}
+      />
+    </>
+  )
+}

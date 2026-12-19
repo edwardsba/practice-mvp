@@ -12,6 +12,7 @@ import {
 } from "date-fns"
 
 import { todayDateString } from "@/lib/appointments/format"
+import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
 
 export type CalendarView = "day" | "week" | "month"
 
@@ -186,10 +187,20 @@ export function buildCalendarUrl(
 export function newAppointmentUrl(
   date: string,
   time?: string,
-  clientId?: string
+  clientId?: string,
+  calendar?: { view?: CalendarView; date?: string }
 ): string {
-  const params = new URLSearchParams({ date })
-  if (time) params.set("time", time)
+  const params = new URLSearchParams()
+  const view = calendar?.view
+  const calendarDate = calendar?.date ?? date
+  if (view && view !== "week") {
+    params.set("view", view)
+  }
+  params.set("date", calendarDate)
   if (clientId) params.set("clientId", clientId)
-  return `/appointments/new?${params.toString()}`
+  return newAppointmentPanelHref("/calendar", params, {
+    date,
+    time,
+    clientId,
+  })
 }

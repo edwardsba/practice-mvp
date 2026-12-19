@@ -528,6 +528,7 @@ export async function savePersonalDetails(input: {
   userId: string
   contact: PersonalDetailsContactInput
   ethnicity: PersonalDetailsEthnicityInput
+  dateOfBirthPartial?: boolean
 }): Promise<{
   error?: string
   contact?: PersonalDetailsContactInput
@@ -537,6 +538,9 @@ export async function savePersonalDetails(input: {
   const lastName = String(input.contact.lastName ?? "").trim()
   if (!firstName || !lastName) {
     return { error: "First name and last name are required." }
+  }
+  if (input.dateOfBirthPartial) {
+    return { error: "Enter the year, month and day." }
   }
 
   const client = await assertClient(input.clientId, input.practiceId)

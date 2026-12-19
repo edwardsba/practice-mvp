@@ -89,12 +89,16 @@ export function ControlledContactDetailsFields({
   value,
   onChange,
   show = "all",
+  dateOfBirthError,
+  onDateOfBirthPartialChange,
 }: {
   idPrefix: string
   value: ContactDetailsClient
   onChange: (next: ContactDetailsClient) => void
   /** `"essentials"` is first name, last name, phone and email. Default `"all"`. */
   show?: "essentials" | "all"
+  dateOfBirthError?: string | null
+  onDateOfBirthPartialChange?: (partial: boolean) => void
 }) {
   const essentialsOnly = show === "essentials"
 
@@ -143,6 +147,8 @@ export function ControlledContactDetailsFields({
           label="Date of birth"
           optional
           value={formatDateForInput(value.dateOfBirth)}
+          error={dateOfBirthError}
+          onPartialChange={onDateOfBirthPartialChange}
           onChange={(next) => onChange({ ...value, dateOfBirth: next || null })}
         />
       )}

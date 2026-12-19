@@ -53,11 +53,24 @@ export function dateOfBirthError(parsed: DateOfBirthParse): string | null {
   return null
 }
 
-/** Incomplete dates wait until the field has been left or the form is saved. */
-export function dateOfBirthErrorToShow(parsed: DateOfBirthParse, touched: boolean): string | null {
-  if (parsed.status === "ok") return null
-  if (!touched) return null
+/**
+ * A part-picked date always needs the rest, required or not.
+ * A completely empty date needs a message only when the field is required.
+ * Both wait until the field has been left or the form is saved.
+ */
+export function dateOfBirthErrorToShow(
+  parsed: DateOfBirthParse,
+  touched: boolean,
+  required: boolean
+): string | null {
+  if (!touched || parsed.status === "ok") return null
+  if (parsed.status === "empty") return required ? DATE_OF_BIRTH_MISSING : null
   return DATE_OF_BIRTH_MISSING
+}
+
+/** True when some, but not all, of year, month and day are picked. */
+export function dateOfBirthIsPartial(parsed: DateOfBirthParse): boolean {
+  return parsed.status === "partial" || parsed.status === "invalid" || parsed.status === "future"
 }
 
 function todayParts(today: string): { year: number; month: number; day: number } {

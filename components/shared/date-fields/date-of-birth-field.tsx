@@ -8,7 +8,9 @@ import { assessAge } from "@/lib/dates/age"
 import {
   clearImpossibleDay,
   dateOfBirthDays,
+  DATE_OF_BIRTH_MISSING,
   dateOfBirthErrorToShow,
+  dateOfBirthIsPartial,
   dateOfBirthMonths,
   dateOfBirthYears,
   parseDateOfBirthParts,
@@ -39,6 +41,7 @@ export function DateOfBirthField({
   hideLabel,
   clientFacing = false,
   onBlur,
+  onPartialChange,
 }: {
   id: string
   label?: string
@@ -57,6 +60,8 @@ export function DateOfBirthField({
   /** DT-5: client forms talk to the client. */
   clientFacing?: boolean
   onBlur?: (value: string) => void
+  /** True while some, but not all, of year, month and day are picked. */
+  onPartialChange?: (partial: boolean) => void
 }) {
   const initial = value ?? defaultValue ?? ""
   const initialParts = partsFromIso(initial)
@@ -82,7 +87,8 @@ export function DateOfBirthField({
     month: month == null ? "" : String(month),
     day: day == null ? "" : String(day),
   })
-  const fieldError = error ?? (required ? dateOfBirthErrorToShow(parsed, touched) : null)
+  const partial = dateOfBirthIsPartial(parsed)
+  const fieldError = error ?? dateOfBirthErrorToShow(parsed, touched, Boolean(required))
   const shownLabel = optional ? `${label} (optional)` : label
   void clientFacing
   const ageHint =
@@ -121,6 +127,24 @@ export function DateOfBirthField({
   }
 
   useEffect(() => {
+    onPartialChange?.(partial)
+  }, [onPartialChange, partial])
+
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const monthSelect = root.querySelector("select[aria-label='Date of birth month']")
+    const daySelect = root.querySelector("select[aria-label='Date of birth day']")
+    const message = partial ? DATE_OF_BIRTH_MISSING : ""
+    if (monthSelect instanceof HTMLSelectElement) {
+      monthSelect.setCustomValidity(partial && month == null ? message : "")
+    }
+    if (daySelect instanceof HTMLSelectElement) {
+      daySelect.setCustomValidity(partial && month != null ? message : "")
+    }
+  }, [month, partial])
+
+  useEffect(() => {
     const form = rootRef.current?.closest("form")
     if (!form) return
     const onSubmit = () => {
@@ -142,6 +166,7 @@ export function DateOfBirthField({
     <div ref={rootRef} className="min-w-0 space-y-1.5">
       {hideLabel ? null : <Label htmlFor={`${id}-year`}>{shownLabel}</Label>}
       {name ? <input type="hidden" name={name} value={stored} /> : null}
+      {name && partial ? <input type="hidden" name="date_of_birth_partial" value="1" /> : null}
       <YearMonthDaySelects
         id={id}
         yearAriaLabel="Date of birth year"

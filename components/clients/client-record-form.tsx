@@ -46,12 +46,13 @@ function saveWithWarningsTitle(count: number): string {
   return count === 1 ? "Save with 1 warning?" : `Save with ${count} warnings?`
 }
 
-function contactFormData(contact: ContactDetailsClient): FormData {
+function contactFormData(contact: ContactDetailsClient, dateOfBirthPartial: boolean): FormData {
   const data = new FormData()
   data.set("first_name", contact.firstName)
   data.set("last_name", contact.lastName)
   data.set("preferred_name", contact.preferredName ?? "")
   data.set("date_of_birth", contact.dateOfBirth ?? "")
+  if (dateOfBirthPartial) data.set("date_of_birth_partial", "1")
   data.set("phone", contact.phone ?? "")
   data.set("email", contact.email ?? "")
   data.set("address", contact.address ?? "")
@@ -94,6 +95,8 @@ export function ClientRecordForm({
   const [state, formAction, pending] = useActionState(createClient, initialState)
   const handledSave = useRef<string | null>(null)
   const [contact, setContact] = useState<ContactDetailsClient>(emptyContact)
+  const [dateOfBirthPartial, setDateOfBirthPartial] = useState(false)
+  const [dateOfBirthError, setDateOfBirthError] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
   const [checking, setChecking] = useState(false)
   const [warnings, setWarnings] = useState<string[]>([])
@@ -123,7 +126,7 @@ export function ClientRecordForm({
     saveStarted.current = true
     setSaving(true)
     startTransition(() => {
-      formAction(contactFormData(contact))
+      formAction(contactFormData(contact, dateOfBirthPartial))
     })
   }
 
@@ -171,6 +174,11 @@ export function ClientRecordForm({
           event.preventDefault()
           if (busy) return
           if (!contact.firstName.trim() || !contact.lastName.trim()) return
+          if (dateOfBirthPartial) {
+            setDateOfBirthError("Enter the year, month and day.")
+            return
+          }
+          setDateOfBirthError(null)
           void checkThenSave()
         }}
       >
@@ -179,6 +187,11 @@ export function ClientRecordForm({
           value={contact}
           onChange={setContact}
           show={showAll ? "all" : "essentials"}
+          dateOfBirthError={dateOfBirthError}
+          onDateOfBirthPartialChange={(partial) => {
+            setDateOfBirthPartial(partial)
+            if (!partial) setDateOfBirthError(null)
+          }}
         />
         {showAll ? null : (
           <Button

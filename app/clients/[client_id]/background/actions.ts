@@ -105,6 +105,7 @@ export async function savePersonalDetailsAction(
   payload: {
     contact: PersonalDetailsContactInput
     ethnicity: PersonalDetailsEthnicityInput
+    dateOfBirthPartial?: boolean
   }
 ) {
   const context = await requirePractitionerContext()
@@ -114,6 +115,7 @@ export async function savePersonalDetailsAction(
     userId: context.userId,
     contact: payload.contact,
     ethnicity: payload.ethnicity,
+    dateOfBirthPartial: payload.dateOfBirthPartial,
   })
   if (!result.error) {
     refresh(clientId)

@@ -75,6 +75,37 @@ export function canonicalPartialDate(value: string): string {
   return formatPartialDate(parsePartialDate(value))
 }
 
+/** True when the text is already a stored partial date (YYYY, YYYY-MM, or YYYY-MM-DD). */
+export function isPartialDate(value: string): boolean {
+  const trimmed = value.trim()
+  if (!trimmed) return false
+  return canonicalPartialDate(trimmed) === trimmed
+}
+
+/**
+ * Suicide-attempt rows store year, month and day as numbers.
+ * The flexible date field uses YYYY, YYYY-MM, or YYYY-MM-DD.
+ */
+export function partialDateFromYearMonthDay(parts: {
+  year: number | null
+  month?: number | null
+  day?: number | null
+}): string {
+  return formatPartialDate({
+    year: parts.year,
+    month: parts.month ?? null,
+    day: parts.day ?? null,
+  })
+}
+
+export function yearMonthDayFromPartialDate(value: string): {
+  year: number | null
+  month: number | null
+  day: number | null
+} {
+  return parsePartialDate(value)
+}
+
 /** Parse a partial-date string into precision + stored value for event fields. */
 export function storedPartial(value: string): { precision: StartPrecision | ""; value: string } {
   const parsed = parsePartialDate(value)

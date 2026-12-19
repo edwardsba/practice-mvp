@@ -1,3 +1,5 @@
+import { formatMonth } from "@/lib/dates/format"
+
 export const APPROVAL_STATUSES = [
   "active",
   "expired",
@@ -78,11 +80,12 @@ export function formatMedicareIdentifier(
   return `${card}/${irnValue}`
 }
 
-/** Parse MedicareFields month/year selects into YYYY-MM (or null). */
+/** Parse the shared Month and Year field into YYYY-MM (or null). */
 export function parseMedicareExpiryFromForm(formData: FormData): string | null {
+  const shared = String(formData.get("medicare_expiry") ?? "").trim()
+  if (/^\d{4}-\d{2}$/.test(shared)) return shared
   const month = String(formData.get("medicare_expiry_month") ?? "").trim()
   const year = String(formData.get("medicare_expiry_year") ?? "").trim()
-  if (!month && !year) return null
   if (!month || !year) return null
   return `${year}-${month.padStart(2, "0")}`
 }
@@ -91,13 +94,8 @@ export function parseMedicareExpiryFromForm(formData: FormData): string | null {
 export function formatMedicareExpiry(value: string | null | undefined) {
   const raw = value?.trim()
   if (!raw) return null
-  const match = /^(\d{4})-(\d{2})$/.exec(raw)
-  if (!match) return raw
-  const year = Number(match[1])
-  const month = Number(match[2])
-  if (month < 1 || month > 12) return raw
-  const date = new Date(Date.UTC(year, month - 1, 1))
-  return date.toLocaleDateString("en-AU", { month: "short", year: "numeric", timeZone: "UTC" })
+  const shown = formatMonth(raw)
+  return shown || raw
 }
 
 /**

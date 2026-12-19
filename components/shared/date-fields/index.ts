@@ -3,5 +3,6 @@ export { DateOfBirthField } from "@/components/shared/date-fields/date-of-birth-
 export { DateRangeField } from "@/components/shared/date-fields/date-range-field"
 export { DateTimeField } from "@/components/shared/date-fields/date-time-field"
 export { FlexibleDateField } from "@/components/shared/date-fields/flexible-date-field"
+export { MonthYearField } from "@/components/shared/date-fields/month-year-field"
 export { FlexibleRangeField } from "@/components/shared/date-fields/flexible-range-field"
 export { TimeField } from "@/components/shared/date-fields/time-field"

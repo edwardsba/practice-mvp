@@ -68,6 +68,7 @@ export default async function NewTreatmentPlanPage({
         crisisPlanSummary={crisisPlanSummary}
         initialMedicationSupervision={initialMedicationSupervision}
         medicationSupervisedLine={medicationSupervisedLine}
+        clientDateOfBirth={client.dateOfBirth}
       />
     </AppShell>
   )

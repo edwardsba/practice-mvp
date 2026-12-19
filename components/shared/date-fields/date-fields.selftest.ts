@@ -8,6 +8,8 @@ import {
   parseDateOfBirthParts,
   storedDateOfBirth,
 } from "@/lib/dates/date-of-birth"
+import { monthYearHasExpired } from "@/components/shared/date-fields/month-year-field"
+import { yearChoicesForward } from "@/components/shared/date-fields/year-month-day-selects"
 import { isFlexibleRangeValid, isRangeValid } from "@/lib/dates/range"
 import { timeOptionsForValue } from "@/lib/dates/time"
 
@@ -62,5 +64,14 @@ assert.equal(isFlexibleRangeValid("2020", "2019"), false)
 assert.equal(isFlexibleRangeValid("2019-03", "2019"), true)
 assert.equal(isFlexibleRangeValid("2020-03", "2020-02"), false)
 assert.equal(isFlexibleRangeValid("2019", ""), true)
+
+assert.deepEqual(yearChoicesForward(null, 2026), [
+  2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036, 2037, 2038,
+])
+assert.equal(yearChoicesForward(2019, 2026).includes(2019), true)
+assert.equal(monthYearHasExpired("2026-11", "2026-12-20"), true)
+assert.equal(monthYearHasExpired("2026-12", "2026-12-20"), false)
+assert.equal(monthYearHasExpired("2027-01", "2026-12-20"), false)
+assert.equal(monthYearHasExpired("", "2026-12-20"), false)
 
 console.log("date-fields.selftest.ts: ok")

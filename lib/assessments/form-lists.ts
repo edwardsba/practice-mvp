@@ -3,6 +3,9 @@
  * Pure — no database.
  */
 
+import { formatFlexibleDate } from "@/lib/dates/format"
+import { isPartialDate } from "@/lib/dates/partial-date"
+
 export const IN_PERSON_VALUE = "in_person"
 export const IN_PERSON_LABEL = "I'd rather talk about it in person"
 
@@ -614,7 +617,8 @@ export function formatHistoryListEntryLine(entry: HistoryListEntry): string {
   const what = entry.what?.trim() || "Untitled"
   const when = entry.when?.trim()
   if (!when) return what
-  return `${what} · from ${when}`
+  const shown = isPartialDate(when) ? formatFlexibleDate(when) || when : when
+  return `${what} · from ${shown}`
 }
 
 /**

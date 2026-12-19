@@ -80,6 +80,7 @@ export function ClientAssessmentForm({
   intakeOnFile,
   agreement,
   batteryNav,
+  clientDateOfBirth = null,
 }: {
   stepId: string
   practiceName: string
@@ -98,6 +99,7 @@ export function ClientAssessmentForm({
   }
   agreement?: ClientFormAgreement
   batteryNav?: BatteryNavContext
+  clientDateOfBirth?: string | null
 }) {
   const router = useRouter()
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -636,6 +638,7 @@ export function ClientAssessmentForm({
                     onChangeMedicare={() => setMedicareChanged(true)}
                     onChangeNdis={() => setNdisChanged(true)}
                     onDateBlur={(_key, value) => onDateOfBirthBlur(value)}
+                    clientDateOfBirth={clientDateOfBirth}
                   />
                 )}
               </section>
@@ -680,6 +683,7 @@ export function ClientAssessmentForm({
               onChangeMedicare={() => setMedicareChanged(true)}
               onChangeNdis={() => setNdisChanged(true)}
               onDateBlur={(_key, value) => onDateOfBirthBlur(value)}
+              clientDateOfBirth={clientDateOfBirth}
             />
           )}
         </section>

@@ -113,12 +113,14 @@ export function TreatmentPlanForm({
   crisisPlanSummary = null,
   initialMedicationSupervision,
   medicationSupervisedLine,
+  clientDateOfBirth = null,
 }: {
   clientId: string
   sourcePlanId: string | null
   initialPlan?: TreatmentPlanRow
   isNewVersion?: boolean
   cancelHref: string
+  clientDateOfBirth?: string | null
   initialMedicationSupervision?: MedicationSupervisionJson
   medicationSupervisedLine?: string
   crisisPlanSummary?: {
@@ -319,7 +321,10 @@ export function TreatmentPlanForm({
                 new attempt occurs during treatment — do not remove prior entries
                 unless correcting a data-entry error.
               </p>
-              <SuicideAttemptsFields initialItems={suicideAttemptItems} />
+              <SuicideAttemptsFields
+                initialItems={suicideAttemptItems}
+                clientDateOfBirth={clientDateOfBirth}
+              />
             </div>
             <div className="space-y-2">
               <Label>Medication supervision</Label>

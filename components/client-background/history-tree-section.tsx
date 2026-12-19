@@ -10,6 +10,7 @@ import {
   deleteEventAction,
   updateEventAction,
 } from "@/app/clients/[client_id]/background/actions"
+import { FlexibleDateField } from "@/components/shared/date-fields"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { ContextStrip } from "@/components/client-background/context-strip"
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
@@ -54,6 +55,7 @@ import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { eventInfoGroups, issueInfoGroups } from "@/lib/client-background/panel-info"
 import { clientAgeAtStart, formatPartialWhen } from "@/lib/client-background/age"
+import { storedPartial } from "@/lib/dates/partial-date"
 import { resolveFormContext } from "@/lib/client-background/form-context"
 import { resolveHistoryIssues } from "@/lib/client-background/history-issues"
 import {
@@ -894,7 +896,6 @@ function StepEditor({
   dateOfBirth: string | null
   onChange: (next: EventRecord) => void
 }) {
-  void dateOfBirth
   return (
     <div className="space-y-4">
       <label className="block space-y-1">
@@ -905,20 +906,18 @@ function StepEditor({
           onChange={(event) => onChange({ ...draft, title: event.target.value })}
         />
       </label>
-      <label className="block space-y-1">
-        <span className="text-xs text-muted-foreground">Date (year, or year-month, or full date)</span>
-        <input
-          className="flex h-11 w-full rounded-md border px-3 text-base"
-          value={draft.startValue}
-          placeholder="YYYY or YYYY-MM or YYYY-MM-DD"
-          onChange={(event) => {
-            const value = event.target.value.trim()
-            const precision: StartPrecision | "" =
-              /^\d{4}-\d{2}-\d{2}$/.test(value) ? "date" : /^\d{4}-\d{2}$/.test(value) ? "year_month" : /^\d{4}$/.test(value) ? "year" : ""
-            onChange({ ...draft, startValue: value, startPrecision: precision })
-          }}
-        />
-      </label>
+      <FlexibleDateField
+        id="history_step_date"
+        dateLabel="Date"
+        mode="client-at-event"
+        clientDateOfBirth={dateOfBirth}
+        value={draft.startPrecision === "age" ? "" : draft.startValue}
+        legacyAge={draft.startPrecision === "age" ? draft.startValue : ""}
+        onChange={(startValue) => {
+          const next = storedPartial(startValue)
+          onChange({ ...draft, startPrecision: next.precision, startValue: next.value })
+        }}
+      />
       <label className="block space-y-1">
         <span className="text-xs text-muted-foreground">Note</span>
         <textarea

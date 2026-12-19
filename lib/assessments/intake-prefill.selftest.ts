@@ -62,7 +62,7 @@ assert.equal(serialised.includes("2123456701"), false, "full Medicare number is 
 assert.equal(serialised.includes("430000000"), false, "full NDIS number is not sent")
 assert.equal(
   result.medicareOnFile,
-  "Card ending …701 · IRN 2 · expires 03/2028"
+  "Card ending …701 · IRN 2 · expires Mar 2028"
 )
 assert.equal(result.ndisOnFile, "NDIS number ending …000")
 assert.equal(result.answers.in_medicare_number, undefined)
@@ -116,7 +116,7 @@ const afterChange = markUnchangedOnFileAnswers(
     in_funding: ["medicare", "ndis"],
     in_medicare_number: ["2123456701"],
     in_medicare_irn: ["2"],
-    in_medicare_expiry: ["03/2028"],
+    in_medicare_expiry: ["2028-03"],
     in_ndis_number: ["430000111"],
   },
   {

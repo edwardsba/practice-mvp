@@ -211,8 +211,8 @@ const DRAFTS: ElementDraft[] = [
   },
   {
     elementKey: "in_medicare_expiry",
-    elementType: "short_text",
-    questionText: "Expiry (MM/YYYY)",
+    elementType: "month_year",
+    questionText: "Card expiry",
     groupLabel: "Funding",
     subgroupLabel: "Medicare",
     isRequired: false,

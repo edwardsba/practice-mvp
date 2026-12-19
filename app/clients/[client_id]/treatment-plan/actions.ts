@@ -18,6 +18,8 @@ import {
 import {
   formValuesToDbColumns,
   parseTreatmentPlanFormData,
+  suicideAttemptYearErrorFromForm,
+  suicideAttemptYearErrorFromValues,
 } from "@/lib/treatment-plans/parse-form"
 import type { TreatmentPlanFormValues, TreatmentPlanRow } from "@/lib/treatment-plans/types"
 import { uploadTreatmentPlanPdf } from "@/lib/treatment-plans/upload-pdf"
@@ -46,6 +48,10 @@ export async function previewTreatmentPlan(
     return { error: "Client not found." }
   }
 
+  const missingYear = suicideAttemptYearErrorFromForm(formData)
+  if (missingYear) {
+    return { error: missingYear }
+  }
   const values = parseTreatmentPlanFormData(formData)
   const invalidRange = rangeError(values.startDate, values.endDate)
   if (invalidRange) {
@@ -118,6 +124,10 @@ export async function saveTreatmentPlan(
   if (invalidRange) {
     return { error: invalidRange }
   }
+  const missingYear = suicideAttemptYearErrorFromValues(values)
+  if (missingYear) {
+    return { error: missingYear }
+  }
 
   let treatmentPlanId: string
   try {
@@ -171,6 +181,10 @@ export async function saveTreatmentPlanAndDownload(
   const downloadRangeError = rangeError(values.startDate, values.endDate)
   if (downloadRangeError) {
     return { error: downloadRangeError }
+  }
+  const downloadMissingYear = suicideAttemptYearErrorFromValues(values)
+  if (downloadMissingYear) {
+    return { error: downloadMissingYear }
   }
 
   let treatmentPlanId: string
@@ -251,6 +265,10 @@ export async function saveTreatmentPlanAndSend(
   const sendRangeError = rangeError(values.startDate, values.endDate)
   if (sendRangeError) {
     return { error: sendRangeError }
+  }
+  const sendMissingYear = suicideAttemptYearErrorFromValues(values)
+  if (sendMissingYear) {
+    return { error: sendMissingYear }
   }
 
   let treatmentPlanId: string

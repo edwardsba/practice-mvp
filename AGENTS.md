@@ -165,6 +165,7 @@ Every assessment — practitioner or client — uses only these shared element t
 | **short_text** | One-line input (`min-h-11`) |
 | **long_text** | Multi-line textarea |
 | **date** | Date input (`YYYY-MM-DD`) |
+| **month_year** | Shared `MonthYearField`: Month then Year. Stored `YYYY-MM`. |
 | **text_list** | Growing short-text boxes; trailing empty row; blanks ignored |
 | **person_list** | Collapsed bordered lines (name + muted " · " facts + Edit); open editor "Person N" / Remove / Done; dashed "+ Add …" from `list_config_json`. Optional `labels` map for field wording; optional `passedAway` tick (hides/clears age; collapsed shows "passed away") |
 | **history_list** | Same list pattern; collapsed "What · from when"; fields `what` / `when`; optional `labels` for those keys |

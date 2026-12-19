@@ -111,6 +111,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 | `yes_no`, `radio` | Full-width rows, one per line, each with a light border; the selected row gets a dark border and light fill |
 | `checkbox`, `tick` | The same rows, with square ticks |
 | `short_text`, `long_text`, `date` | Full-width boxes, 44 px tall (long text taller) |
+| `month_year` | Month then Year, from the shared Month and Year field |
 | `text_list` | Growing boxes; an empty one always trails |
 | `note` | Grey text, no answer; an intro or instruction above questions. Not shown on the results page |
 | `person_list`, `history_list` | Saved entries collapse to one line with Edit; the open entry shows its fields one per line, with Remove and Done; a dashed "+ Add …" below; field wording set by the form; on client forms each entry is its own card (CP-7) |
@@ -246,7 +247,7 @@ All dates show in the practice's time zone, in one format, from one shared helpe
 - **DT-4 Messages** are one short sentence: "Saved.", "Couldn't save. Try again."
 - **DT-5 Voice.** Client-facing wording talks to the client ("you"); practitioner wording talks about the client ("client"). Exception: an assessment shared by client and practitioner uses the client's wording (AS-9).
 - **DT-6 Medical professionals.** Wherever a client's professionals are listed, two lines come first: Main GP and Prescribing doctor. Each shows a name or, in the muted style, 'Not recorded' ('No medication' for the prescriber when the client takes none). Everyone else is under 'Other professionals'. Main is only ever set on purpose (by the practitioner, or by linking the intake's GP); a client's only professional is not Main by default.
-- **DT-7 Date and time fields.** Every date or time is entered with one shared field in `components/shared/date-fields/`: `DateField` for a full date, `DateOfBirthField` for a date of birth (Year, Month and Day selects, in that order, picked from lists — a wheel on iPhone — with days limited to the month and nothing after today), `DateRangeField` for a start and end, `FlexibleDateField` and `FlexibleRangeField` when only a year, or a year and month, may be known, and `TimeField` for a time. `DateTimeField` puts a date and a time together. A blank end means ongoing. The end can't be before the start; the same day is allowed. Times follow the practitioner's calendar interval, with no times between the steps; a saved time already off the steps is kept and labelled "as booked". On iPhone every field is built on the shared `Input`, every wrapper has `min-w-0`, pairs stack on a phone, text is 16 px and targets are at least 44 px. The guard `lib/ui/date-fields-guard.selftest.ts` stops copies coming back.
+- **DT-7 Date and time fields.** Every date or time is entered with one shared field in `components/shared/date-fields/`: `DateField` for a full date, `DateOfBirthField` for a date of birth (Year, Month and Day selects, in that order, picked from lists — a wheel on iPhone — with days limited to the month and nothing after today), `DateRangeField` for a start and end, `FlexibleDateField` and `FlexibleRangeField` when only a year, or a year and month, may be known, `MonthYearField` for a month and year, and `TimeField` for a time. `DateTimeField` puts a date and a time together. A blank end means ongoing. The end can't be before the start; the same day is allowed. Times follow the practitioner's calendar interval, with no times between the steps; a saved time already off the steps is kept and labelled "as booked". On iPhone every field is built on the shared `Input`, every wrapper has `min-w-0`, pairs stack on a phone, text is 16 px and targets are at least 44 px. `MonthYearField` is Month then Year, the order printed on a Medicare card. Years run from this year forward 12 years, and a saved year outside that range stays in the list. An expiry before this month is allowed, with the hint "This card has expired." The Intake uses the `month_year` element for card expiry, stored as year and month. Suicide attempts on the treatment plan, and When on a client history entry, use the flexible date. The guard `lib/ui/date-fields-guard.selftest.ts` stops copies coming back.
 
 ## 9. Phone and touch (PH)
 
@@ -511,7 +512,7 @@ The app holds health information, the most sensitive kind of personal informatio
 
 ## 15. Assessment templates (AT)
 
-Every assessment uses one of four templates. A template is a fixed order of page parts, and each part has one look and one behaviour.
+Assessment questions use the form engine's elements, including `month_year` for a month and year (FM-1). Every assessment uses one of four templates. A template is a fixed order of page parts, and each part has one look and one behaviour.
 
 ### 15A. The templates and names
 
@@ -703,6 +704,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 20 Dec 2026 | DT-7, FM-1 | Month and Year field for card expiry; suicide attempts and client history When use the flexible date | Round CE.1a.4 |
 | 20 Dec 2026 | DT-7 | Date of birth is Year, Month and Day selects, picked from lists, with days limited to the month and nothing after today | Round CE.1a.2 |
 | 20 Dec 2026 | DT-1, DT-7, PH | Shared date and time fields for every entry; display helpers started; guard added | Round CE.1a |
 | 19 Dec 2026 | PN-7 | Welcome email: offered after a first appointment is saved; protected Welcome template with the Intake → Agreement link; replaces the same-day pre-session prompt for first appointments | Round IN.4b |

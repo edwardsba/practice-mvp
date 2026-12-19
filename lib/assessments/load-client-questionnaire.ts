@@ -61,6 +61,7 @@ const ELEMENT_TYPES = new Set<FormElementType>([
   "long_text",
   "short_text",
   "date",
+  "month_year",
   "person_list",
   "history_list",
   "note",

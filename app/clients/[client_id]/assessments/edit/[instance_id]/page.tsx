@@ -26,6 +26,7 @@ export default async function EditPractitionerAssessmentPage({
     .select({
       firstName: clients.firstName,
       lastName: clients.lastName,
+      dateOfBirth: clients.dateOfBirth,
     })
     .from(clients)
     .where(
@@ -128,6 +129,7 @@ export default async function EditPractitionerAssessmentPage({
         }
         sessionNoteId={instance.sessionNoteId}
         instanceId={instanceId}
+        clientDateOfBirth={client.dateOfBirth}
         saveAction={saveAction}
       />
     </AppShell>

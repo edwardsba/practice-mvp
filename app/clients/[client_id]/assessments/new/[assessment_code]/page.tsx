@@ -31,6 +31,7 @@ export default async function NewPractitionerAssessmentPage({
     .select({
       firstName: clients.firstName,
       lastName: clients.lastName,
+      dateOfBirth: clients.dateOfBirth,
     })
     .from(clients)
     .where(
@@ -108,6 +109,7 @@ export default async function NewPractitionerAssessmentPage({
         initialAnswers={defaultAnswersFromElements(definition.elements)}
         initialAssessmentDate={todayDateInput()}
         sessionNoteId={sessionNoteId}
+        clientDateOfBirth={client.dateOfBirth}
         saveAction={saveAction}
       />
     </AppShell>

@@ -17,21 +17,32 @@ export function yearChoices(selected: number | null, through: number, span = 130
   return years.sort((a, b) => b - a)
 }
 
+/** Years from `from` forward `span` years. A saved year outside that range is kept. */
+export function yearChoicesForward(selected: number | null, from: number, span = 12): number[] {
+  const years: number[] = []
+  for (let year = from; year <= from + span; year += 1) years.push(year)
+  if (selected != null && !years.includes(selected)) years.push(selected)
+  return years.sort((a, b) => a - b)
+}
+
 export function YearMonthDaySelects({
   id,
   yearAriaLabel,
   monthAriaLabel,
-  dayAriaLabel,
+  dayAriaLabel = "Day",
   year,
   month,
-  day,
+  day = null,
   years,
   months,
-  days,
+  days = [],
   disabled,
   invalid,
   dayLabel = "padded",
   selectClassName = "w-0 min-w-0 flex-1 basis-0",
+  showDay = true,
+  order = "year-month-day",
+  monthRequiresYear = true,
   onYearChange,
   onMonthChange,
   onDayChange,
@@ -40,97 +51,121 @@ export function YearMonthDaySelects({
   id: string
   yearAriaLabel: string
   monthAriaLabel: string
-  dayAriaLabel: string
+  dayAriaLabel?: string
   year: number | null
   month: number | null
-  day: number | null
+  day?: number | null
   years: number[]
   months: { value: number; label: string }[]
-  days: number[]
+  days?: number[]
   disabled?: boolean
   invalid?: boolean
   dayLabel?: "padded" | "plain"
   selectClassName?: string
+  /** Month-and-year fields leave the Day select out. */
+  showDay?: boolean
+  order?: "year-month-day" | "month-year"
+  /** Date of birth waits for a year before Month. Card expiry does not. */
+  monthRequiresYear?: boolean
   onYearChange: (year: number | null) => void
   onMonthChange: (month: number | null) => void
-  onDayChange: (day: number | null) => void
+  onDayChange?: (day: number | null) => void
   onBlur?: (event: FocusEvent<HTMLSelectElement>) => void
 }) {
   const tone = invalid ? "border-destructive" : ""
+  const yearSelect = (
+    <select
+      id={`${id}-year`}
+      aria-label={yearAriaLabel}
+      aria-invalid={invalid || undefined}
+      disabled={disabled}
+      className={cn(
+        dateSelectClassName,
+        selectClassName,
+        tone,
+        year == null ? "text-muted-foreground" : "text-foreground"
+      )}
+      value={year == null ? "" : String(year)}
+      onChange={(event) => onYearChange(event.target.value === "" ? null : Number(event.target.value))}
+      onBlur={onBlur}
+    >
+      <option value="" className="text-foreground">
+        Year
+      </option>
+      {years.map((choice) => (
+        <option key={choice} value={choice} className="text-foreground">
+          {choice}
+        </option>
+      ))}
+    </select>
+  )
+  const monthSelect = (
+    <select
+      id={`${id}-month`}
+      aria-label={monthAriaLabel}
+      aria-invalid={invalid || undefined}
+      disabled={disabled || (monthRequiresYear && year == null)}
+      className={cn(
+        dateSelectClassName,
+        selectClassName,
+        tone,
+        month == null ? "text-muted-foreground" : "text-foreground"
+      )}
+      value={month == null ? "" : String(month)}
+      onChange={(event) => onMonthChange(event.target.value === "" ? null : Number(event.target.value))}
+      onBlur={onBlur}
+    >
+      <option value="" className="text-foreground">
+        Month
+      </option>
+      {months.map((choice) => (
+        <option key={choice.value} value={choice.value} className="text-foreground">
+          {choice.label}
+        </option>
+      ))}
+    </select>
+  )
+  const daySelect = showDay ? (
+    <select
+      id={`${id}-day`}
+      aria-label={dayAriaLabel}
+      aria-invalid={invalid || undefined}
+      disabled={disabled || year == null || month == null}
+      className={cn(
+        dateSelectClassName,
+        selectClassName,
+        tone,
+        day == null ? "text-muted-foreground" : "text-foreground"
+      )}
+      value={day == null ? "" : String(day)}
+      onChange={(event) => onDayChange?.(event.target.value === "" ? null : Number(event.target.value))}
+      onBlur={onBlur}
+    >
+      <option value="" className="text-foreground">
+        Day
+      </option>
+      {days.map((choice) => (
+        <option key={choice} value={choice} className="text-foreground">
+          {dayLabel === "padded" ? String(choice).padStart(2, "0") : String(choice)}
+        </option>
+      ))}
+    </select>
+  ) : null
+
   return (
-    <div className="flex min-w-0 gap-2">
-      <select
-        id={`${id}-year`}
-        aria-label={yearAriaLabel}
-        aria-invalid={invalid || undefined}
-        disabled={disabled}
-        className={cn(
-          dateSelectClassName,
-          selectClassName,
-          tone,
-          year == null ? "text-muted-foreground" : "text-foreground"
-        )}
-        value={year == null ? "" : String(year)}
-        onChange={(event) => onYearChange(event.target.value === "" ? null : Number(event.target.value))}
-        onBlur={onBlur}
-      >
-        <option value="" className="text-foreground">
-          Year
-        </option>
-        {years.map((choice) => (
-          <option key={choice} value={choice} className="text-foreground">
-            {choice}
-          </option>
-        ))}
-      </select>
-      <select
-        id={`${id}-month`}
-        aria-label={monthAriaLabel}
-        aria-invalid={invalid || undefined}
-        disabled={disabled || year == null}
-        className={cn(
-          dateSelectClassName,
-          selectClassName,
-          tone,
-          month == null ? "text-muted-foreground" : "text-foreground"
-        )}
-        value={month == null ? "" : String(month)}
-        onChange={(event) => onMonthChange(event.target.value === "" ? null : Number(event.target.value))}
-        onBlur={onBlur}
-      >
-        <option value="" className="text-foreground">
-          Month
-        </option>
-        {months.map((choice) => (
-          <option key={choice.value} value={choice.value} className="text-foreground">
-            {choice.label}
-          </option>
-        ))}
-      </select>
-      <select
-        id={`${id}-day`}
-        aria-label={dayAriaLabel}
-        aria-invalid={invalid || undefined}
-        disabled={disabled || year == null || month == null}
-        className={cn(
-          dateSelectClassName,
-          selectClassName,
-          tone,
-          day == null ? "text-muted-foreground" : "text-foreground"
-        )}
-        value={day == null ? "" : String(day)}
-        onChange={(event) => onDayChange(event.target.value === "" ? null : Number(event.target.value))}
-        onBlur={onBlur}
-      >
-        <option value="" className="text-foreground">
-          Day
-        </option>
-        {days.map((choice) => (
-          <option key={choice} value={choice} className="text-foreground">
-            {dayLabel === "padded" ? String(choice).padStart(2, "0") : String(choice)}
-          </option>
-        ))}
-      </select>
+    <div className={cn("flex min-w-0 gap-2", order === "month-year" && "flex-col sm:flex-row")}>
+      {order === "month-year" ? (
+        <>
+          {monthSelect}
+          {yearSelect}
+        </>
+      ) : (
+        <>
+          {yearSelect}
+          {monthSelect}
+          {daySelect}
+        </>
+      )}
     </div>
   )
 }

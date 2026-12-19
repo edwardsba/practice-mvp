@@ -100,6 +100,7 @@ function PractitionerAssessmentFormInner({
   initialAnswers,
   initialAssessmentDate,
   sessionNoteId,
+  clientDateOfBirth = null,
   saveAction,
 }: {
   mode: "new" | "edit"
@@ -114,6 +115,7 @@ function PractitionerAssessmentFormInner({
   initialAnswers: FormAnswers
   initialAssessmentDate: string
   sessionNoteId: string | null
+  clientDateOfBirth?: string | null
   instanceId?: string | null
   saveAction: (
     prev: SavePractitionerAssessmentState,
@@ -447,6 +449,7 @@ function PractitionerAssessmentFormInner({
             errors={errors}
             disabled={pending}
             questionNumbers={questionNumbers}
+            clientDateOfBirth={clientDateOfBirth}
           />
         </div>
       ) : (
@@ -502,6 +505,7 @@ function PractitionerAssessmentFormInner({
                         errors={errors}
                         disabled={pending}
                         questionNumbers={questionNumbers}
+                        clientDateOfBirth={clientDateOfBirth}
                       />
                     )}
                   </div>

@@ -64,6 +64,8 @@ export type ClientFormQuestionnaire = {
   agreement?: ClientFormAgreement
   /** Multi-step link position (same as questionnaire loader). */
   batteryNav: BatteryNavContext
+  /** Client date of birth, only when a history list needs it for age entry. */
+  clientDateOfBirth?: string | null
 }
 
 function isLinkUsable(accessStatus: string, expiresAt: Date) {
@@ -331,6 +333,22 @@ export async function loadClientFormForToken(
     }
   }
 
+  let clientDateOfBirth: string | null = null
+  if (loaded.elements.some((element) => element.elementType === "history_list")) {
+    const [client] = await db
+      .select({ dateOfBirth: clients.dateOfBirth })
+      .from(clients)
+      .where(
+        and(
+          eq(clients.clientId, instance.clientId),
+          eq(clients.practiceId, accessLink.practiceId),
+          eq(clients.isActive, true)
+        )
+      )
+      .limit(1)
+    clientDateOfBirth = client?.dateOfBirth ?? null
+  }
+
   return {
     ok: true,
     data: {
@@ -359,6 +377,7 @@ export async function loadClientFormForToken(
       intakeOnFile,
       agreement,
       batteryNav,
+      clientDateOfBirth,
     },
   }
 }

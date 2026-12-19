@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 
 import { RadioOptionList } from "@/components/assessments/form/radio-option-list"
+import { FlexibleDateField } from "@/components/shared/date-fields"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Input } from "@/components/ui/input"
@@ -35,7 +36,41 @@ import {
   type PersonListEntry,
   type PersonListFieldKey,
 } from "@/lib/assessments/form-lists"
+import { isPartialDate } from "@/lib/dates/partial-date"
 import { cn } from "@/lib/utils"
+
+function HistoryWhenField({
+  id,
+  label,
+  value,
+  clientDateOfBirth,
+  onChange,
+}: {
+  id: string
+  label: string
+  value: string
+  clientDateOfBirth: string | null
+  onChange: (when: string) => void
+}) {
+  const partial = isPartialDate(value) ? value.trim() : ""
+  const previous = value.trim() && !partial ? value.trim() : ""
+  const birth = clientDateOfBirth?.trim() || null
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <FlexibleDateField
+        id={id}
+        dateLabel={label}
+        value={partial}
+        mode={birth ? "client-at-event" : "date-only"}
+        clientDateOfBirth={birth}
+        onChange={(next) => onChange(next || previous)}
+      />
+      {previous && !partial ? (
+        <p className="text-sm text-muted-foreground">Previously entered: {previous}</p>
+      ) : null}
+    </div>
+  )
+}
 
 const LIVES_WITH_OPTIONS = [
   { label: "Yes", value: "yes" },
@@ -62,6 +97,7 @@ export function ListEntryInput({
   error,
   presentation = "inline",
   showConditionHint = false,
+  clientDateOfBirth = null,
 }: {
   id: string
   mode: Mode
@@ -73,6 +109,7 @@ export function ListEntryInput({
   presentation?: ListEntryPresentation
   /** CP-11 muted line on a seeded card until the client touches it. */
   showConditionHint?: boolean
+  clientDateOfBirth?: string | null
 }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const [draft, setDraft] = useState<PersonListEntry | HistoryListEntry>({})
@@ -671,14 +708,13 @@ export function ListEntryInput({
             onChange={(event) => setHistory({ ...history, what: event.target.value })}
           />
         </div>
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium">{listFieldLabel(config, "when")}</p>
-          <Input
+        <div className="min-w-0 space-y-1.5">
+          <HistoryWhenField
+            id={cardIndex != null ? `${id}-card-${cardIndex}-when` : `${id}-when`}
+            label={listFieldLabel(config, "when")}
             value={history.when ?? ""}
-            disabled={disabled}
-            className="min-h-11"
-            placeholder="e.g. about age 25 or 2019"
-            onChange={(event) => setHistory({ ...history, when: event.target.value })}
+            clientDateOfBirth={clientDateOfBirth}
+            onChange={(when) => setHistory({ ...history, when })}
           />
         </div>
       </div>

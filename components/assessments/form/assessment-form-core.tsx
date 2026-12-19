@@ -62,6 +62,7 @@ export function AssessmentFormCore({
   ndisOnFile,
   onChangeMedicare,
   onChangeNdis,
+  clientDateOfBirth = null,
 }: {
   elements: FormElement[]
   answers: FormAnswers
@@ -84,6 +85,7 @@ export function AssessmentFormCore({
   ndisOnFile?: string | null
   onChangeMedicare?: () => void
   onChangeNdis?: () => void
+  clientDateOfBirth?: string | null
 }) {
   const noIndent = disableIndent === true
   const visible = visibleElementKeys(elements, answers)
@@ -199,6 +201,8 @@ export function AssessmentFormCore({
                   element.elementType === "short_text" ||
                   element.elementType === "date"
                     ? `el-${element.elementKey}`
+                    : element.elementType === "month_year"
+                      ? `el-${element.elementKey}-month`
                     : undefined
                 }
                 className={cn(
@@ -254,6 +258,7 @@ export function AssessmentFormCore({
               }
               onFileRow={onFileRow}
               clientFacing={listPresentation === "cards" || subgroupAsCards}
+              clientDateOfBirth={clientDateOfBirth}
             />
           )}
 

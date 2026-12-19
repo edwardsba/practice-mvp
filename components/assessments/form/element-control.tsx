@@ -6,7 +6,7 @@ import {
 } from "@/components/assessments/form/list-entry-input"
 import { RadioOptionList } from "@/components/assessments/form/radio-option-list"
 import { TextListInput } from "@/components/assessments/form/text-list-input"
-import { DateField, DateOfBirthField } from "@/components/shared/date-fields"
+import { DateField, DateOfBirthField, MonthYearField } from "@/components/shared/date-fields"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import {
@@ -30,6 +30,7 @@ export function ElementControl({
   onFileRow,
   showRequiredMark = false,
   clientFacing = false,
+  clientDateOfBirth = null,
 }: {
   element: FormElement
   values: string[]
@@ -49,6 +50,8 @@ export function ElementControl({
   showRequiredMark?: boolean
   /** DT-5 client wording on date of birth. */
   clientFacing?: boolean
+  /** Used by history When so an age can be typed into Year. */
+  clientDateOfBirth?: string | null
 }) {
   const id = `el-${element.elementKey}`
 
@@ -183,6 +186,7 @@ export function ElementControl({
           disabled={disabled}
           error={error}
           presentation={listPresentation}
+          clientDateOfBirth={clientDateOfBirth}
         />
       )
 
@@ -228,6 +232,19 @@ export function ElementControl({
             "min-h-11",
             error && "border-destructive focus-visible:ring-destructive/40"
           )}
+        />
+      )
+
+    case "month_year":
+      return (
+        <MonthYearField
+          id={id}
+          label={element.questionText}
+          hideLabel
+          value={values[0] ?? ""}
+          disabled={disabled}
+          invalid={error}
+          onChange={(next) => onChange(next ? [next] : [])}
         />
       )
 

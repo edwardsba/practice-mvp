@@ -12,6 +12,20 @@ const REPO_ROOT = join(import.meta.dirname, "../..")
 const RAW_DATE_TIME = /type=["'](?:date|time|datetime-local)["']/
 const PLACEHOLDER = /placeholder=["'](?:YYYY|DD)["']/
 const NO_ARG_BUILDER = /buildAppointmentTimeOptions\(\s*\)/
+const DATE_FORMAT_TEXT = /MM\/YYYY|DD\/MM|YYYY/
+function hasDatePart(value: string): boolean {
+  return value.split(/[^A-Za-z]+/).some((part) => /^(year|month|day)$/i.test(part))
+}
+
+function openingTags(source: string, tag: string): string[] {
+  const pattern = new RegExp(`<${tag}\\b[\\s\\S]*?>`, "g")
+  return source.match(pattern) ?? []
+}
+
+function attr(tag: string, name: string): string {
+  const match = new RegExp(`\\b${name}=["']([^"']*)["']`).exec(tag)
+  return match?.[1] ?? ""
+}
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -47,14 +61,37 @@ for (const file of walk(REPO_ROOT)) {
     offenders.push(`${rel}: buildAppointmentTimeOptions() with no argument`)
   }
 
-  if (!rel.endsWith(".tsx")) continue
   if (rel.startsWith("components/shared/date-fields/")) continue
-  if (rel === "components/ui/input.tsx") continue
-  if (RAW_DATE_TIME.test(source)) {
-    offenders.push(`${rel}: raw date or time input`)
+  if (rel.endsWith(".tsx") && rel !== "components/ui/input.tsx") {
+    if (RAW_DATE_TIME.test(source)) {
+      offenders.push(`${rel}: raw date or time input`)
+    }
+    if (PLACEHOLDER.test(source)) {
+      offenders.push(`${rel}: YYYY or DD placeholder`)
+    }
   }
-  if (PLACEHOLDER.test(source)) {
-    offenders.push(`${rel}: YYYY or DD placeholder`)
+
+  if (/\.(?:ts|tsx)$/.test(rel)) {
+    for (const tag of [...openingTags(source, "Input"), ...openingTags(source, "input")]) {
+      if (!/\btype=["']number["']/.test(tag)) continue
+      const name = `${attr(tag, "name")} ${attr(tag, "id")}`
+      if (hasDatePart(name)) {
+        offenders.push(`${rel}: number input used as a date part`)
+      }
+    }
+    for (const tag of openingTags(source, "select")) {
+      const name = `${attr(tag, "name")} ${attr(tag, "aria-label")}`
+      if (hasDatePart(name)) {
+        offenders.push(`${rel}: select used as a date part`)
+      }
+    }
+    const placeholders = source.match(/placeholder=["'][^"']*["']/g) ?? []
+    const questions = source.match(/questionText:\s*["'][^"']*["']/g) ?? []
+    for (const text of [...placeholders, ...questions]) {
+      if (DATE_FORMAT_TEXT.test(text)) {
+        offenders.push(`${rel}: date format in a placeholder or question`)
+      }
+    }
   }
 }
 

@@ -35,6 +35,18 @@ export function AppointmentPanelHost({ practiceId }: { practiceId: string }) {
     router.refresh()
   }, [pathname, router, searchParams])
 
+  const onDeleted = useCallback(
+    (deletedId: string) => {
+      if (pathname === `/appointments/${deletedId}`) {
+        router.replace("/appointments")
+        router.refresh()
+        return
+      }
+      close()
+    },
+    [close, pathname, router]
+  )
+
   if (panel === PANEL_NEW_APPOINTMENT) {
     return (
       <RecordPanel
@@ -45,6 +57,7 @@ export function AppointmentPanelHost({ practiceId }: { practiceId: string }) {
         recordType="appointment"
         prefill={prefill}
         onClose={close}
+        onDeleted={onDeleted}
       />
     )
   }
@@ -59,6 +72,7 @@ export function AppointmentPanelHost({ practiceId }: { practiceId: string }) {
         practiceId={practiceId}
         recordType="appointment"
         onClose={close}
+        onDeleted={onDeleted}
       />
     )
   }
@@ -73,6 +87,7 @@ export function AppointmentPanelHost({ practiceId }: { practiceId: string }) {
         practiceId={practiceId}
         recordType="appointment"
         onClose={close}
+        onDeleted={onDeleted}
       />
     )
   }

@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
 import {
+  applyRecordDeleted,
   initialRecordPanelState,
   reduceRecordPanel,
   shouldLoadRelatedForm,
@@ -289,4 +290,29 @@ function run(
   state = reduceRecordPanel(state, { type: "close-details" })
   check("15 close details closes add panel", state.open, false)
   check("15 close details does not wait for choose", state.pendingChosenId, null)
+}
+
+// 16. Delete with onDeleted given passes the record id and does not close itself.
+{
+  let received: string | null = null
+  let closed = false
+  applyRecordDeleted(
+    "appt-16",
+    (id) => {
+      received = id
+    },
+    () => {
+      closed = true
+    }
+  )
+  check("16 onDeleted receives the record id", received, "appt-16")
+  check("16 onDeleted skips the default close", closed, false)
+
+  received = null
+  closed = false
+  applyRecordDeleted("appt-16", undefined, () => {
+    closed = true
+  })
+  check("16 without onDeleted the panel closes", closed, true)
+  check("16 without onDeleted nothing is notified", received, null)
 }

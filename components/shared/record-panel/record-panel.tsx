@@ -18,6 +18,7 @@ import {
   initialRecordPanelState,
   shouldLoadPrimaryForm,
   shouldLoadRelatedForm,
+  applyRecordDeleted,
   type RecordDetailsFlags,
   type RecordPanelEvent,
   type RecordPanelMode,
@@ -47,6 +48,7 @@ type SharedProps = {
   relatedPrefill?: unknown
   onChosen?: (id: string) => boolean | Promise<boolean>
   onClose: () => void
+  onDeleted?: (id: string) => void
   error?: string | null
 }
 
@@ -303,8 +305,15 @@ export function RecordPanel(props: RecordPanelProps) {
     dispatch({ type: "edit" })
   }, [])
   const closeAfterDelete = useCallback(() => {
-    dispatch({ type: "request-close" })
-  }, [])
+    const deletedId = state.primary.recordId
+    if (!deletedId) {
+      dispatch({ type: "request-close" })
+      return
+    }
+    applyRecordDeleted(deletedId, props.onDeleted, () => {
+      dispatch({ type: "request-close" })
+    })
+  }, [props.onDeleted, state.primary.recordId])
 
   if (!open) return null
 

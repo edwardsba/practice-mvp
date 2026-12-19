@@ -414,3 +414,19 @@ export function discardTargetStep(
   if (state.discardLevel === 2) return state.secondary
   return state.primary
 }
+
+/**
+ * After a record is deleted: notify the opener when it asked to handle that,
+ * otherwise close the panel as usual.
+ */
+export function applyRecordDeleted(
+  id: string,
+  onDeleted: ((id: string) => void) | undefined,
+  close: () => void
+) {
+  if (onDeleted) {
+    onDeleted(id)
+    return
+  }
+  close()
+}

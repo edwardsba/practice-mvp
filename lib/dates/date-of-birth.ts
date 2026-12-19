@@ -65,3 +65,9 @@ export function dateOfBirthError(parsed: DateOfBirthParse): string | null {
   if (parsed.status === "future") return DATE_OF_BIRTH_FUTURE
   return null
 }
+
+/** Partial dates wait until the field has been left. Invalid and future dates show straight away. */
+export function dateOfBirthErrorToShow(parsed: DateOfBirthParse, touched: boolean): string | null {
+  if (parsed.status === "partial" && !touched) return null
+  return dateOfBirthError(parsed)
+}

@@ -241,6 +241,7 @@ export function ElementControl({
             clientFacing={clientFacing}
             value={values[0] ?? ""}
             disabled={disabled}
+            invalid={error}
             onChange={(next) => onChange([next])}
             onBlur={(next) => onDateBlur?.(next)}
           />
@@ -253,6 +254,7 @@ export function ElementControl({
           hideLabel
           value={values[0] ?? ""}
           disabled={disabled}
+          invalid={error}
           onChange={(next) => onChange([next])}
           onBlur={(next) => onDateBlur?.(next)}
         />

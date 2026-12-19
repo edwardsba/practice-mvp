@@ -16,6 +16,7 @@ export function DateField({
   max,
   hint,
   error,
+  invalid,
   disabled,
   name,
   hideLabel,
@@ -32,6 +33,8 @@ export function DateField({
   max?: string
   hint?: string
   error?: string | null
+  /** Red border only. The surrounding form already shows the message. */
+  invalid?: boolean
   disabled?: boolean
   name?: string
   /** Assessment questions already show the question text above the control. */
@@ -39,6 +42,7 @@ export function DateField({
   onBlur?: (value: string) => void
 }) {
   const shownLabel = optional ? `${label} (optional)` : label
+  const showInvalid = Boolean(invalid || error)
   return (
     <div className="min-w-0 space-y-1.5">
       {hideLabel ? null : <Label htmlFor={id}>{shownLabel}</Label>}
@@ -53,10 +57,10 @@ export function DateField({
         value={value}
         defaultValue={value === undefined ? defaultValue : undefined}
         aria-label={hideLabel ? shownLabel : undefined}
-        aria-invalid={error ? true : undefined}
+        aria-invalid={showInvalid || undefined}
         onChange={(event) => onChange?.(event.target.value)}
         onBlur={(event) => onBlur?.(event.target.value)}
-        className={cn("min-h-11", error && "border-destructive")}
+        className={cn("min-h-11", showInvalid && "border-destructive")}
       />
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
       {error ? (

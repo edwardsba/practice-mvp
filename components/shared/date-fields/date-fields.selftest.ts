@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 
 import {
   dateOfBirthError,
+  dateOfBirthErrorToShow,
   parseDateOfBirthParts,
   parsePastedDateOfBirth,
 } from "@/lib/dates/date-of-birth"
@@ -34,6 +35,17 @@ assert.equal(
   parseDateOfBirthParts(parsePastedDateOfBirth("04/06/1985")!, "2026-12-20").status,
   "ok"
 )
+
+const partialDob = parseDateOfBirthParts({ day: "4", month: "", year: "" }, "2026-12-20")
+const invalidDob = parseDateOfBirthParts({ day: "31", month: "2", year: "1985" }, "2026-12-20")
+const futureDob = parseDateOfBirthParts({ day: "1", month: "1", year: "2099" }, "2026-12-20")
+const okDob = parseDateOfBirthParts({ day: "4", month: "6", year: "1985" }, "2026-12-20")
+assert.equal(dateOfBirthErrorToShow(partialDob, false), null)
+assert.equal(dateOfBirthErrorToShow(partialDob, true), "Enter the day, month and year.")
+assert.equal(dateOfBirthErrorToShow(invalidDob, false), "That date doesn't exist. Check the day and month.")
+assert.equal(dateOfBirthErrorToShow(futureDob, false), "Date of birth can't be in the future.")
+assert.equal(dateOfBirthErrorToShow(okDob, false), null)
+assert.equal(dateOfBirthErrorToShow(okDob, true), null)
 
 const booked = timeOptionsForValue(30, "09:15:00")
 const offStep = booked.find((option) => option.value === "09:15:00")

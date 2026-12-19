@@ -1,12 +1,12 @@
 "use client"
 
-import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react"
+import { useEffect, useRef, useState, type ClipboardEvent, type FocusEvent, type KeyboardEvent } from "react"
 
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { assessAge } from "@/lib/dates/age"
 import {
-  dateOfBirthError,
+  dateOfBirthErrorToShow,
   parseDateOfBirthParts,
   parsePastedDateOfBirth,
   partsFromIso,
@@ -31,6 +31,7 @@ export function DateOfBirthField({
   optional,
   hint,
   error,
+  invalid,
   disabled,
   name,
   hideLabel,
@@ -46,6 +47,8 @@ export function DateOfBirthField({
   optional?: boolean
   hint?: string
   error?: string | null
+  /** Red border only. The surrounding form already shows the message. */
+  invalid?: boolean
   disabled?: boolean
   name?: string
   hideLabel?: boolean
@@ -59,6 +62,7 @@ export function DateOfBirthField({
   const dayRef = useRef<HTMLInputElement>(null)
   const monthRef = useRef<HTMLInputElement>(null)
   const yearRef = useRef<HTMLInputElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
   const [seenValue, setSeenValue] = useState(initial)
 
   if (value !== undefined && value !== seenValue) {
@@ -74,11 +78,7 @@ export function DateOfBirthField({
 
   const parsed = parseDateOfBirthParts(parts)
   const stored = parsed.status === "ok" ? parsed.value : ""
-  const fieldError =
-    error ??
-    (touched || parsed.status === "invalid" || parsed.status === "future" || parsed.status === "partial"
-      ? dateOfBirthError(parsed)
-      : null)
+  const fieldError = error ?? dateOfBirthErrorToShow(parsed, touched)
   const shownLabel = optional ? `${label} (optional)` : label
   void clientFacing
   const ageHint =
@@ -111,6 +111,45 @@ export function DateOfBirthField({
     if (nextValue.length === max) nextRef?.current?.focus()
   }
 
+  function storedFromInputs(): string {
+    const next = parseDateOfBirthParts({
+      day: dayRef.current?.value ?? "",
+      month: monthRef.current?.value ?? "",
+      year: yearRef.current?.value ?? "",
+    })
+    return next.status === "ok" ? next.value : ""
+  }
+
+  function leaveField() {
+    setTouched(true)
+    onBlur?.(storedFromInputs())
+  }
+
+  function onBoxBlur(event: FocusEvent<HTMLInputElement>) {
+    const next = event.relatedTarget
+    if (next instanceof Node && rootRef.current?.contains(next)) return
+    if (next == null) {
+      requestAnimationFrame(() => {
+        const active = document.activeElement
+        if (active instanceof Node && rootRef.current?.contains(active)) return
+        leaveField()
+      })
+      return
+    }
+    leaveField()
+  }
+
+  useEffect(() => {
+    const form = rootRef.current?.closest("form")
+    if (!form) return
+    const onSubmit = () => {
+      setTouched(true)
+      onBlur?.(storedFromInputs())
+    }
+    form.addEventListener("submit", onSubmit)
+    return () => form.removeEventListener("submit", onSubmit)
+  }, [onBlur])
+
   function onBoxKeyDown(
     key: keyof DateOfBirthParts,
     event: KeyboardEvent<HTMLInputElement>,
@@ -121,10 +160,10 @@ export function DateOfBirthField({
     }
   }
 
-  const invalid = Boolean(fieldError)
+  const showInvalid = Boolean(invalid || fieldError)
 
   return (
-    <div className="min-w-0 space-y-1.5">
+    <div ref={rootRef} className="min-w-0 space-y-1.5">
       {hideLabel ? null : <Label htmlFor={`${id}-day`}>{shownLabel}</Label>}
       {name ? <input type="hidden" name={name} value={stored} /> : null}
       <div className="flex min-w-0 gap-2">
@@ -139,15 +178,12 @@ export function DateOfBirthField({
             required={required}
             value={parts.day}
             aria-label={`${shownLabel} day`}
-            aria-invalid={invalid || undefined}
-            className={cn("min-h-11 px-2 text-center", invalid && "border-destructive")}
+            aria-invalid={showInvalid || undefined}
+            className={cn("min-h-11 px-2 text-center", showInvalid && "border-destructive")}
             onPaste={applyPaste}
             onChange={(event) => onBoxChange("day", event.target.value, 2, monthRef)}
             onKeyDown={(event) => onBoxKeyDown("day", event)}
-            onBlur={() => {
-              setTouched(true)
-              onBlur?.(stored)
-            }}
+            onBlur={onBoxBlur}
           />
           <p className="mt-1 text-center text-xs text-muted-foreground">Day</p>
         </div>
@@ -161,15 +197,12 @@ export function DateOfBirthField({
             disabled={disabled}
             value={parts.month}
             aria-label={`${shownLabel} month`}
-            aria-invalid={invalid || undefined}
-            className={cn("min-h-11 px-2 text-center", invalid && "border-destructive")}
+            aria-invalid={showInvalid || undefined}
+            className={cn("min-h-11 px-2 text-center", showInvalid && "border-destructive")}
             onPaste={applyPaste}
             onChange={(event) => onBoxChange("month", event.target.value, 2, yearRef)}
             onKeyDown={(event) => onBoxKeyDown("month", event, dayRef)}
-            onBlur={() => {
-              setTouched(true)
-              onBlur?.(stored)
-            }}
+            onBlur={onBoxBlur}
           />
           <p className="mt-1 text-center text-xs text-muted-foreground">Month</p>
         </div>
@@ -183,15 +216,12 @@ export function DateOfBirthField({
             disabled={disabled}
             value={parts.year}
             aria-label={`${shownLabel} year`}
-            aria-invalid={invalid || undefined}
-            className={cn("min-h-11 px-2 text-center", invalid && "border-destructive")}
+            aria-invalid={showInvalid || undefined}
+            className={cn("min-h-11 px-2 text-center", showInvalid && "border-destructive")}
             onPaste={applyPaste}
             onChange={(event) => onBoxChange("year", event.target.value, 4)}
             onKeyDown={(event) => onBoxKeyDown("year", event, monthRef)}
-            onBlur={() => {
-              setTouched(true)
-              onBlur?.(stored)
-            }}
+            onBlur={onBoxBlur}
           />
           <p className="mt-1 text-center text-xs text-muted-foreground">Year</p>
         </div>

@@ -1,5 +1,5 @@
-import { assessAge, displayedAge } from "@/lib/client-background/age"
-import { parsePartialDate } from "@/lib/client-background/partial-date"
+import { assessAge, displayedAge } from "@/lib/dates/age"
+import { parsePartialDate } from "@/lib/dates/partial-date"
 import {
   CAREGIVER_RELATIONSHIP_LABELS,
   CAREGIVER_RELATIONSHIPS,

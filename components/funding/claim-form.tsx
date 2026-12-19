@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 
 import { upsertClaim, type FundingFormState } from "@/lib/actions/funding"
 import { MedicareFields } from "@/components/funding/medicare-fields"
+import { DateRangeField } from "@/components/shared/date-fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -277,26 +278,13 @@ export function ClaimForm({
             </>
           ) : null}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="start_date">Start date</Label>
-              <Input
-                id="start_date"
-                name="start_date"
-                type="date"
-                defaultValue={initialValues?.startDate ?? ""}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="end_date">End date</Label>
-              <Input
-                id="end_date"
-                name="end_date"
-                type="date"
-                defaultValue={initialValues?.endDate ?? ""}
-              />
-            </div>
-          </div>
+          <DateRangeField
+            id="claim"
+            startName="start_date"
+            endName="end_date"
+            defaultStart={initialValues?.startDate ?? ""}
+            defaultEnd={initialValues?.endDate ?? ""}
+          />
 
           {state.error ? (
             <p className="text-sm text-destructive" role="alert">

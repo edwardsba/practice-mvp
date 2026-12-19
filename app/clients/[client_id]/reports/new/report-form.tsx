@@ -32,6 +32,7 @@ import {
   type SaveSageDiagnosticReportDraftState,
 } from "@/app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions"
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
+import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import { AssessmentSummaryMethodologyNote } from "@/components/report/assessment-summary-methodology-note"
 import { BackgroundWorthChecking } from "@/components/report/background-worth-checking"
 import { ReportDocument } from "@/components/report/report-document"
@@ -45,7 +46,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { getReportTypes } from "@/lib/actions/report-types"
 import type { getClientFundingApprovalsForReport } from "@/lib/actions/funding"
@@ -851,16 +851,12 @@ export function ReportForm({
               </div>
             )}
 
-            <div className="space-y-2">
-              <Label htmlFor="report_date">Report date</Label>
-              <Input
-                id="report_date"
-                type="date"
-                value={reportDate}
-                onChange={(e) => setReportDate(e.target.value)}
-                className="min-h-11"
-              />
-            </div>
+            <DateField
+              id="report_date"
+              label="Report date"
+              value={reportDate}
+              onChange={setReportDate}
+            />
           </CardContent>
         </Card>
 
@@ -987,28 +983,15 @@ export function ReportForm({
                   <CardTitle>Date range</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-                    <div className="min-w-0 space-y-2">
-                      <Label htmlFor="date_range_start">Start date</Label>
-                      <Input
-                        id="date_range_start"
-                        type="date"
-                        value={dateRangeStart}
-                        onChange={(e) => handleStartChange(e.target.value)}
-                        className="min-h-11"
-                      />
-                    </div>
-                    <div className="min-w-0 space-y-2">
-                      <Label htmlFor="date_range_end">End date</Label>
-                      <Input
-                        id="date_range_end"
-                        type="date"
-                        value={dateRangeEnd}
-                        onChange={(e) => handleEndChange(e.target.value)}
-                        className="min-h-11"
-                      />
-                    </div>
-                  </div>
+                  <DateRangeField
+                    id="report_range"
+                    start={dateRangeStart}
+                    end={dateRangeEnd}
+                    endRequired
+                    endOptional={false}
+                    onStartChange={handleStartChange}
+                    onEndChange={handleEndChange}
+                  />
                   {previewError ? (
                     <p className="mt-3 text-sm text-destructive">{previewError}</p>
                   ) : null}

@@ -12,6 +12,7 @@ import {
   type AvailabilityBlockInput,
   type MembershipFormState,
 } from "@/lib/actions/practitioner-practice"
+import { TimeField } from "@/components/shared/date-fields"
 import { DeleteConfirmationButton } from "@/components/delete-confirmation-button"
 import { Button } from "@/components/ui/button"
 import {
@@ -63,9 +64,11 @@ function formatTimeInput(time: string): string {
 export function MembershipForm({
   practices,
   initialValues,
+  timeIntervalMinutes,
 }: {
   practices: PracticeOption[]
   initialValues?: MembershipInitialValues
+  timeIntervalMinutes: number
 }) {
   const router = useRouter()
   const isEditing = Boolean(initialValues?.membershipId)
@@ -300,28 +303,28 @@ export function MembershipForm({
                           ))}
                         </select>
                       </div>
-                      <div className="min-w-0 space-y-1">
-                        <Label className="text-xs">Start time</Label>
-                        <Input
-                          type="time"
-                          value={block.startTime}
-                          onChange={(event) =>
-                            updateBlock(index, "startTime", event.target.value)
-                          }
-                          className="min-h-11"
-                        />
-                      </div>
-                      <div className="min-w-0 space-y-1">
-                        <Label className="text-xs">End time</Label>
-                        <Input
-                          type="time"
-                          value={block.endTime}
-                          onChange={(event) =>
-                            updateBlock(index, "endTime", event.target.value)
-                          }
-                          className="min-h-11"
-                        />
-                      </div>
+                      <TimeField
+                        id={`availability_start_${index}`}
+                        label="Start time"
+                        value={block.startTime}
+                        intervalMinutes={timeIntervalMinutes}
+                        span="day"
+                        required
+                        onChange={(startTime) =>
+                          updateBlock(index, "startTime", startTime)
+                        }
+                      />
+                      <TimeField
+                        id={`availability_end_${index}`}
+                        label="End time"
+                        value={block.endTime}
+                        intervalMinutes={timeIntervalMinutes}
+                        span="day"
+                        required
+                        onChange={(endTime) =>
+                          updateBlock(index, "endTime", endTime)
+                        }
+                      />
                       <div className="min-w-0 space-y-1">
                         <Label className="text-xs">Mode</Label>
                         <select

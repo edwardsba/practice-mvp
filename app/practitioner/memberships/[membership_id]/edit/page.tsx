@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation"
 
+import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { getMembership } from "@/lib/actions/practitioner-practice"
 import { MembershipForm } from "@/components/practitioner/membership-form"
 import { AppShell } from "@/components/app-shell"
@@ -15,6 +16,7 @@ export default async function EditMembershipPage({
   await requirePractitionerContext()
   const { membership_id: membershipId } = await params
   const membership = await getMembership(membershipId)
+  const profile = await getPractitionerProfile()
 
   if (!membership) {
     notFound()
@@ -36,6 +38,7 @@ export default async function EditMembershipPage({
 
       <MembershipForm
         practices={[]}
+        timeIntervalMinutes={profile?.calendarIntervalMinutes ?? 30}
         initialValues={{
           membershipId: membership.membershipId,
           practiceId: membership.practiceId,

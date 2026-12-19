@@ -9,13 +9,13 @@ import {
 } from "@/app/clients/[client_id]/background/actions"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
-  PartialDatePicker,
   ReadOnlyField,
   SaveRow,
   SelectField,
   TextAreaField,
   TextField,
 } from "@/components/client-background/fields"
+import { FlexibleDateField } from "@/components/shared/date-fields"
 import { AnswerTag } from "@/components/client-background/medication-stressors"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -36,14 +36,9 @@ import {
   type HistoryQuestionKey,
   type ScreeningAnswer,
 } from "@/lib/client-background/interview-history"
-import {
-  compareEventsChronologically,
-  describeClientAge,
-  displayedAge,
-  formatPartialWhen,
-  lifeStageAtStart,
-} from "@/lib/client-background/age"
-import { formatPartialDate, parsePartialDate, precisionForPartialDate } from "@/lib/client-background/partial-date"
+import { compareEventsChronologically, describeClientAge, formatPartialWhen, lifeStageAtStart } from "@/lib/client-background/age"
+import { displayedAge } from "@/lib/dates/age"
+import { formatPartialDate, parsePartialDate, precisionForPartialDate } from "@/lib/dates/partial-date"
 import { conditionGroups, matchingConditionGroup, personKey, samePerson } from "@/lib/client-background/condition-groups"
 import { entryDetailGap, isConditionEvent, isTreatmentEvent, treatmentNeedsLink, treatmentsForCondition } from "@/lib/client-background/history-links"
 import { PrescriberField } from "@/components/medical-contacts/prescriber-field"
@@ -933,10 +928,9 @@ export function EventEditor({
         value={draft.description}
         onChange={(description) => patch({ description })}
       />
-      <PartialDatePicker
+      <FlexibleDateField
         id={`${draft.eventRecordId}_start`}
         dateLabel={startLabel}
-        ageLabel="Client age at start"
         mode="client-at-event"
         clientDateOfBirth={dateOfBirth}
         value={draft.startPrecision === "age" ? "" : draft.startValue}
@@ -949,10 +943,9 @@ export function EventEditor({
       {draft.resolvedOrOngoing === "ongoing" ? (
         <p className="text-xs text-muted-foreground">End date stays blank while this is ongoing.</p>
       ) : (
-        <PartialDatePicker
+        <FlexibleDateField
           id={`${draft.eventRecordId}_end`}
           dateLabel={endLabel}
-          ageLabel="Client age at end"
           mode="client-at-event"
           clientDateOfBirth={dateOfBirth}
           value={draft.endPrecision === "age" ? "" : draft.endValue}
@@ -999,7 +992,7 @@ export function EventEditor({
             ))}
           </SelectField>
           {draft.substanceStatus === "abstinent" ? (
-            <PartialDatePicker
+            <FlexibleDateField
               id={`${draft.eventRecordId}_abstinent`}
               dateLabel="Abstinent since"
               mode="date-only"

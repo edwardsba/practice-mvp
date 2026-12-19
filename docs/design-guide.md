@@ -124,7 +124,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 
 - **FM-5 One field per line**, full width, grouped exactly as on the info page. Exception: Age and its Passed away tick share one line; the year they passed away sits on the next line.
 - **FM-6 Choices:** four or fewer are tap buttons (`ChoiceButtons`); more are a dropdown.
-- **FM-7 Dates** use Year / Month / Day on one line (`PartialDatePicker`), the only side-by-side exception.
+- **FM-7 Dates** use Year / Month / Day on one line (`FlexibleDateField`), the only side-by-side exception.
 - **FM-8 Manual save.** Nothing saves until Save is pressed. No autosave, no background updates. Long forms (the interview) save through two buttons only: a form's Save, or the section's Confirm. Choices on client lines are held until Confirm; nothing saves in the background.
 
 ### 4C. Confirming a client's answers
@@ -236,8 +236,9 @@ All dates show in the practice's time zone, in one format, from one shared helpe
 | A date | Day, short month, year | 28 Nov 2026 |
 | Date and time | Date, then 12-hour time | 28 Nov 2026, 2:30 pm |
 | A month | Short month, year | Nov 2026 |
-| A partial date (history) | Whatever is known | 2019 · Mar 2019 · about age 25 |
+| A partial date (history) | Whatever is known | 2019 · Mar 2019 · ~25 |
 | Age | A number; "aged … years" in sentences | 51 · aged 51 years |
+| Range | Start – end; a blank end is ongoing; same day is one date | 3 Feb – 30 Jun 2026 · 1 Jul 2026 – ongoing |
 | Money | $ with cents | $1,234.50 |
 
 - **DT-2 Phone numbers** are shown in groups: 0412 345 678.
@@ -245,6 +246,7 @@ All dates show in the practice's time zone, in one format, from one shared helpe
 - **DT-4 Messages** are one short sentence: "Saved.", "Couldn't save. Try again."
 - **DT-5 Voice.** Client-facing wording talks to the client ("you"); practitioner wording talks about the client ("client"). Exception: an assessment shared by client and practitioner uses the client's wording (AS-9).
 - **DT-6 Medical professionals.** Wherever a client's professionals are listed, two lines come first: Main GP and Prescribing doctor. Each shows a name or, in the muted style, 'Not recorded' ('No medication' for the prescriber when the client takes none). Everyone else is under 'Other professionals'. Main is only ever set on purpose (by the practitioner, or by linking the intake's GP); a client's only professional is not Main by default.
+- **DT-7 Date and time fields.** Every date or time is entered with one shared field in `components/shared/date-fields/`: `DateField` for a full date, `DateOfBirthField` for a date of birth (Day, Month and Year boxes), `DateRangeField` for a start and end, `FlexibleDateField` and `FlexibleRangeField` when only a year, or a year and month, may be known, and `TimeField` for a time. `DateTimeField` puts a date and a time together. A blank end means ongoing. The end can't be before the start; the same day is allowed. Times follow the practitioner's calendar interval, with no times between the steps; a saved time already off the steps is kept and labelled "as booked". On iPhone every field is built on the shared `Input`, every wrapper has `min-w-0`, pairs stack on a phone, text is 16 px and targets are at least 44 px. The guard `lib/ui/date-fields-guard.selftest.ts` stops copies coming back.
 
 ## 9. Phone and touch (PH)
 
@@ -257,6 +259,7 @@ Every screen is designed for a 390 px phone first, then widened for desktop.
 - **PH-5 Footers.** In side panels, Save stays fixed at the bottom. Assessment forms (client, practitioner and the background interview) put their buttons at the end of the form, never fixed (FM-14), so they never cover questions or ride on top of the keyboard.
 - **PH-6 Typing** never closes the keyboard or moves the page. Fields keep focus while typing.
 - **PH-7 Pop-ups fit the visible screen.** Dialogs and panels use `dvh`, never `vh`, so Safari's toolbars never hide their bottom; they scroll inside, and every button can be reached. The guard `lib/ui/viewport-units.selftest.ts` checks this.
+- Date and time fields follow DT-7's iPhone rules.
 
 ## 10. Client-facing pages (CP)
 
@@ -675,7 +678,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PN-4, PN-5 | Interview editors and relationship panels | Own "Discard changes?" and remove dialogs in the interview editors, relationship panels and trees | Switch to `ConfirmDialog` when those areas are next worked on (with Ben) |
 | CL-1 | Colours | Three relationship components hard-code hex colours | Use `treeBarColours` |
 | PG-1 | Page headers | Dashboard, calendar, communications, three "new" settings pages, assessment new / edit pages | Add the shared headers |
-| DT-1 | Dates | About 38 files format dates themselves; three separate `formatDisplayDate` helpers | One date helper in `lib/dates/` |
+| DT-1 | Dates | Entry fields are done in CE.1a; about 38 files still format dates themselves | Display helpers come in CE.1b |
 | PN-1 | Dialogs | 16 dialogs and 4 side panels, chosen without a rule | Review each against PN-1 |
 | AS-6 | Background self-report | Its 42 element keys have no prefix (`sex`, `partner`, `employer`) | Rename to `bsr_` keys in a clean-up round |
 | NV-2 | Treatment plan, crisis plan | Record details with no Sub-list above them; default parent is the client for now | To decide with Ben: a versions Sub-list, or allow one-current-record pages under an entity |
@@ -700,6 +703,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 20 Dec 2026 | DT-1, DT-7, PH | Shared date and time fields for every entry; display helpers started; guard added | Round CE.1a |
 | 19 Dec 2026 | PN-7 | Welcome email: offered after a first appointment is saved; protected Welcome template with the Intake → Agreement link; replaces the same-day pre-session prompt for first appointments | Round IN.4b |
 | 19 Dec 2026 | PN-1, PN-7 | One send panel: the five send pop-ups become one shared side panel with a registry of send kinds; guard added | Round EM.1 |
 | 19 Dec 2026 | GU-8 | Reuse first: check existing designs and shared code first; anything new only after Ben confirms; Cursor always-on rule added | Round GU.1 |

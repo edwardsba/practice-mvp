@@ -1,12 +1,12 @@
 "use client"
 
 import {
-  PartialDatePicker,
   SelectField,
   TextAreaField,
   TextField,
 } from "@/components/client-background/fields"
-import { storedPartial } from "@/lib/client-background/partial-date"
+import { FlexibleDateField } from "@/components/shared/date-fields"
+import { storedPartial } from "@/lib/dates/partial-date"
 import {
   fieldsForSmartKind,
   eventTypeForSmartKind,
@@ -107,10 +107,9 @@ export function NewIssueForm({
       />
       <div className="space-y-3 rounded-md border border-dashed p-3">
         <p className="text-xs font-medium text-muted-foreground">First episode (optional)</p>
-        <PartialDatePicker
+        <FlexibleDateField
           id="new_issue_start"
           dateLabel="Started"
-          ageLabel="Client age at start"
           mode="client-at-event"
           clientDateOfBirth={dateOfBirth}
           value={firstEpisode.startPrecision === "age" ? "" : firstEpisode.startValue}
@@ -123,10 +122,9 @@ export function NewIssueForm({
         {firstEpisode.resolvedOrOngoing === "ongoing" ? (
           <p className="text-xs text-muted-foreground">End date stays blank while this is ongoing.</p>
         ) : (
-          <PartialDatePicker
+          <FlexibleDateField
             id="new_issue_end"
             dateLabel="Ended"
-            ageLabel="Client age at end"
             mode="client-at-event"
             clientDateOfBirth={dateOfBirth}
             value={firstEpisode.endPrecision === "age" ? "" : firstEpisode.endValue}
@@ -338,10 +336,9 @@ export function NewEventForm({
       ) : null}
 
       {fields.includes("started") || fields.includes("date") ? (
-        <PartialDatePicker
+        <FlexibleDateField
           id="new_event_start"
           dateLabel={fields.includes("date") ? "Date" : "Started"}
-          ageLabel="Client age at start"
           mode="client-at-event"
           clientDateOfBirth={dateOfBirth}
           value={draft.startPrecision === "age" ? "" : draft.startValue}
@@ -356,10 +353,9 @@ export function NewEventForm({
         draft.resolvedOrOngoing === "ongoing" ? (
           <p className="text-xs text-muted-foreground">End date stays blank while this is ongoing.</p>
         ) : (
-          <PartialDatePicker
+          <FlexibleDateField
             id="new_event_end"
             dateLabel="Ended"
-            ageLabel="Client age at end"
             mode="client-at-event"
             clientDateOfBirth={dateOfBirth}
             value={draft.endPrecision === "age" ? "" : draft.endValue}
@@ -406,7 +402,7 @@ export function NewEventForm({
         </SelectField>
       ) : null}
       {fields.includes("abstinent_since") && draft.substanceStatus === "abstinent" ? (
-        <PartialDatePicker
+        <FlexibleDateField
           id="new_event_abstinent"
           dateLabel="Abstinent since"
           mode="date-only"

@@ -10,7 +10,7 @@ import {
 import type { LatestStressorsSummary } from "@/components/client-background/current-stressors-section"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
-import { assessAge, displayedAge } from "@/lib/client-background/age"
+import { assessAge, displayedAge } from "@/lib/dates/age"
 import {
   backgroundAnchorToSection,
   buildSections1To10ForMode,
@@ -18,7 +18,7 @@ import {
 import type { ScreeningAnswers } from "@/lib/client-background/interview-history"
 import type { InterviewClaimFactInput } from "@/lib/client-background/interview-section-1-4-facts"
 import type { ReasonSupport } from "@/lib/client-background/load"
-import { parsePartialDate } from "@/lib/client-background/partial-date"
+import { parsePartialDate } from "@/lib/dates/partial-date"
 import type { ProfessionalOption } from "@/lib/client-background/professionals"
 import {
   emptyBlockAnswers,

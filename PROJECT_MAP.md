@@ -62,6 +62,7 @@ Open sub-questions (left unresolved on purpose — do not guess in a session):
 | 8 | Rate limiting | Partial | Client link pages and submit routes are rate limited by the Vercel firewall (PV-11), which is set up outside the app. No application-level rate limiter. Invalid expired or used links are recorded as `assessment_link.invalid`. |
 | 9 | Authentication & tenancy scoping | Built | Session refresh and auth gate in `proxy.ts` (public: `/login`, `/q/*`, `/api/assessments/submit`, `/api/cron/*`). Protected entry points use `requirePractitionerContext()` and must filter by `context.practiceId`. Tenant isolation is application-query enforcement — do not assume DB RLS covers a missing filter. Questionnaire access uses hashed, expiring tokens swapped for a client link session (PV-11). |
 | 10 | Status colours (one meaning each) | Built | Shared palette in `lib/ui/status-colours.ts` (neutral / attention / done / problem / client). Rule in `AGENTS.md` — "Colours: one meaning each." Guard: `lib/ui/status-colours-guard.selftest.ts`. Orange is not used. |
+| 11 | Shared date and time fields | Partial | CE.1a: every date and time entry uses `components/shared/date-fields/` (`DateField`, `DateOfBirthField`, `DateRangeField`, `FlexibleDateField`, `FlexibleRangeField`, `TimeField`, `DateTimeField`) with helpers in `lib/dates/`. Guard: `lib/ui/date-fields-guard.selftest.ts`. Display helpers are started; CE.1b moves the remaining display call sites. |
 
 ---
 

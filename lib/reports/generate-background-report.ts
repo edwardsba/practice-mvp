@@ -1,4 +1,5 @@
-import { assessAge, compareEventsChronologically } from "@/lib/client-background/age"
+import { compareEventsChronologically } from "@/lib/client-background/age"
+import { assessAge } from "@/lib/dates/age"
 import { backgroundChecks, type BackgroundCheckTarget } from "@/lib/client-background/checks"
 import type { ProfessionalOption } from "@/lib/client-background/professionals"
 import {
@@ -34,7 +35,7 @@ export const REPORT_FAMILY_HISTORY_KEYS = [
 ] as const satisfies readonly HistoryQuestionKey[]
 import { STRESSORS_CATEGORIES } from "@/lib/assessments/definitions/stressors"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
-import { parsePartialDate } from "@/lib/client-background/partial-date"
+import { parsePartialDate } from "@/lib/dates/partial-date"
 import { personRoleLabel } from "@/lib/client-background/tree"
 import {
   NECESSITY_KEYS,

@@ -19,7 +19,7 @@ import {
   parseCalendarView,
 } from "@/lib/calendar/dates"
 import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
-import { formatTimeForInput } from "@/lib/calendar/time-slots"
+import { formatTimeForInput } from "@/lib/dates/time"
 
 export default async function CalendarPage({
   searchParams,
@@ -56,8 +56,8 @@ export default async function CalendarPage({
   ])
 
   const calendarSettings = {
-    startTime: formatTimeForInput(profile?.calendarStartTime ?? "07:00:00"),
-    endTime: formatTimeForInput(profile?.calendarEndTime ?? "20:00:00"),
+    startTime: formatTimeForInput(profile?.calendarStartTime ?? "07:00:00") || "07:00:00",
+    endTime: formatTimeForInput(profile?.calendarEndTime ?? "20:00:00") || "20:00:00",
     intervalMinutes: profile?.calendarIntervalMinutes ?? 30,
   }
 

@@ -84,6 +84,10 @@ function validateBlocks(
       return { error: "Each availability block needs valid start and end times." }
     }
 
+    if (startTime >= endTime) {
+      return { error: "Each availability block needs a start time before the end time." }
+    }
+
     if (!AVAILABILITY_MODES.includes(block.mode)) {
       return { error: "Each availability block needs a valid mode." }
     }

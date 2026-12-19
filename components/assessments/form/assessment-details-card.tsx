@@ -2,9 +2,8 @@
 
 import { useId, useRef, useState } from "react"
 
+import { DateField } from "@/components/shared/date-fields"
 import { SidePanel } from "@/components/shared/side-panel"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   IMPORTED_DATE_SAVE_FAILED_MESSAGE,
   validateImportedAssessmentDate,
@@ -145,28 +144,19 @@ export function AssessmentDetailsCard({
               <p className="text-sm text-muted-foreground">Client</p>
               <p className="text-sm font-medium">{clientName}</p>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="assessment_details_date">{dateFieldLabel}</Label>
-              <Input
-                id="assessment_details_date"
-                type="date"
-                value={draftDate}
-                max={todayDateInput()}
-                onChange={(event) => {
-                  setDraftDate(event.target.value)
-                  setDirty(true)
-                  if (dateError) setDateError(null)
-                  if (saveError) setSaveError(null)
-                }}
-                className={cn("min-h-11", dateError && "border-destructive")}
-                aria-invalid={Boolean(dateError)}
-              />
-              {dateError ? (
-                <p className="text-sm text-destructive" role="alert">
-                  {dateError}
-                </p>
-              ) : null}
-            </div>
+            <DateField
+              id="assessment_details_date"
+              label={dateFieldLabel}
+              value={draftDate}
+              max={todayDateInput()}
+              error={dateError}
+              onChange={(next) => {
+                setDraftDate(next)
+                setDirty(true)
+                if (dateError) setDateError(null)
+                if (saveError) setSaveError(null)
+              }}
+            />
             {saveError ? (
               <p className="text-sm text-destructive" role="alert">
                 {saveError}

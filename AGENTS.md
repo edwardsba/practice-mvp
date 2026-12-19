@@ -215,7 +215,7 @@ Relationship and history trees share one visual system and one add control:
 
 **Info page:** header is avatar (people) or tag (events) or nothing (relationships, issues) + large title + one summary line + ×. Body groups use a thin rule and a small uppercase grey heading; each field is label (~40%) / value, with empty values as grey italic "Not recorded". Last group is **Connected** (tappable links). Footer is **Edit** only.
 
-**Form:** same groups and order as the info page; **one field per line** (full width). Choices with four or fewer options are tap buttons (`ChoiceButtons`); longer lists stay dropdowns. Year / Month / Day (`PartialDatePicker`) stays on one line — the only exception — and age is typed into Year (no separate Age box). Footer fixed at the bottom: **Remove** (existing only) · **Cancel** · **Save**. New items keep the grey "Adding to: …" context strip. Do not put **Add another** or **Add step** in the panel; add the next item or a sub-step with ⊕ on the tree.
+**Form:** same groups and order as the info page; **one field per line** (full width). Choices with four or fewer options are tap buttons (`ChoiceButtons`); longer lists stay dropdowns. Year / Month / Day (`FlexibleDateField`) stays on one line — the only exception — and age is typed into Year (no separate Age box). Footer fixed at the bottom: **Remove** (existing only) · **Cancel** · **Save**. New items keep the grey "Adding to: …" context strip. Do not put **Add another** or **Add step** in the panel; add the next item or a sub-step with ⊕ on the tree.
 
 Left bars are straight with square corners at every level; hover/selected soft fills sit inside the bar and must not bend it.
 
@@ -252,6 +252,7 @@ Appointment automations: `lib/appointments/run-automations.ts` via daily cron (`
 ## Dates and localisation
 
 - Use helpers from `lib/dates/practice-time.ts` (`todayDateString`, `practiceLocalToUtc`, etc.).
+- Enter dates and times only with `components/shared/date-fields/` and `lib/dates/` (DT-7).
 - Do not casually parse date-only strings as UTC.
 - `PRACTICE_TIMEZONE` is hardcoded; multi-TZ needs cron/query changes, not only this constant.
 - Prefer existing appointment/format helpers for display.

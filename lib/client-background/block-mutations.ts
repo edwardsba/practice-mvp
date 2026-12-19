@@ -4,6 +4,7 @@ import { and, asc, eq } from "drizzle-orm"
 
 import { auditEvents, clientBackgrounds, clientRelationshipBlocks, clientRelationshipRecords, clients } from "@/db/schema"
 import { db } from "@/lib/db"
+import { flexibleRangeError } from "@/lib/dates/range"
 import { toBlockAnswers, toClientRelationshipStatus, toRelationship, toRelationshipBlock } from "@/lib/client-background/map"
 import {
   answerAfterBlockCount,
@@ -1020,6 +1021,11 @@ export async function saveWhoRaisedYou(
 ) {
   if (!(await ownedClient(input.clientId, input.practiceId))) {
     return { error: "Client was not found." }
+  }
+
+  for (const arrangement of input.value.arrangements) {
+    const invalidRange = flexibleRangeError(arrangement.startedOn, arrangement.endedOn)
+    if (invalidRange) return { error: invalidRange }
   }
 
   const now = new Date()

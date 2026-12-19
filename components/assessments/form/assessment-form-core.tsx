@@ -253,6 +253,7 @@ export function AssessmentFormCore({
                   : undefined
               }
               onFileRow={onFileRow}
+              clientFacing={listPresentation === "cards" || subgroupAsCards}
             />
           )}
 

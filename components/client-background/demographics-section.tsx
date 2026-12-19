@@ -7,7 +7,8 @@ import {
   saveLivingSituationAction,
   updateBlockMemberAction,
 } from "@/app/clients/[client_id]/background/actions"
-import { AddButton, ClientAnswer, PartialDatePicker, ReadOnlyField, SaveRow, SelectField, TextField, YesNoDetail } from "@/components/client-background/fields"
+import { AddButton, ClientAnswer, ReadOnlyField, SaveRow, SelectField, TextField, YesNoDetail } from "@/components/client-background/fields"
+import { FlexibleRangeField } from "@/components/shared/date-fields"
 import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import { Button } from "@/components/ui/button"
@@ -1155,19 +1156,15 @@ export function OccupationFieldsEditor({
         {value.previousJobs.map((job, index) => (
           <div key={job.id} className="space-y-4 rounded-md border p-4">
             <TextField id={`job_role_${job.id}`} label="Role" value={job.role} onChange={(role) => updateJob(job.id, { role })} />
-            <PartialDatePicker
-              id={`job_start_${job.id}`}
-              dateLabel="Start"
+            <FlexibleRangeField
+              id={`job_${job.id}`}
+              startLabel="Start"
+              endLabel="End"
               mode="date-only"
-              value={job.started}
-              onChange={(started) => updateJob(job.id, { started })}
-            />
-            <PartialDatePicker
-              id={`job_end_${job.id}`}
-              dateLabel="End"
-              mode="date-only"
-              value={job.ended}
-              onChange={(ended) => updateJob(job.id, { ended })}
+              start={job.started}
+              end={job.ended}
+              onStartChange={(started) => updateJob(job.id, { started })}
+              onEndChange={(ended) => updateJob(job.id, { ended })}
             />
             <Button
               type="button"

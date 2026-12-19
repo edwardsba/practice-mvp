@@ -1,15 +1,8 @@
 import assert from "node:assert/strict"
 
-import {
-  agePrecisionNote,
-  assessAge,
-  describeClientAge,
-  displayedAge,
-  resolveAgeOnlyBoundary,
-  typedAgeMatches,
-  yearFromTypedAge,
-} from "@/lib/client-background/age"
-import { daysInMonth, formatPartialDate, parsePartialDate } from "@/lib/client-background/partial-date"
+import { describeClientAge, resolveAgeOnlyBoundary } from "@/lib/client-background/age"
+import { agePrecisionNote, assessAge, displayedAge, typedAgeMatches, yearFromTypedAge } from "@/lib/dates/age"
+import { daysInMonth, formatPartialDate, parsePartialDate } from "@/lib/dates/partial-date"
 import { sanitizeOccupation } from "@/lib/client-background/sanitize"
 import { estimatedCurrentAge } from "@/lib/client-background/visibility"
 

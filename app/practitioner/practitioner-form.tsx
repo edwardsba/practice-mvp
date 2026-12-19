@@ -7,6 +7,7 @@ import {
   updatePractitionerProfile,
   type PractitionerFormState,
 } from "@/app/practitioner/actions"
+import { TimeField } from "@/components/shared/date-fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -17,7 +18,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { formatTimeForInput } from "@/lib/calendar/time-slots"
+import { formatTimeForInput } from "@/lib/dates/time"
 import { doneSuccessMessageClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
@@ -52,6 +53,13 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
   const [sigPreviewUrl, setSigPreviewUrl] = useState<string | null>(null)
   const [sigUploading, setSigUploading] = useState(false)
   const [sigError, setSigError] = useState<string | null>(null)
+  const [intervalMinutes, setIntervalMinutes] = useState(profile.calendarIntervalMinutes)
+  const [calendarStartTime, setCalendarStartTime] = useState(
+    formatTimeForInput(profile.calendarStartTime)
+  )
+  const [calendarEndTime, setCalendarEndTime] = useState(
+    formatTimeForInput(profile.calendarEndTime)
+  )
 
   useEffect(() => {
     if (!profile.signatureImagePath) return
@@ -233,36 +241,35 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
 
           <div className="space-y-4 border-t pt-6">
             <h3 className="text-sm font-medium">Calendar Settings</h3>
-            <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-              <div className="min-w-0 space-y-2">
-                <Label htmlFor="calendar_start_time">Calendar start time</Label>
-                <Input
-                  id="calendar_start_time"
-                  name="calendar_start_time"
-                  type="time"
-                  required
-                  defaultValue={formatTimeForInput(profile.calendarStartTime)}
-                  className="min-h-11"
-                />
-              </div>
-              <div className="min-w-0 space-y-2">
-                <Label htmlFor="calendar_end_time">Calendar end time</Label>
-                <Input
-                  id="calendar_end_time"
-                  name="calendar_end_time"
-                  type="time"
-                  required
-                  defaultValue={formatTimeForInput(profile.calendarEndTime)}
-                  className="min-h-11"
-                />
-              </div>
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+              <TimeField
+                id="calendar_start_time"
+                name="calendar_start_time"
+                label="Calendar start time"
+                value={calendarStartTime}
+                intervalMinutes={intervalMinutes}
+                span="day"
+                required
+                onChange={setCalendarStartTime}
+              />
+              <TimeField
+                id="calendar_end_time"
+                name="calendar_end_time"
+                label="Calendar end time"
+                value={calendarEndTime}
+                intervalMinutes={intervalMinutes}
+                span="day"
+                required
+                onChange={setCalendarEndTime}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="calendar_interval_minutes">Time interval</Label>
               <select
                 id="calendar_interval_minutes"
                 name="calendar_interval_minutes"
-                defaultValue={String(profile.calendarIntervalMinutes)}
+                value={String(intervalMinutes)}
+                onChange={(event) => setIntervalMinutes(Number(event.target.value))}
                 className={selectClassName}
               >
                 <option value="15">15 min</option>

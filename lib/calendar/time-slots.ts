@@ -182,7 +182,3 @@ export function formatAppointmentClientName(
   )
 }
 
-export function formatTimeForInput(value: string | null | undefined): string {
-  if (!value) return "07:00"
-  return value.slice(0, 5)
-}

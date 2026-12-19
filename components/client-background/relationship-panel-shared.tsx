@@ -5,11 +5,11 @@ import { ChevronRight, X } from "lucide-react"
 
 import {
   ChoiceButtons,
-  PartialDatePicker,
   SelectField,
   TextAreaField,
   TextField,
 } from "@/components/client-background/fields"
+import { FlexibleDateField } from "@/components/shared/date-fields"
 import { SidePanel } from "@/components/shared/side-panel"
 import {
   childTypesForBlock,
@@ -398,7 +398,7 @@ export function PersonFields({
           onChange={(sex) => patch({ sex })}
           options={sexOptions}
         />
-        <PartialDatePicker
+        <FlexibleDateField
           id={`${idPrefix}-dob`}
           dateLabel="Date of birth or age"
           mode="person"
@@ -470,7 +470,7 @@ export function PersonFields({
               Not known
             </label>
           ) : null}
-          <PartialDatePicker
+          <FlexibleDateField
             id={`${idPrefix}-dob`}
             dateLabel="Date of birth or age"
             mode="person"
@@ -501,7 +501,7 @@ export function PersonFields({
             ))}
           </SelectField>
           {draft.healthStatus === "deceased" || draft.deceased ? (
-            <PartialDatePicker
+            <FlexibleDateField
               id={`${idPrefix}-died`}
               dateLabel="Year of death"
               mode="date-only"
@@ -677,7 +677,7 @@ export function BlockFields({
       ) : null}
       {showDates ? (
         <div className={cn("grid gap-3", showEnded ? "grid-cols-2" : "grid-cols-1")}>
-          <PartialDatePicker
+          <FlexibleDateField
             id={`${block.relationshipBlockId}-start`}
             dateLabel="Started"
             mode="date-only"
@@ -685,7 +685,7 @@ export function BlockFields({
             onChange={(startedOn) => onChange({ ...block, startedOn })}
           />
           {showEnded ? (
-            <PartialDatePicker
+            <FlexibleDateField
               id={`${block.relationshipBlockId}-end`}
               dateLabel="Ended"
               mode="date-only"

@@ -8,6 +8,7 @@ import {
   upsertAppointmentType,
   type AppointmentTypeFormState,
 } from "@/lib/actions/appointment-types"
+import { DateRangeField } from "@/components/shared/date-fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -294,25 +295,17 @@ export function AppointmentTypeForm({
                         className="bg-muted text-muted-foreground"
                       />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor={`start_date_${index}`}>Start date</Label>
-                      <Input
-                        id={`start_date_${index}`}
-                        type="date"
-                        value={row.startDate}
-                        onChange={(e) =>
-                          updateFeeRow(index, { startDate: e.target.value })
+                    <div className="sm:col-span-2 lg:col-span-3">
+                      <DateRangeField
+                        id={`fee_${index}`}
+                        start={row.startDate}
+                        end={row.endDate}
+                        startRequired
+                        onStartChange={(startDate) =>
+                          updateFeeRow(index, { startDate })
                         }
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor={`end_date_${index}`}>End date</Label>
-                      <Input
-                        id={`end_date_${index}`}
-                        type="date"
-                        value={row.endDate}
-                        onChange={(e) =>
-                          updateFeeRow(index, { endDate: e.target.value })
+                        onEndChange={(endDate) =>
+                          updateFeeRow(index, { endDate })
                         }
                       />
                     </div>

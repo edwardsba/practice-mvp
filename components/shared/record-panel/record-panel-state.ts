@@ -9,6 +9,7 @@ export type RecordPanelMode = "choose" | "add" | "view" | "edit"
 
 export type RecordDetailsFlags = {
   promptPreSession?: boolean
+  offerWelcome?: boolean
 }
 
 export type RecordPanelLevel = {

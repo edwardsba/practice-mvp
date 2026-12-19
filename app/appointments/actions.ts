@@ -5,6 +5,11 @@ import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 
 import { appointments, auditEvents, clients } from "@/db/schema"
+import {
+  appointmentSaveDetailsFlags,
+  isClientsFirstAppointment,
+  welcomeEmailSentAt,
+} from "@/lib/appointments/first-appointment"
 import { parseAppointmentFormData } from "@/lib/appointments/parse-form"
 import type { AppointmentAutomationSummary } from "@/lib/appointments/run-automations"
 import { loadAppointmentForPractice } from "@/lib/appointments/load"
@@ -48,6 +53,7 @@ export type AppointmentFormState = {
   success?: boolean
   appointmentId?: string
   promptPreSession?: boolean
+  offerWelcome?: boolean
 }
 
 export type TestAutomationsState = {
@@ -200,12 +206,26 @@ export async function createAppointment(
     return { error: "Unable to save appointment. Please try again." }
   }
 
+  const [isFirstAppointment, welcomeSentAt] = await Promise.all([
+    isClientsFirstAppointment(createdAppointmentId, context.practiceId),
+    welcomeEmailSentAt(parsed.clientId, context.practiceId),
+  ])
+  const flags = appointmentSaveDetailsFlags({
+    isAdd: true,
+    appointmentDate: parsed.appointmentDate,
+    today: todayDateString(),
+    isFirstAppointment,
+    welcomeSentAt,
+  })
+
   // Same-day bookings need the pre-session send dialog (the scheduled
   // reminder/pre-session sweep only ever looks for "tomorrow").
+  // A same-day first appointment offers the welcome email instead.
   return {
     success: true,
     appointmentId: createdAppointmentId,
-    promptPreSession: parsed.appointmentDate === todayDateString(),
+    promptPreSession: flags.promptPreSession,
+    offerWelcome: flags.offerWelcome,
   }
 }
 
@@ -288,11 +308,23 @@ export async function updateAppointment(
   const movedToToday =
     existing.appointmentDate !== todayDateString() &&
     parsed.appointmentDate === todayDateString()
+  const [isFirstAppointment, welcomeSentAt] = await Promise.all([
+    isClientsFirstAppointment(appointmentId, context.practiceId),
+    welcomeEmailSentAt(parsed.clientId, context.practiceId),
+  ])
+  const flags = appointmentSaveDetailsFlags({
+    isAdd: false,
+    appointmentDate: parsed.appointmentDate,
+    today: todayDateString(),
+    movedToToday,
+    isFirstAppointment,
+    welcomeSentAt,
+  })
 
   return {
     success: true,
     appointmentId,
-    promptPreSession: movedToToday,
+    promptPreSession: flags.promptPreSession,
   }
 }
 

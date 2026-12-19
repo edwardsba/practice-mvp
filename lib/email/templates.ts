@@ -2,6 +2,30 @@ export const QUESTIONNAIRE_LINK_VARIABLE = "{questionnaire_link}"
 
 export const BACKGROUND_QUESTIONNAIRE_TEMPLATE_KEY = "background_questionnaire"
 
+export const WELCOME_TEMPLATE_KEY = "welcome"
+
+export const DEFAULT_WELCOME_NAME = "Welcome"
+
+export const DEFAULT_WELCOME_BUTTON_LABEL = "Start your intake form"
+
+export const DEFAULT_WELCOME_SUBJECT = "Welcome to {practice_name}"
+
+export const DEFAULT_WELCOME_MESSAGE = `Hi {client_first_name},
+
+Welcome to {practice_name}. Your first appointment is on {appointment_date} at {appointment_time}. This appointment is {appointment_location}.
+
+Before then, please fill in a short intake form and read and accept the practice agreement. It takes about 2 minutes.
+
+{questionnaire_link}
+
+This link expires on {expiry_date}.
+
+{practitioner_name}
+{practice_name}`
+
+/** Battery codes requested when sending the Welcome email (IN.4b). */
+export const WELCOME_SEND_ASSESSMENT_CODES = ["INTAKE"] as const
+
 export const DEFAULT_BACKGROUND_QUESTIONNAIRE_NAME = "Background Questionnaire"
 
 export const DEFAULT_BACKGROUND_QUESTIONNAIRE_BUTTON_LABEL =
@@ -27,6 +51,7 @@ export const SYSTEM_LINK_TEMPLATE_KEYS: string[] = [
   "post_session",
   "diagnostic_battery",
   BACKGROUND_QUESTIONNAIRE_TEMPLATE_KEY,
+  WELCOME_TEMPLATE_KEY,
 ]
 
 export const NO_ACTION_BUTTON_TEMPLATE_KEYS: string[] = [
@@ -41,6 +66,7 @@ export const PROTECTED_TEMPLATE_KEYS: string[] = [
   "post_session",
   "diagnostic_battery",
   BACKGROUND_QUESTIONNAIRE_TEMPLATE_KEY,
+  WELCOME_TEMPLATE_KEY,
 ]
 
 export const EXCLUDED_FROM_MANUAL_SEND_TEMPLATE_KEYS: string[] = [
@@ -175,6 +201,16 @@ export type QuestionnaireEmailTemplateVariables = {
   expiry_date: string
   appointment_date?: string
   appointment_time?: string
+  appointment_location?: string
+  location?: string
+}
+
+const TEMPLATE_PLACEHOLDER = /\{[a-z0-9_]+\}/g
+
+/** Placeholders still in the text. `{questionnaire_link}` is filled at send. */
+export function unfilledTemplatePlaceholders(text: string): string[] {
+  const found = text.match(TEMPLATE_PLACEHOLDER) ?? []
+  return [...new Set(found.filter((item) => item !== QUESTIONNAIRE_LINK_VARIABLE))]
 }
 
 export function getDefaultEmailDraft(

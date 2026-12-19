@@ -180,6 +180,8 @@ export async function loadAppointmentForPractice(
       postSessionSentAt: appointments.postSessionSentAt,
       clientFirstName: clients.firstName,
       clientLastName: clients.lastName,
+      clientEmail: clients.email,
+      commsOptOut: clients.commsOptOut,
       approvalTypeName: fundingApprovalTypes.name,
       claimTypeName: claimTypes.claimTypeName,
       referrerFirstName: professionals.firstName,

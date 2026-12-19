@@ -1,10 +1,13 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 
 import { PreSessionBatteryStatus } from "@/app/appointments/[appointment_id]/pre-session-battery-status"
 import { createDraftSessionNote } from "@/app/session-notes/actions"
 import { AppointmentStatusControl } from "@/components/appointments/appointment-status-control"
+import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -32,45 +35,123 @@ import {
   formatClientNameLastFirst,
 } from "@/lib/appointments/format"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
-import type { loadAppointmentForPractice } from "@/lib/appointments/load"
+import { getAppointmentDetails } from "@/lib/actions/appointments"
+import { PRACTICE_TIMEZONE } from "@/lib/dates/practice-time"
+import { WELCOME_TEMPLATE_KEY } from "@/lib/email/templates"
 import {
   formatApprovalProgress,
   formatDisplayDate,
 } from "@/lib/funding/format"
-import type { loadSessionNoteForAppointment } from "@/lib/session-notes/load"
 
-export type AppointmentDetailsAppointment = NonNullable<
-  Awaited<ReturnType<typeof loadAppointmentForPractice>>
+export type AppointmentDetailsData = NonNullable<
+  Awaited<ReturnType<typeof getAppointmentDetails>>
 >
 
-export type AppointmentDetailsSessionNote = Awaited<
-  ReturnType<typeof loadSessionNoteForAppointment>
->
+function formatWelcomeSentDate(value: Date | string): string {
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return String(value)
+  const datePart = date.toLocaleDateString("en-CA", {
+    timeZone: PRACTICE_TIMEZONE,
+  })
+  return formatDisplayDate(datePart)
+}
+
+function welcomeSendBlockedReason(details: AppointmentDetailsData): string | null {
+  if (!details.appointment.clientEmail?.trim()) return "No email on file."
+  if (details.appointment.commsOptOut) {
+    return "This client has opted out of communications."
+  }
+  if (!details.templateVariables) return "Unable to prepare email."
+  return null
+}
 
 function formatAppointmentDateTime(date: string, time: string): string {
   return `${formatDisplayDate(date)} at ${formatAppointmentTime(time)}`
 }
 
 export function AppointmentDetails({
-  appointment,
-  linkedSessionNote,
+  details,
   autoOpenPreSession,
+  offerWelcome = false,
   onEdit,
 }: {
-  appointment: AppointmentDetailsAppointment
-  linkedSessionNote: AppointmentDetailsSessionNote
+  details: AppointmentDetailsData
   autoOpenPreSession: boolean
+  offerWelcome?: boolean
   onEdit: () => void
 }) {
+  const router = useRouter()
+  const [seenDetails, setSeenDetails] = useState(details)
+  const [refreshed, setRefreshed] = useState<AppointmentDetailsData | null>(
+    null
+  )
+  const [promptHidden, setPromptHidden] = useState(false)
+  const [sendOpen, setSendOpen] = useState(false)
+  if (details !== seenDetails) {
+    setSeenDetails(details)
+    setRefreshed(null)
+  }
+  const current = refreshed ?? details
+
+  const appointment = current.appointment
+  const linkedSessionNote = current.linkedSessionNote
   const appointmentId = appointment.appointmentId
   const clientName = formatClientNameLastFirst(
     appointment.clientFirstName,
     appointment.clientLastName
   )
   const notes = appointment.notes?.trim() ?? ""
+  const blockedReason = welcomeSendBlockedReason(current)
+  const showWelcomePrompt =
+    offerWelcome &&
+    !promptHidden &&
+    current.isFirstAppointment &&
+    !current.welcomeEmailSentAt
+  const showWelcomeAdmin = current.isFirstAppointment
+
+  async function refreshDetails() {
+    const next = await getAppointmentDetails(appointmentId)
+    if (next) setRefreshed(next)
+    router.refresh()
+  }
+
+  function openWelcomeSend() {
+    if (blockedReason) return
+    setSendOpen(true)
+  }
 
   return (
     <>
+      {showWelcomePrompt ? (
+        <div className="mb-6 space-y-3">
+          <p className="text-sm">
+            First appointment for {appointment.clientFirstName}. Send welcome
+            email?
+          </p>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 w-full sm:w-auto"
+              onClick={() => setPromptHidden(true)}
+            >
+              Not now
+            </Button>
+            <Button
+              type="button"
+              className="min-h-11 w-full sm:w-auto"
+              disabled={Boolean(blockedReason)}
+              onClick={openWelcomeSend}
+            >
+              Send welcome email
+            </Button>
+          </div>
+          {blockedReason ? (
+            <p className="text-sm text-muted-foreground">{blockedReason}</p>
+          ) : null}
+        </div>
+      ) : null}
+
       <EntityPageHeader
         kicker="Appointment"
         name={clientName}
@@ -312,9 +393,57 @@ export function AppointmentDetails({
                   : "Post-session feedback not yet sent"}
               </dd>
             </div>
+            {showWelcomeAdmin ? (
+              <div>
+                <dt className="text-sm text-muted-foreground">Welcome email</dt>
+                <dd className="space-y-2">
+                  {current.welcomeEmailSentAt ? (
+                    <p className="font-medium">
+                      Sent {formatWelcomeSentDate(current.welcomeEmailSentAt)}
+                    </p>
+                  ) : (
+                    <>
+                      <p className="font-medium">Not sent</p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={Boolean(blockedReason)}
+                        onClick={openWelcomeSend}
+                      >
+                        Send welcome email
+                      </Button>
+                      {blockedReason ? (
+                        <p className="text-sm text-muted-foreground">
+                          {blockedReason}
+                        </p>
+                      ) : null}
+                    </>
+                  )}
+                </dd>
+              </div>
+            ) : null}
           </dl>
         </CardContent>
       </Card>
+
+      {current.templateVariables ? (
+        <SendEmailPanel
+          kind="communication"
+          open={sendOpen}
+          onOpenChange={setSendOpen}
+          practiceId={current.practiceId}
+          clientId={appointment.clientId}
+          clientEmail={appointment.clientEmail?.trim() || null}
+          practitionerProfileId={current.practitionerProfileId}
+          templateVariables={current.templateVariables}
+          initialTemplateKey={WELCOME_TEMPLATE_KEY}
+          appointmentId={appointmentId}
+          onSendComplete={({ sent }) => {
+            if (sent) void refreshDetails()
+          }}
+        />
+      ) : null}
     </>
   )
 }

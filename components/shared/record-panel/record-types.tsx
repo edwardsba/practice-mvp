@@ -361,12 +361,17 @@ function AppointmentRecordForm({
       onCancel={onCancel}
       onDeleted={onDeleted}
       onSaved={(saved) => {
+        const details =
+          saved.promptPreSession || saved.offerWelcome
+            ? {
+                promptPreSession: saved.promptPreSession,
+                offerWelcome: saved.offerWelcome,
+              }
+            : undefined
         onSaved({
           id: saved.appointmentId,
           title: "Appointment",
-          details: saved.promptPreSession
-            ? { promptPreSession: true }
-            : undefined,
+          details,
         })
       }}
     />
@@ -466,9 +471,10 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
       const data = loaded as AppointmentLoaded
       return (
         <AppointmentDetails
-          appointment={data.appointment}
-          linkedSessionNote={data.linkedSessionNote}
+          key={data.appointment.appointmentId}
+          details={data}
           autoOpenPreSession={Boolean(options?.detailsFlags?.promptPreSession)}
+          offerWelcome={Boolean(options?.detailsFlags?.offerWelcome)}
           onEdit={() => options?.onEdit?.()}
         />
       )

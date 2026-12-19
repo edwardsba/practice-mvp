@@ -11,6 +11,7 @@ import type { ReactNode, RefObject } from "react"
 import { pickInitialCommunicationTemplate } from "@/components/shared/send-email-panel/initial-template"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
+import { getAppointmentEmailTemplateVariables } from "@/lib/actions/appointments"
 import {
   getEmailTemplateById,
   getEmailTemplatesForDropdown,
@@ -38,10 +39,14 @@ import {
   buildAdHocHtmlEmailBody,
   buildResolvedEmailBodies,
   DEFAULT_BACKGROUND_QUESTIONNAIRE_BUTTON_LABEL,
+  DEFAULT_WELCOME_BUTTON_LABEL,
   EMAIL_TEMPLATE_VARIABLE_CHIPS,
   formatQuestionnaireExpiryDate,
   QUESTIONNAIRE_LINK_VARIABLE,
   resolveTemplate,
+  unfilledTemplatePlaceholders,
+  WELCOME_SEND_ASSESSMENT_CODES,
+  WELCOME_TEMPLATE_KEY,
   type QuestionnaireEmailTemplateVariables,
 } from "@/lib/email/templates"
 import {
@@ -114,6 +119,7 @@ export type CommunicationSendData = {
   templateVariables: QuestionnaireEmailTemplateVariables
   defaultAssessments?: AssessmentChip[]
   initialTemplateKey?: string
+  appointmentId?: string
 }
 
 export type TreatmentPlanSendData = {
@@ -208,8 +214,30 @@ export function templateKeepsQuestionnaireLink(templateKey: string | null) {
   return (
     templateKey === "send_assessment" ||
     templateKey === "diagnostic_battery" ||
-    templateKey === BACKGROUND_QUESTIONNAIRE_TEMPLATE_KEY
+    templateKey === BACKGROUND_QUESTIONNAIRE_TEMPLATE_KEY ||
+    templateKey === WELCOME_TEMPLATE_KEY
   )
+}
+
+export function communicationHasUnfilledVariables(
+  subject: string,
+  message: string
+): boolean {
+  return (
+    unfilledTemplatePlaceholders(subject).length > 0 ||
+    unfilledTemplatePlaceholders(message).length > 0
+  )
+}
+
+async function communicationVariablesFor(
+  data: CommunicationSendData
+): Promise<QuestionnaireEmailTemplateVariables> {
+  if (!data.appointmentId) return data.templateVariables
+  const appointmentVariables = await getAppointmentEmailTemplateVariables(
+    data.appointmentId
+  )
+  if (!appointmentVariables) return data.templateVariables
+  return { ...data.templateVariables, ...appointmentVariables }
 }
 
 export { pickInitialCommunicationTemplate }
@@ -307,10 +335,8 @@ async function loadCommunication(
       hasActionButton: template.hasActionButton,
       actionButtonLabel: template.actionButtonLabel,
     }
-    const applied = applyLoadedCommunicationTemplate(
-      loaded,
-      data.templateVariables
-    )
+    const templateVariables = await communicationVariablesFor(data)
+    const applied = applyLoadedCommunicationTemplate(loaded, templateVariables)
     return {
       status: "ready",
       draft: { to: toEmail, ...applied },
@@ -490,9 +516,8 @@ async function loadPreSession(data: SendKindData): Promise<LoadKindResult> {
 
 async function createQuestionnaireLink(
   data: CommunicationSendData,
-  assessmentChips: AssessmentChip[]
+  codes: string[]
 ): Promise<QuestionnaireLinkApiResponse> {
-  const codes = selectedBatteryCodes(assessmentChips as BatteryAssessmentChip[])
   const response = await fetch("/api/assessments/create-battery", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -574,7 +599,9 @@ async function sendWithQuestionnaireLink(
     }
   }
 
+  const appointmentVariables = await communicationVariablesFor(data)
   const resolvedVariables: QuestionnaireEmailTemplateVariables = {
+    ...appointmentVariables,
     ...linkData.templateVariables,
     expiry_date: formatQuestionnaireExpiryDate(new Date(linkData.expires_at)),
   }
@@ -593,6 +620,14 @@ async function sendWithQuestionnaireLink(
     resolvedVariables,
     buttonLabel
   )
+
+  if (communicationHasUnfilledVariables(resolvedSubject, textBody)) {
+    return {
+      outcome: "failed",
+      error: "Unable to send email.",
+      result: { sent: false, email: toEmail },
+    }
+  }
 
   const response = await fetch("/api/email/send", {
     method: "POST",
@@ -707,8 +742,19 @@ async function sendCommunication(
       return await sendWithQuestionnaireLink(
         data,
         fields,
-        await createQuestionnaireLink(data, fields.assessmentChips),
+        await createQuestionnaireLink(
+          data,
+          selectedBatteryCodes(fields.assessmentChips as BatteryAssessmentChip[])
+        ),
         "Complete Questionnaire"
+      )
+    }
+    if (templateKey === WELCOME_TEMPLATE_KEY) {
+      return await sendWithQuestionnaireLink(
+        data,
+        fields,
+        await createQuestionnaireLink(data, [...WELCOME_SEND_ASSESSMENT_CODES]),
+        DEFAULT_WELCOME_BUTTON_LABEL
       )
     }
     if (templateKey === "diagnostic_battery") {
@@ -731,7 +777,8 @@ async function sendCommunication(
       fields.loadedTemplate.hasActionButton &&
       templateKey !== "send_assessment" &&
       templateKey !== "diagnostic_battery" &&
-      templateKey !== BACKGROUND_QUESTIONNAIRE_TEMPLATE_KEY
+      templateKey !== BACKGROUND_QUESTIONNAIRE_TEMPLATE_KEY &&
+      templateKey !== WELCOME_TEMPLATE_KEY
     ) {
       // Generic action-button templates need a link source wired in code.
       return await sendAdHocCommunication(data, fields)
@@ -938,7 +985,9 @@ function canSendCommunication(
     hasEmail &&
     Boolean(fields.loadedTemplate) &&
     (isAdHoc || fields.subject.trim().length > 0) &&
-    (isAdHoc || templateKey !== "send_assessment" || selectedAssessmentCount > 0)
+    (isAdHoc || templateKey !== "send_assessment" || selectedAssessmentCount > 0) &&
+    (isAdHoc ||
+      !communicationHasUnfilledVariables(fields.subject, fields.message))
   )
 }
 

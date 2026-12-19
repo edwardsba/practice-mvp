@@ -58,5 +58,13 @@ for (const file of walk(REPO_ROOT)) {
   }
 }
 
+const dateOfBirthSource = readFileSync(
+  join(REPO_ROOT, "components/shared/date-fields/date-of-birth-field.tsx"),
+  "utf8"
+)
+if (dateOfBirthSource.includes('inputMode="numeric"')) {
+  offenders.push('components/shared/date-fields/date-of-birth-field.tsx: inputMode="numeric"')
+}
+
 assert.deepEqual(offenders, [], `Date field guard failed:\n${offenders.map((row) => `  - ${row}`).join("\n")}`)
 console.log("date-fields-guard.selftest.ts: ok")

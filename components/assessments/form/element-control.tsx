@@ -239,6 +239,7 @@ export function ElementControl({
             label={element.questionText}
             hideLabel
             clientFacing={clientFacing}
+            required={element.isRequired}
             value={values[0] ?? ""}
             disabled={disabled}
             invalid={error}

@@ -1,24 +1,26 @@
 "use client"
 
-import { useEffect, useRef, useState, type ClipboardEvent, type FocusEvent, type KeyboardEvent } from "react"
+import { useEffect, useRef, useState, type FocusEvent } from "react"
 
-import { Input } from "@/components/ui/input"
+import { YearMonthDaySelects } from "@/components/shared/date-fields/year-month-day-selects"
 import { Label } from "@/components/ui/label"
 import { assessAge } from "@/lib/dates/age"
 import {
+  clearImpossibleDay,
+  dateOfBirthDays,
   dateOfBirthErrorToShow,
+  dateOfBirthMonths,
+  dateOfBirthYears,
   parseDateOfBirthParts,
-  parsePastedDateOfBirth,
   partsFromIso,
-  type DateOfBirthParts,
+  storedDateOfBirth,
 } from "@/lib/dates/date-of-birth"
 import { formatAge, formatDate } from "@/lib/dates/format"
-import { parsePartialDate } from "@/lib/dates/partial-date"
+import { MONTH_LABELS, parsePartialDate } from "@/lib/dates/partial-date"
 import { todayDateString } from "@/lib/dates/practice-time"
-import { cn } from "@/lib/utils"
 
-function digitsOnly(value: string, max: number): string {
-  return value.replace(/\D/g, "").slice(0, max)
+function numberOrNull(value: string): number | null {
+  return value === "" ? null : Number(value)
 }
 
 export function DateOfBirthField({
@@ -57,75 +59,54 @@ export function DateOfBirthField({
   onBlur?: (value: string) => void
 }) {
   const initial = value ?? defaultValue ?? ""
-  const [parts, setParts] = useState<DateOfBirthParts>(() => partsFromIso(initial))
+  const initialParts = partsFromIso(initial)
+  const [year, setYear] = useState<number | null>(numberOrNull(initialParts.year))
+  const [month, setMonth] = useState<number | null>(numberOrNull(initialParts.month))
+  const [day, setDay] = useState<number | null>(numberOrNull(initialParts.day))
   const [touched, setTouched] = useState(false)
-  const dayRef = useRef<HTMLInputElement>(null)
-  const monthRef = useRef<HTMLInputElement>(null)
-  const yearRef = useRef<HTMLInputElement>(null)
-  const rootRef = useRef<HTMLDivElement>(null)
   const [seenValue, setSeenValue] = useState(initial)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const today = todayDateString()
 
   if (value !== undefined && value !== seenValue) {
     setSeenValue(value)
-    if (/^\d{4}-\d{2}-\d{2}$/.test(value) || value === "") {
-      const current = parseDateOfBirthParts(parts)
-      const editing = current.status === "partial" || current.status === "invalid" || current.status === "future"
-      if (!editing || value !== "") {
-        setParts(partsFromIso(value))
-      }
-    }
+    const next = partsFromIso(value)
+    setYear(numberOrNull(next.year))
+    setMonth(numberOrNull(next.month))
+    setDay(numberOrNull(next.day))
   }
 
-  const parsed = parseDateOfBirthParts(parts)
-  const stored = parsed.status === "ok" ? parsed.value : ""
-  const fieldError = error ?? dateOfBirthErrorToShow(parsed, touched)
+  const stored = storedDateOfBirth(year, month, day)
+  const parsed = parseDateOfBirthParts({
+    year: year == null ? "" : String(year),
+    month: month == null ? "" : String(month),
+    day: day == null ? "" : String(day),
+  })
+  const fieldError = error ?? (required ? dateOfBirthErrorToShow(parsed, touched) : null)
   const shownLabel = optional ? `${label} (optional)` : label
   void clientFacing
   const ageHint =
     parsed.status === "ok"
-        ? `${formatDate(parsed.value)} · aged ${formatAge(
-          assessAge(parsePartialDate(parsed.value), parsePartialDate(todayDateString()), "person")
+      ? `${formatDate(parsed.value)} · aged ${formatAge(
+          assessAge(parsePartialDate(parsed.value), parsePartialDate(today), "person")
         )}`
       : null
 
-  function emit(next: DateOfBirthParts) {
-    setParts(next)
-    const nextParsed = parseDateOfBirthParts(next)
-    const nextValue = nextParsed.status === "ok" ? nextParsed.value : ""
+  function emit(nextYear: number | null, nextMonth: number | null, nextDay: number | null) {
+    setYear(nextYear)
+    setMonth(nextMonth)
+    setDay(nextDay)
+    const nextValue = storedDateOfBirth(nextYear, nextMonth, nextDay)
     setSeenValue(nextValue)
     onChange?.(nextValue)
   }
 
-  function applyPaste(event: ClipboardEvent<HTMLInputElement>) {
-    const pasted = parsePastedDateOfBirth(event.clipboardData.getData("text"))
-    if (!pasted) return
-    event.preventDefault()
-    emit(pasted)
-    yearRef.current?.focus()
-  }
-
-  function onBoxChange(key: keyof DateOfBirthParts, raw: string, max: number, nextRef?: typeof dayRef) {
-    const nextValue = digitsOnly(raw, max)
-    const next = { ...parts, [key]: nextValue }
-    emit(next)
-    if (nextValue.length === max) nextRef?.current?.focus()
-  }
-
-  function storedFromInputs(): string {
-    const next = parseDateOfBirthParts({
-      day: dayRef.current?.value ?? "",
-      month: monthRef.current?.value ?? "",
-      year: yearRef.current?.value ?? "",
-    })
-    return next.status === "ok" ? next.value : ""
-  }
-
   function leaveField() {
     setTouched(true)
-    onBlur?.(storedFromInputs())
+    if (storedDateOfBirth(year, month, day)) onBlur?.(storedDateOfBirth(year, month, day))
   }
 
-  function onBoxBlur(event: FocusEvent<HTMLInputElement>) {
+  function onSelectBlur(event: FocusEvent<HTMLSelectElement>) {
     const next = event.relatedTarget
     if (next instanceof Node && rootRef.current?.contains(next)) return
     if (next == null) {
@@ -144,88 +125,53 @@ export function DateOfBirthField({
     if (!form) return
     const onSubmit = () => {
       setTouched(true)
-      onBlur?.(storedFromInputs())
+      const next = storedDateOfBirth(year, month, day)
+      if (next) onBlur?.(next)
     }
     form.addEventListener("submit", onSubmit)
     return () => form.removeEventListener("submit", onSubmit)
-  }, [onBlur])
-
-  function onBoxKeyDown(
-    key: keyof DateOfBirthParts,
-    event: KeyboardEvent<HTMLInputElement>,
-    previous?: typeof dayRef
-  ) {
-    if (event.key === "Backspace" && parts[key] === "") {
-      previous?.current?.focus()
-    }
-  }
+  }, [day, month, onBlur, year])
 
   const showInvalid = Boolean(invalid || fieldError)
+  const months = dateOfBirthMonths(year, today).map((value) => ({
+    value,
+    label: MONTH_LABELS[value - 1],
+  }))
 
   return (
     <div ref={rootRef} className="min-w-0 space-y-1.5">
-      {hideLabel ? null : <Label htmlFor={`${id}-day`}>{shownLabel}</Label>}
+      {hideLabel ? null : <Label htmlFor={`${id}-year`}>{shownLabel}</Label>}
       {name ? <input type="hidden" name={name} value={stored} /> : null}
-      <div className="flex min-w-0 gap-2">
-        <div className="min-w-0 flex-1">
-          <Input
-            ref={dayRef}
-            id={`${id}-day`}
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="DD"
-            disabled={disabled}
-            required={required}
-            value={parts.day}
-            aria-label={`${shownLabel} day`}
-            aria-invalid={showInvalid || undefined}
-            className={cn("min-h-11 px-2 text-center", showInvalid && "border-destructive")}
-            onPaste={applyPaste}
-            onChange={(event) => onBoxChange("day", event.target.value, 2, monthRef)}
-            onKeyDown={(event) => onBoxKeyDown("day", event)}
-            onBlur={onBoxBlur}
-          />
-          <p className="mt-1 text-center text-xs text-muted-foreground">Day</p>
-        </div>
-        <div className="min-w-0 flex-1">
-          <Input
-            ref={monthRef}
-            id={`${id}-month`}
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="MM"
-            disabled={disabled}
-            value={parts.month}
-            aria-label={`${shownLabel} month`}
-            aria-invalid={showInvalid || undefined}
-            className={cn("min-h-11 px-2 text-center", showInvalid && "border-destructive")}
-            onPaste={applyPaste}
-            onChange={(event) => onBoxChange("month", event.target.value, 2, yearRef)}
-            onKeyDown={(event) => onBoxKeyDown("month", event, dayRef)}
-            onBlur={onBoxBlur}
-          />
-          <p className="mt-1 text-center text-xs text-muted-foreground">Month</p>
-        </div>
-        <div className="min-w-0 flex-[1.4]">
-          <Input
-            ref={yearRef}
-            id={`${id}-year`}
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="YYYY"
-            disabled={disabled}
-            value={parts.year}
-            aria-label={`${shownLabel} year`}
-            aria-invalid={showInvalid || undefined}
-            className={cn("min-h-11 px-2 text-center", showInvalid && "border-destructive")}
-            onPaste={applyPaste}
-            onChange={(event) => onBoxChange("year", event.target.value, 4)}
-            onKeyDown={(event) => onBoxKeyDown("year", event, monthRef)}
-            onBlur={onBoxBlur}
-          />
-          <p className="mt-1 text-center text-xs text-muted-foreground">Year</p>
-        </div>
-      </div>
+      <YearMonthDaySelects
+        id={id}
+        yearAriaLabel="Date of birth year"
+        monthAriaLabel="Date of birth month"
+        dayAriaLabel="Date of birth day"
+        year={year}
+        month={month}
+        day={day}
+        years={dateOfBirthYears(year, today)}
+        months={months}
+        days={dateOfBirthDays(year, month, today)}
+        disabled={disabled}
+        invalid={showInvalid}
+        dayLabel="plain"
+        selectClassName="min-w-0 flex-1"
+        onYearChange={(nextYear) => {
+          if (nextYear == null) {
+            emit(null, null, null)
+            return
+          }
+          const nextMonth =
+            month != null && dateOfBirthMonths(nextYear, today).includes(month) ? month : null
+          emit(nextYear, nextMonth, clearImpossibleDay(nextYear, nextMonth, day, today))
+        }}
+        onMonthChange={(nextMonth) => {
+          emit(year, nextMonth, clearImpossibleDay(year, nextMonth, day, today))
+        }}
+        onDayChange={(nextDay) => emit(year, month, nextDay)}
+        onBlur={onSelectBlur}
+      />
       {ageHint ? <p className="text-xs text-muted-foreground">{ageHint}</p> : null}
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
       {fieldError ? (

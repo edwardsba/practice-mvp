@@ -1,10 +1,12 @@
 import assert from "node:assert/strict"
 
 import {
-  dateOfBirthError,
+  clearImpossibleDay,
+  dateOfBirthDays,
   dateOfBirthErrorToShow,
+  dateOfBirthMonths,
   parseDateOfBirthParts,
-  parsePastedDateOfBirth,
+  storedDateOfBirth,
 } from "@/lib/dates/date-of-birth"
 import { isFlexibleRangeValid, isRangeValid } from "@/lib/dates/range"
 import { timeOptionsForValue } from "@/lib/dates/time"
@@ -19,33 +21,30 @@ assert.deepEqual(parseDateOfBirthParts({ day: "4", month: "6", year: "1985" }, "
   status: "ok",
   value: "1985-06-04",
 })
-assert.equal(parseDateOfBirthParts({ day: "31", month: "2", year: "1985" }, "2026-12-20").status, "invalid")
-assert.equal(
-  dateOfBirthError(parseDateOfBirthParts({ day: "31", month: "2", year: "1985" }, "2026-12-20")),
-  "That date doesn't exist. Check the day and month."
-)
 assert.equal(parseDateOfBirthParts({ day: "4", month: "6", year: "" }, "2026-12-20").status, "partial")
-assert.equal(
-  dateOfBirthError(parseDateOfBirthParts({ day: "4", month: "", year: "1985" }, "2026-12-20")),
-  "Enter the day, month and year."
-)
-assert.deepEqual(parsePastedDateOfBirth("04/06/1985"), { day: "04", month: "06", year: "1985" })
-assert.deepEqual(parsePastedDateOfBirth("1985-06-04"), { year: "1985", month: "06", day: "04" })
-assert.equal(
-  parseDateOfBirthParts(parsePastedDateOfBirth("04/06/1985")!, "2026-12-20").status,
-  "ok"
-)
 
 const partialDob = parseDateOfBirthParts({ day: "4", month: "", year: "" }, "2026-12-20")
-const invalidDob = parseDateOfBirthParts({ day: "31", month: "2", year: "1985" }, "2026-12-20")
-const futureDob = parseDateOfBirthParts({ day: "1", month: "1", year: "2099" }, "2026-12-20")
+const emptyDob = parseDateOfBirthParts({ day: "", month: "", year: "" }, "2026-12-20")
 const okDob = parseDateOfBirthParts({ day: "4", month: "6", year: "1985" }, "2026-12-20")
 assert.equal(dateOfBirthErrorToShow(partialDob, false), null)
-assert.equal(dateOfBirthErrorToShow(partialDob, true), "Enter the day, month and year.")
-assert.equal(dateOfBirthErrorToShow(invalidDob, false), "That date doesn't exist. Check the day and month.")
-assert.equal(dateOfBirthErrorToShow(futureDob, false), "Date of birth can't be in the future.")
+assert.equal(dateOfBirthErrorToShow(partialDob, true), "Enter the year, month and day.")
+assert.equal(dateOfBirthErrorToShow(emptyDob, true), "Enter the year, month and day.")
 assert.equal(dateOfBirthErrorToShow(okDob, false), null)
 assert.equal(dateOfBirthErrorToShow(okDob, true), null)
+
+assert.equal(dateOfBirthDays(2024, 2, "2026-12-20").length, 29)
+assert.equal(dateOfBirthDays(2025, 2, "2026-12-20").length, 28)
+assert.equal(dateOfBirthDays(2026, 4, "2026-12-20").length, 30)
+assert.deepEqual(dateOfBirthMonths(2026, "2026-12-20"), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+assert.equal(dateOfBirthDays(2026, 12, "2026-12-20").at(-1), 20)
+assert.equal(dateOfBirthMonths(2026, "2026-06-15").at(-1), 6)
+assert.equal(dateOfBirthDays(2026, 6, "2026-06-15").at(-1), 15)
+assert.equal(clearImpossibleDay(2026, 2, 31, "2026-12-20"), null)
+assert.equal(clearImpossibleDay(2024, 2, 29, "2026-12-20"), 29)
+assert.equal(storedDateOfBirth(1985, 6, 4), "1985-06-04")
+assert.equal(storedDateOfBirth(1985, 6, null), "")
+assert.equal(storedDateOfBirth(1985, null, 4), "")
+assert.equal(storedDateOfBirth(null, 6, 4), "")
 
 const booked = timeOptionsForValue(30, "09:15:00")
 const offStep = booked.find((option) => option.value === "09:15:00")

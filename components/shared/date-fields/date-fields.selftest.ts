@@ -10,7 +10,10 @@ import {
 } from "@/lib/dates/date-of-birth"
 import { flexibleYearAgeRows, storedYearFromPick } from "@/lib/dates/flexible-year-age"
 import { monthYearHasExpired } from "@/components/shared/date-fields/month-year-field"
-import { yearChoicesForward } from "@/components/shared/date-fields/year-month-day-selects"
+import {
+  daysInMonthChoices,
+  yearChoicesForward,
+} from "@/components/shared/date-fields/year-month-day-selects"
 import { isFlexibleRangeValid, isRangeValid } from "@/lib/dates/range"
 import { timeOptionsForValue } from "@/lib/dates/time"
 
@@ -46,6 +49,12 @@ assert.equal(dateOfBirthMonths(2026, "2026-06-15").at(-1), 6)
 assert.equal(dateOfBirthDays(2026, 6, "2026-06-15").at(-1), 15)
 assert.equal(clearImpossibleDay(2026, 2, 31, "2026-12-20"), null)
 assert.equal(clearImpossibleDay(2024, 2, 29, "2026-12-20"), 29)
+assert.deepEqual(daysInMonthChoices(null, 2), [])
+assert.deepEqual(daysInMonthChoices(2024, null), [])
+assert.equal(daysInMonthChoices(2024, 2).length, 29)
+assert.equal(daysInMonthChoices(2025, 2).length, 28)
+assert.equal(daysInMonthChoices(2026, 4).at(-1), 30)
+assert.equal(daysInMonthChoices(2026, 1).at(-1), 31)
 assert.equal(storedDateOfBirth(1985, 6, 4), "1985-06-04")
 assert.equal(storedDateOfBirth(1985, 6, null), "")
 assert.equal(storedDateOfBirth(1985, null, 4), "")

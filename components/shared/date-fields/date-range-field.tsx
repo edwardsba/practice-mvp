@@ -50,9 +50,9 @@ export function DateRangeField({
   const currentStart = start ?? startValue
   const currentEnd = end ?? endValue
   const rangeError = isRangeValid(currentStart, currentEnd) ? null : RANGE_END_BEFORE_START
-  const showOptional = endOptional && !endRequired
+  const showOngoingHint = endOptional && !endRequired
   const hint =
-    endHint ?? (showOptional ? "Leave blank if it's ongoing." : undefined)
+    endHint ?? (showOngoingHint ? "Leave blank if it's ongoing." : undefined)
 
   useEffect(() => {
     const input = endInputRef.current?.querySelector("input")
@@ -86,7 +86,6 @@ export function DateRangeField({
           value={end}
           defaultValue={end === undefined ? defaultEnd : undefined}
           required={endRequired}
-          optional={showOptional}
           disabled={disabled}
           hint={hint}
           error={rangeError}

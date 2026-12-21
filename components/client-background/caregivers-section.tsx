@@ -707,7 +707,7 @@ function BiologicalParentsStatusPanel({
 
         <FlexibleDateField
           id="bio_parents_started"
-          dateLabel="Started (optional)"
+          dateLabel="Started"
           mode="date-only"
           value={draft.startedOn}
           onChange={(startedOn) => setDraft((current) => ({ ...current, startedOn }))}
@@ -715,7 +715,7 @@ function BiologicalParentsStatusPanel({
 
         <FlexibleDateField
           id="bio_parents_ended"
-          dateLabel="Ended (optional)"
+          dateLabel="Ended"
           mode="date-only"
           value={draft.endedOn}
           onChange={(endedOn) => setDraft((current) => ({ ...current, endedOn }))}

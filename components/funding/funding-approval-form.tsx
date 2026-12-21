@@ -908,7 +908,6 @@ export function FundingApprovalForm({
             id="referral_date"
             name="referral_date"
             label="Referral date"
-            optional
             value={referralDate}
             onChange={setReferralDate}
           />

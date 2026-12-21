@@ -32,7 +32,6 @@ export function DateOfBirthField({
   defaultValue,
   onChange,
   required,
-  optional,
   hint,
   error,
   invalid,
@@ -49,7 +48,6 @@ export function DateOfBirthField({
   defaultValue?: string
   onChange?: (value: string) => void
   required?: boolean
-  optional?: boolean
   hint?: string
   error?: string | null
   /** Red border only. The surrounding form already shows the message. */
@@ -89,13 +87,15 @@ export function DateOfBirthField({
   })
   const partial = dateOfBirthIsPartial(parsed)
   const fieldError = error ?? dateOfBirthErrorToShow(parsed, touched, Boolean(required))
-  const shownLabel = optional ? `${label} (optional)` : label
-  void clientFacing
-  const ageHint =
+  const ageText =
     parsed.status === "ok"
-      ? `${formatDate(parsed.value)} · aged ${formatAge(
-          assessAge(parsePartialDate(parsed.value), parsePartialDate(today), "person")
-        )}`
+      ? formatAge(assessAge(parsePartialDate(parsed.value), parsePartialDate(today), "person"))
+      : null
+  const ageHint =
+    parsed.status === "ok" && ageText
+      ? clientFacing
+        ? `${formatDate(parsed.value)} · you're ${ageText}`
+        : `${formatDate(parsed.value)} · aged ${ageText}`
       : null
 
   function emit(nextYear: number | null, nextMonth: number | null, nextDay: number | null) {
@@ -161,10 +161,21 @@ export function DateOfBirthField({
     value,
     label: MONTH_LABELS[value - 1],
   }))
+  const helpLine = ageHint ?? hint ?? null
 
   return (
     <div ref={rootRef} className="min-w-0 space-y-1.5">
-      {hideLabel ? null : <Label htmlFor={`${id}-year`}>{shownLabel}</Label>}
+      {hideLabel ? null : (
+        <Label htmlFor={`${id}-year`}>
+          {label}
+          {required ? (
+            <span className="text-destructive" aria-hidden>
+              {" "}
+              *
+            </span>
+          ) : null}
+        </Label>
+      )}
       {name ? <input type="hidden" name={name} value={stored} /> : null}
       {name && partial ? <input type="hidden" name="date_of_birth_partial" value="1" /> : null}
       <YearMonthDaySelects
@@ -197,12 +208,12 @@ export function DateOfBirthField({
         onDayChange={(nextDay) => emit(year, month, nextDay)}
         onBlur={onSelectBlur}
       />
-      {ageHint ? <p className="text-xs text-muted-foreground">{ageHint}</p> : null}
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
       {fieldError ? (
         <p className="text-sm text-destructive" role="alert">
           {fieldError}
         </p>
+      ) : helpLine ? (
+        <p className="text-xs text-muted-foreground">{helpLine}</p>
       ) : null}
     </div>
   )

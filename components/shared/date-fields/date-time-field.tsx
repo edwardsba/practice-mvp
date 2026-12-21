@@ -58,7 +58,6 @@ export function DateTimeField({
           value={time}
           intervalMinutes={intervalMinutes}
           required={required && !timeOptional}
-          optional={timeOptional}
           allowEmpty={timeOptional}
           emptyLabel={timeOptional ? "No time" : "Select a time"}
           disabled={disabled}

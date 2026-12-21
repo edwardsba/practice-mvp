@@ -15,7 +15,6 @@ export function TimeField({
   onChange,
   intervalMinutes,
   required,
-  optional,
   hint,
   error,
   disabled,
@@ -32,7 +31,6 @@ export function TimeField({
   onChange?: (value: string) => void
   intervalMinutes: number
   required?: boolean
-  optional?: boolean
   hint?: string
   error?: string | null
   disabled?: boolean
@@ -44,10 +42,19 @@ export function TimeField({
 }) {
   const current = formatTimeForInput(value ?? defaultValue ?? "")
   const options = timeOptionsForValue(intervalMinutes, current, span)
-  const shownLabel = optional ? `${label} (optional)` : label
   return (
     <div className="min-w-0 space-y-1.5">
-      {hideLabel ? null : <Label htmlFor={id}>{shownLabel}</Label>}
+      {hideLabel ? null : (
+        <Label htmlFor={id}>
+          {label}
+          {required ? (
+            <span className="text-destructive" aria-hidden>
+              {" "}
+              *
+            </span>
+          ) : null}
+        </Label>
+      )}
       <select
         id={id}
         name={name}
@@ -55,7 +62,7 @@ export function TimeField({
         disabled={disabled}
         value={value !== undefined ? formatTimeForInput(value) : undefined}
         defaultValue={value === undefined ? formatTimeForInput(defaultValue ?? "") : undefined}
-        aria-label={hideLabel ? shownLabel : undefined}
+        aria-label={hideLabel ? label : undefined}
         aria-invalid={error ? true : undefined}
         className={cn(timeSelectClassName, error && "border-destructive")}
         onChange={(event) => onChange?.(event.target.value)}
@@ -73,11 +80,12 @@ export function TimeField({
           </option>
         ))}
       </select>
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
       {error ? (
         <p className="text-sm text-destructive" role="alert">
           {error}
         </p>
+      ) : hint ? (
+        <p className="text-xs text-muted-foreground">{hint}</p>
       ) : null}
     </div>
   )

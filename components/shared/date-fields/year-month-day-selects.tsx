@@ -2,8 +2,10 @@
 
 import type { FocusEvent } from "react"
 
-import { MONTH_LABELS } from "@/lib/dates/partial-date"
+import { daysInMonth, MONTH_LABELS } from "@/lib/dates/partial-date"
 import { cn } from "@/lib/utils"
+
+export { daysInMonth }
 
 export const dateSelectClassName =
   "flex min-h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 lg:text-sm dark:bg-input/30"
@@ -153,7 +155,7 @@ export function YearMonthDaySelects({
   ) : null
 
   return (
-    <div className={cn("flex min-w-0 gap-2", order === "month-year" && "flex-col sm:flex-row")}>
+    <div className="flex min-w-0 gap-2">
       {order === "month-year" ? (
         <>
           {monthSelect}
@@ -176,4 +178,10 @@ export function allMonthChoices(): { value: number; label: string }[] {
 
 export function daysThrough(count: number): number[] {
   return Array.from({ length: count }, (_, index) => index + 1)
+}
+
+/** Day list for a year and month. Empty until both parts are picked. */
+export function daysInMonthChoices(year: number | null, month: number | null): number[] {
+  if (year == null || month == null) return []
+  return daysThrough(daysInMonth(year, month))
 }

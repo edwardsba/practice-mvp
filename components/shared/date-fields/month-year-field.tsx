@@ -46,6 +46,8 @@ export function MonthYearField({
   hideLabel = false,
   disabled,
   invalid,
+  required,
+  error,
 }: {
   id: string
   label: string
@@ -55,6 +57,8 @@ export function MonthYearField({
   hideLabel?: boolean
   disabled?: boolean
   invalid?: boolean
+  required?: boolean
+  error?: string | null
 }) {
   const parsed = parseMonthYear(value)
   const [month, setMonth] = useState<number | null>(parsed.month)
@@ -63,6 +67,8 @@ export function MonthYearField({
   const thisYear = Number(today.slice(0, 4))
   const stored = storedMonthYear(year, month)
   const expired = monthYearHasExpired(stored, today)
+  const showInvalid = Boolean(invalid || error)
+  const helpLine = expired ? "This card has expired." : null
 
   function emit(nextMonth: number | null, nextYear: number | null) {
     setMonth(nextMonth)
@@ -72,7 +78,17 @@ export function MonthYearField({
 
   return (
     <div className="min-w-0 space-y-1.5">
-      {hideLabel ? null : <Label htmlFor={`${id}-month`}>{label}</Label>}
+      {hideLabel ? null : (
+        <Label htmlFor={`${id}-month`}>
+          {label}
+          {required ? (
+            <span className="text-destructive" aria-hidden>
+              {" "}
+              *
+            </span>
+          ) : null}
+        </Label>
+      )}
       {name ? <input type="hidden" name={name} value={stored} /> : null}
       <YearMonthDaySelects
         id={id}
@@ -83,7 +99,7 @@ export function MonthYearField({
         years={yearChoicesForward(year, thisYear)}
         months={allMonthChoices()}
         disabled={disabled}
-        invalid={invalid}
+        invalid={showInvalid}
         showDay={false}
         order="month-year"
         monthRequiresYear={false}
@@ -91,7 +107,13 @@ export function MonthYearField({
         onYearChange={(nextYear) => emit(month, nextYear)}
         onMonthChange={(nextMonth) => emit(nextMonth, year)}
       />
-      {expired ? <p className="text-xs text-muted-foreground">This card has expired.</p> : null}
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : helpLine ? (
+        <p className="text-xs text-muted-foreground">{helpLine}</p>
+      ) : null}
     </div>
   )
 }

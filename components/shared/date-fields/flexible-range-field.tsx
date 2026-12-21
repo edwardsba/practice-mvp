@@ -43,24 +43,18 @@ export function FlexibleRangeField({
         disabled={disabled}
         onChange={onStartChange}
       />
-      <div className="min-w-0 space-y-1.5">
-        <FlexibleDateField
-          id={`${id}-to`}
-          dateLabel={`${endLabel} (optional)`}
-          mode={mode}
-          clientDateOfBirth={clientDateOfBirth}
-          value={end}
-          legacyAge={endLegacyAge}
-          disabled={disabled}
-          onChange={onEndChange}
-        />
-        <p className="text-xs text-muted-foreground">{"Leave blank if it's ongoing."}</p>
-        {rangeError ? (
-          <p className="text-sm text-destructive" role="alert">
-            {rangeError}
-          </p>
-        ) : null}
-      </div>
+      <FlexibleDateField
+        id={`${id}-to`}
+        dateLabel={endLabel}
+        mode={mode}
+        clientDateOfBirth={clientDateOfBirth}
+        value={end}
+        legacyAge={endLegacyAge}
+        disabled={disabled}
+        hint="Leave blank if it's ongoing."
+        error={rangeError}
+        onChange={onEndChange}
+      />
     </div>
   )
 }

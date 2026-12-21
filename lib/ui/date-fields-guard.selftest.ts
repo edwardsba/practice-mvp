@@ -111,6 +111,22 @@ if (/<(?:input|Input)\b/.test(flexibleDateSource)) {
   offenders.push("components/shared/date-fields/flexible-date-field.tsx: text or number input for the year")
 }
 
+const dateFieldsDir = join(REPO_ROOT, "components/shared/date-fields")
+for (const name of readdirSync(dateFieldsDir)) {
+  if (!/\.(ts|tsx)$/.test(name)) continue
+  const rel = `components/shared/date-fields/${name}`
+  const source = readFileSync(join(dateFieldsDir, name), "utf8")
+  if (source.includes("(optional)")) {
+    offenders.push(`${rel}: (optional) in a date field`)
+  }
+  if (source.includes("⇄")) {
+    offenders.push(`${rel}: Year ⇄ Age character`)
+  }
+  if (source.includes("bg-muted")) {
+    offenders.push(`${rel}: bg-muted on an editable date control`)
+  }
+}
+
 const designGuide = readFileSync(join(REPO_ROOT, "docs/design-guide.md"), "utf8")
 if (!designGuide.includes("DT-8")) {
   offenders.push("docs/design-guide.md: DT-8 missing")

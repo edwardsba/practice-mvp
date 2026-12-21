@@ -145,7 +145,6 @@ export function ControlledContactDetailsFields({
         <DateOfBirthField
           id={`${idPrefix}-date_of_birth`}
           label="Date of birth"
-          optional
           value={formatDateForInput(value.dateOfBirth)}
           error={dateOfBirthError}
           onPartialChange={onDateOfBirthPartialChange}
@@ -380,7 +379,6 @@ function ContactFields({
         id="date_of_birth"
         name="date_of_birth"
         label="Date of birth"
-        optional
         defaultValue={formatDateForInput(client.dateOfBirth)}
       />
 

@@ -676,7 +676,7 @@ export function BlockFields({
         />
       ) : null}
       {showDates ? (
-        <div className={cn("grid gap-3", showEnded ? "grid-cols-2" : "grid-cols-1")}>
+        <div className="grid grid-cols-1 gap-3">
           <FlexibleDateField
             id={`${block.relationshipBlockId}-start`}
             dateLabel="Started"

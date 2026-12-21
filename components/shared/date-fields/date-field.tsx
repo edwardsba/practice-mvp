@@ -11,7 +11,6 @@ export function DateField({
   defaultValue,
   onChange,
   required,
-  optional,
   min,
   max,
   hint,
@@ -28,7 +27,6 @@ export function DateField({
   defaultValue?: string
   onChange?: (value: string) => void
   required?: boolean
-  optional?: boolean
   min?: string
   max?: string
   hint?: string
@@ -41,11 +39,20 @@ export function DateField({
   hideLabel?: boolean
   onBlur?: (value: string) => void
 }) {
-  const shownLabel = optional ? `${label} (optional)` : label
   const showInvalid = Boolean(invalid || error)
   return (
     <div className="min-w-0 space-y-1.5">
-      {hideLabel ? null : <Label htmlFor={id}>{shownLabel}</Label>}
+      {hideLabel ? null : (
+        <Label htmlFor={id}>
+          {label}
+          {required ? (
+            <span className="text-destructive" aria-hidden>
+              {" "}
+              *
+            </span>
+          ) : null}
+        </Label>
+      )}
       <Input
         id={id}
         name={name}
@@ -56,17 +63,18 @@ export function DateField({
         disabled={disabled}
         value={value}
         defaultValue={value === undefined ? defaultValue : undefined}
-        aria-label={hideLabel ? shownLabel : undefined}
+        aria-label={hideLabel ? label : undefined}
         aria-invalid={showInvalid || undefined}
         onChange={(event) => onChange?.(event.target.value)}
         onBlur={(event) => onBlur?.(event.target.value)}
         className={cn("min-h-11", showInvalid && "border-destructive")}
       />
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
       {error ? (
         <p className="text-sm text-destructive" role="alert">
           {error}
         </p>
+      ) : hint ? (
+        <p className="text-xs text-muted-foreground">{hint}</p>
       ) : null}
     </div>
   )

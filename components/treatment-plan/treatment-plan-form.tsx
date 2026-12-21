@@ -245,7 +245,6 @@ export function TreatmentPlanForm({
               id="diagnosis_report_date"
               name="diagnosis_report_date"
               label="Report date"
-              optional
               defaultValue={formatDateForInput(
                 plan?.diagnosisReportDate ?? null
               )}

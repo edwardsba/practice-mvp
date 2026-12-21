@@ -15,6 +15,7 @@ export function FlexibleRangeField({
   clientDateOfBirth = null,
   startLegacyAge,
   endLegacyAge,
+  disabled = false,
 }: {
   id: string
   startLabel?: string
@@ -27,6 +28,7 @@ export function FlexibleRangeField({
   clientDateOfBirth?: string | null
   startLegacyAge?: string
   endLegacyAge?: string
+  disabled?: boolean
 }) {
   const rangeError = isFlexibleRangeValid(start, end) ? null : FLEXIBLE_RANGE_END_BEFORE_START
   return (
@@ -38,6 +40,7 @@ export function FlexibleRangeField({
         clientDateOfBirth={clientDateOfBirth}
         value={start}
         legacyAge={startLegacyAge}
+        disabled={disabled}
         onChange={onStartChange}
       />
       <div className="min-w-0 space-y-1.5">
@@ -48,6 +51,7 @@ export function FlexibleRangeField({
           clientDateOfBirth={clientDateOfBirth}
           value={end}
           legacyAge={endLegacyAge}
+          disabled={disabled}
           onChange={onEndChange}
         />
         <p className="text-xs text-muted-foreground">{"Leave blank if it's ongoing."}</p>

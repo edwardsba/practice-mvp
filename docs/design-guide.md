@@ -125,7 +125,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 
 - **FM-5 One field per line**, full width, grouped exactly as on the info page. Exception: Age and its Passed away tick share one line; the year they passed away sits on the next line.
 - **FM-6 Choices:** four or fewer are tap buttons (`ChoiceButtons`); more are a dropdown.
-- **FM-7 Dates** use Year / Month / Day on one line (`FlexibleDateField`), the only side-by-side exception.
+- **FM-7 Dates** use the shared date tools (DT-8). A flexible date picks Year ⇄ Age, then Month and Day on the next line (DT-7).
 - **FM-8 Manual save.** Nothing saves until Save is pressed. No autosave, no background updates. Long forms (the interview) save through two buttons only: a form's Save, or the section's Confirm. Choices on client lines are held until Confirm; nothing saves in the background.
 
 ### 4C. Confirming a client's answers
@@ -247,7 +247,29 @@ All dates show in the practice's time zone, in one format, from one shared helpe
 - **DT-4 Messages** are one short sentence: "Saved.", "Couldn't save. Try again."
 - **DT-5 Voice.** Client-facing wording talks to the client ("you"); practitioner wording talks about the client ("client"). Exception: an assessment shared by client and practitioner uses the client's wording (AS-9).
 - **DT-6 Medical professionals.** Wherever a client's professionals are listed, two lines come first: Main GP and Prescribing doctor. Each shows a name or, in the muted style, 'Not recorded' ('No medication' for the prescriber when the client takes none). Everyone else is under 'Other professionals'. Main is only ever set on purpose (by the practitioner, or by linking the intake's GP); a client's only professional is not Main by default.
-- **DT-7 Date and time fields.** Every date or time is entered with one shared field in `components/shared/date-fields/`: `DateField` for a full date, `DateOfBirthField` for a date of birth (Year, Month and Day selects, in that order, picked from lists — a wheel on iPhone — with days limited to the month and nothing after today), `DateRangeField` for a start and end, `FlexibleDateField` and `FlexibleRangeField` when only a year, or a year and month, may be known, `MonthYearField` for a month and year, and `TimeField` for a time. A flexible date picks Year ⇄ Age from one dial: each row shows both, for example `2015 · aged ~30` or `1974 · ~52 now`, and only the date is stored. Month and Day stay optional on the next line. With no client date of birth, only the Year dial shows, with "Add the client's date of birth to pick by age." `DateTimeField` puts a date and a time together. A blank end means ongoing. The end can't be before the start; the same day is allowed. Times follow the practitioner's calendar interval, with no times between the steps; a saved time already off the steps is kept and labelled "as booked". On iPhone every field is built on the shared `Input`, every wrapper has `min-w-0`, pairs stack on a phone, text is 16 px and targets are at least 44 px. `MonthYearField` is Month then Year, the order printed on a Medicare card. Years run from this year forward 12 years, and a saved year outside that range stays in the list. An expiry before this month is allowed, with the hint "This card has expired." The Intake uses the `month_year` element for card expiry, stored as year and month. Suicide attempts on the treatment plan, and When on a client history entry, use the flexible date. The guard `lib/ui/date-fields-guard.selftest.ts` stops copies coming back.
+- **DT-7 Date and time fields.** Which shared field to use is DT-8. A date of birth uses Year, Month and Day selects, in that order, picked from lists — a wheel on iPhone — with days limited to the month and nothing after today. A flexible date picks Year ⇄ Age from one dial: each row shows both, for example `2015 · aged ~30` or `1974 · ~52 now`, and only the date is stored. Month and Day stay optional on the next line. With no client date of birth, only the Year dial shows, with "Add the client's date of birth to pick by age." A blank end means ongoing. The end can't be before the start; the same day is allowed. Times follow the practitioner's calendar interval, with no times between the steps; a saved time already off the steps is kept and labelled "as booked". On iPhone every field is built on the shared `Input`, every wrapper has `min-w-0`, pairs stack on a phone, text is 16 px and targets are at least 44 px. `MonthYearField` is Month then Year, the order printed on a Medicare card. Years run from this year forward 12 years, and a saved year outside that range stays in the list. An expiry before this month is allowed, with the hint "This card has expired." The Intake uses the `month_year` element for card expiry, stored as year and month. Suicide attempts on the treatment plan, and When on a client history entry, use the flexible date. The guard `lib/ui/date-fields-guard.selftest.ts` stops copies coming back.
+- **DT-8 Picking dates: one template for Year, Month and Day**
+
+  1. **Never typed.** A year, month or day is always picked from a list (a rotating wheel on iPhone). No text or number boxes for any part of a date, on practitioner or client forms.
+  2. **One template.** Every Year, Month and Day list comes from the shared date tools in `components/shared/date-fields/`. A new screen picks one of those tools and never builds its own.
+  3. **Choose the tool by what's being recorded:**
+     - A full date near today (appointment, plan, report): **Date** (`DateField`, the phone's date picker).
+     - A start and an end: **Date range** (`DateRangeField`).
+     - A date of birth: **Date of birth** (`DateOfBirthField`): Year, Month and Day wheels, nothing after today.
+     - A date that may be only partly known, or known as an age: **Flexible date** (`FlexibleDateField`): the Year ⇄ Age dial, Month and Day optional.
+     - A partly known start and end: **Flexible range** (`FlexibleRangeField`).
+     - A month and year only (card expiry): **Month and year** (`MonthYearField`): Month first, years forward.
+     - A time: **Time** (`TimeField`): a list in steps of the practitioner's interval. A date and a time together: `DateTimeField`.
+     - On client forms, the form engine elements that draw these same tools (`date`, `month_year`, date of birth).
+  4. **Order:** Year, then Month, then Day. The exception is Month and year: Month first, as printed on cards.
+  5. **Only possible values.** Day lists only the days that month has. Past events can't be in the future. A client's history can't be before their birth.
+  6. **Months by name** (Jan … Dec), never numbers.
+  7. **Ranges:** a blank end means ongoing, and the end can't be before the start (the same day is fine).
+  8. **Ages are never stored.** They're worked out from the date. An approximate age shows as ~52.
+  9. **iPhone:** each list is 44 px high with 16 px text, nothing runs past the screen at 375 px, and pairs stack on a phone (DT-7).
+  10. **Something new needed?** Show Ben what exists first (GU-8). A new kind is added to the shared folder, never inside a page.
+
+  The guard (`lib/ui/date-fields-guard.selftest.ts`) enforces points 1 and 2.
 
 ## 9. Phone and touch (PH)
 
@@ -704,6 +726,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 21 Dec 2026 | DT-8 | DT-8 picking dates, one template | CE.1a.6 |
 | 21 Dec 2026 | DT-7 | Flexible date picks Year or Age from one dial; the other fills in; only the date is stored | Round CE.1a.5 |
 | 20 Dec 2026 | DT-7, FM-1 | Month and Year field for card expiry; suicide attempts and client history When use the flexible date | Round CE.1a.4 |
 | 20 Dec 2026 | DT-7 | Date of birth is Year, Month and Day selects, picked from lists, with days limited to the month and nothing after today | Round CE.1a.2 |

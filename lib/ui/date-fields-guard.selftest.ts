@@ -14,7 +14,7 @@ const PLACEHOLDER = /placeholder=["'](?:YYYY|DD)["']/
 const NO_ARG_BUILDER = /buildAppointmentTimeOptions\(\s*\)/
 const DATE_FORMAT_TEXT = /MM\/YYYY|DD\/MM|YYYY/
 function hasDatePart(value: string): boolean {
-  return value.split(/[^A-Za-z]+/).some((part) => /^(year|month|day)$/i.test(part))
+  return value.split(/[^A-Za-z]+/).some((part) => /^(year|month|day|age)$/i.test(part))
 }
 
 function openingTags(source: string, tag: string): string[] {
@@ -74,7 +74,7 @@ for (const file of walk(REPO_ROOT)) {
   if (/\.(?:ts|tsx)$/.test(rel)) {
     for (const tag of [...openingTags(source, "Input"), ...openingTags(source, "input")]) {
       if (!/\btype=["']number["']/.test(tag)) continue
-      const name = `${attr(tag, "name")} ${attr(tag, "id")}`
+      const name = `${attr(tag, "name")} ${attr(tag, "id")} ${attr(tag, "aria-label")}`
       if (hasDatePart(name)) {
         offenders.push(`${rel}: number input used as a date part`)
       }
@@ -109,6 +109,11 @@ const flexibleDateSource = readFileSync(
 )
 if (/<(?:input|Input)\b/.test(flexibleDateSource)) {
   offenders.push("components/shared/date-fields/flexible-date-field.tsx: text or number input for the year")
+}
+
+const designGuide = readFileSync(join(REPO_ROOT, "docs/design-guide.md"), "utf8")
+if (!designGuide.includes("DT-8")) {
+  offenders.push("docs/design-guide.md: DT-8 missing")
 }
 
 assert.deepEqual(offenders, [], `Date field guard failed:\n${offenders.map((row) => `  - ${row}`).join("\n")}`)

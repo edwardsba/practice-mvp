@@ -32,6 +32,7 @@ export function FlexibleDateField({
   mode,
   clientDateOfBirth = null,
   legacyAge = "",
+  disabled = false,
 }: {
   id: string
   dateLabel: string
@@ -41,6 +42,7 @@ export function FlexibleDateField({
   clientDateOfBirth?: string | null
   /** Shown when a legacy age-only value could not be converted. */
   legacyAge?: string
+  disabled?: boolean
 }) {
   const asOf = todayDateString()
   const parsed = parsePartialDate(value)
@@ -99,7 +101,7 @@ export function FlexibleDateField({
           "flex min-h-11 w-0 min-w-0 flex-1 basis-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 lg:text-sm dark:bg-input/30",
           parsed.month == null ? "text-muted-foreground" : "text-foreground"
         )}
-        disabled={parsed.year == null}
+        disabled={disabled || parsed.year == null}
         value={parsed.month == null ? "" : String(parsed.month)}
         onChange={(event) => {
           if (parsed.year == null) return
@@ -123,7 +125,7 @@ export function FlexibleDateField({
           "flex min-h-11 w-0 min-w-0 flex-1 basis-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 lg:text-sm dark:bg-input/30",
           parsed.day == null ? "text-muted-foreground" : "text-foreground"
         )}
-        disabled={parsed.year == null || parsed.month == null}
+        disabled={disabled || parsed.year == null || parsed.month == null}
         value={parsed.day == null ? "" : String(parsed.day)}
         onChange={(event) => {
           if (parsed.year == null || parsed.month == null) return
@@ -158,6 +160,7 @@ export function FlexibleDateField({
           years={rows.map((row) => row.year)}
           months={allMonthChoices()}
           days={daysThrough(31)}
+          disabled={disabled}
           onYearChange={(year) => pickYear(year)}
           onMonthChange={(month) => {
             if (parsed.year == null) return
@@ -214,7 +217,8 @@ export function FlexibleDateField({
               <select
                 id={`${id}-year`}
                 aria-label={ageAvailable ? dialLabel : `${dateLabel} year`}
-                className="absolute inset-x-0 top-0 min-h-11 w-full cursor-pointer opacity-0"
+                disabled={disabled}
+                className="absolute inset-x-0 top-0 min-h-11 w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
                 value={parsed.year == null ? "" : String(parsed.year)}
                 onChange={(event) => {
                   pickYear(event.target.value === "" ? null : Number(event.target.value))

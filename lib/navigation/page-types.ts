@@ -1,5 +1,5 @@
 /**
- * Page types and NV-2 parent rules (design guide section 14).
+ * Page types and NV-2 parent rules (design guide section 13).
  */
 
 export const PAGE_TYPES = [

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react"
 
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
-import { SingleChoiceField } from "@/components/shared/fields"
+import { ChoiceButtons, SelectField } from "@/components/shared/fields"
 import {
   PersonFields,
   emptyPersonDraft,
@@ -160,22 +160,36 @@ export function NewPersonDraftForm({
         ) : null}
         {placementOptions && placementOptions.length > 0 ? (
           <div className="space-y-2">
-            <SingleChoiceField
-              id="person-placement"
-              label="Relationship"
-              value={placementValue}
-              grows={placementOptions.length > 6}
-              onChange={(value) => {
-                const option = placementOptions.find((item) => item.id === value)
-                if (option?.disabled) return
-                onPlacementChange?.(value)
-              }}
-              options={placementChoices.map((option) => ({
-                value: option.value,
-                label: option.label,
-                disabled: placementOptions.find((item) => item.id === option.value)?.disabled,
-              }))}
-            />
+            {placementOptions.length <= 4 ? (
+              <ChoiceButtons
+                id="person-placement"
+                label="Relationship"
+                value={placementValue}
+                onChange={(value) => {
+                  const option = placementOptions.find((item) => item.id === value)
+                  if (option?.disabled) return
+                  onPlacementChange?.(value)
+                }}
+                options={placementChoices.map((option) => ({
+                  value: option.value,
+                  label: option.label,
+                  disabled: placementOptions.find((item) => item.id === option.value)?.disabled,
+                }))}
+              />
+            ) : (
+              <SelectField
+                id="person-placement"
+                label="Relationship"
+                value={placementValue}
+                onChange={(value) => onPlacementChange?.(value)}
+                emptyLabel="Choose…"
+                options={placementOptions.map((option) => ({
+                  value: option.id,
+                  label: option.label,
+                  disabled: option.disabled,
+                }))}
+              />
+            )}
             {selectedPlacement?.note ? (
               <p className="text-sm text-muted-foreground">{selectedPlacement.note}</p>
             ) : null}

@@ -66,7 +66,6 @@ export function ElementControl({
           id={id}
           label={element.questionText}
           hideLabel
-          layout="rows"
           value={values[0] ?? ""}
           onChange={(next) => onChange([next])}
           onActivate={() => onActivate?.()}

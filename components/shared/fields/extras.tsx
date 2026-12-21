@@ -2,7 +2,6 @@
 
 import { type MouseEvent, type ReactNode } from "react"
 
-import { Field } from "@/components/shared/fields/field"
 import { LongTextField } from "@/components/shared/fields/long-text-field"
 import { SelectField } from "@/components/shared/fields/select-field"
 import { Button } from "@/components/ui/button"
@@ -12,49 +11,6 @@ import {
   statusColours,
 } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
-
-/** @deprecated Prefer SingleChoiceField (FD-4 / FD-5). Kept for allowlisted callers until FD.2–FD.5. */
-export function ChoiceButtons({
-  id,
-  label,
-  value,
-  onChange,
-  options,
-  hint,
-}: {
-  id: string
-  label: string
-  value: string
-  onChange: (value: string) => void
-  options: { value: string; label: string }[]
-  hint?: string
-}) {
-  return (
-    <Field id={id} label={label} hint={hint}>
-      <div id={id} role="group" aria-label={label} className="flex flex-wrap gap-2">
-        {options.map((option) => {
-          const selected = value === option.value
-          return (
-            <button
-              key={option.value || "__empty"}
-              type="button"
-              className={cn(
-                "inline-flex min-h-10 items-center rounded-md border px-3 text-sm",
-                selected
-                  ? "border-primary bg-primary/10 font-medium text-foreground"
-                  : "border-input bg-transparent text-foreground hover:bg-muted"
-              )}
-              aria-pressed={selected}
-              onClick={() => onChange(option.value)}
-            >
-              {option.label}
-            </button>
-          )
-        })}
-      </div>
-    </Field>
-  )
-}
 
 /** Purple client line under a field label. Use writes through the field's onChange. */
 export function ClientAnswer({

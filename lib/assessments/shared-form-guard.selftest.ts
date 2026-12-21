@@ -15,10 +15,14 @@ const AGENTS_HINT =
 
 /** Paths relative to repo root → one-line reason. */
 const RADIO_ALLOWLIST: Record<string, string> = {
+  "components/shared/fields/radio-option-list.tsx":
+    "Shared single-choice rows (FD-4)",
+  "components/shared/fields/single-choice-field.tsx":
+    "Shared single-choice field (FD-4, FD-5)",
   "components/assessments/form/radio-option-list.tsx":
-    "Shared assessment radio list",
+    "Re-export of shared radio rows",
   "components/assessments/form/element-control.tsx":
-    "Shared form control (delegates to radio-option-list)",
+    "Shared form control (delegates to SingleChoiceField)",
   "components/assessments/form/list-entry-input.tsx":
     "Shared person_list / history_list entry editor (uses radio-option-list)",
   "components/ui/radio-group.tsx": "shadcn RadioGroup primitive",

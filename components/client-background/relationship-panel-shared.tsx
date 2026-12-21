@@ -3,13 +3,14 @@
 import { useState, type ReactNode } from "react"
 import { ChevronRight, X } from "lucide-react"
 
-import {
-  ChoiceButtons,
-  SelectField,
-  TextAreaField,
-  TextField,
-} from "@/components/client-background/fields"
 import { FlexibleDateField } from "@/components/shared/date-fields"
+import {
+  LongTextField,
+  SelectField,
+  SingleChoiceField,
+  TextField,
+  TickField,
+} from "@/components/shared/fields"
 import { SidePanel } from "@/components/shared/side-panel"
 import {
   childTypesForBlock,
@@ -321,12 +322,25 @@ export function PersonFields({
   function patch(partial: Partial<PersonDraft>) {
     onChange({ ...draft, ...partial })
   }
+  /** FD-8: a stored "not recorded" value shows as empty. */
+  function recorded(value: string): string {
+    const text = value.trim().toLowerCase()
+    if (!text || text === "not recorded" || text === "not_recorded") return ""
+    return value
+  }
   const role = person.blockRole
   const kind = block?.kind
   const childTypes = kind ? childTypesForBlock(kind) : []
   const siblingTypes = kind ? siblingTypesForBlock(kind) : []
-  /** Prompt example lists four Sex choices as tap buttons; SEX_OPTIONS is four. */
   const sexOptions = SEX_OPTIONS.map((option) => ({ value: option, label: option }))
+  const healthOptions = HEALTH_STATUSES.map((option) => ({
+    value: option,
+    label: HEALTH_STATUS_LABELS[option],
+  }))
+  const ratingOptions = RELATIONSHIP_RATING_VALUES.map((option) => ({
+    value: option,
+    label: RELATIONSHIP_RATING_LABELS[option],
+  }))
 
   const childTypeOptions = childTypes.map((type) => ({
     value: type,
@@ -336,65 +350,33 @@ export function PersonFields({
     value: type,
     label: SIBLING_BLOCK_TYPE_LABELS[type],
   }))
-  // Prompt example: Full | Half | Step | Adoptive — when the block offers ≤4 types, use taps.
   const typeField =
     role === "child" && childTypes.length > 0 ? (
-      childTypeOptions.length <= 4 ? (
-        <ChoiceButtons
-          id={`${idPrefix}-child-type`}
-          label="Type"
-          value={draft.blockRoleType}
-          onChange={(blockRoleType) => patch({ blockRoleType })}
-          options={[...childTypeOptions, { value: "", label: "Not recorded" }].slice(0, 4)}
-        />
-      ) : (
-        <SelectField
-          id={`${idPrefix}-child-type`}
-          label="Type"
-          value={draft.blockRoleType}
-          onChange={(blockRoleType) => patch({ blockRoleType })}
-        >
-          <option value="">Not recorded</option>
-          {childTypes.map((type) => (
-            <option key={type} value={type}>
-              {childTypeLabel ? childTypeLabel(type) : CHILD_TYPE_LABELS[type]}
-            </option>
-          ))}
-        </SelectField>
-      )
+      <SingleChoiceField
+        id={`${idPrefix}-child-type`}
+        label="Type"
+        value={recorded(draft.blockRoleType)}
+        onChange={(blockRoleType) => patch({ blockRoleType })}
+        options={childTypeOptions}
+      />
     ) : role === "sibling" && siblingTypes.length > 0 ? (
-      siblingTypeOptions.length <= 4 ? (
-        <ChoiceButtons
-          id={`${idPrefix}-sibling-type`}
-          label="Type"
-          value={draft.blockRoleType}
-          onChange={(blockRoleType) => patch({ blockRoleType })}
-          options={siblingTypeOptions}
-        />
-      ) : (
-        <SelectField
-          id={`${idPrefix}-sibling-type`}
-          label="Type"
-          value={draft.blockRoleType}
-          onChange={(blockRoleType) => patch({ blockRoleType })}
-        >
-          {siblingTypes.map((type) => (
-            <option key={type} value={type}>
-              {SIBLING_BLOCK_TYPE_LABELS[type]}
-            </option>
-          ))}
-        </SelectField>
-      )
+      <SingleChoiceField
+        id={`${idPrefix}-sibling-type`}
+        label="Type"
+        value={recorded(draft.blockRoleType)}
+        onChange={(blockRoleType) => patch({ blockRoleType })}
+        options={siblingTypeOptions}
+      />
     ) : null
 
   if (basicsOnly) {
     return (
       <div className="space-y-3">
         <TextField id={`${idPrefix}-name`} label="Name" value={draft.givenName} onChange={(givenName) => patch({ givenName })} />
-        <ChoiceButtons
+        <SingleChoiceField
           id={`${idPrefix}-sex`}
           label="Sex"
-          value={draft.sex}
+          value={recorded(draft.sex)}
           onChange={(sex) => patch({ sex })}
           options={sexOptions}
         />
@@ -409,16 +391,13 @@ export function PersonFields({
           <SelectField
             id={`${idPrefix}-caregiver`}
             label="Relationship"
-            value={draft.blockRoleType}
+            value={recorded(draft.blockRoleType)}
             onChange={(blockRoleType) => patch({ blockRoleType })}
-          >
-            <option value="">Not recorded</option>
-            {CAREGIVER_RELATIONSHIPS.map((type) => (
-              <option key={type} value={type}>
-                {CAREGIVER_RELATIONSHIP_LABELS[type]}
-              </option>
-            ))}
-          </SelectField>
+            options={CAREGIVER_RELATIONSHIPS.map((type) => ({
+              value: type,
+              label: CAREGIVER_RELATIONSHIP_LABELS[type],
+            }))}
+          />
         ) : null}
       </div>
     )
@@ -429,16 +408,16 @@ export function PersonFields({
       <PanelGroup title="Person's details" index={groupIndexOffset}>
         <div className="space-y-3">
           <TextField id={`${idPrefix}-name`} label="Name" value={draft.givenName} onChange={(givenName) => patch({ givenName })} />
-          <ChoiceButtons
+          <SingleChoiceField
             id={`${idPrefix}-sex`}
             label="Sex"
-            value={draft.sex}
+            value={recorded(draft.sex)}
             onChange={(sex) => patch({ sex })}
             options={sexOptions}
           />
           {typeField}
           {role === "parent" ? (
-            <ChoiceButtons
+            <SingleChoiceField
               id={`${idPrefix}-parent`}
               label="Parent"
               value={draft.blockRoleType || "mother"}
@@ -453,22 +432,21 @@ export function PersonFields({
             <SelectField
               id={`${idPrefix}-caregiver`}
               label="Relationship"
-              value={draft.blockRoleType}
+              value={recorded(draft.blockRoleType)}
               onChange={(blockRoleType) => patch({ blockRoleType })}
-            >
-              <option value="">Not recorded</option>
-              {CAREGIVER_RELATIONSHIPS.map((type) => (
-                <option key={type} value={type}>
-                  {CAREGIVER_RELATIONSHIP_LABELS[type]}
-                </option>
-              ))}
-            </SelectField>
+              options={CAREGIVER_RELATIONSHIPS.map((type) => ({
+                value: type,
+                label: CAREGIVER_RELATIONSHIP_LABELS[type],
+              }))}
+            />
           ) : null}
           {role === "parent" ? (
-            <label className="flex min-h-10 items-center gap-2 text-sm">
-              <input type="checkbox" checked={draft.notKnown} onChange={(event) => patch({ notKnown: event.target.checked })} />
-              Not known
-            </label>
+            <TickField
+              id={`${idPrefix}-not-known`}
+              label="Not known"
+              checked={draft.notKnown}
+              onChange={(notKnown) => patch({ notKnown })}
+            />
           ) : null}
           <FlexibleDateField
             id={`${idPrefix}-dob`}
@@ -482,24 +460,18 @@ export function PersonFields({
 
       <PanelGroup title="Health" index={groupIndexOffset + 1}>
         <div className="space-y-3">
-          <SelectField
+          <SingleChoiceField
             id={`${idPrefix}-health`}
             label="Health"
-            value={draft.healthStatus}
+            value={recorded(draft.healthStatus)}
             onChange={(healthStatus) =>
               patch({
                 healthStatus: healthStatus as PersonDraft["healthStatus"],
                 deceased: healthStatus === "deceased",
               })
             }
-          >
-            <option value="">Not recorded</option>
-            {HEALTH_STATUSES.map((option) => (
-              <option key={option} value={option}>
-                {HEALTH_STATUS_LABELS[option]}
-              </option>
-            ))}
-          </SelectField>
+            options={healthOptions}
+          />
           {draft.healthStatus === "deceased" || draft.deceased ? (
             <FlexibleDateField
               id={`${idPrefix}-died`}
@@ -517,61 +489,45 @@ export function PersonFields({
           <SelectField
             id={`${idPrefix}-living`}
             label="Living situation"
-            value={draft.livingSituation}
-            onChange={(livingSituation) => patch({ livingSituation: livingSituation as PersonDraft["livingSituation"] })}
-          >
-            <option value="">Not recorded</option>
-            {RELATIONSHIP_LIVING_SITUATIONS.map((option) => (
-              <option key={option} value={option}>
-                {RELATIONSHIP_LIVING_SITUATION_LABELS[option]}
-              </option>
-            ))}
-          </SelectField>
+            value={recorded(draft.livingSituation)}
+            onChange={(livingSituation) =>
+              patch({ livingSituation: livingSituation as PersonDraft["livingSituation"] })
+            }
+            options={RELATIONSHIP_LIVING_SITUATIONS.map((option) => ({
+              value: option,
+              label: RELATIONSHIP_LIVING_SITUATION_LABELS[option],
+            }))}
+          />
           <SelectField
             id={`${idPrefix}-dependency`}
             label="Dependency"
-            value={draft.dependency}
+            value={recorded(draft.dependency)}
             onChange={(dependency) => patch({ dependency: dependency as PersonDraft["dependency"] })}
-          >
-            <option value="">Not recorded</option>
-            {DEPENDENCY_VALUES.map((option) => (
-              <option key={option} value={option}>
-                {DEPENDENCY_LABELS[option]}
-              </option>
-            ))}
-          </SelectField>
+            options={DEPENDENCY_VALUES.map((option) => ({
+              value: option,
+              label: DEPENDENCY_LABELS[option],
+            }))}
+          />
         </div>
       </PanelGroup>
 
       <PanelGroup title="Relationship with client" index={groupIndexOffset + 3}>
         <div className="space-y-3">
-          <ChoiceButtons
+          <SingleChoiceField
             id={`${idPrefix}-support`}
             label="Supportive"
-            value={draft.supportive}
+            value={recorded(draft.supportive)}
             onChange={(supportive) => patch({ supportive: supportive as PersonDraft["supportive"] })}
-            options={[
-              ...RELATIONSHIP_RATING_VALUES.map((option) => ({
-                value: option,
-                label: RELATIONSHIP_RATING_LABELS[option],
-              })),
-              { value: "", label: "Not recorded" },
-            ]}
+            options={ratingOptions}
           />
-          <ChoiceButtons
+          <SingleChoiceField
             id={`${idPrefix}-conflict`}
             label="Conflict or strain"
-            value={draft.conflict}
+            value={recorded(draft.conflict)}
             onChange={(conflict) => patch({ conflict: conflict as PersonDraft["conflict"] })}
-            options={[
-              ...RELATIONSHIP_RATING_VALUES.map((option) => ({
-                value: option,
-                label: RELATIONSHIP_RATING_LABELS[option],
-              })),
-              { value: "", label: "Not recorded" },
-            ]}
+            options={ratingOptions}
           />
-          <TextAreaField
+          <LongTextField
             id={`${idPrefix}-comment`}
             label="Comment"
             value={draft.qualityOfRelationship}

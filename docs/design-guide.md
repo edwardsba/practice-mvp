@@ -49,7 +49,7 @@ Every signed-in page uses `AppShell` and one of two shared headers, with content
 | One record | `EntityPageHeader`: small grey kicker (what it is), large name, one summary line, status badge and one action on the right | Client page, a report, an assessment result |
 | Create or edit | `EntityPageHeader` with the kicker "New …" or "Edit …" | New appointment type |
 
-- **PG-2 Back.** `BackButton` sits above the header and follows section 13 (NV): it goes one step up the hierarchy and reads "← Back to …". Never a browser back.
+- **PG-2 Back.** `BackButton` sits above the header and follows section 14 (NV): it goes one step up the hierarchy and reads "← Back to …". Never a browser back.
 - **PG-3 Width.** The content column is `max-w-3xl`, centred. Wide tables and the calendar may go wider; nothing else does.
 - **PG-4 Sections.** A page is a stack of section cards (white, thin border, rounded, 16 px padding), 16 px apart. Each card has a short heading and, when relevant, a status pill on the right.
 - **PG-5 Actions.** One primary action per page, top right in the header. Actions for one section sit in that section's header or footer, never floating. Assessment forms are the exception: their Save, Submit or Complete is at the end of the form (FM-14).
@@ -66,12 +66,12 @@ One font (Geist), five sizes, and muted grey for anything secondary.
 | Page title | 24 px, semibold |
 | Section heading | 15–16 px, semibold |
 | Body, field values, buttons | 14–15 px (16 px in inputs on phones, so iOS doesn't zoom) |
-| Field labels | 13–14 px, medium |
+| Field labels (above the control, FD-1) | 14 px, medium |
 | Hints, metadata, kickers | 12–13 px, muted grey |
 
 - **TX-2 Muted text** (`text-muted-foreground`) is for hints, summaries and "Not recorded". Never use colour to mean "secondary".
 - **TX-3 Empty values** are grey italic "Not recorded" (fields) or "None recorded" (lists and presence items).
-- **TX-4 Spacing** is in multiples of 4 px: 16 px between cards, 12–14 px inside them, 6–8 px between a label and its control.
+- **TX-4 Spacing** is in multiples of 4 px: 16 px between cards, 12–14 px inside them, 6–8 px between a label and its control. The label sits above the control (FD-1).
 - **TX-5 Wording** is plain, short and in sentence case, with Australian spelling.
 
 ## 3. Buttons and links (BT)
@@ -98,19 +98,38 @@ A button does something; a link goes somewhere.
   - **Under 640 px wide** (phones): the primary button (Save, Submit, Next) is full width, with Cancel or Back full width underneath.
   - **640 px and wider** (tablets in either orientation, computers): side by side at the right, in BT-3 order.
 
-## 4. Fields and forms (FM)
+## 4. Fields (FD)
 
-There are two kinds of form, each with one shared look: assessment forms (the shared form engine) and record forms (the side panel).
+Every field is built from one shared component per kind in `components/shared/fields/` (dates in `components/shared/date-fields/`). Changing the component changes that field everywhere.
 
-### 4A. Assessment forms (client and practitioner)
+- **FD-1 Anatomy.** Label above (14 px, medium) → the control → at most one help line under it (13 px, grey) → an error line in red, which replaces the help line. Required fields show a red * after the label, on every form. Optional fields show nothing.
+- **FD-2 One component per kind,** from `components/shared/fields/`: `TextField`, `LongTextField`, `NumberField`, `SelectField`, `SingleChoiceField`, `MultiChoiceField` and `TickField`, plus the date tools (DT-8). No hand-built fields.
+- **FD-3 Size.** Full width, at least 44 px tall, 16 px text in the control on phones.
+- **FD-4 Single choice:** full-width rows, one per line, each with a radio circle. The selected row has a dark border and a light fill. One look everywhere.
+- **FD-5 Long lists.** 2 to 6 choices: rows (FD-4). 7 or more, or a list that grows (appointment types, templates): a dropdown. Choosing a record (a client, professional or organisation) uses the record chooser (PN-2), never a dropdown. *(Adopted for now; to be reviewed.)*
+- **FD-6 Multiple choice:** the same rows with square ticks. A single tick is one tick row.
+- **FD-7 Dropdowns:** one shared dropdown (`SelectField`), always showing its arrow, with an empty "Select…" first.
+- **FD-8 No "Not recorded" choice.** Empty means not recorded, and pages show grey italic "Not recorded" (TX-3). An option like "I'd rather talk about it in person" or "Prefer not to say" is an ordinary choice, always last.
+- **FD-9 Grey fill means locked,** and nothing else. Filled in for you uses the Pre-filled tag (FM-3, CP-11). Selected uses the dark border.
+- **FD-10 Layout.** One field per line. Side by side only for parts of one value, each part at least 100 px wide at 375 px.
+- **FD-11 Errors.** A red outline on the control (the question card on assessment forms) and one red line under it. Save or Submit scrolls to the first one.
+- **FD-12 Placeholders** are examples, never labels.
+- **FD-13 Not fields:** the calendar view switch, status menus and the interview's Yes / No confirm buttons (FM-9) follow their own rules.
 
-- **FM-1 Elements.** Only the form engine's elements are used. No one-off fields. Details: AGENTS.md, "Assessment form elements: one look".
+## 5. Fields and forms (FM)
+
+There are two kinds of form, each with one shared look: assessment forms (the shared form engine) and record forms (the side panel). How each control looks is FD.
+
+### 5A. Assessment forms (client and practitioner)
+
+- **FM-1 Elements.** Only the form engine's elements are used. No one-off fields. How each element looks is FD (and AGENTS.md, "Assessment form elements: one look").
 
 | Element | Look |
 | --- | --- |
-| `yes_no`, `radio` | Full-width rows, one per line, each with a light border; the selected row gets a dark border and light fill |
-| `checkbox`, `tick` | The same rows, with square ticks |
-| `short_text`, `long_text`, `date` | Full-width boxes, 44 px tall (long text taller) |
+| `yes_no`, `radio` | Single choice rows (FD-4); full-width rows via `SingleChoiceField` |
+| `checkbox`, `tick` | Multiple choice / tick rows (FD-6) |
+| `short_text`, `long_text` | `TextField` / `LongTextField` (FD-2, FD-3) |
+| `date` | Shared date tools (DT-8) |
 | `month_year` | Month then Year, from the shared Month and Year field |
 | `text_list` | Growing boxes; an empty one always trails |
 | `note` | Grey text, no answer; an intro or instruction above questions. Not shown on the results page |
@@ -121,14 +140,14 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 - **FM-3 Pre-filled** answers carry the amber "Pre-filled" tag until confirmed.
 - **FM-4 Errors:** a red outline on the question and one red line under it, e.g. "Please answer this question."
 
-### 4B. Record forms (people, events, contacts, claims) open in the side panel
+### 5B. Record forms (people, events, contacts, claims) open in the side panel
 
-- **FM-5 One field per line**, full width, grouped exactly as on the info page. Exception: parts of one value may sit side by side (Year | Age, Month | Day on a flexible date; Year / Month / Day on a date of birth) when each part is at least 100 px wide at 375 px (PH-2, DT-7). Passed away is its own line under the age field.
-- **FM-6 Choices:** four or fewer are tap buttons (`ChoiceButtons`); more are a dropdown.
+- **FM-5 One field per line.** Layout follows FD-10. Passed away is its own line under the age field.
+- **FM-6 Choices:** see FD-4 and FD-5.
 - **FM-7 Dates** use the shared date tools (DT-8). A flexible date uses a 2 × 2 Year | Age, Month | Day grid (DT-7).
 - **FM-8 Manual save.** Nothing saves until Save is pressed. No autosave, no background updates. Long forms (the interview) save through two buttons only: a form's Save, or the section's Confirm. Choices on client lines are held until Confirm; nothing saves in the background.
 
-### 4C. Confirming a client's answers
+### 5C. Confirming a client's answers
 
 - **FM-9 The Yes / No line.** Wherever a practitioner confirms a Yes / No answer, it is one line: the client's answer, then Yes / No buttons. There is no "Not applicable". **Two rules.** (a) Colour compares with the client only:
   - none when the client wasn't asked or there's no self-report;
@@ -145,7 +164,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 - **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). Client forms don't collect people; people are created in the interview. Professionals and organisations a client typed on the intake (GP, prescribers, other professionals, insurer, health fund, plan manager) appear in interview sections 2 and 4 with Link and ✗. Link opens a side panel with the closest matches first (never linked automatically) and Add new, pre-filled; linking creates the medical contact or claim. Linking the intake's GP sets that contact as Main; nothing else does. '+ Add new' follows PN-2: the shared professional or organisation form, pre-filled from the client's answer; closing the saved details links it.
 - **FM-11 Confirm with warnings.** Confirm is never blocked by open items. Unanswered questions and yellow lines are warnings: Confirm asks "Confirm with N warning(s)?", listing them, with Confirm anyway or Go back. Confirming leaves yellow items yellow, and the section shows "Confirmed · N warnings". One confirmation process throughout. This is the one exception to FM-16.
 
-### 4D. Section forms
+### 5D. Section forms
 
 - **FM-12 One form per section, used everywhere.** Each section of client information has one form that edits the whole group at once (e.g. Personal details: contact details plus ethnicity and religion). Lists (emergency contacts, professionals, people, history items) have one form per entry, with ⊕ to add. The same form opens from the client page, the Background page, the interview and anywhere else that edits that information.
 - **FM-13 Section form panel.** Section forms open in the shared `SidePanel`. Layout and steps as PN-2. Save returns to the same place on the page, and the changed section briefly highlights. Back with changes asks "Discard changes?" (PN-5).
@@ -153,7 +172,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 - **FM-15 One-section forms** show no progress bar and no section card. The questions sit directly under the header.
 - **FM-16 Required questions: one main rule.** An unanswered required question stops Save, Submit and Next (AT-24). This applies to every form unless a rule names an exception. **Exception:** the Background interview (FM-11).
 
-## 5. Panels, dialogs and confirmations (PN)
+## 6. Panels, dialogs and confirmations (PN)
 
 Use the side panel to look at or edit one item, and a dialog only to ask a short question.
 
@@ -188,7 +207,7 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
 - **PN-7 One send panel.** Every email or communication is sent from the shared send panel (`components/shared/send-email-panel/`), a side panel over the page you're on. Each kind of email (communication, treatment plan, report, crisis plan, pre-session questionnaire) is one entry in its registry. Send closes it and returns you to the page; with changes, leaving asks "Discard changes?" (PN-5). Opened from inside a record panel, it is the second panel. A guard stops screens building their own.
   - **Welcome email.** After a client's first appointment is saved, the details offer "Send welcome email?"; never sent automatically. Template "Welcome" (protected) with the Intake → Agreement link. On a same-day first appointment it replaces the automatic pre-session prompt.
 
-## 6. Lists, tables, trees and empty states (LS)
+## 7. Lists, tables, trees and empty states (LS)
 
 Pick the shape by what the reader does with it.
 
@@ -205,7 +224,7 @@ Pick the shape by what the reader does with it.
 - **LS-3 Info pages** show every field, empty or not, in groups divided by a thin line, with Connected links last.
 - **LS-4 Results tables** show the question on the left and the answer on the right, in form order.
 
-## 7. Colours and status (CL)
+## 8. Colours and status (CL)
 
 Every colour has one meaning and comes from `lib/ui/status-colours.ts`.
 
@@ -214,7 +233,7 @@ Every colour has one meaning and comes from `lib/ui/status-colours.ts`.
 
 | Colour | Meaning | Used for |
 | --- | --- | --- |
-| Grey (neutral) | Not started; nothing to flag | Untouched sections, empty states |
+| Grey (neutral) | Not started; nothing to flag; locked field fill (FD-9) | Untouched sections, empty states; grey fill on a locked control only |
 | Amber (attention) | Needs your attention | In progress, Pre-filled, warnings, "to discuss" highlights, funding running low |
 | Green (done) | Done or active | Confirmed sections, active claims |
 | Red (problem) | Problem or risk | Errors, failed saves, urgent risk |
@@ -226,7 +245,7 @@ Every colour has one meaning and comes from `lib/ui/status-colours.ts`.
 - **CL-5 A new meaning** is added to the colour file first, with Ben's agreement, then used.
 - **CL-6 Mockups** copy their colour values from the colour file.
 
-## 8. Dates, numbers and wording (DT)
+## 9. Dates, numbers and wording (DT)
 
 All dates show in the practice's time zone, in one format, from one shared helper.
 
@@ -271,7 +290,7 @@ All dates show in the practice's time zone, in one format, from one shared helpe
 
   The guard (`lib/ui/date-fields-guard.selftest.ts`) enforces points 1 and 2.
 
-## 9. Phone and touch (PH)
+## 10. Phone and touch (PH)
 
 Every screen is designed for a 390 px phone first, then widened for desktop.
 
@@ -284,7 +303,7 @@ Every screen is designed for a 390 px phone first, then widened for desktop.
 - **PH-7 Pop-ups fit the visible screen.** Dialogs and panels use `dvh`, never `vh`, so Safari's toolbars never hide their bottom; they scroll inside, and every button can be reached. The guard `lib/ui/viewport-units.selftest.ts` checks this.
 - Date and time fields follow DT-7's iPhone rules.
 
-## 10. Client-facing pages (CP)
+## 11. Client-facing pages (CP)
 
 What clients see (assessment links and, later, the pre-session form) is calm, plain and the same for every assessment.
 
@@ -301,7 +320,7 @@ What clients see (assessment links and, later, the pre-session form) is calm, pl
 - **CP-11 Helpful pre-fills.** A client form may fill in an answer or add a first card from an earlier answer (e.g. Divorced → "Yes" to past relationships and a "Your former partner" card). It only fills what's unanswered, never overwrites the client, and shows "Filled in from your relationship status. Change it if it's not right." until they change it. (Not used by the Background self-report since v5.) The intake also pre-fills first name, last name, mobile and email from the client's own record, on the same terms. For a client already on file, the intake pre-fills what's held: details, preferences, emergency contacts, GP and professionals, and medication. Medicare and NDIS numbers are shown only as their last three digits, with Change to enter new ones. A detail shown as on file counts as answered for the section chip (CP-10), until the client taps Change. If the client keeps it, the answer is saved as on file and the results show "On file, not changed". A changed date of birth is confirmed with the shared confirm dialog ("Change your date of birth?", with Change date and Don't change date, which puts back the date on file); a date in the future is an error and can't be submitted. Removing a pre-filled emergency contact doesn't delete it; it's flagged to the practitioner.
 - **CP-12 The Agreement.** A client form with one question: the full agreement on the page (never a scroll box or a link), its version number, one tick ("I have read this agreement and I accept it.") and Submit. It follows the Intake when the client hasn't accepted the current version, and can be sent on its own. A version's text never changes; a change to the service is a new version. Each acceptance stores the version, the name on file, and the date and time, and makes one PDF with a fingerprint. It's a record of its own, not an assessment result. No typed name, signature, IP address or device details. A draft version says "Draft, for testing only" on the page, the client page and every PDF page. The client page's Agreement card shows "Agreement needed" (amber) or "Accepted" (green), with Send agreement or Download PDF.
 
-## 11. Assessments and results (AS)
+## 12. Assessments and results (AS)
 
 Every assessment, client or practitioner, is data in the database, filled in on the shared form and shown on the shared results view.
 
@@ -315,7 +334,7 @@ Every assessment, client or practitioner, is data in the database, filled in on 
 - **AS-8 Repeated, unscored assessments** (e.g. Stressors) are dated results like any other. Their summary box lists what's current and shows 'Compared over time': each category against up to six results, newest first (client-completed columns marked ' · client') (Yes / No / —), with changes in bold.
 - **AS-9 One assessment for everyone.** When the client and the practitioner both answer the same thing (e.g. Stressors), it is one assessment with one set of questions, written to the client ("you"), so results compare over time. Each result records who completed it (client by link, or practitioner); the interview prefills from the practitioner's latest result and colours lines from the client's latest (FM-9).
 
-## 12. Background interview and trees (IV)
+## 13. Background interview and trees (IV)
 
 The interview fills in the client's record, one numbered section at a time, and every section ends with one Confirm.
 
@@ -338,7 +357,7 @@ The interview fills in the client's record, one numbered section at a time, and 
 - **IV-9 Sections and parts.** Fifteen sections in three parts: From the intake (Contact details, Funding, Emergency contacts, Treating professionals and medical supervision); Background (Gender and sexuality, Ethnicity and religion, Disability, Education, Occupation and finance, Living situation, Intimate relationships and children, Primary caregivers and siblings); Stressors and history (Current stressors, Client history, Significant other history). Current stressors prefill from the latest practitioner Stressors result, with client colours from the client's latest Stressors result (AS-9); saving creates a new dated Stressors result for the interview, and saving again in the same interview updates only that result. The back arrow is always in the sticky bar. With no self-report, one line says so and no client lines show.
 - **IV-10 Background page.** The Client Background page is the interview without client lines or Confirm: the same sections, parts, order, rows, Still to ask lines, trees and forms, from one shared component. Sections are foldable cards, closed by default, with a short summary when folded. The page's one action is 'Start background interview', which opens the Start assessment page with the interview pre-selected (AS-7); an interview in progress shows as one line under the header with its counts and Resume.
 
-## 13. Navigation and the back arrow (NV)
+## 14. Navigation and the back arrow (NV)
 
 Every page has a type, and its type decides which pages its back arrow may return to: Back always goes one step up the hierarchy, to the parent that opened the page, or to the page's default parent.
 
@@ -411,7 +430,7 @@ Record forms and Guided forms are never a parent. Section 13B lists every page w
   7. In the final message, state the page's type, default parent and allowed parents.
 - **NV-10** Retired 19 Dec 2026, now part of PN-2.
 
-### 13B. Page map
+### 14B. Page map
 
 Every page, with its type and default parent. Pages marked † are known gaps (Appendix A).
 
@@ -498,7 +517,7 @@ Every page, with its type and default parent. Pages marked † are known gaps (A
 
 Outside the map: `/` and `/clients/[client_id]/intake-interview` (redirects; the second is to be retired), `/login`, `/q/[token]` (opens a client link (PV-11)), `/q` (client page, CP).
 
-## 14. Privacy and security (PV)
+## 15. Privacy and security (PV)
 
 The app holds health information, the most sensitive kind of personal information. Every change follows Australian law (the Privacy Act 1988 and the Australian Privacy Principles, and the NSW Health Records and Information Privacy Act 2002) and industry best practice, using HIPAA's safeguards as the benchmark. When a rule here and a design rule disagree, this section wins. When in doubt, stop and ask Ben.
 
@@ -532,11 +551,11 @@ The app holds health information, the most sensitive kind of personal informatio
   - **Protected requests.** Client pages are sent with `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and `noindex`. Submits identify the step from the session cookie, must name the step the page showed (a mismatch reloads the page, and nothing is saved), and must come from the app's own origin.
   - **Rate limited.** The Vercel firewall limits all requests to `/q` and the client submit routes to 30 a minute per IP address, then blocks that address for 10 minutes. On Hobby this is one rule; on Pro, pages and submits get separate rules. Throttling, never lockout, following NIST SP 800-63B-4.
 
-## 15. Assessment templates (AT)
+## 16. Assessment templates (AT)
 
 Assessment questions use the form engine's elements, including `month_year` for a month and year (FM-1). Every assessment uses one of four templates. A template is a fixed order of page parts, and each part has one look and one behaviour.
 
-### 15A. The templates and names
+### 16A. The templates and names
 
 - **AT-1 Four templates.** Every assessment is labelled with one template and follows it exactly. The template follows the layout, not who completes it. A new assessment is given a template before it is built.
 
@@ -547,7 +566,7 @@ Assessment questions use the form engine's elements, including `month_year` for 
 | Client form (AT-16) | Long forms in sections, sent to clients | Anything the practitioner completes | Background self-report; the intake when built |
 | Imported (AT-17) | Results completed elsewhere and uploaded | Anything completed in the app | SAGE-SR Background, SAGE-SR Core, SAGE-SR Personality |
 
-  **The one exception** is the Background interview. It belongs to no template and keeps its own rules (section 12, IV), including one Confirm per section and never blocking Confirm (FM-11, AT-21).
+  **The one exception** is the Background interview. It belongs to no template and keeps its own rules (section 13, IV), including one Confirm per section and never blocking Confirm (FM-11, AT-21).
 
 - **AT-2 Three names.** Every assessment has three names, and each place uses exactly one:
 
@@ -557,7 +576,7 @@ Assessment questions use the form engine's elements, including `month_year` for 
 | Nickname | GAD-7 | Everywhere else in the app: form titles, lists, Start assessment, results pages, emails to the practitioner |
 | Client-facing name | Anxiety | Everything the client sees: the client's form, the email or text with their link. Only Questionnaires and Client forms have one |
 
-### 15B. Page parts
+### 16B. Page parts
 
 Each part is built once as a shared component and used by every template that lists it.
 
@@ -585,7 +604,7 @@ Each part is built once as a shared component and used by every template that li
 - **AT-12 Required mark.** A required question shows a red * after its text. Optional questions have no mark. A sub-question is required only while it is shown. Which questions are required is set per assessment; on client forms, only what is clinically necessary (CP-3). On a single tick box, the * sits at the end of its label.
 - **AT-13 Buttons.** At the end of the form, never floating (FM-14), laid out by screen width (BT-8). One primary button per form (BT-2). Labels: Submit (send the form), Cancel (practitioner: leave without saving), Back and Next (between pages of a split Client form).
 
-### 15C. The templates, part by part
+### 16C. The templates, part by part
 
 - **AT-14 Questionnaire.** The original client GAD-7 is the reference design. One page, no sections, chips or sub-questions.
 
@@ -636,7 +655,7 @@ Each part is built once as a shared component and used by every template that li
 
   Never started from Start assessment (AS-7) and never sent to clients.
 
-### 15D. Submitting
+### 16D. Submitting
 
 - **AT-18 Questionnaire, client.**
   - Nothing is saved before Submit, and nothing is kept on the device (PV-4).
@@ -647,16 +666,16 @@ Each part is built once as a shared component and used by every template that li
   - Cancel, or any way of leaving (back arrow, menu, browser back) with something answered or the date changed: asks "Discard your answers?" (PN-5). With nothing changed: leaves without asking.
   - A Practitioner assessment has one Submit for the whole form, never one per section.
 - **AT-20 Client form.** As AT-18. On a form split into pages, Next checks only that page's required questions and won't move on until they're answered; Back never checks and never loses answers.
-- **AT-21 Background interview (the exception).** One Confirm per section. Confirm is never blocked: unanswered questions and differences become warnings, and Confirm asks "Confirm with N warning(s)?" (FM-11). Rules in section 12 (IV).
+- **AT-21 Background interview (the exception).** One Confirm per section. Confirm is never blocked: unanswered questions and differences become warnings, and Confirm asks "Confirm with N warning(s)?" (FM-11). Rules in section 13 (IV).
 
-### 15E. After submitting, editing and errors
+### 16E. After submitting, editing and errors
 
 - **AT-22 After Submit.** Clients: the one shared thank-you page (CP-5), which never names the practitioner. Practitioners: the new result's results page (AT-23), whose back arrow goes to the client's Assessments.
 - **AT-23 Results page.** The shared results view for every template (AS-1, AS-3): header with the nickname and, under it, the formal name; the details card, which on results pages adds a third line under the date, "Completed by client" or "Completed by practitioner" (Imported: client); the summary box; then every shown question with its full reference (AT-11) and answer, in form order. An optional question left blank shows "Not answered".
 - **AT-24 Missing required answers.** Each missed question gets a red outline and "Please answer this question." under it (FM-4). The page scrolls to the first one and moves focus to it. A red line above the Submit button also says how many need an answer ("2 questions need an answer"), so the reason is visible where the button was tapped. The errors clear as each question is answered. A question can have its own message for a missing answer (Agreement: 'Tick the box to accept the agreement.'). A form with one question shows no count line.
 - **AT-25 Editing an earlier result** (practitioner). Only results the practitioner completed can be edited. A client's answers are kept as the client gave them and are never changed by the practitioner: a client-completed result has no Edit. Editing opens the same form with the saved answers filled in and the details card showing the result's date. Submit updates that result (never a new one) and returns to its results page. Cancel follows AT-19.
 
-### 15F. Edge cases
+### 16F. Edge cases
 
 - **AT-26 Edge cases.** What happens in situations the templates don't show:
 
@@ -677,7 +696,7 @@ Each part is built once as a shared component and used by every template that li
 | Phone rotated or window resized mid-form | Layout follows the new width (BT-8); answers are kept | Agreed |
 | Practitioner opens a result the client completed | Read only: no Edit (AT-25) | Agreed |
 
-### 15G. Accessibility
+### 16G. Accessibility
 
 - **AT-27 Accessibility** (WCAG 2.2 AA).
   - Each question is one group with its number and text as the group's label, so screen readers read "3. Trouble relaxing, required" before the answers.
@@ -691,7 +710,7 @@ Each part is built once as a shared component and used by every template that li
 
 This is where the system doesn't match the guide yet. Add a row when a gap is found; delete it when fixed, and note the fix in the Change log. Last checked 28 Nov 2026 against `main` (`618765a`).
 
-**Under ongoing review:** NV (section 13, Navigation). It's checked in every round's review and by the monthly health audit. Any back arrow that lands somewhere unexpected becomes a new parent-memory selftest.
+**Under ongoing review:** NV (section 14, Navigation). It's checked in every round's review and by the monthly health audit. Any back arrow that lands somewhere unexpected becomes a new parent-memory selftest.
 
 | Rule | Area | Gap | Planned fix |
 | --- | --- | --- | --- |
@@ -726,6 +745,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 22 Dec 2026 | FD-1 to FD-13, FM-1, FM-5, FM-6, TX-1, TX-4, CL-2 | Fields (FD): one shape, one component per kind; shared `components/shared/fields/`; FM/TX/CL point at FD | FD.1 |
 | 22 Dec 2026 | DT-7, FM-5, PH-2 | Flexible date is a 2 × 2 Year \| Age, Month \| Day grid; no ⇄ or grey fill; day lists use days in the month; side-by-side parts at least 100 px at 375 px | CE.1a.7 |
 | 21 Dec 2026 | DT-8 | DT-8 picking dates, one template | CE.1a.6 |
 | 21 Dec 2026 | DT-7 | Flexible date picks Year or Age from one dial; the other fills in; only the date is stored | Round CE.1a.5 |
@@ -786,7 +806,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 | 28 Nov 2026 | CP-7 | Sheet buttons sit in the content on phones, not a fixed footer | Round AY.4 (phone testing) |
 | 28 Nov 2026 | CP-7, FM-1, FM-5 | Client-form people and history entries open in a sheet; Age and Passed away share a line; year they passed away added | Round AY.3 (phone testing) |
 | 28 Nov 2026 | NV-2, NV-7, NV-10, 13B | Linked Entity details allowed as parents; links into pages with no back arrow always allowed; Edit form parent when the record has no page; added NV-10 Create and return; 13B parents without a client | Round NV.1 |
-| 28 Nov 2026 | NV-1 to NV-9, PG-2 | Added section 13 Navigation: page types, default and allowed parents, one remembered parent per page, back labels, page registry and guard test, page map (13B); PG-2 now points to NV | Chat with Ben |
+| 28 Nov 2026 | NV-1 to NV-9, PG-2 | Added section 13 Navigation: page types, default and allowed parents, one remembered parent per page, back labels, page registry and guard test, page map (14B); PG-2 now points to NV | Chat with Ben |
 | 28 Nov 2026 | PH-5, FM-1 | Client-form footer not fixed; radio rows always outlined | Round AY.2 (phone testing) |
 | 28 Nov 2026 | GU-2, GU-3 | Committed to the repo as `docs/design-guide.md`; Cursor always-on rule added | Round DG |
 | 28 Nov 2026 | AS-6 | Added: element keys are unique across all assessments; new keys take the assessment's prefix | Review of round AY |

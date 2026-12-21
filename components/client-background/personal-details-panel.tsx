@@ -126,6 +126,8 @@ export function PersonalDetailsPanel({
   )
 
   const [contact, setContact] = useState<PersonalDetailsContactInput>(savedSnapshot.contact)
+  const [dateOfBirthPartial, setDateOfBirthPartial] = useState(false)
+  const [dateOfBirthError, setDateOfBirthError] = useState<string | null>(null)
   const [ethnicity, setEthnicity] = useState<EthnicityDraft>(savedSnapshot.ethnicity)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -174,6 +176,12 @@ export function PersonalDetailsPanel({
       return
     }
 
+    if (dateOfBirthPartial) {
+      setDateOfBirthError("Enter the year, month and day.")
+      return
+    }
+    setDateOfBirthError(null)
+
     let ageOnArrival: number | null = null
     if (ethnicity.bornInAustralia === false && ethnicity.ageOnArrivalText.trim() !== "") {
       const trimmed = ethnicity.ageOnArrivalText.trim()
@@ -209,6 +217,7 @@ export function PersonalDetailsPanel({
     const result = await savePersonalDetailsAction(clientId, {
       contact,
       ethnicity: ethnicityPayload,
+      dateOfBirthPartial,
     })
     setSaving(false)
 
@@ -252,6 +261,11 @@ export function PersonalDetailsPanel({
             idPrefix="personal_details"
             value={contact}
             onChange={(next) => setContact(normalizeContact(next))}
+            dateOfBirthError={dateOfBirthError}
+            onDateOfBirthPartialChange={(partial) => {
+              setDateOfBirthPartial(partial)
+              if (!partial) setDateOfBirthError(null)
+            }}
           />
         </section>
 

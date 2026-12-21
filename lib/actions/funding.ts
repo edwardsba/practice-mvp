@@ -27,6 +27,7 @@ import {
   simpleReports,
 } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
+import { rangeError } from "@/lib/dates/range"
 import { db } from "@/lib/db"
 import {
   ADDABLE_RELATIONSHIP_ROLES,
@@ -530,6 +531,11 @@ export async function upsertClaim(
 
   if (!claimTypeId) {
     return { error: "Claim type is required." }
+  }
+
+  const claimRangeError = rangeError(startDate, endDate)
+  if (claimRangeError) {
+    return { error: claimRangeError }
   }
 
   const [claimTypeRow] = await db
@@ -1596,6 +1602,11 @@ export async function upsertFundingApproval(
 
   if (!clientId) {
     return { error: "Client is required." }
+  }
+
+  const approvalRangeError = rangeError(startDate, endDate)
+  if (approvalRangeError) {
+    return { error: approvalRangeError }
   }
 
   if (claimId === CREATE_PRIVATE_CLAIM) {

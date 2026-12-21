@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Input } from "@/components/ui/input"
+import { DateRangeField } from "@/components/shared/date-fields"
 import type {
   CompletedAppointment,
   PsfFeedbackSession,
@@ -78,26 +78,17 @@ export function FeedbackOverTimeTable({
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="feedback_date_start" className="text-sm font-medium">
-            From
-          </label>
-          <Input
-            id="feedback_date_start"
-            type="date"
-            value={dateStart}
-            onChange={(e) => setDateStart(e.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="feedback_date_end" className="text-sm font-medium">
-            To
-          </label>
-          <Input
-            id="feedback_date_end"
-            type="date"
-            value={dateEnd}
-            onChange={(e) => setDateEnd(e.target.value)}
+        <div className="min-w-0 flex-1">
+          <DateRangeField
+            id="feedback"
+            startLabel="From"
+            endLabel="To"
+            start={dateStart}
+            end={dateEnd}
+            endRequired
+            endOptional={false}
+            onStartChange={setDateStart}
+            onEndChange={setDateEnd}
           />
         </div>
         {(dateStart || dateEnd) && (

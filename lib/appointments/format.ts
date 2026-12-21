@@ -70,10 +70,3 @@ export function formatAppointmentStatus(status: string): string {
   }
   return status
 }
-
-export function formatTimeForInput(value: string | null): string {
-  if (!value) return ""
-  const match = value.match(/^(\d{2}):(\d{2})/)
-  if (!match) return value
-  return `${match[1]}:${match[2]}:00`
-}

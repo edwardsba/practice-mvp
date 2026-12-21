@@ -21,6 +21,7 @@ import {
   treatmentPlans,
 } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
+import { isRangeValid, RANGE_END_BEFORE_START } from "@/lib/dates/range"
 import { db } from "@/lib/db"
 import { getSignatureAsDataUrl } from "@/lib/practitioner/signature"
 import {
@@ -357,7 +358,7 @@ export async function fetchReportResultsForRange(
     }
   }
 
-  if (dateRangeStart > dateRangeEnd) {
+  if (!isRangeValid(dateRangeStart, dateRangeEnd)) {
     return {
       preview: {
         phq9Results: [],
@@ -367,7 +368,7 @@ export async function fetchReportResultsForRange(
         assistResults: [],
         btpResults: [],
       },
-      error: "Start date must be on or before end date.",
+      error: RANGE_END_BEFORE_START,
     }
   }
 

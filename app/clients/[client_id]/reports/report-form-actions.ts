@@ -25,6 +25,7 @@ import type { LetterBodyDoc } from "@/lib/reports/letter-body-types"
 import { resolveReportType, type ReportSnapshot } from "@/lib/reports/snapshot"
 import { resolveTemplateKey } from "@/lib/reports/templates"
 import { todayDateString } from "@/lib/appointments/format"
+import { isRangeValid, RANGE_END_BEFORE_START } from "@/lib/dates/range"
 import type { ReportRecipient } from "@/lib/reports/snapshot"
 
 type ParsedReportValues = {
@@ -264,8 +265,8 @@ async function parseReportForm(
     if (!dateRangeStart || !dateRangeEnd) {
       return { error: "Please select a start and end date." }
     }
-    if (dateRangeStart > dateRangeEnd) {
-      return { error: "Start date must be on or before end date." }
+    if (!isRangeValid(dateRangeStart, dateRangeEnd)) {
+      return { error: RANGE_END_BEFORE_START }
     }
     const result = await fetchReportResultsForRange(
       clientId,

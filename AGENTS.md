@@ -165,6 +165,7 @@ Every assessment — practitioner or client — uses only these shared element t
 | **short_text** | One-line input (`min-h-11`) |
 | **long_text** | Multi-line textarea |
 | **date** | Date input (`YYYY-MM-DD`) |
+| **month_year** | Shared `MonthYearField`: Month then Year. Stored `YYYY-MM`. |
 | **text_list** | Growing short-text boxes; trailing empty row; blanks ignored |
 | **person_list** | Collapsed bordered lines (name + muted " · " facts + Edit); open editor "Person N" / Remove / Done; dashed "+ Add …" from `list_config_json`. Optional `labels` map for field wording; optional `passedAway` tick (hides/clears age; collapsed shows "passed away") |
 | **history_list** | Same list pattern; collapsed "What · from when"; fields `what` / `when`; optional `labels` for those keys |
@@ -215,7 +216,7 @@ Relationship and history trees share one visual system and one add control:
 
 **Info page:** header is avatar (people) or tag (events) or nothing (relationships, issues) + large title + one summary line + ×. Body groups use a thin rule and a small uppercase grey heading; each field is label (~40%) / value, with empty values as grey italic "Not recorded". Last group is **Connected** (tappable links). Footer is **Edit** only.
 
-**Form:** same groups and order as the info page; **one field per line** (full width). Choices with four or fewer options are tap buttons (`ChoiceButtons`); longer lists stay dropdowns. Year / Month / Day (`PartialDatePicker`) stays on one line — the only exception — and age is typed into Year (no separate Age box). Footer fixed at the bottom: **Remove** (existing only) · **Cancel** · **Save**. New items keep the grey "Adding to: …" context strip. Do not put **Add another** or **Add step** in the panel; add the next item or a sub-step with ⊕ on the tree.
+**Form:** same groups and order as the info page; **one field per line** (full width). Choices with four or fewer options are tap buttons (`ChoiceButtons`); longer lists stay dropdowns. A flexible date follows design guide DT-8: Year ⇄ Age, then Month and Day on the next line. Footer fixed at the bottom: **Remove** (existing only) · **Cancel** · **Save**. New items keep the grey "Adding to: …" context strip. Do not put **Add another** or **Add step** in the panel; add the next item or a sub-step with ⊕ on the tree.
 
 Left bars are straight with square corners at every level; hover/selected soft fills sit inside the bar and must not bend it.
 
@@ -252,6 +253,8 @@ Appointment automations: `lib/appointments/run-automations.ts` via daily cron (`
 ## Dates and localisation
 
 - Use helpers from `lib/dates/practice-time.ts` (`todayDateString`, `practiceLocalToUtc`, etc.).
+- Any year, month, day or time entry uses the shared date tools: see design guide DT-8.
+- Enter dates and times only with `components/shared/date-fields/` and `lib/dates/` (DT-7).
 - Do not casually parse date-only strings as UTC.
 - `PRACTICE_TIMEZONE` is hardcoded; multi-TZ needs cron/query changes, not only this constant.
 - Prefer existing appointment/format helpers for display.

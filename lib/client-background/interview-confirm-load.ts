@@ -6,10 +6,10 @@ import "server-only"
 
 import { and, eq } from "drizzle-orm"
 
-import { assessAge, displayedAge } from "@/lib/client-background/age"
+import { assessAge, displayedAge } from "@/lib/dates/age"
 import type { InterviewConfirmFile } from "@/lib/client-background/interview-confirm-presence"
 import { loadClientBackground } from "@/lib/client-background/load"
-import { parsePartialDate } from "@/lib/client-background/partial-date"
+import { parsePartialDate } from "@/lib/dates/partial-date"
 import { professionalOptionLabel } from "@/lib/client-background/professionals"
 import { emptyDemographics } from "@/lib/client-background/types"
 import { formatClientDisplayName } from "@/lib/clients/display-name"

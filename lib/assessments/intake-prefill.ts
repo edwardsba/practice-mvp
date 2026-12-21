@@ -5,6 +5,8 @@
 
 import { serializePersonListEntry } from "@/lib/assessments/form-lists"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
+import { formatMonth } from "@/lib/dates/format"
+import { monthYearStored } from "@/lib/dates/month-year"
 
 /** Saved when the client keeps Medicare or NDIS details that are already on file. */
 export const INTAKE_ON_FILE_VALUE = "on_file"
@@ -109,12 +111,9 @@ function lastThree(value: string | null | undefined): string | null {
 }
 
 function expiryLabel(value: string | null | undefined): string | null {
-  const raw = text(value)
-  const yearMonth = /^(\d{4})-(\d{2})$/.exec(raw)
-  if (yearMonth) return `${yearMonth[2]}/${yearMonth[1]}`
-  const monthYear = /^(\d{2})\/(\d{4})$/.exec(raw)
-  if (monthYear) return raw
-  return null
+  const stored = monthYearStored(text(value))
+  if (!stored) return null
+  return formatMonth(stored) || null
 }
 
 export function medicareOnFileLabel(input: {

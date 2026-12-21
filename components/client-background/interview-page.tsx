@@ -50,7 +50,7 @@ import type { StressorsCategoryKey } from "@/lib/assessments/definitions/stresso
 import { formatStressorsDate } from "@/lib/assessments/stressors-summary"
 import { backgroundSelfReportToClientBackground } from "@/lib/background-questionnaire/to-client-background"
 import type { BackgroundSelfReport } from "@/lib/background-questionnaire/types"
-import { assessAge, displayedAge } from "@/lib/client-background/age"
+import { assessAge, displayedAge } from "@/lib/dates/age"
 import { buildSections1To10ForMode } from "@/lib/client-background/background-page-model"
 import {
   backgroundChecks,
@@ -131,7 +131,7 @@ import {
 } from "@/lib/client-background/interview-tree-headings"
 import { interviewSectionWarnings } from "@/lib/client-background/interview-warnings"
 import type { ReasonSupport } from "@/lib/client-background/load"
-import { parsePartialDate } from "@/lib/client-background/partial-date"
+import { parsePartialDate } from "@/lib/dates/partial-date"
 import {
   emptyBlockAnswers,
   emptyMedicationSupervision,

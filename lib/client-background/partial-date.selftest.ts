@@ -1,15 +1,15 @@
 import assert from "node:assert/strict"
 
+import { describeClientAge, resolveAgeOnlyBoundary } from "@/lib/client-background/age"
+import { agePrecisionNote, assessAge, displayedAge, typedAgeMatches, yearFromTypedAge } from "@/lib/dates/age"
 import {
-  agePrecisionNote,
-  assessAge,
-  describeClientAge,
-  displayedAge,
-  resolveAgeOnlyBoundary,
-  typedAgeMatches,
-  yearFromTypedAge,
-} from "@/lib/client-background/age"
-import { daysInMonth, formatPartialDate, parsePartialDate } from "@/lib/client-background/partial-date"
+  daysInMonth,
+  formatPartialDate,
+  isPartialDate,
+  parsePartialDate,
+  partialDateFromYearMonthDay,
+  yearMonthDayFromPartialDate,
+} from "@/lib/dates/partial-date"
 import { sanitizeOccupation } from "@/lib/client-background/sanitize"
 import { estimatedCurrentAge } from "@/lib/client-background/visibility"
 
@@ -20,6 +20,24 @@ assert.equal(formatPartialDate(parsePartialDate("1964-02-31")), "1964-02-31")
 assert.equal(formatPartialDate(parsePartialDate("2000-06-15T00:00:00.000Z")), "2000-06-15")
 assert.equal(daysInMonth(2024, 2), 29)
 assert.equal(daysInMonth(2023, 2), 28)
+
+assert.equal(partialDateFromYearMonthDay({ year: 2019, month: null, day: null }), "2019")
+assert.equal(partialDateFromYearMonthDay({ year: 2019, month: 3, day: null }), "2019-03")
+assert.equal(partialDateFromYearMonthDay({ year: 2019, month: 3, day: 4 }), "2019-03-04")
+assert.equal(partialDateFromYearMonthDay({ year: null, month: 3, day: 4 }), "")
+assert.deepEqual(yearMonthDayFromPartialDate("2019"), { year: 2019, month: null, day: null })
+assert.deepEqual(yearMonthDayFromPartialDate("2019-03"), { year: 2019, month: 3, day: null })
+assert.deepEqual(yearMonthDayFromPartialDate("2019-03-04"), { year: 2019, month: 3, day: 4 })
+assert.deepEqual(yearMonthDayFromPartialDate("about age 25"), {
+  year: null,
+  month: null,
+  day: null,
+})
+assert.equal(isPartialDate("2019"), true)
+assert.equal(isPartialDate("2019-03"), true)
+assert.equal(isPartialDate("2019-03-04"), true)
+assert.equal(isPartialDate("about age 25"), false)
+assert.equal(isPartialDate(""), false)
 
 const asOf = "2026-10-06"
 assert.equal(yearFromTypedAge(30, { kind: "today", asOf }), "1996")

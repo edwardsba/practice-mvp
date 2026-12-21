@@ -1,5 +1,5 @@
-import { assessAge } from "@/lib/client-background/age"
-import { parsePartialDate } from "@/lib/client-background/partial-date"
+import { assessAge } from "@/lib/dates/age"
+import { parsePartialDate } from "@/lib/dates/partial-date"
 import type { RelationshipRecord, RelationshipToClient } from "@/lib/client-background/types"
 import { todayDateString } from "@/lib/dates/practice-time"
 

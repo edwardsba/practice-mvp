@@ -24,6 +24,8 @@ import {
   assignQuestionNumbers,
   type QuestionNumberElement,
 } from "@/lib/assessments/question-numbers"
+import { formatMonth } from "@/lib/dates/format"
+import { monthYearStored } from "@/lib/dates/month-year"
 import { PRACTICE_TIMEZONE } from "@/lib/dates/practice-time"
 import { practitionerSectionLabels } from "@/lib/assessments/practitioner-section-letters"
 import { hasLetterSectionPrefix } from "@/lib/assessments/section-presentation"
@@ -188,6 +190,15 @@ function displayAnswer(
       }
     case "date":
       return { kind: "text", value: formatDateAnswer(values[0]) }
+    case "month_year": {
+      const raw = values[0]!
+      if ((INTAKE_ON_FILE_KEYS as readonly string[]).includes(element.elementKey)) {
+        const onFile = intakeOnFileDisplay(raw)
+        if (onFile !== raw) return { kind: "text", value: onFile }
+      }
+      const stored = monthYearStored(raw)
+      return { kind: "text", value: stored ? formatMonth(stored) : raw }
+    }
     default:
       return { kind: "text", value: values[0] }
   }

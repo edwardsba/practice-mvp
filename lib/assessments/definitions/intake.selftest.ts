@@ -46,6 +46,18 @@ check("medicare expiry shows for medicare", showWhenOf("in_medicare_expiry"), {
   key: "in_funding",
   in: ["medicare"],
 })
+check(
+  "medicare expiry is a month and year",
+  INTAKE_ELEMENTS.find((element) => element.elementKey === "in_medicare_expiry")
+    ?.elementType,
+  "month_year"
+)
+check(
+  "medicare expiry question",
+  INTAKE_ELEMENTS.find((element) => element.elementKey === "in_medicare_expiry")
+    ?.questionText,
+  "Card expiry"
+)
 check("NDIS number shows for ndis", showWhenOf("in_ndis_number"), {
   key: "in_funding",
   in: ["ndis"],

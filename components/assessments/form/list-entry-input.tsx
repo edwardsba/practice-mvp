@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from "react"
 
 import { RadioOptionList } from "@/components/assessments/form/radio-option-list"
+import { FlexibleDateField, FlexibleRangeField } from "@/components/shared/date-fields"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Input } from "@/components/ui/input"
 import {
   addAnotherListButtonLabel,
   CONDITION_PREFILL_HINT,
-  currentCalendarYear,
   EMPTY_LIST_CARD_JSON,
   formatHistoryListEntryLine,
   formatPersonListEntryLine,
@@ -22,6 +22,7 @@ import {
   listCardTitle,
   listFieldLabel,
   listFieldHelp,
+  currentCalendarYear,
   parseHistoryListEntry,
   parsePersonListEntry,
   PERSON_LIST_FIELD_KEYS,
@@ -35,7 +36,191 @@ import {
   type PersonListEntry,
   type PersonListFieldKey,
 } from "@/lib/assessments/form-lists"
+import {
+  flexibleDateToPersonAge,
+  flexibleDateToYearNumber,
+  personAgeToFlexibleDate,
+  storedAgeRoundTrips,
+  yearNumberToFlexibleDate,
+} from "@/lib/assessments/person-list-dates"
+import { isPartialDate, parsePartialDate } from "@/lib/dates/partial-date"
+import { todayDateString } from "@/lib/dates/practice-time"
 import { cn } from "@/lib/utils"
+
+function HistoryWhenField({
+  id,
+  label,
+  value,
+  clientDateOfBirth,
+  onChange,
+}: {
+  id: string
+  label: string
+  value: string
+  clientDateOfBirth: string | null
+  onChange: (when: string) => void
+}) {
+  const partial = isPartialDate(value) ? value.trim() : ""
+  const previous = value.trim() && !partial ? value.trim() : ""
+  const birth = clientDateOfBirth?.trim() || null
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <FlexibleDateField
+        id={id}
+        dateLabel={label}
+        value={partial}
+        mode={birth ? "client-at-event" : "date-only"}
+        clientDateOfBirth={birth}
+        onChange={(next) => onChange(next || previous)}
+      />
+      {previous && !partial ? (
+        <p className="text-sm text-muted-foreground">Previously entered: {previous}</p>
+      ) : null}
+    </div>
+  )
+}
+
+function PreviouslyEntered({ text }: { text: string }) {
+  return <p className="text-sm text-muted-foreground">Previously entered: {text}</p>
+}
+
+/** Living age stays a stored number. The dial shows the year that age works out to. */
+function PersonAgeField({
+  id,
+  label,
+  age,
+  disabled,
+  onAgeChange,
+}: {
+  id: string
+  label: string
+  age: number | undefined
+  disabled?: boolean
+  onAgeChange: (age: number | undefined) => void
+}) {
+  const asOf = todayDateString()
+  const derived = personAgeToFlexibleDate(age, asOf)
+  const [draft, setDraft] = useState<string | null>(null)
+  const draftAge = draft == null || draft === "" ? undefined : flexibleDateToPersonAge(draft, asOf)
+  const draftMatches = draft != null && draftAge === age
+  const value = draftMatches ? draft : derived
+  const previous =
+    age != null && !draftMatches && !storedAgeRoundTrips(age, asOf) ? String(age) : ""
+
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <FlexibleDateField
+        id={id}
+        dateLabel={label}
+        mode="person"
+        value={previous ? "" : value}
+        disabled={disabled}
+        onChange={(next) => {
+          setDraft(next)
+          if (next === "") {
+            onAgeChange(undefined)
+            return
+          }
+          const nextAge = flexibleDateToPersonAge(next, asOf)
+          if (nextAge !== undefined) onAgeChange(nextAge)
+        }}
+      />
+      {previous ? <PreviouslyEntered text={previous} /> : null}
+    </div>
+  )
+}
+
+/** A stored year. Month and day can be picked while the card is open; only the year is stored. */
+function PersonYearField({
+  id,
+  label,
+  year,
+  disabled,
+  help,
+  onYearChange,
+}: {
+  id: string
+  label: string
+  year: number | undefined
+  disabled?: boolean
+  help?: string
+  onYearChange: (year: number | undefined) => void
+}) {
+  const stored = yearNumberToFlexibleDate(year)
+  const [draft, setDraft] = useState<string | null>(null)
+  const draftYear = draft == null ? null : (parsePartialDate(draft).year ?? null)
+  const value = draft != null && draftYear === (year ?? null) ? draft : stored
+
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <FlexibleDateField
+        id={id}
+        dateLabel={label}
+        mode="date-only"
+        value={value}
+        disabled={disabled}
+        onChange={(next) => {
+          setDraft(next)
+          onYearChange(next === "" ? undefined : flexibleDateToYearNumber(next))
+        }}
+      />
+      {help ? <p className="text-xs text-muted-foreground">{help}</p> : null}
+    </div>
+  )
+}
+
+function PersonYearRangeField({
+  id,
+  startLabel,
+  endLabel,
+  fromYear,
+  toYear,
+  disabled,
+  onChange,
+}: {
+  id: string
+  startLabel: string
+  endLabel: string
+  fromYear: number | undefined
+  toYear: number | undefined
+  disabled?: boolean
+  onChange: (next: { fromYear: number | undefined; toYear: number | undefined }) => void
+}) {
+  const storedStart = yearNumberToFlexibleDate(fromYear)
+  const storedEnd = yearNumberToFlexibleDate(toYear)
+  const [startDraft, setStartDraft] = useState<string | null>(null)
+  const [endDraft, setEndDraft] = useState<string | null>(null)
+  const startYear = startDraft == null ? null : (parsePartialDate(startDraft).year ?? null)
+  const endYear = endDraft == null ? null : (parsePartialDate(endDraft).year ?? null)
+  const start = startDraft != null && startYear === (fromYear ?? null) ? startDraft : storedStart
+  const end = endDraft != null && endYear === (toYear ?? null) ? endDraft : storedEnd
+
+  return (
+    <FlexibleRangeField
+      id={id}
+      mode="date-only"
+      startLabel={startLabel}
+      endLabel={endLabel}
+      start={start}
+      end={end}
+      disabled={disabled}
+      onStartChange={(next) => {
+        setStartDraft(next)
+        onChange({
+          fromYear: next === "" ? undefined : flexibleDateToYearNumber(next),
+          toYear,
+        })
+      }}
+      onEndChange={(next) => {
+        setEndDraft(next)
+        onChange({
+          fromYear,
+          toYear: next === "" ? undefined : flexibleDateToYearNumber(next),
+        })
+      }}
+    />
+  )
+}
 
 const LIVES_WITH_OPTIONS = [
   { label: "Yes", value: "yes" },
@@ -62,6 +247,7 @@ export function ListEntryInput({
   error,
   presentation = "inline",
   showConditionHint = false,
+  clientDateOfBirth = null,
 }: {
   id: string
   mode: Mode
@@ -73,6 +259,7 @@ export function ListEntryInput({
   presentation?: ListEntryPresentation
   /** CP-11 muted line on a seeded card until the client touches it. */
   showConditionHint?: boolean
+  clientDateOfBirth?: string | null
 }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const [draft, setDraft] = useState<PersonListEntry | HistoryListEntry>({})
@@ -315,6 +502,49 @@ export function ListEntryInput({
     )
   }
 
+  function applyPersonAge(person: PersonListEntry, age: number | undefined): PersonListEntry {
+    const next = { ...person }
+    if (age == null) delete next.age
+    else next.age = age
+    return next
+  }
+
+  function applyPersonYear(
+    person: PersonListEntry,
+    key: "fromYear" | "toYear" | "deathYear",
+    year: number | undefined
+  ): PersonListEntry {
+    const next = { ...person }
+    if (year == null) delete next[key]
+    else next[key] = year
+    return next
+  }
+
+  /** Person list has no birth date, so a death is a year only. An old age still shows. */
+  function renderDeathDate(
+    person: PersonListEntry,
+    setPerson: (next: PersonListEntry) => void,
+    fieldIdPrefix: string
+  ) {
+    const previousAge = person.age != null ? `aged ${person.age}` : ""
+    return (
+      <div key="death-date" className="min-w-0 space-y-1.5">
+        <PersonYearField
+          id={`${fieldIdPrefix}-death-year`}
+          label={listFieldLabel(config, "deathYear")}
+          year={person.deathYear}
+          disabled={disabled}
+          help="A rough guess is fine."
+          onYearChange={(year) => {
+            if (year != null && (year < 1900 || year > currentCalendarYear())) return
+            setPerson(applyPersonYear(person, "deathYear", year))
+          }}
+        />
+        {previousAge ? <PreviouslyEntered text={previousAge} /> : null}
+      </div>
+    )
+  }
+
   function renderAgePassedAwayRow(
     person: PersonListEntry,
     passedAway: boolean,
@@ -322,51 +552,34 @@ export function ListEntryInput({
     fieldIdPrefix: string
   ) {
     return (
-      <div key="age-passedAway" className="space-y-1.5">
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-          <div className="space-y-1.5">
-            <p className="text-sm font-medium">
-              {passedAway ? "Age when they passed away" : listFieldLabel(config, "age")}
-            </p>
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={120}
-              value={person.age ?? ""}
-              disabled={disabled}
-              className="min-h-11 max-w-32"
-              onChange={(event) => {
-                const raw = event.target.value
-                if (raw === "") {
-                  const next = { ...person }
-                  delete next.age
-                  setPerson(next)
-                  return
-                }
-                const n = Number(raw)
-                if (!Number.isInteger(n)) return
-                setPerson({ ...person, age: n })
-              }}
-            />
-          </div>
-          <label
-            htmlFor={`${fieldIdPrefix}-passed-away`}
-            className="flex min-h-11 cursor-pointer items-center gap-2 py-2"
-          >
-            <input
-              id={`${fieldIdPrefix}-passed-away`}
-              type="checkbox"
-              checked={passedAway}
-              disabled={disabled}
-              onChange={() => setPerson(setPersonPassedAway(person, !passedAway))}
-              className="size-4 shrink-0 rounded border border-muted-foreground"
-            />
-            <span className="text-sm font-medium">
-              {listFieldLabel(config, "passedAway")}
-            </span>
-          </label>
-        </div>
+      <div key="age-passedAway" className="min-w-0 space-y-3">
+        {passedAway ? (
+          personFields.includes("deathYear") ? null : renderDeathDate(person, setPerson, fieldIdPrefix)
+        ) : (
+          <PersonAgeField
+            id={`${fieldIdPrefix}-age`}
+            label={listFieldLabel(config, "age")}
+            age={person.age}
+            disabled={disabled}
+            onAgeChange={(age) => setPerson(applyPersonAge(person, age))}
+          />
+        )}
+        <label
+          htmlFor={`${fieldIdPrefix}-passed-away`}
+          className="flex min-h-11 cursor-pointer items-center gap-2 py-2"
+        >
+          <input
+            id={`${fieldIdPrefix}-passed-away`}
+            type="checkbox"
+            checked={passedAway}
+            disabled={disabled}
+            onChange={() => setPerson(setPersonPassedAway(person, !passedAway))}
+            className="size-4 shrink-0 rounded border border-muted-foreground"
+          />
+          <span className="text-sm font-medium">
+            {listFieldLabel(config, "passedAway")}
+          </span>
+        </label>
       </div>
     )
   }
@@ -463,68 +676,24 @@ export function ListEntryInput({
             if (combineAgePassedAway) {
               return renderAgePassedAwayRow(person, passedAway, setPerson, fieldIdPrefix)
             }
+            if (passedAway) {
+              if (personFields.includes("deathYear")) return null
+              return renderDeathDate(person, setPerson, fieldIdPrefix)
+            }
             return (
-              <div key={field} className="space-y-1.5">
-                <p className="text-sm font-medium">
-                  {passedAway
-                    ? "Age when they passed away"
-                    : listFieldLabel(config, "age")}
-                </p>
-                <Input
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={120}
-                  value={person.age ?? ""}
-                  disabled={disabled}
-                  className="min-h-11 max-w-32"
-                  onChange={(event) => {
-                    const raw = event.target.value
-                    if (raw === "") {
-                      const next = { ...person }
-                      delete next.age
-                      setPerson(next)
-                      return
-                    }
-                    const n = Number(raw)
-                    if (!Number.isInteger(n)) return
-                    setPerson({ ...person, age: n })
-                  }}
-                />
-              </div>
+              <PersonAgeField
+                key={field}
+                id={`${fieldIdPrefix}-age`}
+                label={listFieldLabel(config, "age")}
+                age={person.age}
+                disabled={disabled}
+                onAgeChange={(age) => setPerson(applyPersonAge(person, age))}
+              />
             )
           }
           if (field === "deathYear") {
             if (!passedAway) return null
-            return (
-              <div key={field} className="space-y-1.5">
-                <p className="text-sm font-medium">
-                  {listFieldLabel(config, "deathYear")}
-                </p>
-                <Input
-                  type="number"
-                  inputMode="numeric"
-                  min={1900}
-                  max={currentCalendarYear()}
-                  value={person.deathYear ?? ""}
-                  disabled={disabled}
-                  className="min-h-11 max-w-32"
-                  onChange={(event) => {
-                    const raw = event.target.value
-                    if (raw === "") {
-                      const next = { ...person }
-                      delete next.deathYear
-                      setPerson(next)
-                      return
-                    }
-                    const n = Number(raw)
-                    if (!Number.isInteger(n)) return
-                    setPerson({ ...person, deathYear: n })
-                  }}
-                />
-                <p className="text-xs text-muted-foreground">A rough guess is fine.</p>
-              </div>
-            )
+            return renderDeathDate(person, setPerson, fieldIdPrefix)
           }
           if (field === "relationship") {
             const optionsList = (config?.relationshipChoices ?? []).map((c, i) => ({
@@ -562,32 +731,37 @@ export function ListEntryInput({
             )
           }
           if (field === "fromYear" || field === "toYear") {
-            const current = field === "fromYear" ? person.fromYear : person.toYear
-            return (
-              <div key={field} className="space-y-1.5">
-                <p className="text-sm font-medium">{listFieldLabel(config, field)}</p>
-                <Input
-                  type="number"
-                  inputMode="numeric"
-                  min={1000}
-                  max={9999}
-                  value={current ?? ""}
+            const hasFrom = personFields.includes("fromYear")
+            const hasTo = personFields.includes("toYear")
+            if (hasFrom && hasTo && field === "toYear") return null
+            if (hasFrom && hasTo) {
+              return (
+                <PersonYearRangeField
+                  key="from-to"
+                  id={`${fieldIdPrefix}-from-to`}
+                  startLabel={listFieldLabel(config, "fromYear")}
+                  endLabel={listFieldLabel(config, "toYear")}
+                  fromYear={person.fromYear}
+                  toYear={person.toYear}
                   disabled={disabled}
-                  className="min-h-11 max-w-32"
-                  onChange={(event) => {
-                    const raw = event.target.value
-                    if (raw === "") {
-                      const next = { ...person }
-                      delete next[field]
-                      setPerson(next)
-                      return
-                    }
-                    const n = Number(raw)
-                    if (!Number.isInteger(n)) return
-                    setPerson({ ...person, [field]: n })
+                  onChange={(next) => {
+                    let updated = applyPersonYear(person, "fromYear", next.fromYear)
+                    updated = applyPersonYear(updated, "toYear", next.toYear)
+                    setPerson(updated)
                   }}
                 />
-              </div>
+              )
+            }
+            const year = field === "fromYear" ? person.fromYear : person.toYear
+            return (
+              <PersonYearField
+                key={field}
+                id={`${fieldIdPrefix}-${field}`}
+                label={listFieldLabel(config, field)}
+                year={year}
+                disabled={disabled}
+                onYearChange={(nextYear) => setPerson(applyPersonYear(person, field, nextYear))}
+              />
             )
           }
           if (field === "phone" || field === "role" || field === "organisation") {
@@ -671,14 +845,13 @@ export function ListEntryInput({
             onChange={(event) => setHistory({ ...history, what: event.target.value })}
           />
         </div>
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium">{listFieldLabel(config, "when")}</p>
-          <Input
+        <div className="min-w-0 space-y-1.5">
+          <HistoryWhenField
+            id={cardIndex != null ? `${id}-card-${cardIndex}-when` : `${id}-when`}
+            label={listFieldLabel(config, "when")}
             value={history.when ?? ""}
-            disabled={disabled}
-            className="min-h-11"
-            placeholder="e.g. about age 25 or 2019"
-            onChange={(event) => setHistory({ ...history, when: event.target.value })}
+            clientDateOfBirth={clientDateOfBirth}
+            onChange={(when) => setHistory({ ...history, when })}
           />
         </div>
       </div>

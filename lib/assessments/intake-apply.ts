@@ -17,6 +17,7 @@ import { parsePersonListEntry } from "@/lib/assessments/form-lists"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
 import { INTAKE_ON_FILE_VALUE } from "@/lib/assessments/intake-prefill"
 import type { TakingMedicationAnswer } from "@/lib/client-background/types"
+import { monthYearStored } from "@/lib/dates/month-year"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 
@@ -151,11 +152,8 @@ function ticked(answers: FormAnswers, value: string): boolean {
 }
 
 function medicareExpiryToYearMonth(value: string): string | null {
-  const match = /^(\d{2})\/(\d{4})$/.exec(value.trim())
-  if (!match) return null
-  const month = Number(match[1])
-  if (month < 1 || month > 12) return null
-  return `${match[2]}-${match[1]}`
+  const stored = monthYearStored(value)
+  return stored || null
 }
 
 function medicareDetailsValid(

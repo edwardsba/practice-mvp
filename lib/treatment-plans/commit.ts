@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm"
 
 import { auditEvents, treatmentPlans } from "@/db/schema"
 import { db } from "@/lib/db"
+import { rangeError } from "@/lib/dates/range"
 import { formValuesToDbColumns } from "@/lib/treatment-plans/parse-form"
 import { loadTreatmentPlanForPractice } from "@/lib/treatment-plans/load"
 import type { TreatmentPlanFormValues } from "@/lib/treatment-plans/types"
@@ -27,6 +28,10 @@ export async function commitTreatmentPlan({
   sourcePlanId: string | null
   values: TreatmentPlanFormValues
 }): Promise<{ treatmentPlanId: string }> {
+  const invalidRange = rangeError(values.startDate, values.endDate)
+  if (invalidRange) {
+    throw new Error(invalidRange)
+  }
   const columns = formValuesToDbColumns(values)
   const now = new Date()
 

@@ -14,10 +14,11 @@ import {
   updateRelationshipBlockAction,
 } from "@/app/clients/[client_id]/background/actions"
 import {
-  PartialDatePicker,
   SelectField,
   TextField,
 } from "@/components/client-background/fields"
+import { FlexibleDateField, FlexibleRangeField } from "@/components/shared/date-fields"
+import { isFlexibleRangeValid } from "@/lib/dates/range"
 import { NewPersonDraftForm } from "@/components/client-background/new-person-draft-form"
 import {
   BlockFields,
@@ -348,6 +349,7 @@ export function CaregiversSection({
       {panel?.type === "who_raised_you" ? (
         <WhoRaisedYouPanel
           clientId={clientId}
+          dateOfBirth={dateOfBirth}
           initialValue={whoRaisedYouFromBlocks(blocks)}
           onSaved={(result) => {
             publish(result)
@@ -441,11 +443,13 @@ export function CaregiversSection({
 
 function WhoRaisedYouPanel({
   clientId,
+  dateOfBirth,
   initialValue,
   onSaved,
   onClose,
 }: {
   clientId: string
+  dateOfBirth: string | null
   initialValue: WhoRaisedYouValue
   onSaved: (result: EditorStateResult) => void
   onClose: () => void
@@ -500,6 +504,13 @@ function WhoRaisedYouPanel({
     if (saving) return
     setSaving(true)
     setError(null)
+    for (const arrangement of draft.arrangements) {
+      if (!isFlexibleRangeValid(arrangement.startedOn, arrangement.endedOn)) {
+        setSaving(false)
+        setError("The end can't be before the start.")
+        return
+      }
+    }
     const result = await saveWhoRaisedYouAction(clientId, draft)
     setSaving(false)
     if (!result || ("error" in result && result.error)) {
@@ -560,26 +571,19 @@ function WhoRaisedYouPanel({
                       }
                     />
                   ) : null}
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <TextField
-                      id={`who_raised_from_${option.id}`}
-                      label="From year (optional)"
-                      placeholder="YYYY"
-                      value={yearOnly(arrangement.startedOn) || arrangement.startedOn}
-                      onChange={(startedOn) =>
-                        updateArrangement(arrangement.arrangementType, { startedOn })
-                      }
-                    />
-                    <TextField
-                      id={`who_raised_to_${option.id}`}
-                      label="To year (optional)"
-                      placeholder="YYYY"
-                      value={yearOnly(arrangement.endedOn) || arrangement.endedOn}
-                      onChange={(endedOn) =>
-                        updateArrangement(arrangement.arrangementType, { endedOn })
-                      }
-                    />
-                  </div>
+                  <FlexibleRangeField
+                    id={`who_raised_${option.id}`}
+                    start={arrangement.startedOn}
+                    end={arrangement.endedOn}
+                    mode="client-at-event"
+                    clientDateOfBirth={dateOfBirth}
+                    onStartChange={(startedOn) =>
+                      updateArrangement(arrangement.arrangementType, { startedOn })
+                    }
+                    onEndChange={(endedOn) =>
+                      updateArrangement(arrangement.arrangementType, { endedOn })
+                    }
+                  />
                 </div>
               ) : null}
             </div>
@@ -701,17 +705,17 @@ function BiologicalParentsStatusPanel({
           />
         ) : null}
 
-        <PartialDatePicker
+        <FlexibleDateField
           id="bio_parents_started"
-          dateLabel="Started (optional)"
+          dateLabel="Started"
           mode="date-only"
           value={draft.startedOn}
           onChange={(startedOn) => setDraft((current) => ({ ...current, startedOn }))}
         />
 
-        <PartialDatePicker
+        <FlexibleDateField
           id="bio_parents_ended"
-          dateLabel="Ended (optional)"
+          dateLabel="Ended"
           mode="date-only"
           value={draft.endedOn}
           onChange={(endedOn) => setDraft((current) => ({ ...current, endedOn }))}

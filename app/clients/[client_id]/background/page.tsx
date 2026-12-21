@@ -14,7 +14,7 @@ import {
 } from "@/lib/assessments/load-stressors"
 import { requirePractitionerContext } from "@/lib/auth"
 import { backgroundSelfReportToClientBackground } from "@/lib/background-questionnaire/to-client-background"
-import { assessAge, displayedAge } from "@/lib/client-background/age"
+import { assessAge, displayedAge } from "@/lib/dates/age"
 import {
   buildSections1To10ForMode,
   totalInProgressInterviewCounts,
@@ -29,7 +29,7 @@ import {
   loadReasonSupport,
 } from "@/lib/client-background/load"
 import { ensureFamilyOfOrigin } from "@/lib/client-background/mutations"
-import { parsePartialDate } from "@/lib/client-background/partial-date"
+import { parsePartialDate } from "@/lib/dates/partial-date"
 import { professionalOptionLabel } from "@/lib/client-background/professionals"
 import { emptyMedicationSupervision } from "@/lib/client-background/types"
 import { formatClientDisplayName } from "@/lib/clients/display-name"

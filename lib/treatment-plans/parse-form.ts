@@ -72,6 +72,29 @@ function parseSmartGoals(formData: FormData): SmartGoalsJson {
   return { items }
 }
 
+export const SUICIDE_ATTEMPT_YEAR_REQUIRED = "Enter at least the year."
+
+/** A posted suicide-attempt row with no year is not saved. */
+export function suicideAttemptYearErrorFromForm(formData: FormData): string | null {
+  const ids = formData.getAll("suicide_attempt_id")
+  const years = formData.getAll("suicide_attempt_year")
+  const count = Math.max(ids.length, years.length)
+  for (let i = 0; i < count; i++) {
+    const year = parseInt(String(years[i] ?? ""), 10)
+    if (!Number.isFinite(year)) return SUICIDE_ATTEMPT_YEAR_REQUIRED
+  }
+  return null
+}
+
+export function suicideAttemptYearErrorFromValues(
+  values: TreatmentPlanFormValues
+): string | null {
+  for (const item of values.suicideAttempts.items) {
+    if (!Number.isFinite(item.year)) return SUICIDE_ATTEMPT_YEAR_REQUIRED
+  }
+  return null
+}
+
 function parseSuicideAttempts(formData: FormData): SuicideAttemptsJson {
   const ids = formData.getAll("suicide_attempt_id").map(String)
   const years = formData.getAll("suicide_attempt_year").map(String)

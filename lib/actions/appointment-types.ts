@@ -13,6 +13,7 @@ import {
 } from "@/db/schema"
 import { pickCurrentFee } from "@/lib/appointment-types/format"
 import { todayDateString } from "@/lib/appointments/format"
+import { rangeError } from "@/lib/dates/range"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import {
@@ -57,6 +58,10 @@ function parseFees(raw: string): FeeInput[] | { error: string } {
     for (const row of parsed) {
       if (!row.startDate?.trim()) {
         return { error: "Each fee row needs a start date." }
+      }
+      const invalidRange = rangeError(row.startDate, row.endDate)
+      if (invalidRange) {
+        return { error: invalidRange }
       }
       const fee = Number(row.fee)
       const tax = Number(row.tax ?? 0)

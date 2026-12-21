@@ -3,34 +3,27 @@
 import { useState, useTransition } from "react"
 
 import { updateSessionNoteDateTime } from "@/app/session-notes/actions"
+import { DateTimeField } from "@/components/shared/date-fields"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { buildAppointmentTimeOptions } from "@/lib/appointments/constants"
-import {
-  formatAppointmentTime,
-  formatDateForInput,
-  formatTimeForInput,
-} from "@/lib/appointments/format"
+import { formatDateForInput } from "@/lib/appointments/format"
+import { formatTimeForInput } from "@/lib/dates/time"
 import {
   formatSessionNoteDate,
   formatSessionNoteTime,
 } from "@/lib/session-notes/format"
-import { cn } from "@/lib/utils"
-
-const selectClassName = cn(
-  "flex h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
-)
 
 export function SessionDateTimeEditor({
   sessionNoteId,
   sessionDate,
   sessionTime,
   readOnly,
+  timeIntervalMinutes,
 }: {
   sessionNoteId: string
   sessionDate: string
   sessionTime: string | null
   readOnly: boolean
+  timeIntervalMinutes: number
 }) {
   const [editing, setEditing] = useState(false)
   const [currentDate, setCurrentDate] = useState(sessionDate)
@@ -39,7 +32,6 @@ export function SessionDateTimeEditor({
   const [time, setTime] = useState(sessionTime ? formatTimeForInput(sessionTime) : "")
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
-  const timeOptions = buildAppointmentTimeOptions()
 
   const display = (
     <>
@@ -74,25 +66,16 @@ export function SessionDateTimeEditor({
   }
 
   return (
-    <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-end">
-      <Input
-        type="date"
-        value={date}
-        onChange={(e) => setDate(e.target.value)}
-        className="h-9 w-40"
+    <div className="flex min-w-0 flex-col items-stretch gap-2">
+      <DateTimeField
+        id="session"
+        date={date}
+        time={time}
+        intervalMinutes={timeIntervalMinutes}
+        timeOptional
+        onDateChange={setDate}
+        onTimeChange={setTime}
       />
-      <select
-        value={time}
-        onChange={(e) => setTime(e.target.value)}
-        className={cn(selectClassName, "w-32")}
-      >
-        <option value="">No time</option>
-        {timeOptions.map((option) => (
-          <option key={option} value={option}>
-            {formatAppointmentTime(option)}
-          </option>
-        ))}
-      </select>
       <div className="flex gap-2">
         <Button
           type="button"

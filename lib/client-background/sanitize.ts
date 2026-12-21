@@ -69,7 +69,7 @@ import {
   canonicalPartialDate,
   parsePartialDate,
   precisionForPartialDate,
-} from "@/lib/client-background/partial-date"
+} from "@/lib/dates/partial-date"
 import { applyRelationshipVisibilityDefaults } from "@/lib/client-background/visibility"
 
 function isRecord(value: unknown): value is Record<string, unknown> {

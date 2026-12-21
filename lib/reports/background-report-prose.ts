@@ -1,9 +1,10 @@
-import { assessAge, clientAgeAtStart, compareEventsChronologically } from "@/lib/client-background/age"
+import { clientAgeAtStart, compareEventsChronologically } from "@/lib/client-background/age"
+import { assessAge } from "@/lib/dates/age"
 import { conditionGroups } from "@/lib/client-background/condition-groups"
 import { resolvedAbout } from "@/lib/client-background/interview-history"
 import { treatmentsForIssue } from "@/lib/client-background/history-issues"
 import { treatmentsForCondition } from "@/lib/client-background/history-links"
-import { parsePartialDate, precisionForPartialDate } from "@/lib/client-background/partial-date"
+import { parsePartialDate, precisionForPartialDate } from "@/lib/dates/partial-date"
 import { professionalSummary, type ProfessionalOption } from "@/lib/client-background/professionals"
 import {
   ADMISSION_TYPE_LABELS,

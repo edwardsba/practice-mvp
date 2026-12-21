@@ -111,6 +111,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 | `yes_no`, `radio` | Full-width rows, one per line, each with a light border; the selected row gets a dark border and light fill |
 | `checkbox`, `tick` | The same rows, with square ticks |
 | `short_text`, `long_text`, `date` | Full-width boxes, 44 px tall (long text taller) |
+| `month_year` | Month then Year, from the shared Month and Year field |
 | `text_list` | Growing boxes; an empty one always trails |
 | `note` | Grey text, no answer; an intro or instruction above questions. Not shown on the results page |
 | `person_list`, `history_list` | Saved entries collapse to one line with Edit; the open entry shows its fields one per line, with Remove and Done; a dashed "+ Add …" below; field wording set by the form; on client forms each entry is its own card (CP-7) |
@@ -122,9 +123,9 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 
 ### 4B. Record forms (people, events, contacts, claims) open in the side panel
 
-- **FM-5 One field per line**, full width, grouped exactly as on the info page. Exception: Age and its Passed away tick share one line; the year they passed away sits on the next line.
+- **FM-5 One field per line**, full width, grouped exactly as on the info page. Exception: parts of one value may sit side by side (Year | Age, Month | Day on a flexible date; Year / Month / Day on a date of birth) when each part is at least 100 px wide at 375 px (PH-2, DT-7). Passed away is its own line under the age field.
 - **FM-6 Choices:** four or fewer are tap buttons (`ChoiceButtons`); more are a dropdown.
-- **FM-7 Dates** use Year / Month / Day on one line (`PartialDatePicker`), the only side-by-side exception.
+- **FM-7 Dates** use the shared date tools (DT-8). A flexible date uses a 2 × 2 Year | Age, Month | Day grid (DT-7).
 - **FM-8 Manual save.** Nothing saves until Save is pressed. No autosave, no background updates. Long forms (the interview) save through two buttons only: a form's Save, or the section's Confirm. Choices on client lines are held until Confirm; nothing saves in the background.
 
 ### 4C. Confirming a client's answers
@@ -236,8 +237,9 @@ All dates show in the practice's time zone, in one format, from one shared helpe
 | A date | Day, short month, year | 28 Nov 2026 |
 | Date and time | Date, then 12-hour time | 28 Nov 2026, 2:30 pm |
 | A month | Short month, year | Nov 2026 |
-| A partial date (history) | Whatever is known | 2019 · Mar 2019 · about age 25 |
+| A partial date (history) | Whatever is known | 2019 · Mar 2019 · ~25 |
 | Age | A number; "aged … years" in sentences | 51 · aged 51 years |
+| Range | Start – end; a blank end is ongoing; same day is one date | 3 Feb – 30 Jun 2026 · 1 Jul 2026 – ongoing |
 | Money | $ with cents | $1,234.50 |
 
 - **DT-2 Phone numbers** are shown in groups: 0412 345 678.
@@ -245,18 +247,42 @@ All dates show in the practice's time zone, in one format, from one shared helpe
 - **DT-4 Messages** are one short sentence: "Saved.", "Couldn't save. Try again."
 - **DT-5 Voice.** Client-facing wording talks to the client ("you"); practitioner wording talks about the client ("client"). Exception: an assessment shared by client and practitioner uses the client's wording (AS-9).
 - **DT-6 Medical professionals.** Wherever a client's professionals are listed, two lines come first: Main GP and Prescribing doctor. Each shows a name or, in the muted style, 'Not recorded' ('No medication' for the prescriber when the client takes none). Everyone else is under 'Other professionals'. Main is only ever set on purpose (by the practitioner, or by linking the intake's GP); a client's only professional is not Main by default.
+- **DT-7 Date and time fields.** Which shared field to use is DT-8. A date of birth uses Year, Month and Day selects, in that order, picked from lists — a wheel on iPhone — with days limited to the month and nothing after today. A flexible date is a 2 × 2 grid: Year | Age on the first row, Month | Day on the second. Year and Age are ordinary dropdowns with arrows; picking either fills both from the same year↔age list (rows like `2015 · aged ~30` or `1974 · ~52 now` when open). An empty list shows Year or Age; a picked one shows its value (`1976`, `~50`, `aged ~30`). Only the date is stored. One help line under the grid says "Pick a year or an age; the other fills in." and adds " Approximate." when the age is approximate; an error replaces that line. With no client date of birth, Year spans the first row, with "Add the client's date of birth to pick by age." Day lists only the days that month has; if the month changes and the day no longer fits, the day clears. A blank end means ongoing. The end can't be before the start; the same day is allowed. Times follow the practitioner's calendar interval, with no times between the steps; a saved time already off the steps is kept and labelled "as booked". Labels sit above the control (14 px medium); nothing says "(optional)". On iPhone every list is 44 px tall with 16 px text, every wrapper has `min-w-0`, and each part of one value is at least 100 px wide at 375 px. No grey fill on an editable control. `MonthYearField` is Month then Year, the order printed on a Medicare card. Years run from this year forward 12 years, and a saved year outside that range stays in the list. An expiry before this month is allowed, with the hint "This card has expired." The Intake uses the `month_year` element for card expiry, stored as year and month. Suicide attempts on the treatment plan, and When on a client history entry, use the flexible date. The guard `lib/ui/date-fields-guard.selftest.ts` stops copies coming back.
+- **DT-8 Picking dates: one template for Year, Month and Day**
+
+  1. **Never typed.** A year, month or day is always picked from a list (a rotating wheel on iPhone). No text or number boxes for any part of a date, on practitioner or client forms.
+  2. **One template.** Every Year, Month and Day list comes from the shared date tools in `components/shared/date-fields/`. A new screen picks one of those tools and never builds its own.
+  3. **Choose the tool by what's being recorded:**
+     - A full date near today (appointment, plan, report): **Date** (`DateField`, the phone's date picker).
+     - A start and an end: **Date range** (`DateRangeField`).
+     - A date of birth: **Date of birth** (`DateOfBirthField`): Year, Month and Day wheels, nothing after today.
+     - A date that may be only partly known, or known as an age: **Flexible date** (`FlexibleDateField`): Year | Age, Month | Day in a 2 × 2 grid; Month and Day optional.
+     - A partly known start and end: **Flexible range** (`FlexibleRangeField`).
+     - A month and year only (card expiry): **Month and year** (`MonthYearField`): Month first, years forward.
+     - A time: **Time** (`TimeField`): a list in steps of the practitioner's interval. A date and a time together: `DateTimeField`.
+     - On client forms, the form engine elements that draw these same tools (`date`, `month_year`, date of birth).
+  4. **Order:** Year, then Month, then Day. The exception is Month and year: Month first, as printed on cards.
+  5. **Only possible values.** Day lists only the days that month has. Past events can't be in the future. A client's history can't be before their birth.
+  6. **Months by name** (Jan … Dec), never numbers.
+  7. **Ranges:** a blank end means ongoing, and the end can't be before the start (the same day is fine).
+  8. **Ages are never stored.** They're worked out from the date. An approximate age shows as ~52.
+  9. **iPhone:** each list is 44 px high with 16 px text, nothing runs past the screen at 375 px, and pairs stack on a phone (DT-7).
+  10. **Something new needed?** Show Ben what exists first (GU-8). A new kind is added to the shared folder, never inside a page.
+
+  The guard (`lib/ui/date-fields-guard.selftest.ts`) enforces points 1 and 2.
 
 ## 9. Phone and touch (PH)
 
 Every screen is designed for a 390 px phone first, then widened for desktop.
 
 - **PH-1 Touch targets** are at least 44 × 44 px: buttons, radio rows, ⊕, value links and list rows.
-- **PH-2 One column** on phones. Side-by-side fields only for Year / Month / Day.
+- **PH-2 One column** on phones. Side by side only for parts of one value, each at least 100 px wide at 375 px (for example Year | Age and Month | Day on a flexible date, or Year / Month / Day on a date of birth).
 - **PH-3 Inputs** use 16 px text, so iOS doesn't zoom in.
 - **PH-4 Side panels** follow PN-2: full screen on a phone, fixed width on a computer.
 - **PH-5 Footers.** In side panels, Save stays fixed at the bottom. Assessment forms (client, practitioner and the background interview) put their buttons at the end of the form, never fixed (FM-14), so they never cover questions or ride on top of the keyboard.
 - **PH-6 Typing** never closes the keyboard or moves the page. Fields keep focus while typing.
 - **PH-7 Pop-ups fit the visible screen.** Dialogs and panels use `dvh`, never `vh`, so Safari's toolbars never hide their bottom; they scroll inside, and every button can be reached. The guard `lib/ui/viewport-units.selftest.ts` checks this.
+- Date and time fields follow DT-7's iPhone rules.
 
 ## 10. Client-facing pages (CP)
 
@@ -508,7 +534,7 @@ The app holds health information, the most sensitive kind of personal informatio
 
 ## 15. Assessment templates (AT)
 
-Every assessment uses one of four templates. A template is a fixed order of page parts, and each part has one look and one behaviour.
+Assessment questions use the form engine's elements, including `month_year` for a month and year (FM-1). Every assessment uses one of four templates. A template is a fixed order of page parts, and each part has one look and one behaviour.
 
 ### 15A. The templates and names
 
@@ -675,7 +701,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PN-4, PN-5 | Interview editors and relationship panels | Own "Discard changes?" and remove dialogs in the interview editors, relationship panels and trees | Switch to `ConfirmDialog` when those areas are next worked on (with Ben) |
 | CL-1 | Colours | Three relationship components hard-code hex colours | Use `treeBarColours` |
 | PG-1 | Page headers | Dashboard, calendar, communications, three "new" settings pages, assessment new / edit pages | Add the shared headers |
-| DT-1 | Dates | About 38 files format dates themselves; three separate `formatDisplayDate` helpers | One date helper in `lib/dates/` |
+| DT-1 | Dates | Entry fields are done in CE.1a; about 38 files still format dates themselves | Display helpers come in CE.1b |
 | PN-1 | Dialogs | 16 dialogs and 4 side panels, chosen without a rule | Review each against PN-1 |
 | AS-6 | Background self-report | Its 42 element keys have no prefix (`sex`, `partner`, `employer`) | Rename to `bsr_` keys in a clean-up round |
 | NV-2 | Treatment plan, crisis plan | Record details with no Sub-list above them; default parent is the client for now | To decide with Ben: a versions Sub-list, or allow one-current-record pages under an entity |
@@ -700,6 +726,12 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 22 Dec 2026 | DT-7, FM-5, PH-2 | Flexible date is a 2 × 2 Year \| Age, Month \| Day grid; no ⇄ or grey fill; day lists use days in the month; side-by-side parts at least 100 px at 375 px | CE.1a.7 |
+| 21 Dec 2026 | DT-8 | DT-8 picking dates, one template | CE.1a.6 |
+| 21 Dec 2026 | DT-7 | Flexible date picks Year or Age from one dial; the other fills in; only the date is stored | Round CE.1a.5 |
+| 20 Dec 2026 | DT-7, FM-1 | Month and Year field for card expiry; suicide attempts and client history When use the flexible date | Round CE.1a.4 |
+| 20 Dec 2026 | DT-7 | Date of birth is Year, Month and Day selects, picked from lists, with days limited to the month and nothing after today | Round CE.1a.2 |
+| 20 Dec 2026 | DT-1, DT-7, PH | Shared date and time fields for every entry; display helpers started; guard added | Round CE.1a |
 | 19 Dec 2026 | PN-7 | Welcome email: offered after a first appointment is saved; protected Welcome template with the Intake → Agreement link; replaces the same-day pre-session prompt for first appointments | Round IN.4b |
 | 19 Dec 2026 | PN-1, PN-7 | One send panel: the five send pop-ups become one shared side panel with a registry of send kinds; guard added | Round EM.1 |
 | 19 Dec 2026 | GU-8 | Reuse first: check existing designs and shared code first; anything new only after Ben confirms; Cursor always-on rule added | Round GU.1 |

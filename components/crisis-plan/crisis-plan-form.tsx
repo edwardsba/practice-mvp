@@ -18,6 +18,7 @@ import {
   MultiSelectSectionFields,
 } from "@/components/crisis-plan/form-fields"
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
+import { DateField } from "@/components/shared/date-fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -25,8 +26,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   BECOMING_UNWELL_OPTIONS,
   CRISIS_RESPONSE_OPTIONS,
@@ -147,19 +146,15 @@ export function CrisisPlanForm({
             <CardTitle>Crisis plan details</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="w-40 space-y-2">
-              <Label htmlFor="date_of_plan">Date of plan</Label>
-              <Input
-                id="date_of_plan"
-                name="date_of_plan"
-                type="date"
-                required
-                className="text-sm"
-                defaultValue={
-                  formatDateForInput(plan?.dateOfPlan ?? null) || todayDateInput()
-                }
-              />
-            </div>
+            <DateField
+              id="date_of_plan"
+              name="date_of_plan"
+              label="Date of plan"
+              required
+              defaultValue={
+                formatDateForInput(plan?.dateOfPlan ?? null) || todayDateInput()
+              }
+            />
           </CardContent>
         </Card>
 

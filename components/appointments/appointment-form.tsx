@@ -10,12 +10,12 @@ import {
   type AppointmentFormState,
 } from "@/app/appointments/actions"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
+import { DateTimeField } from "@/components/shared/date-fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { getAppointmentTypesForDropdown } from "@/lib/actions/appointment-types"
@@ -23,12 +23,9 @@ import {
   APPOINTMENT_DURATIONS,
   APPOINTMENT_MODE_LABELS,
   APPOINTMENT_MODES,
-  buildAppointmentTimeOptions,
 } from "@/lib/appointments/constants"
-import {
-  formatDateForInput,
-  formatTimeForInput,
-} from "@/lib/appointments/format"
+import { formatDateForInput } from "@/lib/appointments/format"
+import { formatTimeForInput } from "@/lib/dates/time"
 import {
   resolveMode,
   type AppointmentTypeOption,
@@ -90,7 +87,7 @@ export function AppointmentForm({
   practiceId,
   availabilityBlocks,
   practiceMemberships,
-  timeIntervalMinutes = 15,
+  timeIntervalMinutes,
   initialValues,
   submitLabel,
   appointmentId,
@@ -109,7 +106,7 @@ export function AppointmentForm({
   practiceId: string
   availabilityBlocks: AvailabilityBlock[]
   practiceMemberships: PracticeMembership[]
-  timeIntervalMinutes?: number
+  timeIntervalMinutes: number
   initialValues?: AppointmentInitialValues
   submitLabel: string
   appointmentId?: string
@@ -162,15 +159,6 @@ export function AppointmentForm({
   } | null>(null)
   const isManualTypeSelection = useRef(Boolean(initialValues?.appointmentTypeId))
   const userPickedType = useRef(false)
-
-  const timeOptions = useMemo(() => {
-    const options = buildAppointmentTimeOptions(timeIntervalMinutes)
-    const offGridTime = initialValues?.appointmentTime
-    if (offGridTime && !options.includes(offGridTime)) {
-      return [...options, offGridTime].sort()
-    }
-    return options
-  }, [timeIntervalMinutes, initialValues?.appointmentTime])
 
   const selectedAppointmentType = useMemo(
     () =>
@@ -378,50 +366,27 @@ export function AppointmentForm({
               ) : null}
             </div>
 
-            <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-              <div className="min-w-0 space-y-2">
-                <Label htmlFor="appointment_date">Date</Label>
-                <Input
-                  id="appointment_date"
-                  name="appointment_date"
-                  type="date"
-                  required
-                  value={selectedDate}
-                  onChange={(event) => {
-                    if (!userPickedType.current) {
-                      isManualTypeSelection.current = false
-                    }
-                    setSelectedDate(event.target.value)
-                  }}
-                  className="min-h-11"
-                />
-              </div>
-              <div className="min-w-0 space-y-2">
-                <Label htmlFor="appointment_time">Time</Label>
-                <select
-                  id="appointment_time"
-                  name="appointment_time"
-                  required
-                  value={selectedTime}
-                  onChange={(event) => {
-                    if (!userPickedType.current) {
-                      isManualTypeSelection.current = false
-                    }
-                    setSelectedTime(event.target.value)
-                  }}
-                  className={selectClassName}
-                >
-                  <option value="" disabled>
-                    Select a time
-                  </option>
-                  {timeOptions.map((time) => (
-                    <option key={time} value={time}>
-                      {formatTimeLabel(time)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+            <DateTimeField
+              id="appointment"
+              date={selectedDate}
+              time={selectedTime}
+              dateName="appointment_date"
+              timeName="appointment_time"
+              intervalMinutes={timeIntervalMinutes}
+              required
+              onDateChange={(next) => {
+                if (!userPickedType.current) {
+                  isManualTypeSelection.current = false
+                }
+                setSelectedDate(next)
+              }}
+              onTimeChange={(next) => {
+                if (!userPickedType.current) {
+                  isManualTypeSelection.current = false
+                }
+                setSelectedTime(next)
+              }}
+            />
 
             <div className="min-w-0 space-y-2">
               <Label htmlFor="funding_approval_id">Funding approval</Label>
@@ -578,15 +543,4 @@ function pickAppointmentTypeByMode(
   }
 
   return options[0].appointmentTypeId
-}
-
-function formatTimeLabel(time: string): string {
-  const [hours, minutes] = time.split(":").map((part) => Number(part))
-  const date = new Date()
-  date.setHours(hours, minutes, 0, 0)
-  return date.toLocaleTimeString("en-AU", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  })
 }

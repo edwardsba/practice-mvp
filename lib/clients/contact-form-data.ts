@@ -29,6 +29,9 @@ export function readContactFormData(
   const email = String(formData.get("email") ?? "").trim() || null
   const phone = String(formData.get("phone") ?? "").trim() || null
   const dateOfBirth = String(formData.get("date_of_birth") ?? "").trim() || null
+  if (formData.get("date_of_birth_partial") === "1") {
+    return { error: "Enter the year, month and day." }
+  }
   const address = String(formData.get("address") ?? "").trim() || null
 
   if (!firstName || !lastName) {

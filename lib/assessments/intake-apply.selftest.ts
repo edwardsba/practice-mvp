@@ -48,7 +48,7 @@ const full: FormAnswers = {
   in_funding: ["medicare", "ndis", "insurance_claim", "private_health"],
   in_medicare_number: ["2123 45670 1"],
   in_medicare_irn: ["1"],
-  in_medicare_expiry: ["03/2028"],
+  in_medicare_expiry: ["2028-03"],
   in_ndis_number: ["430000000"],
   in_ndis_managed: ["plan_manager"],
   in_plan_manager: ["A plan manager"],
@@ -90,6 +90,21 @@ check(
 check("valid medicare creates a claim", planned.medicare?.action, "create")
 check("medicare card stores digits", planned.medicare?.medicareCardNumber, "2123456701")
 check("medicare expiry stored as YYYY-MM", planned.medicare?.medicareExpiry, "2028-03")
+
+const legacyExpiry = planIntakeChanges(
+  {
+    in_funding: ["medicare"],
+    in_medicare_number: ["2123456701"],
+    in_medicare_irn: ["1"],
+    in_medicare_expiry: ["03/2028"],
+  },
+  current
+)
+check(
+  "older MM/YYYY expiry still stores as YYYY-MM",
+  legacyExpiry.medicare?.medicareExpiry,
+  "2028-03"
+)
 
 check("NDIS creates a claim", planned.ndis?.action, "create")
 check("NDIS number is stored", planned.ndis?.insuranceReferenceNumber, "430000000")
@@ -139,7 +154,7 @@ const invalidMedicare = planIntakeChanges(
     in_funding: ["medicare"],
     in_medicare_number: ["123"],
     in_medicare_irn: ["1"],
-    in_medicare_expiry: ["03/2028"],
+    in_medicare_expiry: ["2028-03"],
   },
   current
 )

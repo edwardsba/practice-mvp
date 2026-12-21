@@ -35,6 +35,7 @@ export const assessmentDefinitions = pgTable('assessment_definitions', {
  * - long_text: one large text box.
  * - short_text: one short text box.
  * - date: a date (YYYY-MM-DD).
+ * - month_year: a month and year (YYYY-MM).
  * - person_list: repeating people (JSON strings in response rows); fields in list_config_json.
  * - history_list: repeating what/when entries (JSON strings); add label in list_config_json.
  * - note: display-only muted paragraph (question_text); no answer stored.

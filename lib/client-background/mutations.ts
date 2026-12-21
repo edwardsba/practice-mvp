@@ -39,6 +39,7 @@ import {
 import { BACKGROUND_ASSESSMENT_CODE } from "@/lib/background-questionnaire/types"
 import { db } from "@/lib/db"
 import { settleEventDates } from "@/lib/client-background/age"
+import { flexibleRangeError } from "@/lib/dates/range"
 import { personKey } from "@/lib/client-background/condition-groups"
 import { isConditionEvent, isTreatmentEvent } from "@/lib/client-background/history-links"
 import { toClientRelationshipStatus, toEvent, toHistoryIssue, toRelationship } from "@/lib/client-background/map"
@@ -527,6 +528,7 @@ export async function savePersonalDetails(input: {
   userId: string
   contact: PersonalDetailsContactInput
   ethnicity: PersonalDetailsEthnicityInput
+  dateOfBirthPartial?: boolean
 }): Promise<{
   error?: string
   contact?: PersonalDetailsContactInput
@@ -536,6 +538,9 @@ export async function savePersonalDetails(input: {
   const lastName = String(input.contact.lastName ?? "").trim()
   if (!firstName || !lastName) {
     return { error: "First name and last name are required." }
+  }
+  if (input.dateOfBirthPartial) {
+    return { error: "Enter the year, month and day." }
   }
 
   const client = await assertClient(input.clientId, input.practiceId)
@@ -716,6 +721,10 @@ export async function saveDemographics(input: {
   const livingSituation = sanitizeLivingSituation(input.livingSituation)
   const education = sanitizeEducation(input.education)
   const occupation = sanitizeOccupation(input.occupation)
+  for (const job of occupation.previousJobs) {
+    const invalidRange = flexibleRangeError(job.started, job.ended)
+    if (invalidRange) return { error: invalidRange }
+  }
   try {
     const result = await upsertBackgroundColumn(input.clientId, input.practiceId, input.userId, {
       identityJson: identity,
@@ -736,6 +745,10 @@ export async function saveOccupation(
   input: { clientId: string; practiceId: string; userId: string; occupation: unknown }
 ) {
   const occupation = sanitizeOccupation(input.occupation)
+  for (const job of occupation.previousJobs) {
+    const invalidRange = flexibleRangeError(job.started, job.ended)
+    if (invalidRange) return { error: invalidRange }
+  }
   try {
     const result = await upsertBackgroundColumn(input.clientId, input.practiceId, input.userId, {
       occupationJson: occupation,

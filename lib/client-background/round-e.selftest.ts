@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 
-import { describeClientAge, displayedAge } from "@/lib/client-background/age"
+import { describeClientAge } from "@/lib/client-background/age"
+import { displayedAge } from "@/lib/dates/age"
 
 const birth = "1974-12-12"
 assert.deepEqual(describeClientAge(birth, "year", "1986"), { kind: "approximate", years: 11 })

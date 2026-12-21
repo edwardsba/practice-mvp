@@ -2,7 +2,7 @@
  * Pure shared assessment form rules — no database, no UI.
  *
  * Answers shape: Record<elementKey, string[]>
- * - yes_no / radio / tick / short_text / long_text / date → one value
+ * - yes_no / radio / tick / short_text / long_text / date / month_year → one value
  * - checkbox / text_list / person_list / history_list → many values
  */
 
@@ -23,6 +23,7 @@ import {
   presentSectionLabels,
   UNGROUPED_SECTION_KEY,
 } from "@/lib/assessments/section-presentation"
+import { monthYearStored } from "@/lib/dates/month-year"
 
 export type FormElementType =
   | "radio"
@@ -33,6 +34,7 @@ export type FormElementType =
   | "long_text"
   | "short_text"
   | "date"
+  | "month_year"
   | "person_list"
   | "history_list"
   | "note"
@@ -212,6 +214,7 @@ export function elementHasAnswer(
     case "short_text":
     case "long_text":
     case "date":
+    case "month_year":
       return nonBlank(values).length > 0
     default:
       return nonBlank(values).length > 0
@@ -552,6 +555,22 @@ export function validateAnswers(
     })
   }
 
+  // Month and year answers are YYYY-MM. Older Intake answers may still be MM/YYYY.
+  for (const element of elements) {
+    if (!visible.has(element.elementKey)) continue
+    if (element.elementType !== "month_year") continue
+    const values = nonBlank(answers[element.elementKey])
+    if (values.length === 0) continue
+    const value = values[0]!
+    if (value === "on_file") continue
+    if (!monthYearStored(value)) {
+      errors.push({
+        elementKey: element.elementKey,
+        message: "Enter the month and year.",
+      })
+    }
+  }
+
   // Whole-number validation for short_text fields flagged listConfig.wholeNumber
   for (const element of elements) {
     if (!visible.has(element.elementKey)) continue
@@ -630,10 +649,18 @@ export function cleanAnswers(
     if (
       element.elementType === "short_text" ||
       element.elementType === "long_text" ||
-      element.elementType === "date"
+      element.elementType === "date" ||
+      element.elementType === "month_year"
     ) {
       const trimmed = nonBlank(values)
-      if (trimmed.length > 0) cleaned[key] = [trimmed[0]]
+      if (trimmed.length > 0) {
+        const value = trimmed[0]!
+        cleaned[key] = [
+          element.elementType === "month_year" && value !== "on_file"
+            ? monthYearStored(value) || value
+            : value,
+        ]
+      }
       continue
     }
 

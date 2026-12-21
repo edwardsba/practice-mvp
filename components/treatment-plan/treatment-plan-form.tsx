@@ -23,6 +23,7 @@ import {
   SupportServicesFields,
 } from "@/components/treatment-plan/form-fields"
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
+import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -112,12 +113,14 @@ export function TreatmentPlanForm({
   crisisPlanSummary = null,
   initialMedicationSupervision,
   medicationSupervisedLine,
+  clientDateOfBirth = null,
 }: {
   clientId: string
   sourcePlanId: string | null
   initialPlan?: TreatmentPlanRow
   isNewVersion?: boolean
   cancelHref: string
+  clientDateOfBirth?: string | null
   initialMedicationSupervision?: MedicationSupervisionJson
   medicationSupervisedLine?: string
   crisisPlanSummary?: {
@@ -202,30 +205,19 @@ export function TreatmentPlanForm({
           <CardHeader>
             <CardTitle>Meta details</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="start_date">Start date</Label>
-              <Input
-                id="start_date"
-                name="start_date"
-                type="date"
-                defaultValue={
-                  isNewVersion
-                    ? todayDateInput()
-                    : formatDateForInput(plan?.startDate ?? null) ||
-                      todayDateInput()
-                }
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="end_date">End date</Label>
-              <Input
-                id="end_date"
-                name="end_date"
-                type="date"
-                defaultValue={formatDateForInput(plan?.endDate ?? null)}
-              />
-            </div>
+          <CardContent>
+            <DateRangeField
+              id="treatment_plan"
+              startName="start_date"
+              endName="end_date"
+              defaultStart={
+                isNewVersion
+                  ? todayDateInput()
+                  : formatDateForInput(plan?.startDate ?? null) ||
+                    todayDateInput()
+              }
+              defaultEnd={formatDateForInput(plan?.endDate ?? null)}
+            />
           </CardContent>
         </Card>
 
@@ -249,17 +241,14 @@ export function TreatmentPlanForm({
                 rows={3}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="diagnosis_report_date">Report date</Label>
-              <Input
-                id="diagnosis_report_date"
-                name="diagnosis_report_date"
-                type="date"
-                defaultValue={formatDateForInput(
-                  plan?.diagnosisReportDate ?? null
-                )}
-              />
-            </div>
+            <DateField
+              id="diagnosis_report_date"
+              name="diagnosis_report_date"
+              label="Report date"
+              defaultValue={formatDateForInput(
+                plan?.diagnosisReportDate ?? null
+              )}
+            />
           </CardContent>
         </Card>
 
@@ -331,7 +320,10 @@ export function TreatmentPlanForm({
                 new attempt occurs during treatment — do not remove prior entries
                 unless correcting a data-entry error.
               </p>
-              <SuicideAttemptsFields initialItems={suicideAttemptItems} />
+              <SuicideAttemptsFields
+                initialItems={suicideAttemptItems}
+                clientDateOfBirth={clientDateOfBirth}
+              />
             </div>
             <div className="space-y-2">
               <Label>Medication supervision</Label>

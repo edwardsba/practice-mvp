@@ -7,6 +7,7 @@ import {
   updateClientContactDetails,
   type UpdateClientFormState,
 } from "@/app/clients/[client_id]/edit/actions"
+import { DateOfBirthField } from "@/components/shared/date-fields"
 import { FormCheckboxField } from "@/components/treatment-plan/form-fields"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -88,12 +89,16 @@ export function ControlledContactDetailsFields({
   value,
   onChange,
   show = "all",
+  dateOfBirthError,
+  onDateOfBirthPartialChange,
 }: {
   idPrefix: string
   value: ContactDetailsClient
   onChange: (next: ContactDetailsClient) => void
   /** `"essentials"` is first name, last name, phone and email. Default `"all"`. */
   show?: "essentials" | "all"
+  dateOfBirthError?: string | null
+  onDateOfBirthPartialChange?: (partial: boolean) => void
 }) {
   const essentialsOnly = show === "essentials"
 
@@ -137,18 +142,14 @@ export function ControlledContactDetailsFields({
       )}
 
       {essentialsOnly ? null : (
-        <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-date_of_birth`}>Date of birth</Label>
-          <Input
-            id={`${idPrefix}-date_of_birth`}
-            className={mobileInputClass}
-            type="date"
-            value={formatDateForInput(value.dateOfBirth)}
-            onChange={(event) =>
-              onChange({ ...value, dateOfBirth: event.target.value || null })
-            }
-          />
-        </div>
+        <DateOfBirthField
+          id={`${idPrefix}-date_of_birth`}
+          label="Date of birth"
+          value={formatDateForInput(value.dateOfBirth)}
+          error={dateOfBirthError}
+          onPartialChange={onDateOfBirthPartialChange}
+          onChange={(next) => onChange({ ...value, dateOfBirth: next || null })}
+        />
       )}
 
       <div className="space-y-1.5">
@@ -374,15 +375,12 @@ function ContactFields({
         />
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="date_of_birth">Date of birth</Label>
-        <Input
-          id="date_of_birth"
-          name="date_of_birth"
-          type="date"
-          defaultValue={formatDateForInput(client.dateOfBirth)}
-        />
-      </div>
+      <DateOfBirthField
+        id="date_of_birth"
+        name="date_of_birth"
+        label="Date of birth"
+        defaultValue={formatDateForInput(client.dateOfBirth)}
+      />
 
       <div className="space-y-2">
         <Label htmlFor="phone">Phone</Label>

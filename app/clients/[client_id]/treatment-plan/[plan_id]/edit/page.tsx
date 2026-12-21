@@ -91,6 +91,7 @@ export default async function EditTreatmentPlanPage({
         crisisPlanSummary={crisisPlanSummary}
         initialMedicationSupervision={initialMedicationSupervision}
         medicationSupervisedLine={medicationSupervisedLine}
+        clientDateOfBirth={client.dateOfBirth}
       />
 
       <EntityDeleteSection

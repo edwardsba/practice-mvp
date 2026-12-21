@@ -2,10 +2,16 @@
 
 import { useState } from "react"
 
+import { FlexibleDateField } from "@/components/shared/date-fields"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  partialDateFromYearMonthDay,
+  yearMonthDayFromPartialDate,
+} from "@/lib/dates/partial-date"
+import { SUICIDE_ATTEMPT_YEAR_REQUIRED } from "@/lib/treatment-plans/parse-form"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import type {
   CheckboxOption,
@@ -281,19 +287,25 @@ export function SmartGoalsFields({
   )
 }
 
+type SuicideAttemptDraft = Omit<SuicideAttemptRecord, "year"> & {
+  year: number | null
+}
+
 export function SuicideAttemptsFields({
   initialItems,
+  clientDateOfBirth = null,
 }: {
   initialItems: SuicideAttemptRecord[]
+  clientDateOfBirth?: string | null
 }) {
-  const [items, setItems] = useState<SuicideAttemptRecord[]>(initialItems)
+  const [items, setItems] = useState<SuicideAttemptDraft[]>(initialItems)
 
   function addRow() {
     setItems((rows) => [
       ...rows,
       {
         id: crypto.randomUUID(),
-        year: new Date().getFullYear(),
+        year: null,
         month: null,
         day: null,
         notes: null,
@@ -301,7 +313,7 @@ export function SuicideAttemptsFields({
     ])
   }
 
-  function updateRow(index: number, patch: Partial<SuicideAttemptRecord>) {
+  function updateRow(index: number, patch: Partial<SuicideAttemptDraft>) {
     setItems((rows) => rows.map((row, i) => (i === index ? { ...row, ...patch } : row)))
   }
 
@@ -310,64 +322,55 @@ export function SuicideAttemptsFields({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3">
       {items.map((item, index) => (
-        <div
-          key={item.id}
-          className="flex flex-wrap items-end gap-2 rounded-md border p-3"
-        >
+        <div key={item.id} className="min-w-0 space-y-3 rounded-md border p-3">
           <input type="hidden" name="suicide_attempt_id" value={item.id} />
-          <div>
-            <Label className="text-xs">Year</Label>
-            <Input
-              name="suicide_attempt_year"
-              type="number"
-              value={item.year}
-              onChange={(e) =>
-                updateRow(index, { year: parseInt(e.target.value, 10) })
-              }
-              className="w-24"
-            />
-          </div>
-          <div>
-            <Label className="text-xs">Month</Label>
-            <Input
-              name="suicide_attempt_month"
-              type="number"
-              min={1}
-              max={12}
-              value={item.month ?? ""}
-              onChange={(e) =>
+          <input
+            type="hidden"
+            name="suicide_attempt_year"
+            value={item.year ?? ""}
+          />
+          <input
+            type="hidden"
+            name="suicide_attempt_month"
+            value={item.month ?? ""}
+          />
+          <input
+            type="hidden"
+            name="suicide_attempt_day"
+            value={item.day ?? ""}
+          />
+          <div className="min-w-0">
+            <FlexibleDateField
+              id={`suicide-attempt-${item.id}`}
+              dateLabel="Date"
+              value={partialDateFromYearMonthDay(item)}
+              mode="client-at-event"
+              clientDateOfBirth={clientDateOfBirth}
+              onChange={(next) => {
+                const parts = yearMonthDayFromPartialDate(next)
                 updateRow(index, {
-                  month: e.target.value ? parseInt(e.target.value, 10) : null,
+                  year: parts.year,
+                  month: parts.month,
+                  day: parts.day,
                 })
-              }
-              className="w-20"
+              }}
             />
+            {item.year == null ? (
+              <p className="mt-1 text-sm text-destructive" role="alert">
+                {SUICIDE_ATTEMPT_YEAR_REQUIRED}
+              </p>
+            ) : null}
           </div>
-          <div>
-            <Label className="text-xs">Day</Label>
-            <Input
-              name="suicide_attempt_day"
-              type="number"
-              min={1}
-              max={31}
-              value={item.day ?? ""}
-              onChange={(e) =>
-                updateRow(index, {
-                  day: e.target.value ? parseInt(e.target.value, 10) : null,
-                })
-              }
-              className="w-20"
-            />
-          </div>
-          <div className="min-w-[200px] flex-1">
+          <div className="min-w-0 space-y-1.5">
             <Label className="text-xs">Notes</Label>
             <Input
               name="suicide_attempt_notes"
               value={item.notes ?? ""}
               onChange={(e) => updateRow(index, { notes: e.target.value })}
               placeholder="Method, circumstances, etc. (clinician record only — not shown in reports)"
+              className="min-w-0 w-full"
             />
           </div>
           <Button

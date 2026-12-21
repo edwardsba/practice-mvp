@@ -6,6 +6,7 @@ import {
 } from "@/components/assessments/form/list-entry-input"
 import { RadioOptionList } from "@/components/assessments/form/radio-option-list"
 import { TextListInput } from "@/components/assessments/form/text-list-input"
+import { DateField, DateOfBirthField, MonthYearField } from "@/components/shared/date-fields"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import {
@@ -28,6 +29,8 @@ export function ElementControl({
   onDateBlur,
   onFileRow,
   showRequiredMark = false,
+  clientFacing = false,
+  clientDateOfBirth = null,
 }: {
   element: FormElement
   values: string[]
@@ -45,6 +48,10 @@ export function ElementControl({
   onFileRow?: { label: string; onChange: () => void } | null
   /** Tick only: red * at the end of the label (AT-12). */
   showRequiredMark?: boolean
+  /** DT-5 client wording on date of birth. */
+  clientFacing?: boolean
+  /** Used by history When so an age can be picked beside Year. */
+  clientDateOfBirth?: string | null
 }) {
   const id = `el-${element.elementKey}`
 
@@ -179,6 +186,7 @@ export function ElementControl({
           disabled={disabled}
           error={error}
           presentation={listPresentation}
+          clientDateOfBirth={clientDateOfBirth}
         />
       )
 
@@ -227,19 +235,46 @@ export function ElementControl({
         />
       )
 
-    case "date":
+    case "month_year":
       return (
-        <Input
+        <MonthYearField
           id={id}
-          type="date"
+          label={element.questionText}
+          hideLabel
           value={values[0] ?? ""}
           disabled={disabled}
-          onChange={(event) => onChange([event.target.value])}
-          onBlur={(event) => onDateBlur?.(event.target.value)}
-          className={cn(
-            "min-h-11 max-w-xs",
-            error && "border-destructive focus-visible:ring-destructive/40"
-          )}
+          invalid={error}
+          onChange={(next) => onChange(next ? [next] : [])}
+        />
+      )
+
+    case "date":
+      if (element.elementKey === "in_date_of_birth" || element.elementKey.includes("date_of_birth")) {
+        return (
+          <DateOfBirthField
+            id={id}
+            label={element.questionText}
+            hideLabel
+            clientFacing={clientFacing}
+            required={element.isRequired}
+            value={values[0] ?? ""}
+            disabled={disabled}
+            invalid={error}
+            onChange={(next) => onChange([next])}
+            onBlur={(next) => onDateBlur?.(next)}
+          />
+        )
+      }
+      return (
+        <DateField
+          id={id}
+          label={element.questionText}
+          hideLabel
+          value={values[0] ?? ""}
+          disabled={disabled}
+          invalid={error}
+          onChange={(next) => onChange([next])}
+          onBlur={(next) => onDateBlur?.(next)}
         />
       )
 

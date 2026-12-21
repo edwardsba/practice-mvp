@@ -5,6 +5,7 @@ import { useState } from "react"
 import { ContextStrip } from "@/components/client-background/context-strip"
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
 import { SelectField } from "@/components/client-background/fields"
+import { FlexibleDateField } from "@/components/shared/date-fields"
 import { RelationshipEditFooter } from "@/components/client-background/relationship-edit-footer"
 import {
   BlockFields,
@@ -12,7 +13,7 @@ import {
   emptyPersonDraft,
   type PersonDraft,
 } from "@/components/client-background/relationship-panel-shared"
-import { PartialDatePicker, TextField } from "@/components/client-background/fields"
+import { TextField } from "@/components/client-background/fields"
 import { resolveFormContext } from "@/lib/client-background/form-context"
 import {
   NEW_RELATIONSHIP_ENTRY_POINTS,
@@ -174,7 +175,7 @@ export function NewRelationshipPanel({
                 </option>
               ))}
             </SelectField>
-            <PartialDatePicker
+            <FlexibleDateField
               id={`new-rel-${kind}-dob`}
               dateLabel="Date of birth or age"
               mode="person"

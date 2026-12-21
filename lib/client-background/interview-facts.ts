@@ -3,9 +3,9 @@
  * Pure — no database.
  */
 
-import { displayedAge, assessAge } from "@/lib/client-background/age"
+import { displayedAge, assessAge } from "@/lib/dates/age"
 import { HISTORY_QUESTIONS, type HistoryQuestionKey } from "@/lib/client-background/interview-history"
-import { parsePartialDate } from "@/lib/client-background/partial-date"
+import { parsePartialDate } from "@/lib/dates/partial-date"
 import {
   ABORIGINAL_TORRES_STRAIT_LABELS,
   CLIENT_RELATIONSHIP_STATUS_LABELS,

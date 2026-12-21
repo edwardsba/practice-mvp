@@ -11,6 +11,7 @@ import {
 } from "@/lib/actions/funding"
 import { saveProfessionalAction } from "@/lib/actions/contacts"
 import { ProfessionalForm } from "@/components/contacts/professional-form"
+import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import {
   clearFundingApprovalDraft,
   loadFundingApprovalDraft,
@@ -903,16 +904,13 @@ export function FundingApprovalForm({
         )}
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="referral_date">Referral date</Label>
-            <Input
-              id="referral_date"
-              name="referral_date"
-              type="date"
-              value={referralDate}
-              onChange={(event) => setReferralDate(event.target.value)}
-            />
-          </div>
+          <DateField
+            id="referral_date"
+            name="referral_date"
+            label="Referral date"
+            value={referralDate}
+            onChange={setReferralDate}
+          />
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="referrer_comments">Referrer comments</Label>
             <Textarea
@@ -937,39 +935,22 @@ export function FundingApprovalForm({
         <fieldset className="space-y-4 rounded-lg border p-4">
           <legend className="px-1 text-sm font-medium">Approval</legend>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="start_date">Start date</Label>
-              <Input
-                id="start_date"
-                name="start_date"
-                type="date"
-                value={startDate}
-                onChange={(event) => {
-                  const value = event.target.value
-                  setStartDate(value)
-                  if (selectedType?.durationMonths) {
-                    setEndDate(
-                      addMonthsToDateString(
-                        value,
-                        selectedType.durationMonths
-                      ) ?? ""
-                    )
-                  }
-                }}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="end_date">End date</Label>
-              <Input
-                id="end_date"
-                name="end_date"
-                type="date"
-                value={endDate}
-                onChange={(event) => setEndDate(event.target.value)}
-              />
-            </div>
-          </div>
+          <DateRangeField
+            id="approval"
+            startName="start_date"
+            endName="end_date"
+            start={startDate}
+            end={endDate}
+            onStartChange={(value) => {
+              setStartDate(value)
+              if (selectedType?.durationMonths) {
+                setEndDate(
+                  addMonthsToDateString(value, selectedType.durationMonths) ?? ""
+                )
+              }
+            }}
+            onEndChange={setEndDate}
+          />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">

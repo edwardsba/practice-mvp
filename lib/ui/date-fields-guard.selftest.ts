@@ -103,5 +103,13 @@ if (dateOfBirthSource.includes('inputMode="numeric"')) {
   offenders.push('components/shared/date-fields/date-of-birth-field.tsx: inputMode="numeric"')
 }
 
+const flexibleDateSource = readFileSync(
+  join(REPO_ROOT, "components/shared/date-fields/flexible-date-field.tsx"),
+  "utf8"
+)
+if (/<(?:input|Input)\b/.test(flexibleDateSource)) {
+  offenders.push("components/shared/date-fields/flexible-date-field.tsx: text or number input for the year")
+}
+
 assert.deepEqual(offenders, [], `Date field guard failed:\n${offenders.map((row) => `  - ${row}`).join("\n")}`)
 console.log("date-fields-guard.selftest.ts: ok")

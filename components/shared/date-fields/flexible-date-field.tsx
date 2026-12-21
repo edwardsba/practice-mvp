@@ -6,10 +6,9 @@ import {
   allMonthChoices,
   daysThrough,
   YearMonthDaySelects,
-  yearChoices,
 } from "@/components/shared/date-fields/year-month-day-selects"
-import { Input } from "@/components/ui/input"
-import { agePrecisionNote, assessAge, typedAgeMatches, yearFromTypedAge } from "@/lib/dates/age"
+import { agePrecisionNote, assessAge } from "@/lib/dates/age"
+import { flexibleYearAgeRows, storedYearFromPick } from "@/lib/dates/flexible-year-age"
 import {
   formatPartialDate,
   parsePartialDate,
@@ -18,16 +17,12 @@ import {
 import { todayDateString } from "@/lib/dates/practice-time"
 import { cn } from "@/lib/utils"
 
-const mobileControlClassName = "text-base lg:text-sm"
-
-function isWholeAge(text: string): boolean {
-  return /^\d{1,3}$/.test(text) && Number(text) <= 130
-}
+const boxClassName =
+  "flex min-h-11 min-w-0 flex-1 items-center rounded-lg border border-input px-2.5 text-base lg:text-sm"
 
 /**
- * Partial date as Year / Month / Day on one line.
- * Person and client-at-event modes accept an age typed into Year (fills the year;
- * age is never stored). There is no separate Age box.
+ * Partial date. Year and age are picked from one dial; month and day stay optional.
+ * Only the date is stored. The age is never stored.
  */
 export function FlexibleDateField({
   id,
@@ -49,201 +44,204 @@ export function FlexibleDateField({
 }) {
   const asOf = todayDateString()
   const parsed = parsePartialDate(value)
-  const asOfParts = parsePartialDate(asOf)
   const birthParts = parsePartialDate(clientDateOfBirth ?? "")
   const reading =
     mode === "person"
-      ? assessAge(parsed, asOfParts, "person")
+      ? assessAge(parsed, parsePartialDate(asOf), "person")
       : mode === "client-at-event"
         ? assessAge(parsed, birthParts, "client-at-event")
         : null
-  const ageDisabled = mode === "client-at-event" && birthParts.year == null
-  const [yearDraft, setYearDraft] = useState<string | null>(null)
-  const ageCapable = mode === "person" || mode === "client-at-event"
+  const ageAvailable =
+    mode === "person" || (mode === "client-at-event" && birthParts.year != null)
+  const needsBirthDate = mode === "client-at-event" && birthParts.year == null
+  const rows = flexibleYearAgeRows({ mode, value, asOf, clientDateOfBirth })
+  const selected = rows.find((row) => row.year === parsed.year)
+  const [filledFrom, setFilledFrom] = useState<"year" | "age" | null>(null)
 
   function commit(next: PartialDate) {
-    setYearDraft(null)
     onChange(formatPartialDate(next))
   }
 
-  function applyYearOrAge(raw: string) {
-    const text = raw.trim()
-    if (text === "") {
-      setYearDraft(null)
+  function pickYear(year: number | null) {
+    if (year == null) {
       commit({ year: null, month: null, day: null })
       return
     }
-    if (/^\d{4}$/.test(text)) {
-      const year = Number(text)
-      setYearDraft(null)
-      commit({ year, month: parsed.month, day: parsed.month == null ? null : parsed.day })
+    if (parsed.year == null) {
+      onChange(storedYearFromPick(year))
       return
     }
-    if (!ageCapable || !isWholeAge(text)) {
-      setYearDraft(raw)
-      return
-    }
-    if (ageDisabled) {
-      setYearDraft(raw)
-      return
-    }
-    const age = Number(text)
-    if (reading && typedAgeMatches(reading, age)) {
-      setYearDraft(reading.kind === "ambiguous" ? String(age) : null)
-      return
-    }
-    const year =
-      mode === "person"
-        ? yearFromTypedAge(age, { kind: "today", asOf })
-        : yearFromTypedAge(age, { kind: "since-birth", birthDate: clientDateOfBirth ?? "" })
-    if (year == null) {
-      setYearDraft(raw)
-      return
-    }
-    setYearDraft(null)
-    onChange(year)
+    commit({ year, month: parsed.month, day: parsed.month == null ? null : parsed.day })
   }
 
-  const through = asOfParts.year ?? new Date().getFullYear()
-  const years = yearChoices(parsed.year, through)
-  const yearShown =
-    yearDraft ??
-    (parsed.year != null
-      ? String(parsed.year)
-      : ageCapable && legacyAge.trim()
-        ? legacyAge.trim()
-        : "")
+  const yearShown = parsed.year != null ? String(parsed.year) : ""
+  const ageShown =
+    selected?.ageLabel ||
+    (parsed.year == null && legacyAge.trim() ? legacyAge.trim() : "")
   const yearHint =
-    yearDraft != null && yearDraft.trim() !== "" && !/^\d{4}$/.test(yearDraft.trim()) && !isWholeAge(yearDraft.trim())
-      ? "Enter a year or an age between 0 and 130"
-      : ageDisabled
-        ? "The client's date of birth is needed to enter by age."
-        : reading?.kind === "before_birth" && mode === "client-at-event"
-          ? "Before client was born"
-          : reading && ageCapable
-            ? agePrecisionNote(reading)
-            : undefined
+    reading?.kind === "before_birth" && mode === "client-at-event"
+      ? "Before client was born"
+      : reading && ageAvailable
+        ? agePrecisionNote(reading)
+        : undefined
+  const ageCaption = mode === "person" ? "Age now" : "Client's age"
+  const dialLabel =
+    mode === "person"
+      ? `${dateLabel} year or age now`
+      : `${dateLabel} year or client's age`
+
+  const monthDay = (
+    <>
+      <select
+        id={`${id}-month`}
+        aria-label={`${dateLabel} month`}
+        className={cn(
+          "flex min-h-11 w-0 min-w-0 flex-1 basis-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 lg:text-sm dark:bg-input/30",
+          parsed.month == null ? "text-muted-foreground" : "text-foreground"
+        )}
+        disabled={parsed.year == null}
+        value={parsed.month == null ? "" : String(parsed.month)}
+        onChange={(event) => {
+          if (parsed.year == null) return
+          const month = event.target.value === "" ? null : Number(event.target.value)
+          commit({ year: parsed.year, month, day: month == null ? null : parsed.day })
+        }}
+      >
+        <option value="" className="text-foreground">
+          Month
+        </option>
+        {allMonthChoices().map((choice) => (
+          <option key={choice.label} value={choice.value} className="text-foreground">
+            {choice.label}
+          </option>
+        ))}
+      </select>
+      <select
+        id={`${id}-day`}
+        aria-label={`${dateLabel} day`}
+        className={cn(
+          "flex min-h-11 w-0 min-w-0 flex-1 basis-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 lg:text-sm dark:bg-input/30",
+          parsed.day == null ? "text-muted-foreground" : "text-foreground"
+        )}
+        disabled={parsed.year == null || parsed.month == null}
+        value={parsed.day == null ? "" : String(parsed.day)}
+        onChange={(event) => {
+          if (parsed.year == null || parsed.month == null) return
+          const day = event.target.value === "" ? null : Number(event.target.value)
+          commit({ year: parsed.year, month: parsed.month, day })
+        }}
+      >
+        <option value="" className="text-foreground">
+          Day
+        </option>
+        {daysThrough(31).map((day) => (
+          <option key={day} value={day} className="text-foreground">
+            {String(day).padStart(2, "0")}
+          </option>
+        ))}
+      </select>
+    </>
+  )
 
   return (
     <fieldset className="mx-0 w-full min-w-0 border-0 p-0">
       <legend className="mb-1.5 block w-full p-0 text-sm leading-none font-medium">{dateLabel}</legend>
-      <div className="flex min-w-0 gap-2">
-        {ageCapable ? (
-          <Input
-            id={`${id}-year`}
-            list={`${id}-year-list`}
-            aria-label={`${dateLabel} year or age`}
-            className={cn(mobileControlClassName, "min-h-11 w-0 min-w-0 flex-1 basis-0 px-2.5")}
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="Year or age"
-            value={yearShown}
-            onFocus={(event) => event.currentTarget.select()}
-            onChange={(event) => {
-              const raw = event.target.value
-              if (raw === "" || /^\d{0,4}$/.test(raw)) {
-                if (raw === "" || /^\d{4}$/.test(raw) || (isWholeAge(raw) && raw.length <= 3)) {
-                  applyYearOrAge(raw)
-                  return
-                }
-                setYearDraft(raw)
-                return
-              }
-              setYearDraft(raw)
-            }}
-            onBlur={() => {
-              if (yearDraft != null) applyYearOrAge(yearDraft)
-            }}
-          />
-        ) : (
-          <YearMonthDaySelects
-            id={id}
-            yearAriaLabel={`${dateLabel} year`}
-            monthAriaLabel={`${dateLabel} month`}
-            dayAriaLabel={`${dateLabel} day`}
-            year={parsed.year}
-            month={parsed.month}
-            day={parsed.day}
-            years={years}
-            months={allMonthChoices()}
-            days={daysThrough(31)}
-            onYearChange={(year) => {
-              if (year == null) {
-                commit({ year: null, month: null, day: null })
-                return
-              }
-              commit({ year, month: parsed.month, day: parsed.month == null ? null : parsed.day })
-            }}
-            onMonthChange={(month) => {
-              if (parsed.year == null) return
-              commit({ year: parsed.year, month, day: month == null ? null : parsed.day })
-            }}
-            onDayChange={(day) => {
-              if (parsed.year == null || parsed.month == null) return
-              commit({ year: parsed.year, month: parsed.month, day })
-            }}
-          />
-        )}
-        {ageCapable ? (
-          <datalist id={`${id}-year-list`}>
-            {years.map((year) => (
-              <option key={year} value={String(year)} />
-            ))}
-          </datalist>
-        ) : null}
-        {ageCapable ? (
-          <>
-            <select
-              id={`${id}-month`}
-              aria-label={`${dateLabel} month`}
-              className={cn(
-                "flex min-h-11 w-0 min-w-0 flex-1 basis-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 lg:text-sm dark:bg-input/30",
-                parsed.month == null ? "text-muted-foreground" : "text-foreground"
-              )}
-              disabled={parsed.year == null}
-              value={parsed.month == null ? "" : String(parsed.month)}
-              onChange={(event) => {
-                if (parsed.year == null) return
-                const month = event.target.value === "" ? null : Number(event.target.value)
-                commit({ year: parsed.year, month, day: month == null ? null : parsed.day })
+      {mode === "date-only" ? (
+        <YearMonthDaySelects
+          id={id}
+          yearAriaLabel={`${dateLabel} year`}
+          monthAriaLabel={`${dateLabel} month`}
+          dayAriaLabel={`${dateLabel} day`}
+          year={parsed.year}
+          month={parsed.month}
+          day={parsed.day}
+          years={rows.map((row) => row.year)}
+          months={allMonthChoices()}
+          days={daysThrough(31)}
+          onYearChange={(year) => pickYear(year)}
+          onMonthChange={(month) => {
+            if (parsed.year == null) return
+            commit({ year: parsed.year, month, day: month == null ? null : parsed.day })
+          }}
+          onDayChange={(day) => {
+            if (parsed.year == null || parsed.month == null) return
+            commit({ year: parsed.year, month: parsed.month, day })
+          }}
+        />
+      ) : (
+        <div className="min-w-0 space-y-2">
+          <div className="min-w-0">
+            <div
+              className="relative min-w-0"
+              onPointerDown={(event) => {
+                const bounds = event.currentTarget.getBoundingClientRect()
+                setFilledFrom(event.clientX - bounds.left < bounds.width / 2 ? "year" : "age")
               }}
             >
-              <option value="" className="text-foreground">
-                Month
-              </option>
-              {allMonthChoices().map((choice) => (
-                <option key={choice.label} value={choice.value} className="text-foreground">
-                  {choice.label}
-                </option>
-              ))}
-            </select>
-            <select
-              id={`${id}-day`}
-              aria-label={`${dateLabel} day`}
-              className={cn(
-                "flex min-h-11 w-0 min-w-0 flex-1 basis-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 lg:text-sm dark:bg-input/30",
-                parsed.day == null ? "text-muted-foreground" : "text-foreground"
-              )}
-              disabled={parsed.year == null || parsed.month == null}
-              value={parsed.day == null ? "" : String(parsed.day)}
-              onChange={(event) => {
-                if (parsed.year == null || parsed.month == null) return
-                const day = event.target.value === "" ? null : Number(event.target.value)
-                commit({ year: parsed.year, month: parsed.month, day })
-              }}
-            >
-              <option value="" className="text-foreground">
-                Day
-              </option>
-              {daysThrough(31).map((day) => (
-                <option key={day} value={day} className="text-foreground">
-                  {String(day).padStart(2, "0")}
-                </option>
-              ))}
-            </select>
-          </>
-        ) : null}
-      </div>
+              <div className="flex min-w-0 items-start gap-2" aria-hidden>
+                <div className="min-w-0 flex-1">
+                  <div
+                    className={cn(
+                      boxClassName,
+                      filledFrom === "age" ? "bg-muted" : "bg-transparent",
+                      yearShown ? "text-foreground" : "text-muted-foreground"
+                    )}
+                  >
+                    {yearShown || "Year"}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">Year</p>
+                </div>
+                {ageAvailable ? (
+                  <>
+                    <span className="flex min-h-11 items-center text-muted-foreground" aria-hidden>
+                      ⇄
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div
+                        className={cn(
+                          boxClassName,
+                          filledFrom === "year" ? "bg-muted" : "bg-transparent",
+                          ageShown ? "text-foreground" : "text-muted-foreground"
+                        )}
+                      >
+                        {ageShown || "Age"}
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">{ageCaption}</p>
+                    </div>
+                  </>
+                ) : null}
+              </div>
+              <select
+                id={`${id}-year`}
+                aria-label={ageAvailable ? dialLabel : `${dateLabel} year`}
+                className="absolute inset-x-0 top-0 min-h-11 w-full cursor-pointer opacity-0"
+                value={parsed.year == null ? "" : String(parsed.year)}
+                onChange={(event) => {
+                  pickYear(event.target.value === "" ? null : Number(event.target.value))
+                }}
+              >
+                <option value="">Year</option>
+                {rows.map((row) => (
+                  <option key={row.year} value={row.year}>
+                    {row.dialLabel}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {ageAvailable ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Pick a year or an age. The other fills in.
+              </p>
+            ) : null}
+            {needsBirthDate ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Add the client&apos;s date of birth to pick by age.
+              </p>
+            ) : null}
+          </div>
+          <div className="flex min-w-0 gap-2">{monthDay}</div>
+        </div>
+      )}
       {yearHint ? <p className="mt-1 text-xs text-muted-foreground">{yearHint}</p> : null}
     </fieldset>
   )

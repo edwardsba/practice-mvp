@@ -8,6 +8,7 @@ import {
   parseDateOfBirthParts,
   storedDateOfBirth,
 } from "@/lib/dates/date-of-birth"
+import { flexibleYearAgeRows, storedYearFromPick } from "@/lib/dates/flexible-year-age"
 import { monthYearHasExpired } from "@/components/shared/date-fields/month-year-field"
 import { yearChoicesForward } from "@/components/shared/date-fields/year-month-day-selects"
 import { isFlexibleRangeValid, isRangeValid } from "@/lib/dates/range"
@@ -73,5 +74,44 @@ assert.equal(monthYearHasExpired("2026-11", "2026-12-20"), true)
 assert.equal(monthYearHasExpired("2026-12", "2026-12-20"), false)
 assert.equal(monthYearHasExpired("2027-01", "2026-12-20"), false)
 assert.equal(monthYearHasExpired("", "2026-12-20"), false)
+
+const clientRows = flexibleYearAgeRows({
+  mode: "client-at-event",
+  value: "2015",
+  asOf: "2026-12-21",
+  clientDateOfBirth: "1985-06-04",
+})
+assert.equal(clientRows[clientRows.length - 1]?.year, 1985)
+assert.equal(clientRows[0]?.year, 2026)
+const yearOnly2015 = clientRows.find((row) => row.year === 2015)
+assert.equal(yearOnly2015?.dialLabel, "2015 · aged ~30")
+assert.equal(yearOnly2015?.ageLabel, "~30")
+const fullDateRows = flexibleYearAgeRows({
+  mode: "client-at-event",
+  value: "2015-06-04",
+  asOf: "2026-12-21",
+  clientDateOfBirth: "1985-06-04",
+})
+assert.equal(fullDateRows.find((row) => row.year === 2015)?.dialLabel, "2015 · aged 30")
+assert.equal(fullDateRows.find((row) => row.year === 2015)?.ageLabel, "30")
+
+const personRows = flexibleYearAgeRows({
+  mode: "person",
+  value: "1974",
+  asOf: "2026-12-21",
+})
+assert.equal(personRows.find((row) => row.year === 1974)?.dialLabel, "1974 · ~52 now")
+assert.equal(personRows.at(-1)?.year, 2026 - 120)
+
+const noBirthRows = flexibleYearAgeRows({
+  mode: "client-at-event",
+  value: "2015",
+  asOf: "2026-12-21",
+  clientDateOfBirth: null,
+})
+assert.equal(noBirthRows.every((row) => row.ageLabel === "" && row.dialLabel === String(row.year)), true)
+
+assert.equal(storedYearFromPick(2015), "2015")
+assert.equal(storedYearFromPick(null), "")
 
 console.log("date-fields.selftest.ts: ok")

@@ -50,7 +50,7 @@ export function ElementControl({
   showRequiredMark?: boolean
   /** DT-5 client wording on date of birth. */
   clientFacing?: boolean
-  /** Used by history When so an age can be typed into Year. */
+  /** Used by history When so an age can be picked beside Year. */
   clientDateOfBirth?: string | null
 }) {
   const id = `el-${element.elementKey}`

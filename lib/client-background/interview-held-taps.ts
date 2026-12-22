@@ -315,7 +315,10 @@ export function applyHeldTapsToAnswers(
     [ClientFieldKey, "used" | "kept" | undefined]
   >) {
     if (!choice) continue
-    next = setClientDecision(next, fieldKey, choice, at)
+    next =
+      choice === "kept"
+        ? setClientDecision(next, fieldKey, "kept", at)
+        : setClientDecision(next, fieldKey, "used", at)
   }
   for (const [itemKey, value] of Object.entries(held.itemAnswers)) {
     next = setItemAnswer(next, itemKey, value)

@@ -193,6 +193,7 @@ export function IntakeLinkLines({
 
   return (
     <div className="space-y-2 py-2">
+      {error && !openItem ? <p className="text-sm text-destructive">{error}</p> : null}
       {visible.map((item) => {
         const view = intakeLinkLineView(item)
         return (
@@ -201,17 +202,23 @@ export function IntakeLinkLines({
             state={view.state}
             text={view.text}
             actions={
-              item.decided ? (
+              item.decided && item.canUndo !== false ? (
                 <ClientAnswerUndoButton
                   disabled={busy}
                   onClick={() => {
                     void undoIntakeLinkAction({
                       clientId,
                       fieldKey: item.fieldKey,
-                    }).then(() => afterChange())
+                    }).then((result) => {
+                      if (result.error) {
+                        setError(result.error)
+                        return
+                      }
+                      void afterChange()
+                    })
                   }}
                 />
-              ) : item.alreadyRecorded ? null : (
+              ) : item.decided || item.alreadyRecorded ? null : (
                 <>
                   <ClientAnswerLinkButton
                     disabled={busy}

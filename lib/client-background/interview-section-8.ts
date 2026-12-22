@@ -6,7 +6,6 @@
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import type { HistoryListEntry } from "@/lib/assessments/form-lists"
 import {
-  clearClientDecision,
   confirmSectionAnswers,
   INTERVIEW_SECTIONS,
   setClientDecision,
@@ -423,7 +422,10 @@ export function finishAcceptHistoryYnSection(input: {
 }): { ok: true; answers: InterviewAnswersJson } | { ok: false; error: string } {
   let answers = input.answers
   for (const row of input.created) {
-    answers = setClientDecision(answers, row.fieldKey, "used", input.at, row.recordId)
+    answers = setClientDecision(answers, row.fieldKey, "used", input.at, {
+      recordId: row.recordId,
+      restore: { kind: "history_entry", createdIssueId: row.recordId },
+    })
   }
   const confirmed = confirmSectionAnswers(answers, input.sectionNumber, {}, [], input.at)
   if (!confirmed.ok) return { ok: false, error: confirmed.error }
@@ -463,9 +465,3 @@ export function decisionFromClientDecisions(
   }
 }
 
-export function clearHistoryEntryDecision(
-  answers: InterviewAnswersJson,
-  fieldKey: string
-): InterviewAnswersJson {
-  return clearClientDecision(answers, fieldKey)
-}

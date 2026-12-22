@@ -26,6 +26,8 @@ export type IntakeLinkItem = {
   claimNumber?: string
   decided: boolean
   decision?: "used" | "kept"
+  /** False for a link saved before Undo could put the change back. */
+  canUndo?: boolean
   /** True when the typed detail already matches what is recorded, and nothing has been decided. */
   alreadyRecorded: boolean
 }

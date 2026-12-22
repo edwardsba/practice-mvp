@@ -189,6 +189,64 @@ Broken examples, and the message the guard gave:
 - Possible-match tree lines still use their own controls, as noted in MD.1.1.
 - `ynLineModel` and `ynLineFromRowClient` still use different state names for an in-person answer. The colour is the same yellow.
 
+# MD.1.3 — Undo puts things back
+
+Continued on `test/md1-prescriber` at `3cef11930e5462756662ff5c63972fc7667b20e4`. The branch had not moved. No migration. No database writes. Not merged to `main`.
+
+## 1. What changed
+
+- **What Link stores.** A Link decision now keeps `restore` beside `recordId`: previous prescribing doctor and `takingMedication`, previous Main GP, whether Link created the contact, the claim it created, or the previous plan manager. Ids and simple values only. Older decisions still load.
+- **Link and the decision** are saved in one transaction. If the decision cannot be saved, the contact, medication, or claim change rolls back.
+- **One Undo.** `undoClientDecision` reads the stored decision and the database. Link lines and history entries both use it. The pure plan is `planClientDecisionUndo`.
+- **Later changes stay.** Undo restores a value only if it is still what Link set. A contact Link created is removed only if nothing else uses it, using the existing medical-contact checks, and not if notes were added or it is still Main. An insurer or health-fund claim is removed with the existing claim-delete check. If something is attached, the line stays Added and shows that check's message.
+- **Old links.** A link saved before this round stays green, Added, with no Undo button. Cross lines and history entries keep Undo.
+- **Errors.** The Link line now shows the Undo error, including "Could not undo this choice."
+- **Types.** `setClientDecision` can store `used` with a saved record only when `restore` is also given.
+- **Guide and guard.** FM-10, GU-9, change log, and `lib/ui/client-decision-undo-guard.selftest.ts`.
+
+## 2. Completeness check
+
+Searched the app for Undo, `clearClientDecision`, and `setClientDecision`.
+
+Other Undo buttons:
+
+- Link line Undo in interview sections 2 and 4. It now puts the Link change back.
+- History entry Undo. A tick still removes the issue the tick created, after the existing "You've added more to this issue…" question. A cross still clears the decision, because a cross saved no record.
+- No other Undo button was found.
+
+## 3. Choices and assumptions
+
+- A second Link of the same contact records that the contact was created by a Link, so undoing either line first leaves the contact until both lines are undone.
+- If the previous prescribing doctor is no longer one of the client's professionals, the prescribing doctor is left empty.
+- Claim delete uses the same check and the same soft delete as Delete on the claim page. The claim page still redirects afterwards.
+- History Undo still deletes the issue through the existing delete, then clears the decision. Those two steps are the same order as before.
+
+## 4. Anything unsure
+
+- The live interview could not be opened here. Claude should Link a prescribing doctor, Undo, and check the previous doctor, the Medication line, and the section count.
+- History issue delete and the decision clear are still two steps, as they were. If the clear failed after the issue was deleted, the line could stay Added. Say if those two steps should become one transaction.
+
+## 5. Checks run, with results
+
+- `npx tsc --noEmit` — pass
+- `npm run test:guards` — pass, including the Undo guard
+- Every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts` — 157 files, all pass
+- `npx eslint .` — 23 errors, 69 warnings
+- Phone width: the signed-in app could not be opened (no database, no login). Chrome renders at 375 px and 320 px of an Added line with no Undo button. The long name wrapped. There was no Undo button. The live Link and Undo flow was not opened.
+
+Broken examples, and the guard message:
+
+- Clearing a decision outside the shared Undo: `lib/actions/broken.ts: clears a client decision outside the shared Undo`
+- A page drawing its own Undo button: `components/broken-undo.tsx: page draws its own Undo button`
+
+## 6. Noticed outside the round
+
+- `decideHistoryEntry` still writes `client_answer_kept` when a cross is undone. That was already the case.
+
+## Privacy impact
+
+The decision now stores record ids and simple values (`takingMedication`, whether Link created the contact). No names. Nothing new is shown. Undo writes an audit event with the field key and no names.
+
 ## Privacy impact
 
 None. No new field, and nothing new is saved. The lines show the same client words the practitioner can already see.

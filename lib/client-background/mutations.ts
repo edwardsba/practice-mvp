@@ -53,7 +53,6 @@ import {
 import { sanitizeHistoryIssue } from "@/lib/client-background/history-issues"
 import {
   blockAnswersFromInterview,
-  clearClientDecision,
   confirmSectionAnswers,
   emptyInterviewAnswers,
   INTERVIEW_SECTIONS,
@@ -2499,12 +2498,21 @@ export async function markInterviewRelationshipStatusDecision(input: {
     return await db.transaction(async (tx) => {
       const interview = await inProgressInterviewInTx(tx, input.clientId, input.practiceId)
       if (!interview) return { error: "There is no background interview in progress." }
-      const answers = setClientDecision(
-        sanitizeInterviewAnswers(interview.answersJson),
-        RELATIONSHIP_STATUS_FIELD_KEY,
-        input.choice ?? "used",
-        new Date().toISOString()
-      )
+      const choice = input.choice ?? "used"
+      const answers =
+        choice === "kept"
+          ? setClientDecision(
+              sanitizeInterviewAnswers(interview.answersJson),
+              RELATIONSHIP_STATUS_FIELD_KEY,
+              "kept",
+              new Date().toISOString()
+            )
+          : setClientDecision(
+              sanitizeInterviewAnswers(interview.answersJson),
+              RELATIONSHIP_STATUS_FIELD_KEY,
+              "used",
+              new Date().toISOString()
+            )
       await tx
         .update(clientBackgroundInterviews)
         .set({ answersJson: answers, updatedAt: new Date() })
@@ -2762,7 +2770,10 @@ export async function tickHistoryEntry(input: {
       input.fieldKey,
       "used",
       new Date().toISOString(),
-      created.issue.issueId
+      {
+        recordId: created.issue.issueId,
+        restore: { kind: "history_entry", createdIssueId: created.issue.issueId },
+      }
     )
     await db.transaction(async (tx) => {
       await tx
@@ -2799,15 +2810,21 @@ export async function decideHistoryEntry(input: {
   if (!client) return { error: "Client was not found." }
   const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
   if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
+  if (input.choice === "clear") {
+    const { undoClientDecision } = await import("@/lib/client-background/undo-client-decision")
+    return undoClientDecision({
+      clientId: input.clientId,
+      practiceId: input.practiceId,
+      userId: input.userId,
+      fieldKey: input.fieldKey,
+    })
+  }
   try {
     return await db.transaction(async (tx) => {
       const interview = await inProgressInterviewInTx(tx, input.clientId, input.practiceId)
       if (!interview) return { error: "There is no background interview in progress." }
       const current = sanitizeInterviewAnswers(interview.answersJson)
-      const answers =
-        input.choice === "clear"
-          ? clearClientDecision(current, input.fieldKey)
-          : setClientDecision(current, input.fieldKey, "kept", new Date().toISOString())
+      const answers = setClientDecision(current, input.fieldKey, "kept", new Date().toISOString())
       await tx
         .update(clientBackgroundInterviews)
         .set({ answersJson: answers, updatedAt: new Date() })
@@ -2845,34 +2862,13 @@ export async function undoTickedHistoryEntry(input: {
   if (!client) return { error: "Client was not found." }
   const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
   if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
-  try {
-    let deletedIssueId: string | undefined
-    if (input.issueId) {
-      const deleted = await deleteHistoryIssue({
-        clientId: input.clientId,
-        practiceId: input.practiceId,
-        userId: input.userId,
-        issueId: input.issueId,
-      })
-      if (deleted.error) return { error: deleted.error }
-      deletedIssueId = deleted.deletedIssueId
-    }
-    return await db.transaction(async (tx) => {
-      const interview = await inProgressInterviewInTx(tx, input.clientId, input.practiceId)
-      if (!interview) return { error: "There is no background interview in progress." }
-      const answers = clearClientDecision(
-        sanitizeInterviewAnswers(interview.answersJson),
-        input.fieldKey
-      )
-      await tx
-        .update(clientBackgroundInterviews)
-        .set({ answersJson: answers, updatedAt: new Date() })
-        .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, interview.clientBackgroundInterviewId))
-      return { answers, deletedIssueId }
-    })
-  } catch {
-    return { error: "Could not undo this choice." }
-  }
+  const { undoClientDecision } = await import("@/lib/client-background/undo-client-decision")
+  return undoClientDecision({
+    clientId: input.clientId,
+    practiceId: input.practiceId,
+    userId: input.userId,
+    fieldKey: input.fieldKey,
+  })
 }
 
 export async function completeBackgroundInterview(input: {

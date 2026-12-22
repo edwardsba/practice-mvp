@@ -23,10 +23,12 @@ import { INTAKE_ASSESSMENT_CODE } from "@/lib/assessments/definitions/intake"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
 import { requirePractitionerContext } from "@/lib/auth"
 import {
-  clearClientDecision,
   sanitizeInterviewAnswers,
   setClientDecision,
+  type ClientDecisionRestore,
 } from "@/lib/client-background/interview-answers"
+import { intakeDecisionCanUndo } from "@/lib/client-background/client-decision-undo"
+import { undoClientDecision } from "@/lib/client-background/undo-client-decision"
 import {
   intakeLinkItems,
   type IntakeHeldDetails,
@@ -43,6 +45,8 @@ import {
 import { sanitizeMedicationSupervision } from "@/lib/client-background/medication"
 import { planIntakePrescriberLink } from "@/lib/client-background/intake-prescriber-link"
 import { db } from "@/lib/db"
+
+type LinkDb = typeof db
 
 export type IntakeLinkCandidate = {
   id: string
@@ -243,7 +247,10 @@ export async function loadIntakeLinkStateAction(clientId: string): Promise<{
     : {}
   const held = await loadHeldIntakeDetails(clientId, context.practiceId)
   return {
-    items: intakeLinkItems(latest.instanceId, latest.answers, decisions, held),
+    items: intakeLinkItems(latest.instanceId, latest.answers, decisions, held).map((item) => ({
+      ...item,
+      canUndo: intakeDecisionCanUndo(decisions[item.fieldKey]),
+    })),
   }
 }
 
@@ -372,20 +379,29 @@ async function recordDecision(input: {
   fieldKey: string
   choice: "used" | "kept"
   recordId?: string | null
+  restore?: ClientDecisionRestore
   eventType: "intake_item.linked" | "intake_item.dismissed"
   entityType: string
   entityId: string
+  executor?: LinkDb
 }) {
+  const executor = input.executor ?? db
   const interview = await interviewRow(input.clientId, input.practiceId)
   if (!interview) return { error: "There is no background interview in progress." }
-  const answers = setClientDecision(
-    sanitizeInterviewAnswers(interview.answersJson),
-    input.fieldKey,
-    input.choice,
-    new Date().toISOString(),
-    input.recordId
-  )
-  await db
+  const current = sanitizeInterviewAnswers(interview.answersJson)
+  const answers =
+    input.choice === "used" && input.recordId && input.restore
+      ? setClientDecision(current, input.fieldKey, "used", new Date().toISOString(), {
+          recordId: input.recordId,
+          restore: input.restore,
+        })
+      : input.choice === "kept"
+        ? setClientDecision(current, input.fieldKey, "kept", new Date().toISOString())
+        : current
+  if (input.choice === "used" && (!input.recordId || !input.restore)) {
+    return { error: "Could not save this link." }
+  }
+  await executor
     .update(clientBackgroundInterviews)
     .set({ answersJson: answers, updatedAt: new Date() })
     .where(
@@ -394,7 +410,7 @@ async function recordDecision(input: {
         interview.clientBackgroundInterviewId
       )
     )
-  await db.insert(auditEvents).values({
+  await executor.insert(auditEvents).values({
     practiceId: input.practiceId,
     clientId: input.clientId,
     userId: input.userId,
@@ -413,8 +429,10 @@ async function ensureMedicalContact(input: {
   practiceId: string
   professionalId: string
   isMain: boolean
-}): Promise<{ medicalContactId: string } | { error: string }> {
-  const [professional] = await db
+  executor?: LinkDb
+}): Promise<{ medicalContactId: string; created: boolean; previousMainProfessionalId: string | null } | { error: string }> {
+  const executor = input.executor ?? db
+  const [professional] = await executor
     .select({ professionalId: professionals.professionalId })
     .from(professionals)
     .where(
@@ -426,7 +444,7 @@ async function ensureMedicalContact(input: {
     .limit(1)
   if (!professional) return { error: "Professional was not found." }
 
-  const [existing] = await db
+  const [existing] = await executor
     .select({
       medicalContactId: clientMedicalContacts.medicalContactId,
       isMain: clientMedicalContacts.isMain,
@@ -441,8 +459,20 @@ async function ensureMedicalContact(input: {
     )
     .limit(1)
 
+  const mains = await executor
+    .select({ professionalId: clientMedicalContacts.professionalId })
+    .from(clientMedicalContacts)
+    .where(
+      and(
+        eq(clientMedicalContacts.clientId, input.clientId),
+        eq(clientMedicalContacts.practiceId, input.practiceId),
+        eq(clientMedicalContacts.isMain, true)
+      )
+    )
+  const previousMainProfessionalId = mains[0]?.professionalId ?? null
+
   if (input.isMain) {
-    await db
+    await executor
       .update(clientMedicalContacts)
       .set({ isMain: false, updatedAt: new Date() })
       .where(
@@ -456,15 +486,19 @@ async function ensureMedicalContact(input: {
 
   if (existing) {
     if (input.isMain && !existing.isMain) {
-      await db
+      await executor
         .update(clientMedicalContacts)
         .set({ isMain: true, updatedAt: new Date() })
         .where(eq(clientMedicalContacts.medicalContactId, existing.medicalContactId))
     }
-    return { medicalContactId: existing.medicalContactId }
+    return {
+      medicalContactId: existing.medicalContactId,
+      created: false,
+      previousMainProfessionalId,
+    }
   }
 
-  const [created] = await db
+  const [created] = await executor
     .insert(clientMedicalContacts)
     .values({
       clientId: input.clientId,
@@ -473,7 +507,11 @@ async function ensureMedicalContact(input: {
       isMain: input.isMain,
     })
     .returning({ medicalContactId: clientMedicalContacts.medicalContactId })
-  return { medicalContactId: created.medicalContactId }
+  return {
+    medicalContactId: created.medicalContactId,
+    created: true,
+    previousMainProfessionalId,
+  }
 }
 
 async function claimTypeIdByName(practiceId: string, name: string) {
@@ -519,22 +557,15 @@ export async function undoIntakeLinkAction(input: {
   if (!(await assertClient(input.clientId, context.practiceId))) {
     return { error: "Client was not found." }
   }
-  const interview = await interviewRow(input.clientId, context.practiceId)
-  if (!interview) return { error: "There is no background interview in progress." }
-  const answers = clearClientDecision(
-    sanitizeInterviewAnswers(interview.answersJson),
-    input.fieldKey
-  )
-  await db
-    .update(clientBackgroundInterviews)
-    .set({ answersJson: answers, updatedAt: new Date() })
-    .where(
-      eq(
-        clientBackgroundInterviews.clientBackgroundInterviewId,
-        interview.clientBackgroundInterviewId
-      )
-    )
+  const result = await undoClientDecision({
+    clientId: input.clientId,
+    practiceId: context.practiceId,
+    userId: context.userId,
+    fieldKey: input.fieldKey,
+  })
+  if (result.error) return { error: result.error }
   revalidatePath(`/clients/${input.clientId}/background/interview`)
+  revalidatePath(`/clients/${input.clientId}/background`)
   return {}
 }
 
@@ -558,6 +589,7 @@ export async function linkIntakeItemAction(input: {
   if (!(await assertClient(input.clientId, context.practiceId))) {
     return { error: "Client was not found." }
   }
+  try {
   const latest = await latestIntakeAnswers(input.clientId, context.practiceId)
   if (!latest) return { error: "No intake answers were found." }
   const items = intakeLinkItems(latest.instanceId, latest.answers, {})
@@ -565,7 +597,8 @@ export async function linkIntakeItemAction(input: {
   if (!target) return { error: "Unknown item." }
 
   let recordId: string | null = null
-  let entityType = "client_medical_contact"
+  const entityType = "client_medical_contact"
+  let restore: ClientDecisionRestore | undefined
 
   if (target.kind === "professional") {
     const professionalId = input.targetId ?? null
@@ -658,14 +691,36 @@ export async function linkIntakeItemAction(input: {
       }
     }
 
+    return db.transaction(async (tx) => {
     const linked = await ensureMedicalContact({
       clientId: input.clientId,
       practiceId: context.practiceId,
       professionalId,
       isMain: target.item === "gp",
+      executor: tx as unknown as LinkDb,
     })
     if ("error" in linked) return { error: linked.error }
     recordId = linked.medicalContactId
+    const interviewBefore = await interviewRow(input.clientId, context.practiceId)
+    const priorDecisions = interviewBefore
+      ? sanitizeInterviewAnswers(interviewBefore.answersJson).clientDecisions
+      : {}
+    const contactCreatedByLink =
+      linked.created ||
+      Object.values(priorDecisions).some((decision) => {
+        const prior = decision.restore
+        if (!prior) return false
+        if (prior.kind === "prescriber") {
+          return prior.createdContact && prior.medicalContactId === linked.medicalContactId
+        }
+        if (prior.kind === "gp" || prior.kind === "professional") {
+          return (
+            (prior.createdContact || prior.contactCreatedByLink) &&
+            prior.medicalContactId === linked.medicalContactId
+          )
+        }
+        return false
+      })
 
     if (target.item.startsWith("prescriber.")) {
       const [background] = await db
@@ -682,23 +737,64 @@ export async function linkIntakeItemAction(input: {
         )
         .limit(1)
       const current = sanitizeMedicationSupervision(background?.medicationJson)
+      restore = {
+        kind: "prescriber",
+        previousProfessionalId: current.supervisingProfessionalId,
+        previousTakingMedication: current.takingMedication,
+        createdContact: linked.created,
+        linkedProfessionalId: professionalId,
+        medicalContactId: linked.medicalContactId,
+      }
       const nextJson = {
         takingMedication: current.takingMedication ?? "yes",
         supervisingProfessionalId: professionalId,
       }
       if (background) {
-        await db
+        await tx
           .update(clientBackgrounds)
           .set({ medicationJson: nextJson, updatedAt: new Date() })
           .where(eq(clientBackgrounds.clientBackgroundId, background.clientBackgroundId))
       } else {
-        await db.insert(clientBackgrounds).values({
+        await tx.insert(clientBackgrounds).values({
           clientId: input.clientId,
           practiceId: context.practiceId,
           medicationJson: nextJson,
         })
       }
+    } else if (target.item === "gp") {
+      restore = {
+        kind: "gp",
+        previousMainProfessionalId: linked.previousMainProfessionalId,
+        createdContact: linked.created,
+        contactCreatedByLink,
+        linkedProfessionalId: professionalId,
+        medicalContactId: linked.medicalContactId,
+      }
+    } else {
+      restore = {
+        kind: "professional",
+        createdContact: linked.created,
+        contactCreatedByLink,
+        linkedProfessionalId: professionalId,
+        medicalContactId: linked.medicalContactId,
+      }
     }
+    const saved = await recordDecision({
+      clientId: input.clientId,
+      practiceId: context.practiceId,
+      userId: context.userId,
+      fieldKey: target.fieldKey,
+      choice: "used",
+      recordId,
+      restore,
+      eventType: "intake_item.linked",
+      entityType,
+      entityId: recordId ?? input.clientId,
+      executor: tx as unknown as LinkDb,
+    })
+    if (saved.error) throw new Error(saved.error)
+    return saved
+    })
   } else {
     const organisationId = input.targetId ?? null
     if (!organisationId) return { error: "Choose an organisation." }
@@ -719,6 +815,7 @@ export async function linkIntakeItemAction(input: {
         .select({
           claimId: claims.claimId,
           planManagement: claims.planManagement,
+          insuranceOrganisationId: claims.insuranceOrganisationId,
           code: claimTypes.code,
         })
         .from(claims)
@@ -734,33 +831,55 @@ export async function linkIntakeItemAction(input: {
       if (!ndis || ndis.planManagement !== "plan_managed") {
         return { error: "The NDIS claim is not plan managed." }
       }
-      await db
-        .update(claims)
-        .set({
-          insuranceOrganisationId: organisationId,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(claims.claimId, ndis.claimId),
-            eq(claims.practiceId, context.practiceId)
+      return db.transaction(async (tx) => {
+        await tx
+          .update(claims)
+          .set({
+            insuranceOrganisationId: organisationId,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(claims.claimId, ndis.claimId),
+              eq(claims.practiceId, context.practiceId)
+            )
           )
-        )
-      recordId = ndis.claimId
-      entityType = "claim"
-    } else {
-      const typeName =
-        target.item === "health_fund"
-          ? "Private health insurance"
-          : input.insurerKind === "Private"
-            ? "Private"
-            : "WorkCover"
-      if (target.item === "insurer" && input.insurerKind !== "Private" && input.insurerKind !== "WorkCover") {
-        return { error: "Choose WorkCover or Private." }
-      }
-      const claimTypeId = await claimTypeIdByName(context.practiceId, typeName)
-      if (!claimTypeId) return { error: "That claim type is not set up." }
-      const [created] = await db
+        const saved = await recordDecision({
+          clientId: input.clientId,
+          practiceId: context.practiceId,
+          userId: context.userId,
+          fieldKey: target.fieldKey,
+          choice: "used",
+          recordId: ndis.claimId,
+          restore: {
+            kind: "plan_manager",
+            claimId: ndis.claimId,
+            previousPlanManagerId: ndis.insuranceOrganisationId,
+            linkedOrganisationId: organisationId,
+          },
+          eventType: "intake_item.linked",
+          entityType: "claim",
+          entityId: ndis.claimId,
+          executor: tx as unknown as LinkDb,
+        })
+        if (saved.error) throw new Error(saved.error)
+        return saved
+      })
+    }
+
+    const typeName =
+      target.item === "health_fund"
+        ? "Private health insurance"
+        : input.insurerKind === "Private"
+          ? "Private"
+          : "WorkCover"
+    if (target.item === "insurer" && input.insurerKind !== "Private" && input.insurerKind !== "WorkCover") {
+      return { error: "Choose WorkCover or Private." }
+    }
+    const claimTypeId = await claimTypeIdByName(context.practiceId, typeName)
+    if (!claimTypeId) return { error: "That claim type is not set up." }
+    return db.transaction(async (tx) => {
+      const [created] = await tx
         .insert(claims)
         .values({
           practiceId: context.practiceId,
@@ -771,20 +890,24 @@ export async function linkIntakeItemAction(input: {
             target.item === "insurer" ? target.claimNumber || null : null,
         })
         .returning({ claimId: claims.claimId })
-      recordId = created.claimId
-      entityType = "claim"
-    }
+      const saved = await recordDecision({
+        clientId: input.clientId,
+        practiceId: context.practiceId,
+        userId: context.userId,
+        fieldKey: target.fieldKey,
+        choice: "used",
+        recordId: created.claimId,
+        restore: { kind: "claim", createdClaimId: created.claimId },
+        eventType: "intake_item.linked",
+        entityType: "claim",
+        entityId: created.claimId,
+        executor: tx as unknown as LinkDb,
+      })
+      if (saved.error) throw new Error(saved.error)
+      return saved
+    })
   }
-
-  return recordDecision({
-    clientId: input.clientId,
-    practiceId: context.practiceId,
-    userId: context.userId,
-    fieldKey: target.fieldKey,
-    choice: "used",
-    recordId,
-    eventType: "intake_item.linked",
-    entityType,
-    entityId: recordId ?? input.clientId,
-  })
+  } catch {
+    return { error: "Could not save this link." }
+  }
 }

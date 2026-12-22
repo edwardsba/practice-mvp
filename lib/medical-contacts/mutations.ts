@@ -240,29 +240,12 @@ export async function updateMedicalContact(input: {
   })
 }
 
-export async function deleteMedicalContact(input: {
+/** The same checks Delete uses before a client's contact can be removed. */
+export async function medicalContactRemovalBlock(input: {
   clientId: string
   practiceId: string
-  userId: string
-  medicalContactId: string
-}): Promise<{ error?: string }> {
-  const [target] = await db
-    .select({
-      medicalContactId: clientMedicalContacts.medicalContactId,
-      professionalId: clientMedicalContacts.professionalId,
-    })
-    .from(clientMedicalContacts)
-    .where(
-      and(
-        eq(clientMedicalContacts.medicalContactId, input.medicalContactId),
-        eq(clientMedicalContacts.clientId, input.clientId),
-        eq(clientMedicalContacts.practiceId, input.practiceId)
-      )
-    )
-    .limit(1)
-
-  if (!target) return { error: "Medical contact not found." }
-
+  professionalId: string
+}): Promise<string | null> {
   const [bg] = await db
     .select({ medicationJson: clientBackgrounds.medicationJson })
     .from(clientBackgrounds)
@@ -288,9 +271,9 @@ export async function deleteMedicalContact(input: {
   )
   if (
     medication.takingMedication === "yes" &&
-    medication.supervisingProfessionalId === target.professionalId
+    medication.supervisingProfessionalId === input.professionalId
   ) {
-    return { error: MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE }
+    return MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE
   }
 
   const eventRows = await db
@@ -304,9 +287,41 @@ export async function deleteMedicalContact(input: {
       )
     )
   const events = eventRows.map((row) => toEvent(row))
-  if (medicalContactSupervisesHistoryMedication(events, target.professionalId)) {
-    return { error: MEDICAL_CONTACT_IN_USE_MESSAGE }
+  if (medicalContactSupervisesHistoryMedication(events, input.professionalId)) {
+    return MEDICAL_CONTACT_IN_USE_MESSAGE
   }
+  return null
+}
+
+export async function deleteMedicalContact(input: {
+  clientId: string
+  practiceId: string
+  userId: string
+  medicalContactId: string
+}): Promise<{ error?: string }> {
+  const [target] = await db
+    .select({
+      medicalContactId: clientMedicalContacts.medicalContactId,
+      professionalId: clientMedicalContacts.professionalId,
+    })
+    .from(clientMedicalContacts)
+    .where(
+      and(
+        eq(clientMedicalContacts.medicalContactId, input.medicalContactId),
+        eq(clientMedicalContacts.clientId, input.clientId),
+        eq(clientMedicalContacts.practiceId, input.practiceId)
+      )
+    )
+    .limit(1)
+
+  if (!target) return { error: "Medical contact not found." }
+
+  const blocked = await medicalContactRemovalBlock({
+    clientId: input.clientId,
+    practiceId: input.practiceId,
+    professionalId: target.professionalId,
+  })
+  if (blocked) return { error: blocked }
 
   await db
     .delete(clientMedicalContacts)

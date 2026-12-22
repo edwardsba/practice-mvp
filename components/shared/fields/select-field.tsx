@@ -14,6 +14,7 @@ export type SelectOption = {
 
 /**
  * One shared dropdown (FD-7): native select, arrow visible, empty "Select…" first, 44 px.
+ * Pass `includeEmpty={false}` when the field always has a value.
  */
 export function SelectField({
   id,
@@ -23,10 +24,12 @@ export function SelectField({
   onChange,
   options,
   emptyLabel = "Select…",
+  includeEmpty = true,
   children,
   hint,
   error,
   required,
+  requiredMark,
   disabled,
   hideLabel,
   name,
@@ -41,11 +44,14 @@ export function SelectField({
   /** When set, the empty first choice and these options are rendered. */
   options?: SelectOption[]
   emptyLabel?: string
+  /** When false, no empty first option is added. */
+  includeEmpty?: boolean
   /** Legacy option nodes. Prefer `options`. */
   children?: ReactNode
   hint?: string
   error?: string | null
   required?: boolean
+  requiredMark?: boolean
   disabled?: boolean
   hideLabel?: boolean
   name?: string
@@ -58,10 +64,12 @@ export function SelectField({
       id={id}
       label={label}
       required={required}
+      requiredMark={requiredMark}
       hint={hint}
       error={error}
       hideLabel={hideLabel}
       client={client}
+      className={className}
     >
       {(control) => (
         <select
@@ -69,19 +77,20 @@ export function SelectField({
           name={name}
           disabled={disabled}
           required={required}
+          aria-label={hideLabel ? label : undefined}
           {...(controlled
             ? { value, onChange: (event) => onChange?.(event.target.value) }
             : {
                 defaultValue,
                 onChange: onChange ? (event) => onChange(event.target.value) : undefined,
               })}
-          className={cn(selectClassName, error && "border-destructive", className)}
+          className={cn(selectClassName, error && "border-destructive")}
         >
           {options ? (
             <>
-              <option value="">{emptyLabel}</option>
+              {includeEmpty ? <option value="">{emptyLabel}</option> : null}
               {options.map((option) => (
-                <option key={option.value || "__empty"} value={option.value} disabled={option.disabled}>
+                <option key={option.value || option.label} value={option.value} disabled={option.disabled}>
                   {option.label}
                 </option>
               ))}

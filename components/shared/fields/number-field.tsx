@@ -5,6 +5,7 @@ import { type ReactNode } from "react"
 import { Field } from "@/components/shared/fields/field"
 import { mobileControlClassName } from "@/components/shared/fields/select-class"
 import { Input } from "@/components/ui/input"
+import { stepAllowsDecimals } from "@/lib/ui/field-choice"
 import { cn } from "@/lib/utils"
 
 export function NumberField({
@@ -17,6 +18,7 @@ export function NumberField({
   hint,
   error,
   required,
+  requiredMark,
   disabled,
   hideLabel,
   name,
@@ -35,6 +37,7 @@ export function NumberField({
   hint?: string
   error?: string | null
   required?: boolean
+  requiredMark?: boolean
   disabled?: boolean
   hideLabel?: boolean
   name?: string
@@ -45,22 +48,25 @@ export function NumberField({
   className?: string
 }) {
   const controlled = value !== undefined
+  const inputMode = stepAllowsDecimals(step) ? "decimal" : "numeric"
   return (
     <Field
       id={id}
       label={label}
       required={required}
+      requiredMark={requiredMark}
       hint={hint}
       error={error}
       hideLabel={hideLabel}
       client={client}
+      className={className}
     >
       {(control) => (
         <Input
           {...control}
           name={name}
           type="number"
-          inputMode="numeric"
+          inputMode={inputMode}
           {...(controlled
             ? { value, onChange: (event) => onChange?.(event.target.value) }
             : { defaultValue, onChange: onChange ? (event) => onChange(event.target.value) : undefined })}
@@ -70,7 +76,7 @@ export function NumberField({
           min={min}
           max={max}
           step={step}
-          className={cn(mobileControlClassName, className)}
+          className={cn(mobileControlClassName, error && "border-destructive")}
         />
       )}
     </Field>

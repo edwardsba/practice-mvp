@@ -18,12 +18,17 @@ export const LongTextField = forwardRef(function LongTextField({
   error,
   invalid,
   required,
+  requiredMark,
   disabled,
+  readOnly,
+  autoFocus,
   hideLabel,
   name,
   client,
   rows,
+  maxLength,
   className,
+  controlClassName,
 }: {
   id: string
   label: string
@@ -35,12 +40,17 @@ export const LongTextField = forwardRef(function LongTextField({
   error?: string | null
   invalid?: boolean
   required?: boolean
+  requiredMark?: boolean
   disabled?: boolean
+  readOnly?: boolean
+  autoFocus?: boolean
   hideLabel?: boolean
   name?: string
   client?: ReactNode
   rows?: number
+  maxLength?: number
   className?: string
+  controlClassName?: string
 },
 ref: ForwardedRef<HTMLTextAreaElement>) {
   const showInvalid = Boolean(invalid || error)
@@ -50,11 +60,13 @@ ref: ForwardedRef<HTMLTextAreaElement>) {
       id={id}
       label={label}
       required={required}
+      requiredMark={requiredMark}
       hint={hint}
       error={error}
       invalid={invalid}
       hideLabel={hideLabel}
       client={client}
+      className={className}
     >
       {(control) => (
         <Textarea
@@ -66,13 +78,16 @@ ref: ForwardedRef<HTMLTextAreaElement>) {
             : { defaultValue, onChange: onChange ? (event) => onChange(event.target.value) : undefined })}
           placeholder={placeholder}
           disabled={disabled}
+          readOnly={readOnly}
+          autoFocus={autoFocus}
           required={required}
           rows={rows}
+          maxLength={maxLength}
           className={cn(
             mobileControlClassName,
-            "min-h-28",
+            "min-h-24",
             showInvalid && "border-destructive focus-visible:ring-destructive/40",
-            className
+            controlClassName
           )}
         />
       )}

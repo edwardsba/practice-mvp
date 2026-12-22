@@ -18,6 +18,7 @@ export function TextField({
   error,
   invalid,
   required,
+  requiredMark,
   disabled,
   hideLabel,
   name,
@@ -26,7 +27,9 @@ export function TextField({
   inputMode,
   pattern,
   autoComplete,
+  autoFocus,
   readOnly,
+  maxLength,
   className,
 }: {
   id: string
@@ -40,6 +43,7 @@ export function TextField({
   error?: string | null
   invalid?: boolean
   required?: boolean
+  requiredMark?: boolean
   disabled?: boolean
   hideLabel?: boolean
   name?: string
@@ -48,7 +52,9 @@ export function TextField({
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"]
   pattern?: string
   autoComplete?: string
+  autoFocus?: boolean
   readOnly?: boolean
+  maxLength?: number
   className?: string
 }) {
   const showInvalid = Boolean(invalid || error)
@@ -58,11 +64,13 @@ export function TextField({
       id={id}
       label={label}
       required={required}
+      requiredMark={requiredMark}
       hint={hint}
       error={error}
       invalid={invalid}
       hideLabel={hideLabel}
       client={client}
+      className={className}
     >
       {(control) => (
         <Input
@@ -79,7 +87,10 @@ export function TextField({
           inputMode={inputMode}
           pattern={pattern}
           autoComplete={autoComplete}
-          className={cn(mobileControlClassName, showInvalid && "border-destructive", className)}
+          autoFocus={autoFocus}
+          maxLength={maxLength}
+          aria-label={hideLabel ? label : undefined}
+          className={cn(mobileControlClassName, showInvalid && "border-destructive")}
         />
       )}
     </Field>

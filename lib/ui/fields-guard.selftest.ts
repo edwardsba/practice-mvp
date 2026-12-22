@@ -16,11 +16,7 @@ const REPO_ROOT = join(import.meta.dirname, "../..")
 const ALLOWLIST: { path: string; reason: string }[] = [
   {
     path: "app/clients/[client_id]/reports/new/report-form.tsx",
-    reason: "Appointment multi-select table rows (not an FD field kind).",
-  },
-  {
-    path: "app/practitioner/practitioner-form.tsx",
-    reason: "Native file input for signature upload; no shared file field.",
+    reason: "Appointment multi-select stays a table; ticks use the shared TickBox.",
   },
   {
     path: "components/client-background/tree-levels.tsx",
@@ -29,6 +25,10 @@ const ALLOWLIST: { path: string; reason: string }[] = [
   {
     path: "lib/assessments/shared-form-guard.selftest.ts",
     reason: "Guard source that mentions RadioGroup as a forbidden pattern string.",
+  },
+  {
+    path: "lib/ui/fields-guard.selftest.ts",
+    reason: "This guard names the forbidden patterns it searches for.",
   },
 ]
 
@@ -57,6 +57,9 @@ const FROM_UI_CHECKBOX = /from ["']@\/components\/ui\/checkbox["']/
 const JSX_INPUT = /<Input\b/
 const JSX_TEXTAREA = /<Textarea\b/
 const JSX_CHECKBOX = /<Checkbox\b/
+const TYPE_SEARCH = /type=["']search["']/
+const TYPE_FILE = /type=["']file["']/
+const CHOICE_BUTTONS = /\bChoiceButtons\b/
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -78,7 +81,6 @@ const unusedAllow: string[] = []
 for (const file of walk(REPO_ROOT)) {
   const rel = relative(REPO_ROOT, file).replace(/\\/g, "/")
   if (SKIP_PREFIXES.some((prefix) => rel.startsWith(prefix))) continue
-  if (rel === "lib/ui/fields-guard.selftest.ts") continue
   if (!/\.(ts|tsx)$/.test(rel)) continue
 
   const source = readFileSync(file, "utf8")
@@ -92,6 +94,9 @@ for (const file of walk(REPO_ROOT)) {
   if (FROM_UI_INPUT.test(source) || JSX_INPUT.test(source)) hits.push("Input")
   if (FROM_UI_TEXTAREA.test(source) || JSX_TEXTAREA.test(source)) hits.push("Textarea")
   if (FROM_UI_CHECKBOX.test(source) || JSX_CHECKBOX.test(source)) hits.push("Checkbox")
+  if (TYPE_SEARCH.test(source)) hits.push('type="search"')
+  if (TYPE_FILE.test(source)) hits.push('type="file"')
+  if (CHOICE_BUTTONS.test(source)) hits.push("ChoiceButtons")
 
   if (hits.length === 0) continue
   if (ALLOW.has(rel)) continue
@@ -114,7 +119,10 @@ for (const path of ALLOW.keys()) {
       FROM_UI_TEXTAREA.test(source) ||
       JSX_TEXTAREA.test(source) ||
       FROM_UI_CHECKBOX.test(source) ||
-      JSX_CHECKBOX.test(source)
+      JSX_CHECKBOX.test(source) ||
+      TYPE_SEARCH.test(source) ||
+      TYPE_FILE.test(source) ||
+      CHOICE_BUTTONS.test(source)
     if (!stillHits) unusedAllow.push(path)
   } catch {
     unusedAllow.push(`${path} (missing)`)

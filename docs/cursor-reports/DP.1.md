@@ -1,0 +1,116 @@
+# Round DP.1 — saved information is shown one way, everywhere
+
+Branch: `test/dp1-details` from `main` at `ab653f3` (FD.3 merged). `main` had not moved. No migration. No database writes. Not merged to `main`.
+
+`main` is the reference for which details there are, their labels, values, order, links, buttons and permissions. This round changes how saved information looks, and the empty wording named in the prompt.
+
+## 1. What changed
+
+- **Shared kit** (`components/shared/details/`): `DetailList` / `DetailLine`, `EmptyValue`, `ValueLink`, `ValueButton`, `LongTextValue`, `AnswerList`, `RecordCard`. None takes `className`, `style` or width. `wideLabel` is only for the results view. `indent` keeps assessment follow-ups indented. An action beside a value uses the `action` slot.
+- **Link colour:** `linkTextClass` in `lib/ui/status-colours.ts` (blue, links only, with a dark-mode value). `--primary` is unchanged.
+- **Pages and panels** now use those parts for saved details: client page and contact card, practice, practitioner, organisation, professional (including each organisation’s six details), appointment, claim, funding approval, approval / appointment / report types, assessment settings, claims and funding cards, saved report status, SAGE-SR report status, session note status, communications dialog, communication preferences, treatment plan view, crisis plan view, assessment details card, results summary, results answers, SAGE-SR metrics, PSF summary, interview and Background rows, side-panel info, demographics and history reading views, emergency and medical contacts.
+- **Old copies removed:** `ClientPanelField`, `ClientPanelFields`, `ReadOnlyField` (shared and the communications copy), `LinedValue`, `Facts`, `PersonCard`, `TappableContactCard`, `InterviewLinedRow`. `PanelInfoFields` now draws `DetailLine` rows.
+- **Forms:** the locked Client line on Assessment details, and the locked Practice name on Edit membership, are `LockedField` (FD-9).
+- **Guide:** section 17 Details (DP-1 to DP-8), GU-9 shared parts list, GU-10, and updates to LS-1, LS-3, LS-4, TX-3, BT-5, BT-6, IV-1, AT-4, AT-23. Change log row for DP.1. Always-on rule `.cursor/rules/shared-parts.mdc`. One pointer in `AGENTS.md`.
+- **Guard:** `lib/ui/details-guard.selftest.ts`, included in `npm run test:guards`. No allowlist. `lib/ui/details.selftest.ts` covers empty wording, bullets, a card with and without an arrow, and both tappable values.
+
+## 2. Completeness check
+
+Searched for `<dt>` / `<dd>`, `ReadOnlyField`, `ClientPanelField`, `LinedValue`, `TappableContactCard`, `PersonCard`, `Facts`, `InterviewLinedRow`, and hand-written “Not recorded” / “None recorded” in `app/` and `components/`.
+
+- After the changes, `<dt>` / `<dd>` remain only in `components/shared/details/detail-line.tsx`.
+- Hand-written empty wording remains only inside `EmptyValue`. Pages that still compare a summary string do so through constants in `lib/`.
+- Left alone, as the prompt asked: tables of many records (including dashes in those tables), page headers, Edit buttons, card folding, status colours, tree lines, dates, and report / plan / session note documents with PDFs and emails. `lib` formatters that still return “Not recorded” or “—” for documents and summaries were not rewritten.
+- Session note operational cards (MSE, LRAMP, crisis plan, treatment plan progress) are action blocks, not label-and-value details. Left as they are and listed below.
+
+## 3. Comparison with `main`
+
+Only looks and empty wording differ, except the items named under Choices. Labels, value sources, link targets, buttons and permissions match `main`.
+
+### Client page
+
+| Label | Value source | Link / action | Empty on `main` | Empty now |
+| --- | --- | --- | --- | --- |
+| Client status | `ClientStatusControl` | unchanged | — | — |
+| Next appointment | next appointment date, time, location | `/appointments/{id}` | No upcoming appointment | Not recorded |
+| Attendance | attendance badge | — | — | — |
+| Notes | `client.notes` | — | None recorded, in a scroll box | Not recorded, full text, no box |
+| Phone, Email, Address | contact record | — | None recorded | Not recorded |
+| Communication | `formatCommunicationSummary` | opens Personal details panel | — | same, as `ValueButton` |
+| Emergency contacts | each contact’s name, role, phone, email | none on this page | None recorded | None recorded, as cards with no arrow |
+| Main GP | main contact name and organisation | — | Not recorded | Not recorded |
+| Prescribing doctor | supervisor names; “No medication” when taking none | — | Not recorded / No medication | same; names are bullets |
+| Crisis plan | active plan summary | plan page, or Create crisis plan | Create crisis plan was the value | Not recorded, with Create crisis plan beside it |
+| Risk | latest ASQ | — | No ASQ on file | Not recorded |
+| Relationship, Children, Living situation, Occupation | background summary | — | Not recorded | Not recorded |
+| History | background summary | — | None recorded | None recorded |
+| Intake interview | background summary | — | Not yet completed | Not yet completed |
+| Diagnosis | placeholder | — | Diagnosis — coming soon | same |
+| Therapeutic target | active plan | — | None recorded | Not recorded |
+| SMART goals | count of goals | — | No SMART goals set | None recorded |
+| Treatment plan | no active plan | — | No treatment plan | Not recorded |
+| Feedback | latest PSF | — | No PSF on file | Not recorded |
+| Stressors | stressors summary | — | None recorded | None recorded |
+
+### Other details pages
+
+| Page | Labels kept | Empty wording |
+| --- | --- | --- |
+| Practice | Practice name, Location nickname, Timezone, ABN, Phone, Fax, Email, Website, Address | — → Not recorded |
+| Practitioner | Name, Registration, Phone, Email, Calendar hours, Desktop interval; membership Practice, Role, Medicare provider number. Report signature and introduction are long text | — → Not recorded |
+| Organisation | name, type, phone, fax, fax email, email, secure messaging, website, street, postal. Linked professionals stay a table | — → Not recorded |
+| Professional | Name, Profession. Each organisation: Organisation (link), Address, Medicare provider no., Secure messaging, Direct phone, Direct email. Referrals stay a table | — → Not recorded |
+| Appointment | Client (link), Date & time, Mode, Location, Status control, Cancelled, Reminder, Pre-session battery, Post-session feedback, Welcome email. Notes are long text. Fees and Claim stay tables | Notes — → Not recorded. “Reminder not yet sent”, “Online”, “Not sent” kept |
+| Claim | Client (link), Claim type, Medicare / NDIS / insurance fields, Start date, End date | — → Not recorded |
+| Funding approval | Reporting status, Appointment progress, Expiry; Client (link), type, Referrer, dates, appointments; claim fields | — → Not recorded. “No requirements” and “No end date set” kept. “No limit” kept on the approval type |
+| Appointment type, report type, approval type, assessment settings | same labels | — and “None” → Not recorded. Instructions and Description are long text |
+| Saved report / SAGE-SR status | Linked funding approval, Linked reporting requirement, Report status, Report date | — → Not recorded |
+| Session note status | Client, Session note actions, Appointment, Next appointment, Questionnaires | missing next appointment → Not recorded, with Schedule appointment beside it |
+| Communications dialog | Template type, Sent at, Status, To, CC, BCC, Subject; Message is long text; Error message kept | Message — → Not recorded |
+| Communication preferences | Global contact opt-out, Online booking permitted. The type table stays | — |
+| Treatment plan view | Start date, End date, Report date; Diagnosis and Therapeutic target as long text; SMART goals, modalities, tools as bullets; suicide attempts, medication, crisis plan | — and None selected → Not recorded / None recorded. “No suicide attempts recorded” and “No current crisis plan” → empty wording |
+| Crisis plan view | Client, Date of plan. Emergency contacts are cards (name, role, phone, email), not a table, and do not open anything. Section lists are bullets | — and None selected and “No emergency contacts.” → empty wording |
+| Assessment details card | client name, date, and on results “Completed by …” | — |
+| Results | summary lines; each question and answer, with reference, indent and folding; “Not answered” kept | — |
+| Interview / Background | same rows, client lines, Use, Keep, Confirm. Yes / No lines unchanged. Emergency contacts and other professionals are cards that open the same editor | Not recorded / None recorded via `EmptyValue` |
+| Side panel info | every field, empty or not; Connected cards open the same item | Not recorded |
+| Demographics and history reading views | same labels and order. History Description is long text | empty → Not recorded |
+
+## 4. Choices and assumptions
+
+- Emergency contacts on the client page became cards so they use the person template. They still do not open a contact, because nothing opened one on `main`.
+- Crisis plan contacts left the table because the prompt names them as record cards. Empty role, phone and email are left off the grey line.
+- Interview and Background rows now use the left-label detail line. Client lines, colours and 44 px taps stay. Yes / No rows keep their own layout.
+- A professional’s organisations stay as detail lines under the organisation name, so all six details remain.
+- `ValueButton` is a keyboard-operable control that can hold a list of answers without nesting a list inside a button.
+- `indent` is a named results setting, alongside `wideLabel`, so follow-up questions stay indented without a page class.
+- Membership Practice name on the edit form is `LockedField`, because it is inside a form.
+- Guard has no allowlist. Documents were left with their own wording, and the guard only flags the quoted empty phrases in pages and components.
+
+## 5. Anything unsure
+
+- Client page Notes now say “Not recorded” rather than “None recorded”, because notes are one detail.
+- Therapeutic target, SMART goals, treatment plan, risk and feedback empty phrases were treated as empty detail values.
+- Crisis plan section pairs now stack in one column. They used to sit side by side from a large screen.
+- Who raised you still uses its own interview line; only the empty words use `EmptyValue`.
+- Claude should open a client, a result, the interview and a crisis plan on a phone and check wrapping.
+
+## 6. Checks
+
+- `npx tsc --noEmit`: passed
+- `npm run test:guards`: passed, including the new details guard and selftest
+- every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts`: 145 passed
+- `npx eslint .`: 23 errors, 69 warnings
+- `npm run build`: passed
+- Phone width: practitioner pages could not be opened. This machine has no database URL or Supabase keys, and the prompt forbids database writes. A 375 px render of the shared parts, using the built CSS, showed a 60-character email, a long address and a 120-character word wrapping, with no sideways overflow. Screenshot: `/opt/cursor/artifacts/dp1-details-375.png` (not committed).
+
+## 7. Noticed outside the round
+
+- Session note page cards for MSE, LRAMP, crisis plan and treatment plan progress still use their own lines and links.
+- Many list tables still use `text-primary` for row links. Tables were left for a later round.
+- `lib` summaries still produce “Not recorded”, “None recorded” and “—” for documents and for a few page comparisons.
+- Header subheadings still say things like “No claim type” and “No profession set”. Headers were left alone.
+
+## Privacy
+
+None. No new field, log, URL or store. The same details are shown to the same signed-in practitioner.

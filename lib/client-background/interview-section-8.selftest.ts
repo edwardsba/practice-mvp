@@ -102,7 +102,18 @@ assert.equal(prepared.issuesToCreate[0]?.title, "Asthma")
 assert.equal(prepared.issuesToCreate[0]?.firstEpisode?.startValue, "2019")
 
 const finished = finishAcceptSection8({
-  answers: prepared.answers,
+  answers: {
+    ...prepared.answers,
+    clientDecisions: {
+      ...prepared.answers.clientDecisions,
+      "history.entry.illness_injury.0": {
+        choice: "used",
+        at: "2026-12-01T00:00:00.000Z",
+        recordId: "issue-new",
+        restore: { kind: "history_entry", createdIssueId: "issue-new" },
+      },
+    },
+  },
   created: [{ fieldKey: "history.entry.illness_injury.0", recordId: "issue-new" }],
   at: "2026-12-01T00:00:00.000Z",
 })

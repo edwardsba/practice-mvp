@@ -9,7 +9,6 @@ import {
   confirmSectionAnswers,
   INTERVIEW_SECTIONS,
   setClientDecision,
-  setSavedClientDecision,
   setItemAnswer,
   type InterviewAnswersJson,
   type InterviewClientDecision,
@@ -421,12 +420,12 @@ export function finishAcceptHistoryYnSection(input: {
   created: Array<{ fieldKey: string; recordId: string }>
   at: string
 }): { ok: true; answers: InterviewAnswersJson } | { ok: false; error: string } {
-  let answers = input.answers
+  const answers = input.answers
   for (const row of input.created) {
-    answers = setSavedClientDecision(answers, row.fieldKey, input.at, row.recordId, {
-      kind: "history_entry",
-      createdIssueId: row.recordId,
-    })
+    const decision = answers.clientDecisions[row.fieldKey]
+    if (decision?.recordId !== row.recordId || decision.restore?.kind !== "history_entry") {
+      return { ok: false, error: "Could not confirm the interview section." }
+    }
   }
   const confirmed = confirmSectionAnswers(answers, input.sectionNumber, {}, [], input.at)
   if (!confirmed.ok) return { ok: false, error: confirmed.error }

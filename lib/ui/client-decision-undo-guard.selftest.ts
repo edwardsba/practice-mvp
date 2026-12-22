@@ -12,6 +12,7 @@ import ts from "typescript"
 
 const REPO_ROOT = join(import.meta.dirname, "../..")
 const SHARED_UNDO = "lib/client-background/undo-client-decision.ts"
+const SHARED_SAVE = "lib/client-background/save-client-decision.ts"
 const SHARED_BUTTON = "components/client-background/client-answer-line.tsx"
 const GUARD = "lib/ui/client-decision-undo-guard.selftest.ts"
 
@@ -98,6 +99,36 @@ export function checkUndoSource(rel: string, source: string): string[] {
     }
     checkFunction(sf)
   }
+  if (
+    rel !== SHARED_SAVE &&
+    rel !== "lib/client-background/interview-answers.ts" &&
+    !rel.endsWith(".selftest.ts")
+  ) {
+    const storesDecision = (node: ts.Node) => {
+      if (
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === "setSavedClientDecision"
+      ) {
+        hits.push(`${rel}: stores a client decision outside the shared save`)
+      }
+      ts.forEachChild(node, storesDecision)
+    }
+    storesDecision(sf)
+  }
+  if (
+    !rel.endsWith(".selftest.ts") &&
+    !rel.startsWith("lib/testing/") &&
+    (rel.startsWith("app/") || rel.startsWith("components/") || rel.startsWith("lib/"))
+  ) {
+    if (
+      source.includes("@/lib/testing/") ||
+      source.includes("lib/testing/") ||
+      source.includes("@electric-sql/pglite")
+    ) {
+      hits.push(`${rel}: app code imports the test database`)
+    }
+  }
   return hits
 }
 
@@ -130,6 +161,19 @@ export async function link(tx: { insert: Function; update: Function }) {
   return setClientDecision({} as never, "intake.instance.health_fund", "used", "now")
 }
 `
+const brokenStore = `
+import { setSavedClientDecision } from "@/lib/client-background/interview-answers"
+export function save(answers: unknown) {
+  return setSavedClientDecision(answers as never, "history.entry.x.0", "now", "issue", {
+    kind: "history_entry",
+    createdIssueId: "issue",
+  })
+}
+`
+const brokenTestImport = `
+import { startTestDb } from "@/lib/testing/real-db"
+export const db = startTestDb
+`
 const correct = `
 import { ClientAnswerUndoButton } from "@/components/client-background/client-answer-line"
 export function Line() {
@@ -158,6 +202,18 @@ assert.ok(
     hit.includes("without what to put back")
   ),
   "a saved record stored without restore details must be reported"
+)
+assert.ok(
+  checkUndoSource("lib/actions/broken-store.ts", brokenStore).some((hit) =>
+    hit.includes("outside the shared save")
+  ),
+  "a client decision stored outside the shared save must be reported"
+)
+assert.ok(
+  checkUndoSource("lib/actions/broken-test-db.ts", brokenTestImport).some((hit) =>
+    hit.includes("test database")
+  ),
+  "app code importing the test database must be reported"
 )
 assert.deepEqual(checkUndoSource("components/ok.tsx", correct), [])
 

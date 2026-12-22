@@ -315,3 +315,64 @@ Broken examples, and what was reported:
 
 Link now also stores the claim values it wrote, including the insurance reference number, so Undo can tell whether the claim changed. That number is already on the claim. The Undo audit event stores ids only. Nothing new is shown.
 
+# MD.1.5 — Link saves all or nothing
+
+Continued on `test/md1-prescriber` at `65ecba24bc8ce9dd025a60942fba4d9db16f02e4`. The branch had not moved. No migration. No writes to the shared database. Not merged to `main`.
+
+## 1. What changed
+
+- **One shared save.** `lib/client-background/save-client-decision.ts` opens the transaction, locks the interview row, stops if the line already has a decision, does the change, stores the decision with what to put back, and writes the audit event. An error throws, so nothing is saved.
+- **Link, ✗, ✓ and history ✗** use that save. `recordDecision` is gone. `createHistoryIssue` can use the open transaction.
+- **Messages.** `lib/ui/user-message.ts` has `UserMessage` and `messageForUser`. The shared save and the shared Undo show only wording we wrote. Anything else shows the existing fallback.
+- **History cross Undo** no longer writes `client_answer_kept`. Undo writes its own event.
+- **Real-code test.** `lib/testing/real-db.ts` and `lib/client-background/client-decision-undo.db.selftest.ts` were added as written. The test was extended for history ✓, no interview, two taps, and ✗ then Undo. It is in `npm run test:guards`.
+- **Removed** the imitation round-trip test, the source-word test, and the in-memory Link and Undo copy on `undoableLineKinds`.
+- **Guard.** A saved-record decision stored outside the shared save is reported. App code importing the test database is reported. Both have a broken example.
+- **Accept all.** `finishAcceptHistoryYnSection` is a pure function with no database, so it cannot open the shared save. The Accept all caller saves each new entry through the shared save, then `finishAcceptHistoryYnSection` only confirms. The section 8 selftest now puts the decision on the answers before that confirm.
+- **Guide.** FM-10, GU-9, GU-10, change log.
+
+## 2. Completeness check
+
+Searched for `recordDecision`, `setSavedClientDecision`, `return db.transaction`, and `client_answer_kept`.
+
+- `setSavedClientDecision` is called only from the shared save.
+- History tick and Accept all create the issue inside the shared save.
+- Client-field Use and Keep still call `setClientDecision`. Those choices do not save a linked record. Left for now.
+- `lib/medical-contacts/mutations.ts` still returns two transactions without `await`. Outside this round.
+
+## 3. Choices and assumptions
+
+- A second tap on a line that already has a decision does nothing and shows no error.
+- The shared save audit event stores the record id, not the field key.
+- Accept all still confirms the section in a later write, after each entry has been saved.
+- The two files from the prompt were added unchanged. The history checks were appended after the existing checks.
+
+## 4. Anything unsure
+
+- The live interview could not be opened here.
+- Skipping the interview lock did not fail the real-code test. The test database runs one transaction at a time, so the second tap still saw the first decision. Claude should check two quick taps on a real database.
+- Accept all still writes the section confirm after the entry saves. If that confirm fails, the entries stay saved.
+
+## 5. Checks run, with results
+
+- `npx tsc --noEmit` — pass
+- `npm run test:guards` — pass, including the real-code test
+- Every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts` — 158 files, all pass
+- `npx eslint .` — 23 errors, 69 warnings
+- Phone width: the signed-in app could not be opened (no database, no login). No new screen wording.
+
+Deliberate breaks, then put back:
+
+- Undo skips the doctor: `prescriber.0, recorded: Undo puts it back` — prescribing stayed `New` instead of `Old`
+- Link does the change, then returns "There is no background interview in progress." instead of throwing: `gp: no interview, nothing saved` — the new GP contact was saved
+- ✓ skips the lock: the test still passed. The test database does not run two transactions at once.
+
+## 6. Noticed outside the round
+
+- Client-field decisions are still stored outside the shared save.
+- `lib/medical-contacts/mutations.ts` returns `db.transaction` without `await` in two places.
+
+## Privacy impact
+
+No new field. A failed save no longer shows database text, which can include query values. The test database holds only made-up names. Nothing new is shown.
+

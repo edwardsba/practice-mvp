@@ -26,6 +26,7 @@ import { claimDeleteStatus, deleteClaimRecord } from "@/lib/funding/claim-delete
 import { deleteMedicalContact, medicalContactRemovalBlock } from "@/lib/medical-contacts/mutations"
 import { MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE } from "@/lib/medical-contacts/rules"
 import { db } from "@/lib/db"
+import { messageForUser, UserMessage } from "@/lib/ui/user-message"
 
 const UNDO_FAILED = "Could not undo this choice."
 
@@ -54,7 +55,7 @@ export async function undoClientDecision(input: {
         )
         .for("update")
         .limit(1)
-      if (!interview) return { error: "There is no background interview in progress." }
+      if (!interview) throw new UserMessage("There is no background interview in progress.")
 
       const answers = sanitizeInterviewAnswers(interview.answersJson)
       const decision = answers.clientDecisions[input.fieldKey] ?? null
@@ -68,11 +69,11 @@ export async function undoClientDecision(input: {
       const plan = planClientDecisionUndo(snapshot)
       if (plan.status === "nothing") {
         if (decision?.choice === "used" && input.fieldKey.startsWith("intake.") && !decision.restore) {
-          return { error: UNDO_FAILED }
+          throw new UserMessage(UNDO_FAILED)
         }
         return { answers }
       }
-      if (plan.status === "blocked") return { error: plan.message }
+      if (plan.status === "blocked") throw new UserMessage(plan.message)
 
       let deletedIssueId: string | undefined
       if (plan.deleteHistoryIssueId) {
@@ -84,7 +85,7 @@ export async function undoClientDecision(input: {
           issueId: plan.deleteHistoryIssueId,
           executor: tx,
         })
-        if (deleted.error) throw new Error(deleted.error)
+        if (deleted.error) throw new UserMessage(deleted.error)
         deletedIssueId = deleted.deletedIssueId
       }
 
@@ -98,8 +99,8 @@ export async function undoClientDecision(input: {
           },
           tx as unknown as typeof db
         )
-        if (deleted.blockedReason) throw new Error(deleted.blockedReason)
-        if (deleted.error) throw new Error(deleted.error)
+        if (deleted.blockedReason) throw new UserMessage(deleted.blockedReason)
+        if (deleted.error) throw new UserMessage(deleted.error)
       }
 
       if (plan.restorePrescriber) {
@@ -203,7 +204,7 @@ export async function undoClientDecision(input: {
           medicalContactId: plan.removeMedicalContactId,
           executor: tx as unknown as typeof db,
         })
-        if (removed.error) throw new Error(removed.error)
+        if (removed.error) throw new UserMessage(removed.error)
       }
 
       const next = clearClientDecision(answers, input.fieldKey)
@@ -242,20 +243,7 @@ export async function undoClientDecision(input: {
       }
     })
   } catch (error) {
-    if (error instanceof Error && error.message && error.message !== UNDO_FAILED) {
-      if (
-        error.message.startsWith("Cannot delete:") ||
-        error.message.startsWith("Supervises") ||
-        error.message === "Medical contact not found." ||
-        error.message === "That issue was not found." ||
-        error.message === "Could not remove this issue." ||
-        error.message === "Client was not found." ||
-        error.message === "Unable to delete claim."
-      ) {
-        return { error: error.message }
-      }
-    }
-    return { error: UNDO_FAILED }
+    return { error: messageForUser(error, UNDO_FAILED) }
   }
 }
 

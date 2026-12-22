@@ -37,15 +37,15 @@ function person(
 }
 
 function medication(
-  ids: string[],
+  id: string | null,
   taking: MedicationSupervisionRecord["takingMedication"] = "yes"
 ): MedicationSupervisionRecord {
-  return { takingMedication: taking, supervisingProfessionalIds: ids }
+  return { takingMedication: taking, supervisingProfessionalId: id }
 }
 
 const all = { scope: "all" as const, facts: "organisation" as const }
 
-const none = treatingProfessionalCards([], medication([]), all)
+const none = treatingProfessionalCards([], medication(null), all)
 assert.deepEqual(
   none.map((card) => [card.role, card.missing]),
   [
@@ -57,7 +57,7 @@ console.log("ok — no professionals")
 
 const mainOnly = treatingProfessionalCards(
   [person("gp", "Dr Chen", { isMain: true })],
-  medication([]),
+  medication(null),
   all
 )
 assert.equal(mainOnly[0]?.role, MAIN_GP_ROLE)
@@ -69,7 +69,7 @@ console.log("ok — main GP only")
 
 const prescriberOnly = treatingProfessionalCards(
   [person("rx", "Dr Patel")],
-  medication(["rx"]),
+  medication("rx"),
   all
 )
 assert.equal(prescriberOnly[0]?.missing, "not-recorded")
@@ -79,7 +79,7 @@ console.log("ok — prescribing doctor only")
 
 const both = treatingProfessionalCards(
   [person("same", "Dr Chen", { isMain: true })],
-  medication(["same"]),
+  medication("same"),
   all
 )
 assert.equal(both.length, 1)
@@ -87,22 +87,22 @@ assert.equal(both[0]?.role, MAIN_GP_AND_PRESCRIBER_ROLE)
 assert.equal(both[0]?.name, "Dr Chen")
 console.log("ok — the same person as both shows once")
 
-const two = treatingProfessionalCards(
+const onePrescriber = treatingProfessionalCards(
   [person("a", "Dr Chen", { isMain: true }), person("b", "Dr Patel"), person("c", "Dr Singh")],
-  medication(["b", "c"]),
+  medication("b"),
   all
 )
 assert.deepEqual(
-  two.map((card) => [card.role, card.name]),
+  onePrescriber.map((card) => [card.role, card.name]),
   [
     [MAIN_GP_ROLE, "Dr Chen"],
     [PRESCRIBING_DOCTOR_ROLE, "Dr Patel"],
-    [PRESCRIBING_DOCTOR_ROLE, "Dr Singh"],
+    [OTHER_PROFESSIONAL_ROLE, "Dr Singh"],
   ]
 )
-console.log("ok — two prescribing doctors each get a card")
+console.log("ok — one prescribing doctor")
 
-const noneTaken = treatingProfessionalCards([], medication([], "no"), all)
+const noneTaken = treatingProfessionalCards([], medication(null, "no"), all)
 assert.equal(noneTaken[1]?.name, NO_MEDICATION)
 assert.equal(noneTaken[1]?.missing, "no-medication")
 console.log("ok — no medication")
@@ -114,7 +114,7 @@ const others = treatingProfessionalCards(
     person("physio", "Sam Lee"),
     person("psych", "Alex Ng"),
   ],
-  medication(["rx"]),
+  medication("rx"),
   all
 )
 assert.deepEqual(
@@ -131,7 +131,7 @@ const detailsOnly = treatingProfessionalCards(
     person("rx", "Dr Patel"),
     person("physio", "Sam Lee"),
   ],
-  medication(["rx"]),
+  medication("rx"),
   { scope: "main-and-prescriber", facts: "organisation" }
 )
 assert.equal(detailsOnly.length, 2)
@@ -140,7 +140,7 @@ console.log("ok — client details leaves out other professionals")
 
 const notes = treatingProfessionalCards(
   [person("gp", "Dr Chen", { isMain: true })],
-  medication([]),
+  medication(null),
   { scope: "all", facts: "notes" }
 )
 assert.deepEqual(notes[0]?.facts, ["Tuesday mornings"])
@@ -153,7 +153,7 @@ console.log("ok — the edit form grey line is the note")
 const html = renderToStaticMarkup(
   createElement(TreatingProfessionals, {
     contacts: [person("gp", "Dr Chen", { isMain: true })],
-    medication: medication([], "no"),
+    medication: medication(null, "no"),
     scope: "all",
     facts: "organisation",
   })

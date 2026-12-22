@@ -637,16 +637,16 @@ export const ABORIGINAL_TORRES_STRAIT_LABELS: Record<
 
 export type TakingMedicationAnswer = "yes" | "no"
 
-/** Central medication supervision record (`client_backgrounds.medication_json`). */
+/** Central medication record (`client_backgrounds.medication_json`): one prescribing doctor. */
 export type MedicationSupervisionRecord = {
   takingMedication: TakingMedicationAnswer | null
-  supervisingProfessionalIds: string[]
+  supervisingProfessionalId: string | null
 }
 
 export function emptyMedicationSupervision(): MedicationSupervisionRecord {
   return {
     takingMedication: null,
-    supervisingProfessionalIds: [],
+    supervisingProfessionalId: null,
   }
 }
 

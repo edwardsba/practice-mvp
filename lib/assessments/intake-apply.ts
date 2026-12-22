@@ -16,6 +16,7 @@ import {
 import { parsePersonListEntry } from "@/lib/assessments/form-lists"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
 import { INTAKE_ON_FILE_VALUE } from "@/lib/assessments/intake-prefill"
+import { sanitizeMedicationSupervision } from "@/lib/client-background/medication"
 import type { TakingMedicationAnswer } from "@/lib/client-background/types"
 import { monthYearStored } from "@/lib/dates/month-year"
 import { todayDateString } from "@/lib/dates/practice-time"
@@ -120,20 +121,19 @@ export function normalizeTakingMedication(
 
 /**
  * Next medication_json after an intake Yes/No answer.
- * "no" clears supervisingProfessionalIds (same rule as the interview panel).
+ * "no" clears the prescribing doctor (same rule as the interview panel).
+ * Writes the new key only.
  */
 export function medicationJsonForIntakeAnswer(
   current: Record<string, unknown> | null | undefined,
   takingMedication: TakingMedicationAnswer
 ): Record<string, unknown> {
-  const next: Record<string, unknown> = {
-    ...(current ?? {}),
+  const parsed = sanitizeMedicationSupervision(current)
+  return {
     takingMedication,
+    supervisingProfessionalId:
+      takingMedication === "yes" ? parsed.supervisingProfessionalId : null,
   }
-  if (takingMedication === "no") {
-    next.supervisingProfessionalIds = []
-  }
-  return next
 }
 
 function firstAnswer(answers: FormAnswers, key: string): string {

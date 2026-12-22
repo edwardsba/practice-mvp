@@ -48,7 +48,7 @@ export function ongoingMedicationsForProfessional(
  * "Supervises" line for a treating professional row, reading the central
  * medication supervision record (`client_backgrounds.medication_json`).
  * Returns "Supervises medication" when the client is taking medication and
- * this professional is in `supervisingProfessionalIds`; otherwise "" (nothing).
+ * this professional is the prescribing doctor; otherwise "" (nothing).
  */
 export function formatSupervisesLine(
   medication: MedicationSupervisionRecord | null | undefined,
@@ -56,7 +56,7 @@ export function formatSupervisesLine(
 ): string {
   if (
     medication?.takingMedication === "yes" &&
-    medication.supervisingProfessionalIds.includes(professionalId)
+    medication.supervisingProfessionalId === professionalId
   ) {
     return "Supervises medication"
   }

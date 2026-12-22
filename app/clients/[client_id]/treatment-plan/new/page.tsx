@@ -35,7 +35,9 @@ export default async function NewTreatmentPlanPage({
   ])
   const supervisingProfessionals = await loadProfessionalsByIds(
     context.practiceId,
-    medication.supervisingProfessionalIds
+    medication.supervisingProfessionalId
+      ? [medication.supervisingProfessionalId]
+      : []
   )
   const initialMedicationSupervision = medicationSupervisionForTreatmentPlan(
     medication,

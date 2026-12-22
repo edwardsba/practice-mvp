@@ -115,6 +115,13 @@ export type FormListConfig = {
   /** person_list: when false, hide the "+ Add" control. Default true. */
   allowAdd?: boolean
   /**
+   * Any list question: most entries the list may hold.
+   * At the limit the add button is hidden and the server refuses more.
+   * A limit of one opens with its one card, with no number in the heading,
+   * and can be cleared. An older answer already over the limit is kept and shown.
+   */
+  maxItems?: number
+  /**
    * Client-form person_list: start with no card, only the "+ Add …" button.
    * Used by lists with no opening question, and by intake lists.
    */
@@ -642,6 +649,24 @@ export function cleanHistoryListValues(values: string[] | undefined): string[] {
   return out
 }
 
+/** The list's maxItems when it is a whole number of at least 1. */
+export function listMaxItems(
+  config: FormListConfig | null | undefined
+): number | null {
+  const max = config?.maxItems
+  if (typeof max !== "number" || !Number.isInteger(max) || max < 1) return null
+  return max
+}
+
+/** True when the list is already at its maxItems limit. */
+export function listAtItemLimit(
+  count: number,
+  config: FormListConfig | null | undefined
+): boolean {
+  const max = listMaxItems(config)
+  return max != null && count >= max
+}
+
 /** Who reads the collapsed person line — livesWith wording differs. */
 export type PersonListAudience = "client" | "readonly"
 
@@ -715,7 +740,7 @@ export function listCardTitle(
   entry: PersonListEntry | HistoryListEntry | null | undefined,
   config: FormListConfig | null | undefined,
   index: number,
-  options?: { presetTitle?: string; seedTitle?: string }
+  options?: { presetTitle?: string; seedTitle?: string; omitNumber?: boolean }
 ): string {
   if (options?.presetTitle?.trim()) return options.presetTitle.trim()
   if (mode === "person") {
@@ -728,6 +753,7 @@ export function listCardTitle(
     if (what) return what
   }
   if (options?.seedTitle?.trim()) return options.seedTitle.trim()
+  if (options?.omitNumber) return listItemNoun(mode, config)
   return `${listItemNoun(mode, config)} ${index + 1}`
 }
 
@@ -897,6 +923,13 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
   if (value.allowAdd === false) config.allowAdd = false
   if (value.allowAdd === true) config.allowAdd = true
   if (value.startEmpty === true) config.startEmpty = true
+  if (
+    typeof value.maxItems === "number" &&
+    Number.isInteger(value.maxItems) &&
+    value.maxItems >= 1
+  ) {
+    config.maxItems = value.maxItems
+  }
   if (Array.isArray(value.requiredForAdd)) {
     const requiredForAdd = value.requiredForAdd
       .filter((item): item is string => typeof item === "string")
@@ -938,6 +971,7 @@ export function parseFormListConfig(value: unknown): FormListConfig | null {
     !config.presetEntries &&
     config.allowAdd === undefined &&
     config.startEmpty !== true &&
+    config.maxItems == null &&
     !config.requiredForAdd &&
     !config.prefill &&
     !config.seedEntry &&

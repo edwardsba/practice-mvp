@@ -17,8 +17,10 @@ import {
   isPersonEntryBlank,
   lastCardReadyForAdd,
   requiredForAddHint,
+  listAtItemLimit,
   listCardHasTypedContent,
   listCardTitle,
+  listMaxItems,
   listFieldLabel,
   listFieldHelp,
   currentCalendarYear,
@@ -272,7 +274,10 @@ export function ListEntryInput({
     (mode === "person" ? "+ Add a person" : "+ Add another")
   const addButtonText =
     values.length > 0 ? addAnotherListButtonLabel(addLabel) : addLabel
-  const allowAdd = config?.allowAdd !== false
+  const allowAdd = config?.allowAdd !== false && !listAtItemLimit(values.length, config)
+  const maxItems = listMaxItems(config)
+  const omitCardNumber = maxItems === 1 && values.length <= 1
+  const openedOnceRef = useRef(false)
   const presets = mode === "person" ? config?.presetEntries : undefined
   const usePresets = Boolean(presets && presets.length > 0)
   const personFields: PersonListFieldKey[] =
@@ -290,14 +295,27 @@ export function ListEntryInput({
   }, [usePresets, values.length, disabled])
 
   // Client cards (CP-7): when a list becomes visible with no entries, add one empty card.
+  // A limit of one opens with its one card, even when startEmpty is set.
+  // Clearing that card leaves the list empty (the add button can bring it back).
   useEffect(() => {
-    if (!useCards || usePresets || disabled || !allowAdd) return
+    if (!useCards || usePresets || disabled) return
+    if (values.length > 0) {
+      openedOnceRef.current = true
+      return
+    }
+    if (maxItems === 1) {
+      if (openedOnceRef.current) return
+      openedOnceRef.current = true
+      onChange([EMPTY_LIST_CARD_JSON])
+      focusIndexRef.current = 0
+      return
+    }
+    if (config?.allowAdd === false) return
     if (config?.startEmpty) return
-    if (values.length > 0) return
     onChange([EMPTY_LIST_CARD_JSON])
     focusIndexRef.current = 0
     // eslint-disable-next-line react-hooks/exhaustive-deps -- auto-add when list opens empty
-  }, [useCards, usePresets, values.length, disabled, allowAdd])
+  }, [useCards, usePresets, values.length, disabled, maxItems])
 
   // Focus the first field of a newly added card.
   useEffect(() => {
@@ -380,6 +398,7 @@ export function ListEntryInput({
   function startAdd() {
     if (disabled) return
     if (addBlocked) return
+    if (listAtItemLimit(values.length, config)) return
     if (useCards) {
       const next = [...values, EMPTY_LIST_CARD_JSON]
       focusIndexRef.current = next.length - 1
@@ -916,6 +935,7 @@ export function ListEntryInput({
                   <p className="text-sm font-semibold">
                     {listCardTitle("person", person, config, index, {
                       seedTitle,
+                      omitNumber: omitCardNumber,
                     })}
                   </p>
                   {!disabled ? (
@@ -953,7 +973,9 @@ export function ListEntryInput({
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm font-semibold">
-                  {listCardTitle("history", history, config, index)}
+                  {listCardTitle("history", history, config, index, {
+                    omitNumber: omitCardNumber,
+                  })}
                 </p>
                 {!disabled ? (
                   <button
@@ -1014,7 +1036,13 @@ export function ListEntryInput({
         >
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-medium">
-              {mode === "person" ? `Person ${personNumber}` : `Entry ${personNumber}`}
+              {maxItems === 1 && values.length <= 1
+                ? mode === "person"
+                  ? "Person"
+                  : "Entry"
+                : mode === "person"
+                  ? `Person ${personNumber}`
+                  : `Entry ${personNumber}`}
             </p>
             {!disabled ? (
               <button

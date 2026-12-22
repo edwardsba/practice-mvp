@@ -651,24 +651,24 @@ export async function saveMedicationSupervision(input: {
   const parsed = sanitizeMedicationSupervision(input.medication)
 
   try {
-    let validIds = parsed.supervisingProfessionalIds
-    if (validIds.length > 0) {
-      const ownedRows = await db
+    let validId = parsed.supervisingProfessionalId
+    if (validId) {
+      const [owned] = await db
         .select({ professionalId: professionals.professionalId })
         .from(professionals)
         .where(
           and(
             eq(professionals.practiceId, input.practiceId),
-            inArray(professionals.professionalId, validIds)
+            eq(professionals.professionalId, validId)
           )
         )
-      const ownedSet = new Set(ownedRows.map((row) => row.professionalId))
-      validIds = validIds.filter((id) => ownedSet.has(id))
+        .limit(1)
+      validId = owned?.professionalId ?? null
     }
 
     const medication: MedicationSupervisionRecord = {
       takingMedication: parsed.takingMedication,
-      supervisingProfessionalIds: parsed.takingMedication === "yes" ? validIds : [],
+      supervisingProfessionalId: parsed.takingMedication === "yes" ? validId : null,
     }
 
     const result = await upsertBackgroundColumn(input.clientId, input.practiceId, input.userId, {

@@ -158,7 +158,19 @@ export async function loadMedicationSupervisionForClient(
       )
     )
     .limit(1)
-  return sanitizeMedicationSupervision(row?.medicationJson)
+  const contacts = await db
+    .select({ professionalId: clientMedicalContacts.professionalId })
+    .from(clientMedicalContacts)
+    .where(
+      and(
+        eq(clientMedicalContacts.clientId, clientId),
+        eq(clientMedicalContacts.practiceId, practiceId)
+      )
+    )
+  return sanitizeMedicationSupervision(
+    row?.medicationJson,
+    contacts.map((contact) => contact.professionalId)
+  )
 }
 
 export async function loadProfessionalsByIds(

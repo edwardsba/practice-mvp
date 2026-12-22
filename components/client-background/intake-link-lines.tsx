@@ -20,6 +20,7 @@ import {
   undoIntakeLinkAction,
 } from "@/lib/actions/intake-link"
 import type { IntakeLinkItem } from "@/lib/client-background/intake-link-items"
+import { replacePrescribingDoctorCopy } from "@/lib/client-background/intake-prescriber-link"
 import {
   buildOrganisationIntakePrefill,
   buildProfessionalIntakePrefill,
@@ -54,6 +55,11 @@ export function IntakeLinkLines({
     name: string
     run: () => Promise<void>
   } | null>(null)
+  const [prescriberConfirm, setPrescriberConfirm] = useState<{
+    currentName: string
+    nextName: string
+    run: () => Promise<void>
+  } | null>(null)
 
   async function reload() {
     const result = await loadIntakeLinkStateAction(clientId)
@@ -80,6 +86,16 @@ export function IntakeLinkLines({
         name: result.mainName ?? openItem?.name ?? "",
         run: async () => {
           await link({ ...payload, makeMain: true })
+        },
+      })
+      return false
+    }
+    if (result.needsPrescriberReplace) {
+      setPrescriberConfirm({
+        currentName: result.currentPrescriberName ?? "",
+        nextName: result.nextPrescriberName ?? openItem?.name ?? "",
+        run: async () => {
+          await link({ ...payload, replacePrescriber: true })
         },
       })
       return false
@@ -278,6 +294,31 @@ export function IntakeLinkLines({
         onConfirm={() => {
           const run = mainConfirm?.run
           setMainConfirm(null)
+          if (run) void run()
+        }}
+      />
+      <ConfirmDialog
+        open={prescriberConfirm != null}
+        onOpenChange={(open) => {
+          if (!open) setPrescriberConfirm(null)
+        }}
+        title={
+          replacePrescribingDoctorCopy(
+            prescriberConfirm?.currentName ?? "",
+            prescriberConfirm?.nextName ?? ""
+          ).title
+        }
+        description={
+          replacePrescribingDoctorCopy(
+            prescriberConfirm?.currentName ?? "",
+            prescriberConfirm?.nextName ?? ""
+          ).description
+        }
+        confirmLabel="Replace"
+        tone="default"
+        onConfirm={() => {
+          const run = prescriberConfirm?.run
+          setPrescriberConfirm(null)
           if (run) void run()
         }}
       />

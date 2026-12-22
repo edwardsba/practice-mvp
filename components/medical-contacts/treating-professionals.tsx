@@ -48,7 +48,7 @@ function factsFor(
 
 /**
  * Who is shown, in order, and with which role (DT-6).
- * Client details asks for the main GP and prescribing doctors only.
+ * Client details asks for the main GP and the prescribing doctor only.
  */
 export function treatingProfessionalCards(
   contacts: readonly TreatingProfessional[],
@@ -59,7 +59,7 @@ export function treatingProfessionalCards(
   }
 ): TreatingProfessionalCard[] {
   const main = resolveMainMedicalContact([...contacts])
-  const prescriberIds = medication?.supervisingProfessionalIds ?? []
+  const prescriberId = medication?.supervisingProfessionalId ?? null
   const byProfessional = new Map(
     contacts.map((person) => [person.professionalId, person] as const)
   )
@@ -67,7 +67,7 @@ export function treatingProfessionalCards(
   const shown = new Set<string>()
 
   const mainIsPrescriber =
-    main != null && prescriberIds.includes(main.professionalId)
+    main != null && prescriberId === main.professionalId
 
   if (main) {
     cards.push({
@@ -91,20 +91,20 @@ export function treatingProfessionalCards(
   }
 
   let prescriberShown = mainIsPrescriber
-  for (const id of prescriberIds) {
-    if (shown.has(id)) continue
-    const person = byProfessional.get(id)
-    if (!person) continue
-    cards.push({
-      key: person.id,
-      role: PRESCRIBING_DOCTOR_ROLE,
-      name: person.name.trim() || null,
-      missing: null,
-      professionalId: person.professionalId,
-      facts: factsFor(person, options.facts),
-    })
-    shown.add(person.professionalId)
-    prescriberShown = true
+  if (prescriberId && !shown.has(prescriberId)) {
+    const person = byProfessional.get(prescriberId)
+    if (person) {
+      cards.push({
+        key: person.id,
+        role: PRESCRIBING_DOCTOR_ROLE,
+        name: person.name.trim() || null,
+        missing: null,
+        professionalId: person.professionalId,
+        facts: factsFor(person, options.facts),
+      })
+      shown.add(person.professionalId)
+      prescriberShown = true
+    }
   }
 
   if (!prescriberShown) {

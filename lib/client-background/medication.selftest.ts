@@ -32,101 +32,115 @@ const drB = {
 // --- 1. Central record parsing ---
 check("null parses to empty record", sanitizeMedicationSupervision(null), {
   takingMedication: null,
-  supervisingProfessionalIds: [],
+  supervisingProfessionalId: null,
 })
 
-check("invalid takingMedication becomes null and clears ids", sanitizeMedicationSupervision({
+check("invalid takingMedication becomes null and clears the id", sanitizeMedicationSupervision({
   takingMedication: "maybe",
-  supervisingProfessionalIds: ["p1"],
+  supervisingProfessionalId: "p1",
 }), {
   takingMedication: null,
-  supervisingProfessionalIds: [],
+  supervisingProfessionalId: null,
 })
 
-check("no clears supervisingProfessionalIds", sanitizeMedicationSupervision({
+check("no clears the prescribing doctor", sanitizeMedicationSupervision({
   takingMedication: "no",
   supervisingProfessionalIds: ["p1", "p2"],
 }), {
   takingMedication: "no",
-  supervisingProfessionalIds: [],
+  supervisingProfessionalId: null,
 })
 
-check("yes keeps deduplicated trimmed ids", sanitizeMedicationSupervision({
+check("old shape with none", sanitizeMedicationSupervision({
   takingMedication: "yes",
-  supervisingProfessionalIds: [" p1 ", "", "p1", "p2", 42],
+  supervisingProfessionalIds: [],
 }), {
   takingMedication: "yes",
+  supervisingProfessionalId: null,
+})
+
+check("old shape with one id", sanitizeMedicationSupervision({
+  takingMedication: "yes",
+  supervisingProfessionalIds: [" p1 "],
+}), {
+  takingMedication: "yes",
+  supervisingProfessionalId: "p1",
+})
+
+check("old shape with two ids keeps the first that is still a client professional", sanitizeMedicationSupervision({
+  takingMedication: "yes",
+  supervisingProfessionalIds: ["gone", "p2", "p1"],
+}, ["p1", "p2"]), {
+  takingMedication: "yes",
+  supervisingProfessionalId: "p2",
+})
+
+check("old shape with two ids and no professional list keeps the first", sanitizeMedicationSupervision({
+  takingMedication: "yes",
   supervisingProfessionalIds: ["p1", "p2"],
+}), {
+  takingMedication: "yes",
+  supervisingProfessionalId: "p1",
+})
+
+check("new shape", sanitizeMedicationSupervision({
+  takingMedication: "yes",
+  supervisingProfessionalId: "p1",
+  supervisingProfessionalIds: ["p2"],
+}), {
+  takingMedication: "yes",
+  supervisingProfessionalId: "p1",
 })
 
 // --- 2. Summary row formatting ---
 check(
   "not recorded returns null",
-  formatMedicationSupervisionValue({ takingMedication: null, supervisingProfessionalIds: [] }, [drA]),
+  formatMedicationSupervisionValue({ takingMedication: null, supervisingProfessionalId: null }, [drA]),
   null
 )
 check(
   "no returns No",
-  formatMedicationSupervisionValue({ takingMedication: "no", supervisingProfessionalIds: [] }, [drA]),
+  formatMedicationSupervisionValue({ takingMedication: "no", supervisingProfessionalId: null }, [drA]),
   "No"
 )
 check(
-  "yes without supervisor returns Yes",
-  formatMedicationSupervisionValue({ takingMedication: "yes", supervisingProfessionalIds: [] }, [drA]),
+  "yes without a prescribing doctor returns Yes",
+  formatMedicationSupervisionValue({ takingMedication: "yes", supervisingProfessionalId: null }, [drA]),
   "Yes"
 )
 check(
-  "yes with one supervisor",
+  "yes with one prescribing doctor",
   formatMedicationSupervisionValue(
-    { takingMedication: "yes", supervisingProfessionalIds: ["p1"] },
+    { takingMedication: "yes", supervisingProfessionalId: "p1" },
     [drA, drB]
   ),
-  "Yes · supervised by Dr Harry TestDoc"
-)
-check(
-  "yes with multiple supervisors",
-  formatMedicationSupervisionValue(
-    { takingMedication: "yes", supervisingProfessionalIds: ["p1", "p2"] },
-    [drA, drB]
-  ),
-  "Yes · supervised by Dr Harry TestDoc, Dr Sam Psych"
+  "Yes · prescribed by Dr Harry TestDoc"
 )
 
 // --- 3. Treating professionals Supervises line ---
-const activeMed = { takingMedication: "yes" as const, supervisingProfessionalIds: ["p1"] }
-check("supervising professional gets Supervises medication", formatSupervisesLine(activeMed, "p1"), "Supervises medication")
+const activeMed = { takingMedication: "yes" as const, supervisingProfessionalId: "p1" }
+check("prescribing doctor gets Supervises medication", formatSupervisesLine(activeMed, "p1"), "Supervises medication")
 check("other professional gets empty string", formatSupervisesLine(activeMed, "p2"), "")
 check(
   "not taking medication gets empty string",
-  formatSupervisesLine({ takingMedication: "no", supervisingProfessionalIds: ["p1"] }, "p1"),
+  formatSupervisesLine({ takingMedication: "no", supervisingProfessionalId: "p1" }, "p1"),
   ""
 )
 check("null record gets empty string", formatSupervisesLine(null, "p1"), "")
 
 // --- 4. New treatment plan pre-fill ---
 check(
-  "pre-fill when yes and one supervisor chosen",
+  "pre-fill when yes and one prescribing doctor chosen",
   medicationSupervisionForTreatmentPlan(
-    { takingMedication: "yes", supervisingProfessionalIds: ["p1"] },
+    { takingMedication: "yes", supervisingProfessionalId: "p1" },
     [drA, drB]
   ),
   { supervised: true, supervisorName: "Dr Harry TestDoc (GP)" }
 )
 check(
-  "pre-fill when yes and multiple supervisors chosen",
+  "pre-fill when yes but no doctor chosen → not supervised",
   medicationSupervisionForTreatmentPlan(
-    { takingMedication: "yes", supervisingProfessionalIds: ["p1", "p2"] },
-    [drA, drB]
-  ),
-  {
-    supervised: true,
-    supervisorName: "Dr Harry TestDoc (GP); Dr Sam Psych (Psychiatrist)",
-  }
-)
-check(
-  "pre-fill when yes but no supervisor chosen → not supervised",
-  medicationSupervisionForTreatmentPlan(
-    { takingMedication: "yes", supervisingProfessionalIds: [] },
+    { takingMedication: "yes", supervisingProfessionalId: null },
     [drA]
   ),
   { supervised: false, supervisorName: null }
@@ -134,7 +148,7 @@ check(
 check(
   "pre-fill when no → not supervised",
   medicationSupervisionForTreatmentPlan(
-    { takingMedication: "no", supervisingProfessionalIds: ["p1"] },
+    { takingMedication: "no", supervisingProfessionalId: "p1" },
     [drA]
   ),
   { supervised: false, supervisorName: null }
@@ -156,6 +170,14 @@ check(
   "format treatment plan line not supervised",
   formatTreatmentPlanMedicationLine({ supervised: false, supervisorName: null }),
   "Medication supervised: No"
+)
+check(
+  "saved treatment plan text is kept as stored",
+  formatTreatmentPlanMedicationLine({
+    supervised: true,
+    supervisorName: "Dr Harry TestDoc (GP); Dr Sam Psych (Psychiatrist)",
+  }),
+  "Medication supervised: Yes, by Dr Harry TestDoc (GP); Dr Sam Psych (Psychiatrist)"
 )
 
 // --- 5. New IdentityFields sanitization (existing records keep text with null Yes/No) ---

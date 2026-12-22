@@ -49,8 +49,8 @@ check(
 check(
   "changed array item is dirty",
   isSectionFormDirty(
-    { takingMedication: "yes", supervisingProfessionalIds: ["p1"] },
-    { takingMedication: "yes", supervisingProfessionalIds: ["p1", "p2"] }
+    { takingMedication: "yes", supervisingProfessionalId: "p1" },
+    { takingMedication: "yes", supervisingProfessionalId: "p2" }
   ),
   true
 )
@@ -58,8 +58,8 @@ check(
 check(
   "changed back to saved value is not dirty",
   isSectionFormDirty(
-    { takingMedication: "no", supervisingProfessionalIds: [] },
-    { takingMedication: "no", supervisingProfessionalIds: [] }
+    { takingMedication: "no", supervisingProfessionalId: null },
+    { takingMedication: "no", supervisingProfessionalId: null }
   ),
   false
 )

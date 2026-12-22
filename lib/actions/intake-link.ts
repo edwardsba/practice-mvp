@@ -41,6 +41,7 @@ import {
   scoreProfessionalMatch,
 } from "@/lib/client-background/intake-link-match"
 import { sanitizeMedicationSupervision } from "@/lib/client-background/medication"
+import { planIntakePrescriberLink } from "@/lib/client-background/intake-prescriber-link"
 import { db } from "@/lib/db"
 
 export type IntakeLinkCandidate = {
@@ -164,25 +165,25 @@ async function loadHeldIntakeDetails(
       )
     )
     .limit(1)
-  const supervisingIds = sanitizeMedicationSupervision(
-    background?.medicationJson
-  ).supervisingProfessionalIds
-  const supervisingRows =
-    supervisingIds.length === 0
-      ? []
-      : await db
-          .select({
-            title: professionals.title,
-            firstName: professionals.firstName,
-            lastName: professionals.lastName,
-          })
-          .from(professionals)
-          .where(
-            and(
-              eq(professionals.practiceId, practiceId),
-              inArray(professionals.professionalId, supervisingIds)
-            )
+  const supervisingId = sanitizeMedicationSupervision(
+    background?.medicationJson,
+    contacts.map((row) => row.professionalId)
+  ).supervisingProfessionalId
+  const supervisingRows = supervisingId
+    ? await db
+        .select({
+          title: professionals.title,
+          firstName: professionals.firstName,
+          lastName: professionals.lastName,
+        })
+        .from(professionals)
+        .where(
+          and(
+            eq(professionals.practiceId, practiceId),
+            eq(professionals.professionalId, supervisingId)
           )
+        )
+    : []
 
   const claimRows = await db
     .select({
@@ -544,7 +545,15 @@ export async function linkIntakeItemAction(input: {
   targetId?: string
   insurerKind?: "WorkCover" | "Private"
   makeMain?: boolean
-}): Promise<{ error?: string; needsMainConfirm?: boolean; mainName?: string }> {
+  replacePrescriber?: boolean
+}): Promise<{
+  error?: string
+  needsMainConfirm?: boolean
+  mainName?: string
+  needsPrescriberReplace?: boolean
+  currentPrescriberName?: string
+  nextPrescriberName?: string
+}> {
   const context = await requirePractitionerContext()
   if (!(await assertClient(input.clientId, context.practiceId))) {
     return { error: "Client was not found." }
@@ -594,6 +603,61 @@ export async function linkIntakeItemAction(input: {
       }
     }
 
+    if (target.item.startsWith("prescriber.")) {
+      const contacts = await loadMedicalContactsForClient(
+        input.clientId,
+        context.practiceId
+      )
+      const [background] = await db
+        .select({
+          clientBackgroundId: clientBackgrounds.clientBackgroundId,
+          medicationJson: clientBackgrounds.medicationJson,
+        })
+        .from(clientBackgrounds)
+        .where(
+          and(
+            eq(clientBackgrounds.clientId, input.clientId),
+            eq(clientBackgrounds.practiceId, context.practiceId)
+          )
+        )
+        .limit(1)
+      const current = sanitizeMedicationSupervision(
+        background?.medicationJson,
+        contacts.map((row) => row.professionalId)
+      )
+      const plan = planIntakePrescriberLink(
+        current.supervisingProfessionalId,
+        professionalId,
+        input.replacePrescriber === true
+      )
+      if (plan.status === "needs-confirm") {
+        const nameIds = [plan.supervisingProfessionalId, professionalId]
+        const nameRows = await db
+          .select({
+            professionalId: professionals.professionalId,
+            title: professionals.title,
+            firstName: professionals.firstName,
+            lastName: professionals.lastName,
+          })
+          .from(professionals)
+          .where(
+            and(
+              eq(professionals.practiceId, context.practiceId),
+              inArray(professionals.professionalId, nameIds)
+            )
+          )
+        const nameOf = (id: string) => {
+          const row = nameRows.find((item) => item.professionalId === id)
+          return row ? professionalFullName(row) : ""
+        }
+        return {
+          needsPrescriberReplace: true,
+          currentPrescriberName: nameOf(plan.supervisingProfessionalId),
+          nextPrescriberName: nameOf(professionalId),
+        }
+      }
+    }
+
     const linked = await ensureMedicalContact({
       clientId: input.clientId,
       practiceId: context.practiceId,
@@ -618,12 +682,9 @@ export async function linkIntakeItemAction(input: {
         )
         .limit(1)
       const current = sanitizeMedicationSupervision(background?.medicationJson)
-      const ids = current.supervisingProfessionalIds.includes(professionalId)
-        ? current.supervisingProfessionalIds
-        : [...current.supervisingProfessionalIds, professionalId]
       const nextJson = {
         takingMedication: current.takingMedication ?? "yes",
-        supervisingProfessionalIds: ids,
+        supervisingProfessionalId: professionalId,
       }
       if (background) {
         await db

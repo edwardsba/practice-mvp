@@ -382,20 +382,20 @@ const medicationNo = planIntakeChanges(
 )
 check("No plans takingMedication as no", medicationNo.takingMedication, "no")
 check(
-  "No clears supervisingProfessionalIds",
+  "No clears the prescribing doctor",
   medicationJsonForIntakeAnswer(
-    { takingMedication: "yes", supervisingProfessionalIds: ["pro-1"] },
+    { takingMedication: "yes", supervisingProfessionalId: "pro-1" },
     "no"
   ),
-  { takingMedication: "no", supervisingProfessionalIds: [] }
+  { takingMedication: "no", supervisingProfessionalId: null }
 )
 check(
-  "Yes keeps existing supervisingProfessionalIds",
+  "Yes keeps the existing prescribing doctor",
   medicationJsonForIntakeAnswer(
-    { takingMedication: "no", supervisingProfessionalIds: ["pro-1"] },
+    { takingMedication: "yes", supervisingProfessionalId: "pro-1" },
     "yes"
   ),
-  { takingMedication: "yes", supervisingProfessionalIds: ["pro-1"] }
+  { takingMedication: "yes", supervisingProfessionalId: "pro-1" }
 )
 
 const sameAsBooleanTrue = planIntakeChanges(

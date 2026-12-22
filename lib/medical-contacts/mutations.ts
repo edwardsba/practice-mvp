@@ -273,10 +273,22 @@ export async function deleteMedicalContact(input: {
       )
     )
     .limit(1)
-  const medication = sanitizeMedicationSupervision(bg?.medicationJson)
+  const contactIds = await db
+    .select({ professionalId: clientMedicalContacts.professionalId })
+    .from(clientMedicalContacts)
+    .where(
+      and(
+        eq(clientMedicalContacts.clientId, input.clientId),
+        eq(clientMedicalContacts.practiceId, input.practiceId)
+      )
+    )
+  const medication = sanitizeMedicationSupervision(
+    bg?.medicationJson,
+    contactIds.map((row) => row.professionalId)
+  )
   if (
     medication.takingMedication === "yes" &&
-    medication.supervisingProfessionalIds.includes(target.professionalId)
+    medication.supervisingProfessionalId === target.professionalId
   ) {
     return { error: MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE }
   }

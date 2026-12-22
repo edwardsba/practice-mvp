@@ -86,7 +86,7 @@ export function InterviewSectionRowView({
         ? `Client: ${client.label} · File: ${client.fileLabel}`
         : client.kind === "empty" || client.kind === "same"
           ? `Client: ${client.label}`
-          : row.recordedValue ?? row.label
+          : ""
     const model: YnLineModel = {
       tone,
       leftText,
@@ -97,7 +97,7 @@ export function InterviewSectionRowView({
           ? "Client skipped"
           : client.kind === "in_person"
             ? "Client: in person"
-            : row.note ?? null,
+            : null,
       needsAnswer: false,
       isClientChange: false,
       noDisabled: false,
@@ -107,6 +107,9 @@ export function InterviewSectionRowView({
       <div className="space-y-1.5 py-2.5">
         <p className="text-xs text-muted-foreground">{row.label}</p>
         <div className="text-sm text-foreground">{valueNode}</div>
+        {row.note ? (
+          <p className="text-xs text-muted-foreground whitespace-pre-wrap">{row.note}</p>
+        ) : null}
         <InterviewYnLine
           model={model}
           name={row.label}

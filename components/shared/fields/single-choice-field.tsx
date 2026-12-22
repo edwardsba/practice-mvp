@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react"
 import { Field } from "@/components/shared/fields/field"
 import { RadioOptionList, type RadioOption } from "@/components/shared/fields/radio-option-list"
 import { SelectField } from "@/components/shared/fields/select-field"
-import { singleChoiceUsesDropdown } from "@/lib/ui/field-choice"
+import { singleChoiceDropdownShowsEmpty, singleChoiceUsesDropdown } from "@/lib/ui/field-choice"
 
 /**
  * Single choice (FD-4, FD-5). Rows for 2–6 real choices; a dropdown for 7 or more,
@@ -73,11 +73,10 @@ export function SingleChoiceField({
       <SelectField
         id={id}
         label={label}
-        value={controlled ? current : undefined}
-        defaultValue={controlled ? undefined : defaultValue}
+        value={current}
         onChange={setValue}
         options={options}
-        includeEmpty={!required && !hasEmptyChoice}
+        includeEmpty={singleChoiceDropdownShowsEmpty(current, required, hasEmptyChoice)}
         hint={hint}
         error={error}
         required={required}

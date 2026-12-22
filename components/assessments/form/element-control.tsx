@@ -116,6 +116,7 @@ export function ElementControl({
           rowLabel={element.questionText}
           checked={values.includes(TICK_VALUE)}
           required={showRequiredMark || element.isRequired}
+          requiredMark={showRequiredMark}
           disabled={disabled}
           invalid={error}
           onChange={(checked) => onChange(checked ? [TICK_VALUE] : [])}

@@ -6,7 +6,7 @@ import { ChevronRight } from "lucide-react"
 
 import { saveRelationshipPersonDraftAction } from "@/app/clients/[client_id]/background/actions"
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
-import { SingleChoiceField, TextField } from "@/components/client-background/fields"
+import { ClientAnswer, SingleChoiceField, TextField } from "@/components/client-background/fields"
 import {
   InterviewRelationshipComparisonLine,
   InterviewRelationshipStatusLine,
@@ -632,10 +632,13 @@ function StatusPickerPanel({
           disabled={busy}
           required
           clearable={false}
-          hint={
-            clientStatus
-              ? `Client: ${CLIENT_RELATIONSHIP_STATUS_LABELS[clientStatus]}`
-              : undefined
+          client={
+            clientStatus ? (
+              <ClientAnswer
+                label={CLIENT_RELATIONSHIP_STATUS_LABELS[clientStatus]}
+                matches={recorded.relationshipStatus === clientStatus}
+              />
+            ) : undefined
           }
           onChange={(status) => onSelect(status as ClientRelationshipStatus)}
           options={CLIENT_RELATIONSHIP_STATUSES.map((status) => ({

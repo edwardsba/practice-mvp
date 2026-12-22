@@ -82,7 +82,7 @@ export function TickField({
             aria-describedby={control["aria-describedby"]}
             aria-invalid={control["aria-invalid"]}
           />
-          <span className="text-sm leading-snug">
+          <span className="text-base leading-snug lg:text-sm">
             {text}
             {!showHeading && requiredMark ? (
               <span className="ml-1 text-destructive" aria-hidden>

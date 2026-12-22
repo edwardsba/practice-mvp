@@ -124,3 +124,34 @@ Attributes checked: kind before / now, label, help, placeholder, choices and ord
 ## Privacy
 
 No new field, column or log. No client details in URLs, commits or fixtures. No database writes. Privacy impact: none.
+
+# FD.3.1 — seven small fixes
+
+Same branch, on top of `3e69fae`. No migration. No change to what is saved.
+
+## What changed
+
+- `SingleChoiceField`: an unanswered dropdown shows “Select…”, required or not, controlled and uncontrolled. A required dropdown that already has an answer does not offer empty again. An existing empty choice is not doubled.
+- Funding form Type: `required` and `clearable={false}`. No red star.
+- Assessment tick: `requiredMark={showRequiredMark}` so the star shows at the end of the words.
+- Treatment plan: the outer “SMART Goals” label is removed. The list label is “SMART Goals”, as on `main`.
+- Interview Yes / No inline rows: empty left text when the client skipped, answered in person, or gave no Yes / No. `row.note` still shows with “Client skipped” or “Client: in person”.
+- Interview relationship status: client answer uses `ClientAnswer` in purple, not a grey help line.
+- WorkCover or Private: label kept for screen readers only (`hideLabel`).
+- Row and tick words: `text-base lg:text-sm` in the three shared parts.
+
+## Completeness check
+
+Searched `includeEmpty`, `form_kind`, `showRequiredMark`, `SMART`, `leftText`, `insurer_kind`, and `text-sm leading-snug` in the shared field parts. The seven items above were the only matches in scope.
+
+## Checks
+
+- `npx tsc --noEmit`: passed
+- `npm run test:guards`: passed
+- every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts`: 142 passed
+- `npx eslint .`: 23 errors, 69 warnings
+- Phone (375 px): signed-in forms still cannot open here (no Supabase keys or database).
+
+## Privacy
+
+None.

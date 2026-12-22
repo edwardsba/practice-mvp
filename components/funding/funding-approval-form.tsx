@@ -539,6 +539,8 @@ export function FundingApprovalForm({
         id="form_kind"
         label="Type"
         value={formKind}
+        required
+        clearable={false}
         onChange={(value) => onFormKindChange(value as FundingFormKind)}
         options={[
           { value: "referral", label: "Referral" },

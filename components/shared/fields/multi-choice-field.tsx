@@ -93,7 +93,7 @@ export function MultiChoiceField({
                   onChange={() => onChange(nextValues(option.value))}
                   className="mt-0.5"
                 />
-                <span className="text-sm leading-snug">{option.label}</span>
+                <span className="text-base leading-snug lg:text-sm">{option.label}</span>
               </label>
             )
           })}

@@ -702,7 +702,7 @@ Every field is built from one shared component per kind in `components/shared/fi
 - **FD-4 Single choice:** full-width rows, one per line, each with a radio circle. The selected row has a dark border and a light fill. One look everywhere.
 - **FD-5 Long lists.** 2 to 6 choices: rows (FD-4). 7 or more, or a list that grows (appointment types, templates): a dropdown. The cut-off lives in `SingleChoiceField`. Choosing a client, professional, organisation or claim stays a dropdown this round.
 - **FD-6 Multiple choice:** the same rows with square ticks. A single tick is one tick row. The words sit beside the box, once.
-- **FD-7 Dropdowns:** one shared dropdown (`SelectField`), always showing its arrow, with an empty "Select…" first.
+- **FD-7 Dropdowns:** one shared dropdown (`SelectField`), always showing its arrow, with an empty "Select…" first. An unanswered dropdown always shows Select…, required or not.
 - **FD-8 No "Not recorded" choice.** Empty means not recorded, and pages show grey italic "Not recorded" (TX-3). An option like "I'd rather talk about it in person" or "Prefer not to say" is an ordinary choice, always last. When a field is not required, tapping the selected row again clears it.
 - **FD-9 Grey fill means locked,** and nothing else. Filled in for you uses the Pre-filled tag (FM-3, CP-11). Selected uses the dark border.
 - **FD-10 Layout.** One field per line. Side by side only for parts of one value, each part at least 100 px wide at 375 px.
@@ -749,6 +749,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 22 Dec 2026 | FD-7 | An unanswered dropdown always shows Select…, required or not | FD.3.1 |
 | 22 Dec 2026 | FD | Every field uses its one approved template; dates wait for their own round | FD.3 |
 | 22 Dec 2026 | FD | Centralise every field on the shared set without changing kinds or choices; FD moved to section 16; section numbers restored | FD.2 |
 | 22 Dec 2026 | FD-1 to FD-13, FM-1, FM-5, FM-6, TX-1, TX-4, CL-2 | Fields (FD): one shape, one component per kind; shared `components/shared/fields/`; FM/TX/CL point at FD | FD.1 |

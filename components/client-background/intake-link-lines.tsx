@@ -246,6 +246,7 @@ export function IntakeLinkLines({
               <SingleChoiceField
                 id="insurer_kind"
                 label="WorkCover or Private"
+                hideLabel
                 value={insurerKind}
                 required
                 clearable={false}

@@ -9,6 +9,7 @@ import { join } from "node:path"
 
 import {
   realChoiceCount,
+  singleChoiceDropdownShowsEmpty,
   singleChoiceUsesDropdown,
   stepAllowsDecimals,
 } from "@/lib/ui/field-choice"
@@ -30,7 +31,24 @@ assert.equal(singleChoiceUsesDropdown(six, true), true, "a growing list is a dro
 const single = source("components/shared/fields/single-choice-field.tsx")
 assert.match(single, /singleChoiceUsesDropdown/)
 assert.match(single, /clearable/)
-assert.match(single, /includeEmpty=\{!required && !hasEmptyChoice\}/)
+assert.match(single, /singleChoiceDropdownShowsEmpty/)
+assert.match(single, /value=\{current\}/)
+
+// Required dropdown, 7+ options, no value: Select… is shown (controlled and uncontrolled both use current).
+assert.equal(singleChoiceDropdownShowsEmpty("", true, false), true)
+assert.equal(singleChoiceDropdownShowsEmpty("", false, false), true)
+// With a value, a required dropdown has no empty option.
+assert.equal(singleChoiceDropdownShowsEmpty("behaviour", true, false), false)
+// An existing empty choice is not doubled.
+assert.equal(singleChoiceDropdownShowsEmpty("", true, true), false)
+
+const funding = source("components/funding/funding-approval-form.tsx")
+assert.match(funding, /id="form_kind"[\s\S]*?required[\s\S]*?clearable=\{false\}/)
+
+const tickControl = source("components/assessments/form/element-control.tsx")
+assert.match(tickControl, /requiredMark=\{showRequiredMark\}/)
+const tickField = source("components/shared/fields/tick-field.tsx")
+assert.match(tickField, /requiredMark \?/)
 
 const radios = source("components/shared/fields/radio-option-list.tsx")
 assert.match(radios, /clearable && selected === next/)

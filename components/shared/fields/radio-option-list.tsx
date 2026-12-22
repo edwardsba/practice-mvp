@@ -113,7 +113,7 @@ export function RadioOptionList({
               disabled={option.disabled}
               className="mt-0.5 border-muted-foreground"
             />
-            <span className="text-sm leading-snug">{option.label}</span>
+            <span className="text-base leading-snug lg:text-sm">{option.label}</span>
           </label>
         )
       })}

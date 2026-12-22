@@ -1410,10 +1410,6 @@ export async function updateHistoryIssueTreatmentAnswer(input: {
   }
 }
 
-function isUniqueViolation(error: unknown) {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "23505"
-}
-
 async function inProgressInterview(clientId: string, practiceId: string) {
   const [row] = await db
     .select({ clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId })
@@ -1485,11 +1481,9 @@ export async function startBackgroundInterview(input: {
       })
       return { interviewId: created.clientBackgroundInterviewId }
     })
-  } catch (error) {
-    if (isUniqueViolation(error)) {
-      const raced = await inProgressInterview(input.clientId, input.practiceId)
-      if (raced) return { interviewId: raced.clientBackgroundInterviewId }
-    }
+  } catch {
+    const raced = await inProgressInterview(input.clientId, input.practiceId)
+    if (raced) return { interviewId: raced.clientBackgroundInterviewId }
     return { error: "Could not start the background interview." }
   }
 }

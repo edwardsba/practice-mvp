@@ -169,15 +169,10 @@ export function PdfViewer({
         }
 
         if (!cancelled) setStatus("ready")
-      } catch (error) {
-        if (
-          cancelled ||
-          (error instanceof DOMException && error.name === "AbortError")
-        ) {
-          return
-        }
-        console.error("Failed to render PDF preview", error)
-        if (!cancelled) setStatus("error")
+      } catch {
+        if (cancelled) return
+        console.error("Failed to render PDF preview")
+        setStatus("error")
       }
     }
 

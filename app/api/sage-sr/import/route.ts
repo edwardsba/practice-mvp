@@ -68,7 +68,7 @@ export async function POST(request: Request) {
     // Without this, any throw (pdfjs worker missing, corrupt body, etc.) becomes a
     // Next.js HTML error page — which the dialog used to collapse into a generic
     // "check your connection" message because res.json() couldn't parse it.
-    console.error("SAGE-SR import failed", error instanceof Error ? error.name : "unknown")
+    console.error("SAGE-SR import failed")
     const message = messageForUser(error, "Import failed unexpectedly.")
     return NextResponse.json(
       { error: message, code: "internal_error" },

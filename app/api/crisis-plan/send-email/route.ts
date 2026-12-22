@@ -131,7 +131,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ sent: true })
   } catch (error) {
-    console.error("Failed to send crisis plan email:", error)
+    console.error("Failed to send crisis plan email")
     return NextResponse.json(
       {
         sent: false,

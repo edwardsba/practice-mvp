@@ -48,7 +48,7 @@ export async function sendTreatmentPlanEmail({
 
     return { sent: true }
   } catch (err) {
-    console.error("Failed to send treatment plan email:", err instanceof Error ? err.name : "unknown")
+    console.error("Failed to send treatment plan email")
     return {
       sent: false,
       error: messageForUser(err, "Send failed"),

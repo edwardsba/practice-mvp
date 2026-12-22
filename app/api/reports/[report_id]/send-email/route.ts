@@ -151,7 +151,7 @@ export async function POST(
 
     return NextResponse.json({ sent: true })
   } catch (error) {
-    console.error("Failed to send report email:", error)
+    console.error("Failed to send report email")
     return NextResponse.json(
       {
         sent: false,

@@ -3,8 +3,6 @@
  * Used by Questionnaire and Practitioner assessment templates — do not duplicate.
  */
 
-import { unstable_rethrow } from "next/navigation"
-
 import type { FormValidationError } from "@/lib/assessments/form-rules"
 import type { SavePractitionerAssessmentState } from "@/lib/assessments/save-practitioner-assessment"
 import {
@@ -66,19 +64,6 @@ export function scrollAndFocusQuestion(elementKey: string) {
     )
     focusable?.focus()
   })
-}
-
-/**
- * Catch handler for practitioner save actions that end with `redirect()`.
- * Next control signals (redirect, notFound, …) are rethrown; only a real
- * failure runs `onFailure` (set send-failed message + dirty).
- */
-export function catchPractitionerSaveFailure(
-  error: unknown,
-  onFailure: () => void
-): void {
-  unstable_rethrow(error)
-  onFailure()
 }
 
 export { SUBMIT_SEND_FAILED_MESSAGE, requiredAnswerCountMessage }

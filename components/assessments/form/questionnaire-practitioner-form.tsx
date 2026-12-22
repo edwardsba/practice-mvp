@@ -1,6 +1,6 @@
 "use client"
 
-import { useRouter } from "next/navigation"
+import { unstable_rethrow, useRouter } from "next/navigation"
 import {
   Suspense,
   useMemo,
@@ -36,7 +36,6 @@ import {
 } from "@/lib/assessments/form-rules"
 import { assignQuestionNumbers } from "@/lib/assessments/question-numbers"
 import {
-  catchPractitionerSaveFailure,
   discardAnswersCopy,
   interpretSaveFailure,
   requiredAnswerCountMessage,
@@ -202,10 +201,9 @@ function QuestionnairePractitionerFormInner({
           setDirty(true)
         }
       } catch (error) {
-        catchPractitionerSaveFailure(error, () => {
-          setSubmitError(SUBMIT_SEND_FAILED_MESSAGE)
-          setDirty(true)
-        })
+        unstable_rethrow(error)
+        setSubmitError(SUBMIT_SEND_FAILED_MESSAGE)
+        setDirty(true)
       }
     })
   }

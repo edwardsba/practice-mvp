@@ -129,7 +129,7 @@ export async function POST(
 
     return NextResponse.json({ sent: true })
   } catch (error) {
-    console.error("Failed to send treatment plan email:", error)
+    console.error("Failed to send treatment plan email")
     return NextResponse.json(
       {
         sent: false,

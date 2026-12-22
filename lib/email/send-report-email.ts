@@ -43,7 +43,7 @@ export async function sendReportEmail({
 
     return { sent: true }
   } catch (err) {
-    console.error("Failed to send report email:", err instanceof Error ? err.name : "unknown")
+    console.error("Failed to send report email")
     return {
       sent: false,
       error: messageForUser(err, "Send failed"),

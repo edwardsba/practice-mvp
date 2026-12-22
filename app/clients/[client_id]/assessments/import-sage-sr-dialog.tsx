@@ -151,8 +151,8 @@ export function ImportSageSrDialog({
             message: `Unexpected response (HTTP ${res.status}): ${rawText.slice(0, 200) || "(empty body)"}`,
           })
         }
-      } catch (err) {
-        console.error("SAGE-SR import: request failed", err)
+      } catch {
+        console.error("SAGE-SR import: request failed")
         updateStatus(i, {
           state: "error",
           message:

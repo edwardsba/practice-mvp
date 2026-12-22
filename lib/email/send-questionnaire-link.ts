@@ -47,7 +47,7 @@ export async function sendQuestionnaireEmail({
 
     return { sent: true }
   } catch (err) {
-    console.error("Failed to send questionnaire email:", err instanceof Error ? err.name : "unknown")
+    console.error("Failed to send questionnaire email")
     return {
       sent: false,
       error: messageForUser(err, "Send failed"),

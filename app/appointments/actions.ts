@@ -416,8 +416,8 @@ export async function deleteAppointment(
       entityType: "appointment",
       entityId: appointmentId,
     })
-  } catch (error) {
-    console.error("deleteAppointment failed:", error)
+  } catch {
+    console.error("deleteAppointment failed")
     return { error: "Unable to delete appointment. Please try again." }
   }
 

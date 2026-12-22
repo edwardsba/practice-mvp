@@ -13,7 +13,7 @@ import { saveProfessionalAction } from "@/lib/actions/contacts"
 import { ProfessionalForm } from "@/components/contacts/professional-form"
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import {
-  ChoiceButtons,
+  SingleChoiceField,
   LongTextField,
   NumberField,
   SelectField,
@@ -533,10 +533,12 @@ export function FundingApprovalForm({
   const formBody = (
     <>
     <form action={formAction} className="space-y-6">
-      <input type="hidden" name="form_kind" value={formKind} />
-      <ChoiceButtons
+      <SingleChoiceField
         id="form_kind"
         label="Type"
+        name="form_kind"
+        look="plain"
+        layout="inline"
         value={formKind}
         onChange={(value) => onFormKindChange(value as FundingFormKind)}
         options={[
@@ -646,6 +648,7 @@ export function FundingApprovalForm({
               label="Referrer"
               name="referrer_id"
               required={isMedicare}
+              showRequiredMark={isMedicare}
               value={referrerId}
               onChange={(value) => {
                 setReferrerId(value)
@@ -919,7 +922,7 @@ export function FundingApprovalForm({
               id="appointments_attended"
               label="Appointments attended"
               value={String(initialValues?.appointmentsAttended ?? 0)}
-              disabled
+              readOnly
               className="bg-muted"
             />
           </div>

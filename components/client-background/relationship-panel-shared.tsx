@@ -461,6 +461,7 @@ export function PersonFields({
             <TickField
               id={`${idPrefix}-not-known`}
               label="Not known"
+              look="plain"
               checked={draft.notKnown}
               onChange={(notKnown) => patch({ notKnown })}
             />
@@ -745,6 +746,7 @@ export function MoveStep({
         <SingleChoiceField
           id={`move-block-${person.relationshipRecordId}`}
           label="Relationship"
+          look="plain"
           value={blockId}
           onChange={(id) => {
             setBlockId(id)
@@ -757,6 +759,7 @@ export function MoveStep({
           <SingleChoiceField
             id={`move-role-${person.relationshipRecordId}`}
             label="Role"
+            look="plain"
             value={chosenRole}
             onChange={(item) => {
               setRole(item as BlockRole)
@@ -765,12 +768,16 @@ export function MoveStep({
             options={roles.map((item) => ({ value: item, label: ROLE_LABELS[item] }))}
           />
         ) : (
-          <p className="text-sm text-muted-foreground">Choose a relationship first.</p>
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">Role</p>
+            <p className="text-sm text-muted-foreground">Choose a relationship first.</p>
+          </div>
         )}
         {chosenRole && types.length > 0 ? (
           <SingleChoiceField
             id={`move-type-${person.relationshipRecordId}`}
             label="Type"
+            look="plain"
             value={chosenType}
             onChange={setRoleType}
             options={types.map((item) => ({

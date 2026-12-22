@@ -188,6 +188,7 @@ export function ClaimForm({
               <SingleChoiceField
                 id="plan_management"
                 label="Plan management"
+                look="plain"
                 name="plan_management"
                 value={planManagement}
                 onChange={setPlanManagement}

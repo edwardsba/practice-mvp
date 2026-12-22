@@ -264,6 +264,7 @@ export function EmailTemplateForm({
               <TickField
                 id="hasActionButton"
                 label="Has action button"
+                look="plain"
                 checked={hasActionButton}
                 onChange={setHasActionButton}
               />

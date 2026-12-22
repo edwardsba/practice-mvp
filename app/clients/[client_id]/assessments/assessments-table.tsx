@@ -92,7 +92,8 @@ export function AssessmentsTable({
         label="Assessment Type"
         value={filter}
         onChange={setFilter}
-        className="max-w-xs"
+        className="sm:flex sm:flex-row sm:items-center sm:gap-2 sm:space-y-0"
+        selectClassName="max-w-xs"
       >
         {FILTER_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>

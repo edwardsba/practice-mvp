@@ -202,8 +202,9 @@ export function AppointmentTypeForm({
 
           <TickField
             id="is_no_show_type"
-            label="No-show fee type"
-            rowLabel="Use as the default no-show fee type"
+            label="Use as the default no-show fee type"
+            heading="No-show fee type"
+            look="plain"
             name="is_no_show_type"
             defaultChecked={initialValues?.isNoShowType ?? false}
             hint="When an appointment is marked as no-show, the funding approval link is removed and the fee type switches to this appointment type automatically. Only one type can be designated at a time."
@@ -244,6 +245,7 @@ export function AppointmentTypeForm({
                       id={`fee_total_${index}`}
                       label="Total"
                       value={calculateTotal(row.fee, row.tax)}
+                      readOnly
                       disabled
                       className="bg-muted text-muted-foreground"
                     />

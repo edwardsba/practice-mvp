@@ -189,8 +189,8 @@ Every field uses `components/shared/fields/` (design guide section 16, FD). Date
 | Text / long text / number | `TextField`, `LongTextField`, `NumberField` |
 | Dropdown | `SelectField` (FD-7) |
 | Tap buttons | `ChoiceButtons` (FD-2) |
-| Choice rows | `SingleChoiceField` (FD-4) |
-| Multiple choice / tick | `MultiChoiceField`, `TickField` (FD-6) |
+| Single choice | `SingleChoiceField` — `look="plain"` or `look="row"` (FD-2) |
+| Multiple choice / tick | `MultiChoiceField`, `TickField` — tick `look="plain"` or `look="row"` (FD-2) |
 | Assessment wiring | `components/assessments/form/element-control.tsx` |
 | Guard | `lib/ui/fields-guard.selftest.ts` |
 

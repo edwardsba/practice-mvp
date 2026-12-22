@@ -37,19 +37,19 @@ export function FormCheckboxField({
   const [checked, setChecked] = useState(defaultChecked)
 
   return (
-    <TickField
-      id={id}
-      name={name}
-      label={label}
-      hideLabel
-      rowLabel={label}
-      value="on"
-      checked={checked}
-      onChange={(next) => {
-        setChecked(next)
-        onCheckedChangeExtra?.(next)
-      }}
-    />
+    <>
+      <TickField
+        id={id}
+        label={label}
+        look="plain"
+        checked={checked}
+        onChange={(next) => {
+          setChecked(next)
+          onCheckedChangeExtra?.(next)
+        }}
+      />
+      <input type="hidden" name={name} value={checked ? "on" : ""} />
+    </>
   )
 }
 
@@ -181,6 +181,7 @@ export function SingleSelectSectionFields({
       name={name}
       label="Treatment model"
       hideLabel
+      look="plain"
       value={selected}
       onChange={setSelected}
       options={options.map((option) => ({

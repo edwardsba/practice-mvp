@@ -814,8 +814,7 @@ export function LivingFieldsEditor({
                   <TickField
                     id={`dependant_${person.relationshipRecordId}`}
                     label="Dependant"
-                    hideLabel
-                    rowLabel="Dependant"
+                    look="plain"
                     checked={dependantTickFromDependency(person.dependency)}
                     onChange={(checked) => setDependant(person, checked)}
                   />
@@ -841,8 +840,7 @@ export function LivingFieldsEditor({
                 <TickField
                   id={`other_in_home_dependant_${row.id}`}
                   label="Dependant"
-                  hideLabel
-                  rowLabel="Dependant"
+                  look="plain"
                   checked={row.dependant}
                   onChange={(dependant) => {
                     const othersInHome = [...(value.othersInHome ?? [])]

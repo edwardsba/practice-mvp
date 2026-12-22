@@ -61,7 +61,8 @@ export function MultiChoiceField({
       {(control) => (
         <div
           role="group"
-          aria-labelledby={hideLabel ? `${id}-label` : undefined}
+          aria-labelledby={hideLabel ? undefined : `${id}-label`}
+          aria-label={hideLabel ? label : undefined}
           aria-describedby={control["aria-describedby"]}
           className="flex flex-col gap-2"
         >

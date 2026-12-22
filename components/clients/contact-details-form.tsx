@@ -13,6 +13,7 @@ import {
   TextField,
   TickField,
 } from "@/components/shared/fields"
+import { FormCheckboxField } from "@/components/treatment-plan/form-fields"
 import { Button } from "@/components/ui/button"
 import type { EditDetailsPanelId } from "@/lib/clients/edit-details-panels"
 import { formatDateForInput } from "@/lib/dates/practice-time"
@@ -174,6 +175,7 @@ export function ControlledContactDetailsFields({
               key={field.key}
               id={`${idPrefix}-${field.name}`}
               label={field.label}
+              look="plain"
               checked={value[field.key]}
               onChange={(checked) =>
                 onChange({ ...value, [field.key]: checked })
@@ -248,47 +250,41 @@ export function ContactDetailsForm({
 
       <fieldset className="space-y-4 border-t pt-6">
         <legend className="text-sm font-semibold">Communication preferences</legend>
-        <TickField
+        <FormCheckboxField
           id={`${clientId}-comms_opt_out`}
           name="comms_opt_out"
           label="Global contact opt-out"
           defaultChecked={client.commsOptOut}
-          value="on"
         />
-        <TickField
+        <FormCheckboxField
           id={`${clientId}-reminder_opt_out`}
           name="reminder_opt_out"
           label="Opt out of appointment reminder emails"
           defaultChecked={client.reminderOptOut}
-          value="on"
         />
-        <TickField
+        <FormCheckboxField
           id={`${clientId}-pre_session_opt_out`}
           name="pre_session_opt_out"
           label="Opt out of pre-session questionnaire emails"
           defaultChecked={client.preSessionOptOut}
-          value="on"
         />
-        <TickField
+        <FormCheckboxField
           id={`${clientId}-post_session_opt_out`}
           name="post_session_opt_out"
           label="Opt out of post-session questionnaire emails"
           defaultChecked={client.postSessionOptOut}
-          value="on"
         />
-        <TickField
+        <FormCheckboxField
           id={`${clientId}-admin_comms_opt_out`}
           name="admin_comms_opt_out"
           label="Opt out of admin communication emails"
           defaultChecked={client.adminCommsOptOut}
-          value="on"
         />
-        <TickField
+        <FormCheckboxField
           id={`${clientId}-online_booking_permitted`}
           name="online_booking_permitted"
           label="Online booking permitted"
           defaultChecked={client.onlineBookingPermitted}
-          value="on"
         />
       </fieldset>
 

@@ -25,16 +25,16 @@ export function FormCheckboxField({
   const [checked, setChecked] = useState(defaultChecked)
 
   return (
-    <TickField
-      id={id}
-      name={name}
-      label={label}
-      hideLabel
-      rowLabel={label}
-      value="on"
-      checked={checked}
-      onChange={setChecked}
-    />
+    <>
+      <TickField
+        id={id}
+        label={label}
+        look="plain"
+        checked={checked}
+        onChange={setChecked}
+      />
+      <input type="hidden" name={name} value={checked ? "on" : ""} />
+    </>
   )
 }
 
@@ -184,7 +184,6 @@ export function EmergencyContactsFormFields({
             <TextField
               id={`contact_phone_${index}`}
               label="Phone"
-              type="tel"
               value={contact.phone}
               onChange={(phone) => updateRow(index, "phone", phone)}
               placeholder="Phone number"
@@ -192,7 +191,6 @@ export function EmergencyContactsFormFields({
             <TextField
               id={`contact_email_${index}`}
               label="Email"
-              type="email"
               value={contact.email}
               onChange={(email) => updateRow(index, "email", email)}
               placeholder="Email address"

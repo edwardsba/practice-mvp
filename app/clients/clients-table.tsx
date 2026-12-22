@@ -68,7 +68,6 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
         id="clients_search"
         label="Search clients by name"
         hideLabel
-        type="search"
         placeholder="Search by name…"
         value={query}
         onChange={setQuery}

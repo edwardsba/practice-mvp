@@ -24,6 +24,7 @@ export function MedicareFields({
           label="Medicare card no."
           name="medicare_card_number"
           inputMode="numeric"
+          maxLength={10}
           placeholder="10 digits"
           defaultValue={medicareCardNumber ?? ""}
         />
@@ -31,6 +32,7 @@ export function MedicareFields({
           id="medicare_irn"
           label="IRN"
           name="medicare_irn"
+          maxLength={2}
           placeholder="1"
           defaultValue={medicareIrn ?? ""}
           className="sm:w-24"

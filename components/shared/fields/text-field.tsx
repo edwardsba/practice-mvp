@@ -7,6 +7,10 @@ import { mobileControlClassName } from "@/components/shared/fields/select-class"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
+/**
+ * Shared text field. `className` applies to the wrapper so `flex-1` keeps the
+ * box full width beside a button (FD.2.1). Pass `inputClassName` for the input.
+ */
 export function TextField({
   id,
   label,
@@ -18,6 +22,7 @@ export function TextField({
   error,
   invalid,
   required,
+  showRequiredMark,
   disabled,
   hideLabel,
   name,
@@ -26,8 +31,11 @@ export function TextField({
   inputMode,
   pattern,
   autoComplete,
+  autoFocus,
   readOnly,
+  maxLength,
   className,
+  inputClassName,
 }: {
   id: string
   label: string
@@ -40,6 +48,7 @@ export function TextField({
   error?: string | null
   invalid?: boolean
   required?: boolean
+  showRequiredMark?: boolean
   disabled?: boolean
   hideLabel?: boolean
   name?: string
@@ -48,8 +57,12 @@ export function TextField({
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"]
   pattern?: string
   autoComplete?: string
+  autoFocus?: boolean
   readOnly?: boolean
+  maxLength?: number
+  /** Wrapper classes (e.g. flex-1 min-w-0). */
   className?: string
+  inputClassName?: string
 }) {
   const showInvalid = Boolean(invalid || error)
   const controlled = value !== undefined
@@ -58,11 +71,13 @@ export function TextField({
       id={id}
       label={label}
       required={required}
+      showRequiredMark={showRequiredMark}
       hint={hint}
       error={error}
       invalid={invalid}
       hideLabel={hideLabel}
       client={client}
+      className={className}
     >
       {(control) => (
         <Input
@@ -79,7 +94,14 @@ export function TextField({
           inputMode={inputMode}
           pattern={pattern}
           autoComplete={autoComplete}
-          className={cn(mobileControlClassName, showInvalid && "border-destructive", className)}
+          autoFocus={autoFocus}
+          maxLength={maxLength}
+          className={cn(
+            mobileControlClassName,
+            "w-full",
+            showInvalid && "border-destructive",
+            inputClassName
+          )}
         />
       )}
     </Field>

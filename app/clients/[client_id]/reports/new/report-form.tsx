@@ -1274,6 +1274,7 @@ function SageSrModuleInstancePicker({
       id={name}
       name={name}
       label={label}
+      look="plain"
       value={value}
       onChange={onChange}
       options={choiceOptions}

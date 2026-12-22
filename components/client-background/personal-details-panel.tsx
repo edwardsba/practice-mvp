@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 
 import { savePersonalDetailsAction } from "@/app/clients/[client_id]/background/actions"
-import { ChoiceButtons, NumberField, TextField } from "@/components/shared/fields"
+import { ChoiceButtons, TextField } from "@/components/shared/fields"
 import { FormClientAnswerLine } from "@/components/client-background/form-client-answer-line"
 import {
   ControlledContactDetailsFields,
@@ -333,14 +333,13 @@ export function PersonalDetailsPanel({
                   />
                 </div>
                 <div className="space-y-2">
-                  <NumberField
+                  <TextField
                     id="pd_age_on_arrival"
                     label="Age on arrival in Australia"
                     value={ethnicity.ageOnArrivalText}
                     error={ageError}
-                    min={0}
-                    max={130}
-                    step={1}
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     onChange={(ageOnArrivalText) => {
                       setAgeError(null)
                       setEthnicity((current) => ({

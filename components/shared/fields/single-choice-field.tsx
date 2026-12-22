@@ -3,12 +3,18 @@
 import { type ReactNode } from "react"
 
 import { Field } from "@/components/shared/fields/field"
-import { RadioOptionList, type RadioOption } from "@/components/shared/fields/radio-option-list"
+import {
+  RadioOptionList,
+  type RadioLook,
+  type RadioOption,
+} from "@/components/shared/fields/radio-option-list"
 
 /**
- * Choice rows (FD-4). Always full-width radio rows.
- * The screen chooses this kind; it does not become a dropdown by counting options.
- * For a dropdown use SelectField. For tap buttons use ChoiceButtons.
+ * Single choice radios. Two looks (FD.2.1):
+ * - `row` — bordered full-width rows (assessment, FD-4)
+ * - `plain` — plain radio + label (Plan management, treatment model, Move person, …)
+ *
+ * Empty-string values are real selections (report "None").
  */
 export function SingleChoiceField({
   id,
@@ -20,11 +26,14 @@ export function SingleChoiceField({
   error,
   invalid,
   required,
+  showRequiredMark,
   disabled,
   hideLabel,
   name,
   client,
   onActivate,
+  look = "row",
+  layout = "stack",
 }: {
   id: string
   label: string
@@ -35,17 +44,22 @@ export function SingleChoiceField({
   error?: string | null
   invalid?: boolean
   required?: boolean
+  showRequiredMark?: boolean
   disabled?: boolean
   hideLabel?: boolean
   name?: string
   client?: ReactNode
   onActivate?: (value: string) => void
+  look?: RadioLook
+  layout?: "stack" | "inline"
 }) {
+  const labelId = `${id}-label`
   return (
     <Field
       id={id}
       label={label}
       required={required}
+      showRequiredMark={showRequiredMark}
       hint={hint}
       error={error}
       invalid={invalid}
@@ -55,11 +69,14 @@ export function SingleChoiceField({
       {(control) => (
         <RadioOptionList
           options={options}
-          value={value || undefined}
+          value={value}
           onValueChange={onChange}
           onOptionActivate={onActivate}
           name={name ?? id}
-          aria-labelledby={hideLabel ? `${id}-label` : undefined}
+          look={look}
+          layout={layout}
+          aria-labelledby={hideLabel ? undefined : labelId}
+          aria-label={hideLabel ? label : undefined}
           aria-describedby={control["aria-describedby"]}
           aria-invalid={control["aria-invalid"]}
           required={required}

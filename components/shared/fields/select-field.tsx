@@ -27,11 +27,13 @@ export function SelectField({
   hint,
   error,
   required,
+  showRequiredMark,
   disabled,
   hideLabel,
   name,
   client,
   className,
+  selectClassName: selectClassNameProp,
 }: {
   id: string
   label: string
@@ -46,11 +48,14 @@ export function SelectField({
   hint?: string
   error?: string | null
   required?: boolean
+  showRequiredMark?: boolean
   disabled?: boolean
   hideLabel?: boolean
   name?: string
   client?: ReactNode
+  /** Wrapper classes (e.g. flex layout for label beside select). */
   className?: string
+  selectClassName?: string
 }) {
   const controlled = value !== undefined
   return (
@@ -58,10 +63,12 @@ export function SelectField({
       id={id}
       label={label}
       required={required}
+      showRequiredMark={showRequiredMark}
       hint={hint}
       error={error}
       hideLabel={hideLabel}
       client={client}
+      className={className}
     >
       {(control) => (
         <select
@@ -75,7 +82,7 @@ export function SelectField({
                 defaultValue,
                 onChange: onChange ? (event) => onChange(event.target.value) : undefined,
               })}
-          className={cn(selectClassName, error && "border-destructive", className)}
+          className={cn(selectClassName, "w-full", error && "border-destructive", selectClassNameProp)}
         >
           {options ? (
             <>

@@ -697,7 +697,7 @@ Every field is built from one shared component per kind in `components/shared/fi
 **Centralise first (Ben, 22 Dec 2026).** Every field uses the shared set, keeping the kind and choices it already has. The look rules FD-4 to FD-8 are not applied to existing forms until Ben decides.
 
 - **FD-1 Anatomy.** Label above (14 px, medium) → the control → at most one help line under it (13 px, grey) → an error line in red, which replaces the help line. Required fields show a red * after the label, on every form. Optional fields show nothing.
-- **FD-2 One component per kind,** from `components/shared/fields/`: `TextField`, `LongTextField`, `NumberField`, `SelectField`, `ChoiceButtons` (tap buttons), `SingleChoiceField` (choice rows), `MultiChoiceField` and `TickField`, plus the date tools (DT-8). No hand-built fields. The screen chooses the kind; components do not switch between rows and a dropdown by counting choices.
+- **FD-2 One component per kind,** from `components/shared/fields/`: `TextField`, `LongTextField`, `NumberField`, `SelectField`, `ChoiceButtons` (tap buttons), `SingleChoiceField`, `MultiChoiceField` and `TickField`, plus the date tools (DT-8). No hand-built fields. The screen chooses the kind; components do not switch between rows and a dropdown by counting choices. `TickField` and `SingleChoiceField` each keep the two looks used today — a plain tick or radio with its words beside it, and a bordered row — until Ben decides.
 - **FD-3 Size.** Full width, at least 44 px tall, 16 px text in the control on phones.
 - **FD-4 Single choice:** full-width rows, one per line, each with a radio circle. The selected row has a dark border and a light fill. One look everywhere.
 - **FD-5 Long lists.** 2 to 6 choices: rows (FD-4). 7 or more, or a list that grows (appointment types, templates): a dropdown. Choosing a record (a client, professional or organisation) uses the record chooser (PN-2), never a dropdown. *(Adopted for now; to be reviewed.)*
@@ -749,6 +749,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 22 Dec 2026 | FD | Restore main looks and behaviour inside the shared set: two tick looks, two radio looks, stars only where asked, decimal keypad, read-only notes | FD.2.1 |
 | 22 Dec 2026 | FD | Centralise every field on the shared set without changing kinds or choices; FD moved to section 16; section numbers restored | FD.2 |
 | 22 Dec 2026 | FD-1 to FD-13, FM-1, FM-5, FM-6, TX-1, TX-4, CL-2 | Fields (FD): one shape, one component per kind; shared `components/shared/fields/`; FM/TX/CL point at FD | FD.1 |
 | 22 Dec 2026 | DT-7, FM-5, PH-2 | Flexible date is a 2 × 2 Year \| Age, Month \| Day grid; no ⇄ or grey fill; day lists use days in the month; side-by-side parts at least 100 px at 375 px | CE.1a.7 |

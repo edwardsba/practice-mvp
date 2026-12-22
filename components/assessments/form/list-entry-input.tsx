@@ -566,8 +566,7 @@ export function ListEntryInput({
         <TickField
           id={`${fieldIdPrefix}-passed-away`}
           label={listFieldLabel(config, "passedAway")}
-          hideLabel
-          rowLabel={listFieldLabel(config, "passedAway")}
+          look="plain"
           checked={passedAway}
           disabled={disabled}
           onChange={() => setPerson(setPersonPassedAway(person, !passedAway))}

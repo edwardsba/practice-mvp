@@ -45,7 +45,13 @@ export function ChoiceButtons({
       hideLabel={hideLabel}
       client={client}
     >
-      <div id={id} role="group" aria-label={hideLabel ? label : undefined} className="flex flex-wrap gap-2">
+      <div
+        id={id}
+        role="group"
+        aria-labelledby={hideLabel ? undefined : `${id}-label`}
+        aria-label={hideLabel ? label : undefined}
+        className="flex flex-wrap gap-2"
+      >
         {options.map((option) => {
           const selected = value === option.value
           return (

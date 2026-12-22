@@ -384,7 +384,6 @@ export function RecordPanel(props: RecordPanelProps) {
                 id="record_panel_search"
                 label="Search"
                 hideLabel
-                type="search"
                 value={query}
                 onChange={setQuery}
                 placeholder="Search"

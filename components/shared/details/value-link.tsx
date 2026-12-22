@@ -16,7 +16,8 @@ export function ValueLink({
     <Link
       href={href}
       className={cn(
-        "inline-flex min-h-11 items-center break-words [overflow-wrap:anywhere]",
+        "relative inline-block max-w-full break-words [overflow-wrap:anywhere]",
+        "after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']",
         linkTextClass
       )}
     >

@@ -87,7 +87,7 @@ export function AnswerSections({ sections }: { sections: AnswerSection[] }) {
               </button>
             </h2>
             {open ? (
-              <div className="border-t px-4">
+              <div className="border-t px-4 py-2.5">
                 <DetailList wideLabel>
                   {section.rows.map((row, index) => {
                     if (row.kind === "subheading") {
@@ -99,7 +99,6 @@ export function AnswerSections({ sections }: { sections: AnswerSection[] }) {
                               {row.label}
                             </span>
                           }
-                          value=""
                         />
                       )
                     }

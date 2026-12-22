@@ -92,7 +92,7 @@ export function InterviewSectionRowView({
   }
 
   return (
-    <div>
+    <div className="space-y-1.5 pb-2.5">
       <DetailLine label={row.label} value={valueNode} />
 
       {row.clientInfoLine ? (

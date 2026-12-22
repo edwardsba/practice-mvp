@@ -114,3 +114,45 @@ Only looks and empty wording differ, except the items named under Choices. Label
 ## Privacy
 
 None. No new field, log, URL or store. The same details are shown to the same signed-in practitioner.
+
+# DP.1.1 — fix the shared details parts
+
+Continued on `test/dp1-details` from `dec0f23`. `main` was not merged. No migration. No database writes.
+
+Claude’s 375 px check found layout faults in the shared parts. Those parts were fixed. Page edits only moved content into the right slot, or put long text back in its order on `main`.
+
+## What changed
+
+- `DetailList` drops the top padding on the first line and the bottom padding on the last.
+- `DetailLine` accepts only a label or only a value, and that line spans both columns. An action sits on its own line underneath, across the row. Outside a `DetailList`, the line wraps itself in a `<dl>`.
+- `ValueLink` and `ValueButton` line up with the label. The 44 px tap area is an invisible layer, so the row stays its normal height.
+- `LongTextValue` is a line of the list, with `<dt>` and `<dd>`. Its label can be left out.
+- `EmptyValue` is 14 px everywhere.
+- The results section box has its own padding. Interview rows keep `space-y-1.5` and bottom padding.
+- The two remaining treatment-plan bullet lists use `AnswerList`.
+- DP-1, DP-3 and DP-4 were updated. The guard still has no allowlist, and now also catches a button or form in a detail value, empty wording written as text, and `list-inside` in a view.
+
+## Detail lines whose content moved
+
+| Place | Before DP.1.1 | Now |
+| --- | --- | --- |
+| Appointment, Pre-session battery | Status words, button and message were all in `value` | Status words are the `value`. The button and its message are the `action` |
+| Session note, Session note | Download PDF, Edit / Create new version, Version and View previous version were all in `value` | `Version N` is the `value`. Download PDF, Edit / Create new version and View previous version are the `action` |
+| Appointment, Welcome email | Already in `action` | Unchanged. The action now sits under the value |
+| Session note, Next appointment | Already in `action` when there is no next appointment | Unchanged |
+| Client page, Crisis plan | Already in `action` when there is no plan | Unchanged |
+
+Long text put back inside its list, in the order on `main`: client Notes, appointment Notes, assessment Instructions and Description, claim-card Comments, sent Message, history Description, practitioner Report signature and Report introduction, treatment-plan Diagnosis and Therapeutic target. The Diagnosis card leaves out the “Diagnosis” label, because the card title already says it.
+
+## Checks
+
+- `npx tsc --noEmit`: passed
+- `npm run test:guards`: passed
+- every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts`: 145 passed
+- `npx eslint .`: 23 errors, 69 warnings
+- `npm run build`: passed
+- Phone width: practitioner pages still could not be opened (no database). A 375 px render of the fixed parts showed “Not sent” on one line, the welcome and pre-session buttons under their values, long text inside the list, a full-width subheading and summary line, and no sideways overflow.
+
+## Privacy
+
+None.

@@ -308,8 +308,8 @@ export default async function ClientDetailPage({
                 />
               }
             />
+            <LongTextValue label="Notes">{client.notes}</LongTextValue>
           </DetailList>
-          <LongTextValue label="Notes">{client.notes}</LongTextValue>
         </ClientSummaryPanel>
 
         <ClientContactDetailsCard

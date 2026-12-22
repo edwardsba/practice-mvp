@@ -86,9 +86,9 @@ export default async function PractitionerPage() {
             />
             <DetailLine label="Phone" value={shown(profile.phone)} />
             <DetailLine label="Email" value={shown(profile.email)} />
+            <LongTextValue label="Report signature">{profile.reportSignature}</LongTextValue>
+            <LongTextValue label="Report introduction">{profile.reportIntroduction}</LongTextValue>
           </DetailList>
-          <LongTextValue label="Report signature">{profile.reportSignature}</LongTextValue>
-          <LongTextValue label="Report introduction">{profile.reportIntroduction}</LongTextValue>
         </CardContent>
       </Card>
 

@@ -116,9 +116,9 @@ export function TreatmentPlanView({
         <CardHeader>
           <CardTitle>Diagnosis</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <LongTextValue label="Diagnosis">{plan.diagnosis}</LongTextValue>
+        <CardContent>
           <DetailList>
+            <LongTextValue>{plan.diagnosis}</LongTextValue>
             <DetailLine
               label="Report date"
               value={shownDate(plan.diagnosisReportDate)}
@@ -132,9 +132,11 @@ export function TreatmentPlanView({
           <CardTitle>Therapeutic Target and Goals</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <LongTextValue label="Therapeutic target">
-            {plan.therapeuticTarget}
-          </LongTextValue>
+          <DetailList>
+            <LongTextValue label="Therapeutic target">
+              {plan.therapeuticTarget}
+            </LongTextValue>
+          </DetailList>
           <div id="smart-goals" className="scroll-mt-24">
             <p className="text-sm text-muted-foreground">SMART Goals</p>
             <div className="mt-2">
@@ -234,11 +236,9 @@ export function TreatmentPlanView({
             <div key={option.key}>
               <p className="text-sm font-medium">{option.label}</p>
               {option.sublines ? (
-                <ul className="ml-4 mt-1 list-inside list-disc space-y-1 text-sm text-muted-foreground">
-                  {option.sublines.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
+                <div className="ml-4 mt-1 text-muted-foreground">
+                  <AnswerList items={option.sublines} />
+                </div>
               ) : null}
             </div>
           ))}
@@ -258,11 +258,7 @@ export function TreatmentPlanView({
           <CardTitle>Treatment Summary</CardTitle>
         </CardHeader>
         <CardContent>
-          <ul className="list-inside list-disc space-y-1 text-sm">
-            {TREATMENT_SUMMARY_ITEMS.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
+          <AnswerList items={[...TREATMENT_SUMMARY_ITEMS]} />
         </CardContent>
       </Card>
     </div>

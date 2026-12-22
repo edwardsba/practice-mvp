@@ -258,17 +258,15 @@ export function CommunicationsPageClient({
                       )
                     }
                   />
-                </DetailList>
-                <LongTextValue label="Message">
-                  {selectedCommunication.messageText?.trim() ? (
-                    selectedCommunication.messageText
-                  ) : (
-                    <EmptyValue />
-                  )}
-                </LongTextValue>
-                {selectedCommunication.status === "failed" &&
-                selectedCommunication.errorMessage?.trim() ? (
-                  <DetailList>
+                  <LongTextValue label="Message">
+                    {selectedCommunication.messageText?.trim() ? (
+                      selectedCommunication.messageText
+                    ) : (
+                      <EmptyValue />
+                    )}
+                  </LongTextValue>
+                  {selectedCommunication.status === "failed" &&
+                  selectedCommunication.errorMessage?.trim() ? (
                     <DetailLine
                       label="Error message"
                       value={
@@ -277,8 +275,8 @@ export function CommunicationsPageClient({
                         </span>
                       }
                     />
-                  </DetailList>
-                ) : null}
+                  ) : null}
+                </DetailList>
               </div>
 
               <DialogFooter>

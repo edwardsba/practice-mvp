@@ -74,7 +74,8 @@ export function SessionNoteActions({
           {isFinalised ? (
             <DetailLine
               label="Session note"
-              value={
+              value={`Version ${versionNumber}`}
+              action={
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-3">
                     <Button variant="outline" size="sm" asChild>
@@ -93,17 +94,11 @@ export function SessionNoteActions({
                       </Button>
                     </form>
                   </div>
-                  <p className="text-xs font-normal text-muted-foreground">
-                    Version {versionNumber}
-                    {previousVersionId ? (
-                      <>
-                        {" · "}
-                        <ValueLink href={`/session-notes/${previousVersionId}`}>
-                          View previous version
-                        </ValueLink>
-                      </>
-                    ) : null}
-                  </p>
+                  {previousVersionId ? (
+                    <ValueLink href={`/session-notes/${previousVersionId}`}>
+                      View previous version
+                    </ValueLink>
+                  ) : null}
                 </div>
               }
             />

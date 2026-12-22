@@ -3,7 +3,7 @@
  */
 export function EmptyValue({ list = false }: { list?: boolean }) {
   return (
-    <span className="font-normal italic text-muted-foreground">
+    <span className="text-sm font-normal italic text-muted-foreground">
       {list ? "None recorded" : "Not recorded"}
     </span>
   )

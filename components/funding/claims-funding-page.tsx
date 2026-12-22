@@ -180,9 +180,12 @@ function ApprovalCardBody({
       {rows.length > 0 ? (
         <div>
           <DetailList>
-            {rows
-              .filter((row) => row.label !== "Comments")
-              .map((row) => (
+            {rows.map((row) =>
+              row.label === "Comments" ? (
+                <LongTextValue key={row.label} label={row.label}>
+                  {row.value.trim() && row.value !== "—" ? row.value : <EmptyValue />}
+                </LongTextValue>
+              ) : (
                 <DetailLine
                   key={row.label}
                   label={row.label}
@@ -194,15 +197,9 @@ function ApprovalCardBody({
                     )
                   }
                 />
-              ))}
+              )
+            )}
           </DetailList>
-          {rows
-            .filter((row) => row.label === "Comments")
-            .map((row) => (
-              <LongTextValue key={row.label} label={row.label}>
-                {row.value.trim() && row.value !== "—" ? row.value : <EmptyValue />}
-              </LongTextValue>
-            ))}
         </div>
       ) : null}
 

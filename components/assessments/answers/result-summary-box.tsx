@@ -25,7 +25,6 @@ export function ResultSummaryBox({ rows }: { rows: ResultSummaryLine[] }) {
               row.label.trim() === "" ? (
                 <DetailLine
                   key={`full-${index}`}
-                  label=""
                   value={<span className="leading-relaxed">{row.value}</span>}
                 />
               ) : (

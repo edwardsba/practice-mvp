@@ -100,6 +100,9 @@ export default async function AssessmentDefinitionDetailPage({
               value={clientFacing ?? <EmptyValue />}
             />
             <DetailLine label="Formal name" value={formalName} />
+            <LongTextValue label="Instructions">
+              {instructions ?? <EmptyValue />}
+            </LongTextValue>
             <DetailLine label="Status" value={formatStatus(definition.isActive)} />
             <DetailLine
               label="Scoring enabled"
@@ -113,13 +116,10 @@ export default async function AssessmentDefinitionDetailPage({
               label="Practitioner completable"
               value={formatYesNo(definition.practitionerCompletable)}
             />
+            <LongTextValue label="Description">
+              {definition.description?.trim() ? definition.description : <EmptyValue />}
+            </LongTextValue>
           </DetailList>
-          <LongTextValue label="Instructions">
-            {instructions ?? <EmptyValue />}
-          </LongTextValue>
-          <LongTextValue label="Description">
-            {definition.description?.trim() ? definition.description : <EmptyValue />}
-          </LongTextValue>
         </CardContent>
       </Card>
 

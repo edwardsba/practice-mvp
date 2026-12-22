@@ -669,9 +669,7 @@ function EventReadOnly({
           />
         ) : null}
         <DetailLine label="Title" value={draft.title.trim() ? draft.title : <EmptyValue />} />
-      </DetailList>
-      <LongTextValue label="Description">{draft.description}</LongTextValue>
-      <DetailList>
+        <LongTextValue label="Description">{draft.description}</LongTextValue>
         <DetailLine
           label="Start"
           value={formatPartialWhen(draft.startPrecision, draft.startValue).trim() || <EmptyValue />}

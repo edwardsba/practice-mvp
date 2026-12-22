@@ -351,6 +351,7 @@ export function AppointmentDetails({
                 }`}
               />
             ) : null}
+            <LongTextValue label="Notes">{notes || <EmptyValue />}</LongTextValue>
             <DetailLine
               label="Reminder"
               value={
@@ -362,17 +363,18 @@ export function AppointmentDetails({
             <DetailLine
               label="Pre-session battery"
               value={
-                <PreSessionBatteryStatus
-                  appointmentId={appointmentId}
-                  sentAtLabel={
-                    appointment.preSessionBatterySentAt
-                      ? `Pre-session battery sent: ${formatAutomationTimestamp(appointment.preSessionBatterySentAt)}`
-                      : null
-                  }
-                  autoOpen={
-                    autoOpenPreSession && !appointment.preSessionBatterySentAt
-                  }
-                />
+                appointment.preSessionBatterySentAt
+                  ? `Pre-session battery sent: ${formatAutomationTimestamp(appointment.preSessionBatterySentAt)}`
+                  : "Pre-session battery not yet sent"
+              }
+              action={
+                appointment.preSessionBatterySentAt ? undefined : (
+                  <PreSessionBatteryStatus
+                    appointmentId={appointmentId}
+                    sentAtLabel={null}
+                    autoOpen={autoOpenPreSession}
+                  />
+                )
               }
             />
             <DetailLine
@@ -416,7 +418,6 @@ export function AppointmentDetails({
               />
             ) : null}
           </DetailList>
-          <LongTextValue label="Notes">{notes || <EmptyValue />}</LongTextValue>
         </CardContent>
       </Card>
 

@@ -25,6 +25,8 @@ const OLD_COMPONENTS =
 
 const DT_DD = /<\/?(?:dt|dd)\b/
 const EMPTY_WORDING = /["'`](?:Not recorded|None recorded)["'`]/
+const EMPTY_WORDING_TEXT = />\s*(?:Not recorded|None recorded)\s*</
+const LIST_INSIDE = /\blist-inside\b/
 const LAYOUT_PROP = /\b(?:className|style|width)\s*=/
 
 const RESULTS_VIEW = "components/assessments/answers/answer-sections.tsx"
@@ -79,6 +81,35 @@ function ownAttributes(tag: string): string {
   return out
 }
 
+function bracedValue(tag: string): string {
+  const start = tag.search(/\bvalue\s*=\s*\{/)
+  if (start < 0) return ""
+  const open = tag.indexOf("{", start)
+  let depth = 0
+  let quote: '"' | "'" | "`" | null = null
+  for (let i = open; i < tag.length; i++) {
+    const ch = tag[i]
+    if (quote) {
+      if (ch === "\\") {
+        i++
+        continue
+      }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch
+      continue
+    }
+    if (ch === "{") depth++
+    else if (ch === "}") {
+      depth--
+      if (depth === 0) return tag.slice(open, i + 1)
+    }
+  }
+  return tag.slice(open)
+}
+
 function openingTag(source: string, start: number): string {
   let depth = 0
   let quote: '"' | "'" | "`" | null = null
@@ -118,8 +149,15 @@ for (const file of walk(REPO_ROOT)) {
   if (inPageOrComponent && DT_DD.test(source)) {
     offenders.push(`${rel}: <dt> or <dd> outside components/shared/details/`)
   }
-  if (inPageOrComponent && EMPTY_WORDING.test(source)) {
+  if (inPageOrComponent && (EMPTY_WORDING.test(source) || EMPTY_WORDING_TEXT.test(source))) {
     offenders.push(`${rel}: hand-written empty wording`)
+  }
+  if (
+    inPageOrComponent &&
+    rel.endsWith("-view.tsx") &&
+    LIST_INSIDE.test(source)
+  ) {
+    offenders.push(`${rel}: list-inside in a view`)
   }
   if (OLD_COMPONENTS.test(source) && inPageOrComponent) {
     offenders.push(`${rel}: old details component`)
@@ -138,6 +176,12 @@ for (const file of walk(REPO_ROOT)) {
       }
       if (/\bindent=/.test(tag) && rel !== RESULTS_VIEW) {
         offenders.push(`${rel}: indent outside the results view`)
+      }
+      if (name === "DetailLine") {
+        const value = bracedValue(openingTag(source, match.index))
+        if (/<(?:Button|button|form)\b/.test(value)) {
+          offenders.push(`${rel}: a button or form is in a DetailLine value`)
+        }
       }
     }
   }

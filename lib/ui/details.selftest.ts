@@ -27,6 +27,7 @@ const notRecorded = html(createElement(EmptyValue, null))
 assert.match(notRecorded, /Not recorded/)
 assert.doesNotMatch(notRecorded, /None recorded/)
 assert.match(notRecorded, /italic/)
+assert.match(notRecorded, /text-sm/)
 console.log("ok — empty detail says Not recorded")
 
 const noneRecorded = html(createElement(EmptyValue, { list: true }))
@@ -77,6 +78,8 @@ const link = html(
 assert.match(link, /href="\/appointments\/example"/)
 assert.ok(link.includes(linkTextClass.split(" ")[0]!))
 assert.match(link, /28 Nov 2026/)
+assert.doesNotMatch(link, /min-h-11/)
+assert.match(link, /after:-inset-y-3/)
 console.log("ok — ValueLink is a blue page link")
 
 const button = html(
@@ -113,5 +116,59 @@ assert.match(long, /Notes/)
 assert.match(long, /Line one\nLine two/)
 assert.match(long, /whitespace-pre-wrap/)
 console.log("ok — long text keeps line breaks")
+
+const onlyLabel = html(
+  createElement(DetailList, null, createElement(DetailLine, { label: "Risk factors" }))
+)
+assert.match(onlyLabel, /Risk factors/)
+assert.match(onlyLabel, /col-span-2/)
+assert.doesNotMatch(onlyLabel, /<dd/)
+console.log("ok — a line with only a label spans the full width")
+
+const onlyValue = html(
+  createElement(
+    DetailList,
+    null,
+    createElement(DetailLine, { value: "Summary across the width" })
+  )
+)
+assert.match(onlyValue, /Summary across the width/)
+assert.match(onlyValue, /col-span-2/)
+assert.doesNotMatch(onlyValue, /<dt/)
+console.log("ok — a line with only a value spans the full width")
+
+const withAction = html(
+  createElement(
+    DetailList,
+    null,
+    createElement(DetailLine, {
+      label: "Welcome email",
+      value: "Not sent",
+      action: "Send welcome email",
+    })
+  )
+)
+assert.match(withAction, /Not sent/)
+assert.match(withAction, /Send welcome email/)
+assert.match(withAction, /col-span-2 mt-2/)
+console.log("ok — an action sits on its own line")
+
+const longInList = html(
+  createElement(
+    DetailList,
+    null,
+    createElement(DetailLine, { label: "Title", value: "A fall" }),
+    createElement(LongTextValue, { label: "Description" }, "Line one\nLine two"),
+    createElement(DetailLine, { label: "Start", value: "2019" })
+  )
+)
+assert.match(longInList, /<dt[^>]*>Description<\/dt>/)
+assert.match(longInList, /Line one\nLine two/)
+console.log("ok — long text is a line of the list")
+
+const alone = html(createElement(DetailLine, { label: "Medication", value: "No" }))
+assert.match(alone, /^<dl>/)
+assert.match(alone, /Medication/)
+console.log("ok — a line on its own sits inside a dl")
 
 console.log("details.selftest.ts: ok")

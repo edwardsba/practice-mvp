@@ -5,6 +5,7 @@ import { createContext, useContext, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 const WideLabelContext = createContext(false)
+const InDetailListContext = createContext(false)
 
 /**
  * A stack of detail lines (DP-1). `wideLabel` is the results table's wider
@@ -19,13 +20,23 @@ export function DetailList({
 }) {
   return (
     <WideLabelContext.Provider value={wideLabel}>
-      <dl className="divide-y divide-border">{children}</dl>
+      <InDetailListContext.Provider value={true}>
+        <dl className="divide-y divide-border [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
+          {children}
+        </dl>
+      </InDetailListContext.Provider>
     </WideLabelContext.Provider>
   )
 }
 
+function present(node: ReactNode): boolean {
+  return node != null && node !== false && node !== ""
+}
+
 /**
  * One saved detail (DP-1): label on the left, value on the right, on phones and computers.
+ * A line with only a label or only a value spans the full width.
+ * An action sits on its own line underneath.
  * `indent` keeps assessment follow-up questions indented (DP-7).
  */
 export function DetailLine({
@@ -34,13 +45,18 @@ export function DetailLine({
   action,
   indent = 0,
 }: {
-  label: ReactNode
-  value: ReactNode
+  label?: ReactNode
+  value?: ReactNode
   action?: ReactNode
   indent?: 0 | 1 | 2
 }) {
   const wideLabel = useContext(WideLabelContext)
-  return (
+  const inList = useContext(InDetailListContext)
+  const hasLabel = present(label)
+  const hasValue = present(value)
+  const spanBoth = hasLabel !== hasValue
+
+  const row = (
     <div
       className={cn(
         "grid items-start gap-x-3 py-2.5",
@@ -49,25 +65,36 @@ export function DetailLine({
           : "grid-cols-[minmax(0,40%)_minmax(0,1fr)]"
       )}
     >
-      <dt
-        className={cn(
-          "min-w-0 text-sm text-muted-foreground break-words [overflow-wrap:anywhere]",
-          indent === 1 && "border-l-2 border-border/70 pl-3",
-          indent >= 2 && "border-l-2 border-border/70 pl-6"
-        )}
-      >
-        {label}
-      </dt>
-      <dd className="min-w-0 text-sm font-medium break-words [overflow-wrap:anywhere]">
-        {action ? (
-          <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-            <div className="min-w-0 flex-1">{value}</div>
-            <div className="shrink-0">{action}</div>
-          </div>
-        ) : (
-          value
-        )}
-      </dd>
+      {hasLabel ? (
+        <dt
+          className={cn(
+            "min-w-0 text-sm text-muted-foreground break-words [overflow-wrap:anywhere]",
+            spanBoth && "col-span-2",
+            indent === 1 && "border-l-2 border-border/70 pl-3",
+            indent >= 2 && "border-l-2 border-border/70 pl-6"
+          )}
+        >
+          {label}
+        </dt>
+      ) : null}
+      {hasValue ? (
+        <dd
+          className={cn(
+            "min-w-0 text-sm font-medium break-words [overflow-wrap:anywhere]",
+            spanBoth && "col-span-2"
+          )}
+        >
+          {value}
+        </dd>
+      ) : null}
+      {action ? (
+        <dd className="col-span-2 mt-2 min-w-0 text-sm font-medium break-words [overflow-wrap:anywhere]">
+          {action}
+        </dd>
+      ) : null}
     </div>
   )
+
+  if (inList) return row
+  return <dl>{row}</dl>
 }

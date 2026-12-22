@@ -7,12 +7,20 @@ import {
   saveLivingSituationAction,
   updateBlockMemberAction,
 } from "@/app/clients/[client_id]/background/actions"
-import { AddButton, ClientAnswer, ReadOnlyField, SaveRow, SelectField, TextField, YesNoDetail } from "@/components/client-background/fields"
+import {
+  AddButton,
+  SingleChoiceField,
+  ClientAnswer,
+  ReadOnlyField,
+  SaveRow,
+  TextField,
+  TickField,
+  YesNoDetail,
+} from "@/components/shared/fields"
 import { FlexibleRangeField } from "@/components/shared/date-fields"
 import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   dependantTickFromDependency,
   dependencyAfterDependantTick,
@@ -494,7 +502,7 @@ export function GenderSexualityFieldsEditor({
   }
   return (
     <>
-      <SelectField
+      <SingleChoiceField
         id="sex"
         label="Sex"
         value={value.sex}
@@ -508,14 +516,8 @@ export function GenderSexualityFieldsEditor({
           ) : undefined
         }
         onChange={(sex) => onChange({ ...value, sex })}
-      >
-        <option value="">Not recorded</option>
-        {SEX_OPTIONS.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </SelectField>
+        options={SEX_OPTIONS.map((option) => ({ value: option, label: option }))}
+      />
       <TextField
         id="gender_identity"
         label="Gender identity"
@@ -547,7 +549,7 @@ export function GenderSexualityFieldsEditor({
         }
         onChange={(pronouns) => onChange({ ...value, pronouns })}
       />
-      <SelectField
+      <SingleChoiceField
         id="sexual_orientation"
         label="Sexual orientation"
         value={value.sexualOrientation}
@@ -576,14 +578,11 @@ export function GenderSexualityFieldsEditor({
             sexualOrientationOther: sexualOrientation === "another" ? value.sexualOrientationOther : "",
           })
         }
-      >
-        <option value="">Not recorded</option>
-        {SEXUAL_ORIENTATIONS.map((option) => (
-          <option key={option} value={option}>
-            {SEXUAL_ORIENTATION_LABELS[option]}
-          </option>
-        ))}
-      </SelectField>
+        options={SEXUAL_ORIENTATIONS.map((option) => ({
+          value: option,
+          label: SEXUAL_ORIENTATION_LABELS[option],
+        }))}
+      />
       {value.sexualOrientation === "another" ? (
         <TextField
           id="sexual_orientation_other"
@@ -742,7 +741,7 @@ export function LivingFieldsEditor({
 
   return (
     <>
-      <SelectField
+      <SingleChoiceField
         id="household"
         label="Who lives in the home"
         value={value.household}
@@ -752,14 +751,11 @@ export function LivingFieldsEditor({
           ) : undefined
         }
         onChange={(next) => setHousehold(next as Household | "")}
-      >
-        <option value="">Not recorded</option>
-        {HOUSEHOLD_OPTIONS.map((option) => (
-          <option key={option} value={option}>
-            {HOUSEHOLD_LABELS[option]}
-          </option>
-        ))}
-      </SelectField>
+        options={HOUSEHOLD_OPTIONS.map((option) => ({
+          value: option,
+          label: HOUSEHOLD_LABELS[option],
+        }))}
+      />
 
       {showPeople ? (
         <div className="space-y-3">
@@ -788,35 +784,28 @@ export function LivingFieldsEditor({
                   <p className="text-sm font-medium">
                     {name}, {role}
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    {(
-                      [
-                        ["full_time", "Full-time"],
-                        ["part_time", "Part-time"],
-                        ["no", "No"],
-                      ] as const
-                    ).map(([valueKey, label]) => (
-                      <button
-                        key={valueKey}
-                        type="button"
-                        className={cn(
-                          "min-h-10 rounded-md border px-3 text-sm",
-                          choice === valueKey ? "border-foreground bg-muted" : "border-border"
-                        )}
-                        aria-pressed={choice === valueKey}
-                        onClick={() => setLivingChoice(person, valueKey)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  <label className="flex min-h-10 items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={dependantTickFromDependency(person.dependency)}
-                      onCheckedChange={(checked) => setDependant(person, checked === true)}
-                    />
-                    Dependant
-                  </label>
+                  <SingleChoiceField
+                    id={`living_situation_${person.relationshipRecordId}`}
+                    label={`${name} — lives with client`}
+                    hideLabel
+                    value={choice ?? ""}
+                    options={[
+                      { value: "full_time", label: "Full-time" },
+                      { value: "part_time", label: "Part-time" },
+                      { value: "no", label: "No" },
+                    ]}
+                    onChange={(valueKey) =>
+                      setLivingChoice(person, valueKey as HouseholdLivingChoice)
+                    }
+                  />
+                  <TickField
+                    id={`dependant_${person.relationshipRecordId}`}
+                    label="Dependant"
+                    hideLabel
+                    rowLabel="Dependant"
+                    checked={dependantTickFromDependency(person.dependency)}
+                    onChange={(checked) => setDependant(person, checked)}
+                  />
                 </div>
               )
             })
@@ -836,17 +825,18 @@ export function LivingFieldsEditor({
                     onChange({ ...value, othersInHome })
                   }}
                 />
-                <label className="flex min-h-10 items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={row.dependant}
-                    onCheckedChange={(checked) => {
-                      const othersInHome = [...(value.othersInHome ?? [])]
-                      othersInHome[index] = { ...row, dependant: checked === true }
-                      onChange({ ...value, othersInHome })
-                    }}
-                  />
-                  Dependant
-                </label>
+                <TickField
+                  id={`other_in_home_dependant_${row.id}`}
+                  label="Dependant"
+                  hideLabel
+                  rowLabel="Dependant"
+                  checked={row.dependant}
+                  onChange={(dependant) => {
+                    const othersInHome = [...(value.othersInHome ?? [])]
+                    othersInHome[index] = { ...row, dependant }
+                    onChange({ ...value, othersInHome })
+                  }}
+                />
                 <button
                   type="button"
                   className="min-h-10 text-sm text-destructive underline"
@@ -874,7 +864,7 @@ export function LivingFieldsEditor({
         </div>
       ) : null}
 
-      <SelectField
+      <SingleChoiceField
         id="housing_type"
         label="Housing type"
         value={value.housingType}
@@ -888,16 +878,10 @@ export function LivingFieldsEditor({
           ) : undefined
         }
         onChange={(next) => onChange({ ...value, housingType: next })}
-      >
-        <option value="">Not recorded</option>
-        {HOUSING_TYPE_OPTIONS.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </SelectField>
+        options={HOUSING_TYPE_OPTIONS.map((option) => ({ value: option, label: option }))}
+      />
 
-      <SelectField
+      <SingleChoiceField
         id="housing_stability"
         label="Housing stability"
         value={value.housingStability}
@@ -911,14 +895,8 @@ export function LivingFieldsEditor({
           ) : undefined
         }
         onChange={(next) => onChange({ ...value, housingStability: next })}
-      >
-        <option value="">Not recorded</option>
-        {HOUSING_STABILITY_OPTIONS.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </SelectField>
+        options={HOUSING_STABILITY_OPTIONS.map((option) => ({ value: option, label: option }))}
+      />
     </>
   )
 }
@@ -944,7 +922,7 @@ export function EducationFieldsEditor({
   const disruption = client?.disruption
   return (
     <>
-      <SelectField
+      <SingleChoiceField
         id="education_level"
         label="Level of education"
         value={value.level}
@@ -958,14 +936,8 @@ export function EducationFieldsEditor({
           ) : undefined
         }
         onChange={(next) => onChange({ ...value, level: next })}
-      >
-        <option value="">Not recorded</option>
-        {EDUCATION_LEVEL_OPTIONS.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </SelectField>
+        options={EDUCATION_LEVEL_OPTIONS.map((option) => ({ value: option, label: option }))}
+      />
       <TextField
         id="field_of_study"
         label="Field of study"
@@ -1070,7 +1042,7 @@ export function OccupationFieldsEditor({
 
   return (
     <>
-      <SelectField
+      <SingleChoiceField
         id="work_status"
         label="Work status"
         value={value.workStatus}
@@ -1092,14 +1064,11 @@ export function OccupationFieldsEditor({
           ) : undefined
         }
         onChange={(next) => onChange(withWorkStatus(value, next as WorkStatus | ""))}
-      >
-        <option value="">Not recorded</option>
-        {WORK_STATUSES.map((option) => (
-          <option key={option} value={option}>
-            {WORK_STATUS_LABELS[option]}
-          </option>
-        ))}
-      </SelectField>
+        options={WORK_STATUSES.map((option) => ({
+          value: option,
+          label: WORK_STATUS_LABELS[option],
+        }))}
+      />
       {employedWorkStatus(value.workStatus) ? (
         <TextField
           id="work_role"
@@ -1190,7 +1159,7 @@ export function OccupationFieldsEditor({
           }}
         />
       </div>
-      <SelectField
+      <SingleChoiceField
         id="financial_concerns"
         label="Does the client have trouble affording everyday things, like food, medicine, transport or bills?"
         value={value.financialConcerns === true ? "yes" : value.financialConcerns === false ? "no" : ""}
@@ -1201,11 +1170,11 @@ export function OccupationFieldsEditor({
             financialConcernsDetail: "",
           })
         }
-      >
-        <option value="">Not recorded</option>
-        <option value="yes">Yes</option>
-        <option value="no">No</option>
-      </SelectField>
+        options={[
+          { value: "yes", label: "Yes" },
+          { value: "no", label: "No" },
+        ]}
+      />
     </>
   )
 }

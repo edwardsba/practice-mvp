@@ -33,8 +33,10 @@ export function StartAssessmentRow({
   const rowClasses = cn(
     "flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors",
     selected
-      ? "rounded-md border-2 border-foreground bg-muted/60"
-      : "hover:bg-muted/40"
+      ? "rounded-lg border border-primary bg-primary/5"
+      : selectableMode
+        ? "rounded-lg border border-input hover:bg-muted/60"
+        : "hover:bg-muted/40"
   )
 
   const rightContent = (
@@ -58,6 +60,15 @@ export function StartAssessmentRow({
           className={cn(rowClasses, disabled && "opacity-60")}
           onClick={onClick}
         >
+          {selectableMode ? (
+            <span
+              aria-hidden
+              className={cn(
+                "size-4 shrink-0 rounded-full border border-muted-foreground",
+                selected && "border-primary bg-primary"
+              )}
+            />
+          ) : null}
           <span className="min-w-0 flex-1 font-medium">{name}</span>
           {rightContent}
         </button>

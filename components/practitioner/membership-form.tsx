@@ -13,6 +13,7 @@ import {
   type MembershipFormState,
 } from "@/lib/actions/practitioner-practice"
 import { TimeField } from "@/components/shared/date-fields"
+import { SelectField, SingleChoiceField, TextField } from "@/components/shared/fields"
 import { DeleteConfirmationButton } from "@/components/delete-confirmation-button"
 import { Button } from "@/components/ui/button"
 import {
@@ -21,18 +22,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
   DAY_OF_WEEK_NAMES,
   AVAILABILITY_MODES,
   AVAILABILITY_MODE_LABELS,
 } from "@/lib/practitioner/format"
-import { cn } from "@/lib/utils"
-
-const selectClassName = cn(
-  "flex h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
-)
 
 type PracticeOption = {
   practiceId: string
@@ -145,22 +140,18 @@ export function MembershipForm({
           </CardHeader>
           <CardContent>
             <form action={createAction} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="inline_practice_name">Practice name</Label>
-                <Input
-                  id="inline_practice_name"
-                  name="practice_name"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="inline_timezone">Timezone</Label>
-                <Input
-                  id="inline_timezone"
-                  name="timezone"
-                  defaultValue="Australia/Sydney"
-                />
-              </div>
+              <TextField
+                id="inline_practice_name"
+                name="practice_name"
+                label="Practice name"
+                required
+              />
+              <TextField
+                id="inline_timezone"
+                name="timezone"
+                label="Timezone"
+                defaultValue="Australia/Sydney"
+              />
               {createState.error ? (
                 <p className="text-sm text-destructive" role="alert">
                   {createState.error}
@@ -205,14 +196,27 @@ export function MembershipForm({
                 </p>
               ) : (
                 <div className="space-y-3">
-                  <select
+                  <SelectField
                     id="practice_id"
                     name="practice_id"
+                    label="Practice"
+                    hideLabel
                     required={!showCreatePractice}
                     value={selectedPracticeId}
-                    onChange={(event) => setSelectedPracticeId(event.target.value)}
-                    className={selectClassName}
+                    onChange={setSelectedPracticeId}
                     disabled={showCreatePractice || practiceOptions.length === 0}
+                    action={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setShowCreatePractice((current) => !current)}
+                      >
+                        {showCreatePractice
+                          ? "Cancel new practice"
+                          : "Create new practice"}
+                      </Button>
+                    }
                   >
                     {practiceOptions.length === 0 ? (
                       <option value="">No practices available</option>
@@ -226,41 +230,25 @@ export function MembershipForm({
                         </option>
                       ))
                     )}
-                  </select>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowCreatePractice((current) => !current)}
-                  >
-                    {showCreatePractice
-                      ? "Cancel new practice"
-                      : "Create new practice"}
-                  </Button>
+                  </SelectField>
                 </div>
               )}
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="role">Role</Label>
-                <Input
-                  id="role"
-                  name="role"
-                  placeholder="Principal Psychologist"
-                  defaultValue={initialValues?.role ?? ""}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="medicare_provider_number">
-                  Medicare provider number
-                </Label>
-                <Input
-                  id="medicare_provider_number"
-                  name="medicare_provider_number"
-                  defaultValue={initialValues?.medicareProviderNumber ?? ""}
-                />
-              </div>
+              <TextField
+                id="role"
+                name="role"
+                label="Role"
+                placeholder="Principal Psychologist"
+                defaultValue={initialValues?.role ?? ""}
+              />
+              <TextField
+                id="medicare_provider_number"
+                name="medicare_provider_number"
+                label="Medicare provider number"
+                defaultValue={initialValues?.medicareProviderNumber ?? ""}
+              />
             </div>
 
             <div className="space-y-3">
@@ -287,22 +275,19 @@ export function MembershipForm({
                       key={index}
                       className="grid min-w-0 gap-3 rounded-lg border p-3 sm:grid-cols-[1.2fr_1fr_1fr_1fr_auto]"
                     >
-                      <div className="min-w-0 space-y-1">
-                        <Label className="text-xs">Day</Label>
-                        <select
-                          value={block.dayOfWeek}
-                          onChange={(event) =>
-                            updateBlock(index, "dayOfWeek", Number(event.target.value))
-                          }
-                          className={selectClassName}
-                        >
-                          {DAY_OF_WEEK_NAMES.map((day, dayIndex) => (
-                            <option key={day} value={dayIndex}>
-                              {day}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                      <SelectField
+                        id={`availability_day_${index}`}
+                        label="Day"
+                        value={String(block.dayOfWeek)}
+                        includeEmpty={false}
+                        onChange={(next) =>
+                          updateBlock(index, "dayOfWeek", Number(next))
+                        }
+                        options={DAY_OF_WEEK_NAMES.map((day, dayIndex) => ({
+                          value: String(dayIndex),
+                          label: day,
+                        }))}
+                      />
                       <TimeField
                         id={`availability_start_${index}`}
                         label="Start time"
@@ -325,26 +310,24 @@ export function MembershipForm({
                           updateBlock(index, "endTime", endTime)
                         }
                       />
-                      <div className="min-w-0 space-y-1">
-                        <Label className="text-xs">Mode</Label>
-                        <select
-                          value={block.mode}
-                          onChange={(event) =>
-                            updateBlock(
-                              index,
-                              "mode",
-                              event.target.value as AvailabilityBlockInput["mode"]
-                            )
-                          }
-                          className={selectClassName}
-                        >
-                          {AVAILABILITY_MODES.map((mode) => (
-                            <option key={mode} value={mode}>
-                              {AVAILABILITY_MODE_LABELS[mode]}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                      <SingleChoiceField
+                        id={`availability_mode_${index}`}
+                        label="Mode"
+                        value={block.mode}
+                        required
+                        clearable={false}
+                        onChange={(mode) =>
+                          updateBlock(
+                            index,
+                            "mode",
+                            mode as AvailabilityBlockInput["mode"]
+                          )
+                        }
+                        options={AVAILABILITY_MODES.map((mode) => ({
+                          value: mode,
+                          label: AVAILABILITY_MODE_LABELS[mode],
+                        }))}
+                      />
                       <div className="flex min-w-0 items-end">
                         <Button
                           type="button"

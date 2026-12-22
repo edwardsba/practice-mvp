@@ -39,8 +39,8 @@ import { isInsurerClaim, isNdisClaim } from "@/lib/funding/format"
 /**
  * Rule (a): how a row compares with the client's self-report answer.
  * - none: not asked on the self-report, or no self-report
- * - skipped: grey note "Client skipped"
- * - in_person: grey note "Client: in person"
+ * - skipped: the client left the question blank
+ * - in_person: the client chose to talk about it in person
  * - empty: purple "Client: …" with Use (or Yes/No buttons with client's outlined)
  * - same: green "Client: …"
  * - different: yellow "Client: … · File: …" with Use client's / Keep (or Yes/No buttons)

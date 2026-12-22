@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useMemo, useState } from "react"
 
-import { Input } from "@/components/ui/input"
+import { SearchField } from "@/components/shared/fields"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   Table,
@@ -64,13 +64,16 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
 
   return (
     <div className="space-y-4">
-      <Input
-        placeholder="Search by name…"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        className="max-w-sm"
-        aria-label="Search clients by name"
-      />
+      <div className="max-w-sm">
+        <SearchField
+          id="clients_search"
+          label="Search clients by name"
+          hideLabel
+          placeholder="Search by name…"
+          value={query}
+          onChange={setQuery}
+        />
+      </div>
       <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>

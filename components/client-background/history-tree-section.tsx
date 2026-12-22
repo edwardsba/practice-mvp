@@ -14,7 +14,7 @@ import { FlexibleDateField } from "@/components/shared/date-fields"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { ContextStrip } from "@/components/client-background/context-strip"
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
-import { ClientAnswer, SelectField } from "@/components/client-background/fields"
+import { ClientAnswer, LongTextField, SingleChoiceField, TextField } from "@/components/shared/fields"
 import { NewPersonDraftForm } from "@/components/client-background/new-person-draft-form"
 import {
   RelationshipPanelShell,
@@ -708,7 +708,7 @@ export function HistoryTreeSection({
                       mode === "edit"
                         ? {
                             about: (
-                              <SelectField
+                              <SingleChoiceField
                                 id="context_about"
                                 label="About"
                                 value={
@@ -717,22 +717,27 @@ export function HistoryTreeSection({
                                     ? "significant_other"
                                     : "self"
                                 }
+                                required
+                                clearable={false}
                                 onChange={(about) => {
                                   const next = about === "significant_other" ? "significant_other" : "self"
                                   if (issueDraft) setIssueDraft({ ...issueDraft, about: next })
                                   if (draft) setDraft({ ...draft, about: next })
                                 }}
-                              >
-                                <option value="self">Self</option>
-                                <option value="significant_other">Significant other history</option>
-                              </SelectField>
+                                options={[
+                                  { value: "self", label: "Self" },
+                                  { value: "significant_other", label: "Significant other history" },
+                                ]}
+                              />
                             ),
                             category:
                               selection.kind === "new_issue" && issueDraft ? (
-                                <SelectField
+                                <SingleChoiceField
                                   id="context_category"
                                   label="Category"
                                   value={issueDraft.category}
+                                  required
+                                  clearable={false}
                                   onChange={(category) => {
                                     if ((CONDITION_EVENT_TYPES as readonly string[]).includes(category)) {
                                       setIssueDraft({
@@ -744,13 +749,11 @@ export function HistoryTreeSection({
                                       }
                                     }
                                   }}
-                                >
-                                  {CONDITION_EVENT_TYPES.map((option) => (
-                                    <option key={option} value={option}>
-                                      {CONDITION_CATEGORY_LABELS[option]}
-                                    </option>
-                                  ))}
-                                </SelectField>
+                                  options={CONDITION_EVENT_TYPES.map((option) => ({
+                                    value: option,
+                                    label: CONDITION_CATEGORY_LABELS[option],
+                                  }))}
+                                />
                               ) : undefined,
                           }
                         : undefined
@@ -898,14 +901,12 @@ function StepEditor({
 }) {
   return (
     <div className="space-y-4">
-      <label className="block space-y-1">
-        <span className="text-xs text-muted-foreground">Title</span>
-        <input
-          className="flex h-11 w-full rounded-md border px-3 text-base"
-          value={draft.title}
-          onChange={(event) => onChange({ ...draft, title: event.target.value })}
-        />
-      </label>
+      <TextField
+        id="history_step_title"
+        label="Title"
+        value={draft.title}
+        onChange={(title) => onChange({ ...draft, title })}
+      />
       <FlexibleDateField
         id="history_step_date"
         dateLabel="Date"
@@ -918,14 +919,12 @@ function StepEditor({
           onChange({ ...draft, startPrecision: next.precision, startValue: next.value })
         }}
       />
-      <label className="block space-y-1">
-        <span className="text-xs text-muted-foreground">Note</span>
-        <textarea
-          className="min-h-24 w-full rounded-md border px-3 py-2 text-base"
-          value={draft.description}
-          onChange={(event) => onChange({ ...draft, description: event.target.value })}
-        />
-      </label>
+      <LongTextField
+        id="history_step_note"
+        label="Note"
+        value={draft.description}
+        onChange={(description) => onChange({ ...draft, description })}
+      />
     </div>
   )
 }

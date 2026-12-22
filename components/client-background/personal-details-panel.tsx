@@ -5,14 +5,13 @@ import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 
 import { savePersonalDetailsAction } from "@/app/clients/[client_id]/background/actions"
-import { ChoiceButtons, Field, TextField, mobileControlClassName } from "@/components/client-background/fields"
+import { SingleChoiceField, TextField } from "@/components/shared/fields"
 import { FormClientAnswerLine } from "@/components/client-background/form-client-answer-line"
 import {
   ControlledContactDetailsFields,
   type ContactDetailsClient,
 } from "@/components/clients/contact-details-form"
 import { SidePanel } from "@/components/shared/side-panel"
-import { Input } from "@/components/ui/input"
 import type { BackgroundSelfReportV2 } from "@/lib/background-questionnaire/types"
 import { personalDetailsClientAnswers } from "@/lib/client-background/form-client-answer"
 import type { PersonalDetailsContactInput, PersonalDetailsEthnicityInput } from "@/lib/client-background/mutations"
@@ -23,7 +22,6 @@ import {
   type IdentityFields,
 } from "@/lib/client-background/types"
 import { isSectionFormDirty } from "@/lib/ui/section-form-panel"
-import { cn } from "@/lib/utils"
 
 type EthnicityDraft = {
   bornInAustralia: boolean | null
@@ -279,7 +277,7 @@ export function PersonalDetailsPanel({
           {/* 1. Born in Australia? */}
           <div className="space-y-4">
             <div className="space-y-2">
-              <ChoiceButtons
+              <SingleChoiceField
                 id="pd_born_in_australia"
                 label="Born in Australia?"
                 value={boolToChoice(ethnicity.bornInAustralia)}
@@ -335,26 +333,21 @@ export function PersonalDetailsPanel({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Field
+                  <TextField
+                    id="pd_age_on_arrival"
                     label="Age on arrival in Australia"
-                    htmlFor="pd_age_on_arrival"
+                    value={ethnicity.ageOnArrivalText}
                     error={ageError}
-                  >
-                    <Input
-                      id="pd_age_on_arrival"
-                      className={cn(mobileControlClassName, "min-h-11")}
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      value={ethnicity.ageOnArrivalText}
-                      onChange={(event) => {
-                        setAgeError(null)
-                        setEthnicity((current) => ({
-                          ...current,
-                          ageOnArrivalText: event.target.value,
-                        }))
-                      }}
-                    />
-                  </Field>
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    onChange={(ageOnArrivalText) => {
+                      setAgeError(null)
+                      setEthnicity((current) => ({
+                        ...current,
+                        ageOnArrivalText,
+                      }))
+                    }}
+                  />
                   <FormClientAnswerLine
                     state={clientAnswers.ageOnArrival}
                     fieldLabel="Age on arrival in Australia"
@@ -373,7 +366,7 @@ export function PersonalDetailsPanel({
 
           {/* 4. Aboriginal or Torres Strait Islander? */}
           <div className="space-y-2">
-            <ChoiceButtons
+            <SingleChoiceField
               id="pd_aboriginal_torres_strait"
               label="Aboriginal or Torres Strait Islander?"
               value={ethnicity.aboriginalTorresStrait ?? ""}
@@ -399,7 +392,7 @@ export function PersonalDetailsPanel({
 
           {/* 5. Cultural or ethnic background? */}
           <div className="space-y-2">
-            <ChoiceButtons
+            <SingleChoiceField
               id="pd_cultural_background_yn"
               label="Cultural or ethnic background?"
               value={boolToChoice(ethnicity.culturalBackgroundYesNo)}
@@ -452,7 +445,7 @@ export function PersonalDetailsPanel({
 
           {/* 6. Language other than English at home? */}
           <div className="space-y-2">
-            <ChoiceButtons
+            <SingleChoiceField
               id="pd_language_other_than_english"
               label="Language other than English at home?"
               value={boolToChoice(ethnicity.languageOtherThanEnglish)}
@@ -507,7 +500,7 @@ export function PersonalDetailsPanel({
 
           {/* 7. Religion or spiritual practice? */}
           <div className="space-y-2">
-            <ChoiceButtons
+            <SingleChoiceField
               id="pd_religion_yn"
               label="Religion or spiritual practice?"
               value={boolToChoice(ethnicity.religionYesNo)}

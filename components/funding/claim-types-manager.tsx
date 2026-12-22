@@ -3,8 +3,8 @@
 import { useActionState, useEffect, useState } from "react"
 
 import { upsertClaimType, type FundingFormState } from "@/lib/actions/funding"
+import { TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import {
   Table,
   TableBody,
@@ -93,23 +93,21 @@ function AddClaimTypeForm({ practiceId }: { practiceId: string }) {
   )
 
   return (
-    <form action={formAction} className="flex flex-wrap items-end gap-3">
-      <div className="min-w-[240px] flex-1 space-y-2">
-        <label htmlFor="new_claim_type_name" className="text-sm font-medium">
-          Claim type name
-        </label>
-        <Input
-          id="new_claim_type_name"
-          name="claim_type_name"
-          required
-          placeholder="e.g. Medicare"
-        />
-      </div>
-      <Button type="submit" disabled={pending}>
-        {pending ? "Adding…" : "Add claim type"}
-      </Button>
+    <form action={formAction} className="space-y-2">
+      <TextField
+        id="new_claim_type_name"
+        label="Claim type name"
+        name="claim_type_name"
+        required
+        placeholder="e.g. Medicare"
+        action={
+          <Button type="submit" disabled={pending}>
+            {pending ? "Adding…" : "Add claim type"}
+          </Button>
+        }
+      />
       {state.error ? (
-        <p className="w-full text-sm text-destructive" role="alert">
+        <p className="text-sm text-destructive" role="alert">
           {state.error}
         </p>
       ) : null}
@@ -143,19 +141,25 @@ function EditClaimTypeForm({
   }, [state.success, onDone])
 
   return (
-    <form action={formAction} className="flex flex-wrap items-center gap-2">
-      <Input
+    <form action={formAction}>
+      <TextField
+        id={`edit_claim_type_${claimTypeId}`}
+        label="Claim type name"
+        hideLabel
         name="claim_type_name"
         defaultValue={defaultName}
         required
-        className="max-w-xs"
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" size="sm" disabled={pending}>
+              Save
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={onDone}>
+              Cancel
+            </Button>
+          </div>
+        }
       />
-      <Button type="submit" size="sm" disabled={pending}>
-        Save
-      </Button>
-      <Button type="button" variant="ghost" size="sm" onClick={onDone}>
-        Cancel
-      </Button>
     </form>
   )
 }

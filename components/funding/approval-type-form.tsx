@@ -9,6 +9,12 @@ import {
   upsertFundingApprovalType,
   type FundingFormState,
 } from "@/lib/actions/funding"
+import {
+  NumberField,
+  SelectField,
+  SingleChoiceField,
+  TextField,
+} from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -16,13 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { cn } from "@/lib/utils"
-
-const selectClassName = cn(
-  "flex h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
-)
 
 type ClaimTypeOption = {
   claimTypeId: string
@@ -107,58 +107,52 @@ export function ApprovalTypeForm({
             value={JSON.stringify(reports)}
           />
 
-          <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
-            <Input
-              id="name"
-              name="name"
-              required
-              defaultValue={initialValues?.name ?? ""}
-            />
-          </div>
+          <TextField
+            id="name"
+            label="Name"
+            name="name"
+            required
+            defaultValue={initialValues?.name ?? ""}
+          />
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="claim_type_id">Claim type</Label>
-              <select
-                id="claim_type_id"
-                name="claim_type_id"
-                defaultValue={initialValues?.claimTypeId ?? ""}
-                className={selectClassName}
-              >
-                <option value="">Select claim type</option>
-                {claimTypes.map((type) => (
-                  <option key={type.claimTypeId} value={type.claimTypeId}>
-                    {type.claimTypeName}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="duration_months">Duration</Label>
-              <select
-                id="duration_months"
-                name="duration_months"
-                defaultValue={durationValue}
-                className={selectClassName}
-              >
-                <option value="none">No limit</option>
-                <option value="12">12 months</option>
-                <option value="24">24 months</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="appointments_approved">No. of appointments</Label>
-            <Input
-              id="appointments_approved"
-              name="appointments_approved"
-              type="number"
-              min={0}
-              defaultValue={initialValues?.appointmentsApproved ?? ""}
+            <SelectField
+              id="claim_type_id"
+              label="Claim type"
+              name="claim_type_id"
+              defaultValue={initialValues?.claimTypeId ?? ""}
+              emptyLabel="Select claim type"
+              options={claimTypes.map((type) => ({
+                value: type.claimTypeId,
+                label: type.claimTypeName,
+              }))}
+            />
+            <SingleChoiceField
+              id="duration_months"
+              label="Duration"
+              name="duration_months"
+              defaultValue={durationValue}
+              required
+              clearable={false}
+              options={[
+                { value: "none", label: "No limit" },
+                { value: "12", label: "12 months" },
+                { value: "24", label: "24 months" },
+              ]}
             />
           </div>
+
+          <NumberField
+            id="appointments_approved"
+            label="No. of appointments"
+            name="appointments_approved"
+            min={0}
+            defaultValue={
+              initialValues?.appointmentsApproved != null
+                ? String(initialValues.appointmentsApproved)
+                : ""
+            }
+          />
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -182,56 +176,50 @@ export function ApprovalTypeForm({
                 key={index}
                 className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_2fr_auto]"
               >
-                <div className="space-y-1">
-                  <Label className="text-xs">Appointment no.</Label>
-                  <Input
-                    type="number"
-                    min={1}
-                    value={report.appointmentNumber}
-                    onChange={(event) =>
-                      setReports((current) =>
-                        current.map((row, rowIndex) =>
-                          rowIndex === index
-                            ? {
-                                ...row,
-                                appointmentNumber: Number(event.target.value),
-                              }
-                            : row
-                        )
+                <NumberField
+                  id={`report_appointment_${index}`}
+                  label="Appointment no."
+                  min={1}
+                  value={String(report.appointmentNumber)}
+                  onChange={(value) =>
+                    setReports((current) =>
+                      current.map((row, rowIndex) =>
+                        rowIndex === index
+                          ? {
+                              ...row,
+                              appointmentNumber: Number(value),
+                            }
+                          : row
                       )
-                    }
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Report type</Label>
-                  <select
-                    value={report.reportTypeId ?? ""}
-                    onChange={(event) => {
-                      const selected = reportTypes.find(
-                        (rt) => rt.reportTypeId === event.target.value
+                    )
+                  }
+                />
+                <SelectField
+                  id={`report_type_${index}`}
+                  label="Report type"
+                  value={report.reportTypeId ?? ""}
+                  emptyLabel="Select report type"
+                  onChange={(value) => {
+                    const selected = reportTypes.find(
+                      (rt) => rt.reportTypeId === value
+                    )
+                    setReports((current) =>
+                      current.map((row, rowIndex) =>
+                        rowIndex === index
+                          ? {
+                              ...row,
+                              reportTypeId: selected?.reportTypeId ?? null,
+                              reportType: selected?.name ?? "",
+                            }
+                          : row
                       )
-                      setReports((current) =>
-                        current.map((row, rowIndex) =>
-                          rowIndex === index
-                            ? {
-                                ...row,
-                                reportTypeId: selected?.reportTypeId ?? null,
-                                reportType: selected?.name ?? "",
-                              }
-                            : row
-                        )
-                      )
-                    }}
-                    className={selectClassName}
-                  >
-                    <option value="">Select report type</option>
-                    {reportTypes.map((rt) => (
-                      <option key={rt.reportTypeId} value={rt.reportTypeId}>
-                        {rt.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                    )
+                  }}
+                  options={reportTypes.map((rt) => ({
+                    value: rt.reportTypeId,
+                    label: rt.name,
+                  }))}
+                />
                 <div className="flex items-end">
                   <Button
                     type="button"

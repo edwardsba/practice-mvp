@@ -158,12 +158,12 @@ Every assessment — practitioner or client — uses only these shared element t
 
 | Type | Look |
 |------|------|
-| **yes_no** | Vertical radio rows (Yes / No), full-width bordered rows via `RadioOptionList` |
-| **radio** | Same radio rows; option labels from `assessment_options` |
-| **checkbox** | Bordered tick rows; multi-select |
-| **tick** | Single bordered tick row; answer value `ticked` |
-| **short_text** | One-line input (`min-h-11`) |
-| **long_text** | Multi-line textarea |
+| **yes_no** | `SingleChoiceField` rows (Yes / No), full-width bordered rows (FD-4) |
+| **radio** | Same rows via `SingleChoiceField`; option labels from `assessment_options` |
+| **checkbox** | `MultiChoiceField` bordered tick rows |
+| **tick** | `TickField` single bordered tick row; answer value `ticked` |
+| **short_text** | `TextField` (`min-h-11`) |
+| **long_text** | `LongTextField` |
 | **date** | Date input (`YYYY-MM-DD`) |
 | **month_year** | Shared `MonthYearField`: Month then Year. Stored `YYYY-MM`. |
 | **text_list** | Growing short-text boxes; trailing empty row; blanks ignored |
@@ -178,6 +178,21 @@ Shared chrome (all types):
 - **Pre-filled tag:** amber text "Pre-filled" (`PrefilledTag`, `attentionPrefilledTagClass`) beside the question while the answer is pre-filled and not yet confirmed.
 - **Error state:** destructive outline on the question block, destructive border on the control where applicable, and a red alert line under the control.
 - **Form buttons:** at the end of the form, never fixed (design guide FM-14). One-section forms have no progress chips or section card (FM-15).
+
+### Fields: one look
+
+Every field uses `components/shared/fields/` (design guide section 16, FD). Dates use `components/shared/date-fields/` (DT-8). A fixed set of answers is rows; a list that grows is a dropdown. A button that goes with a field is passed as its `action`; pages never set a field's width or place a button beside it.
+
+| Piece | Where |
+|-------|--------|
+| Anatomy (label, *, help, error) | `components/shared/fields/field.tsx` |
+| Text / long text / number | `TextField`, `LongTextField`, `NumberField` |
+| Dropdown | `SelectField` (FD-7) |
+| Choice rows, or a dropdown for a list that grows | `SingleChoiceField` (FD-4, FD-5) |
+| Multiple choice / tick | `MultiChoiceField`, `TickField` (FD-6) |
+| Search / file / locked / list | `SearchField`, `FileField`, `LockedField`, `ListField` |
+| Assessment wiring | `components/assessments/form/element-control.tsx` |
+| Guard | `lib/ui/fields-guard.selftest.ts` |
 
 ### Colours: one meaning each
 
@@ -216,7 +231,7 @@ Relationship and history trees share one visual system and one add control:
 
 **Info page:** header is avatar (people) or tag (events) or nothing (relationships, issues) + large title + one summary line + ×. Body groups use a thin rule and a small uppercase grey heading; each field is label (~40%) / value, with empty values as grey italic "Not recorded". Last group is **Connected** (tappable links). Footer is **Edit** only.
 
-**Form:** same groups and order as the info page; **one field per line** (full width). Choices with four or fewer options are tap buttons (`ChoiceButtons`); longer lists stay dropdowns. A flexible date follows design guide DT-8: Year ⇄ Age, then Month and Day on the next line. Footer fixed at the bottom: **Remove** (existing only) · **Cancel** · **Save**. New items keep the grey "Adding to: …" context strip. Do not put **Add another** or **Add step** in the panel; add the next item or a sub-step with ⊕ on the tree.
+**Form:** same groups and order as the info page; **one field per line** (full width). Choices follow FD-4 and FD-5. A flexible date follows design guide DT-8: Year ⇄ Age, then Month and Day on the next line. Footer fixed at the bottom: **Remove** (existing only) · **Cancel** · **Save**. New items keep the grey "Adding to: …" context strip. Do not put **Add another** or **Add step** in the panel; add the next item or a sub-step with ⊕ on the tree.
 
 Left bars are straight with square corners at every level; hover/selected soft fills sit inside the bar and must not bend it.
 

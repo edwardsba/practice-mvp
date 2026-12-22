@@ -7,10 +7,9 @@ import { useRouter } from "next/navigation"
 
 import { saveMedicationSupervisionAction } from "@/app/clients/[client_id]/background/actions"
 import { ensureMedicalContactAction } from "@/app/clients/[client_id]/medical-contacts/actions"
-import { ChoiceButtons } from "@/components/client-background/fields"
+import { SingleChoiceField, SelectField, TickField } from "@/components/shared/fields"
 import { SidePanel } from "@/components/shared/side-panel"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -18,7 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Label } from "@/components/ui/label"
 import {
   formatMedicationSupervisionValue,
   sanitizeMedicationSupervision,
@@ -210,7 +208,7 @@ export function MedicalSupervisionPanel({
           returnFocusRef={returnFocusRef}
         >
           <div className="space-y-6 pb-4">
-            <ChoiceButtons
+            <SingleChoiceField
               id="med_currently_taking"
               label="Currently taking any medication?"
               value={draft.takingMedication ?? ""}
@@ -240,26 +238,19 @@ export function MedicalSupervisionPanel({
                         professional.professionalId
                       )
                       const id = `med_supervisor_${professional.professionalId}`
+                      const rowLabel = formatMedicalContactLabel(professional)
                       return (
-                        <label
+                        <TickField
                           key={professional.professionalId}
-                          htmlFor={id}
-                          className={cn(
-                            "flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm",
-                            checked ? "border-primary bg-primary/5" : "border-input"
-                          )}
-                        >
-                          <Checkbox
-                            id={id}
-                            checked={checked}
-                            onCheckedChange={(state) =>
-                              toggleSupervisor(professional.professionalId, state === true)
-                            }
-                          />
-                          <span className="min-w-0 flex-1 break-words">
-                            {formatMedicalContactLabel(professional)}
-                          </span>
-                        </label>
+                          id={id}
+                          label={rowLabel}
+                          hideLabel
+                          rowLabel={rowLabel}
+                          checked={checked}
+                          onChange={(state) =>
+                            toggleSupervisor(professional.professionalId, state)
+                          }
+                        />
                       )
                     })}
                   </div>
@@ -296,25 +287,16 @@ export function MedicalSupervisionPanel({
           </DialogHeader>
           <div className="space-y-4">
             {availableToAdd.length > 0 ? (
-              <div className="space-y-2">
-                <Label htmlFor="med_add_professional">Treating professional</Label>
-                <select
-                  id="med_add_professional"
-                  className="h-11 w-full rounded-md border bg-transparent px-3 text-base lg:h-9 lg:text-sm"
-                  value={pendingProfessionalId}
-                  onChange={(event) => setPendingProfessionalId(event.target.value)}
-                >
-                  <option value="">Select…</option>
-                  {availableToAdd.map((professional) => (
-                    <option
-                      key={professional.professionalId}
-                      value={professional.professionalId}
-                    >
-                      {professionalOptionLabel(professional)}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SelectField
+                id="med_add_professional"
+                label="Treating professional"
+                value={pendingProfessionalId}
+                onChange={setPendingProfessionalId}
+                options={availableToAdd.map((professional) => ({
+                  value: professional.professionalId,
+                  label: professionalOptionLabel(professional),
+                }))}
+              />
             ) : (
               <p className="text-sm text-muted-foreground">
                 Every professional in the practice is already on this client&apos;s list.

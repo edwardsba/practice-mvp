@@ -8,8 +8,8 @@ import {
   attachFundingApprovalToClaim,
   type FundingFormState,
 } from "@/lib/actions/funding"
+import { SingleChoiceField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
 
 export type AttachClaimOption = {
   claimId: string
@@ -81,33 +81,18 @@ export function AttachToClaimPicker({
       <input type="hidden" name="client_id" value={clientId} />
       <input type="hidden" name="funding_approval_id" value={fundingApprovalId} />
       <input type="hidden" name="claim_id" value={selectedClaimId} />
-      <p className="text-sm font-medium">Attach to a claim</p>
-      <ul className="space-y-1">
-        {ordered.map((claim) => {
-          const selected = selectedClaimId === claim.claimId
-          return (
-            <li key={claim.claimId}>
-              <button
-                type="button"
-                className={cn(
-                  "flex min-h-11 w-full items-center justify-between rounded-md border px-3 py-2 text-left text-sm",
-                  selected
-                    ? "border-slate-700 bg-slate-50 dark:bg-slate-900/40"
-                    : "hover:bg-muted/40"
-                )}
-                onClick={() => setSelectedClaimId(claim.claimId)}
-              >
-                <span>
-                  {claim.claimTypeName} · {claim.isActive ? "Active" : "Inactive"}
-                </span>
-                {selected ? (
-                  <span className="text-xs text-muted-foreground">Selected</span>
-                ) : null}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      <SingleChoiceField
+        id="attach_claim_id"
+        label="Attach to a claim"
+        value={selectedClaimId}
+        required
+        clearable={false}
+        onChange={setSelectedClaimId}
+        options={ordered.map((claim) => ({
+          value: claim.claimId,
+          label: `${claim.claimTypeName} · ${claim.isActive ? "Active" : "Inactive"}`,
+        }))}
+      />
       {state.error ? (
         <p className="text-sm text-destructive" role="alert">
           {state.error}

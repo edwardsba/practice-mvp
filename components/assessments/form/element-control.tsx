@@ -4,18 +4,21 @@ import {
   ListEntryInput,
   type ListEntryPresentation,
 } from "@/components/assessments/form/list-entry-input"
-import { RadioOptionList } from "@/components/assessments/form/radio-option-list"
 import { TextListInput } from "@/components/assessments/form/text-list-input"
 import { DateField, DateOfBirthField, MonthYearField } from "@/components/shared/date-fields"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import {
+  LongTextField,
+  MultiChoiceField,
+  SingleChoiceField,
+  TextField,
+  TickField,
+} from "@/components/shared/fields"
 import {
   optionsForElement,
   toggleExclusiveCheckboxValues,
   TICK_VALUE,
   type FormElement,
 } from "@/lib/assessments/form-rules"
-import { cn } from "@/lib/utils"
 
 export function ElementControl({
   element,
@@ -59,95 +62,66 @@ export function ElementControl({
     case "yes_no":
     case "radio":
       return (
-        <RadioOptionList
+        <SingleChoiceField
+          id={id}
+          label={element.questionText}
+          hideLabel
+          value={values[0] ?? ""}
+          onChange={(next) => onChange([next])}
+          onActivate={() => onActivate?.()}
           options={optionsForElement(element)}
-          value={values[0]}
-          onValueChange={(next) => onChange([next])}
-          onOptionActivate={() => onActivate?.()}
-          name={id}
-          aria-labelledby={`${id}-label`}
           required={element.isRequired}
           disabled={disabled}
+          invalid={error}
+          clearable={false}
+          name={id}
         />
       )
 
     case "checkbox": {
-      const options = optionsForElement(element)
       const exclusiveValues = element.listConfig?.exclusiveValues ?? []
       const inPersonExclusive = element.allowInPerson === true
       return (
-        <div className="flex flex-col gap-2" role="group" aria-labelledby={`${id}-label`}>
-          {options.map((option) => {
-            const optionId = `${id}-${option.value}`
-            const checked = values.includes(option.value)
-            return (
-              <label
-                key={option.value}
-                htmlFor={optionId}
-                className={cn(
-                  "flex min-h-11 cursor-pointer items-start gap-3 rounded-md border px-3 py-2",
-                  checked ? "border-primary bg-primary/5" : "border-input",
-                  error && "border-destructive"
-                )}
-              >
-                <input
-                  id={optionId}
-                  type="checkbox"
-                  checked={checked}
-                  disabled={disabled}
-                  onChange={() => {
-                    onChange(
-                      toggleExclusiveCheckboxValues(
-                        values,
-                        option.value,
-                        exclusiveValues,
-                        inPersonExclusive
-                      )
-                    )
-                  }}
-                  className="mt-1 size-4 shrink-0 rounded border border-muted-foreground"
-                />
-                <span className="text-sm leading-snug">{option.label}</span>
-              </label>
+        <MultiChoiceField
+          id={id}
+          label={element.questionText}
+          hideLabel
+          values={values}
+          options={optionsForElement(element)}
+          required={element.isRequired}
+          disabled={disabled}
+          invalid={error}
+          onChange={onChange}
+          toggleValue={(current, optionValue) =>
+            toggleExclusiveCheckboxValues(
+              current,
+              optionValue,
+              exclusiveValues,
+              inPersonExclusive
             )
-          })}
-        </div>
+          }
+        />
       )
     }
 
     case "note":
       return null
 
-    case "tick": {
-      const checked = values.includes(TICK_VALUE)
+    case "tick":
       return (
-        <label
-          htmlFor={id}
-          className={cn(
-            "flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-3 py-2",
-            checked ? "border-primary bg-primary/5" : "border-input",
-            error && "border-destructive"
-          )}
-        >
-          <input
-            id={id}
-            type="checkbox"
-            checked={checked}
-            disabled={disabled}
-            onChange={() => onChange(checked ? [] : [TICK_VALUE])}
-            className="size-4 shrink-0 rounded border border-muted-foreground"
-          />
-          <span className="text-sm font-medium">
-            {element.questionText}
-            {showRequiredMark ? (
-              <span className="ml-1 text-destructive" aria-hidden>
-                *
-              </span>
-            ) : null}
-          </span>
-        </label>
+        <TickField
+          id={id}
+          label={element.questionText}
+          hideLabel
+          rowLabel={element.questionText}
+          checked={values.includes(TICK_VALUE)}
+          required={showRequiredMark || element.isRequired}
+          requiredMark={showRequiredMark}
+          disabled={disabled}
+          invalid={error}
+          onChange={(checked) => onChange(checked ? [TICK_VALUE] : [])}
+        />
       )
-    }
 
     case "text_list":
       return (
@@ -192,15 +166,14 @@ export function ElementControl({
 
     case "long_text":
       return (
-        <Textarea
+        <LongTextField
           id={id}
+          label={element.questionText}
+          hideLabel
           value={values[0] ?? ""}
           disabled={disabled}
-          onChange={(event) => onChange([event.target.value])}
-          className={cn(
-            "min-h-28",
-            error && "border-destructive focus-visible:ring-destructive/40"
-          )}
+          invalid={error}
+          onChange={(next) => onChange([next])}
         />
       )
 
@@ -221,17 +194,16 @@ export function ElementControl({
         )
       }
       return (
-        <Input
+        <TextField
           id={id}
+          label={element.questionText}
+          hideLabel
           value={values[0] ?? ""}
           disabled={disabled}
+          invalid={error}
           inputMode={element.listConfig?.wholeNumber ? "numeric" : undefined}
           pattern={element.listConfig?.wholeNumber ? "[0-9]*" : undefined}
-          onChange={(event) => onChange([event.target.value])}
-          className={cn(
-            "min-h-11",
-            error && "border-destructive focus-visible:ring-destructive/40"
-          )}
+          onChange={(next) => onChange([next])}
         />
       )
 

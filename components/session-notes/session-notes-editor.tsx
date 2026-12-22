@@ -2,9 +2,9 @@
 
 import { useState } from "react"
 
+import { LongTextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Textarea } from "@/components/ui/textarea"
 
 export function SessionNotesEditor({
   notes,
@@ -17,9 +17,11 @@ export function SessionNotesEditor({
 }) {
   const [expanded, setExpanded] = useState(false)
 
-  const sharedTextareaProps = {
+  const sharedFieldProps = {
+    label: "Practitioner notes",
+    hideLabel: true as const,
     value: notes,
-    onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => onNotesChange(e.target.value),
+    onChange: onNotesChange,
     readOnly,
     placeholder: "Start typing session notes…",
   }
@@ -39,9 +41,10 @@ export function SessionNotesEditor({
           {expanded ? (
             <p className="text-sm text-muted-foreground">Notes are open in fullscreen.</p>
           ) : (
-            <Textarea
-              {...sharedTextareaProps}
-              className="h-full min-h-[280px] resize-none border-0 p-0 shadow-none focus-visible:ring-0"
+            <LongTextField
+              id="session-notes-inline"
+              {...sharedFieldProps}
+              fullHeight="inline"
             />
           )}
         </CardContent>
@@ -55,10 +58,11 @@ export function SessionNotesEditor({
               Done
             </Button>
           </div>
-          <Textarea
-            {...sharedTextareaProps}
+          <LongTextField
+            id="session-notes-expanded"
+            {...sharedFieldProps}
             autoFocus
-            className="flex-1 resize-none text-base"
+            fullHeight="expanded"
           />
         </div>
       ) : null}

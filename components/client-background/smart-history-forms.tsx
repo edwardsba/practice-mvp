@@ -2,6 +2,7 @@
 
 import {
   SelectField,
+  SingleChoiceField,
   TextAreaField,
   TextField,
 } from "@/components/client-background/fields"
@@ -74,6 +75,13 @@ export function NewIssueForm({
               }
               onIssueChange({ ...draft, relationshipRecordId: value || null, aboutOther: "" })
             }}
+            action={
+              onAddPerson ? (
+                <button type="button" className="text-sm text-primary underline-offset-2 hover:underline" onClick={onAddPerson}>
+                  + Add person
+                </button>
+              ) : undefined
+            }
           >
             <option value="">Select…</option>
             {relationships.map((person) => (
@@ -90,11 +98,6 @@ export function NewIssueForm({
               value={draft.aboutOther}
               onChange={(aboutOther) => onIssueChange({ ...draft, relationshipRecordId: null, aboutOther })}
             />
-          ) : null}
-          {onAddPerson ? (
-            <button type="button" className="text-sm text-primary underline-offset-2 hover:underline" onClick={onAddPerson}>
-              + Add person
-            </button>
           ) : null}
         </>
       ) : null}
@@ -135,7 +138,7 @@ export function NewIssueForm({
             }}
           />
         )}
-        <SelectField
+        <SingleChoiceField
           id="new_issue_ongoing"
           label="Ended / ongoing"
           value={firstEpisode.resolvedOrOngoing === "ongoing" ? "ongoing" : firstEpisode.endValue ? "ended" : ""}
@@ -152,11 +155,11 @@ export function NewIssueForm({
             }
             onEpisodeChange({ ...firstEpisode, resolvedOrOngoing: value === "ended" ? "resolved" : "", endOngoing: false })
           }}
-        >
-          <option value="">Not recorded</option>
-          <option value="ended">Ended</option>
-          <option value="ongoing">Ongoing</option>
-        </SelectField>
+          options={[
+            { value: "ended", label: "Ended" },
+            { value: "ongoing", label: "Ongoing" },
+          ]}
+        />
       </div>
     </div>
   )
@@ -203,38 +206,32 @@ export function NewEventForm({
 
   return (
     <div className="min-w-0 space-y-4">
-      <fieldset className="space-y-2">
-        <legend className="text-xs text-muted-foreground">Event type</legend>
-        <div className="flex flex-wrap gap-2">
-          {SMART_EVENT_KINDS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              className={
-                kind === option
-                  ? "rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
-                  : "rounded-md border px-3 py-2 text-sm hover:bg-muted"
-              }
-              onClick={() => {
-                onKindChange(option)
-                const nextType = eventTypeForSmartKind(option, {
-                  category,
-                  treatmentType: option === "treatment" ? treatmentType || "hospital_admission" : "",
-                })
-                patch({
-                  eventType: nextType,
-                  title: option === "treatment" && treatmentType === "therapy" ? draft.title : option === "other" ? draft.title : "",
-                })
-              }}
-            >
-              {SMART_EVENT_KIND_LABELS[option]}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <SingleChoiceField
+        id="new_event_kind"
+        label="Event type"
+        value={kind}
+        required
+        clearable={false}
+        onChange={(option) => {
+          const next = option as typeof kind
+          onKindChange(next)
+          const nextType = eventTypeForSmartKind(next, {
+            category,
+            treatmentType: next === "treatment" ? treatmentType || "hospital_admission" : "",
+          })
+          patch({
+            eventType: nextType,
+            title: next === "treatment" && treatmentType === "therapy" ? draft.title : next === "other" ? draft.title : "",
+          })
+        }}
+        options={SMART_EVENT_KINDS.map((option) => ({
+          value: option,
+          label: SMART_EVENT_KIND_LABELS[option],
+        }))}
+      />
 
       {fields.includes("treatment_type") ? (
-        <SelectField
+        <SingleChoiceField
           id="new_event_tx_type"
           label="Treatment type"
           value={treatmentType}
@@ -252,30 +249,24 @@ export function NewEventForm({
               title: next === "therapy" || next === "medication" || next === "other" ? draft.title : "",
             })
           }}
-        >
-          <option value="">Select…</option>
-          {TREATMENT_TYPE_CHOICES.map((option) => (
-            <option key={option} value={option}>
-              {TREATMENT_TYPE_CHOICE_LABELS[option]}
-            </option>
-          ))}
-        </SelectField>
+          options={TREATMENT_TYPE_CHOICES.map((option) => ({
+            value: option,
+            label: TREATMENT_TYPE_CHOICE_LABELS[option],
+          }))}
+        />
       ) : null}
 
       {fields.includes("admission_type") ? (
-        <SelectField
+        <SingleChoiceField
           id="new_event_admission"
           label="Admission type"
           value={draft.admissionType}
           onChange={(admissionType) => patch({ admissionType: admissionType as EventRecord["admissionType"] })}
-        >
-          <option value="">Not recorded</option>
-          {ADMISSION_TYPES.map((option) => (
-            <option key={option} value={option}>
-              {ADMISSION_TYPE_LABELS[option]}
-            </option>
-          ))}
-        </SelectField>
+          options={ADMISSION_TYPES.map((option) => ({
+            value: option,
+            label: ADMISSION_TYPE_LABELS[option],
+          }))}
+        />
       ) : null}
       {fields.includes("facility") ? (
         <TextField
@@ -368,7 +359,7 @@ export function NewEventForm({
         )
       ) : null}
       {fields.includes("ended") ? (
-        <SelectField
+        <SingleChoiceField
           id="new_event_ongoing"
           label="Ended / ongoing"
           value={draft.resolvedOrOngoing === "ongoing" ? "ongoing" : draft.endValue ? "ended" : ""}
@@ -379,27 +370,24 @@ export function NewEventForm({
             }
             patch({ resolvedOrOngoing: value === "ended" ? "resolved" : "", endOngoing: false })
           }}
-        >
-          <option value="">Not recorded</option>
-          <option value="ended">Ended</option>
-          <option value="ongoing">Ongoing</option>
-        </SelectField>
+          options={[
+            { value: "ended", label: "Ended" },
+            { value: "ongoing", label: "Ongoing" },
+          ]}
+        />
       ) : null}
 
       {fields.includes("substance_status") ? (
-        <SelectField
+        <SingleChoiceField
           id="new_event_substance"
           label="Status"
           value={draft.substanceStatus}
           onChange={(substanceStatus) => patch({ substanceStatus: substanceStatus as EventRecord["substanceStatus"] })}
-        >
-          <option value="">Not recorded</option>
-          {SUBSTANCE_STATUSES.map((option) => (
-            <option key={option} value={option}>
-              {SUBSTANCE_STATUS_LABELS[option]}
-            </option>
-          ))}
-        </SelectField>
+          options={SUBSTANCE_STATUSES.map((option) => ({
+            value: option,
+            label: SUBSTANCE_STATUS_LABELS[option],
+          }))}
+        />
       ) : null}
       {fields.includes("abstinent_since") && draft.substanceStatus === "abstinent" ? (
         <FlexibleDateField

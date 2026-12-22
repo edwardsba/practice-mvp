@@ -33,6 +33,7 @@ import {
 } from "@/app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions"
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
+import { SelectField, SingleChoiceField, TickBox } from "@/components/shared/fields"
 import { AssessmentSummaryMethodologyNote } from "@/components/report/assessment-summary-methodology-note"
 import { BackgroundWorthChecking } from "@/components/report/background-worth-checking"
 import { ReportDocument } from "@/components/report/report-document"
@@ -46,7 +47,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
 import type { getReportTypes } from "@/lib/actions/report-types"
 import type { getClientFundingApprovalsForReport } from "@/lib/actions/funding"
 import {
@@ -64,12 +64,6 @@ import type { ReportRecipient, ReportSnapshot } from "@/lib/reports/snapshot"
 import type { LetterBodyDoc } from "@/lib/reports/letter-body-types"
 import { parseLetterBodyJson } from "@/lib/reports/letter-body-types"
 import { resolveTemplateKey } from "@/lib/reports/templates"
-import { cn } from "@/lib/utils"
-
-const selectClassName = cn(
-  "flex h-9 w-full max-w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
-)
-
 const initialSaveState: SaveReportDraftState = {}
 
 export function ReportForm({
@@ -763,92 +757,82 @@ export function ReportForm({
           </CardHeader>
           <CardContent className="space-y-4">
             {isSageDiagnostic ? null : (
-              <div className="space-y-2">
-                <Label htmlFor="funding_approval">Funding approval</Label>
-                <select
-                  id="funding_approval"
-                  className={selectClassName}
-                  value={fundingApprovalId}
-                  onChange={(e) => setFundingApprovalId(e.target.value)}
-                >
-                  <option value="">No funding approval</option>
-                  {fundingApprovals.map((fa) => (
-                    <option key={fa.fundingApprovalId} value={fa.fundingApprovalId}>
-                      {fa.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SelectField
+                id="funding_approval"
+                label="Funding approval"
+                value={fundingApprovalId}
+                onChange={setFundingApprovalId}
+              >
+                <option value="">No funding approval</option>
+                {fundingApprovals.map((fa) => (
+                  <option key={fa.fundingApprovalId} value={fa.fundingApprovalId}>
+                    {fa.label}
+                  </option>
+                ))}
+              </SelectField>
             )}
 
             {!isSageDiagnostic &&
               selectedApproval &&
               (selectedApproval.requirements.length > 0 ? (
-                <div className="space-y-2">
-                  <Label htmlFor="report_requirement">
-                    Outstanding required reporting
-                  </Label>
-                  <select
-                    id="report_requirement"
-                    className={selectClassName}
-                    value={requirementId}
-                    onChange={(e) => setRequirementId(e.target.value)}
-                  >
-                    <option value="">No specific requirement</option>
-                    {selectedApproval.requirements.map((req) => (
-                      <option
-                        key={req.reportRequirementId}
-                        value={req.reportRequirementId}
-                      >
-                        {req.label} — {req.reportType}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <SelectField
+                  id="report_requirement"
+                  label="Outstanding required reporting"
+                  value={requirementId}
+                  onChange={setRequirementId}
+                >
+                  <option value="">No specific requirement</option>
+                  {selectedApproval.requirements.map((req) => (
+                    <option
+                      key={req.reportRequirementId}
+                      value={req.reportRequirementId}
+                    >
+                      {req.label} — {req.reportType}
+                    </option>
+                  ))}
+                </SelectField>
               ) : (
                 <p className="text-sm text-muted-foreground">
                   All report requirements for this approval are fulfilled.
                 </p>
               ))}
 
-            <div className="space-y-2">
-              <Label htmlFor="report_type">Report type</Label>
-              <select
-                id="report_type"
-                className={selectClassName}
-                value={reportTypeId}
-                onChange={(e) => {
-                  setReportTypeId(e.target.value)
-                  setReportTypeManuallyChanged(true)
-                }}
-              >
-                <option value="">Select report type</option>
-                {reportTypes.map((rt) => (
-                  <option key={rt.reportTypeId} value={rt.reportTypeId}>
-                    {rt.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SelectField
+              id="report_type"
+              label="Report type"
+              value={reportTypeId}
+              onChange={(next) => {
+                setReportTypeId(next)
+                setReportTypeManuallyChanged(true)
+              }}
+            >
+              <option value="">Select report type</option>
+              {reportTypes.map((rt) => (
+                <option key={rt.reportTypeId} value={rt.reportTypeId}>
+                  {rt.name}
+                </option>
+              ))}
+            </SelectField>
 
             {isSageDiagnostic ? null : (
-              <div className="space-y-2">
-                <Label htmlFor="recipient_type">Address report to</Label>
-                <select
-                  id="recipient_type"
-                  className={selectClassName}
-                  value={recipientType}
-                  onChange={(e) => setRecipientType(e.target.value)}
-                >
-                  {selectedApproval && (
-                    <option value="referrer">
-                      Referrer ({selectedApproval.referrerName ?? "—"})
-                    </option>
-                  )}
-                  <option value="client">Client</option>
-                  <option value="none">No recipient</option>
-                </select>
-              </div>
+              <SingleChoiceField
+                id="recipient_type"
+                label="Address report to"
+                value={recipientType}
+                required
+                clearable={false}
+                onChange={setRecipientType}
+                options={[
+                  ...(selectedApproval
+                    ? [{
+                        value: "referrer",
+                        label: `Referrer (${selectedApproval.referrerName ?? "—"})`,
+                      }]
+                    : []),
+                  { value: "client", label: "Client" },
+                  { value: "none", label: "No recipient" },
+                ]}
+              />
             )}
 
             <DateField
@@ -924,21 +908,20 @@ export function ReportForm({
                         {selectedApproval.appointments.map((appt) => (
                           <label
                             key={appt.appointmentId}
-                            className="flex cursor-pointer items-center gap-3 py-1 text-sm"
+                            className="flex min-h-11 cursor-pointer items-center gap-3 py-1 text-sm"
                           >
-                            <input
-                              type="checkbox"
+                            <TickBox
                               checked={selectedAppointmentIds.includes(
                                 appt.appointmentId
                               )}
-                              onChange={(e) => {
+                              onChange={(checked) => {
                                 setSelectedAppointmentIds((prev) =>
-                                  e.target.checked
+                                  checked
                                     ? [...prev, appt.appointmentId]
                                     : prev.filter((id) => id !== appt.appointmentId)
                                 )
                               }}
-                              className="h-4 w-4 rounded border-border"
+                              aria-label={formatAppointmentDate(appt.appointmentDate)}
                             />
                             <span className="w-32 shrink-0">
                               {formatAppointmentDate(appt.appointmentDate)}
@@ -1267,50 +1250,38 @@ function SageSrModuleInstancePicker({
   onChange: (value: string) => void
   allowNone: boolean
 }) {
-  return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
-      {options.length === 0 ? (
+  if (options.length === 0) {
+    return (
+      <div className="space-y-2">
+        <p className="text-sm font-medium">{label}</p>
         <p className="text-sm text-muted-foreground">
           No imports on file for this module.
         </p>
-      ) : (
-        <div className="space-y-1">
-          {allowNone ? (
-            <label className="flex cursor-pointer items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name={name}
-                checked={value === ""}
-                onChange={() => onChange("")}
-                className="h-4 w-4"
-              />
-              <span className="text-muted-foreground">None</span>
-            </label>
-          ) : null}
-          {options.map((option) => (
-            <label
-              key={option.assessmentInstanceId}
-              className="flex cursor-pointer items-center gap-2 text-sm"
-            >
-              <input
-                type="radio"
-                name={name}
-                checked={value === option.assessmentInstanceId}
-                disabled={!option.hasRequiredData}
-                onChange={() => onChange(option.assessmentInstanceId)}
-                className="h-4 w-4"
-              />
-              <span>{formatAppointmentDate(option.evaluationDate)}</span>
-              {!option.hasRequiredData ? (
-                <span className="text-xs text-muted-foreground">
-                  (incomplete import — missing required data)
-                </span>
-              ) : null}
-            </label>
-          ))}
-        </div>
-      )}
-    </div>
+      </div>
+    )
+  }
+
+  const choiceOptions = [
+    ...(allowNone ? [{ value: "", label: "None" }] : []),
+    ...options.map((option) => ({
+      value: option.assessmentInstanceId,
+      label: !option.hasRequiredData
+        ? `${formatAppointmentDate(option.evaluationDate)} (incomplete import — missing required data)`
+        : formatAppointmentDate(option.evaluationDate),
+      disabled: !option.hasRequiredData,
+    })),
+  ]
+
+  return (
+    <SingleChoiceField
+      id={name}
+      name={name}
+      label={label}
+      value={value}
+      grows
+      clearable={false}
+      onChange={onChange}
+      options={choiceOptions}
+    />
   )
 }

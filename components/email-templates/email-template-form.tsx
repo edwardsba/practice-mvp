@@ -1,9 +1,10 @@
 "use client"
 
 import Link from "next/link"
-import { useActionState, useRef, useState } from "react"
+import { useActionState, useState } from "react"
 
 import { DeleteConfirmationButton } from "@/components/delete-confirmation-button"
+import { LongTextField, TextField, TickField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -11,10 +12,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import {
   deleteEmailTemplate,
   upsertEmailTemplate,
@@ -96,7 +93,6 @@ export function EmailTemplateForm({
   initialValues?: InitialValues
   cancelHref: string
 }) {
-  const messageRef = useRef<HTMLTextAreaElement>(null)
   const templateKey = initialValues?.templateKey ?? null
   const hasSystemActionButton = templateKey
     ? SYSTEM_LINK_TEMPLATE_KEYS.includes(templateKey)
@@ -131,7 +127,7 @@ export function EmailTemplateForm({
   )
 
   function insertVariable(variable: string) {
-    const el = messageRef.current
+    const el = document.getElementById("message") as HTMLTextAreaElement | null
     if (!el) {
       setMessage((current) => current + variable)
       return
@@ -180,39 +176,31 @@ export function EmailTemplateForm({
         ) : null}
 
         <form action={formAction} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
-            <Input
-              id="name"
-              name="name"
-              required
-              defaultValue={initialValues?.name ?? ""}
-            />
-          </div>
+          <TextField
+            id="name"
+            name="name"
+            label="Name"
+            required
+            defaultValue={initialValues?.name ?? ""}
+          />
 
-          <div className="space-y-2">
-            <Label htmlFor="subject">Subject</Label>
-            <Input
-              id="subject"
-              name="subject"
-              required={initialValues?.templateKey !== "ad_hoc"}
-              defaultValue={initialValues?.subject ?? ""}
-            />
-          </div>
+          <TextField
+            id="subject"
+            name="subject"
+            label="Subject"
+            required={initialValues?.templateKey !== "ad_hoc"}
+            defaultValue={initialValues?.subject ?? ""}
+          />
 
-          <div className="space-y-2">
-            <Label htmlFor="message">Message</Label>
-            <Textarea
-              id="message"
-              name="message"
-              ref={messageRef}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              rows={10}
-              required={initialValues?.templateKey !== "ad_hoc"}
-              className="font-sans text-sm"
-            />
-          </div>
+          <LongTextField
+            id="message"
+            name="message"
+            label="Message"
+            value={message}
+            onChange={setMessage}
+            rows={10}
+            required={initialValues?.templateKey !== "ad_hoc"}
+          />
 
           <div className="space-y-2">
             <p className="text-sm font-medium">Insert variable</p>
@@ -249,25 +237,21 @@ export function EmailTemplateForm({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="defaultCc">CC preset</Label>
-            <Input
-              id="defaultCc"
-              name="defaultCc"
-              placeholder="Optional — comma-separated emails"
-              defaultValue={initialValues?.defaultCc ?? ""}
-            />
-          </div>
+          <TextField
+            id="defaultCc"
+            name="defaultCc"
+            label="CC preset"
+            placeholder="Optional — comma-separated emails"
+            defaultValue={initialValues?.defaultCc ?? ""}
+          />
 
-          <div className="space-y-2">
-            <Label htmlFor="defaultBcc">BCC preset</Label>
-            <Input
-              id="defaultBcc"
-              name="defaultBcc"
-              placeholder="Optional — comma-separated emails"
-              defaultValue={initialValues?.defaultBcc ?? ""}
-            />
-          </div>
+          <TextField
+            id="defaultBcc"
+            name="defaultBcc"
+            label="BCC preset"
+            placeholder="Optional — comma-separated emails"
+            defaultValue={initialValues?.defaultBcc ?? ""}
+          />
 
           {!hasSystemActionButton && !forcesNoActionButton ? (
             <>
@@ -276,16 +260,12 @@ export function EmailTemplateForm({
                 name="hasActionButton"
                 value={hasActionButton ? "true" : "false"}
               />
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="hasActionButton"
-                  checked={hasActionButton}
-                  onCheckedChange={(checked) =>
-                    setHasActionButton(checked === true)
-                  }
-                />
-                <Label htmlFor="hasActionButton">Has action button</Label>
-              </div>
+              <TickField
+                id="hasActionButton"
+                label="Has action button"
+                checked={hasActionButton}
+                onChange={setHasActionButton}
+              />
             </>
           ) : (
             <input
@@ -296,22 +276,18 @@ export function EmailTemplateForm({
           )}
 
           {hasActionButton ? (
-            <div className="space-y-2">
-              <Label htmlFor="actionButtonLabel">Action button label</Label>
-              <Input
-                id="actionButtonLabel"
-                name="actionButtonLabel"
-                placeholder="e.g. Complete Questionnaire"
-                defaultValue={initialValues?.actionButtonLabel ?? ""}
-              />
-              {!hasSystemActionButton ? (
-                <p className="text-sm text-muted-foreground">
-                  A button link source must be implemented in code for this
-                  template to function (e.g. assessment link, appointment change
-                  link).
-                </p>
-              ) : null}
-            </div>
+            <TextField
+              id="actionButtonLabel"
+              name="actionButtonLabel"
+              label="Action button label"
+              placeholder="e.g. Complete Questionnaire"
+              defaultValue={initialValues?.actionButtonLabel ?? ""}
+              hint={
+                !hasSystemActionButton
+                  ? "A button link source must be implemented in code for this template to function (e.g. assessment link, appointment change link)."
+                  : undefined
+              }
+            />
           ) : null}
 
           {state.error ? (

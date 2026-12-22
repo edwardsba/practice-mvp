@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 
 import { ensureMedicalContactAction } from "@/app/clients/[client_id]/medical-contacts/actions"
-import { SelectField } from "@/components/client-background/fields"
+import { SelectField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -14,7 +14,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Label } from "@/components/ui/label"
 import {
   professionalOptionLabel,
   type ProfessionalOption,
@@ -76,7 +75,7 @@ export function PrescriberField({
         <option value="">
           {freeTextFallback?.trim() && !value
             ? freeTextFallback.trim()
-            : "Not recorded"}
+            : "Select…"}
         </option>
         {medicalContacts.map((professional) => (
           <option
@@ -95,25 +94,16 @@ export function PrescriberField({
             <DialogTitle>Add medical contact</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="add_medical_professional">Professional</Label>
-              <select
-                id="add_medical_professional"
-                className="h-9 w-full rounded-md border bg-transparent px-3 text-sm"
-                value={pendingId}
-                onChange={(event) => setPendingId(event.target.value)}
-              >
-                <option value="">Select…</option>
-                {available.map((professional) => (
-                  <option
-                    key={professional.professionalId}
-                    value={professional.professionalId}
-                  >
-                    {professionalOptionLabel(professional)}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SelectField
+              id="add_medical_professional"
+              label="Professional"
+              value={pendingId}
+              onChange={setPendingId}
+              options={available.map((professional) => ({
+                value: professional.professionalId,
+                label: professionalOptionLabel(professional),
+              }))}
+            />
             <p className="text-xs text-muted-foreground">
               Need someone new?{" "}
               <Link

@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { RadioOptionList } from "@/components/assessments/form/radio-option-list"
 import { FlexibleDateField, FlexibleRangeField } from "@/components/shared/date-fields"
+import { SingleChoiceField, TextField, TickField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
-import { Input } from "@/components/ui/input"
 import {
   addAnotherListButtonLabel,
   CONDITION_PREFILL_HINT,
@@ -564,22 +563,15 @@ export function ListEntryInput({
             onAgeChange={(age) => setPerson(applyPersonAge(person, age))}
           />
         )}
-        <label
-          htmlFor={`${fieldIdPrefix}-passed-away`}
-          className="flex min-h-11 cursor-pointer items-center gap-2 py-2"
-        >
-          <input
-            id={`${fieldIdPrefix}-passed-away`}
-            type="checkbox"
-            checked={passedAway}
-            disabled={disabled}
-            onChange={() => setPerson(setPersonPassedAway(person, !passedAway))}
-            className="size-4 shrink-0 rounded border border-muted-foreground"
-          />
-          <span className="text-sm font-medium">
-            {listFieldLabel(config, "passedAway")}
-          </span>
-        </label>
+        <TickField
+          id={`${fieldIdPrefix}-passed-away`}
+          label={listFieldLabel(config, "passedAway")}
+          hideLabel
+          rowLabel={listFieldLabel(config, "passedAway")}
+          checked={passedAway}
+          disabled={disabled}
+          onChange={() => setPerson(setPersonPassedAway(person, !passedAway))}
+        />
       </div>
     )
   }
@@ -599,77 +591,58 @@ export function ListEntryInput({
           if (field === "firstName") {
             const help = listFieldHelp(config, "firstName")
             return (
-              <div key={field} className="space-y-1.5">
-                <p className="text-sm font-medium">{firstNameLabel}</p>
-                <Input
-                  id={
-                    options?.cardIndex != null
-                      ? `${id}-card-${options.cardIndex}-first`
-                      : undefined
-                  }
-                  value={person.firstName ?? ""}
-                  disabled={disabled}
-                  className="min-h-11"
-                  onChange={(event) =>
-                    setPerson({ ...person, firstName: event.target.value })
-                  }
-                />
-                {help ? (
-                  <p className="text-xs text-muted-foreground">{help}</p>
-                ) : firstNameLabel === "First name or initials" ? (
-                  <p className="text-xs text-muted-foreground">Initials are fine.</p>
-                ) : null}
-              </div>
+              <TextField
+                key={field}
+                id={
+                  options?.cardIndex != null
+                    ? `${id}-card-${options.cardIndex}-first`
+                    : `${fieldIdPrefix}-first`
+                }
+                label={firstNameLabel}
+                value={person.firstName ?? ""}
+                disabled={disabled}
+                hint={
+                  help ??
+                  (firstNameLabel === "First name or initials"
+                    ? "Initials are fine."
+                    : undefined)
+                }
+                onChange={(next) => setPerson({ ...person, firstName: next })}
+              />
             )
           }
           if (field === "lastName") {
             const help = listFieldHelp(config, "lastName")
             return (
-              <div key={field} className="space-y-1.5">
-                <p className="text-sm font-medium">{listFieldLabel(config, "lastName")}</p>
-                <Input
-                  id={
-                    options?.cardIndex != null
-                      ? `${id}-card-${options.cardIndex}-last`
-                      : undefined
-                  }
-                  value={person.lastName ?? ""}
-                  disabled={disabled}
-                  className="min-h-11"
-                  onChange={(event) =>
-                    setPerson({ ...person, lastName: event.target.value })
-                  }
-                />
-                {help ? (
-                  <p className="text-xs text-muted-foreground">{help}</p>
-                ) : null}
-              </div>
+              <TextField
+                key={field}
+                id={
+                  options?.cardIndex != null
+                    ? `${id}-card-${options.cardIndex}-last`
+                    : `${fieldIdPrefix}-last`
+                }
+                label={listFieldLabel(config, "lastName")}
+                value={person.lastName ?? ""}
+                disabled={disabled}
+                hint={help ?? undefined}
+                onChange={(next) => setPerson({ ...person, lastName: next })}
+              />
             )
           }
           if (field === "passedAway") {
             if (combineAgePassedAway) return null
             const tickId = `${fieldIdPrefix}-passed-away`
             return (
-              <label
+              <TickField
                 key={field}
-                htmlFor={tickId}
-                className={cn(
-                  "flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-3 py-2",
-                  passedAway ? "border-primary bg-primary/5" : "border-input"
-                )}
-              >
-                <input
-                  id={tickId}
-                  type="checkbox"
-                  checked={passedAway}
-                  disabled={disabled}
-                  onChange={() => setPerson(setPersonPassedAway(person, !passedAway))}
-                  className="size-4 shrink-0 rounded border border-muted-foreground"
-                />
-                <span className="text-sm font-medium">
-                  {listFieldLabel(config, "passedAway")}
-                </span>
-              </label>
+                id={tickId}
+                label={listFieldLabel(config, "passedAway")}
+                hideLabel
+                rowLabel={listFieldLabel(config, "passedAway")}
+                checked={passedAway}
+                disabled={disabled}
+                onChange={() => setPerson(setPersonPassedAway(person, !passedAway))}
+              />
             )
           }
           if (field === "age") {
@@ -702,32 +675,32 @@ export function ListEntryInput({
               displayOrder: i + 1,
             }))
             return (
-              <div key={field} className="space-y-1.5">
-                <p className="text-sm font-medium">
-                  {listFieldLabel(config, "relationship")}
-                </p>
-                <RadioOptionList
-                  options={optionsList}
-                  value={person.relationship}
-                  disabled={disabled}
-                  onValueChange={(value) => setPerson({ ...person, relationship: value })}
-                />
-              </div>
+              <SingleChoiceField
+                key={field}
+                id={`${fieldIdPrefix}-relationship`}
+                label={listFieldLabel(config, "relationship")}
+                value={person.relationship}
+                disabled={disabled}
+                clearable={false}
+                onChange={(value) => setPerson({ ...person, relationship: value })}
+                options={optionsList}
+              />
             )
           }
           if (field === "livesWith") {
             return (
-              <div key={field} className="space-y-1.5">
-                <p className="text-sm font-medium">{listFieldLabel(config, "livesWith")}</p>
-                <RadioOptionList
-                  options={LIVES_WITH_OPTIONS}
-                  value={person.livesWith}
-                  disabled={disabled}
-                  onValueChange={(value) =>
-                    setPerson({ ...person, livesWith: value === "yes" ? "yes" : "no" })
-                  }
-                />
-              </div>
+              <SingleChoiceField
+                key={field}
+                id={`${fieldIdPrefix}-livesWith`}
+                label={listFieldLabel(config, "livesWith")}
+                value={person.livesWith}
+                disabled={disabled}
+                clearable={false}
+                onChange={(value) =>
+                  setPerson({ ...person, livesWith: value === "yes" ? "yes" : "no" })
+                }
+                options={LIVES_WITH_OPTIONS}
+              />
             )
           }
           if (field === "fromYear" || field === "toYear") {
@@ -766,23 +739,15 @@ export function ListEntryInput({
           }
           if (field === "phone" || field === "role" || field === "organisation") {
             return (
-              <div key={field} className="space-y-1.5">
-                <p className="text-sm font-medium">{listFieldLabel(config, field)}</p>
-                <Input
-                  id={
-                    options?.cardIndex != null
-                      ? `${fieldIdPrefix}-${field}`
-                      : undefined
-                  }
-                  type={field === "phone" ? "tel" : "text"}
-                  value={person[field] ?? ""}
-                  disabled={disabled}
-                  className="min-h-11"
-                  onChange={(event) =>
-                    setPerson({ ...person, [field]: event.target.value })
-                  }
-                />
-              </div>
+              <TextField
+                key={field}
+                id={`${fieldIdPrefix}-${field}`}
+                label={listFieldLabel(config, field)}
+                type={field === "phone" ? "tel" : "text"}
+                value={person[field] ?? ""}
+                disabled={disabled}
+                onChange={(next) => setPerson({ ...person, [field]: next })}
+              />
             )
           }
           if (field === "howEnded") {
@@ -792,15 +757,16 @@ export function ListEntryInput({
               displayOrder: i + 1,
             }))
             return (
-              <div key={field} className="space-y-1.5">
-                <p className="text-sm font-medium">{listFieldLabel(config, "howEnded")}</p>
-                <RadioOptionList
-                  options={optionsList}
-                  value={person.howEnded}
-                  disabled={disabled}
-                  onValueChange={(value) => setPerson({ ...person, howEnded: value })}
-                />
-              </div>
+              <SingleChoiceField
+                key={field}
+                id={`${fieldIdPrefix}-howEnded`}
+                label={listFieldLabel(config, "howEnded")}
+                value={person.howEnded}
+                disabled={disabled}
+                clearable={false}
+                onChange={(value) => setPerson({ ...person, howEnded: value })}
+                options={optionsList}
+              />
             )
           }
           return null
@@ -835,16 +801,13 @@ export function ListEntryInput({
   ) {
     return (
       <div className="space-y-3">
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium">{listFieldLabel(config, "what")}</p>
-          <Input
-            id={cardIndex != null ? `${id}-card-${cardIndex}-first` : undefined}
-            value={history.what ?? ""}
-            disabled={disabled}
-            className="min-h-11"
-            onChange={(event) => setHistory({ ...history, what: event.target.value })}
-          />
-        </div>
+        <TextField
+          id={cardIndex != null ? `${id}-card-${cardIndex}-first` : `${id}-what`}
+          label={listFieldLabel(config, "what")}
+          value={history.what ?? ""}
+          disabled={disabled}
+          onChange={(next) => setHistory({ ...history, what: next })}
+        />
         <div className="min-w-0 space-y-1.5">
           <HistoryWhenField
             id={cardIndex != null ? `${id}-card-${cardIndex}-when` : `${id}-when`}

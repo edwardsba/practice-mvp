@@ -3,16 +3,13 @@
 import { useState } from "react"
 
 import { FlexibleDateField } from "@/components/shared/date-fields"
+import { ListField, SingleChoiceField, TextField, TickField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   partialDateFromYearMonthDay,
   yearMonthDayFromPartialDate,
 } from "@/lib/dates/partial-date"
 import { SUICIDE_ATTEMPT_YEAR_REQUIRED } from "@/lib/treatment-plans/parse-form"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import type {
   CheckboxOption,
   SupportServiceOption,
@@ -40,21 +37,19 @@ export function FormCheckboxField({
   const [checked, setChecked] = useState(defaultChecked)
 
   return (
-    <div className="flex items-start gap-3">
-      <Checkbox
-        id={id}
-        checked={checked}
-        onCheckedChange={(value) => {
-          const next = value === true
-          setChecked(next)
-          onCheckedChangeExtra?.(next)
-        }}
-      />
-      <input type="hidden" name={name} value={checked ? "on" : ""} />
-      <Label htmlFor={id} className="cursor-pointer font-normal leading-snug">
-        {label}
-      </Label>
-    </div>
+    <TickField
+      id={id}
+      name={name}
+      label={label}
+      hideLabel
+      rowLabel={label}
+      value="on"
+      checked={checked}
+      onChange={(next) => {
+        setChecked(next)
+        onCheckedChangeExtra?.(next)
+      }}
+    />
   )
 }
 
@@ -104,18 +99,6 @@ export function MultiSelectSectionFields({
     value.other.length > 0 ? value.other : []
   )
 
-  function addOtherRow() {
-    setOtherItems((items) => [...items, ""])
-  }
-
-  function updateOtherRow(index: number, text: string) {
-    setOtherItems((items) => items.map((item, i) => (i === index ? text : item)))
-  }
-
-  function removeOtherRow(index: number) {
-    setOtherItems((items) => items.filter((_, i) => i !== index))
-  }
-
   return (
     <div className="space-y-4">
       <div
@@ -134,28 +117,14 @@ export function MultiSelectSectionFields({
 
       {allowOther ? (
         <div className="space-y-3 border-t pt-4">
-          <p className="text-sm font-medium">Other</p>
-          {otherItems.map((item, index) => (
-            <div key={index} className="flex gap-2">
-              <Input
-                name={`${prefix}_other`}
-                value={item}
-                onChange={(e) => updateOtherRow(index, e.target.value)}
-                placeholder="Custom item"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => removeOtherRow(index)}
-              >
-                Remove
-              </Button>
-            </div>
-          ))}
-          <Button type="button" variant="outline" size="sm" onClick={addOtherRow}>
-            Add other
-          </Button>
+          <ListField
+            id={`${prefix}_other`}
+            label="Other"
+            name={`${prefix}_other`}
+            values={otherItems}
+            onChange={setOtherItems}
+            placeholder="Custom item"
+          />
         </div>
       ) : null}
     </div>
@@ -177,28 +146,18 @@ export function SingleSelectSectionFields({
   const [selected, setSelected] = useState<string>(value.selected ?? "")
 
   return (
-    <RadioGroup
+    <SingleChoiceField
+      id={name}
       name={name}
+      label="Treatment model"
+      hideLabel
       value={selected}
-      onValueChange={setSelected}
-      className="space-y-3"
-    >
-      {options.map((option) => (
-        <div key={option.key} className="flex items-start gap-3">
-          <RadioGroupItem
-            value={option.key}
-            id={`${name}_${option.key}`}
-            className="mt-0.5"
-          />
-          <Label
-            htmlFor={`${name}_${option.key}`}
-            className="cursor-pointer font-normal leading-snug"
-          >
-            {option.label}
-          </Label>
-        </div>
-      ))}
-    </RadioGroup>
+      onChange={setSelected}
+      options={options.map((option) => ({
+        value: option.key,
+        label: option.label,
+      }))}
+    />
   )
 }
 
@@ -248,42 +207,15 @@ export function SmartGoalsFields({
     initialItems.length > 0 ? initialItems : []
   )
 
-  function addRow() {
-    setItems((rows) => [...rows, ""])
-  }
-
-  function updateRow(index: number, text: string) {
-    setItems((rows) => rows.map((row, i) => (i === index ? text : row)))
-  }
-
-  function removeRow(index: number) {
-    setItems((rows) => rows.filter((_, i) => i !== index))
-  }
-
   return (
-    <div className="space-y-3">
-      {items.map((item, index) => (
-        <div key={index} className="flex gap-2">
-          <Input
-            name="smart_goals"
-            value={item}
-            onChange={(e) => updateRow(index, e.target.value)}
-            placeholder="SMART goal"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => removeRow(index)}
-          >
-            Remove
-          </Button>
-        </div>
-      ))}
-      <Button type="button" variant="outline" size="sm" onClick={addRow}>
-        Add SMART goal
-      </Button>
-    </div>
+    <ListField
+      id="smart_goals"
+      label="SMART Goals"
+      name="smart_goals"
+      values={items}
+      onChange={setItems}
+      placeholder="SMART goal"
+    />
   )
 }
 
@@ -363,16 +295,14 @@ export function SuicideAttemptsFields({
               </p>
             ) : null}
           </div>
-          <div className="min-w-0 space-y-1.5">
-            <Label className="text-xs">Notes</Label>
-            <Input
-              name="suicide_attempt_notes"
-              value={item.notes ?? ""}
-              onChange={(e) => updateRow(index, { notes: e.target.value })}
-              placeholder="Method, circumstances, etc. (clinician record only — not shown in reports)"
-              className="min-w-0 w-full"
-            />
-          </div>
+          <TextField
+            id={`suicide_attempt_notes_${item.id}`}
+            name="suicide_attempt_notes"
+            label="Notes"
+            value={item.notes ?? ""}
+            onChange={(notes) => updateRow(index, { notes })}
+            placeholder="Method, circumstances, etc. (clinician record only — not shown in reports)"
+          />
           <Button
             type="button"
             variant="outline"

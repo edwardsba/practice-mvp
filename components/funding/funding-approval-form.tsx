@@ -13,6 +13,14 @@ import { saveProfessionalAction } from "@/lib/actions/contacts"
 import { ProfessionalForm } from "@/components/contacts/professional-form"
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import {
+  SingleChoiceField,
+  LockedField,
+  LongTextField,
+  NumberField,
+  SelectField,
+  TextField,
+} from "@/components/shared/fields"
+import {
   clearFundingApprovalDraft,
   loadFundingApprovalDraft,
   saveFundingApprovalDraft,
@@ -45,9 +53,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import {
   Sheet,
   SheetContent,
@@ -61,10 +66,6 @@ import {
   isMedicareClaim,
 } from "@/lib/funding/format"
 import { cn } from "@/lib/utils"
-
-const selectClassName = cn(
-  "flex h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
-)
 
 type ClientOption = {
   clientId: string
@@ -533,235 +534,197 @@ export function FundingApprovalForm({
   const formBody = (
     <>
     <form action={formAction} className="space-y-6">
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Type</legend>
-        <div className="flex flex-wrap gap-4">
-          <label className="inline-flex min-h-11 items-center gap-2 text-sm">
-            <input
-              type="radio"
-              name="form_kind"
-              value="referral"
-              checked={isReferral}
-              onChange={() => onFormKindChange("referral")}
-            />
-            Referral
-          </label>
-          <label className="inline-flex min-h-11 items-center gap-2 text-sm">
-            <input
-              type="radio"
-              name="form_kind"
-              value="approval"
-              checked={!isReferral}
-              onChange={() => onFormKindChange("approval")}
-            />
-            Funding approval
-          </label>
-        </div>
-      </fieldset>
+      <input type="hidden" name="form_kind" value={formKind} />
+      <SingleChoiceField
+        id="form_kind"
+        label="Type"
+        value={formKind}
+        required
+        clearable={false}
+        onChange={(value) => onFormKindChange(value as FundingFormKind)}
+        options={[
+          { value: "referral", label: "Referral" },
+          { value: "approval", label: "Funding approval" },
+        ]}
+      />
 
       {hideClientField ? (
         <input type="hidden" name="client_id" value={clientId} />
       ) : (
-        <div className="space-y-2">
-          <Label htmlFor="client_id">Client</Label>
-          <select
-            id="client_id"
-            name="client_id"
-            required
-            value={clientId}
-            onChange={(event) => {
-              setClientId(event.target.value)
-              setClaimId("")
-            }}
-            className={selectClassName}
-          >
-            <option value="" disabled>
-              Select a client
+        <SelectField
+          id="client_id"
+          label="Client"
+          name="client_id"
+          required
+          value={clientId}
+          onChange={(value) => {
+            setClientId(value)
+            setClaimId("")
+          }}
+        >
+          <option value="" disabled>
+            Select a client
+          </option>
+          {clients.map((client) => (
+            <option key={client.clientId} value={client.clientId}>
+              {client.lastName}, {client.firstName}
             </option>
-            {clients.map((client) => (
-              <option key={client.clientId} value={client.clientId}>
-                {client.lastName}, {client.firstName}
-              </option>
-            ))}
-          </select>
-        </div>
+          ))}
+        </SelectField>
       )}
 
       <div className={cn("grid gap-4", !isReferral && "sm:grid-cols-2")}>
-        <div className="space-y-2">
-          <Label htmlFor="claim_id">Claim</Label>
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              id="claim_id"
-              name="claim_id"
-              required={!isReferral}
-              value={claimId}
-              onChange={(event) => onClaimChange(event.target.value)}
-              className={selectClassName}
-            >
-              <option value="" disabled={!isReferral}>
-                {isReferral ? "No claim (optional)" : "Select claim"}
+        <div>
+          <SelectField
+            id="claim_id"
+            label="Claim"
+            name="claim_id"
+            required={!isReferral}
+            value={claimId}
+            onChange={onClaimChange}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  saveCurrentDraft()
+                  const returnToUrl = currentUrl
+                  const claimUrl = `/funding/claims/new?${clientId ? `client_id=${clientId}&` : ""}returnTo=${encodeURIComponent(returnToUrl)}`
+                  window.location.href = claimUrl
+                }}
+              >
+                + Add claim
+              </Button>
+            }
+          >
+            <option value="" disabled={!isReferral}>
+              {isReferral ? "No claim (optional)" : "Select claim"}
+            </option>
+            {claimSelectOptions.map((claim) => (
+              <option key={claim.claimId} value={claim.claimId}>
+                {claim.claimTypeName}
+                {"startDate" in claim && claim.startDate
+                  ? ` (${claim.startDate})`
+                  : ""}
               </option>
-              {claimSelectOptions.map((claim) => (
-                <option key={claim.claimId} value={claim.claimId}>
-                  {claim.claimTypeName}
-                  {"startDate" in claim && claim.startDate
-                    ? ` (${claim.startDate})`
-                    : ""}
-                </option>
-              ))}
-            </select>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                saveCurrentDraft()
-                const returnToUrl = currentUrl
-                const claimUrl = `/funding/claims/new?${clientId ? `client_id=${clientId}&` : ""}returnTo=${encodeURIComponent(returnToUrl)}`
-                window.location.href = claimUrl
-              }}
-            >
-              + Add claim
-            </Button>
-          </div>
+            ))}
+          </SelectField>
         </div>
 
         {isReferral ? (
           <input type="hidden" name="funding_approval_type_id" value="" />
         ) : (
-          <div className="space-y-2">
-            <Label htmlFor="funding_approval_type_id">Funding approval type</Label>
-            <select
-              id="funding_approval_type_id"
-              name="funding_approval_type_id"
-              required
-              value={approvalTypeId}
-              onChange={(event) => setApprovalTypeId(event.target.value)}
-              className={selectClassName}
-            >
-              <option value="" disabled>
-                Select approval type
+          <SelectField
+            id="funding_approval_type_id"
+            label="Funding approval type"
+            name="funding_approval_type_id"
+            required
+            value={approvalTypeId}
+            onChange={setApprovalTypeId}
+          >
+            <option value="" disabled>
+              Select approval type
+            </option>
+            {filteredApprovalTypes.map((type) => (
+              <option
+                key={type.fundingApprovalTypeId}
+                value={type.fundingApprovalTypeId}
+              >
+                {type.name}
               </option>
-              {filteredApprovalTypes.map((type) => (
-                <option
-                  key={type.fundingApprovalTypeId}
-                  value={type.fundingApprovalTypeId}
-                >
-                  {type.name}
-                </option>
-              ))}
-            </select>
-          </div>
+            ))}
+          </SelectField>
         )}
       </div>
 
       <fieldset className="space-y-4 rounded-lg border p-4">
         <legend className="px-1 text-sm font-medium">Referral</legend>
 
-        <div className="space-y-2">
-          <Label htmlFor="referrer_id">
-            Referrer
-            {isMedicare ? (
-              <span className="ml-1 text-destructive">*</span>
-            ) : null}
-          </Label>
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              id="referrer_id"
-              name="referrer_id"
-              required={isMedicare}
-              value={referrerId}
-              onChange={(event) => {
-                const value = event.target.value
-                setReferrerId(value)
-                if (value) {
-                  setReferralSource("")
-                  setReferrerRelationshipId("")
-                  setReferrerOther("")
-                }
-              }}
-              className={selectClassName}
-            >
-              <option value="">Select referrer</option>
-              {referrerOptions.map((referrer) => {
-                const name = [
-                  referrer.title?.trim(),
-                  referrer.firstName.trim(),
-                  referrer.lastName.trim(),
-                ]
-                  .filter(Boolean)
-                  .join(" ")
-                const detail =
-                  referrer.professionName?.trim() ||
-                  referrer.organisationName?.trim() ||
-                  ""
-                return (
-                  <option
-                    key={referrer.professionalId}
-                    value={referrer.professionalId}
-                  >
-                    {name}
-                    {detail ? ` — ${detail}` : ""}
-                  </option>
-                )
-              })}
-            </select>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setAddingProfessional(true)}
-            >
-              + Add professional
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {isMedicare
-              ? "Required for Medicare claims."
-              : "Leave blank for self, family or friend referrals."}
-          </p>
+        <div>
+          <SelectField
+            id="referrer_id"
+            label="Referrer"
+            name="referrer_id"
+            required={isMedicare}
+            requiredMark={isMedicare}
+            value={referrerId}
+            onChange={(value) => {
+              setReferrerId(value)
+              if (value) {
+                setReferralSource("")
+                setReferrerRelationshipId("")
+                setReferrerOther("")
+              }
+            }}
+            emptyLabel="Select referrer"
+            hint={
+              isMedicare
+                ? "Required for Medicare claims."
+                : "Leave blank for self, family or friend referrals."
+            }
+            options={referrerOptions.map((referrer) => {
+              const name = [
+                referrer.title?.trim(),
+                referrer.firstName.trim(),
+                referrer.lastName.trim(),
+              ]
+                .filter(Boolean)
+                .join(" ")
+              const detail =
+                referrer.professionName?.trim() ||
+                referrer.organisationName?.trim() ||
+                ""
+              return {
+                value: referrer.professionalId,
+                label: `${name}${detail ? ` — ${detail}` : ""}`,
+              }
+            })}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setAddingProfessional(true)}
+              >
+                + Add professional
+              </Button>
+            }
+          />
         </div>
 
         {showReferralSource ? (
           <>
-            <div className="space-y-2">
-              <Label htmlFor="referral_source">Referral source</Label>
-              <select
-                id="referral_source"
-                name="referral_source"
-                value={referralSource}
-                onChange={(event) => {
-                  const value = event.target.value as ReferralSource | ""
-                  setReferralSource(value)
-                  if (value === "self") {
-                    setReferrerRelationshipId("")
-                    setReferrerOther("")
-                  } else if (value !== "family_or_friend" && value !== "other") {
-                    setReferrerRelationshipId("")
-                    setReferrerOther("")
-                  }
-                }}
-                className={selectClassName}
-              >
-                <option value="">Select…</option>
-                {REFERRAL_SOURCES.map((source) => (
-                  <option key={source} value={source}>
-                    {REFERRAL_SOURCE_LABELS[source]}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SingleChoiceField
+              id="referral_source"
+              label="Referral source"
+              name="referral_source"
+              value={referralSource}
+              onChange={(value) => {
+                const next = value as ReferralSource | ""
+                setReferralSource(next)
+                if (next === "self") {
+                  setReferrerRelationshipId("")
+                  setReferrerOther("")
+                } else if (next !== "family_or_friend" && next !== "other") {
+                  setReferrerRelationshipId("")
+                  setReferrerOther("")
+                }
+              }}
+              options={REFERRAL_SOURCES.map((source) => ({
+                value: source,
+                label: REFERRAL_SOURCE_LABELS[source],
+              }))}
+            />
 
             {referralSource === "family_or_friend" ? (
               <div className="space-y-2">
-                <Label htmlFor="referrer_relationship_id">Who</Label>
-                <select
+                <SelectField
                   id="referrer_relationship_id"
+                  label="Who"
                   name="referrer_relationship_id"
                   value={whoValue}
-                  onChange={(event) => {
-                    const value = event.target.value
+                  onChange={(value) => {
                     if (value === "other") {
                       setReferrerRelationshipId("other")
                     } else {
@@ -769,7 +732,18 @@ export function FundingApprovalForm({
                       setReferrerOther("")
                     }
                   }}
-                  className={selectClassName}
+                  action={
+                    !addingPerson ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setAddingPerson(true)}
+                      >
+                        + Add person
+                      </Button>
+                    ) : undefined
+                  }
                 >
                   <option value="">Select…</option>
                   {relationshipOptions.map((person) => {
@@ -788,62 +762,47 @@ export function FundingApprovalForm({
                     )
                   })}
                   <option value="other">Other: describe</option>
-                </select>
+                </SelectField>
                 {whoValue === "other" ? (
-                  <Input
+                  <TextField
+                    id="referrer_other_inline"
+                    label="Describe"
+                    hideLabel
                     name="referrer_other"
                     value={referrerOther}
-                    onChange={(event) => setReferrerOther(event.target.value)}
+                    onChange={setReferrerOther}
                     placeholder="Describe who referred them"
                   />
                 ) : (
                   <input type="hidden" name="referrer_other" value="" />
                 )}
-                {!addingPerson ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setAddingPerson(true)}
-                  >
-                    + Add person
-                  </Button>
-                ) : (
+                {addingPerson ? (
                   <div className="space-y-2 rounded-md border p-3">
-                    <div className="space-y-2">
-                      <Label htmlFor="new_person_given_name">Given name</Label>
-                      <Input
-                        id="new_person_given_name"
-                        value={newPersonName}
-                        onChange={(event) =>
-                          setNewPersonName(event.target.value)
-                        }
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="new_person_role">Relationship</Label>
-                      <select
-                        id="new_person_role"
-                        value={newPersonRole}
-                        onChange={(event) =>
-                          setNewPersonRole(
-                            event.target.value as RelationshipToClient | ""
-                          )
-                        }
-                        className={selectClassName}
-                      >
-                        <option value="">Select…</option>
-                        {ADDABLE_RELATIONSHIP_GROUPS.map((group) => (
-                          <optgroup key={group.label} label={group.label}>
-                            {group.roles.map((role) => (
-                              <option key={role} value={role}>
-                                {RELATIONSHIP_TO_CLIENT_LABELS[role]}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ))}
-                      </select>
-                    </div>
+                    <TextField
+                      id="new_person_given_name"
+                      label="Given name"
+                      value={newPersonName}
+                      onChange={setNewPersonName}
+                    />
+                    <SelectField
+                      id="new_person_role"
+                      label="Relationship"
+                      value={newPersonRole}
+                      onChange={(value) =>
+                        setNewPersonRole(value as RelationshipToClient | "")
+                      }
+                    >
+                      <option value="">Select…</option>
+                      {ADDABLE_RELATIONSHIP_GROUPS.map((group) => (
+                        <optgroup key={group.label} label={group.label}>
+                          {group.roles.map((role) => (
+                            <option key={role} value={role}>
+                              {RELATIONSHIP_TO_CLIENT_LABELS[role]}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </SelectField>
                     {personError ? (
                       <p className="text-sm text-destructive">{personError}</p>
                     ) : null}
@@ -869,18 +828,18 @@ export function FundingApprovalForm({
                       </Button>
                     </div>
                   </div>
-                )}
+                ) : null}
               </div>
             ) : null}
 
             {referralSource === "other" ? (
               <div className="space-y-2">
-                <Label htmlFor="referrer_other">Describe</Label>
-                <Input
+                <TextField
                   id="referrer_other"
+                  label="Describe"
                   name="referrer_other"
                   value={referrerOther}
-                  onChange={(event) => setReferrerOther(event.target.value)}
+                  onChange={setReferrerOther}
                   placeholder="Describe the referral source"
                 />
                 <input type="hidden" name="referrer_relationship_id" value="" />
@@ -911,13 +870,13 @@ export function FundingApprovalForm({
             value={referralDate}
             onChange={setReferralDate}
           />
-          <div className="space-y-2 sm:col-span-2">
-            <Label htmlFor="referrer_comments">Referrer comments</Label>
-            <Textarea
+          <div className="sm:col-span-2">
+            <LongTextField
               id="referrer_comments"
+              label="Referrer comments"
               name="referrer_comments"
               value={referrerComments}
-              onChange={(event) => setReferrerComments(event.target.value)}
+              onChange={setReferrerComments}
               rows={3}
             />
           </div>
@@ -953,45 +912,34 @@ export function FundingApprovalForm({
           />
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="appointments_approved">Appointments approved</Label>
-              <Input
-                id="appointments_approved"
-                name="appointments_approved"
-                type="number"
-                min={0}
-                value={appointmentsApproved}
-                onChange={(event) =>
-                  setAppointmentsApproved(event.target.value)
-                }
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Appointments attended</Label>
-              <Input
-                readOnly
-                value={initialValues?.appointmentsAttended ?? 0}
-                className="bg-muted"
-              />
-            </div>
+            <NumberField
+              id="appointments_approved"
+              label="Appointments approved"
+              name="appointments_approved"
+              min={0}
+              value={appointmentsApproved}
+              onChange={setAppointmentsApproved}
+            />
+            <LockedField
+              id="appointments_attended"
+              label="Appointments attended"
+              value={String(initialValues?.appointmentsAttended ?? 0)}
+            />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="approval_status">Status</Label>
-            <select
-              id="approval_status"
-              name="approval_status"
-              value={approvalStatus}
-              onChange={(event) => setApprovalStatus(event.target.value)}
-              className={selectClassName}
-            >
-              {APPROVAL_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {APPROVAL_STATUS_LABELS[status]}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SingleChoiceField
+            id="approval_status"
+            label="Status"
+            name="approval_status"
+            value={approvalStatus}
+            required
+            clearable={false}
+            onChange={setApprovalStatus}
+            options={APPROVAL_STATUSES.map((status) => ({
+              value: status,
+              label: APPROVAL_STATUS_LABELS[status],
+            }))}
+          />
         </fieldset>
       )}
 

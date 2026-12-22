@@ -1,0 +1,15 @@
+---
+description: Round notes. Applies to every change.
+alwaysApply: true
+---
+
+**Round notes.** Every round (including fix rounds such as `CE.1a.2`) ends by committing `docs/cursor-reports/<round>.md` before you push. Ben never copies it: Claude reads it from GitHub. Tell Claude as much as helps it decide well. Include:
+
+1. **What changed:** the files and what each change does, in a line each.
+2. **The completeness check:** before pushing, search for anything this round should have covered but didn't. Say what you searched for, what you found, and whether you fixed it (in scope) or left it (out of scope, and why).
+3. **Choices and assumptions:** wherever the prompt left room, what you chose and why.
+4. **Anything unsure:** where you're not certain it's right, and what Claude should check.
+5. **Checks run, with results:** `tsc`, guards, self-tests and the lint count. Also the phone-width check: where you could open the app, which screens you checked at 375 px and what you saw. Where you couldn't, say so.
+6. **Noticed outside the round:** bugs, copies of shared code, or anything for the to-do list. Don't fix these. Just list them.
+
+Your final chat message stays short and ends with "Done. Tell Claude: '<round> done'".

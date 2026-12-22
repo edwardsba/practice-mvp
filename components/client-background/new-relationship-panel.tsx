@@ -4,7 +4,7 @@ import { useState } from "react"
 
 import { ContextStrip } from "@/components/client-background/context-strip"
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
-import { SelectField } from "@/components/client-background/fields"
+import { SingleChoiceField, TextField } from "@/components/client-background/fields"
 import { FlexibleDateField } from "@/components/shared/date-fields"
 import { RelationshipEditFooter } from "@/components/client-background/relationship-edit-footer"
 import {
@@ -13,7 +13,6 @@ import {
   emptyPersonDraft,
   type PersonDraft,
 } from "@/components/client-background/relationship-panel-shared"
-import { TextField } from "@/components/client-background/fields"
 import { resolveFormContext } from "@/lib/client-background/form-context"
 import {
   NEW_RELATIONSHIP_ENTRY_POINTS,
@@ -162,19 +161,13 @@ export function NewRelationshipPanel({
               value={personDraft.givenName}
               onChange={(givenName) => patchPerson({ givenName })}
             />
-            <SelectField
+            <SingleChoiceField
               id={`new-rel-${kind}-sex`}
               label="Sex"
               value={personDraft.sex}
               onChange={(sex) => patchPerson({ sex })}
-            >
-              <option value="">Not recorded</option>
-              {SEX_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </SelectField>
+              options={SEX_OPTIONS.map((option) => ({ value: option, label: option }))}
+            />
             <FlexibleDateField
               id={`new-rel-${kind}-dob`}
               dateLabel="Date of birth or age"

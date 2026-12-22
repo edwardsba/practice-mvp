@@ -7,6 +7,9 @@ import { mobileControlClassName } from "@/components/shared/fields/select-class"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 
+/** Session notes only. Inline has no border; expanded keeps one. */
+export type LongTextFullHeight = "inline" | "expanded"
+
 export const LongTextField = forwardRef(function LongTextField({
   id,
   label,
@@ -25,10 +28,10 @@ export const LongTextField = forwardRef(function LongTextField({
   hideLabel,
   name,
   client,
+  action,
   rows,
   maxLength,
-  className,
-  controlClassName,
+  fullHeight,
 }: {
   id: string
   label: string
@@ -47,14 +50,27 @@ export const LongTextField = forwardRef(function LongTextField({
   hideLabel?: boolean
   name?: string
   client?: ReactNode
+  action?: ReactNode
   rows?: number
   maxLength?: number
-  className?: string
-  controlClassName?: string
+  /** Session notes editor only. */
+  fullHeight?: LongTextFullHeight
 },
 ref: ForwardedRef<HTMLTextAreaElement>) {
   const showInvalid = Boolean(invalid || error)
   const controlled = value !== undefined
+  const frameClassName =
+    fullHeight === "inline"
+      ? "h-full"
+      : fullHeight === "expanded"
+        ? "flex min-h-0 flex-1 flex-col"
+        : undefined
+  const controlClassName =
+    fullHeight === "inline"
+      ? "h-full min-h-[280px] resize-none border-0 p-0 shadow-none focus-visible:ring-0"
+      : fullHeight === "expanded"
+        ? "min-h-0 flex-1 resize-none text-base"
+        : undefined
   return (
     <Field
       id={id}
@@ -66,7 +82,8 @@ ref: ForwardedRef<HTMLTextAreaElement>) {
       invalid={invalid}
       hideLabel={hideLabel}
       client={client}
-      className={className}
+      action={action}
+      className={frameClassName}
     >
       {(control) => (
         <Textarea

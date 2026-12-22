@@ -1,5 +1,7 @@
 "use client"
 
+import { type ReactNode } from "react"
+
 import { TextField } from "@/components/shared/fields/text-field"
 
 /** Search box: the text box with a placeholder. The accessible name is the label. */
@@ -14,7 +16,7 @@ export function SearchField({
   error,
   hideLabel = true,
   name,
-  className,
+  action,
 }: {
   id: string
   label: string
@@ -26,7 +28,7 @@ export function SearchField({
   error?: string | null
   hideLabel?: boolean
   name?: string
-  className?: string
+  action?: ReactNode
 }) {
   return (
     <TextField
@@ -41,7 +43,7 @@ export function SearchField({
       hideLabel={hideLabel}
       name={name}
       type="search"
-      className={className}
+      action={action}
     />
   )
 }

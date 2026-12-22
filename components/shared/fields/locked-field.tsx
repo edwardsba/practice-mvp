@@ -1,5 +1,7 @@
 "use client"
 
+import { type ReactNode } from "react"
+
 import { Field } from "@/components/shared/fields/field"
 import { lockedControlClassName } from "@/components/shared/fields/select-class"
 import { cn } from "@/lib/utils"
@@ -16,7 +18,7 @@ export function LockedField({
   hint,
   name,
   hideLabel,
-  className,
+  action,
 }: {
   id: string
   label: string
@@ -25,11 +27,11 @@ export function LockedField({
   hint?: string
   name?: string
   hideLabel?: boolean
-  className?: string
+  action?: ReactNode
 }) {
   const controlled = value !== undefined
   return (
-    <Field id={id} label={label} hint={hint} hideLabel={hideLabel} className={className}>
+    <Field id={id} label={label} hint={hint} hideLabel={hideLabel} action={action}>
       {(control) => (
         <input
           {...control}

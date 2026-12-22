@@ -23,10 +23,10 @@ export function NumberField({
   hideLabel,
   name,
   client,
+  action,
   min,
   max,
   step,
-  className,
 }: {
   id: string
   label: string
@@ -42,10 +42,10 @@ export function NumberField({
   hideLabel?: boolean
   name?: string
   client?: ReactNode
+  action?: ReactNode
   min?: number | string
   max?: number | string
   step?: number | string
-  className?: string
 }) {
   const controlled = value !== undefined
   const inputMode = stepAllowsDecimals(step) ? "decimal" : "numeric"
@@ -59,7 +59,7 @@ export function NumberField({
       error={error}
       hideLabel={hideLabel}
       client={client}
-      className={className}
+      action={action}
     >
       {(control) => (
         <Input

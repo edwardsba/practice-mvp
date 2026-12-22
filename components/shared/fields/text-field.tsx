@@ -23,6 +23,7 @@ export function TextField({
   hideLabel,
   name,
   client,
+  action,
   type = "text",
   inputMode,
   pattern,
@@ -30,7 +31,6 @@ export function TextField({
   autoFocus,
   readOnly,
   maxLength,
-  className,
 }: {
   id: string
   label: string
@@ -48,6 +48,7 @@ export function TextField({
   hideLabel?: boolean
   name?: string
   client?: ReactNode
+  action?: ReactNode
   type?: "text" | "email" | "tel" | "url" | "search" | "password"
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"]
   pattern?: string
@@ -55,7 +56,6 @@ export function TextField({
   autoFocus?: boolean
   readOnly?: boolean
   maxLength?: number
-  className?: string
 }) {
   const showInvalid = Boolean(invalid || error)
   const controlled = value !== undefined
@@ -70,7 +70,7 @@ export function TextField({
       invalid={invalid}
       hideLabel={hideLabel}
       client={client}
-      className={className}
+      action={action}
     >
       {(control) => (
         <Input

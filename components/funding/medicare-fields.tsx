@@ -18,7 +18,7 @@ export function MedicareFields({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+      <div className="grid gap-4 sm:grid-cols-[1fr_6rem]">
         <TextField
           id="medicare_card_number"
           label="Medicare card no."
@@ -35,7 +35,6 @@ export function MedicareFields({
           placeholder="1"
           maxLength={2}
           defaultValue={medicareIrn ?? ""}
-          className="sm:w-24"
         />
       </div>
       <MonthYearField

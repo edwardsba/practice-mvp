@@ -31,18 +31,19 @@ export function ProfessionsManager({
 
   return (
     <div className="space-y-6">
-      <form action={formAction} className="flex flex-wrap items-end gap-3">
+      <form action={formAction}>
         <TextField
           id="profession_name"
           name="profession_name"
           label="Profession name"
           required
           placeholder="e.g. GP, Caseworker"
-          className="min-w-[240px] flex-1"
+          action={
+            <Button type="submit" disabled={pending}>
+              {pending ? "Adding…" : "Add profession"}
+            </Button>
+          }
         />
-        <Button type="submit" disabled={pending}>
-          {pending ? "Adding…" : "Add profession"}
-        </Button>
       </form>
 
       {state.error ? (

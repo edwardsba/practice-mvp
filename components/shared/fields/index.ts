@@ -1,4 +1,4 @@
-export { Field, type FieldControlProps } from "@/components/shared/fields/field"
+export { type FieldControlProps } from "@/components/shared/fields/field"
 export { TextField } from "@/components/shared/fields/text-field"
 export { LongTextField } from "@/components/shared/fields/long-text-field"
 export { NumberField } from "@/components/shared/fields/number-field"

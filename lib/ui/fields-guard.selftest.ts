@@ -61,33 +61,10 @@ const TYPE_SEARCH = /type=["']search["']/
 const TYPE_FILE = /type=["']file["']/
 const CHOICE_BUTTONS = /\bChoiceButtons\b/
 
-/**
- * FD-10: a shared field must not be given a className that lets a neighbour shrink it.
- * These leftovers stay, each with a reason.
- */
-const FLEX_ALLOWLIST: { path: string; reason: string }[] = [
-  {
-    path: "components/contacts/professions-manager.tsx",
-    reason: "Add profession sat beside the name box on main; left for Ben.",
-  },
-  {
-    path: "components/funding/claim-types-manager.tsx",
-    reason: "Add claim type sat beside the name box on main; left for Ben.",
-  },
-  {
-    path: "components/session-notes/session-notes-editor.tsx",
-    reason: "Full-height session notes editor.",
-  },
-]
-
-const FLEX_ALLOW = new Map(FLEX_ALLOWLIST.map((row) => [row.path, row.reason]))
-
 const SHARED_FIELD =
   /<(TextField|LongTextField|TextAreaField|NumberField|SelectField|SingleChoiceField|MultiChoiceField|TickField|SearchField|FileField|LockedField|ListField)\b/g
 
-const FLEX_1 = /(?:^|[\s"'`])flex-1(?:$|[\s"'`])/
-
-/** Opening tag of a shared field, including `>` inside `{...}` props. */
+/** Opening tag, including `>` inside `{...}` props. */
 function openingTag(source: string, start: number): string {
   let depth = 0
   let quote: '"' | "'" | "`" | null = null
@@ -112,11 +89,82 @@ function openingTag(source: string, start: number): string {
   return source.slice(start)
 }
 
-function fieldClassNameHasFlex1(tag: string): boolean {
-  const match = tag.match(/\bclassName\s*=\s*(?:"([^"]*)"|'([^']*)'|\{`([^`]*)`\}|\{([^}]*)\})/)
-  if (!match) return false
-  const value = match[1] ?? match[2] ?? match[3] ?? match[4] ?? ""
-  return FLEX_1.test(` ${value} `)
+/** A layout prop on the field itself, not a class on a button inside `action`. */
+function fieldHasLayoutProp(tag: string): boolean {
+  let depth = 0
+  let quote: '"' | "'" | "`" | null = null
+  for (let i = 0; i < tag.length; i++) {
+    const ch = tag[i]
+    if (quote) {
+      if (ch === "\\") {
+        i++
+        continue
+      }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch
+      continue
+    }
+    if (ch === "{") depth++
+    else if (ch === "}") depth = Math.max(0, depth - 1)
+    else if (depth === 0 && (tag.startsWith("className", i) || tag.startsWith("controlClassName", i))) {
+      const before = i === 0 ? " " : tag[i - 1]
+      if (!/[A-Za-z0-9_]/.test(before)) return true
+    }
+  }
+  return false
+}
+
+function isRowFlex(className: string): boolean {
+  return /(?:^|\s)flex(?:\s|$)/.test(className) && !/(?:^|\s)flex-col(?:\s|$)/.test(className)
+}
+
+/**
+ * True when a shared field and a Button are both direct children of the same row flex.
+ * ListField keeps Remove beside the box; that file is not scanned.
+ */
+function fieldSharesRowWithButton(source: string): boolean {
+  type Frame = { name: string; rowFlex: boolean; field: boolean; button: boolean }
+  const stack: Frame[] = []
+  let i = 0
+  while (i < source.length) {
+    const start = source.indexOf("<", i)
+    if (start < 0) break
+    if (source.startsWith("</", start)) {
+      const end = source.indexOf(">", start)
+      const name = source.slice(start + 2, end).trim()
+      while (stack.length) {
+        const frame = stack.pop()!
+        if (frame.rowFlex && frame.field && frame.button) return true
+        if (frame.name === name) break
+      }
+      i = end + 1
+      continue
+    }
+    const nameMatch = source.slice(start + 1).match(/^([A-Za-z][\w.]*)/)
+    if (!nameMatch) {
+      i = start + 1
+      continue
+    }
+    const name = nameMatch[1]
+    const raw = openingTag(source, start)
+    const parent = stack[stack.length - 1]
+    if (parent) {
+      if (SHARED_FIELD.test(`<${name}`)) parent.field = true
+      if (name === "Button") parent.button = true
+      SHARED_FIELD.lastIndex = 0
+    }
+    const selfClosing = raw.endsWith("/>") || /^(input|br|img|hr)$/i.test(name)
+    if (!selfClosing) {
+      const classMatch = raw.match(/\bclassName\s*=\s*(?:"([^"]*)"|'([^']*)'|\{`([^`]*)`\})/)
+      const className = classMatch ? (classMatch[1] ?? classMatch[2] ?? classMatch[3] ?? "") : ""
+      stack.push({ name, rowFlex: isRowFlex(className), field: false, button: false })
+    }
+    i = start + raw.length
+  }
+  return stack.some((frame) => frame.rowFlex && frame.field && frame.button)
 }
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -205,8 +253,9 @@ for (const row of ALLOWLIST) {
   assert.ok(row.reason.trim().length > 0, `Allowlist entry needs a reason: ${row.path}`)
 }
 
-const flexOffenders: string[] = []
-const flexSeen = new Set<string>()
+const layoutOffenders: string[] = []
+const rowOffenders: string[] = []
+const fullHeightUsers: string[] = []
 
 for (const file of walk(REPO_ROOT)) {
   const rel = relative(REPO_ROOT, file).replace(/\\/g, "/")
@@ -214,40 +263,42 @@ for (const file of walk(REPO_ROOT)) {
   if (rel.startsWith("components/shared/date-fields/")) continue
   if (rel.startsWith("node_modules/") || rel.startsWith(".next/")) continue
   if (!/\.(ts|tsx)$/.test(rel)) continue
+  if (rel === "lib/ui/fields-guard.selftest.ts") continue
 
   const source = readFileSync(file, "utf8")
   SHARED_FIELD.lastIndex = 0
   let match: RegExpExecArray | null
-  let squeezed = false
   while ((match = SHARED_FIELD.exec(source))) {
     const tag = openingTag(source, match.index)
-    if (fieldClassNameHasFlex1(tag)) squeezed = true
+    if (fieldHasLayoutProp(tag)) layoutOffenders.push(`${rel}: ${match[1]}`)
   }
-  if (!squeezed) continue
-  flexSeen.add(rel)
-  if (FLEX_ALLOW.has(rel)) continue
-  flexOffenders.push(rel)
+  if (rel.endsWith(".tsx") && fieldSharesRowWithButton(source)) rowOffenders.push(rel)
+  if (/\bfullHeight\b/.test(source)) fullHeightUsers.push(rel)
 }
 
-const unusedFlex = [...FLEX_ALLOW.keys()].filter((path) => !flexSeen.has(path))
-
 assert.deepEqual(
-  flexOffenders,
+  layoutOffenders,
   [],
-  `Fields guard failed (shared field className contains flex-1):\n${flexOffenders
+  `Fields guard failed (page sets a shared field layout class):\n${layoutOffenders
     .map((row) => `  - ${row}`)
     .join("\n")}`
 )
 
 assert.deepEqual(
-  unusedFlex,
+  rowOffenders,
   [],
-  `Fields guard flex-1 allowlist entries no longer needed:\n${unusedFlex.map((p) => `  - ${p}`).join("\n")}`
+  `Fields guard failed (shared field shares a flex row with a Button):\n${rowOffenders
+    .map((row) => `  - ${row}`)
+    .join("\n")}`
 )
 
-for (const row of FLEX_ALLOWLIST) {
-  assert.ok(row.reason.trim().length > 0, `Flex allowlist entry needs a reason: ${row.path}`)
-}
+assert.deepEqual(
+  fullHeightUsers,
+  ["components/session-notes/session-notes-editor.tsx"],
+  `Fields guard failed (fullHeight is only for the session notes editor):\n${fullHeightUsers
+    .map((row) => `  - ${row}`)
+    .join("\n")}`
+)
 
 console.log(
   `fields-guard.selftest.ts: ok (allowlist ${ALLOWLIST.length} reasoned leftovers)`

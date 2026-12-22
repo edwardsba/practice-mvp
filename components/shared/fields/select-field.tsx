@@ -35,7 +35,7 @@ export function SelectField({
   hideLabel,
   name,
   client,
-  className,
+  action,
 }: {
   id: string
   label: string
@@ -57,7 +57,7 @@ export function SelectField({
   hideLabel?: boolean
   name?: string
   client?: ReactNode
-  className?: string
+  action?: ReactNode
 }) {
   const controlled = value !== undefined
   return (
@@ -70,7 +70,7 @@ export function SelectField({
       error={error}
       hideLabel={hideLabel}
       client={client}
-      className={className}
+      action={action}
     >
       {(control) => (
         <div className="relative min-w-0">

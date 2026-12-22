@@ -302,7 +302,6 @@ export function SuicideAttemptsFields({
             value={item.notes ?? ""}
             onChange={(notes) => updateRow(index, { notes })}
             placeholder="Method, circumstances, etc. (clinician record only — not shown in reports)"
-            className="min-w-0 w-full"
           />
           <Button
             type="button"

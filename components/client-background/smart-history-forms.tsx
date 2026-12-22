@@ -75,6 +75,13 @@ export function NewIssueForm({
               }
               onIssueChange({ ...draft, relationshipRecordId: value || null, aboutOther: "" })
             }}
+            action={
+              onAddPerson ? (
+                <button type="button" className="text-sm text-primary underline-offset-2 hover:underline" onClick={onAddPerson}>
+                  + Add person
+                </button>
+              ) : undefined
+            }
           >
             <option value="">Select…</option>
             {relationships.map((person) => (
@@ -91,11 +98,6 @@ export function NewIssueForm({
               value={draft.aboutOther}
               onChange={(aboutOther) => onIssueChange({ ...draft, relationshipRecordId: null, aboutOther })}
             />
-          ) : null}
-          {onAddPerson ? (
-            <button type="button" className="text-sm text-primary underline-offset-2 hover:underline" onClick={onAddPerson}>
-              + Add person
-            </button>
           ) : null}
         </>
       ) : null}

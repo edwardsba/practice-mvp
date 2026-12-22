@@ -12,8 +12,10 @@ export type FieldControlProps = {
 }
 
 /**
- * FD-1 anatomy: label above → control → one help line, or an error that replaces it.
+ * FD-1 anatomy: label above → the control → one help line, or an error that replaces it.
  * A red * is a separate setting (`requiredMark`); `required` still marks the control.
+ * FD-10: a button that goes with the field is `action`, on its own line under the help or error.
+ * `className` is for shared fields only. Pages do not pass layout classes.
  */
 export function Field({
   id,
@@ -25,6 +27,7 @@ export function Field({
   invalid,
   hideLabel,
   client,
+  action,
   className,
   children,
 }: {
@@ -41,6 +44,8 @@ export function Field({
   invalid?: boolean
   hideLabel?: boolean
   client?: ReactNode
+  /** A button that goes with this field. Shown under the help line or error. */
+  action?: ReactNode
   className?: string
   children: ReactNode | ((control: FieldControlProps) => ReactNode)
 }) {
@@ -57,7 +62,7 @@ export function Field({
   }
 
   return (
-    <div className={cn("min-w-0 space-y-1.5", className)}>
+    <div className={cn("w-full min-w-0 space-y-1.5", className)}>
       {hideLabel ? (
         <span id={labelId} className="sr-only">
           {label}
@@ -84,6 +89,7 @@ export function Field({
           {hint}
         </p>
       ) : null}
+      {action ? <div className="flex justify-start">{action}</div> : null}
     </div>
   )
 }

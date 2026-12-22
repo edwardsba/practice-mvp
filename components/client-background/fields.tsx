@@ -3,7 +3,6 @@
  * Prefer importing from `@/components/shared/fields`.
  */
 export {
-  Field,
   TextField,
   TextAreaField,
   LongTextField,

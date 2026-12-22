@@ -44,8 +44,7 @@ export function SessionNotesEditor({
             <LongTextField
               id="session-notes-inline"
               {...sharedFieldProps}
-              className="h-full"
-              controlClassName="h-full min-h-[280px] resize-none border-0 p-0 shadow-none focus-visible:ring-0"
+              fullHeight="inline"
             />
           )}
         </CardContent>
@@ -63,8 +62,7 @@ export function SessionNotesEditor({
             id="session-notes-expanded"
             {...sharedFieldProps}
             autoFocus
-            className="flex min-h-0 flex-1 flex-col"
-            controlClassName="min-h-0 flex-1 resize-none text-base"
+            fullHeight="expanded"
           />
         </div>
       ) : null}

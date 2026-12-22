@@ -64,15 +64,16 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
 
   return (
     <div className="space-y-4">
-      <SearchField
-        id="clients_search"
-        label="Search clients by name"
-        hideLabel
-        placeholder="Search by name…"
-        value={query}
-        onChange={setQuery}
-        className="max-w-sm"
-      />
+      <div className="max-w-sm">
+        <SearchField
+          id="clients_search"
+          label="Search clients by name"
+          hideLabel
+          placeholder="Search by name…"
+          value={query}
+          onChange={setQuery}
+        />
+      </div>
       <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>

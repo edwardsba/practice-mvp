@@ -574,7 +574,7 @@ export function FundingApprovalForm({
       )}
 
       <div className={cn("grid gap-4", !isReferral && "sm:grid-cols-2")}>
-        <div className="space-y-2">
+        <div>
           <SelectField
             id="claim_id"
             label="Claim"
@@ -582,6 +582,21 @@ export function FundingApprovalForm({
             required={!isReferral}
             value={claimId}
             onChange={onClaimChange}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  saveCurrentDraft()
+                  const returnToUrl = currentUrl
+                  const claimUrl = `/funding/claims/new?${clientId ? `client_id=${clientId}&` : ""}returnTo=${encodeURIComponent(returnToUrl)}`
+                  window.location.href = claimUrl
+                }}
+              >
+                + Add claim
+              </Button>
+            }
           >
             <option value="" disabled={!isReferral}>
               {isReferral ? "No claim (optional)" : "Select claim"}
@@ -595,19 +610,6 @@ export function FundingApprovalForm({
               </option>
             ))}
           </SelectField>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              saveCurrentDraft()
-              const returnToUrl = currentUrl
-              const claimUrl = `/funding/claims/new?${clientId ? `client_id=${clientId}&` : ""}returnTo=${encodeURIComponent(returnToUrl)}`
-              window.location.href = claimUrl
-            }}
-          >
-            + Add claim
-          </Button>
         </div>
 
         {isReferral ? (
@@ -639,7 +641,7 @@ export function FundingApprovalForm({
       <fieldset className="space-y-4 rounded-lg border p-4">
         <legend className="px-1 text-sm font-medium">Referral</legend>
 
-        <div className="space-y-2">
+        <div>
           <SelectField
             id="referrer_id"
             label="Referrer"
@@ -678,15 +680,17 @@ export function FundingApprovalForm({
                 label: `${name}${detail ? ` — ${detail}` : ""}`,
               }
             })}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setAddingProfessional(true)}
+              >
+                + Add professional
+              </Button>
+            }
           />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setAddingProfessional(true)}
-          >
-            + Add professional
-          </Button>
         </div>
 
         {showReferralSource ? (
@@ -728,6 +732,18 @@ export function FundingApprovalForm({
                       setReferrerOther("")
                     }
                   }}
+                  action={
+                    !addingPerson ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setAddingPerson(true)}
+                      >
+                        + Add person
+                      </Button>
+                    ) : undefined
+                  }
                 >
                   <option value="">Select…</option>
                   {relationshipOptions.map((person) => {
@@ -760,16 +776,7 @@ export function FundingApprovalForm({
                 ) : (
                   <input type="hidden" name="referrer_other" value="" />
                 )}
-                {!addingPerson ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setAddingPerson(true)}
-                  >
-                    + Add person
-                  </Button>
-                ) : (
+                {addingPerson ? (
                   <div className="space-y-2 rounded-md border p-3">
                     <TextField
                       id="new_person_given_name"
@@ -821,7 +828,7 @@ export function FundingApprovalForm({
                       </Button>
                     </div>
                   </div>
-                )}
+                ) : null}
               </div>
             ) : null}
 

@@ -25,6 +25,7 @@ export function TickField({
   hideLabel,
   name,
   client,
+  action,
   rowLabel,
   value: checkboxValue,
 }: {
@@ -42,6 +43,7 @@ export function TickField({
   hideLabel?: boolean
   name?: string
   client?: ReactNode
+  action?: ReactNode
   /** Text inside the tick row. When omitted, the label is shown beside the box. */
   rowLabel?: string
   value?: string
@@ -61,6 +63,7 @@ export function TickField({
       invalid={invalid}
       hideLabel={!showHeading}
       client={client}
+      action={action}
     >
       {(control) => (
         <label

@@ -333,34 +333,34 @@ export function AppointmentForm({
       <form action={formAction} className="space-y-6">
         <Card className="max-w-xl">
           <CardContent className="space-y-4 pt-6">
-            <div className="space-y-2">
-              <SelectField
-                id="client_id"
-                label="Client"
-                name="client_id"
-                required
-                value={selectedClientId}
-                onChange={setSelectedClientId}
-              >
-                <option value="" disabled>
-                  Select a client
+            <SelectField
+              id="client_id"
+              label="Client"
+              name="client_id"
+              required
+              value={selectedClientId}
+              onChange={setSelectedClientId}
+              action={
+                onCreateRelated ? (
+                  <button
+                    type="button"
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-primary"
+                    onClick={onCreateRelated}
+                  >
+                    + Add new client
+                  </button>
+                ) : undefined
+              }
+            >
+              <option value="" disabled>
+                Select a client
+              </option>
+              {clientOptions.map((client) => (
+                <option key={client.clientId} value={client.clientId}>
+                  {clientLabel(client)}
                 </option>
-                {clientOptions.map((client) => (
-                  <option key={client.clientId} value={client.clientId}>
-                    {clientLabel(client)}
-                  </option>
-                ))}
-              </SelectField>
-              {onCreateRelated ? (
-                <button
-                  type="button"
-                  className="inline-flex min-h-11 items-center text-sm font-medium text-primary"
-                  onClick={onCreateRelated}
-                >
-                  + Add new client
-                </button>
-              ) : null}
-            </div>
+              ))}
+            </SelectField>
 
             <DateTimeField
               id="appointment"

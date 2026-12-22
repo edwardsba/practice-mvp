@@ -269,3 +269,63 @@ Also searched `flex flex-wrap items-end` beside a field. Left as they were, as a
 ## Privacy
 
 None.
+
+# FD.3.4 — the shared field owns its layout
+
+Same branch, on top of `0135966`. No migration. No change to what is saved.
+
+## 1. What changed
+
+- `components/shared/fields/field.tsx`: optional `action`, shown after the help line or error, left-aligned. The field is full width whether or not it has an action. `className` stays for shared fields only. `Field` is no longer exported to pages.
+- Every shared field that uses `Field` passes `action` through. `className` and `controlClassName` are gone from those props, so a page that passes them fails `tsc`.
+- `LongTextField` has one layout setting, `fullHeight`, used only by the session notes editor. `"inline"` keeps the borderless look. `"expanded"` keeps the bordered look. A plain true/false could not keep both looks.
+- Pages: Claim, Referrer, Practice, Who, profession, claim type, clients search, assessment filter, Medicare IRN, email Message, send-panel To and Message, treatment-plan Notes, session notes.
+- Send-panel To, when it cannot be edited, is `LockedField`. The address sent is still `fields.to`.
+- `lib/ui/fields-guard.selftest.ts`: no page passes a layout class to a shared field; no shared field shares a flex row with a `Button`; only the session notes editor uses `fullHeight`. No allowlist for these checks.
+- Guide FD-2 and FD-10, and `AGENTS.md`, say the same. Change log row FD.3.4.
+
+## 2. Buttons moved into `action`
+
+- Claim: "+ Add claim"
+- Referrer: "+ Add professional"
+- Practice: "Create new practice" / "Cancel new practice"
+- Smart-history Who: "+ Add person"
+- Funding Who: "+ Add person"
+- Appointment Client: "+ Add new client"
+- Profession name: "Add profession"
+- Claim type name: "Add claim type"
+- Claim type edit: Save and Cancel together
+
+Left as they were: a form's own Save / Cancel footer; Remove in `ListField`; Remove on a whole availability block or reporting-requirement row; "+ Add professional" links in the sentence "Need someone new?"; session-note Expand and Done, which belong to the note, not the field.
+
+## 3. Completeness check
+
+Searched every shared field for `className` and `controlClassName`. The uses matched the round's table. No other use was found.
+
+When Who is "Other", Describe used to sit between Who and "+ Add person". The button is now the Who action, so it sits under Who and Describe follows. That is the one order change, and it comes from putting the button on the field.
+
+## 4. Choices and assumptions
+
+- `fullHeight` takes `"inline"` or `"expanded"` so both session-note looks stay exact.
+- Clients search and the assessment filter keep their max width on a wrapper. On a phone the wrapper is still full width.
+- Medicare IRN width is now the grid column `6rem`, the same as `sm:w-24`.
+
+## 5. Anything unsure
+
+- Signed-in forms could not be opened here. Claude should check session notes inline and expanded, and that Add profession and Add claim type still submit.
+
+## 6. Checks
+
+- `npx tsc --noEmit`: passed
+- `npm run test:guards`: passed
+- every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts`: 142 passed
+- `npx eslint .`: 23 errors, 69 warnings
+- Phone (375 px): this machine has no Supabase keys or database, so the forms could not be opened.
+
+## 7. Noticed outside the round
+
+- Reporting-requirement rows and availability blocks still put a Remove icon beside their fields on a wide screen. Those rows are a grid, not a flex row, and the Remove belongs to the whole row.
+
+## Privacy
+
+None.

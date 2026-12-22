@@ -181,7 +181,7 @@ Shared chrome (all types):
 
 ### Fields: one look
 
-Every field uses `components/shared/fields/` (design guide section 16, FD). Dates use `components/shared/date-fields/` (DT-8). A fixed set of answers is rows; a list that grows is a dropdown.
+Every field uses `components/shared/fields/` (design guide section 16, FD). Dates use `components/shared/date-fields/` (DT-8). A fixed set of answers is rows; a list that grows is a dropdown. A button that goes with a field is passed as its `action`; pages never set a field's width or place a button beside it.
 
 | Piece | Where |
 |-------|--------|

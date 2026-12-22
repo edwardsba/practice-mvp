@@ -24,6 +24,7 @@ export function MultiChoiceField({
   disabled,
   hideLabel,
   client,
+  action,
   toggleValue,
   minSelected,
 }: {
@@ -40,6 +41,7 @@ export function MultiChoiceField({
   disabled?: boolean
   hideLabel?: boolean
   client?: ReactNode
+  action?: ReactNode
   toggleValue?: (current: string[], optionValue: string) => string[]
   /** Keep at least this many ticks selected (send-assessment). */
   minSelected?: number
@@ -65,6 +67,7 @@ export function MultiChoiceField({
       invalid={invalid}
       hideLabel={hideLabel}
       client={client}
+      action={action}
     >
       {(control) => (
         <div

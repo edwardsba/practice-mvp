@@ -27,6 +27,7 @@ export function SingleChoiceField({
   hideLabel,
   name,
   client,
+  action,
   onActivate,
   grows,
   clearable,
@@ -46,6 +47,7 @@ export function SingleChoiceField({
   hideLabel?: boolean
   name?: string
   client?: ReactNode
+  action?: ReactNode
   onActivate?: (value: string) => void
   /** The list grows from the practice's own data. */
   grows?: boolean
@@ -85,6 +87,7 @@ export function SingleChoiceField({
         hideLabel={hideLabel}
         name={name}
         client={client}
+        action={action}
       />
     )
   }
@@ -100,6 +103,7 @@ export function SingleChoiceField({
       invalid={invalid}
       hideLabel={hideLabel}
       client={client}
+      action={action}
     >
       {(control) => (
         <>

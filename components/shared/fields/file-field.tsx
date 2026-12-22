@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState, type ChangeEvent } from "react"
+import { useId, useState, type ChangeEvent, type ReactNode } from "react"
 
 import { Field } from "@/components/shared/fields/field"
 import { cn } from "@/lib/utils"
@@ -19,7 +19,7 @@ export function FileField({
   accept,
   multiple,
   onChange,
-  className,
+  action,
 }: {
   id?: string
   label: string
@@ -33,7 +33,7 @@ export function FileField({
   accept?: string
   multiple?: boolean
   onChange?: (files: FileList | null) => void
-  className?: string
+  action?: ReactNode
 }) {
   const generatedId = useId()
   const fieldId = id ?? generatedId
@@ -60,7 +60,7 @@ export function FileField({
       hint={hint}
       error={error}
       hideLabel={hideLabel}
-      className={className}
+      action={action}
     >
       {(control) => (
         <label

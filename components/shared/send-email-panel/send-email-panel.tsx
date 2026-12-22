@@ -29,7 +29,7 @@ import {
   type SendKindFields,
   type TreatmentPlanSendData,
 } from "@/components/shared/send-email-panel/send-kinds"
-import { LongTextField, TextField } from "@/components/shared/fields"
+import { LockedField, LongTextField, TextField } from "@/components/shared/fields"
 import { SidePanel } from "@/components/shared/side-panel"
 import { getAppointmentEmailTemplateVariables } from "@/lib/actions/appointments"
 import { Button } from "@/components/ui/button"
@@ -316,33 +316,37 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
             </p>
           ) : showForm ? (
             <>
-              <TextField
-                id="send_email_to"
-                label="To"
-                type="email"
-                value={fields.to}
-                onChange={(value) =>
-                  setFields((current) => ({
-                    ...current,
-                    to: value,
-                  }))
-                }
-                readOnly={!entry.toEditable}
-                disabled={!entry.toEditable}
-                placeholder={
-                  entry.toEditable ? "recipient@example.com" : undefined
-                }
-                className={
-                  entry.toEditable
-                    ? undefined
-                    : "bg-muted text-muted-foreground"
-                }
-                hint={
-                  kind === "communication" && !hasEmail
-                    ? "No email address on file for this client"
-                    : undefined
-                }
-              />
+              {entry.toEditable ? (
+                <TextField
+                  id="send_email_to"
+                  label="To"
+                  type="email"
+                  value={fields.to}
+                  onChange={(value) =>
+                    setFields((current) => ({
+                      ...current,
+                      to: value,
+                    }))
+                  }
+                  placeholder="recipient@example.com"
+                  hint={
+                    kind === "communication" && !hasEmail
+                      ? "No email address on file for this client"
+                      : undefined
+                  }
+                />
+              ) : (
+                <LockedField
+                  id="send_email_to"
+                  label="To"
+                  value={fields.to}
+                  hint={
+                    kind === "communication" && !hasEmail
+                      ? "No email address on file for this client"
+                      : undefined
+                  }
+                />
+              )}
 
               {entry.usesCcBcc ? (
                 <>
@@ -399,7 +403,6 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
                   }))
                 }
                 rows={12}
-                className="font-sans text-sm"
               />
 
               <SendKindExtraControls

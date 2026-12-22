@@ -87,19 +87,20 @@ export function AssessmentsTable({
 
   return (
     <div className="space-y-4">
-      <SelectField
-        id="assessment_type_filter"
-        label="Assessment Type"
-        value={filter}
-        onChange={setFilter}
-        className="max-w-xs"
-      >
-        {FILTER_OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </SelectField>
+      <div className="max-w-xs">
+        <SelectField
+          id="assessment_type_filter"
+          label="Assessment Type"
+          value={filter}
+          onChange={setFilter}
+        >
+          {FILTER_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </SelectField>
+      </div>
 
       <div className="rounded-lg border">
         <Table>

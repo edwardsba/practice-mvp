@@ -205,6 +205,18 @@ export function MembershipForm({
                     value={selectedPracticeId}
                     onChange={setSelectedPracticeId}
                     disabled={showCreatePractice || practiceOptions.length === 0}
+                    action={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setShowCreatePractice((current) => !current)}
+                      >
+                        {showCreatePractice
+                          ? "Cancel new practice"
+                          : "Create new practice"}
+                      </Button>
+                    }
                   >
                     {practiceOptions.length === 0 ? (
                       <option value="">No practices available</option>
@@ -219,16 +231,6 @@ export function MembershipForm({
                       ))
                     )}
                   </SelectField>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowCreatePractice((current) => !current)}
-                  >
-                    {showCreatePractice
-                      ? "Cancel new practice"
-                      : "Create new practice"}
-                  </Button>
                 </div>
               )}
             </div>

@@ -124,12 +124,18 @@ export function checkPanelSource(rel: string, source: string): string[] {
   )
   if (sideCount > sideAllowed) hits.push(`${rel}: SidePanel`)
   if (sheets > sheetAllowed) hits.push(`${rel}: Sheet`)
+  for (const element of collectJsxElements(parsed)) {
+    if (element.realName === "dialog") hits.push(`${rel}: raw dialog`)
+  }
   for (const binding of collectImports(parsed)) {
     if (
       (binding.specifier.includes("components/ui/sheet") || binding.specifier.endsWith("/sheet")) &&
       sheetAllowed === 0
     ) {
       hits.push(`${rel}: Sheet`)
+    }
+    if (binding.specifier.startsWith("@radix-ui/")) {
+      hits.push(`${rel}: import from @radix-ui`)
     }
     if (binding.specifier === "radix-ui" || binding.specifier.startsWith("@radix-ui/")) {
       if (

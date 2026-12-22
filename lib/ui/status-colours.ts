@@ -185,6 +185,9 @@ export const treeHoverClass = "hover:bg-zinc-100"
 export const treeTagFillClass = "bg-zinc-100"
 export const panelGroupHeadingClass = "text-slate-500"
 export const fundingProgressClass = "bg-slate-600"
+/** Secondary button hover. Same mix the button already used. */
+export const buttonSecondaryHoverClass =
+  "hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]"
 export const fundingStrongBorderClass = "border-2 border-slate-700 bg-background"
 export const fundingStrongFillClass = "bg-slate-100 dark:bg-slate-900/60"
 export const fundingStrongDividerClass = "border-b border-slate-300 dark:border-slate-700"

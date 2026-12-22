@@ -18,19 +18,33 @@ export function checkConfirmSource(rel: string, source: string): string[] {
   if (!/\.(ts|tsx)$/.test(rel)) return []
   const parsed = parseSource(rel, source)
   const hits: string[] = []
+  const declared = new Set<string>()
   visit(parsed.sf, (node) => {
-    if (!ts.isCallExpression(node)) return
-    const callee = node.expression
-    if (ts.isIdentifier(callee) && (callee.text === "confirm" || callee.text === "alert")) {
-      hits.push(`${rel}: ${callee.text}(`)
-    }
-    if (ts.isPropertyAccessExpression(callee) && (callee.name.text === "confirm" || callee.name.text === "alert")) {
-      const host = callee.expression
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) declared.add(node.name.text)
+    if (ts.isParameter(node) && ts.isIdentifier(node.name)) declared.add(node.name.text)
+    if (ts.isFunctionDeclaration(node) && node.name) declared.add(node.name.text)
+  })
+  visit(parsed.sf, (node) => {
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      (node.name.text === "confirm" || node.name.text === "alert" || node.name.text === "prompt")
+    ) {
+      const host = node.expression
       if (
         (ts.isIdentifier(host) && (host.text === "window" || host.text === "globalThis" || host.text === "self")) ||
         host.kind === ts.SyntaxKind.ThisKeyword
       ) {
-        hits.push(`${rel}: ${callee.name.text}(`)
+        hits.push(`${rel}: ${node.name.text}`)
+      }
+    }
+    if (
+      ts.isIdentifier(node) &&
+      (node.text === "confirm" || node.text === "alert" || node.text === "prompt") &&
+      !declared.has(node.text)
+    ) {
+      const parent = node.parent
+      if (!(ts.isPropertyAccessExpression(parent) && parent.name === node)) {
+        hits.push(`${rel}: ${node.text}`)
       }
     }
   })
@@ -40,11 +54,15 @@ export function checkConfirmSource(rel: string, source: string): string[] {
 const brokenBare = `export function ask() { return confirm("Sure?") }`
 const brokenGlobal = `export function ask() { return globalThis.alert("Hi") }`
 const brokenWindow = `export function ask() { return window.confirm("Sure?") }`
+const brokenAlias = `export function ask() { const ask = window.confirm; return ask }`
+const brokenPrompt = `export function ask() { return prompt("Name") }`
 const correct = `export function ask() { return "Sure?" }`
 
 assert.ok(checkConfirmSource("components/broken.tsx", brokenBare).some((h) => h.includes("confirm")))
 assert.ok(checkConfirmSource("components/broken.tsx", brokenGlobal).some((h) => h.includes("alert")))
 assert.ok(checkConfirmSource("components/broken.tsx", brokenWindow).some((h) => h.includes("confirm")))
+assert.ok(checkConfirmSource("components/broken.tsx", brokenAlias).some((h) => h.includes("confirm")))
+assert.ok(checkConfirmSource("components/broken.tsx", brokenPrompt).some((h) => h.includes("prompt")))
 assert.deepEqual(checkConfirmSource("components/ok.tsx", correct), [])
 console.log("broken confirm():", checkConfirmSource("components/broken.tsx", brokenBare).join(" | "))
 console.log("broken globalThis.alert():", checkConfirmSource("components/broken.tsx", brokenGlobal).join(" | "))

@@ -4,14 +4,20 @@
 
 import assert from "node:assert/strict"
 
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+
 import {
+  REPO_ROOT,
   attribute,
+  checkToolGaps,
   collectClassNames,
   collectImports,
   collectJsxElements,
   collectTexts,
   parseSource,
   resolveImportedName,
+  walkRepoFiles,
 } from "@/lib/ui/guard-tools"
 
 const renamed = parseSource(
@@ -97,5 +103,78 @@ export function save() { return answers.setClientDecision }
 )
 assert.ok(collectImports(star).some((row) => row.kind === "namespace" && row.local === "answers"))
 console.log("ok — namespace imports are listed")
+
+const brokenRename = `
+import { TextField } from "@/components/shared/fields"
+export function F() {
+  const Field = TextField
+  return <Field className="w-1/2" />
+}
+`
+const brokenRawName = `
+export function F() {
+  const I = "input"
+  return <I />
+}
+`
+const brokenCreate = `export function F() { return createElement("input") }`
+const brokenStyleWidth = `
+import { TextField } from "@/components/shared/fields"
+export function F() {
+  return <div style={{ width: 120 }}><TextField id="a" label="A" /></div>
+}
+`
+const brokenMaxWidth = `
+import { TextField } from "@/components/shared/fields"
+export function F() {
+  return <div style={{ maxWidth: 120 }}><TextField id="a" label="A" /></div>
+}
+`
+const brokenPartialClass = `export function F({ x }: { x: string }) { return <p className={\`text-\${x}-500\`} /> }`
+const brokenOklch = `export function F() { return <p className="text-[oklch(0.5_0.2_20)]" /> }`
+const brokenStyleConst = `
+const s = { backgroundColor: "tomato" }
+export function F() { return <p style={s} /> }
+`
+const brokenConfirmAlias = `export function ask() { const ask = window.confirm; return ask }`
+const brokenDialog = `export function F() { return <dialog /> }`
+const brokenRadix = `import { Dialog } from "@radix-ui/react-dialog"`
+
+assert.ok(checkToolGaps("components/broken.tsx", brokenRename).some((hit) => hit.includes("renamed")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenRawName).some((hit) => hit.includes("raw element")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenCreate).some((hit) => hit.includes("raw element")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenStyleWidth).some((hit) => hit.includes("squeezed")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenMaxWidth).some((hit) => hit.includes("squeezed")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenPartialClass).some((hit) => hit.includes("built while running")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenOklch).some((hit) => hit.includes("square brackets")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenStyleConst).some((hit) => hit.includes("style colour")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenConfirmAlias).some((hit) => hit.includes("confirm")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenDialog).some((hit) => hit.includes("dialog")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenRadix).some((hit) => hit.includes("@radix-ui")))
+assert.deepEqual(
+  checkToolGaps(
+    "components/ok.tsx",
+    `import { TextField } from "@/components/shared/fields"
+export function F() { return <TextField id="a" label="A" /> }`
+  ),
+  []
+)
+console.log("broken renamed shared part:", checkToolGaps("components/broken.tsx", brokenRename).join(" | "))
+console.log("broken raw element name:", checkToolGaps("components/broken.tsx", brokenRawName).join(" | "))
+console.log("broken createElement input:", checkToolGaps("components/broken.tsx", brokenCreate).join(" | "))
+console.log("broken style width:", checkToolGaps("components/broken.tsx", brokenStyleWidth).join(" | "))
+console.log("broken style maxWidth:", checkToolGaps("components/broken.tsx", brokenMaxWidth).join(" | "))
+console.log("broken partial class:", checkToolGaps("components/broken.tsx", brokenPartialClass).join(" | "))
+console.log("broken oklch:", checkToolGaps("components/broken.tsx", brokenOklch).join(" | "))
+console.log("broken style const:", checkToolGaps("components/broken.tsx", brokenStyleConst).join(" | "))
+console.log("broken confirm alias:", checkToolGaps("components/broken.tsx", brokenConfirmAlias).join(" | "))
+console.log("broken dialog:", checkToolGaps("components/broken.tsx", brokenDialog).join(" | "))
+console.log("broken radix import:", checkToolGaps("components/broken.tsx", brokenRadix).join(" | "))
+
+const gapOffenders: string[] = []
+for (const rel of walkRepoFiles(["app", "components", "lib"])) {
+  gapOffenders.push(...checkToolGaps(rel, readFileSync(join(REPO_ROOT, rel), "utf8")))
+}
+assert.deepEqual(gapOffenders, [], `Guard tool gaps:\n${gapOffenders.map((row) => `  - ${row}`).join("\n")}`)
 
 console.log("guard-tools.selftest.ts: ok")

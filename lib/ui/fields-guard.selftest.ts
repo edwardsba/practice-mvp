@@ -97,7 +97,11 @@ function isRowFlex(classNames: string[]): boolean {
 function ancestorNarrows(element: JsxElementInfo): boolean {
   let parent = element.parent
   while (parent) {
-    if (parent.classNames.some((name) => isNarrowWidth(name)) || isNarrowWidth(parent.classNames.join(" "))) {
+    if (
+      parent.styleNarrows ||
+      parent.classNames.some((name) => isNarrowWidth(name)) ||
+      isNarrowWidth(parent.classNames.join(" "))
+    ) {
       return true
     }
     parent = parent.parent

@@ -79,6 +79,18 @@ export function checkColourSource(rel: string, source: string, options?: { greys
       }
     }
     if (greys && (HEX_CLASS.test(part) || HEX_VALUE.test(part))) hits.push(`${rel}: hex colour`)
+    for (const token of part.split(/\s+/)) {
+      const bare = token.includes(":") ? token.slice(token.lastIndexOf(":") + 1) : token
+      const bracket = bare.match(/-\[(.+)\]$/)
+      const inner = bracket?.[1] ?? ""
+      if (
+        bracket &&
+        /^(?:bg|text|border|ring|fill|stroke|from|to|via|divide|outline|decoration|shadow|accent|caret)-\[/.test(bare) &&
+        !/^-?[\d.]+(?:px|rem|em|%|vh|vw|ch)?$/.test(inner)
+      ) {
+        hits.push(`${rel}: colour in square brackets`)
+      }
+    }
     if (RGB.test(part)) hits.push(`${rel}: rgb colour`)
   }
 
@@ -87,6 +99,20 @@ export function checkColourSource(rel: string, source: string, options?: { greys
       const text = node.initializer.getText(parsed.sf)
       if (/\b(?:color|background|backgroundColor|fill|stroke|borderColor)\b/.test(text)) {
         hits.push(`${rel}: style colour`)
+      }
+      if (ts.isJsxExpression(node.initializer) && node.initializer.expression && ts.isIdentifier(node.initializer.expression)) {
+        const init = node.initializer.expression
+        visit(parsed.sf, (inner) => {
+          if (
+            ts.isVariableDeclaration(inner) &&
+            ts.isIdentifier(inner.name) &&
+            inner.name.text === init.text &&
+            inner.initializer &&
+            /\b(?:color|background|backgroundColor|fill|stroke|borderColor)\b/.test(inner.initializer.getText(parsed.sf))
+          ) {
+            hits.push(`${rel}: style colour`)
+          }
+        })
       }
     }
     if (
@@ -120,6 +146,8 @@ const brokenOutline = `export function F() { return <p className="outline-amber-
 const brokenDecoration = `export function F() { return <p className="decoration-blue-700" /> }`
 const brokenShadow = `export function F() { return <p className="shadow-red-500" /> }`
 const brokenPalette = `export function F() { return <p className="text-amber-950" /> }`
+const brokenOklch = `export function F() { return <p className="text-[oklch(0.5_0.2_20)]" /> }`
+const brokenStyleConst = `const s = { backgroundColor: "tomato" }; export function F() { return <p style={s} /> }`
 const correct = `export function F() { return <p className="text-muted-foreground" /> }`
 
 const greyOpts = { greys: true }
@@ -135,6 +163,8 @@ assert.ok(checkColourSource("components/broken.tsx", brokenOutline, greyOpts).le
 assert.ok(checkColourSource("components/broken.tsx", brokenDecoration, greyOpts).length > 0)
 assert.ok(checkColourSource("components/broken.tsx", brokenShadow, greyOpts).length > 0)
 assert.ok(checkColourSource("components/broken.tsx", brokenPalette).length > 0)
+assert.ok(checkColourSource("components/broken.tsx", brokenOklch, greyOpts).some((hit) => hit.includes("square brackets")))
+assert.ok(checkColourSource("components/broken.tsx", brokenStyleConst, greyOpts).some((hit) => hit.includes("style")))
 assert.deepEqual(checkColourSource("components/ok.tsx", correct, greyOpts), [])
 
 console.log("broken text-gray-500:", checkColourSource("components/broken.tsx", brokenGray, greyOpts).join(" | "))

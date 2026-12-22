@@ -42,6 +42,8 @@ export type JsxElementInfo = {
   parent: JsxElementInfo | null
   classNames: string[]
   classNameUnknown: boolean
+  /** A wrapper that sets width or maxWidth in style, including through a named object. */
+  styleNarrows: boolean
 }
 
 export type ResolvedString = { status: "known"; value: string } | { status: "unknown" }
@@ -220,6 +222,22 @@ function collectConstInitializers(sf: ts.SourceFile): Map<string, ts.Expression>
   return map
 }
 
+/** Follow `const F = TextField` and `const I = "input"` to the name they stand for. */
+export function resolveLocalName(
+  name: string,
+  parsed: ParsedSource,
+  consts = collectConstInitializers(parsed.sf),
+  seen = new Set<string>()
+): string {
+  if (seen.has(name)) return name
+  const init = consts.get(name)
+  if (!init) return resolveImportedName(parsed, name)
+  seen.add(name)
+  if (ts.isIdentifier(init)) return resolveLocalName(init.text, parsed, consts, seen)
+  if (ts.isStringLiteral(init) || ts.isNoSubstitutionTemplateLiteral(init)) return init.text
+  return resolveImportedName(parsed, name)
+}
+
 function isCnCall(expr: ts.CallExpression): boolean {
   const callee = expr.expression
   if (ts.isIdentifier(callee) && (callee.text === "cn" || callee.text === "clsx")) return true
@@ -392,7 +410,9 @@ export function collectJsxElements(parsed: ParsedSource): JsxElementInfo[] {
     parent: JsxElementInfo | null
   ): JsxElementInfo => {
     const localName = jsxTagName(opening.tagName)
-    const realName = resolveImportedName(parsed, localName.includes(".") ? localName : localName)
+    const realName = localName.includes(".")
+      ? resolveImportedName(parsed, localName)
+      : resolveLocalName(localName, parsed, consts)
     const attributes = new Map<string, AttrValue>()
     let unknownSpread = false
     for (const prop of opening.attributes.properties) {
@@ -407,24 +427,18 @@ export function collectJsxElements(parsed: ParsedSource): JsxElementInfo[] {
     }
     const classAttr = attributes.get("className") ?? { status: "absent" as const }
     const classes = classNamesFromAttr(classAttr)
+    const resolved = realName.includes(".") ? realName.split(".").pop()! : realName
     const info: JsxElementInfo = {
       localName,
-      realName: realName.includes(".") ? realName.split(".").pop()! : realName,
+      realName: resolved === "default" ? localName : resolved,
       attributes,
       unknownSpread,
-      spreadOnSharedPart: unknownSpread && SHARED_PART_NAMES.has(realName.includes(".") ? realName.split(".").pop()! : realName),
+      spreadOnSharedPart: false,
       selfClosing: ts.isJsxSelfClosingElement(opening),
       parent,
       classNames: classes.classNames,
       classNameUnknown: classes.unknown,
-    }
-    // Restore the resolved real name fully when it has no import alias.
-    if (!localName.includes(".")) {
-      info.realName = resolveImportedName(parsed, localName)
-      if (info.realName === "default") info.realName = localName
-    } else {
-      const resolvedHead = resolveImportedName(parsed, localName)
-      info.realName = resolvedHead.includes(".") ? resolvedHead.split(".").pop()! : resolvedHead
+      styleNarrows: styleSetsWidth(attributes.get("style"), opening, parsed, consts),
     }
     info.spreadOnSharedPart = info.unknownSpread && SHARED_PART_NAMES.has(info.realName)
     out.push(info)
@@ -449,7 +463,59 @@ export function collectJsxElements(parsed: ParsedSource): JsxElementInfo[] {
   }
 
   visitJsx(parsed.sf, null)
+
+  const created = (node: ts.Node) => {
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression
+      const isCreate =
+        (ts.isIdentifier(callee) && callee.text === "createElement") ||
+        (ts.isPropertyAccessExpression(callee) && callee.name.text === "createElement")
+      const first = node.arguments[0]
+      if (isCreate && first) {
+        const resolved = resolveStaticString(first, parsed, consts)
+        const name =
+          resolved.status === "known"
+            ? resolved.value
+            : ts.isIdentifier(first)
+              ? resolveLocalName(first.text, parsed, consts)
+              : ""
+        if (name) {
+          out.push({
+            localName: name,
+            realName: name,
+            attributes: new Map(),
+            unknownSpread: false,
+            spreadOnSharedPart: false,
+            selfClosing: true,
+            parent: null,
+            classNames: [],
+            classNameUnknown: false,
+            styleNarrows: false,
+          })
+        }
+      }
+    }
+    ts.forEachChild(node, created)
+  }
+  created(parsed.sf)
   return out
+}
+
+function styleSetsWidth(
+  style: AttrValue | undefined,
+  opening: ts.JsxOpeningLikeElement,
+  parsed: ParsedSource,
+  consts: Map<string, ts.Expression>
+): boolean {
+  const attr = opening.attributes.properties.find(
+    (prop) => ts.isJsxAttribute(prop) && ts.isIdentifier(prop.name) && prop.name.text === "style"
+  )
+  if (!attr || !ts.isJsxAttribute(attr) || !attr.initializer || !ts.isJsxExpression(attr.initializer) || !attr.initializer.expression) {
+    void style
+    return false
+  }
+  const props = objectLiteralProps(attr.initializer.expression, parsed, consts)
+  return props.props.has("width") || props.props.has("maxWidth")
 }
 
 export function attribute(element: JsxElementInfo, name: string): AttrValue {
@@ -590,6 +656,191 @@ export function visit(node: ts.Node, fn: (node: ts.Node) => void): void {
 
 export function isSharedPartName(name: string): boolean {
   return SHARED_PART_NAMES.has(name)
+}
+
+const RAW_TAGS = new Set(["input", "textarea", "select", "dialog"])
+const BROWSER_POPUPS = new Set(["confirm", "alert", "prompt"])
+const COLOUR_PREFIX =
+  /^(?:bg|text|border|ring|fill|stroke|from|to|via|divide|outline|decoration|shadow|accent|caret)-\[(.+)\]$/
+const LENGTH_VALUE = /^-?[\d.]+(?:px|rem|em|%|vh|vw|ch|ex)?$/
+
+function declaredNames(sf: ts.SourceFile): Set<string> {
+  const names = new Set<string>()
+  const walk = (node: ts.Node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) names.add(node.name.text)
+    if (ts.isParameter(node) && ts.isIdentifier(node.name)) names.add(node.name.text)
+    if (ts.isFunctionDeclaration(node) && node.name) names.add(node.name.text)
+    if (ts.isImportSpecifier(node)) names.add(node.name.text)
+    if (ts.isImportClause(node) && node.name) names.add(node.name.text)
+    if (ts.isNamespaceImport(node)) names.add(node.name.text)
+    ts.forEachChild(node, walk)
+  }
+  walk(sf)
+  return names
+}
+
+function classTokens(parsed: ParsedSource): string[] {
+  return collectClassNames(parsed).values.flatMap((value) => value.split(/\s+/).filter(Boolean))
+}
+
+function bracketColour(token: string): boolean {
+  const bare = token.includes(":") ? token.slice(token.lastIndexOf(":") + 1) : token
+  const match = bare.match(COLOUR_PREFIX)
+  if (!match) return false
+  const inner = match[1] ?? ""
+  if (LENGTH_VALUE.test(inner)) return false
+  return true
+}
+
+function templateIsClassName(node: ts.TemplateExpression): boolean {
+  let current: ts.Node = node
+  let parent = node.parent
+  while (parent && (ts.isParenthesizedExpression(parent) || ts.isJsxExpression(parent))) {
+    current = parent
+    parent = parent.parent
+  }
+  if (parent && ts.isJsxAttribute(parent) && ts.isIdentifier(parent.name) && parent.name.text === "className") {
+    return true
+  }
+  if (parent && ts.isCallExpression(parent) && isCnCall(parent)) return true
+  if (
+    parent &&
+    ts.isVariableDeclaration(parent) &&
+    ts.isIdentifier(parent.name) &&
+    /class/i.test(parent.name.text)
+  ) {
+    return true
+  }
+  void current
+  return false
+}
+
+function templateBuildsPartOfClass(node: ts.TemplateExpression): boolean {
+  const pieces = [node.head.text, ...node.templateSpans.map((span) => span.literal.text)]
+  for (let i = 0; i < node.templateSpans.length; i++) {
+    const before = pieces[i] ?? ""
+    const after = pieces[i + 1] ?? ""
+    const gluedBefore = before.length > 0 && !/\s$/.test(before)
+    const gluedAfter = after.length > 0 && !/^\s/.test(after)
+    if (gluedBefore || gluedAfter) return true
+  }
+  return false
+}
+
+/**
+ * Gaps every guard shares: a renamed shared part, a raw element behind a name,
+ * a squeezed field, a class name built while running, a colour in brackets,
+ * a browser pop-up, a raw dialog, and a Radix import outside components/ui.
+ */
+export function checkToolGaps(rel: string, source: string): string[] {
+  if (!/\.(ts|tsx)$/.test(rel)) return []
+  if (rel.endsWith(".selftest.ts")) return []
+  const parsed = parseSource(rel, source)
+  const consts = collectConstInitializers(parsed.sf)
+  const hits: string[] = []
+  const declared = declaredNames(parsed.sf)
+  const colourSource = rel === "lib/ui/status-colours.ts"
+
+  for (const binding of collectImports(parsed)) {
+    if (binding.kind === "named" && binding.local !== binding.imported && SHARED_PART_NAMES.has(binding.imported)) {
+      hits.push(`${rel}: shared part renamed`)
+    }
+    if (binding.specifier.startsWith("@radix-ui/") && !rel.startsWith("components/ui/")) {
+      hits.push(`${rel}: import from @radix-ui`)
+    }
+  }
+
+  visit(parsed.sf, (node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      const init = node.initializer
+      if (ts.isIdentifier(init)) {
+        const resolved = resolveLocalName(init.text, parsed, consts)
+        if (SHARED_PART_NAMES.has(resolved) && node.name.text !== resolved) {
+          hits.push(`${rel}: shared part renamed`)
+        }
+        if (RAW_TAGS.has(resolved) && node.name.text !== resolved) {
+          hits.push(`${rel}: raw element behind a name`)
+        }
+      }
+      if (
+        (ts.isStringLiteral(init) || ts.isNoSubstitutionTemplateLiteral(init)) &&
+        RAW_TAGS.has(init.text) &&
+        node.name.text !== init.text
+      ) {
+        hits.push(`${rel}: raw element behind a name`)
+      }
+    }
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression
+      const isCreate =
+        (ts.isIdentifier(callee) && callee.text === "createElement") ||
+        (ts.isPropertyAccessExpression(callee) && callee.name.text === "createElement")
+      const first = node.arguments[0]
+      if (isCreate && first) {
+        const resolved = resolveStaticString(first, parsed, consts)
+        const name =
+          resolved.status === "known"
+            ? resolved.value
+            : ts.isIdentifier(first)
+              ? resolveLocalName(first.text, parsed, consts)
+              : ""
+        if (RAW_TAGS.has(name)) hits.push(`${rel}: raw element behind a name`)
+      }
+    }
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const tag = jsxTagName(node.tagName)
+      const resolved = tag.includes(".") ? tag : resolveLocalName(tag, parsed, consts)
+      if (resolved === "dialog" && !rel.startsWith("components/ui/")) hits.push(`${rel}: raw dialog`)
+    }
+    if (ts.isTemplateExpression(node) && templateBuildsPartOfClass(node) && templateIsClassName(node)) {
+      hits.push(`${rel}: class name built while running`)
+    }
+    if (ts.isIdentifier(node) && BROWSER_POPUPS.has(node.text) && !declared.has(node.text)) {
+      const parent = node.parent
+      const propertyName = ts.isPropertyAccessExpression(parent) && parent.name === node
+      if (!propertyName) hits.push(`${rel}: browser ${node.text}`)
+    }
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      BROWSER_POPUPS.has(node.name.text) &&
+      ts.isIdentifier(node.expression) &&
+      (node.expression.text === "window" || node.expression.text === "globalThis" || node.expression.text === "self")
+    ) {
+      hits.push(`${rel}: browser ${node.name.text}`)
+    }
+  })
+
+  for (const element of collectJsxElements(parsed)) {
+    if (element.styleNarrows && SHARED_PART_NAMES.has(element.realName)) {
+      hits.push(`${rel}: field squeezed with style`)
+    }
+    let parent = element.parent
+    while (parent) {
+      if (parent.styleNarrows && SHARED_PART_NAMES.has(element.realName)) {
+        hits.push(`${rel}: field squeezed with style`)
+      }
+      parent = parent.parent
+    }
+  }
+
+  if (!colourSource) {
+    for (const part of collectAllStringParts(parsed)) {
+      for (const token of part.split(/\s+/)) {
+        if (bracketColour(token)) hits.push(`${rel}: colour in square brackets`)
+      }
+    }
+  }
+
+  visit(parsed.sf, (node) => {
+    if (!ts.isJsxAttribute(node) || !ts.isIdentifier(node.name) || node.name.text !== "style") return
+    if (!node.initializer || !ts.isJsxExpression(node.initializer) || !node.initializer.expression) return
+    const props = objectLiteralProps(node.initializer.expression, parsed, consts)
+    for (const key of ["color", "background", "backgroundColor", "fill", "stroke", "borderColor"]) {
+      if (props.props.has(key)) hits.push(`${rel}: style colour`)
+    }
+  })
+
+  return [...new Set(hits)]
 }
 
 export { ts }

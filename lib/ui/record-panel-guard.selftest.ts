@@ -20,19 +20,90 @@ import {
 const AGENTS_HINT =
   'Read AGENTS.md — "Trees and panels: one look." New panels use components/shared/record-panel/.'
 
-const ALLOWLIST: Record<string, string> = {
-  "components/client-background/relationship-panel-shared.tsx": "panels rollout",
-  "components/client-background/demographics-section-panels.tsx": "panels rollout",
-  "components/client-background/relationship-tree-section.tsx": "panels rollout",
-  "components/client-background/medical-supervision-panel.tsx": "panels rollout",
-  "components/client-background/history-tree-section.tsx": "panels rollout",
-  "components/client-background/personal-details-panel.tsx": "panels rollout",
-  "components/client-background/relationship-edit-footer.tsx": "panels rollout",
-  "components/client-background/interview-item-editors.tsx": "panels rollout",
-  "components/client-background/caregivers-section.tsx": "panels rollout",
-  "components/assessments/form/assessment-details-card.tsx": "panels rollout",
-  "components/funding/funding-approval-form.tsx": "panels rollout",
-  "components/app-nav.tsx": "the menu Sheet, which isn't a record panel and stays",
+/** Each exception names one element. The rest of the file is checked. */
+const EXCEPTIONS: {
+  path: string
+  component: string
+  element: string
+  count: number
+  reason: string
+}[] = [
+  {
+    path: "components/client-background/relationship-panel-shared.tsx",
+    component: "RelationshipPanelShell",
+    element: "SidePanel",
+    count: 1,
+    reason: "panels rollout",
+  },
+  {
+    path: "components/client-background/demographics-section-panels.tsx",
+    component: "SectionValuePanel",
+    element: "SidePanel",
+    count: 2,
+    reason: "panels rollout",
+  },
+  {
+    path: "components/client-background/medical-supervision-panel.tsx",
+    component: "MedicalSupervisionPanel",
+    element: "SidePanel",
+    count: 1,
+    reason: "panels rollout",
+  },
+  {
+    path: "components/client-background/history-tree-section.tsx",
+    component: "HistoryTreeSection",
+    element: "SidePanel",
+    count: 1,
+    reason: "panels rollout",
+  },
+  {
+    path: "components/client-background/personal-details-panel.tsx",
+    component: "PersonalDetailsPanel",
+    element: "SidePanel",
+    count: 1,
+    reason: "panels rollout",
+  },
+  {
+    path: "components/client-background/interview-item-editors.tsx",
+    component: "InterviewEditorShell",
+    element: "SidePanel",
+    count: 1,
+    reason: "panels rollout",
+  },
+  {
+    path: "components/client-background/caregivers-section.tsx",
+    component: "CaregiversSection",
+    element: "SidePanel",
+    count: 4,
+    reason: "panels rollout",
+  },
+  {
+    path: "components/assessments/form/assessment-details-card.tsx",
+    component: "AssessmentDetailsCard",
+    element: "SidePanel",
+    count: 1,
+    reason: "panels rollout",
+  },
+  {
+    path: "components/funding/funding-approval-form.tsx",
+    component: "FundingApprovalForm",
+    element: "Sheet",
+    count: 4,
+    reason: "panels rollout",
+  },
+  {
+    path: "components/app-nav.tsx",
+    component: "MobileNav",
+    element: "Sheet",
+    count: 5,
+    reason: "the menu Sheet, which isn't a record panel and stays",
+  },
+]
+
+function sheetCount(parsed: ReturnType<typeof parseSource>): number {
+  return collectJsxElements(parsed).filter(
+    (element) => element.realName === "Sheet" || element.realName.startsWith("Sheet")
+  ).length
 }
 
 export function checkPanelSource(rel: string, source: string): string[] {
@@ -41,11 +112,23 @@ export function checkPanelSource(rel: string, source: string): string[] {
   if (rel.startsWith("components/ui/")) return []
   const parsed = parseSource(rel, source)
   const hits: string[] = []
-  if (collectJsxElements(parsed).some((element) => element.realName === "SidePanel")) {
-    hits.push(`${rel}: SidePanel`)
-  }
+  const sideCount = collectJsxElements(parsed).filter((element) => element.realName === "SidePanel").length
+  const sheets = sheetCount(parsed)
+  const sideAllowed = EXCEPTIONS.filter((row) => row.path === rel && row.element === "SidePanel").reduce(
+    (sum, row) => sum + row.count,
+    0
+  )
+  const sheetAllowed = EXCEPTIONS.filter((row) => row.path === rel && row.element === "Sheet").reduce(
+    (sum, row) => sum + row.count,
+    0
+  )
+  if (sideCount > sideAllowed) hits.push(`${rel}: SidePanel`)
+  if (sheets > sheetAllowed) hits.push(`${rel}: Sheet`)
   for (const binding of collectImports(parsed)) {
-    if (binding.specifier.includes("components/ui/sheet") || binding.specifier.endsWith("/sheet")) {
+    if (
+      (binding.specifier.includes("components/ui/sheet") || binding.specifier.endsWith("/sheet")) &&
+      sheetAllowed === 0
+    ) {
       hits.push(`${rel}: Sheet`)
     }
     if (binding.specifier === "radix-ui" || binding.specifier.startsWith("@radix-ui/")) {
@@ -61,18 +144,6 @@ export function checkPanelSource(rel: string, source: string): string[] {
     }
   }
   return [...new Set(hits)]
-}
-
-function usesPanel(rel: string, source: string): boolean {
-  const parsed = parseSource(rel, source)
-  return (
-    checkPanelSource(rel, source).length > 0 ||
-    collectImports(parsed).some((binding) => binding.specifier.includes("components/shared/side-panel")) ||
-    collectJsxElements(parsed).some((element) =>
-      ["SidePanelFooter", "SidePanelInfoFooter"].includes(element.realName)
-    ) ||
-    /\bSidePanel(Footer|InfoFooter)\b/.test(source)
-  )
 }
 
 const brokenRadix = `
@@ -96,7 +167,6 @@ console.log("broken radix dialog:", checkPanelSource("components/broken.tsx", br
 const offenders: string[] = []
 for (const rel of walkRepoFiles(["app", "components", "lib"])) {
   if (rel === "lib/ui/record-panel-guard.selftest.ts") continue
-  if (ALLOWLIST[rel]) continue
   if (checkPanelSource(rel, readFileSync(join(REPO_ROOT, rel), "utf8")).length) offenders.push(rel)
 }
 
@@ -110,19 +180,30 @@ assert.deepEqual(
 console.log("ok — no unexpected SidePanel / Sheet use outside components/shared/")
 
 assert.equal(
-  Object.prototype.hasOwnProperty.call(ALLOWLIST, "components/client-background/intake-link-lines.tsx"),
+  EXCEPTIONS.some((row) => row.path === "components/client-background/intake-link-lines.tsx"),
   false,
   "intake-link-lines.tsx must not be on the record-panel allow-list"
 )
 
-for (const [path, reason] of Object.entries(ALLOWLIST)) {
-  assert.ok(reason.trim().length > 0, `allow-list reason required for ${path}`)
-  const full = join(REPO_ROOT, path)
-  assert.ok(existsSync(full), `allow-list file missing: ${path}`)
+for (const row of EXCEPTIONS) {
+  assert.ok(row.reason.trim().length > 0, `exception reason required for ${row.path}`)
+  assert.ok(row.component.trim().length > 0, `exception component required for ${row.path}`)
+  assert.ok(row.count > 0, `exception count required for ${row.path}`)
+  const full = join(REPO_ROOT, row.path)
+  assert.ok(existsSync(full), `exception file missing: ${row.path}`)
   const source = readFileSync(full, "utf8")
-  assert.ok(usesPanel(path, source), `allow-list names ${path}, which no longer uses a panel — remove it`)
+  const parsed = parseSource(row.path, source)
+  const found =
+    row.element === "SidePanel"
+      ? collectJsxElements(parsed).filter((element) => element.realName === "SidePanel").length
+      : sheetCount(parsed)
+  assert.equal(
+    found,
+    row.count,
+    `exception names ${row.path} ${row.component} ${row.element} ${row.count}, found ${found}`
+  )
 }
-console.log(`ok — ${Object.keys(ALLOWLIST).length} allow-list entries still use a panel`)
+console.log(`ok — ${EXCEPTIONS.length} panel exceptions still match one element`)
 
 const dynamicActionImports: string[] = []
 for (const rel of walkRepoFiles(["components/shared/record-panel"])) {

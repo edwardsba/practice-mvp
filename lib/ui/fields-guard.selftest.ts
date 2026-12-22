@@ -57,7 +57,7 @@ const SKIP_PREFIXES = [
   "components/ui/",
   "docs/",
   "public/",
-  // The approved typing-in-a-document control, moved to the shared fields in section 5.
+  // Moved into the shared fields in section 5. Not a page exception.
   "components/report/editable-paragraph.tsx",
 ]
 

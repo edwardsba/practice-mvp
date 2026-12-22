@@ -56,6 +56,18 @@ assert.match(tickField, /requiredMark \?/)
 const radios = source("components/shared/fields/radio-option-list.tsx")
 assert.match(radios, /onOptionActivate\?\.\(option\.value\)/)
 assert.match(radios, /clearable=\{canClear\}|clearable/)
+const assessmentChoice = source("components/assessments/form/element-control.tsx")
+assert.match(assessmentChoice, /onActivate=\{\(\) => onActivate\?\.\(\)\}/)
+assert.match(assessmentChoice, /clearable=\{false\}/)
+assert.doesNotMatch(assessmentChoice, /\bgrows\b/)
+const behaviour = source("db/seed-mse.ts").match(
+  /key: "mse_behaviour"[\s\S]*?options: opts\(\[([\s\S]*?)\]\)/
+)
+assert.ok(behaviour, "MSE Behaviour is seeded")
+assert.equal((behaviour[1].match(/"/g) ?? []).length / 2, 9, "MSE Behaviour has 9 choices")
+assert.match(single, /singleChoiceUsesDropdown\(grows\)/)
+assert.doesNotMatch(single, /options\.length/)
+assert.match(single, /RadioOptionList/)
 
 const demographics = source("components/client-background/demographics-section.tsx")
 for (const id of ["sexual_orientation", "housing_type", "education_level", "work_status"]) {
@@ -67,6 +79,13 @@ assert.match(demographics, /value\.sexualOrientation === "another"/)
 assert.match(demographics, /withWorkStatus\(value, next as WorkStatus \| ""\)/)
 assert.match(demographics, /employedWorkStatus\(value\.workStatus\)/)
 assert.match(demographics, /value\.workStatus === "other"/)
+assert.match(demographics, /sexualOrientation: sexualOrientation as IdentityFields\["sexualOrientation"\]/)
+assert.match(demographics, /onChange=\{\(next\) => onChange\(\{ \.\.\.value, housingType: next \}\)\}/)
+assert.match(demographics, /onChange=\{\(next\) => onChange\(\{ \.\.\.value, level: next \}\)\}/)
+assert.match(
+  source("lib/client-background/sanitize.ts"),
+  /level: str\(raw\.level\)/
+)
 
 const selectField = source("components/shared/fields/select-field.tsx")
 const selectClass = source("components/shared/fields/select-class.ts")
@@ -76,6 +95,8 @@ assert.match(selectClass, /min-h-11/)
 assert.equal((selectField.match(/<ChevronDown/g) ?? []).length, 1)
 assert.match(selectField, /aria-hidden/)
 assert.match(selectField, /pointer-events-none/)
+assert.match(selectField, /disabled && "opacity-50"/)
+assert.match(selectClass, /pr-8/)
 
 assert.match(radios, /clearable && selected === next/)
 assert.match(radios, /Backspace/)

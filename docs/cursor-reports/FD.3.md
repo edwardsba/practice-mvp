@@ -160,36 +160,66 @@ None.
 
 Same branch, on top of `71bc6b3`. No migration. No change to what is saved.
 
-## What changed
+## 1. What changed
 
-- `singleChoiceUsesDropdown` depends only on `grows`. `SINGLE_CHOICE_ROW_MAX` and `realChoiceCount` are gone. A fixed question is rows at any count. Assessment rows still confirm a pre-filled answer on tap (`onActivate`), and a required question still cannot be cleared.
-- Attach to a claim stays `SingleChoiceField` with no `grows`, so it is rows for any number of claims.
-- Background Sexual orientation, Housing type, Level of education and Work status are `SingleChoiceField` rows. Same id, label, choices, order, values, client line and `onChange`. Clearing saves `""`, the same empty value Select… saved. Clearing Sexual orientation hides “Another term”. Clearing Work status hides Role and Other work status.
-- `SelectField`: `appearance-none`, `h-11` and `min-h-11`, one lucide `ChevronDown` arrow. Date and time dropdowns were not touched.
+- `lib/ui/field-choice.ts`: `singleChoiceUsesDropdown` returns only `grows`. `SINGLE_CHOICE_ROW_MAX` and `realChoiceCount` are deleted.
+- `components/shared/fields/single-choice-field.tsx`: a fixed set of answers is always rows. `grows` is a dropdown. Nothing counts choices.
+- `components/client-background/demographics-section.tsx`: Sexual orientation, Housing type, Level of education and Work status are `SingleChoiceField`. Same id, label, choices, order, values, client line and `onChange`. Clearing saves `""`, the same empty value Select… saved. Clearing Sexual orientation hides “Another term”. Clearing Work status hides Role and Other work status.
+- `components/shared/fields/select-field.tsx` and `select-class.ts`: `appearance-none`, `h-11` and `min-h-11`, right padding, one lucide `ChevronDown`. The native select still opens. Date and time dropdowns, and `TreeInlineSelect`, were not touched.
+- `docs/design-guide.md`: FD-5 replaced and renamed. FD-7 adds 44 px on iPhone with its own arrow. Change log row FD.3.2.
+- `AGENTS.md`: the choice line is “Choice rows, or a dropdown for a list that grows”.
+- `lib/ui/fields.selftest.ts`: the old “7 choices become a dropdown” check is replaced.
 
-## Unknown saved values
+Removing the count switch, with no per-screen change, returns these to rows: Mental State Examination Behaviour (9), Background self-report work / relationship status / education / housing, Interview Relationship status (10), Background relationship status and Event type. Attach to a claim stays `SingleChoiceField` with no `grows`, so it is rows for any number of claims. Fields that already pass `grows` stay dropdowns.
 
-- Sexual orientation, housing type and work status are dropped on load if the stored value is not in the list (`sanitize.ts`). The field then opens empty. That was already true before this round.
-- Level of education keeps any stored string (`sanitizeEducation`). If it is not in the list, no row is selected, the value stays in the form, and Save writes it back unless the practitioner picks or clears a row.
+Assessment rows still confirm a pre-filled answer on tap (`onActivate`), and a required question still cannot be cleared (`clearable={false}`).
 
-## SelectFields left as dropdowns
+## 2. Completeness check
 
-Growing or practice lists: Client, Claim, Claim type, Appointment type, Location, Funding approval, Funding approval type, Referrer, Who, Relationship (add person), Professional, Organisation, Prescribed or supervised by, Treating professional, Report type, Report requirement, Outstanding reporting, Email template, Known clinic addresses, Practice. These grow, so a fixed count is not listed.
+Searched the repo, `.cursor/rules` included, for `7 or more`, `2 to 6`, `2–6`, `6 / 7`, `SINGLE_CHOICE_ROW_MAX`, `realChoiceCount`, `dropdown by count` and `7+`. Living guide and `AGENTS.md` are updated. `.cursor/rules` had no match. Left as they are: earlier round notes (`FD.1.md`, `FD.3.md` sections above this one) that record what those rounds did. This section replaces that rule.
 
-Fixed lists left as dropdowns, as asked:
+Searched every `<SelectField`. Only the four Background fields above were converted.
+
+## 3. Unknown saved values
+
+- Sexual orientation, housing type and work status are dropped on load if the stored value is not in the list (`sanitizeIdentity`, `housingTypeFrom`, `workStatusFrom`). The field then opens empty, and Save writes empty unless a choice is made. That was already true before this round. The unknown wording is not shown.
+- Level of education keeps any stored string (`sanitizeEducation`). If it is not in the list, no row is selected while editing, so the stored wording is not shown on the rows. The value stays in the form. Save writes it back unless the practitioner picks or clears a row. The read-only view still shows that string.
+
+## 4. SelectFields left as dropdowns
+
+Fixed lists, left until Ben has looked at them:
 
 | File | Label | Choices |
 | --- | --- | --- |
 | `app/clients/[client_id]/assessments/assessments-table.tsx` | Assessment Type | 8 |
 | `components/practitioner/membership-form.tsx` | Day | 7 |
+| `components/funding/funding-approval-form.tsx` | Relationship | 11 |
 
-## Checks
+Practice or growing lists, no fixed count: Client, Claim, Claim type, Appointment type, Location, Funding approval, Funding approval type, Profession, Referrer, Who, Professional, Organisation, Prescribed or supervised by, Treating professional, Plan manager, Insurance organisation, Report type, Outstanding required reporting, Email Template, Known clinic addresses, Practice.
+
+## 5. Choices and assumptions
+
+- The four Background fields are not required, so tapping the selected row clears it. That is the existing `SingleChoiceField` default.
+- The custom arrow fades with the select when the field is disabled, so the disabled look stays.
+- Historical round notes were not rewritten.
+
+## 6. Anything unsure
+
+- iPhone height was not measured here. Claude should check a `SelectField` on Ben’s iPhone: about 44 px, one arrow, and the native picker still opens.
+- An unknown education level is kept, but while editing no row shows that wording.
+
+## 7. Checks
 
 - `npx tsc --noEmit`: passed
 - `npm run test:guards`: passed
 - every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts`: 142 passed
 - `npx eslint .`: 23 errors, 69 warnings
-- Phone (375 px): signed-in forms still cannot open here. iPhone dropdown height was not measured on a device.
+- Phone (375 px) and iPhone: this machine has no Supabase keys or database, so signed-in forms could not be opened. Dropdown height on iPhone was not measured.
+
+## 8. Noticed outside the round
+
+- Earlier FD.3 note still says Attach to a claim with 7 or more claims gets a dropdown. That is no longer true. The picker is rows at any count.
+- `TreeInlineSelect` and the date and time dropdowns still use their own short selects, as this round asked.
 
 ## Privacy
 

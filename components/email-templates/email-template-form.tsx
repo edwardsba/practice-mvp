@@ -200,7 +200,6 @@ export function EmailTemplateForm({
             onChange={setMessage}
             rows={10}
             required={initialValues?.templateKey !== "ad_hoc"}
-            className="font-sans text-sm"
           />
 
           <div className="space-y-2">

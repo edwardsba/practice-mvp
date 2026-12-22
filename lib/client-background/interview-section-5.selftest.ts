@@ -1,5 +1,7 @@
 import assert from "node:assert/strict"
 
+import { CLIENT_IN_PERSON, CLIENT_SKIPPED } from "@/lib/client-background/interview-yn-line"
+
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import {
   confirmSectionAnswers,
@@ -308,7 +310,7 @@ const yellowBlank = relationshipStatusLineModel({
   answers: emptyInterviewAnswers(),
 })
 check("yellow client blank tone", yellowBlank.tone, "attention")
-check("yellow client blank second line", yellowBlank.clientLine, "Client: not answered · tap to confirm or change")
+check("yellow client blank second line", yellowBlank.clientLine, `${CLIENT_SKIPPED} · tap to confirm or change`)
 
 const yellowInPerson = relationshipStatusLineModel({
   recorded: emptyStatus,
@@ -325,7 +327,7 @@ check("yellow client in person tone", yellowInPerson.tone, "attention")
 check(
   "yellow client in person second line",
   yellowInPerson.clientLine,
-  "Client: I'd rather talk about it in person · tap to confirm or change"
+  `${CLIENT_IN_PERSON} · tap to confirm or change`
 )
 
 // —— Tapping the already-selected status confirms it; counts follow ——
@@ -427,7 +429,7 @@ check("married before: in person → yellow", marriedBeforeLineModel({
   blocks: [],
 }), {
   tone: "attention",
-  text: "Client: I'd rather talk about it in person",
+  text: CLIENT_IN_PERSON,
   isWarning: true,
   warningLabel: "Married before: client wants to talk in person",
   showAddAction: false,
@@ -437,7 +439,7 @@ check("married before: blank → yellow", marriedBeforeLineModel({
   blocks: [],
 }), {
   tone: "attention",
-  text: "Client: not answered",
+  text: CLIENT_SKIPPED,
   isWarning: true,
   warningLabel: "Married before: not answered",
   showAddAction: false,
@@ -560,7 +562,7 @@ check("children: in person → yellow", childrenLineModel({
   people: [],
 }), {
   tone: "attention",
-  text: "Client: I'd rather talk about it in person",
+  text: CLIENT_IN_PERSON,
   isWarning: true,
   warningLabel: "Children: client wants to talk in person",
   showAddAction: false,
@@ -571,7 +573,7 @@ check("children: blank → yellow", childrenLineModel({
   people: [],
 }), {
   tone: "attention",
-  text: "Client: not answered",
+  text: CLIENT_SKIPPED,
   isWarning: true,
   warningLabel: "Children: not answered",
   showAddAction: false,

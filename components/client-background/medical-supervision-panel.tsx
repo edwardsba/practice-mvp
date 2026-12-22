@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation"
 
 import { saveMedicationSupervisionAction } from "@/app/clients/[client_id]/background/actions"
 import { ensureMedicalContactAction } from "@/app/clients/[client_id]/medical-contacts/actions"
-import { ChoiceButtons, SelectField, TickField } from "@/components/shared/fields"
+import { SingleChoiceField, SelectField, TickField } from "@/components/shared/fields"
 import { SidePanel } from "@/components/shared/side-panel"
 import { Button } from "@/components/ui/button"
 import {
@@ -208,7 +208,7 @@ export function MedicalSupervisionPanel({
           returnFocusRef={returnFocusRef}
         >
           <div className="space-y-6 pb-4">
-            <ChoiceButtons
+            <SingleChoiceField
               id="med_currently_taking"
               label="Currently taking any medication?"
               value={draft.takingMedication ?? ""}

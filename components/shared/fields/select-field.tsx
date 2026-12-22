@@ -1,6 +1,7 @@
 "use client"
 
 import { type ReactNode } from "react"
+import { ChevronDown } from "lucide-react"
 
 import { Field } from "@/components/shared/fields/field"
 import { selectClassName } from "@/components/shared/fields/select-class"
@@ -14,6 +15,7 @@ export type SelectOption = {
 
 /**
  * One shared dropdown (FD-7): native select, arrow visible, empty "Select…" first, 44 px.
+ * Pass `includeEmpty={false}` when the field always has a value.
  */
 export function SelectField({
   id,
@@ -23,15 +25,17 @@ export function SelectField({
   onChange,
   options,
   emptyLabel = "Select…",
+  includeEmpty = true,
   children,
   hint,
   error,
   required,
+  requiredMark,
   disabled,
   hideLabel,
   name,
   client,
-  className,
+  action,
 }: {
   id: string
   label: string
@@ -41,16 +45,19 @@ export function SelectField({
   /** When set, the empty first choice and these options are rendered. */
   options?: SelectOption[]
   emptyLabel?: string
+  /** When false, no empty first option is added. */
+  includeEmpty?: boolean
   /** Legacy option nodes. Prefer `options`. */
   children?: ReactNode
   hint?: string
   error?: string | null
   required?: boolean
+  requiredMark?: boolean
   disabled?: boolean
   hideLabel?: boolean
   name?: string
   client?: ReactNode
-  className?: string
+  action?: ReactNode
 }) {
   const controlled = value !== undefined
   return (
@@ -58,38 +65,50 @@ export function SelectField({
       id={id}
       label={label}
       required={required}
+      requiredMark={requiredMark}
       hint={hint}
       error={error}
       hideLabel={hideLabel}
       client={client}
+      action={action}
     >
       {(control) => (
-        <select
-          {...control}
-          name={name}
-          disabled={disabled}
-          required={required}
-          {...(controlled
-            ? { value, onChange: (event) => onChange?.(event.target.value) }
-            : {
-                defaultValue,
-                onChange: onChange ? (event) => onChange(event.target.value) : undefined,
-              })}
-          className={cn(selectClassName, error && "border-destructive", className)}
-        >
-          {options ? (
-            <>
-              <option value="">{emptyLabel}</option>
-              {options.map((option) => (
-                <option key={option.value || "__empty"} value={option.value} disabled={option.disabled}>
-                  {option.label}
-                </option>
-              ))}
-            </>
-          ) : (
-            children
-          )}
-        </select>
+        <div className="relative min-w-0">
+          <select
+            {...control}
+            name={name}
+            disabled={disabled}
+            required={required}
+            aria-label={hideLabel ? label : undefined}
+            {...(controlled
+              ? { value, onChange: (event) => onChange?.(event.target.value) }
+              : {
+                  defaultValue,
+                  onChange: onChange ? (event) => onChange(event.target.value) : undefined,
+                })}
+            className={cn(selectClassName, error && "border-destructive")}
+          >
+            {options ? (
+              <>
+                {includeEmpty ? <option value="">{emptyLabel}</option> : null}
+                {options.map((option) => (
+                  <option key={option.value || option.label} value={option.value} disabled={option.disabled}>
+                    {option.label}
+                  </option>
+                ))}
+              </>
+            ) : (
+              children
+            )}
+          </select>
+          <ChevronDown
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground",
+              disabled && "opacity-50"
+            )}
+          />
+        </div>
       )}
     </Field>
   )

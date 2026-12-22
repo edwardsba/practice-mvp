@@ -93,20 +93,21 @@ function AddClaimTypeForm({ practiceId }: { practiceId: string }) {
   )
 
   return (
-    <form action={formAction} className="flex flex-wrap items-end gap-3">
+    <form action={formAction} className="space-y-2">
       <TextField
         id="new_claim_type_name"
         label="Claim type name"
         name="claim_type_name"
         required
         placeholder="e.g. Medicare"
-        className="min-w-[240px] flex-1"
+        action={
+          <Button type="submit" disabled={pending}>
+            {pending ? "Adding…" : "Add claim type"}
+          </Button>
+        }
       />
-      <Button type="submit" disabled={pending}>
-        {pending ? "Adding…" : "Add claim type"}
-      </Button>
       {state.error ? (
-        <p className="w-full text-sm text-destructive" role="alert">
+        <p className="text-sm text-destructive" role="alert">
           {state.error}
         </p>
       ) : null}
@@ -140,7 +141,7 @@ function EditClaimTypeForm({
   }, [state.success, onDone])
 
   return (
-    <form action={formAction} className="flex flex-wrap items-center gap-2">
+    <form action={formAction}>
       <TextField
         id={`edit_claim_type_${claimTypeId}`}
         label="Claim type name"
@@ -148,14 +149,17 @@ function EditClaimTypeForm({
         name="claim_type_name"
         defaultValue={defaultName}
         required
-        className="max-w-xs"
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" size="sm" disabled={pending}>
+              Save
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={onDone}>
+              Cancel
+            </Button>
+          </div>
+        }
       />
-      <Button type="submit" size="sm" disabled={pending}>
-        Save
-      </Button>
-      <Button type="button" variant="ghost" size="sm" onClick={onDone}>
-        Cancel
-      </Button>
     </form>
   )
 }

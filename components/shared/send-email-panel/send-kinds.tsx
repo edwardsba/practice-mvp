@@ -8,7 +8,7 @@
 
 import type { ReactNode, RefObject } from "react"
 
-import { SelectField } from "@/components/shared/fields"
+import { MultiChoiceField, SelectField } from "@/components/shared/fields"
 import { pickInitialCommunicationTemplate } from "@/components/shared/send-email-panel/initial-template"
 import { Button } from "@/components/ui/button"
 import { getAppointmentEmailTemplateVariables } from "@/lib/actions/appointments"
@@ -55,8 +55,6 @@ import {
   getDefaultTreatmentPlanEmailDraft,
   type TreatmentPlanEmailVariables,
 } from "@/lib/email/treatment-plan-templates"
-import { cn } from "@/lib/utils"
-
 export type SendKindId =
   | "communication"
   | "treatment_plan"
@@ -1183,26 +1181,22 @@ export function SendKindExtraControls({
         </div>
 
         {showAssessmentChips ? (
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Assessments</p>
-            <div className="flex flex-wrap gap-2">
-              {fields.assessmentChips.map((chip) => (
-                <Button
-                  key={chip.code}
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onToggleAssessment(chip.code)}
-                  className={cn(
-                    chip.selected &&
-                      "border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
-                  )}
-                >
-                  {chip.label}
-                </Button>
-              ))}
-            </div>
-          </div>
+          <MultiChoiceField
+            id="send_assessments"
+            label="Assessments"
+            values={fields.assessmentChips.filter((chip) => chip.selected).map((chip) => chip.code)}
+            minSelected={1}
+            onChange={(next) => {
+              const selected = new Set(next)
+              for (const chip of fields.assessmentChips) {
+                if (chip.selected !== selected.has(chip.code)) onToggleAssessment(chip.code)
+              }
+            }}
+            options={fields.assessmentChips.map((chip) => ({
+              value: chip.code,
+              label: chip.label,
+            }))}
+          />
         ) : null}
       </div>
     )

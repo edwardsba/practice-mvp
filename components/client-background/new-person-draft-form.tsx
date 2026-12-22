@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react"
 
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
-import { ChoiceButtons, SelectField } from "@/components/shared/fields"
+import { SingleChoiceField } from "@/components/shared/fields"
 import {
   PersonFields,
   emptyPersonDraft,
@@ -160,11 +160,11 @@ export function NewPersonDraftForm({
         ) : null}
         {placementOptions && placementOptions.length > 0 ? (
           <div className="space-y-2">
-            {placementOptions.length <= 4 ? (
-              <ChoiceButtons
+              <SingleChoiceField
                 id="person-placement"
                 label="Relationship"
                 value={placementValue}
+                grows
                 onChange={(value) => {
                   const option = placementOptions.find((item) => item.id === value)
                   if (option?.disabled) return
@@ -176,20 +176,6 @@ export function NewPersonDraftForm({
                   disabled: placementOptions.find((item) => item.id === option.value)?.disabled,
                 }))}
               />
-            ) : (
-              <SelectField
-                id="person-placement"
-                label="Relationship"
-                value={placementValue}
-                onChange={(value) => onPlacementChange?.(value)}
-                emptyLabel="Choose…"
-                options={placementOptions.map((option) => ({
-                  value: option.id,
-                  label: option.label,
-                  disabled: option.disabled,
-                }))}
-              />
-            )}
             {selectedPlacement?.note ? (
               <p className="text-sm text-muted-foreground">{selectedPlacement.note}</p>
             ) : null}

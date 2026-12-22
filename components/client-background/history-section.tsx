@@ -12,6 +12,7 @@ import {
   ReadOnlyField,
   SaveRow,
   SelectField,
+  SingleChoiceField,
   TextAreaField,
   TextField,
 } from "@/components/client-background/fields"
@@ -753,10 +754,12 @@ export function EventEditor({
     <div className="min-w-0 space-y-4">
       {!lockContext ? (
         <>
-          <SelectField
+          <SingleChoiceField
             id={`${draft.eventRecordId}_about`}
             label="About"
             value={draft.about === "significant_other" ? "significant_other" : "self"}
+            required
+            clearable={false}
             onChange={(about) =>
               patch({
                 about: about === "significant_other" ? "significant_other" : "self",
@@ -764,10 +767,11 @@ export function EventEditor({
                 aboutOther: about === "significant_other" ? draft.aboutOther : "",
               })
             }
-          >
-            <option value="self">Self</option>
-            <option value="significant_other">Significant other</option>
-          </SelectField>
+            options={[
+              { value: "self", label: "Self" },
+              { value: "significant_other", label: "Significant other" },
+            ]}
+          />
           {draft.about === "significant_other" ? (
             <>
               <SelectField
@@ -800,20 +804,20 @@ export function EventEditor({
               ) : null}
             </>
           ) : null}
-          <SelectField
+          <SingleChoiceField
             id={`${draft.eventRecordId}_type`}
             label="Event type"
             value={draft.eventType}
+            required
+            clearable={false}
             onChange={(eventType) => patch({ eventType: eventType as EventType })}
-          >
-            {EVENT_TYPES.filter((eventType) => eventType !== "family_events" || eventType === draft.eventType).map(
-              (eventType) => (
-                <option key={eventType} value={eventType}>
-                  {EVENT_TYPE_LABELS[eventType]}
-                </option>
-              )
+            options={EVENT_TYPES.filter((eventType) => eventType !== "family_events" || eventType === draft.eventType).map(
+              (eventType) => ({
+                value: eventType,
+                label: EVENT_TYPE_LABELS[eventType],
+              })
             )}
-          </SelectField>
+          />
         </>
       ) : null}
       {lockContext && showWho && draft.about === "significant_other" ? (
@@ -849,19 +853,16 @@ export function EventEditor({
         </>
       ) : null}
       {draft.eventType === "self_harm" ? (
-        <SelectField
+        <SingleChoiceField
           id={`${draft.eventRecordId}_self_harm_type`}
           label="Type of self-harm behaviour"
           value={draft.selfHarmType}
           onChange={(selfHarmType) => patch({ selfHarmType: selfHarmType as EventRecord["selfHarmType"] })}
-        >
-          <option value="">Not recorded</option>
-          {SELF_HARM_TYPES.map((option) => (
-            <option key={option} value={option}>
-              {SELF_HARM_TYPE_LABELS[option]}
-            </option>
-          ))}
-        </SelectField>
+          options={SELF_HARM_TYPES.map((option) => ({
+            value: option,
+            label: SELF_HARM_TYPE_LABELS[option],
+          }))}
+        />
       ) : null}
       <TextField
         id={`${draft.eventRecordId}_title`}
@@ -880,19 +881,16 @@ export function EventEditor({
       />
       {draft.eventType === "psychiatric_admission" ? (
         <>
-          <SelectField
+          <SingleChoiceField
             id={`${draft.eventRecordId}_admission_type`}
             label="Hospital admission type"
             value={draft.admissionType}
             onChange={(admissionType) => patch({ admissionType: admissionType as EventRecord["admissionType"] })}
-          >
-            <option value="">Not recorded</option>
-            {ADMISSION_TYPES.map((option) => (
-              <option key={option} value={option}>
-                {ADMISSION_TYPE_LABELS[option]}
-              </option>
-            ))}
-          </SelectField>
+            options={ADMISSION_TYPES.map((option) => ({
+              value: option,
+              label: ADMISSION_TYPE_LABELS[option],
+            }))}
+          />
           <TextField
             id={`${draft.eventRecordId}_facility`}
             label="Facility (optional)"
@@ -961,36 +959,30 @@ export function EventEditor({
           Category: {stage === "childhood" ? "Childhood" : "Adulthood"}
         </p>
       ) : null}
-      <SelectField
+      <SingleChoiceField
         id={`${draft.eventRecordId}_resolved`}
         label="Resolved / Ongoing"
         value={draft.resolvedOrOngoing}
         onChange={(resolvedOrOngoing) =>
           patch({ resolvedOrOngoing: resolvedOrOngoing as EventRecord["resolvedOrOngoing"] })
         }
-      >
-        <option value="">Not recorded</option>
-        {RESOLVED_OR_ONGOING.map((option) => (
-          <option key={option} value={option}>
-            {option === "ongoing" ? "Ongoing" : "Resolved"}
-          </option>
-        ))}
-      </SelectField>
+        options={RESOLVED_OR_ONGOING.map((option) => ({
+          value: option,
+          label: option === "ongoing" ? "Ongoing" : "Resolved",
+        }))}
+      />
       {draft.eventType === "substance_use" ? (
         <>
-          <SelectField
+          <SingleChoiceField
             id={`${draft.eventRecordId}_substance_status`}
             label="Status"
             value={draft.substanceStatus}
             onChange={(substanceStatus) => patch({ substanceStatus: substanceStatus as EventRecord["substanceStatus"] })}
-          >
-            <option value="">Not recorded</option>
-            {SUBSTANCE_STATUSES.map((option) => (
-              <option key={option} value={option}>
-                {SUBSTANCE_STATUS_LABELS[option]}
-              </option>
-            ))}
-          </SelectField>
+            options={SUBSTANCE_STATUSES.map((option) => ({
+              value: option,
+              label: SUBSTANCE_STATUS_LABELS[option],
+            }))}
+          />
           {draft.substanceStatus === "abstinent" ? (
             <FlexibleDateField
               id={`${draft.eventRecordId}_abstinent`}

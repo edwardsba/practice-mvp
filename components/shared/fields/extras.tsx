@@ -3,7 +3,7 @@
 import { type MouseEvent, type ReactNode } from "react"
 
 import { LongTextField } from "@/components/shared/fields/long-text-field"
-import { SelectField } from "@/components/shared/fields/select-field"
+import { SingleChoiceField } from "@/components/shared/fields/single-choice-field"
 import { Button } from "@/components/ui/button"
 import {
   clientSuggestionRowClass,
@@ -69,7 +69,7 @@ export function YesNoDetail({
   const selected = value === true ? "yes" : value === false ? "no" : ""
   return (
     <div className="space-y-2">
-      <SelectField
+      <SingleChoiceField
         id={id}
         label={label}
         value={selected}

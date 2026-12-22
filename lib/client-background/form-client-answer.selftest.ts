@@ -141,7 +141,7 @@ check("born in AU Yes hides follow-up client lines; ATSI in_person → in_person
   religion: { kind: "none" },
 })
 
-// 6. Client skipped all v5 questions → skipped on Yes/No; none on un-triggered follow-ups
+// 6. Blank client answers on all v5 questions → skipped on Yes/No; none on un-triggered follow-ups
 const skippedSr = emptyBackgroundSelfReportV2()
 check("client skipped → skipped on Yes/No, none on follow-ups", personalDetailsClientAnswers(skippedSr, blank), {
   bornInAustralia: { kind: "skipped" },

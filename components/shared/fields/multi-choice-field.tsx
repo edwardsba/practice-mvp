@@ -4,6 +4,7 @@ import { type ReactNode } from "react"
 
 import { Field } from "@/components/shared/fields/field"
 import { type RadioOption } from "@/components/shared/fields/radio-option-list"
+import { TickBox } from "@/components/shared/fields/tick-box"
 import { cn } from "@/lib/utils"
 
 /**
@@ -19,10 +20,13 @@ export function MultiChoiceField({
   error,
   invalid,
   required,
+  requiredMark,
   disabled,
   hideLabel,
   client,
+  action,
   toggleValue,
+  minSelected,
 }: {
   id: string
   label: string
@@ -33,18 +37,23 @@ export function MultiChoiceField({
   error?: string | null
   invalid?: boolean
   required?: boolean
+  requiredMark?: boolean
   disabled?: boolean
   hideLabel?: boolean
   client?: ReactNode
-  /** Optional exclusive-toggle helper (assessments). Defaults to plain toggle. */
+  action?: ReactNode
   toggleValue?: (current: string[], optionValue: string) => string[]
+  /** Keep at least this many ticks selected (send-assessment). */
+  minSelected?: number
 }) {
   const showInvalid = Boolean(invalid || error)
   function nextValues(optionValue: string): string[] {
     if (toggleValue) return toggleValue(values, optionValue)
-    return values.includes(optionValue)
-      ? values.filter((item) => item !== optionValue)
-      : [...values, optionValue]
+    if (values.includes(optionValue)) {
+      if (minSelected != null && values.length <= minSelected) return values
+      return values.filter((item) => item !== optionValue)
+    }
+    return [...values, optionValue]
   }
 
   return (
@@ -52,25 +61,27 @@ export function MultiChoiceField({
       id={id}
       label={label}
       required={required}
+      requiredMark={requiredMark}
       hint={hint}
       error={error}
       invalid={invalid}
       hideLabel={hideLabel}
       client={client}
+      action={action}
     >
       {(control) => (
         <div
           role="group"
-          aria-labelledby={hideLabel ? `${id}-label` : undefined}
+          aria-labelledby={`${id}-label`}
           aria-describedby={control["aria-describedby"]}
           className="flex flex-col gap-2"
         >
           {options.map((option) => {
-            const optionId = `${id}-${option.value}`
+            const optionId = `${id}-${option.value || "empty"}`
             const checked = values.includes(option.value)
             return (
               <label
-                key={option.value}
+                key={option.value || option.label}
                 htmlFor={optionId}
                 className={cn(
                   "flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 transition-colors",
@@ -78,15 +89,14 @@ export function MultiChoiceField({
                   showInvalid && "border-destructive"
                 )}
               >
-                <input
+                <TickBox
                   id={optionId}
-                  type="checkbox"
                   checked={checked}
                   disabled={disabled}
                   onChange={() => onChange(nextValues(option.value))}
-                  className="mt-0.5 size-4 shrink-0 rounded border border-muted-foreground"
+                  className="mt-0.5"
                 />
-                <span className="text-sm leading-snug">{option.label}</span>
+                <span className="text-base leading-snug lg:text-sm">{option.label}</span>
               </label>
             )
           })}

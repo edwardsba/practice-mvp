@@ -14,7 +14,7 @@ import {
   updateRelationshipBlockAction,
 } from "@/app/clients/[client_id]/background/actions"
 import {
-  SelectField,
+  SingleChoiceField,
   TextField,
   TickField,
 } from "@/components/shared/fields"
@@ -659,37 +659,24 @@ function BiologicalParentsStatusPanel({
       onDismiss={onClose}
     >
       <div className="space-y-5 pb-4">
-        {/* Dark full-width status taps (main). Not ChoiceButtons chips or radio rows — listed in FD.2. */}
-        <ul className="space-y-2" role="radiogroup" aria-label="Biological parents' relationship">
-          {BIOLOGICAL_PARENTS_STATUS_OPTIONS.map((option) => {
-            const selected = draft.status === option.value
-            return (
-              <li key={option.value}>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  disabled={saving}
-                  onClick={() =>
-                    setDraft((current) => ({
-                      ...current,
-                      status: option.value,
-                      statusDetail: option.value === "other" ? current.statusDetail : "",
-                    }))
-                  }
-                  className={cn(
-                    "flex min-h-12 w-full items-center rounded-md px-3 py-2 text-left text-sm",
-                    selected
-                      ? "bg-neutral-900 font-medium text-white dark:bg-neutral-100 dark:text-neutral-900"
-                      : "border border-input bg-background hover:bg-muted"
-                  )}
-                >
-                  {option.label}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <SingleChoiceField
+          id="bio_parents_status"
+          label="Biological parents' relationship"
+          value={draft.status}
+          disabled={saving}
+          clearable={false}
+          onChange={(status) =>
+            setDraft((current) => ({
+              ...current,
+              status,
+              statusDetail: status === "other" ? current.statusDetail : "",
+            }))
+          }
+          options={BIOLOGICAL_PARENTS_STATUS_OPTIONS.map((option) => ({
+            value: option.value,
+            label: option.label,
+          }))}
+        />
 
         {draft.status === "other" ? (
           <TextField
@@ -969,19 +956,17 @@ function CaregiverPersonEditPanel({
     >
       <div className="space-y-5 pb-4">
         {requirePlacement ? (
-          <SelectField
+          <SingleChoiceField
             id="caregiver_place_relationship"
             label="Relationship"
             value={placementId}
+            grows
             onChange={setPlacementId}
-          >
-            <option value="">Choose a relationship…</option>
-            {placementOptions.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.label}
-              </option>
-            ))}
-          </SelectField>
+            options={placementOptions.map((option) => ({
+              value: option.id,
+              label: option.label,
+            }))}
+          />
         ) : null}
 
         <PersonFields

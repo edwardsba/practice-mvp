@@ -3,7 +3,6 @@
  * Prefer importing from `@/components/shared/fields`.
  */
 export {
-  Field,
   TextField,
   TextAreaField,
   LongTextField,
@@ -12,7 +11,10 @@ export {
   SingleChoiceField,
   MultiChoiceField,
   TickField,
-  ChoiceButtons,
+  SearchField,
+  FileField,
+  LockedField,
+  ListField,
   ClientAnswer,
   ReadOnlyField,
   YesNoDetail,

@@ -75,7 +75,7 @@ export function PrescriberField({
         <option value="">
           {freeTextFallback?.trim() && !value
             ? freeTextFallback.trim()
-            : "Not recorded"}
+            : "Select…"}
         </option>
         {medicalContacts.map((professional) => (
           <option

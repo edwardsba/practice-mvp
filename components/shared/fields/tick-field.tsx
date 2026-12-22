@@ -3,10 +3,12 @@
 import { type ReactNode } from "react"
 
 import { Field } from "@/components/shared/fields/field"
+import { TickBox } from "@/components/shared/fields/tick-box"
 import { cn } from "@/lib/utils"
 
 /**
- * FD-6: a single tick row.
+ * FD-6: a single tick row. Words sit once beside the box.
+ * A separate heading is shown only when `rowLabel` is set (e.g. No-show fee type).
  */
 export function TickField({
   id,
@@ -18,10 +20,12 @@ export function TickField({
   error,
   invalid,
   required,
+  requiredMark,
   disabled,
   hideLabel,
   name,
   client,
+  action,
   rowLabel,
   value: checkboxValue,
 }: {
@@ -34,30 +38,32 @@ export function TickField({
   error?: string | null
   invalid?: boolean
   required?: boolean
+  requiredMark?: boolean
   disabled?: boolean
-  /** When true, the bordered row carries `rowLabel` (or `label`) instead of a Field label. */
   hideLabel?: boolean
   name?: string
   client?: ReactNode
-  /** Text inside the tick row when hideLabel (assessment tick questions). */
+  action?: ReactNode
+  /** Text inside the tick row. When omitted, the label is shown beside the box. */
   rowLabel?: string
-  /** Native checkbox value for server-action forms. */
   value?: string
 }) {
+  const showHeading = hideLabel ? false : Boolean(rowLabel)
   const text = rowLabel ?? label
   const showInvalid = Boolean(invalid || error)
-  const controlled = checked !== undefined
 
   return (
     <Field
       id={id}
       label={label}
       required={required}
+      requiredMark={requiredMark}
       hint={hint}
       error={error}
       invalid={invalid}
-      hideLabel={hideLabel}
+      hideLabel={!showHeading}
       client={client}
+      action={action}
     >
       {(control) => (
         <label
@@ -67,23 +73,21 @@ export function TickField({
             showInvalid && "border-destructive"
           )}
         >
-          <input
-            {...control}
+          <TickBox
+            id={control.id}
             name={name}
-            type="checkbox"
             value={checkboxValue}
-            {...(controlled
-              ? { checked, onChange: (event) => onChange?.(event.target.checked) }
-              : {
-                  defaultChecked,
-                  onChange: onChange ? (event) => onChange(event.target.checked) : undefined,
-                })}
+            checked={checked}
+            defaultChecked={defaultChecked}
+            onChange={onChange}
             disabled={disabled}
-            className="size-4 shrink-0 rounded border border-muted-foreground"
+            required={required}
+            aria-describedby={control["aria-describedby"]}
+            aria-invalid={control["aria-invalid"]}
           />
-          <span className={cn("text-sm leading-snug", hideLabel && "font-medium")}>
+          <span className="text-base leading-snug lg:text-sm">
             {text}
-            {hideLabel && required ? (
+            {!showHeading && requiredMark ? (
               <span className="ml-1 text-destructive" aria-hidden>
                 *
               </span>

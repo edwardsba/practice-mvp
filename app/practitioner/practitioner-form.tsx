@@ -8,7 +8,7 @@ import {
   type PractitionerFormState,
 } from "@/app/practitioner/actions"
 import { TimeField } from "@/components/shared/date-fields"
-import { LongTextField, SelectField, TextField } from "@/components/shared/fields"
+import { FileField, LongTextField, SingleChoiceField, TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -16,8 +16,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { formatTimeForInput } from "@/lib/dates/time"
 import { doneSuccessMessageClass } from "@/lib/ui/status-colours"
 
@@ -72,9 +70,7 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
       .catch(() => {})
   }, [profile.signatureImagePath])
 
-  async function handleSignatureUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
+  async function handleSignatureUpload(file: File) {
     setSigUploading(true)
     setSigError(null)
     const fd = new FormData()
@@ -180,7 +176,6 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
               hint="Used at the start of reports. Each line becomes its own numbered paragraph. For example: I am Benjamin Edwards, a registered psychologist. / I have been registered as a psychologist since 2014. / My principal therapeutic modalities include …"
             />
             <div className="space-y-2">
-              <Label>Signature image</Label>
               {sigPreviewUrl ? (
                 <div className="space-y-2">
                   <img
@@ -197,11 +192,16 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
                   No signature image uploaded.
                 </p>
               )}
-              <Input
-                type="file"
+              <FileField
+                id="signature_image"
+                label="Signature image"
                 accept="image/png,image/jpeg,image/webp"
-                onChange={handleSignatureUpload}
                 disabled={sigUploading}
+                onChange={(files) => {
+                  const file = files?.[0]
+                  if (!file) return
+                  void handleSignatureUpload(file)
+                }}
               />
               {sigUploading ? (
                 <p className="text-xs text-muted-foreground">Uploading…</p>
@@ -240,20 +240,17 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
                 onChange={setCalendarEndTime}
               />
             </div>
-            <SelectField
+            <SingleChoiceField
               id="calendar_interval_minutes"
               name="calendar_interval_minutes"
               label="Time interval"
               value={String(intervalMinutes)}
+              required
+              clearable={false}
               onChange={(next) => setIntervalMinutes(Number(next))}
               hint="Desktop time interval (mobile is always 60 minutes)"
-            >
-              {INTERVAL_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </SelectField>
+              options={INTERVAL_OPTIONS}
+            />
           </div>
 
           {state.error ? (

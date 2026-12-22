@@ -16,7 +16,7 @@ import {
 const buttonBase =
   "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 
-function outlineRing(tone: StatusColourName, isClientAnswer: boolean, selected: boolean): string {
+function outlineRing(tone: StatusColourName | null, isClientAnswer: boolean, selected: boolean): string {
   if (selected) {
     return "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900"
   }
@@ -24,6 +24,7 @@ function outlineRing(tone: StatusColourName, isClientAnswer: boolean, selected: 
     if (tone === "client") return clientAnswerOutlineClass
     if (tone === "attention") return attentionAnswerOutlineClass
   }
+  if (tone === null) return "border border-input bg-background text-foreground hover:bg-muted"
   return "border border-transparent bg-background text-foreground hover:bg-muted"
 }
 
@@ -41,7 +42,7 @@ export function InterviewYnLine({
   busy?: boolean
   onSelect: (value: "yes" | "no") => void
 }) {
-  const soft = statusColours[model.tone].soft
+  const soft = model.tone ? statusColours[model.tone].soft : undefined
   return (
     <div className={cn("space-y-1", soft && "rounded-md")}>
       <div className={cn("flex flex-wrap items-center justify-between gap-2 px-2.5 py-2", soft)}>

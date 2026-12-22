@@ -1,6 +1,7 @@
 "use client"
 
 import type { FormClientAnswerState } from "@/lib/client-background/form-client-answer"
+import { CLIENT_IN_PERSON, CLIENT_SKIPPED } from "@/lib/client-background/interview-yn-line"
 import {
   clientSuggestionRowClass,
   clientUseButtonClass,
@@ -14,7 +15,7 @@ import { cn } from "@/lib/utils"
  * - empty: purple "Client: …" + Use
  * - same: green "Client: …"
  * - different: yellow "Client: …" + Use
- * - skipped / in_person: grey "Client skipped" / "Client: in person"
+ * - skipped / in_person: grey shared skipped and in-person words
  */
 export function FormClientAnswerLine({
   state,
@@ -30,7 +31,7 @@ export function FormClientAnswerLine({
   if (state.kind === "skipped") {
     return (
       <p className={cn("px-2.5 py-1.5 text-xs", statusColours.neutral.soft)}>
-        Client skipped
+        {CLIENT_SKIPPED}
       </p>
     )
   }
@@ -38,7 +39,7 @@ export function FormClientAnswerLine({
   if (state.kind === "in_person") {
     return (
       <p className={cn("px-2.5 py-1.5 text-xs", statusColours.neutral.soft)}>
-        Client: in person
+        {CLIENT_IN_PERSON}
       </p>
     )
   }

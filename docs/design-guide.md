@@ -135,7 +135,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 
 - **FM-9 The Yes / No line.** Wherever a practitioner confirms a Yes / No answer, it is one line: the client's answer, then Yes / No buttons. There is no "Not applicable". **Two rules.** (a) Colour compares with the client only:
   - none when the client wasn't asked or there's no self-report;
-  - a grey note when the client skipped or chose in person;
+  - yellow when the client skipped or chose in person, until Yes or No is recorded, then green; the words sit on the line, never in a box of their own;
   - purple when the client answered and nothing is recorded (one tap uses it);
   - green when it matches, or was chosen in session;
   - yellow when it differs ('Client: … · File: …').
@@ -694,18 +694,18 @@ Each part is built once as a shared component and used by every template that li
 
 Every field is built from one shared component per kind in `components/shared/fields/` (dates in `components/shared/date-fields/`). Changing the component changes that field everywhere.
 
-**Centralise first (Ben, 22 Dec 2026).** Every field uses the shared set, keeping the kind and choices it already has. The look rules FD-4 to FD-8 are not applied to existing forms until Ben decides.
+**Templates approved (Ben, 22 Dec 2026).** Every field uses its one template. Dates wait for their own round.
 
-- **FD-1 Anatomy.** Label above (14 px, medium) → the control → at most one help line under it (13 px, grey) → an error line in red, which replaces the help line. Required fields show a red * after the label, on every form. Optional fields show nothing.
-- **FD-2 One component per kind,** from `components/shared/fields/`: `TextField`, `LongTextField`, `NumberField`, `SelectField`, `ChoiceButtons` (tap buttons), `SingleChoiceField` (choice rows), `MultiChoiceField` and `TickField`, plus the date tools (DT-8). No hand-built fields. The screen chooses the kind; components do not switch between rows and a dropdown by counting choices.
-- **FD-3 Size.** Full width, at least 44 px tall, 16 px text in the control on phones.
+- **FD-1 Anatomy.** Label above (14 px, medium) → the control → at most one help line under it (13 px, grey) → an error line in red, which replaces the help line. A red * is shown only where it was already shown. Optional fields show nothing.
+- **FD-2 One component per kind,** from `components/shared/fields/`: `TextField` (bordered box, 44 px), `LongTextField` (the same box, at least 96 px tall), `NumberField` (the text box, with a number keypad), `SelectField` (the same box with an arrow; "Select…" when nothing is chosen), `SingleChoiceField` (full-width rows with a radio circle, or a dropdown when FD-5 says so), `MultiChoiceField` and `TickField` (the same rows with a square tick box), `SearchField` (the text box with a placeholder), `FileField` (bordered box, 44 px, Choose file and the file name), `LockedField` (the text box with a light grey fill and readable dark grey text), `ListField` (text boxes with Remove beside each, and "+ Add another" underneath), plus the date tools (DT-8). No hand-built fields. No component has a setting for a second look. Shared fields take no layout classes from a page.
+- **FD-3 Size.** Full width, at least 44 px tall, 16 px text in the control on phones, 8 px corner.
 - **FD-4 Single choice:** full-width rows, one per line, each with a radio circle. The selected row has a dark border and a light fill. One look everywhere.
-- **FD-5 Long lists.** 2 to 6 choices: rows (FD-4). 7 or more, or a list that grows (appointment types, templates): a dropdown. Choosing a record (a client, professional or organisation) uses the record chooser (PN-2), never a dropdown. *(Adopted for now; to be reviewed.)*
-- **FD-6 Multiple choice:** the same rows with square ticks. A single tick is one tick row.
-- **FD-7 Dropdowns:** one shared dropdown (`SelectField`), always showing its arrow, with an empty "Select…" first.
-- **FD-8 No "Not recorded" choice.** Empty means not recorded, and pages show grey italic "Not recorded" (TX-3). An option like "I'd rather talk about it in person" or "Prefer not to say" is an ordinary choice, always last.
+- **FD-5 Rows or dropdown.** What the list is decides, never how many choices it has. Answering a question (a fixed set of answers): always rows, however many choices. Picking from the practice's own records or a list that grows (client, professional, organisation, claim, appointment type, template): a dropdown. Nothing switches between the two automatically.
+- **FD-6 Multiple choice:** the same rows with square ticks. A single tick is one tick row. The words sit beside the box, once.
+- **FD-7 Dropdowns:** one shared dropdown (`SelectField`), always showing its arrow, with an empty "Select…" first. An unanswered dropdown always shows Select…, required or not. The dropdown is 44 px high on iPhone too, with its own arrow.
+- **FD-8 No "Not recorded" choice.** Empty means not recorded, and pages show grey italic "Not recorded" (TX-3). An option like "I'd rather talk about it in person" or "Prefer not to say" is an ordinary choice, always last. When a field is not required, tapping the selected row again clears it. This works the same inside a form with a Save button.
 - **FD-9 Grey fill means locked,** and nothing else. Filled in for you uses the Pre-filled tag (FM-3, CP-11). Selected uses the dark border.
-- **FD-10 Layout.** One field per line. Side by side only for parts of one value, each part at least 100 px wide at 375 px.
+- **FD-10 Layout.** One field per line. Side by side only for parts of one value, each part at least 100 px wide at 375 px. A button that goes with a field is passed to the field as its action, which puts it on its own line underneath. Pages never set a field's width or place a button beside it. The exception is Remove in a list (`ListField`).
 - **FD-11 Errors.** A red outline on the control (the question card on assessment forms) and one red line under it. Save or Submit scrolls to the first one.
 - **FD-12 Placeholders** are examples, never labels.
 - **FD-13 Not fields:** the calendar view switch, status menus and the interview's Yes / No confirm buttons (FM-9) follow their own rules.
@@ -749,6 +749,13 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 22 Dec 2026 | FD-8 | Tapping the selected optional row clears it inside a form as well | FD.3.6 |
+| 22 Dec 2026 | FM-9 | Skipped and in person sit on the Yes / No line: yellow until Yes or No is recorded, then green | FD.3.5 |
+| 22 Dec 2026 | FD-2, FD-10 | A button that goes with a field is its action; pages never set a field's width or place a button beside it | FD.3.4 |
+| 22 Dec 2026 | FD-10 | A button never sits beside a field and narrows it; it goes on its own line underneath, except Remove in a list | FD.3.3 |
+| 22 Dec 2026 | FD-2, FD-5, FD-7 | Rows or dropdown follows what the list is, not how many choices; dropdown is 44 px on iPhone with its own arrow | FD.3.2 |
+| 22 Dec 2026 | FD-7 | An unanswered dropdown always shows Select…, required or not | FD.3.1 |
+| 22 Dec 2026 | FD | Every field uses its one approved template; dates wait for their own round | FD.3 |
 | 22 Dec 2026 | FD | Centralise every field on the shared set without changing kinds or choices; FD moved to section 16; section numbers restored | FD.2 |
 | 22 Dec 2026 | FD-1 to FD-13, FM-1, FM-5, FM-6, TX-1, TX-4, CL-2 | Fields (FD): one shape, one component per kind; shared `components/shared/fields/`; FM/TX/CL point at FD | FD.1 |
 | 22 Dec 2026 | DT-7, FM-5, PH-2 | Flexible date is a 2 × 2 Year \| Age, Month \| Day grid; no ⇄ or grey fill; day lists use days in the month; side-by-side parts at least 100 px at 375 px | CE.1a.7 |

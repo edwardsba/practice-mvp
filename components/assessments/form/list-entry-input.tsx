@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 
 import { FlexibleDateField, FlexibleRangeField } from "@/components/shared/date-fields"
-import { RadioOptionList, TextField, TickField } from "@/components/shared/fields"
+import { SingleChoiceField, TextField, TickField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
@@ -675,32 +675,32 @@ export function ListEntryInput({
               displayOrder: i + 1,
             }))
             return (
-              <div key={field} className="space-y-1.5">
-                <p className="text-sm font-medium">
-                  {listFieldLabel(config, "relationship")}
-                </p>
-                <RadioOptionList
-                  options={optionsList}
-                  value={person.relationship}
-                  disabled={disabled}
-                  onValueChange={(value) => setPerson({ ...person, relationship: value })}
-                />
-              </div>
+              <SingleChoiceField
+                key={field}
+                id={`${fieldIdPrefix}-relationship`}
+                label={listFieldLabel(config, "relationship")}
+                value={person.relationship}
+                disabled={disabled}
+                clearable={false}
+                onChange={(value) => setPerson({ ...person, relationship: value })}
+                options={optionsList}
+              />
             )
           }
           if (field === "livesWith") {
             return (
-              <div key={field} className="space-y-1.5">
-                <p className="text-sm font-medium">{listFieldLabel(config, "livesWith")}</p>
-                <RadioOptionList
-                  options={LIVES_WITH_OPTIONS}
-                  value={person.livesWith}
-                  disabled={disabled}
-                  onValueChange={(value) =>
-                    setPerson({ ...person, livesWith: value === "yes" ? "yes" : "no" })
-                  }
-                />
-              </div>
+              <SingleChoiceField
+                key={field}
+                id={`${fieldIdPrefix}-livesWith`}
+                label={listFieldLabel(config, "livesWith")}
+                value={person.livesWith}
+                disabled={disabled}
+                clearable={false}
+                onChange={(value) =>
+                  setPerson({ ...person, livesWith: value === "yes" ? "yes" : "no" })
+                }
+                options={LIVES_WITH_OPTIONS}
+              />
             )
           }
           if (field === "fromYear" || field === "toYear") {
@@ -757,15 +757,16 @@ export function ListEntryInput({
               displayOrder: i + 1,
             }))
             return (
-              <div key={field} className="space-y-1.5">
-                <p className="text-sm font-medium">{listFieldLabel(config, "howEnded")}</p>
-                <RadioOptionList
-                  options={optionsList}
-                  value={person.howEnded}
-                  disabled={disabled}
-                  onValueChange={(value) => setPerson({ ...person, howEnded: value })}
-                />
-              </div>
+              <SingleChoiceField
+                key={field}
+                id={`${fieldIdPrefix}-howEnded`}
+                label={listFieldLabel(config, "howEnded")}
+                value={person.howEnded}
+                disabled={disabled}
+                clearable={false}
+                onChange={(value) => setPerson({ ...person, howEnded: value })}
+                options={optionsList}
+              />
             )
           }
           return null

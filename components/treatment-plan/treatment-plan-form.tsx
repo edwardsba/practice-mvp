@@ -257,7 +257,6 @@ export function TreatmentPlanForm({
               placeholder="e.g. Reduce alcohol use"
             />
             <div className="space-y-2">
-              <Label>SMART Goals</Label>
               <SmartGoalsFields initialItems={smartGoalItems} />
             </div>
           </CardContent>

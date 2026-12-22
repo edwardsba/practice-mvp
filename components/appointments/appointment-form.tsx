@@ -14,6 +14,7 @@ import { DateTimeField } from "@/components/shared/date-fields"
 import {
   LongTextField,
   SelectField,
+  SingleChoiceField,
 } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
@@ -332,34 +333,34 @@ export function AppointmentForm({
       <form action={formAction} className="space-y-6">
         <Card className="max-w-xl">
           <CardContent className="space-y-4 pt-6">
-            <div className="space-y-2">
-              <SelectField
-                id="client_id"
-                label="Client"
-                name="client_id"
-                required
-                value={selectedClientId}
-                onChange={setSelectedClientId}
-              >
-                <option value="" disabled>
-                  Select a client
+            <SelectField
+              id="client_id"
+              label="Client"
+              name="client_id"
+              required
+              value={selectedClientId}
+              onChange={setSelectedClientId}
+              action={
+                onCreateRelated ? (
+                  <button
+                    type="button"
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-primary"
+                    onClick={onCreateRelated}
+                  >
+                    + Add new client
+                  </button>
+                ) : undefined
+              }
+            >
+              <option value="" disabled>
+                Select a client
+              </option>
+              {clientOptions.map((client) => (
+                <option key={client.clientId} value={client.clientId}>
+                  {clientLabel(client)}
                 </option>
-                {clientOptions.map((client) => (
-                  <option key={client.clientId} value={client.clientId}>
-                    {clientLabel(client)}
-                  </option>
-                ))}
-              </SelectField>
-              {onCreateRelated ? (
-                <button
-                  type="button"
-                  className="inline-flex min-h-11 items-center text-sm font-medium text-primary"
-                  onClick={onCreateRelated}
-                >
-                  + Add new client
-                </button>
-              ) : null}
-            </div>
+              ))}
+            </SelectField>
 
             <DateTimeField
               id="appointment"
@@ -409,34 +410,32 @@ export function AppointmentForm({
             />
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <SelectField
+              <SingleChoiceField
                 id="duration_minutes"
                 label="Duration"
                 name="duration_minutes"
                 required
+                clearable={false}
                 value={duration}
                 onChange={setDuration}
-              >
-                {APPOINTMENT_DURATIONS.map((durationOption) => (
-                  <option key={durationOption} value={durationOption}>
-                    {durationOption} min
-                  </option>
-                ))}
-              </SelectField>
-              <SelectField
+                options={APPOINTMENT_DURATIONS.map((durationOption) => ({
+                  value: String(durationOption),
+                  label: `${durationOption} min`,
+                }))}
+              />
+              <SingleChoiceField
                 id="mode"
                 label="Mode"
                 name="mode"
                 required
+                clearable={false}
                 value={mode}
                 onChange={setMode}
-              >
-                {APPOINTMENT_MODES.map((modeOption) => (
-                  <option key={modeOption} value={modeOption}>
-                    {APPOINTMENT_MODE_LABELS[modeOption]}
-                  </option>
-                ))}
-              </SelectField>
+                options={APPOINTMENT_MODES.map((modeOption) => ({
+                  value: modeOption,
+                  label: APPOINTMENT_MODE_LABELS[modeOption],
+                }))}
+              />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">

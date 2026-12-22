@@ -115,7 +115,7 @@ export function interviewSectionWarnings(input: InterviewWarningsInput): string[
       const label = rawLabel.replace(/^\d+\.\s*/, "")
       if (row.model.note === DIFFERENT_FROM_CLIENT) {
         warnings.push(`${label}: different from the client`)
-      } else if (row.model.leftText === "Client: I'd rather talk about it in person") {
+      } else if (row.model.clientKind === "in_person") {
         warnings.push(`${label}: client wants to talk in person`)
       } else {
         warnings.push(`${label}: not answered`)

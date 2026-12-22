@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useMemo, useState } from "react"
 
-import { TextField } from "@/components/shared/fields"
+import { SearchField } from "@/components/shared/fields"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   Table,
@@ -64,11 +64,10 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
 
   return (
     <div className="space-y-4">
-      <TextField
+      <SearchField
         id="clients_search"
         label="Search clients by name"
         hideLabel
-        type="search"
         placeholder="Search by name…"
         value={query}
         onChange={setQuery}

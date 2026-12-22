@@ -6,7 +6,7 @@ import { ChevronRight } from "lucide-react"
 
 import { saveRelationshipPersonDraftAction } from "@/app/clients/[client_id]/background/actions"
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
-import { TextField } from "@/components/client-background/fields"
+import { SingleChoiceField, TextField } from "@/components/client-background/fields"
 import {
   InterviewRelationshipComparisonLine,
   InterviewRelationshipStatusLine,
@@ -39,10 +39,7 @@ import {
   type RelationshipBlockAnswers,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
-import {
-  clientAnswerOutlineClass,
-  statusColours,
-} from "@/lib/ui/status-colours"
+import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 type PanelState =
@@ -628,31 +625,24 @@ function StatusPickerPanel({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
         <p className="text-sm text-muted-foreground">Tap the right status to confirm it.</p>
-        <ul className="space-y-2">
-          {CLIENT_RELATIONSHIP_STATUSES.map((status) => {
-            const selected = recorded.relationshipStatus === status
-            const isClient = clientStatus === status
-            return (
-              <li key={status}>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onSelect(status)}
-                  className={cn(
-                    "flex min-h-12 w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm",
-                    selected
-                      ? "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900"
-                      : "border border-input bg-background hover:bg-muted",
-                    isClient && !selected && clientAnswerOutlineClass
-                  )}
-                >
-                  <span className="font-medium">{CLIENT_RELATIONSHIP_STATUS_LABELS[status]}</span>
-                  {isClient ? <span className="text-xs opacity-80">Client</span> : null}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <SingleChoiceField
+          id="interview_relationship_status"
+          label="Relationship status"
+          value={recorded.relationshipStatus}
+          disabled={busy}
+          required
+          clearable={false}
+          hint={
+            clientStatus
+              ? `Client: ${CLIENT_RELATIONSHIP_STATUS_LABELS[clientStatus]}`
+              : undefined
+          }
+          onChange={(status) => onSelect(status as ClientRelationshipStatus)}
+          options={CLIENT_RELATIONSHIP_STATUSES.map((status) => ({
+            value: status,
+            label: CLIENT_RELATIONSHIP_STATUS_LABELS[status],
+          }))}
+        />
         {showOtherInput ? (
           <TextField
             id="relationship-status-other"

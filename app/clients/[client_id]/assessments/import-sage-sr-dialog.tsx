@@ -13,7 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Label } from "@/components/ui/label"
+import { FileField } from "@/components/shared/fields"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
@@ -82,14 +82,6 @@ export function ImportSageSrDialog({
   }
   const [entries, setEntries] = useState<FileEntry[]>([])
   const [importing, setImporting] = useState(false)
-
-  function handleFilesSelected(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files ?? [])
-    setEntries(files.map((file) => ({ file, status: { state: "pending" } })))
-    // Reset so selecting the exact same file(s) again after a failed run re-fires
-    // onChange rather than being a no-op.
-    e.target.value = ""
-  }
 
   function updateStatus(index: number, status: FileStatus) {
     setEntries((current) =>
@@ -239,18 +231,17 @@ export function ImportSageSrDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="sage-sr-files">PDF files</Label>
-            <input
-              id="sage-sr-files"
-              type="file"
-              accept="application/pdf"
-              multiple
-              onChange={handleFilesSelected}
-              disabled={importing}
-              className="block w-full text-sm text-foreground file:mr-3 file:rounded-lg file:border file:border-input file:bg-transparent file:px-2.5 file:py-1 file:text-sm file:font-medium disabled:pointer-events-none disabled:opacity-50"
-            />
-          </div>
+          <FileField
+            id="sage-sr-files"
+            label="PDF files"
+            accept="application/pdf"
+            multiple
+            disabled={importing}
+            onChange={(files) => {
+              const list = Array.from(files ?? [])
+              setEntries(list.map((file) => ({ file, status: { state: "pending" } })))
+            }}
+          />
 
           {entries.length > 0 ? (
             <ul className="space-y-3 rounded-lg border p-3">

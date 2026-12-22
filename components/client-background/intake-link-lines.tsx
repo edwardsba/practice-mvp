@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react"
 import { X } from "lucide-react"
 import { useRouter } from "next/navigation"
 
+import { SingleChoiceField } from "@/components/shared/fields"
 import { RecordPanel } from "@/components/shared/record-panel/record-panel"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
@@ -242,20 +243,18 @@ export function IntakeLinkLines({
           search={search}
           extra={
             openItem.item === "insurer" ? (
-              <div className="flex flex-wrap gap-2">
-                {(["WorkCover", "Private"] as const).map((kind) => (
-                  <button
-                    key={kind}
-                    type="button"
-                    className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm ${
-                      insurerKind === kind ? "border-primary" : ""
-                    }`}
-                    onClick={() => setInsurerKind(kind)}
-                  >
-                    {kind}
-                  </button>
-                ))}
-              </div>
+              <SingleChoiceField
+                id="insurer_kind"
+                label="WorkCover or Private"
+                value={insurerKind}
+                required
+                clearable={false}
+                onChange={(kind) => setInsurerKind(kind as "WorkCover" | "Private" | "")}
+                options={[
+                  { value: "WorkCover", label: "WorkCover" },
+                  { value: "Private", label: "Private" },
+                ]}
+              />
             ) : null
           }
           beforeAdd={beforeAdd}

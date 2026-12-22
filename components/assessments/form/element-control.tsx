@@ -73,6 +73,7 @@ export function ElementControl({
           required={element.isRequired}
           disabled={disabled}
           invalid={error}
+          clearable={false}
           name={id}
         />
       )

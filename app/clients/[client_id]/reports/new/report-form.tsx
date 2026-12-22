@@ -33,7 +33,7 @@ import {
 } from "@/app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions"
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
-import { SelectField, SingleChoiceField } from "@/components/shared/fields"
+import { SelectField, SingleChoiceField, TickBox } from "@/components/shared/fields"
 import { AssessmentSummaryMethodologyNote } from "@/components/report/assessment-summary-methodology-note"
 import { BackgroundWorthChecking } from "@/components/report/background-worth-checking"
 import { ReportDocument } from "@/components/report/report-document"
@@ -815,20 +815,24 @@ export function ReportForm({
             </SelectField>
 
             {isSageDiagnostic ? null : (
-              <SelectField
+              <SingleChoiceField
                 id="recipient_type"
                 label="Address report to"
                 value={recipientType}
+                required
+                clearable={false}
                 onChange={setRecipientType}
-              >
-                {selectedApproval ? (
-                  <option value="referrer">
-                    Referrer ({selectedApproval.referrerName ?? "—"})
-                  </option>
-                ) : null}
-                <option value="client">Client</option>
-                <option value="none">No recipient</option>
-              </SelectField>
+                options={[
+                  ...(selectedApproval
+                    ? [{
+                        value: "referrer",
+                        label: `Referrer (${selectedApproval.referrerName ?? "—"})`,
+                      }]
+                    : []),
+                  { value: "client", label: "Client" },
+                  { value: "none", label: "No recipient" },
+                ]}
+              />
             )}
 
             <DateField
@@ -904,21 +908,20 @@ export function ReportForm({
                         {selectedApproval.appointments.map((appt) => (
                           <label
                             key={appt.appointmentId}
-                            className="flex cursor-pointer items-center gap-3 py-1 text-sm"
+                            className="flex min-h-11 cursor-pointer items-center gap-3 py-1 text-sm"
                           >
-                            <input
-                              type="checkbox"
+                            <TickBox
                               checked={selectedAppointmentIds.includes(
                                 appt.appointmentId
                               )}
-                              onChange={(e) => {
+                              onChange={(checked) => {
                                 setSelectedAppointmentIds((prev) =>
-                                  e.target.checked
+                                  checked
                                     ? [...prev, appt.appointmentId]
                                     : prev.filter((id) => id !== appt.appointmentId)
                                 )
                               }}
-                              className="h-4 w-4 rounded border-border"
+                              aria-label={formatAppointmentDate(appt.appointmentDate)}
                             />
                             <span className="w-32 shrink-0">
                               {formatAppointmentDate(appt.appointmentDate)}
@@ -1275,6 +1278,8 @@ function SageSrModuleInstancePicker({
       name={name}
       label={label}
       value={value}
+      grows
+      clearable={false}
       onChange={onChange}
       options={choiceOptions}
     />

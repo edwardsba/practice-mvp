@@ -679,10 +679,6 @@ function declaredNames(sf: ts.SourceFile): Set<string> {
   return names
 }
 
-function classTokens(parsed: ParsedSource): string[] {
-  return collectClassNames(parsed).values.flatMap((value) => value.split(/\s+/).filter(Boolean))
-}
-
 function bracketColour(token: string): boolean {
   const bare = token.includes(":") ? token.slice(token.lastIndexOf(":") + 1) : token
   const match = bare.match(COLOUR_PREFIX)

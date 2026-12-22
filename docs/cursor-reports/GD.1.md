@@ -157,3 +157,94 @@ Correct examples passed.
 ## Privacy impact
 
 A failed save, send or PDF no longer shows a caught error's own text, which can include database or storage detail. Logs written in this round record the error type, not the message. No new field. The test database holds only made-up names.
+
+# GD.1.1 — keep our own error wording, and close the last gaps
+
+Branch: `test/gd1-guards` from `22e7b6c528b4b6d7911084a8c21794329a6075a8`. The branch had not moved. No migration. No database writes. Not merged to `main`.
+
+## 1. What changed
+
+- Plain `Error` throws in `app/`, `components/` and `lib/` became `UserMessage` or `InternalError`. The table is below.
+- `lib/delete/throw-delete-failure.ts` is the delete button's step. An in-use claim and organisation keep the "Cannot delete: …" wording. The real-db test runs `deleteClaim` and `deleteOrganisation`.
+- `lib/ui/plain-error-guard.selftest.ts` fails on `new Error` outside tests and `lib/testing/`.
+- The user-message guard now allows a caught error only in `messageForUser`, `logError`, `instanceof`, or a throw. `unstable_rethrow` is treated as throwing again, so a Next redirect still happens.
+- `lib/log-error.ts` writes the failure name and a short code. Console calls that logged an error now use it. The SAGE import dialog logs the HTTP status only.
+- `DocumentTextField` has an `attention` kind. The exclusion clause passes that kind. The look is unchanged.
+- Guard tools catch renamed shared parts, raw elements behind a name, style widths, partial class names, bracket colours, named style objects, browser pop-ups, raw dialogs and `@radix-ui` imports.
+- The secondary button hover colour moved into `lib/ui/status-colours.ts` with the same class string.
+- Design guide: DT-4, GU-9, PV-2, FD-14, change log.
+
+## Plain errors found
+
+59 plain `Error` throws were on the branch at the start of this round. Tests and `lib/testing/` were left alone.
+
+| Where | Became | Screen |
+| --- | --- | --- |
+| `entity-delete-section.tsx` delete result | `UserMessage` via `throwDeleteFailure` | The server's "Cannot delete: …" or error wording |
+| `client-status-control.tsx`, `appointment-status-control.tsx` | `UserMessage` | The server `result.error` |
+| `medical-contacts-section.tsx`, emergency contact dialog and edit form | `UserMessage` | The server `result.error` |
+| `membership-form.tsx`, `email-template-form.tsx` | `UserMessage` | The server `result.error` |
+| `send-kinds.tsx` (3) | `UserMessage` | The link route's `error`, or the existing fallback sentence |
+| Session note, report, SAGE and treatment PDF buffers, session note PDF route | `UserMessage` | `result.error` or "PDF generation failed" |
+| `app/session-notes/actions.ts` | `UserMessage` | "Client not found.", "Appointment not found for this client.", "Session note not found." |
+| `app/appointments/actions.ts` no-show | `UserMessage` | "Appointment not found.", "Cannot mark a cancelled appointment as no-show.", "Appointment is already marked as no-show." |
+| `sage-sr-diagnostic-report-actions.ts` | `UserMessage` | "Failed to create SAGE-SR Diagnostic Report." |
+| `lib/session-notes/commit.ts`, `lib/treatment-plans/commit.ts` | `UserMessage` | The existing not-found, version and date-range sentences |
+| `block-mutations.ts` | `UserMessage` | "Client was not found.", "Choose which parent.", "Relationship was not found." |
+| Funding, contacts, appointment types, email templates, delete utils | `UserMessage` | "Unauthorized practice access." or "Client not found." |
+| `lib/agreement/accept.ts` | `UserMessage` | "Client not found for agreement acceptance." |
+| Agreement PDF download | `UserMessage` | The download route still answers "The PDF couldn't be made. Please try again." |
+| Crisis plan PDF store | `UserMessage` | "PDF generation failed" or "Unable to create download URL." |
+| Agreement PDF upload | `InternalError` | "The PDF couldn't be made. Please try again." The storage message is not used. |
+| `pdf-viewer.tsx` (3) | `InternalError` | The existing preview error state. The thrown text is not shown. |
+| `practice_mismatch`, assessment names, missing element id, history event type, page registry, time interval, referral card, Resend key, Supabase admin | `InternalError` | Not shown. The caller fallback is used where there is one. |
+
+## 2. Completeness check
+
+Searched `app/`, `components/` and `lib/` for `new Error`, caught `.message`, `console.error`, `console.warn`, `console.log`, `window.confirm`, raw `<dialog>`, `@radix-ui`, `createElement`, and class names in square brackets.
+
+- No plain `Error` remains outside tests and `lib/testing/`.
+- Console calls remain in self-tests and in `lib/log-error.ts`.
+- The personality scoring warning still names the reference item text, the disorder and the criterion. It does not include the client's response. Kept, through `logWarning`.
+- Known gaps had no exclusion-clause row.
+
+## 3. Choices and assumptions
+
+- `unstable_rethrow` counts as throwing the caught error again. Without that, a successful save that redirects would show the send-failed sentence.
+- Starting an interview that loses a unique-key race now looks up the in-progress interview instead of reading the database error code. If one is there, it is returned, as before.
+- A local variable named `prompt` is not the browser prompt. The guard flags the browser global, and `window.prompt`.
+- `text-[11px]` is a size. A colour inside square brackets fails, including `hover:bg-[…]`.
+- The colour file may hold bracket colours. The rest of the app may not.
+- Self-tests may still use `console`. The app may not.
+- The secondary button hover class is the same string, now imported from the colour file.
+
+## 4. Anything unsure
+
+- Whether the personality warning's reference item text should stay in the log. It is instrument wording, not a client answer.
+- Whether `unstable_rethrow` should stay an allowed use of a caught error.
+- Agreement PDF download never showed "Unable to download agreement PDF." The route uses its own sentence.
+
+## 5. Checks run, with results
+
+- `npx tsc --noEmit` — pass
+- `npm run test:guards` — pass, 44 seconds
+- Every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts` — 165 passed
+- `npx eslint .` — 23 errors, 69 warnings
+- Phone width: the signed-in app could not be opened (no login). The exclusion clause keeps the same attention text class. The secondary button hover class is the same string.
+
+### Broken examples added in this round
+
+- plain `Error` — `lib/broken.ts: plain Error`
+- assigned caught message, template, `setError`, promise catch, helper, `console.error` — `caught error used outside messageForUser, logError, instanceof or throw`
+- `console.error` / `console.warn` — `lib/broken.ts: console.error`
+- renamed shared part, raw element name, `createElement("input")`, style width and maxWidth, partial class, `text-[oklch(…)]`, named style colour, `window.confirm` alias, raw dialog, `@radix-ui` import
+
+## 6. Noticed outside the round
+
+- Login, signature upload and agreement PDF upload still have no fallback wording of their own. The agreement download route already uses a fixed sentence.
+- The SAGE import dialog still puts a snippet of an unexpected response body on the screen. Only the log was changed.
+
+## Privacy impact
+
+Delete, save and send failures show wording we wrote. Logs record what failed, the error name and a short code, not a message, query or client value. The SAGE import log records the HTTP status only. No new field. The test database holds only made-up names.
+

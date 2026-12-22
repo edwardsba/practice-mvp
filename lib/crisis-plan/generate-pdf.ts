@@ -33,7 +33,7 @@ export async function generateAndStoreCrisisPlanPdf({
     })
 
   if (uploadError) {
-    throw new Error(uploadError.message)
+    throw new Error("PDF generation failed")
   }
 
   const now = new Date()
@@ -47,7 +47,7 @@ export async function generateAndStoreCrisisPlanPdf({
     .createSignedUrl(storagePath, SIGNED_URL_TTL_SECONDS)
 
   if (signedError || !signed?.signedUrl) {
-    throw new Error(signedError?.message ?? "Unable to create download URL.")
+    throw new Error("Unable to create download URL.")
   }
 
   return {

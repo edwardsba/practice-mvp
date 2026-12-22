@@ -27,6 +27,7 @@ import type {
   EmergencyContactRow,
 } from "@/lib/crisis-plans/types"
 import { logDeleteAuditEvent, performSoftDelete } from "@/lib/delete/delete-utils"
+import { messageForUser } from "@/lib/ui/user-message"
 
 export type CrisisPlanFormState = {
   error?: string
@@ -57,7 +58,7 @@ export async function previewCrisisPlan(
   } catch (error) {
     return {
       error:
-        error instanceof Error ? error.message : "Invalid crisis plan details.",
+        messageForUser(error, "Invalid crisis plan details."),
     }
   }
 
@@ -153,7 +154,7 @@ export async function saveCrisisPlan(
   } catch (error) {
     return {
       error:
-        error instanceof Error ? error.message : "Unable to save crisis plan. Please try again.",
+        messageForUser(error, "Unable to save crisis plan. Please try again."),
     }
   }
 
@@ -205,7 +206,7 @@ export async function saveCrisisPlanAndDownload(
   } catch (error) {
     return {
       error:
-        error instanceof Error ? error.message : "Unable to save crisis plan. Please try again.",
+        messageForUser(error, "Unable to save crisis plan. Please try again."),
     }
   }
 
@@ -285,7 +286,7 @@ export async function saveCrisisPlanAndSend(
   } catch (error) {
     return {
       error:
-        error instanceof Error ? error.message : "Unable to save crisis plan. Please try again.",
+        messageForUser(error, "Unable to save crisis plan. Please try again."),
     }
   }
 

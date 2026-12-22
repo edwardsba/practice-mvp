@@ -8,6 +8,7 @@ import { buildSageSrDiagnosticReportFilename } from "@/lib/reports/filename-sage
 import { resolveSageSrDiagnosticReportContent } from "@/lib/reports/generate-sage-sr-diagnostic-pdf"
 import { getOrGenerateSageSrDiagnosticPdfBuffer } from "@/lib/reports/get-sage-sr-diagnostic-pdf-buffer"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
+import { messageForUser } from "@/lib/ui/user-message"
 
 export async function GET(
   _request: Request,
@@ -101,7 +102,7 @@ export async function GET(
   } catch (error) {
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "PDF generation failed",
+        error: messageForUser(error, "PDF generation failed"),
       },
       { status: 500 }
     )

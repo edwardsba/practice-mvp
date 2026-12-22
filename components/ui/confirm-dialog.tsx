@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
+import { messageForUser } from "@/lib/ui/user-message"
 
 /** Standard "Discard changes?" wording (PN-5). */
 export function discardChangesCopy(): {
@@ -88,9 +89,7 @@ export function ConfirmDialog({
       onOpenChange(false)
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong. Please try again."
+        messageForUser(err, "Something went wrong. Please try again.")
       )
       setPending(false)
     }

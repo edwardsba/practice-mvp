@@ -4,9 +4,11 @@
  * zero rows means another request already used the link.
  */
 
+import { UserMessage } from "@/lib/ui/user-message"
+
 export const LINK_ALREADY_USED_MESSAGE = "This link has already been used."
 
-export class LinkAlreadyUsedError extends Error {
+export class LinkAlreadyUsedError extends UserMessage {
   constructor(message = LINK_ALREADY_USED_MESSAGE) {
     super(message)
     this.name = "LinkAlreadyUsedError"

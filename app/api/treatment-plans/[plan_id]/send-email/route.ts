@@ -14,6 +14,7 @@ import { buildTreatmentPlanFilename } from "@/lib/treatment-plans/filename"
 import { getOrGenerateTreatmentPlanPdfBuffer } from "@/lib/treatment-plans/get-pdf-buffer"
 import { verifyClientInPractice } from "@/lib/treatment-plans/load"
 import { rowToTreatmentPlan } from "@/lib/treatment-plans/serialize"
+import { messageForUser } from "@/lib/ui/user-message"
 
 type SendTreatmentPlanEmailBody = {
   to?: string
@@ -132,7 +133,7 @@ export async function POST(
     return NextResponse.json(
       {
         sent: false,
-        error: error instanceof Error ? error.message : "Unable to send email.",
+        error: messageForUser(error, "Unable to send email."),
       },
       { status: 500 }
     )

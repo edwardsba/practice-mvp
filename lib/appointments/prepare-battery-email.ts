@@ -23,6 +23,7 @@ import {
   resolveTemplate,
 } from "@/lib/email/templates"
 import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
+import { messageForUser } from "@/lib/ui/user-message"
 
 export type PrepareBatteryEmailDraftResult =
   | {
@@ -176,7 +177,7 @@ export async function prepareBatteryEmailDraftFromRow(
   } catch (error) {
     return {
       status: "failed",
-      error: error instanceof Error ? error.message : "Unknown error",
+      error: messageForUser(error, "Unknown error"),
     }
   }
 }
@@ -276,7 +277,7 @@ export async function sendBatteryEmailWithDraft(
   } catch (error) {
     return {
       status: "failed",
-      error: error instanceof Error ? error.message : "Unknown error",
+      error: messageForUser(error, "Unknown error"),
     }
   }
 }

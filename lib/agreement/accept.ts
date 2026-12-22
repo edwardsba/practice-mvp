@@ -7,6 +7,7 @@ import {
   clients,
 } from "@/db/schema"
 import { db } from "@/lib/db"
+import { UserMessage } from "@/lib/ui/user-message"
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -108,7 +109,7 @@ export async function recordAgreementAcceptance(
   }
 }
 
-export class AgreementStaleError extends Error {
+export class AgreementStaleError extends UserMessage {
   readonly reload = true as const
   constructor() {
     super("This agreement has been updated. Please read the new version.")

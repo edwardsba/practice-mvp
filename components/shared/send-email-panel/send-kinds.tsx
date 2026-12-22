@@ -55,6 +55,7 @@ import {
   getDefaultTreatmentPlanEmailDraft,
   type TreatmentPlanEmailVariables,
 } from "@/lib/email/treatment-plan-templates"
+import { messageForUser } from "@/lib/ui/user-message"
 export type SendKindId =
   | "communication"
   | "treatment_plan"
@@ -782,7 +783,7 @@ async function sendCommunication(
   } catch (error) {
     return {
       outcome: "failed",
-      error: error instanceof Error ? error.message : "Unable to send email.",
+      error: messageForUser(error, "Unable to send email."),
       result: { sent: false, email: toEmail },
     }
   }

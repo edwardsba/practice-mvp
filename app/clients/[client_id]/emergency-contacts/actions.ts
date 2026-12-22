@@ -7,6 +7,7 @@ import { auditEvents, clientEmergencyContacts } from "@/db/schema"
 import { verifyClientInPractice } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { messageForUser, UserMessage } from "@/lib/ui/user-message"
 
 export type EmergencyContactFormState = {
   error?: string
@@ -20,7 +21,7 @@ function parseContactForm(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim() || null
 
   if (!name) {
-    throw new Error("Name is required.")
+    throw new UserMessage("Name is required.")
   }
 
   return { role, name, phone, email }
@@ -43,7 +44,7 @@ export async function createEmergencyContact(
     values = parseContactForm(formData)
   } catch (error) {
     return {
-      error: error instanceof Error ? error.message : "Invalid contact details.",
+      error: messageForUser(error, "Invalid contact details."),
     }
   }
 
@@ -108,7 +109,7 @@ export async function updateEmergencyContact(
     values = parseContactForm(formData)
   } catch (error) {
     return {
-      error: error instanceof Error ? error.message : "Invalid contact details.",
+      error: messageForUser(error, "Invalid contact details."),
     }
   }
 

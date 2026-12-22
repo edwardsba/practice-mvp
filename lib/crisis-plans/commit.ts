@@ -6,6 +6,7 @@ import { formValuesToDbColumns } from "@/lib/crisis-plans/parse-form"
 import { loadCrisisPlanForPractice } from "@/lib/crisis-plans/load"
 import { syncEmergencyContacts } from "@/lib/crisis-plans/sync-emergency-contacts"
 import type { CrisisPlanFormValues } from "@/lib/crisis-plans/types"
+import { UserMessage } from "@/lib/ui/user-message"
 
 export async function commitCrisisPlan({
   clientId,
@@ -70,10 +71,10 @@ export async function commitCrisisPlan({
     practiceId
   )
   if (!sourcePlan) {
-    throw new Error("Crisis plan not found.")
+    throw new UserMessage("Crisis plan not found.")
   }
   if (!sourcePlan.isActive) {
-    throw new Error("Only the active crisis plan can be edited.")
+    throw new UserMessage("Only the active crisis plan can be edited.")
   }
 
   const nextVersion = sourcePlan.versionNumber + 1

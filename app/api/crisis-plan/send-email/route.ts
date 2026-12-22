@@ -17,6 +17,7 @@ import {
   verifyClientInPractice,
 } from "@/lib/crisis-plans/load"
 import { rowToCrisisPlan } from "@/lib/crisis-plans/serialize"
+import { messageForUser } from "@/lib/ui/user-message"
 
 type SendCrisisPlanEmailBody = {
   to?: string
@@ -135,7 +136,7 @@ export async function POST(request: Request) {
       {
         sent: false,
         error:
-          error instanceof Error ? error.message : "Unable to send email.",
+          messageForUser(error, "Unable to send email."),
       },
       { status: 500 }
     )

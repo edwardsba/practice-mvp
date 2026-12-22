@@ -16,6 +16,7 @@ import {
 import { loadCurrentAgreementVersion } from "@/lib/agreement/load"
 import { ensureAgreementPdfStored } from "@/lib/agreement/store-agreement-pdf"
 import { agreementVersionMatchesCurrent } from "@/lib/agreement/version-check"
+import { messageForUser } from "@/lib/ui/user-message"
 import {
   completeBatteryIfLastLink,
   markBatteryInProgress,
@@ -375,7 +376,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof AgreementStaleError) {
       return NextResponse.json(
-        { error: error.message, reload: true },
+        { error: messageForUser(error, "Unable to submit your responses. Please try again."), reload: true },
         { status: 409 }
       )
     }

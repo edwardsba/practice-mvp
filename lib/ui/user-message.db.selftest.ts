@@ -1,0 +1,76 @@
+/**
+ * One action and one route, run for real: a database failure shows the fallback
+ * and no database text (DT-4, PV-2, GU-10).
+ */
+
+import assert from "node:assert/strict"
+
+import { sql } from "drizzle-orm"
+
+import { startTestDb, testContext } from "@/lib/testing/real-db"
+
+async function main() {
+  await startTestDb()
+  const s = await import("@/db/schema")
+  const { db } = await import("@/lib/db")
+  const { createEmergencyContact } = await import(
+    "@/app/clients/[client_id]/emergency-contacts/actions"
+  )
+
+  const [practice] = await db.insert(s.practices).values({ practiceName: "Test" }).returning()
+  const [user] = await db
+    .insert(s.users)
+    .values({ email: "test@example.com", fullName: "Test" })
+    .returning()
+  const [profile] = await db
+    .insert(s.practitionerProfiles)
+    .values({ userId: user!.userId, firstName: "Test", lastName: "Test" })
+    .returning()
+  const [client] = await db
+    .insert(s.clients)
+    .values({ practiceId: practice!.practiceId, firstName: "Test", lastName: "Test" })
+    .returning()
+
+  testContext.userId = user!.userId
+  testContext.practiceId = practice!.practiceId
+  testContext.practitionerProfileId = profile!.practitionerProfileId
+  testContext.email = "test@example.com"
+
+  const named = new FormData()
+  named.set("name", "")
+  const validation = await createEmergencyContact(client!.clientId, {}, named)
+  assert.equal(validation.error, "Name is required.")
+
+  await db.execute(sql`drop table client_emergency_contacts`)
+  const form = new FormData()
+  form.set("name", "Test")
+  const failed = await createEmergencyContact(client!.clientId, {}, form)
+  assert.equal(failed.error, "Unable to save emergency contact.")
+  assert.doesNotMatch(failed.error ?? "", /relation|select|insert|drop|client_emergency/i)
+  console.log("ok — action shows the fallback and no database text")
+
+  const { GET } = await import("@/app/api/cron/appointment-automations/route")
+  const previous = process.env.CRON_SECRET
+  process.env.CRON_SECRET = "test-secret"
+  await db.execute(sql`drop table appointments cascade`)
+  const response = await GET(
+    new Request("http://localhost/api/cron/appointment-automations", {
+      headers: { authorization: "Bearer test-secret" },
+    })
+  )
+  const body = (await response.json()) as { error?: string }
+  assert.equal(body.error, "Automation run failed.")
+  assert.doesNotMatch(body.error ?? "", /relation|select|appointments|drop/i)
+  if (previous === undefined) delete process.env.CRON_SECRET
+  else process.env.CRON_SECRET = previous
+  console.log("ok — route shows the fallback and no database text")
+  console.log("user-message.db.selftest.ts: ok")
+}
+
+main().then(
+  () => process.exit(0),
+  (error) => {
+    console.error(error)
+    process.exit(1)
+  }
+)

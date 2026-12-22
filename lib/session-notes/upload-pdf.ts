@@ -7,6 +7,7 @@ import {
   type SessionNotePdfData,
 } from "@/lib/session-notes/generate-pdf"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { messageForUser } from "@/lib/ui/user-message"
 
 const BUCKET = "session-note-pdfs"
 
@@ -44,7 +45,7 @@ export async function uploadSessionNotePdf(
       })
 
     if (uploadError) {
-      return { ok: false, error: uploadError.message }
+      return { ok: false, error: "Unknown error" }
     }
 
     await db
@@ -61,7 +62,7 @@ export async function uploadSessionNotePdf(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Unknown error",
+      error: messageForUser(err, "Unknown error"),
     }
   }
 }

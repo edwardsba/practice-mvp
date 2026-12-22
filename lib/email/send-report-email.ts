@@ -1,4 +1,5 @@
 import { FROM_ADDRESS, getResendClient } from "@/lib/email/resend"
+import { messageForUser } from "@/lib/ui/user-message"
 
 export type SendReportEmailResult =
   | { sent: true }
@@ -36,16 +37,16 @@ export async function sendReportEmail({
     })
 
     if (error) {
-      console.error("Failed to send report email:", error)
-      return { sent: false, error: error.message ?? "Send failed" }
+      console.error("Failed to send report email:", error instanceof Error ? error.name : "unknown")
+      return { sent: false, error: messageForUser(error, "Send failed") }
     }
 
     return { sent: true }
   } catch (err) {
-    console.error("Failed to send report email:", err)
+    console.error("Failed to send report email:", err instanceof Error ? err.name : "unknown")
     return {
       sent: false,
-      error: err instanceof Error ? err.message : "Send failed",
+      error: messageForUser(err, "Send failed"),
     }
   }
 }

@@ -90,7 +90,7 @@ export async function ensureAgreementPdfStored(
       .from(BUCKET)
       .download(row.pdfStoragePath)
     if (error || !data) {
-      throw new Error(error?.message ?? "Unable to download agreement PDF.")
+      throw new Error("Unable to download agreement PDF.")
     }
     const buffer = Buffer.from(await data.arrayBuffer())
     return {

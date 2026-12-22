@@ -23,6 +23,7 @@ import { db } from "@/lib/db"
 import { logDeleteAuditEvent } from "@/lib/delete/delete-utils"
 import { getNoShowAppointmentType } from "@/lib/actions/appointment-types"
 import { APPOINTMENT_STATUS_TRANSITIONS } from "@/lib/status"
+import { messageForUser } from "@/lib/ui/user-message"
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -117,9 +118,7 @@ export async function testAppointmentAutomations(): Promise<TestAutomationsState
   } catch (error) {
     return {
       error:
-        error instanceof Error
-          ? error.message
-          : "Unable to run appointment automations.",
+        messageForUser(error, "Unable to run appointment automations."),
     }
   }
 }

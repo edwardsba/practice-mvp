@@ -4,6 +4,7 @@ import {
   runAppointmentAutomations,
   type AppointmentAutomationSummary,
 } from "@/lib/appointments/run-automations"
+import { messageForUser } from "@/lib/ui/user-message"
 
 function emptySummary(
   error: string
@@ -38,9 +39,9 @@ async function handleCron(request: Request) {
 
     return NextResponse.json(automationSummary)
   } catch (error) {
-    console.error("Appointment automations cron failed:", error)
+    console.error("Appointment automations cron failed:", error instanceof Error ? error.name : "unknown")
     const message =
-      error instanceof Error ? error.message : "Automation run failed."
+      messageForUser(error, "Automation run failed.")
     return NextResponse.json(emptySummary(message), { status: 500 })
   }
 }

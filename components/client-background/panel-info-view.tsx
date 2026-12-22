@@ -8,6 +8,7 @@ import {
   DetailList,
   EmptyValue,
   RecordCard,
+  RecordCardList,
 } from "@/components/shared/details"
 import { type InfoGroup } from "@/lib/client-background/panel-info"
 
@@ -55,13 +56,11 @@ export function PanelConnectedGroup({
       empty={links.length === 0 && empty ? empty : undefined}
     >
       {links.length > 0 ? (
-        <ul className="space-y-2">
+        <RecordCardList>
           {links.map((link) => (
-            <li key={link.id}>
-              <RecordCard name={link.label} onOpen={link.onOpen} />
-            </li>
+            <RecordCard key={link.id} name={link.label} onOpen={link.onOpen} />
           ))}
-        </ul>
+        </RecordCardList>
       ) : empty ? null : (
         <EmptyValue list />
       )}

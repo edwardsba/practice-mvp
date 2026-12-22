@@ -18,6 +18,8 @@ const DETAILS = [
   "LongTextValue",
   "AnswerList",
   "RecordCard",
+  "RecordCardList",
+  "DetailStack",
 ] as const
 
 const OLD_COMPONENTS =
@@ -34,7 +36,9 @@ const STATUS_IN_VALUE =
 
 const RESULTS_VIEW = "components/assessments/answers/answer-sections.tsx"
 const TREATING_PROFESSIONALS = "components/medical-contacts/treating-professionals.tsx"
+const EMERGENCY_CONTACTS = "components/emergency-contacts/emergency-contacts.tsx"
 const SAVED_PERSON_ROLE = /Main GP|Prescribing doctor|Other professional/
+const CARD_LIST = /<(?:RecordCardList|TreatingProfessionals|EmergencyContacts)\b/
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -139,6 +143,22 @@ function openingTag(source: string, start: number): string {
   return source.slice(start)
 }
 
+/** Each Card or ClientPanel body, so a card list and a detail list in one card are checked together. */
+function cardBlocks(source: string): string[] {
+  const blocks: string[] = []
+  const open = /<(?:Card|ClientPanel)\b/g
+  let match: RegExpExecArray | null
+  while ((match = open.exec(source))) {
+    const tag = openingTag(source, match.index)
+    if (tag.endsWith("/>")) continue
+    const name = tag.startsWith("<ClientPanel") ? "ClientPanel" : "Card"
+    const close = `</${name}>`
+    const end = source.indexOf(close, match.index + tag.length)
+    blocks.push(end < 0 ? source.slice(match.index) : source.slice(match.index, end))
+  }
+  return blocks
+}
+
 const offenders: string[] = []
 
 for (const file of walk(REPO_ROOT)) {
@@ -173,6 +193,37 @@ for (const file of walk(REPO_ROOT)) {
     SAVED_PERSON_ROLE.test(source)
   ) {
     offenders.push(`${rel}: a saved person's role is written outside the shared professionals component`)
+  }
+  if (inPageOrComponent && /<RecordCard\b/.test(source)) {
+    const recordCard = /<RecordCard\b/g
+    let cardMatch: RegExpExecArray | null
+    while ((cardMatch = recordCard.exec(source))) {
+      const before = source.slice(0, cardMatch.index)
+      const listOpen = before.lastIndexOf("<RecordCardList")
+      const listClose = before.lastIndexOf("</RecordCardList>")
+      const inList = listOpen > listClose
+      const mapAt = before.lastIndexOf(".map(")
+      if (mapAt > listOpen && !inList) {
+        offenders.push(`${rel}: RecordCard is used in a loop outside RecordCardList`)
+        break
+      }
+    }
+  }
+  if (
+    rel !== EMERGENCY_CONTACTS &&
+    inPageOrComponent &&
+    /<RecordCard\b/.test(source) &&
+    /EmergencyContact/.test(source)
+  ) {
+    offenders.push(`${rel}: an emergency contact card is built outside the shared emergency contacts component`)
+  }
+  if (inPageOrComponent) {
+    for (const block of cardBlocks(source)) {
+      if (CARD_LIST.test(block) && /<DetailList\b/.test(block) && !/<DetailStack\b/.test(block)) {
+        offenders.push(`${rel}: a card list and a DetailList share a card without DetailStack`)
+        break
+      }
+    }
   }
 
   for (const name of DETAILS) {

@@ -1,9 +1,9 @@
+import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
 import {
   AnswerList,
   DetailLine,
   DetailList,
   EmptyValue,
-  RecordCard,
 } from "@/components/shared/details"
 import {
   Card,
@@ -11,7 +11,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { formatAustralianPhone } from "@/lib/format/phone"
 import {
   BECOMING_UNWELL_OPTIONS,
   CRISIS_RESPONSE_OPTIONS,
@@ -92,22 +91,7 @@ export function CrisisPlanView({
           {contacts.length === 0 ? (
             <EmptyValue list />
           ) : (
-            <ul className="space-y-2">
-              {contacts.map((contact) => (
-                <li key={contact.contactId}>
-                  <RecordCard
-                    role={contact.role ?? undefined}
-                    name={contact.name}
-                    facts={[
-                      contact.phone?.trim()
-                        ? formatAustralianPhone(contact.phone)
-                        : null,
-                      contact.email,
-                    ]}
-                  />
-                </li>
-              ))}
-            </ul>
+            <EmergencyContacts contacts={contacts} />
           )}
         </CardContent>
       </Card>

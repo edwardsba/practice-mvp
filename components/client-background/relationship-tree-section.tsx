@@ -36,7 +36,7 @@ import {
   PanelInfoFields,
   SidePanelInfoFooter,
 } from "@/components/client-background/panel-info-view"
-import { EmptyValue, RecordCard } from "@/components/shared/details"
+import { EmptyValue, RecordCard, RecordCardList } from "@/components/shared/details"
 import { personInfoGroups, relationshipInfoGroups } from "@/lib/client-background/panel-info"
 import {
   TreeBranch,
@@ -1224,17 +1224,16 @@ function BlockPanel({
                   {isPartnerOrCaregiver ? (
                     <>
                       {members.length > 0 ? (
-                        <ul className="space-y-2">
+                        <RecordCardList>
                           {members.map((person) => (
-                            <li key={person.relationshipRecordId}>
-                              <RecordCard
-                                name={personCardName(person)}
-                                facts={personCardSubtitle(person, block, todayDateString()).split(" · ").filter(Boolean)}
-                                onOpen={() => onOpenPerson(person.relationshipRecordId)}
-                              />
-                            </li>
+                            <RecordCard
+                              key={person.relationshipRecordId}
+                              name={personCardName(person)}
+                              facts={personCardSubtitle(person, block, todayDateString()).split(" · ").filter(Boolean)}
+                              onOpen={() => onOpenPerson(person.relationshipRecordId)}
+                            />
                           ))}
-                        </ul>
+                        </RecordCardList>
                       ) : (
                         <EmptyValue list />
                       )}
@@ -1245,17 +1244,16 @@ function BlockPanel({
                     </>
                   ) : isChildren || group.role === "sibling" || group.role === "parent" ? (
                     members.length > 0 ? (
-                      <ul className="space-y-2">
+                      <RecordCardList>
                         {members.map((person) => (
-                          <li key={person.relationshipRecordId}>
-                            <RecordCard
-                              name={personCardName(person)}
-                              facts={personCardSubtitle(person, block, todayDateString()).split(" · ").filter(Boolean)}
-                              onOpen={() => onOpenPerson(person.relationshipRecordId)}
-                            />
-                          </li>
+                          <RecordCard
+                            key={person.relationshipRecordId}
+                            name={personCardName(person)}
+                            facts={personCardSubtitle(person, block, todayDateString()).split(" · ").filter(Boolean)}
+                            onOpen={() => onOpenPerson(person.relationshipRecordId)}
+                          />
                         ))}
-                      </ul>
+                      </RecordCardList>
                     ) : isChildren ? (
                       <p className="text-sm text-muted-foreground">
                         Add children after saving, with + on the relationship line.

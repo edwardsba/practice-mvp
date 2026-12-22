@@ -15,7 +15,9 @@ import {
   DetailList,
   EmptyValue,
   LongTextValue,
+  DetailStack,
   RecordCard,
+  RecordCardList,
   ValueButton,
   ValueLink,
 } from "@/components/shared/details"
@@ -104,6 +106,32 @@ console.log("ok — a role with no name shows Not recorded")
 const noRole = html(createElement(RecordCard, { name: "Sam Lee", facts: ["Sibling"] }))
 assert.doesNotMatch(noRole, /text-xs font-normal text-muted-foreground/)
 console.log("ok — a card with no role has no role line")
+
+const cardList = html(
+  createElement(
+    RecordCardList,
+    null,
+    createElement(RecordCard, { name: "Sam Lee" }),
+    createElement(RecordCard, { name: "Alex Chen" })
+  )
+)
+assert.match(cardList, /^<ul[^>]*space-y-2/)
+assert.equal((cardList.match(/<li/g) ?? []).length, 2)
+assert.doesNotMatch(cardList, /divide-y/)
+console.log("ok — record cards stack in a list with an 8 px gap")
+
+const stack = html(
+  createElement(
+    DetailStack,
+    null,
+    createElement(RecordCardList, null, createElement(RecordCard, { name: "Sam Lee" })),
+    createElement(DetailList, null, createElement(DetailLine, { label: "Crisis plan", value: "None" }))
+  )
+)
+assert.match(stack, /gap-4/)
+assert.match(stack, /Sam Lee/)
+assert.match(stack, /Crisis plan/)
+console.log("ok — groups inside one card have a 16 px gap")
 
 const link = html(
   // eslint-disable-next-line react/no-children-prop -- createElement needs children in props for tsc

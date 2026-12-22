@@ -7,13 +7,14 @@ import { AppointmentPanelHost } from "@/components/appointments/appointment-pane
 import { ClientAgreementCard } from "@/components/clients/client-agreement-card"
 import { ClientContactDetailsCard } from "@/components/clients/client-contact-details-card"
 import { ClientPanel } from "@/components/clients/client-panel"
+import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
 import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
 import {
   DetailLine,
   DetailList,
+  DetailStack,
   EmptyValue,
   LongTextValue,
-  RecordCard,
   ValueLink,
 } from "@/components/shared/details"
 import { agreementCardModel } from "@/lib/agreement/card-state"
@@ -60,7 +61,6 @@ import {
 import { buildEditDetailsHref } from "@/lib/clients/edit-details-panels"
 import { formatClientDisplayName } from "@/lib/clients/display-name"
 import { formatCrisisPlanSummary } from "@/lib/clients/emergency-details-summary"
-import { formatAustralianPhone } from "@/lib/format/phone"
 import { buildReferralFundingQuickView } from "@/lib/funding/claims-page"
 import { loadClaimsPageForClient } from "@/lib/funding/load-claims-page"
 import {
@@ -330,32 +330,20 @@ export default async function ClientDetailPage({
           control="edit"
           openHref={buildEditDetailsHref(clientId, "emergency")}
         >
-          {emergencyContacts.length === 0 ? (
-            <DetailList>
-              <DetailLine
-                label="Emergency contacts"
-                value={<EmptyValue list />}
-              />
-            </DetailList>
-          ) : (
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">Emergency contacts</p>
-              {emergencyContacts.map((contact) => (
-                <RecordCard
-                  key={contact.contactId}
-                  role={contact.role ?? undefined}
-                  name={contact.name}
-                  facts={[
-                    contact.phone?.trim()
-                      ? formatAustralianPhone(contact.phone)
-                      : null,
-                    contact.email,
-                  ]}
+          <DetailStack>
+            {emergencyContacts.length === 0 ? (
+              <DetailList>
+                <DetailLine
+                  label="Emergency contacts"
+                  value={<EmptyValue list />}
                 />
-              ))}
-            </div>
-          )}
-          <div className="mt-3">
+              </DetailList>
+            ) : (
+              <div>
+                <p className="text-sm text-muted-foreground">Emergency contacts</p>
+                <EmergencyContacts contacts={emergencyContacts} />
+              </div>
+            )}
             <TreatingProfessionals
               contacts={medicalContacts.map((contact) => ({
                 id: contact.medicalContactId,
@@ -369,8 +357,7 @@ export default async function ClientDetailPage({
               scope="main-and-prescriber"
               facts="organisation"
             />
-          </div>
-          <DetailList>
+            <DetailList>
             <DetailLine
               label="Crisis plan"
               value={
@@ -406,7 +393,8 @@ export default async function ClientDetailPage({
                 )
               }
             />
-          </DetailList>
+            </DetailList>
+          </DetailStack>
         </ClientPanel>
 
         <ClientPanel

@@ -2,7 +2,7 @@
 
 import { PlusCircle } from "lucide-react"
 
-import { RecordCard } from "@/components/shared/details"
+import { RecordCard, RecordCardList } from "@/components/shared/details"
 import { formatAustralianPhone } from "@/lib/format/phone"
 import type { MedicationSupervisionRecord } from "@/lib/client-background/types"
 import { resolveMainMedicalContact } from "@/lib/medical-contacts/rules"
@@ -164,7 +164,7 @@ export function TreatingProfessionals({
 
   return (
     <div className="space-y-2">
-      <ul className="space-y-2">
+      <RecordCardList>
         {cards.map((card) => {
           const professionalId = card.professionalId
           const open = professionalId
@@ -173,17 +173,16 @@ export function TreatingProfessionals({
               : onOpenMissing
             : onOpenMissing
           return (
-            <li key={card.key}>
-              <RecordCard
-                role={card.role}
-                name={card.name ?? (card.missing === "no-medication" ? NO_MEDICATION : undefined)}
-                facts={card.facts}
-                onOpen={open}
-              />
-            </li>
+            <RecordCard
+              key={card.key}
+              role={card.role}
+              name={card.name ?? (card.missing === "no-medication" ? NO_MEDICATION : undefined)}
+              facts={card.facts}
+              onOpen={open}
+            />
           )
         })}
-      </ul>
+      </RecordCardList>
       {onAdd ? (
         <div className="pt-2">
           <button

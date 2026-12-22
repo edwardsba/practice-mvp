@@ -46,6 +46,7 @@
 | Date tools | `components/shared/date-fields/` | DT-8 | `lib/ui/date-fields-guard.selftest.ts` |
 | Details | `components/shared/details/` | DP | `lib/ui/details-guard.selftest.ts` |
 | Treating professionals | `components/medical-contacts/treating-professionals.tsx` | DT-6 | `lib/ui/details-guard.selftest.ts` |
+| Emergency contacts | `components/emergency-contacts/emergency-contacts.tsx` | DP-6 | `lib/ui/details-guard.selftest.ts` |
 | Record panel | `components/shared/record-panel/` | PN-2 | `lib/ui/record-panel-guard.selftest.ts` |
 | Send panel | `components/shared/send-email-panel/` | PN-7 | `lib/ui/send-panel-guard.selftest.ts` |
 | Confirm dialog | `ConfirmDialog` | PN-5 | `lib/ui/confirm-dialog.selftest.ts` |
@@ -738,7 +739,7 @@ Saved information is shown with one shared component per kind, in `components/sh
 - **DP-3 Value you can tap.** `ValueLink` goes to another page: blue (BT-5). `ValueButton` opens the form to change the value: black, with a thin grey underline (BT-6). The text lines up with its label, and the tap area is at least 44 px without making the row taller. Both work with a finger, a mouse and a keyboard.
 - **DP-4 Long text.** Notes, comments, diagnosis, descriptions and message text use `LongTextValue`: a line of the same list, in its own place in the order. The label sits above, then all the text at full width (14 px, normal weight), with line breaks kept. Its label is left out only when the card's title already says it. No box and no scrolling inside the page. A short single value stays a detail line.
 - **DP-5 Several answers.** A list of answers uses `AnswerList`, in the value side of the detail line. One answer is plain text, with no bullet and no indent. Two or more answers have a bullet each. No page chooses.
-- **DP-6 Person or contact.** People, emergency contacts, medical contacts, other professionals, connected people, crisis plan contacts and the assessment details card use `RecordCard`: a bordered card with the name in bold, key facts on one muted line joined with " · ", and an arrow when it opens something. What the person is to the client sits above the name: one line, 12 px, muted grey, sentence case. Empty facts are left out. If nothing opens today, the card is not tappable and has no arrow. A professional's organisations show their details as detail lines under the organisation's name.
+- **DP-6 Person or contact.** People, emergency contacts, medical contacts, other professionals, connected people, crisis plan contacts and the assessment details card use `RecordCard`: a bordered card with the name in bold, key facts on one muted line joined with " · ", and an arrow when it opens something. What the person is to the client sits above the name: one line, 12 px, muted grey, sentence case. Empty facts are left out. If nothing opens today, the card is not tappable and has no arrow. A professional's organisations show their details as detail lines under the organisation's name. Groups of cards use `RecordCardList`. Groups inside one card use `DetailStack`. Emergency contacts use `EmergencyContacts` in `components/emergency-contacts/emergency-contacts.tsx`.
 - **DP-7 Results question column.** Assessment results use `DetailLine`. Because questions are long, the results view sets `wideLabel` on `DetailList`, which makes the question column wider. That is the only width exception. References, indents and folding stay.
 - **DP-8 Not covered.** Tables of many records, page headers, Edit buttons, how cards fold, status label colours, the trees' own lines, dates, and the report, plan and session note documents with their PDFs and emails. Dashes inside tables stay until a later round.
 
@@ -781,6 +782,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 22 Dec 2026 | DP-6, GU-9 | Groups of cards use RecordCardList; groups inside one card use DetailStack; emergency contacts use one shared component | DP.1.4 |
 | 22 Dec 2026 | DP-5, DP-6, DT-6, GU-9 | One card for each treating professional, with the role above the name; one answer has no bullet | DP.1.3 |
 | 22 Dec 2026 | DP-1 | One detail per line: a value holds one thing, and a page never arranges things inside a value | DP.1.2 |
 | 22 Dec 2026 | DP-1, DP-3, DP-4 | A line with only a label or only a value spans the full width; an action sits underneath; tappable values line up with the label; long text stays in the list | DP.1.1 |

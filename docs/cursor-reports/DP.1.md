@@ -255,3 +255,48 @@ A contact with no role saved has no role line. Empty phone and email are left ou
 ## Privacy
 
 None. No new field, log, URL or store. The same professionals and emergency contacts are shown to the same signed-in practitioner. Phone numbers already held for those professionals are now on the Client details cards as well as on Background.
+
+# DP.1.4 — one emergency contacts part, and shared spacing around cards
+
+Continued on `test/dp1-details` from `d74e8aa`. `main` was not merged. No migration. No database writes.
+
+Pages were spacing record cards themselves, so the gaps differed and the Crisis plan line sat against the last professional card. Groups of cards now use `RecordCardList`. Groups inside one card use `DetailStack`. Emergency contacts use one shared component.
+
+## What changed
+
+- `RecordCardList` stacks record cards with an 8 px gap, as a real list. No dividing lines and no extra space above or below.
+- `DetailStack` puts a 16 px gap between groups inside one card. No other look. Neither takes a class, a style or a size.
+- `EmergencyContacts` draws each emergency contact: role above the name, then phone and email on the grey line. It formats the phone number. Client details, Background, the edit form and the crisis plan use it. A blank name shows Unnamed, as Background already did.
+- Tapping is unchanged: the section form on Background, that contact's form in the edit form, nothing on Client details or the crisis plan.
+- The add buttons, the small Emergency contacts label on Client details, and the empty wording in each place are unchanged.
+- Client details, Emergency details: emergency contacts, professionals and the detail lines are three groups in one `DetailStack`. The `mt-3` and `space-y-2` wrappers are gone. The Crisis plan line now has a 16 px gap under the last professional card.
+- Background section 3 has no dividing lines between cards. Section 4 still has a line between the professional cards and Medication.
+- DP-6 was updated. Emergency contacts are on the GU-9 list. The guard, with no allowlist, fails when a record card is looped outside `RecordCardList`, when a file outside the shared emergency contacts component builds an emergency contact card, or when a card list and a `DetailList` share a card without `DetailStack`.
+
+## Search
+
+| Place | What was found | What was done |
+| --- | --- | --- |
+| Client details, Emergency details | `space-y-2` around the emergency cards, and `mt-3` above the professionals. The Crisis plan line touched the last card | Three groups in `DetailStack`. Cards use the shared lists |
+| Background, section 3 | `divide-y` and `py-2.5` between emergency cards | Shared emergency cards, no dividing lines |
+| Background, section 4 | `divide-y` between the professional cards and Medication | The cards are one group. The line before Medication stays |
+| Edit form, emergency contacts | `space-y-3` between cards | Shared emergency cards, 8 px gap |
+| Crisis plan | `space-y-2` around emergency cards | Shared emergency cards |
+| Treating professionals | The shared component spaced its own list with `space-y-2` | `RecordCardList` |
+| Family tree cards | `space-y-2` lists of record cards | `RecordCardList` |
+| Connected people | `space-y-2` list of record cards | `RecordCardList` |
+| Version history lists on reports, session notes, treatment plans and crisis plans | `space-y-2` lists of version links | Left. They are not record cards |
+| Treatment plan Therapeutic target card | `space-y-4` between a detail list and the goals | Left. The goals are not a record-card group, and the gap is already 16 px |
+
+## Checks
+
+- `npx tsc --noEmit`: passed
+- `npm run test:guards`: passed
+- every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts`: 147 passed
+- `npx eslint .`: 23 errors, 69 warnings
+- `npm run build`: passed
+- Phone width: practitioner pages could not be opened (no database). A render at 375 px and 320 px covered Client details with and without emergency contacts, professionals and a crisis plan; Background sections 3 and 4; both edit forms; the crisis plan; and a connected person, including long names, organisations and emails. The Crisis plan line sat 16 px under the last professional card. Nothing ran off.
+
+## Privacy
+
+None. No new field, log, URL or store. The same emergency contacts and professionals are shown to the same signed-in practitioner.

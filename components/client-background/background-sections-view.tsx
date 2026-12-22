@@ -29,9 +29,8 @@ import {
 } from "@/components/client-background/medical-supervision-panel"
 import { CaregiversSection } from "@/components/client-background/caregivers-section"
 import { IntakeLinkLines } from "@/components/client-background/intake-link-lines"
+import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
 import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
-import { RecordCard } from "@/components/shared/details"
-import { formatAustralianPhone } from "@/lib/format/phone"
 import {
   CurrentStressorsSection,
   type LatestStressorsSummary,
@@ -317,7 +316,7 @@ export function BackgroundSectionsView({
 
     if (section.number === 3) {
       return (
-        <div className="divide-y">
+        <div>
           {emergencyContactRows.length === 0 ? (
             <EmptyListAddRow
               emptyLabel="No emergency contacts"
@@ -325,19 +324,10 @@ export function BackgroundSectionsView({
             />
           ) : (
             <>
-              {emergencyContactRows.map((row) => (
-                <div key={row.contactId} className="py-2.5">
-                  <RecordCard
-                    role={row.role ?? undefined}
-                    name={row.name.trim() || "Unnamed"}
-                    facts={[
-                      row.phone?.trim() ? formatAustralianPhone(row.phone) : null,
-                      row.email,
-                    ]}
-                    onOpen={() => setOpenEditor("emergency")}
-                  />
-                </div>
-              ))}
+              <EmergencyContacts
+                contacts={emergencyContactRows}
+                onOpenSection={() => setOpenEditor("emergency")}
+              />
               <div className="pt-2.5">
                 <button
                   type="button"

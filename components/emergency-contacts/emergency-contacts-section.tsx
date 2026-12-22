@@ -3,8 +3,8 @@
 import { useState } from "react"
 
 import { EmergencyContactDialog } from "@/components/emergency-contacts/emergency-contact-dialog"
-import { EmptyValue, RecordCard } from "@/components/shared/details"
-import { formatAustralianPhone } from "@/lib/format/phone"
+import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
+import { EmptyValue } from "@/components/shared/details"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 
 export function EmergencyContactsSection({
@@ -33,23 +33,13 @@ export function EmergencyContactsSection({
       {contacts.length === 0 ? (
         <EmptyValue list />
       ) : (
-        <ul className="space-y-3">
-          {contacts.map((contact) => (
-            <li key={contact.contactId}>
-              <RecordCard
-                role={contact.role ?? undefined}
-                name={contact.name}
-                facts={[
-                  contact.phone?.trim()
-                    ? formatAustralianPhone(contact.phone)
-                    : null,
-                  contact.email,
-                ]}
-                onOpen={() => openEdit(contact)}
-              />
-            </li>
-          ))}
-        </ul>
+        <EmergencyContacts
+          contacts={contacts}
+          onOpenContact={(contactId) => {
+            const contact = contacts.find((row) => row.contactId === contactId)
+            if (contact) openEdit(contact)
+          }}
+        />
       )}
 
       <button

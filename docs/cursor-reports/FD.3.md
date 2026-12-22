@@ -376,3 +376,29 @@ Searched for hand-built `YnLineModel`, “Client: in person”, “Client skippe
 ## Privacy
 
 None.
+
+# FD.3.6 — a chosen row must stay chosen
+
+Same branch, on top of `4300b57`. No migration. No page changes.
+
+## 1. What changed
+
+- `components/shared/fields/radio-option-list.tsx`: the row uses `onClickCapture`. A click whose target is the hidden radio input is ignored, so Radix's form click cannot clear the row it just selected. Clearing the selected optional row also stops the click, so tapping the circle clears it too.
+- `lib/ui/fields.selftest.ts`: checks those three points.
+- FD-8 adds that clearing works the same inside a form with a Save button. Change log row FD-8, FD.3.6.
+
+## 2. Completeness check
+
+The fault is only in the shared radio list. Every optional `SingleChoiceField` uses it. No page was changed.
+
+## 3. Checks
+
+- `npx tsc --noEmit`: passed
+- `npm run test:guards`: passed
+- every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts`: 143 passed
+- `npx eslint .`: 23 errors, 69 warnings
+- Browser: this machine has no Supabase keys or database, so a form with Save could not be opened. Claude should tap an optional row inside a form, on the words and on the circle.
+
+## Privacy
+
+None.

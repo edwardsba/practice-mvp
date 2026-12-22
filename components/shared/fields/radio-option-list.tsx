@@ -97,10 +97,14 @@ export function RadioOptionList({
               isSelected ? "border-primary bg-primary/5" : "border-input hover:bg-muted/60",
               invalid && "border-destructive"
             )}
-            onClick={(event) => {
+            onClickCapture={(event) => {
+              // Inside a form, Radix clicks its hidden radio when the value changes.
+              // That click bubbles here after the row is selected, and would clear it.
+              if (event.target instanceof HTMLInputElement) return
               if (disabled || option.disabled) return
               if (clearable && isSelected) {
                 event.preventDefault()
+                event.stopPropagation()
                 choose(option.value)
               } else {
                 onOptionActivate?.(option.value)

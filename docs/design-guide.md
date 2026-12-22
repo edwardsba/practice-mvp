@@ -703,7 +703,7 @@ Every field is built from one shared component per kind in `components/shared/fi
 - **FD-5 Rows or dropdown.** What the list is decides, never how many choices it has. Answering a question (a fixed set of answers): always rows, however many choices. Picking from the practice's own records or a list that grows (client, professional, organisation, claim, appointment type, template): a dropdown. Nothing switches between the two automatically.
 - **FD-6 Multiple choice:** the same rows with square ticks. A single tick is one tick row. The words sit beside the box, once.
 - **FD-7 Dropdowns:** one shared dropdown (`SelectField`), always showing its arrow, with an empty "Select…" first. An unanswered dropdown always shows Select…, required or not. The dropdown is 44 px high on iPhone too, with its own arrow.
-- **FD-8 No "Not recorded" choice.** Empty means not recorded, and pages show grey italic "Not recorded" (TX-3). An option like "I'd rather talk about it in person" or "Prefer not to say" is an ordinary choice, always last. When a field is not required, tapping the selected row again clears it.
+- **FD-8 No "Not recorded" choice.** Empty means not recorded, and pages show grey italic "Not recorded" (TX-3). An option like "I'd rather talk about it in person" or "Prefer not to say" is an ordinary choice, always last. When a field is not required, tapping the selected row again clears it. This works the same inside a form with a Save button.
 - **FD-9 Grey fill means locked,** and nothing else. Filled in for you uses the Pre-filled tag (FM-3, CP-11). Selected uses the dark border.
 - **FD-10 Layout.** One field per line. Side by side only for parts of one value, each part at least 100 px wide at 375 px. A button that goes with a field is passed to the field as its action, which puts it on its own line underneath. Pages never set a field's width or place a button beside it. The exception is Remove in a list (`ListField`).
 - **FD-11 Errors.** A red outline on the control (the question card on assessment forms) and one red line under it. Save or Submit scrolls to the first one.
@@ -749,6 +749,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 22 Dec 2026 | FD-8 | Tapping the selected optional row clears it inside a form as well | FD.3.6 |
 | 22 Dec 2026 | FM-9 | Skipped and in person sit on the Yes / No line: yellow until Yes or No is recorded, then green | FD.3.5 |
 | 22 Dec 2026 | FD-2, FD-10 | A button that goes with a field is its action; pages never set a field's width or place a button beside it | FD.3.4 |
 | 22 Dec 2026 | FD-10 | A button never sits beside a field and narrows it; it goes on its own line underneath, except Remove in a list | FD.3.3 |

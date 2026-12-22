@@ -555,11 +555,30 @@ const sections = buildAnswerSections([peopleEl, historyEl], cleaned)
 const familyRows = sections.find((s) => s.groupLabel === "Family")?.rows ?? []
 const historyRows = sections.find((s) => s.groupLabel === "History")?.rows ?? []
 check(
-  "results person_list line",
+  "results person_list question has no joined answer",
+  familyRows.find((r) => r.kind === "answer" && r.elementKey === "siblings"),
+  {
+    kind: "answer",
+    elementKey: "siblings",
+    depth: 0,
+    reference: "A1",
+    question: "Brothers and sisters",
+    answer: { kind: "none" },
+  }
+)
+check(
+  "results person_list one entry has a field line each",
   familyRows
-    .filter((r) => r.kind === "answer")
-    .map((r) => (r.kind === "answer" ? r.answer : null)),
-  [{ kind: "list", values: ["Jane · Sister"] }]
+    .filter((r) => r.kind === "answer" && r.elementKey !== "siblings")
+    .map((r) =>
+      r.kind === "answer" ? { question: r.question, answer: r.answer } : null
+    ),
+  [
+    { question: "First name", answer: { kind: "text", value: "Jane" } },
+    { question: "Age", answer: { kind: "not_answered" } },
+    { question: "Relationship", answer: { kind: "text", value: "Sister" } },
+    { question: "Lives with you?", answer: { kind: "not_answered" } },
+  ]
 )
 
 const livesWithEl: FormElement = {
@@ -575,18 +594,28 @@ const livesWithAnswers: FormAnswers = {
 }
 const livesWithSections = buildAnswerSections([livesWithEl], livesWithAnswers)
 check(
-  "results person_list uses readonly livesWith wording",
+  "results person_list livesWith shows Yes",
   livesWithSections[0]?.rows
-    .filter((r) => r.kind === "answer")
-    .map((r) => (r.kind === "answer" ? r.answer : null)),
-  [{ kind: "list", values: ["Sam · lives with client"] }]
+    .filter((r) => r.kind === "answer" && r.elementKey !== "kids")
+    .map((r) =>
+      r.kind === "answer" ? { question: r.question, answer: r.answer } : null
+    ),
+  [
+    { question: "First name", answer: { kind: "text", value: "Sam" } },
+    { question: "Lives with you?", answer: { kind: "text", value: "Yes" } },
+  ]
 )
 check(
-  "results history_list line",
+  "results history_list one field line each",
   historyRows
-    .filter((r) => r.kind === "answer")
-    .map((r) => (r.kind === "answer" ? r.answer : null)),
-  [{ kind: "list", values: ["Depression · from about age 25"] }]
+    .filter((r) => r.kind === "answer" && r.elementKey !== "mh")
+    .map((r) =>
+      r.kind === "answer" ? { question: r.question, answer: r.answer } : null
+    ),
+  [
+    { question: "What", answer: { kind: "text", value: "Depression" } },
+    { question: "When", answer: { kind: "text", value: "about age 25" } },
+  ]
 )
 
 const inPersonSections = buildAnswerSections([withInPerson], answeredInPerson)

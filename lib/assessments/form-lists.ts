@@ -350,6 +350,72 @@ export function listFieldLabel(
   return DEFAULT_LIST_FIELD_LABELS[key]
 }
 
+/** Person-list fields the form asks for, in the form's order. */
+export function personListConfiguredFields(
+  config: FormListConfig | null | undefined
+): PersonListFieldKey[] {
+  return (config?.fields ?? [...PERSON_LIST_FIELD_KEYS]).filter((key) =>
+    (PERSON_LIST_FIELD_KEYS as readonly string[]).includes(key)
+  )
+}
+
+/**
+ * Fields the form shows for one person-list entry.
+ * A field the form hides for that entry (death year when the person has not
+ * passed away; age when a death year field is asked) is left out.
+ * Preset cards hide relationship.
+ */
+export function personListFieldsShownForEntry(
+  config: FormListConfig | null | undefined,
+  entry: PersonListEntry,
+  options?: { hideRelationship?: boolean }
+): PersonListFieldKey[] {
+  const fields = personListConfiguredFields(config)
+  const passedAway = entry.passedAway === true
+  const shown: PersonListFieldKey[] = []
+  for (const field of fields) {
+    if (field === "relationship" && options?.hideRelationship) continue
+    if (field === "age") {
+      if (passedAway) {
+        if (!fields.includes("deathYear")) shown.push("deathYear")
+      } else {
+        shown.push("age")
+      }
+      continue
+    }
+    if (field === "deathYear") {
+      if (passedAway) shown.push("deathYear")
+      continue
+    }
+    shown.push(field)
+  }
+  return shown
+}
+
+/** History-list fields the form asks for, in the form's order. */
+export function historyListFieldsShown(): HistoryListFieldKey[] {
+  return [...HISTORY_LIST_FIELD_KEYS]
+}
+
+/** Noun used for an untitled list entry ("Contact", "Person", "Entry"). */
+export function listItemNoun(
+  mode: "person" | "history",
+  config: FormListConfig | null | undefined
+): string {
+  return (
+    (typeof config?.itemNoun === "string" && config.itemNoun.trim()) ||
+    (mode === "person" ? "Person" : "Entry")
+  )
+}
+
+/** Choice label for a stored list value, else the stored value. */
+export function listChoiceLabel(
+  value: string | undefined,
+  choices: readonly FormListChoice[] | undefined
+): string | undefined {
+  return choiceLabel(value, choices)
+}
+
 export function listFieldHelp(
   config: FormListConfig | null | undefined,
   key: FormListFieldLabelKey
@@ -662,10 +728,7 @@ export function listCardTitle(
     if (what) return what
   }
   if (options?.seedTitle?.trim()) return options.seedTitle.trim()
-  const noun =
-    (typeof config?.itemNoun === "string" && config.itemNoun.trim()) ||
-    (mode === "person" ? "Person" : "Entry")
-  return `${noun} ${index + 1}`
+  return `${listItemNoun(mode, config)} ${index + 1}`
 }
 
 /**

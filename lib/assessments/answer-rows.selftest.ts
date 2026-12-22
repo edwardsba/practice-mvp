@@ -4,6 +4,8 @@ import {
   buildAnswerSections,
   type AnswerRow,
 } from "@/lib/assessments/answer-rows"
+import { BACKGROUND_SR_ELEMENTS } from "@/lib/assessments/definitions/background-sr"
+import { INTAKE_ELEMENTS } from "@/lib/assessments/definitions/intake"
 import { LRAMP_ELEMENTS } from "@/lib/assessments/definitions/lramp"
 import {
   STRESSORS_CATEGORIES,
@@ -11,6 +13,12 @@ import {
   STRESSORS_GROUP_LABEL,
   STRESSORS_RETIRED_KEYS,
 } from "@/lib/assessments/definitions/stressors"
+import {
+  PERSON_LIST_FIELD_KEYS,
+  serializeHistoryListEntry,
+  serializePersonListEntry,
+  type FormListConfig,
+} from "@/lib/assessments/form-lists"
 import type { FormAnswers, FormElement } from "@/lib/assessments/form-rules"
 
 function check(name: string, actual: unknown, expected: unknown) {
@@ -438,6 +446,842 @@ function subheadings(rows: AnswerRow[]): string[] {
     rows.findIndex((r) => r.elementKey === "st_work_study") >
       rows.findIndex((r) => r.elementKey === "st_caregivers")
   )
+}
+
+function listQuestion(
+  overrides: Partial<FormElement> &
+    Pick<FormElement, "elementKey" | "elementType" | "questionText">
+): FormElement {
+  return {
+    groupLabel: null,
+    subgroupLabel: null,
+    displayOrder: 1,
+    isRequired: false,
+    parentElementKey: null,
+    showWhen: null,
+    requiredGroupKey: null,
+    helpText: null,
+    options: [],
+    listConfig: null,
+    ...overrides,
+  }
+}
+
+function answerLines(rows: AnswerRow[]) {
+  return rows.map((row) => {
+    if (row.kind === "subheading") {
+      return { kind: "subheading" as const, label: row.label, indent: row.indent ?? 0 }
+    }
+    return {
+      kind: "answer" as const,
+      question: row.question,
+      reference: row.reference,
+      answer: row.answer,
+      noLongerAsked: row.noLongerAsked === true,
+    }
+  })
+}
+
+function numberedReferences(elements: FormElement[], answers: FormAnswers) {
+  return buildAnswerSections(elements, answers).flatMap((section) =>
+    section.rows
+      .filter(
+        (row): row is Extract<AnswerRow, { kind: "answer" }> =>
+          row.kind === "answer" && row.reference != null
+      )
+      .map((row) => `${row.elementKey}=${row.reference}`)
+  )
+}
+
+function fillShownAnswers(elements: FormElement[]): FormAnswers {
+  const answers: FormAnswers = {}
+  for (const el of elements) {
+    if (el.isActive === false) continue
+    if (el.elementType === "note") continue
+    if (el.elementType === "yes_no") answers[el.elementKey] = ["yes"]
+    else if (el.elementType === "radio" && el.options[0]) {
+      answers[el.elementKey] = [el.options[0].value]
+    } else if (el.elementType === "checkbox" && el.options[0]) {
+      answers[el.elementKey] = [el.options[0].value]
+    } else if (el.elementType === "tick") answers[el.elementKey] = ["ticked"]
+    else if (el.elementType === "person_list") {
+      answers[el.elementKey] = [
+        serializePersonListEntry({
+          firstName: "Pat",
+          lastName: "Lee",
+          phone: "0400 000 001",
+          role: "Friend",
+        }),
+      ]
+    } else if (el.elementType === "history_list") {
+      answers[el.elementKey] = [
+        serializeHistoryListEntry({ what: "Example", when: "2019" }),
+      ]
+    } else if (el.elementType === "text_list") {
+      answers[el.elementKey] = ["one", "two"]
+    } else answers[el.elementKey] = ["sample"]
+  }
+  return answers
+}
+
+const everyFieldConfig: FormListConfig = {
+  itemNoun: "Person",
+  fields: [...PERSON_LIST_FIELD_KEYS],
+  relationshipChoices: [
+    { label: "Partner", value: "partner" },
+    { label: "Sibling", value: "sibling" },
+  ],
+  howEndedChoices: [
+    { label: "Separated", value: "separated" },
+    { label: "Other", value: "other" },
+  ],
+}
+
+// --- person list: every field, one entry, no heading ---
+{
+  const element = listQuestion({
+    elementKey: "people",
+    elementType: "person_list",
+    questionText: "People",
+    listConfig: everyFieldConfig,
+  })
+  const sections = buildAnswerSections([element], {
+    people: [
+      serializePersonListEntry({
+        firstName: "Pat",
+        lastName: "Lee",
+        age: 41,
+        relationship: "partner",
+        livesWith: "yes",
+        fromYear: 2010,
+        toYear: 2020,
+        howEnded: "separated",
+        phone: "0400 000 001",
+        role: "Friend",
+        organisation: "Clinic",
+      }),
+    ],
+  })
+  check("one person entry has no heading", answerLines(sections[0]!.rows), [
+    {
+      kind: "answer",
+      question: "People",
+      reference: "1",
+      answer: { kind: "none" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "First name",
+      reference: null,
+      answer: { kind: "text", value: "Pat" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "Last name",
+      reference: null,
+      answer: { kind: "text", value: "Lee" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "Age",
+      reference: null,
+      answer: { kind: "text", value: "41" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "Relationship",
+      reference: null,
+      answer: { kind: "text", value: "Partner" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "Lives with you?",
+      reference: null,
+      answer: { kind: "text", value: "Yes" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "From year",
+      reference: null,
+      answer: { kind: "text", value: "2010" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "To year",
+      reference: null,
+      answer: { kind: "text", value: "2020" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "How it ended",
+      reference: null,
+      answer: { kind: "text", value: "Separated" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "Passed away",
+      reference: null,
+      answer: { kind: "not_answered" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "Phone",
+      reference: null,
+      answer: { kind: "text", value: "0400 000 001" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "Role",
+      reference: null,
+      answer: { kind: "text", value: "Friend" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "Organisation",
+      reference: null,
+      answer: { kind: "text", value: "Clinic" },
+      noLongerAsked: false,
+    },
+  ])
+}
+
+// --- some fields blank ---
+{
+  const element = listQuestion({
+    elementKey: "contacts",
+    elementType: "person_list",
+    questionText: "Contacts",
+    listConfig: {
+      itemNoun: "Contact",
+      fields: ["firstName", "role", "phone"],
+      labels: {
+        firstName: "Name",
+        role: "Relationship to you",
+        phone: "Phone",
+      },
+    },
+  })
+  const sections = buildAnswerSections([element], {
+    contacts: [serializePersonListEntry({ firstName: "Pat", phone: "0400 000 001" })],
+  })
+  check("blank list field says Not answered", answerLines(sections[0]!.rows), [
+    {
+      kind: "answer",
+      question: "Contacts",
+      reference: "1",
+      answer: { kind: "none" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "Name",
+      reference: null,
+      answer: { kind: "text", value: "Pat" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "Relationship to you",
+      reference: null,
+      answer: { kind: "not_answered" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "Phone",
+      reference: null,
+      answer: { kind: "text", value: "0400 000 001" },
+      noLongerAsked: false,
+    },
+  ])
+}
+
+// --- several entries get numbered headings ---
+{
+  const element = listQuestion({
+    elementKey: "contacts",
+    elementType: "person_list",
+    questionText: "Contacts",
+    listConfig: {
+      itemNoun: "Contact",
+      fields: ["firstName", "phone"],
+    },
+  })
+  const sections = buildAnswerSections([element], {
+    contacts: [
+      serializePersonListEntry({ firstName: "Pat", phone: "0400 000 001" }),
+      serializePersonListEntry({ firstName: "Sam" }),
+    ],
+  })
+  check("several person entries have headings", answerLines(sections[0]!.rows), [
+    {
+      kind: "answer",
+      question: "Contacts",
+      reference: "1",
+      answer: { kind: "none" },
+      noLongerAsked: false,
+    },
+    { kind: "subheading", label: "Contact 1", indent: 1 },
+    {
+      kind: "answer",
+      question: "First name",
+      reference: null,
+      answer: { kind: "text", value: "Pat" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "Phone",
+      reference: null,
+      answer: { kind: "text", value: "0400 000 001" },
+      noLongerAsked: false,
+    },
+    { kind: "subheading", label: "Contact 2", indent: 1 },
+    {
+      kind: "answer",
+      question: "First name",
+      reference: null,
+      answer: { kind: "text", value: "Sam" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "Phone",
+      reference: null,
+      answer: { kind: "not_answered" },
+      noLongerAsked: false,
+    },
+  ])
+}
+
+// --- preset entries use the preset title ---
+{
+  const element = listQuestion({
+    elementKey: "parents",
+    elementType: "person_list",
+    questionText: "Parents",
+    listConfig: {
+      fields: ["firstName", "relationship", "age"],
+      presetEntries: [
+        { relationship: "mother", title: "Your mother" },
+        { relationship: "father", title: "Your father" },
+      ],
+    },
+  })
+  const sections = buildAnswerSections([element], {
+    parents: [
+      serializePersonListEntry({ firstName: "Pat", relationship: "mother", age: 70 }),
+      serializePersonListEntry({ firstName: "Sam", relationship: "father" }),
+    ],
+  })
+  const rows = sections[0]!.rows
+  check(
+    "preset headings use the preset title",
+    rows
+      .filter((row) => row.kind === "subheading")
+      .map((row) => (row.kind === "subheading" ? row.label : "")),
+    ["Your mother", "Your father"]
+  )
+  checkTrue(
+    "preset results hide relationship",
+    !rows.some((row) => row.kind === "answer" && row.question === "Relationship")
+  )
+}
+
+// --- conditional death year ---
+{
+  const element = listQuestion({
+    elementKey: "parents",
+    elementType: "person_list",
+    questionText: "Parents",
+    listConfig: {
+      fields: ["firstName", "age", "passedAway", "deathYear"],
+    },
+  })
+  const living = buildAnswerSections([element], {
+    parents: [serializePersonListEntry({ firstName: "Pat", age: 70 })],
+  })
+  check(
+    "living entry leaves out the death year",
+    living[0]!.rows
+      .filter((row) => row.kind === "answer")
+      .map((row) => (row.kind === "answer" ? row.question : "")),
+    ["Parents", "First name", "Age", "Passed away"]
+  )
+  const passed = buildAnswerSections([element], {
+    parents: [
+      serializePersonListEntry({
+        firstName: "Pat",
+        passedAway: true,
+        deathYear: 2019,
+      }),
+    ],
+  })
+  check(
+    "passed-away entry shows the death year and leaves out age",
+    passed[0]!.rows
+      .filter((row) => row.kind === "answer")
+      .map((row) =>
+        row.kind === "answer" ? { question: row.question, answer: row.answer } : null
+      ),
+    [
+      { question: "Parents", answer: { kind: "none" } },
+      { question: "First name", answer: { kind: "text", value: "Pat" } },
+      { question: "Passed away", answer: { kind: "text", value: "Yes" } },
+      {
+        question: "Year they passed away (if you know)",
+        answer: { kind: "text", value: "2019" },
+      },
+    ]
+  )
+}
+
+// --- history entries ---
+{
+  const element = listQuestion({
+    elementKey: "history",
+    elementType: "history_list",
+    questionText: "History",
+    listConfig: { itemNoun: "Entry", labels: { what: "What was it?", when: "When" } },
+  })
+  const sections = buildAnswerSections([element], {
+    history: [
+      serializeHistoryListEntry({ what: "Example", when: "2019-03" }),
+      serializeHistoryListEntry({ what: "Other" }),
+    ],
+  })
+  check("history entries show each field", answerLines(sections[0]!.rows), [
+    {
+      kind: "answer",
+      question: "History",
+      reference: "1",
+      answer: { kind: "none" },
+      noLongerAsked: false,
+    },
+    { kind: "subheading", label: "Entry 1", indent: 1 },
+    {
+      kind: "answer",
+      question: "What was it?",
+      reference: null,
+      answer: { kind: "text", value: "Example" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "When",
+      reference: null,
+      answer: { kind: "text", value: "Mar 2019" },
+      noLongerAsked: false,
+    },
+    { kind: "subheading", label: "Entry 2", indent: 1 },
+    {
+      kind: "answer",
+      question: "What was it?",
+      reference: null,
+      answer: { kind: "text", value: "Other" },
+      noLongerAsked: false,
+    },
+    {
+      kind: "answer",
+      question: "When",
+      reference: null,
+      answer: { kind: "not_answered" },
+      noLongerAsked: false,
+    },
+  ])
+}
+
+// --- no entries ---
+{
+  const element = listQuestion({
+    elementKey: "contacts",
+    elementType: "person_list",
+    questionText: "Contacts",
+    listConfig: { itemNoun: "Contact", fields: ["firstName", "phone"] },
+  })
+  const sections = buildAnswerSections([element], {})
+  check("empty list keeps Not answered on the right", answerLines(sections[0]!.rows), [
+    {
+      kind: "answer",
+      question: "Contacts",
+      reference: "1",
+      answer: { kind: "not_answered" },
+      noLongerAsked: false,
+    },
+  ])
+}
+
+// --- retired list ---
+{
+  const element = listQuestion({
+    elementKey: "old_contacts",
+    elementType: "person_list",
+    questionText: "Old contacts",
+    isActive: false,
+    listConfig: { itemNoun: "Contact", fields: ["firstName", "phone"] },
+  })
+  const current = listQuestion({
+    elementKey: "now",
+    elementType: "short_text",
+    questionText: "Now",
+    displayOrder: 2,
+  })
+  const sections = buildAnswerSections([current, element], {
+    now: ["ok"],
+    old_contacts: [
+      serializePersonListEntry({ firstName: "Pat", phone: "0400 000 001" }),
+      serializePersonListEntry({ firstName: "Sam", phone: "0400 000 002" }),
+    ],
+  })
+  const rows = sections[0]!.rows
+  const retired = rows.find(
+    (row) => row.kind === "answer" && row.elementKey === "old_contacts"
+  )
+  checkTrue(
+    "retired list keeps no longer asked",
+    retired?.kind === "answer" && retired.noLongerAsked === true
+  )
+  check("retired list has no reference", retired?.kind === "answer" ? retired.reference : "x", null)
+  check("retired list answer is a question line only", retired?.kind === "answer" ? retired.answer : null, {
+    kind: "none",
+  })
+  check(
+    "retired list still uses entry headings and field lines",
+    rows
+      .filter(
+        (row) =>
+          row.kind === "subheading" ||
+          (row.kind === "answer" && row.elementKey.startsWith("old_contacts:"))
+      )
+      .map((row) =>
+        row.kind === "subheading"
+          ? row.label
+          : row.kind === "answer"
+            ? row.question
+            : ""
+      ),
+    ["Contact 1", "First name", "Phone", "Contact 2", "First name", "Phone"]
+  )
+  checkTrue(
+    "retired list fields have no references",
+    rows
+      .filter(
+        (row) => row.kind === "answer" && row.elementKey.startsWith("old_contacts:")
+      )
+      .every((row) => row.kind === "answer" && row.reference == null)
+  )
+}
+
+// --- short lists stay on the right ---
+{
+  const textList = listQuestion({
+    elementKey: "notes",
+    elementType: "text_list",
+    questionText: "Notes",
+  })
+  const checks = listQuestion({
+    elementKey: "picks",
+    elementType: "checkbox",
+    questionText: "Picks",
+    displayOrder: 2,
+    options: [
+      { label: "One", value: "one", displayOrder: 1, scoreValue: 0 },
+      { label: "Two", value: "two", displayOrder: 2, scoreValue: 0 },
+    ],
+  })
+  const sections = buildAnswerSections([textList, checks], {
+    notes: ["alpha", "beta"],
+    picks: ["one", "two"],
+  })
+  check("text_list stays a list on the right", sections[0]!.rows[0], {
+    kind: "answer",
+    elementKey: "notes",
+    depth: 0,
+    reference: "1",
+    question: "Notes",
+    answer: { kind: "list", values: ["alpha", "beta"] },
+  })
+  check("checkbox stays a list on the right", sections[0]!.rows[1], {
+    kind: "answer",
+    elementKey: "picks",
+    depth: 0,
+    reference: "2",
+    question: "Picks",
+    answer: { kind: "list", values: ["One", "Two"] },
+  })
+}
+
+// --- references unchanged for every definition ---
+{
+  const definitions: Array<[string, FormElement[]]> = [
+    ["intake", INTAKE_ELEMENTS],
+    ["background", BACKGROUND_SR_ELEMENTS],
+    ["lramp", LRAMP_ELEMENTS],
+    ["stressors", STRESSORS_ELEMENTS],
+  ]
+  const expectedEmpty: Record<string, string[]> = {
+    intake: [
+      "in_first_name=A1",
+      "in_last_name=A2",
+      "in_preferred_name=A3",
+      "in_date_of_birth=A4",
+      "in_phone=A5",
+      "in_email=A6",
+      "in_address=A7",
+      "in_reminders=A8",
+      "in_pre_session=A9",
+      "in_funding=B1",
+      "in_emergency_contacts=C1",
+      "in_medication=D1",
+      "in_has_gp=D2",
+      "in_other_professionals=D3",
+    ],
+    background: [
+      "bsr_born_in_australia=A1",
+      "bsr_atsi=A2",
+      "bsr_cultural_background_yn=A3",
+      "bsr_language_other=A4",
+      "bsr_religion_yn=A5",
+      "disability=B1",
+      "bsr_access_needs_yn=B2",
+      "education_level=C1",
+      "currently_studying=C2",
+      "study_interrupted=C3",
+      "work_status=D1",
+      "hard_to_afford=D2",
+      "relationship_status=E1",
+      "bsr_married_before=E2",
+      "bsr_other_past_relationships=E3",
+      "bsr_has_children=E4",
+      "lives_with=F1",
+      "housing_type=F2",
+      "housing_security=F3",
+      "hist_physical=G1",
+      "hist_substance=G2",
+      "hist_mental=G3",
+      "bsr_fam_physical=H1",
+      "fam_substance=H2",
+      "fam_mental=H3",
+      "bsr_fam_other_events=H4",
+    ],
+    lramp: [
+      "lramp_a1=A1",
+      "lramp_a1_other=A1.1",
+      "lramp_a2=A2",
+      "lramp_b1=B1",
+      "lramp_e1=E1",
+      "lramp_e2=E2",
+      "lramp_e3=E3",
+      "lramp_e4=E4",
+      "lramp_e5=E5",
+      "lramp_e6=E6",
+      "lramp_e7=E7",
+      "lramp_e7_notes=E7.1",
+      "lramp_e8=E8",
+      "lramp_e9=E9",
+      "lramp_e10=E10",
+      "lramp_e11_1=E11",
+      "lramp_e12=E12",
+      "lramp_f1=F1",
+      "lramp_f2=F2",
+      "lramp_f2_other=F2.1",
+      "lramp_f2_notes=F2.2",
+    ],
+    stressors: [
+      "st_caregivers=1",
+      "st_partners_children=2",
+      "st_friends=3",
+      "st_work=4",
+      "st_study=5",
+      "st_money=6",
+      "st_legal_matters=7",
+      "st_police=8",
+      "st_accidents=9",
+      "st_own_health=10",
+      "st_others_health=11",
+      "st_loss=12",
+      "st_other=13",
+    ],
+  }
+  const expectedFilled: Record<string, string[]> = {
+    intake: [
+      "in_first_name=A1",
+      "in_last_name=A2",
+      "in_preferred_name=A3",
+      "in_date_of_birth=A4",
+      "in_phone=A5",
+      "in_email=A6",
+      "in_address=A7",
+      "in_reminders=A8",
+      "in_pre_session=A9",
+      "in_funding=B1",
+      "in_medicare_number=B2",
+      "in_medicare_irn=B3",
+      "in_medicare_expiry=B4",
+      "in_emergency_contacts=C1",
+      "in_medication=D1",
+      "in_prescribers=D1.1",
+      "in_has_gp=D2",
+      "in_gp_first_name=D2.1",
+      "in_gp_last_name=D2.2",
+      "in_gp_clinic=D2.3",
+      "in_other_professionals=D3",
+    ],
+    background: [
+      "bsr_born_in_australia=A1",
+      "bsr_atsi=A2",
+      "bsr_cultural_background_yn=A3",
+      "bsr_cultural_background=A3.1",
+      "bsr_language_other=A4",
+      "bsr_language=A4.1",
+      "bsr_religion_yn=A5",
+      "religion=A5.1",
+      "disability=B1",
+      "bsr_disability_detail=B1.1",
+      "bsr_access_needs_yn=B2",
+      "access_needs=B2.1",
+      "education_level=C1",
+      "currently_studying=C2",
+      "studying_detail=C2.1",
+      "study_interrupted=C3",
+      "work_status=D1",
+      "job_role=D1.1",
+      "hard_to_afford=D2",
+      "relationship_status=E1",
+      "bsr_married_before=E2",
+      "bsr_other_past_relationships=E3",
+      "bsr_has_children=E4",
+      "lives_with=F1",
+      "housing_type=F2",
+      "housing_security=F3",
+      "hist_physical=G1",
+      "hist_substance=G2",
+      "hist_mental=G3",
+      "bsr_fam_physical=H1",
+      "fam_substance=H2",
+      "fam_mental=H3",
+      "bsr_fam_other_events=H4",
+    ],
+    lramp: [
+      "lramp_a1=A1",
+      "lramp_a1_other=A1.1",
+      "lramp_a2=A2",
+      "lramp_b1=B1",
+      "lramp_c01=C1",
+      "lramp_c02=C2",
+      "lramp_c03=C3",
+      "lramp_c04=C4",
+      "lramp_c05=C5",
+      "lramp_c06=C6",
+      "lramp_c07=C7",
+      "lramp_c08=C8",
+      "lramp_c09=C9",
+      "lramp_c10=C10",
+      "lramp_c11=C11",
+      "lramp_c12=C12",
+      "lramp_c13=C13",
+      "lramp_c14=C14",
+      "lramp_c15=C15",
+      "lramp_c16=C16",
+      "lramp_c17=C17",
+      "lramp_c18=C18",
+      "lramp_c19=C19",
+      "lramp_c_comments=C20",
+      "lramp_d01=D1",
+      "lramp_d02=D2",
+      "lramp_d03=D3",
+      "lramp_d04=D4",
+      "lramp_d05=D5",
+      "lramp_d06=D6",
+      "lramp_d07=D7",
+      "lramp_d08=D8",
+      "lramp_d09=D9",
+      "lramp_d10=D10",
+      "lramp_d11=D11",
+      "lramp_d_comments=D12",
+      "lramp_e1=E1",
+      "lramp_e2=E2",
+      "lramp_e3=E3",
+      "lramp_e3_vulnerability=E3.1",
+      "lramp_e3_prompting=E3.2",
+      "lramp_e3_behaviour=E3.3",
+      "lramp_e3_behaviour_other=E3.4",
+      "lramp_e3_consequences=E3.5",
+      "lramp_e3_comments=E3.6",
+      "lramp_e4=E4",
+      "lramp_e4_techniques=E4.1",
+      "lramp_e4_other=E4.2",
+      "lramp_e5=E5",
+      "lramp_e6=E6",
+      "lramp_e6_1=E6.1",
+      "lramp_e6_1_notes=E6.1.1",
+      "lramp_e6_2=E6.2",
+      "lramp_e6_2_notes=E6.2.1",
+      "lramp_e7=E7",
+      "lramp_e7_notes=E7.1",
+      "lramp_e8=E8",
+      "lramp_e9=E9",
+      "lramp_e9_1=E9.1",
+      "lramp_e9_1_notes=E9.1.1",
+      "lramp_e9_2=E9.2",
+      "lramp_e9_2_notes=E9.2.1",
+      "lramp_e9_3=E9.3",
+      "lramp_e9_3_notes=E9.3.1",
+      "lramp_e10=E10",
+      "lramp_e10_to=E10.1",
+      "lramp_e10_notes=E10.2",
+      "lramp_e11_1=E11",
+      "lramp_e11_2=E11.4",
+      "lramp_e11_2_notes=E11.4.3",
+      "lramp_e12=E12",
+      "lramp_f1=F1",
+      "lramp_f1_a_reasons=F1.1",
+      "lramp_f1_a_other=F1.2",
+      "lramp_f1_a_notes=F1.3",
+      "lramp_f2=F2",
+      "lramp_f2_other=F2.1",
+      "lramp_f2_notes=F2.2",
+    ],
+    stressors: [
+      "st_caregivers=1",
+      "st_partners_children=2",
+      "st_friends=3",
+      "st_work=4",
+      "st_study=5",
+      "st_money=6",
+      "st_legal_matters=7",
+      "st_police=8",
+      "st_accidents=9",
+      "st_own_health=10",
+      "st_others_health=11",
+      "st_loss=12",
+      "st_other=13",
+    ],
+  }
+  for (const [name, elements] of definitions) {
+    check(
+      `${name} empty references unchanged`,
+      numberedReferences(elements, {}),
+      expectedEmpty[name]
+    )
+    check(
+      `${name} filled references unchanged`,
+      numberedReferences(elements, fillShownAnswers(elements)),
+      expectedFilled[name]
+    )
+  }
 }
 
 console.log("answer-rows.selftest.ts: ok")

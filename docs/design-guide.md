@@ -43,6 +43,7 @@
 | Part | Component | Rule | Guard |
 | --- | --- | --- | --- |
 | Fields | `components/shared/fields/` | FD | `lib/ui/fields-guard.selftest.ts` |
+| Typing in a document | `DocumentTextField` in `components/shared/fields/document-text-field.tsx` | FD-14 | `lib/ui/fields-guard.selftest.ts` |
 | Date tools | `components/shared/date-fields/` | DT-8 | `lib/ui/date-fields-guard.selftest.ts` |
 | Details | `components/shared/details/` | DP | `lib/ui/details-guard.selftest.ts` |
 | Treating professionals | `components/medical-contacts/treating-professionals.tsx` | DT-6 | `lib/ui/details-guard.selftest.ts` |
@@ -742,6 +743,7 @@ Every field is built from one shared component per kind in `components/shared/fi
 - **FD-11 Errors.** A red outline on the control (the question card on assessment forms) and one red line under it. Save or Submit scrolls to the first one.
 - **FD-12 Placeholders** are examples, never labels.
 - **FD-13 Not fields:** the calendar view switch, status menus and the interview's Yes / No confirm buttons (FM-9) follow their own rules.
+- **FD-14 Typing in a document.** When a report letter is edited, the practitioner types straight into the letter, with no box around the paragraph. The shared part is `DocumentTextField` in `components/shared/fields/`. It takes no look, style or size from the page. The kind of paragraph is ordinary, alert or note, and each keeps the look it already had. It has an accessible name from the heading of the part being edited; that name is not shown. It is used only inside a report document.
 
 ## 17. Details (DP)
 

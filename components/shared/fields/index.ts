@@ -12,6 +12,10 @@ export { FileField } from "@/components/shared/fields/file-field"
 export { LockedField } from "@/components/shared/fields/locked-field"
 export { ListField } from "@/components/shared/fields/list-field"
 export {
+  DocumentTextField,
+  type DocumentTextKind,
+} from "@/components/shared/fields/document-text-field"
+export {
   RadioOptionList,
   type RadioOption,
 } from "@/components/shared/fields/radio-option-list"

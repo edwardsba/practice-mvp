@@ -57,8 +57,6 @@ const SKIP_PREFIXES = [
   "components/ui/",
   "docs/",
   "public/",
-  // Moved into the shared fields in section 5. Not a page exception.
-  "components/report/editable-paragraph.tsx",
 ]
 
 const SHARED_FIELDS = new Set([
@@ -74,6 +72,7 @@ const SHARED_FIELDS = new Set([
   "FileField",
   "LockedField",
   "ListField",
+  "DocumentTextField",
 ])
 
 const RAW_FIELD_TAGS = new Set(["input", "textarea", "select", "Input", "Textarea", "Checkbox"])
@@ -178,6 +177,12 @@ export function checkFieldsSource(rel: string, source: string): string[] {
       hits.push(`${rel}: contentEditable`)
     }
 
+    if (tag === "DocumentTextField") {
+      const inReportDocument =
+        rel === "components/report/report-document.tsx" ||
+        rel.endsWith("sage-sr-diagnostic-report-editor.tsx")
+      if (!inReportDocument) hits.push(`${rel}: DocumentTextField outside a report document`)
+    }
     if (SHARED_FIELDS.has(tag)) {
       if (element.unknownSpread) hits.push(`${rel}: ${tag} takes a spread that could not be read`)
       if (attribute(element, "className").status !== "absent") hits.push(`${rel}: ${tag} layout class`)
@@ -223,6 +228,10 @@ const correct = `
 import { TextField } from "@/components/shared/fields"
 export function F() { return <><input type="hidden" name="id" /><TextField id="a" label="A" /></> }
 `
+const brokenDocumentField = `
+import { DocumentTextField } from "@/components/shared/fields"
+export function F() { return <DocumentTextField value="" onChange={() => {}} label="Notes" /> }
+`
 
 assert.ok(checkFieldsSource("components/broken.tsx", brokenVisible).some((h) => h.includes("visible input")))
 assert.ok(checkFieldsSource("components/broken.tsx", brokenTextarea).some((h) => h.includes("textarea")))
@@ -234,6 +243,10 @@ assert.ok(checkFieldsSource("components/broken.tsx", brokenSelect).some((h) => h
 assert.ok(checkFieldsSource("components/broken.tsx", brokenSpread).some((h) => h.includes("layout class") || h.includes("spread")))
 assert.ok(checkFieldsSource("components/broken.tsx", brokenWrap).some((h) => h.includes("narrows")))
 assert.deepEqual(checkFieldsSource("components/ok.tsx", correct), [])
+assert.ok(
+  checkFieldsSource("components/broken.tsx", brokenDocumentField).some((h) => h.includes("DocumentTextField")),
+  "DocumentTextField outside a report document must be reported"
+)
 
 console.log("broken visible input:", checkFieldsSource("components/broken.tsx", brokenVisible).join(" | "))
 console.log("broken textarea:", checkFieldsSource("components/broken.tsx", brokenTextarea).join(" | "))

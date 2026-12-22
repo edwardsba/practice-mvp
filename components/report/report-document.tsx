@@ -1,5 +1,5 @@
 import { ReportBtpResultsTable } from "@/components/report/btp-results-table"
-import { EditableParagraph } from "@/components/report/editable-paragraph"
+import { DocumentTextField } from "@/components/shared/fields"
 import { LetterBodyEditor } from "@/components/report/letter-body-editor"
 import type { ReactNode } from "react"
 import type { ReportSnapshot } from "@/lib/reports/snapshot"
@@ -453,10 +453,11 @@ function LegacyProgressReportBody({
       <section className="report-clinical-summary space-y-2">
         <h3 className="text-lg font-semibold">Clinical summary</h3>
         {editable ? (
-          <EditableParagraph
+          <DocumentTextField
             value={snapshot.clinicalSummaryText ?? ""}
             onChange={(v) => onClinicalSummaryChange?.(v)}
             placeholder="Enter clinical summary…"
+            label="Clinical summary"
           />
         ) : (
           <p className="whitespace-pre-wrap text-sm leading-relaxed">
@@ -468,10 +469,11 @@ function LegacyProgressReportBody({
       <section className="report-recommendations space-y-2">
         <h3 className="text-lg font-semibold">Recommendations</h3>
         {editable ? (
-          <EditableParagraph
+          <DocumentTextField
             value={snapshot.recommendationsText ?? ""}
             onChange={(v) => onRecommendationsChange?.(v)}
             placeholder="Enter recommendations…"
+            label="Recommendations"
           />
         ) : (
           <p className="whitespace-pre-wrap text-sm leading-relaxed">
@@ -620,10 +622,11 @@ function LegacyReferralAcknowledgementBody({
       </p>
 
       {editable ? (
-        <EditableParagraph
+        <DocumentTextField
           value={snapshot.clinicalSummaryText ?? ""}
           onChange={(v) => onClinicalSummaryChange?.(v)}
           placeholder="Add any additional notes for this letter…"
+          label="Additional notes"
         />
       ) : notes ? (
         <p className="whitespace-pre-wrap">{notes}</p>

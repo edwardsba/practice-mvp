@@ -700,9 +700,9 @@ Every field is built from one shared component per kind in `components/shared/fi
 - **FD-2 One component per kind,** from `components/shared/fields/`: `TextField` (bordered box, 44 px), `LongTextField` (the same box, at least 96 px tall), `NumberField` (the text box, with a number keypad), `SelectField` (the same box with an arrow; "Select…" when nothing is chosen), `SingleChoiceField` (full-width rows with a radio circle, or a dropdown when FD-5 says so), `MultiChoiceField` and `TickField` (the same rows with a square tick box), `SearchField` (the text box with a placeholder), `FileField` (bordered box, 44 px, Choose file and the file name), `LockedField` (the text box with a light grey fill and readable dark grey text), `ListField` (text boxes with Remove beside each, and "+ Add another" underneath), plus the date tools (DT-8). No hand-built fields. No component has a setting for a second look.
 - **FD-3 Size.** Full width, at least 44 px tall, 16 px text in the control on phones, 8 px corner.
 - **FD-4 Single choice:** full-width rows, one per line, each with a radio circle. The selected row has a dark border and a light fill. One look everywhere.
-- **FD-5 Long lists.** 2 to 6 choices: rows (FD-4). 7 or more, or a list that grows (appointment types, templates): a dropdown. The cut-off lives in `SingleChoiceField`. Choosing a client, professional, organisation or claim stays a dropdown this round.
+- **FD-5 Rows or dropdown.** What the list is decides, never how many choices it has. Answering a question (a fixed set of answers): always rows, however many choices. Picking from the practice's own records or a list that grows (client, professional, organisation, claim, appointment type, template): a dropdown. Nothing switches between the two automatically.
 - **FD-6 Multiple choice:** the same rows with square ticks. A single tick is one tick row. The words sit beside the box, once.
-- **FD-7 Dropdowns:** one shared dropdown (`SelectField`), always showing its arrow, with an empty "Select…" first. An unanswered dropdown always shows Select…, required or not.
+- **FD-7 Dropdowns:** one shared dropdown (`SelectField`), always showing its arrow, with an empty "Select…" first. An unanswered dropdown always shows Select…, required or not. The dropdown is 44 px high on iPhone too, with its own arrow.
 - **FD-8 No "Not recorded" choice.** Empty means not recorded, and pages show grey italic "Not recorded" (TX-3). An option like "I'd rather talk about it in person" or "Prefer not to say" is an ordinary choice, always last. When a field is not required, tapping the selected row again clears it.
 - **FD-9 Grey fill means locked,** and nothing else. Filled in for you uses the Pre-filled tag (FM-3, CP-11). Selected uses the dark border.
 - **FD-10 Layout.** One field per line. Side by side only for parts of one value, each part at least 100 px wide at 375 px.
@@ -749,6 +749,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 22 Dec 2026 | FD-2, FD-5, FD-7 | Rows or dropdown follows what the list is, not how many choices; dropdown is 44 px on iPhone with its own arrow | FD.3.2 |
 | 22 Dec 2026 | FD-7 | An unanswered dropdown always shows Select…, required or not | FD.3.1 |
 | 22 Dec 2026 | FD | Every field uses its one approved template; dates wait for their own round | FD.3 |
 | 22 Dec 2026 | FD | Centralise every field on the shared set without changing kinds or choices; FD moved to section 16; section numbers restored | FD.2 |

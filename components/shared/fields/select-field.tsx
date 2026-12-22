@@ -1,6 +1,7 @@
 "use client"
 
 import { type ReactNode } from "react"
+import { ChevronDown } from "lucide-react"
 
 import { Field } from "@/components/shared/fields/field"
 import { selectClassName } from "@/components/shared/fields/select-class"
@@ -72,33 +73,39 @@ export function SelectField({
       className={className}
     >
       {(control) => (
-        <select
-          {...control}
-          name={name}
-          disabled={disabled}
-          required={required}
-          aria-label={hideLabel ? label : undefined}
-          {...(controlled
-            ? { value, onChange: (event) => onChange?.(event.target.value) }
-            : {
-                defaultValue,
-                onChange: onChange ? (event) => onChange(event.target.value) : undefined,
-              })}
-          className={cn(selectClassName, error && "border-destructive")}
-        >
-          {options ? (
-            <>
-              {includeEmpty ? <option value="">{emptyLabel}</option> : null}
-              {options.map((option) => (
-                <option key={option.value || option.label} value={option.value} disabled={option.disabled}>
-                  {option.label}
-                </option>
-              ))}
-            </>
-          ) : (
-            children
-          )}
-        </select>
+        <div className="relative min-w-0">
+          <select
+            {...control}
+            name={name}
+            disabled={disabled}
+            required={required}
+            aria-label={hideLabel ? label : undefined}
+            {...(controlled
+              ? { value, onChange: (event) => onChange?.(event.target.value) }
+              : {
+                  defaultValue,
+                  onChange: onChange ? (event) => onChange(event.target.value) : undefined,
+                })}
+            className={cn(selectClassName, error && "border-destructive")}
+          >
+            {options ? (
+              <>
+                {includeEmpty ? <option value="">{emptyLabel}</option> : null}
+                {options.map((option) => (
+                  <option key={option.value || option.label} value={option.value} disabled={option.disabled}>
+                    {option.label}
+                  </option>
+                ))}
+              </>
+            ) : (
+              children
+            )}
+          </select>
+          <ChevronDown
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+        </div>
       )}
     </Field>
   )

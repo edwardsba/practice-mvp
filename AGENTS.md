@@ -181,14 +181,14 @@ Shared chrome (all types):
 
 ### Fields: one look
 
-Every field uses `components/shared/fields/` (design guide section 16, FD). Dates use `components/shared/date-fields/` (DT-8). `SingleChoiceField` applies the 6 / 7 cut-off; a screen may only say that its list grows.
+Every field uses `components/shared/fields/` (design guide section 16, FD). Dates use `components/shared/date-fields/` (DT-8). A fixed set of answers is rows; a list that grows is a dropdown.
 
 | Piece | Where |
 |-------|--------|
 | Anatomy (label, *, help, error) | `components/shared/fields/field.tsx` |
 | Text / long text / number | `TextField`, `LongTextField`, `NumberField` |
 | Dropdown | `SelectField` (FD-7) |
-| Choice rows / dropdown by count | `SingleChoiceField` (FD-4, FD-5) |
+| Choice rows, or a dropdown for a list that grows | `SingleChoiceField` (FD-4, FD-5) |
 | Multiple choice / tick | `MultiChoiceField`, `TickField` (FD-6) |
 | Search / file / locked / list | `SearchField`, `FileField`, `LockedField`, `ListField` |
 | Assessment wiring | `components/assessments/form/element-control.tsx` |

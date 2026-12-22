@@ -8,8 +8,8 @@ import { SelectField } from "@/components/shared/fields/select-field"
 import { singleChoiceDropdownShowsEmpty, singleChoiceUsesDropdown } from "@/lib/ui/field-choice"
 
 /**
- * Single choice (FD-4, FD-5). Rows for 2–6 real choices; a dropdown for 7 or more,
- * or when the list grows. The cut-off lives here.
+ * Single choice (FD-4, FD-5). A fixed set of answers is always rows.
+ * A list that grows is a dropdown. Nothing switches by counting choices.
  */
 export function SingleChoiceField({
   id,
@@ -59,7 +59,7 @@ export function SingleChoiceField({
   const [uncontrolled, setUncontrolled] = useState(defaultValue ?? "")
   const current = controlled ? value : uncontrolled
   const canClear = clearable ?? !required
-  const dropdown = singleChoiceUsesDropdown(options, grows)
+  const dropdown = singleChoiceUsesDropdown(grows)
   const hasEmptyChoice = options.some((option) => option.value === "")
 
   function setValue(next: string) {

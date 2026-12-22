@@ -155,3 +155,42 @@ Searched `includeEmpty`, `form_kind`, `showRequiredMark`, `SMART`, `leftText`, `
 ## Privacy
 
 None.
+
+# FD.3.2 — rows or dropdown, and dropdown height
+
+Same branch, on top of `71bc6b3`. No migration. No change to what is saved.
+
+## What changed
+
+- `singleChoiceUsesDropdown` depends only on `grows`. `SINGLE_CHOICE_ROW_MAX` and `realChoiceCount` are gone. A fixed question is rows at any count. Assessment rows still confirm a pre-filled answer on tap (`onActivate`), and a required question still cannot be cleared.
+- Attach to a claim stays `SingleChoiceField` with no `grows`, so it is rows for any number of claims.
+- Background Sexual orientation, Housing type, Level of education and Work status are `SingleChoiceField` rows. Same id, label, choices, order, values, client line and `onChange`. Clearing saves `""`, the same empty value Select… saved. Clearing Sexual orientation hides “Another term”. Clearing Work status hides Role and Other work status.
+- `SelectField`: `appearance-none`, `h-11` and `min-h-11`, one lucide `ChevronDown` arrow. Date and time dropdowns were not touched.
+
+## Unknown saved values
+
+- Sexual orientation, housing type and work status are dropped on load if the stored value is not in the list (`sanitize.ts`). The field then opens empty. That was already true before this round.
+- Level of education keeps any stored string (`sanitizeEducation`). If it is not in the list, no row is selected, the value stays in the form, and Save writes it back unless the practitioner picks or clears a row.
+
+## SelectFields left as dropdowns
+
+Growing or practice lists: Client, Claim, Claim type, Appointment type, Location, Funding approval, Funding approval type, Referrer, Who, Relationship (add person), Professional, Organisation, Prescribed or supervised by, Treating professional, Report type, Report requirement, Outstanding reporting, Email template, Known clinic addresses, Practice. These grow, so a fixed count is not listed.
+
+Fixed lists left as dropdowns, as asked:
+
+| File | Label | Choices |
+| --- | --- | --- |
+| `app/clients/[client_id]/assessments/assessments-table.tsx` | Assessment Type | 8 |
+| `components/practitioner/membership-form.tsx` | Day | 7 |
+
+## Checks
+
+- `npx tsc --noEmit`: passed
+- `npm run test:guards`: passed
+- every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts`: 142 passed
+- `npx eslint .`: 23 errors, 69 warnings
+- Phone (375 px): signed-in forms still cannot open here. iPhone dropdown height was not measured on a device.
+
+## Privacy
+
+None.

@@ -18,7 +18,7 @@ export type YnClientSource =
 export type YnLineTone = "client" | "done" | "attention"
 
 export type YnLineModel = {
-  tone: YnLineTone
+  tone: YnLineTone | null
   /** Full left text, including "Client: " when applicable. */
   leftText: string
   /** Client Yes/No for outlining; null when the client didn't give Yes/No. */

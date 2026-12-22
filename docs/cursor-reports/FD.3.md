@@ -1,0 +1,126 @@
+# Round FD.3 — every field uses its one template
+
+Branch: `test/fd3-field-templates` from `test/fd2-central-fields` at `7c39ea6`. No migration. No database writes. Not merged to `main`.
+
+`main` (`a6afeff`) is the reference for which fields there are, their order, labels, help text, choices, starting values, checks and saving. This round applies the approved templates. Dates were not touched.
+
+## 1. What changed
+
+- **Shared kit** (`components/shared/fields/`): `SingleChoiceField` applies the 6 / 7 cut-off (and `grows`). Optional rows clear on a second tap and on Backspace / Delete / Escape. `TickField` shows its words once beside the box. New `SearchField`, `FileField`, `LockedField`, `ListField`, and one `TickBox`. `ChoiceButtons` removed. Red `*` is `requiredMark`, separate from `required`. `NumberField` uses a decimal keypad when the step allows decimals. Layout `className` sits on the field wrapper.
+- **Forms:** short fixed lists became rows; 7+ and growing lists stay dropdowns. “Not recorded” is no longer a form choice; dropdowns use “Select…”. Meaningful empties stay (“No default”, “No limit”, “None”, “Not asked”, “No funding approval (private)”, “No specific requirement”).
+- **Particular places:** send-assessment chips → tick rows (at least one stays selected); attach-to-claim → `SingleChoiceField`; start-assessment choosing one → radio circle on the existing row (status kept); parents’ relationship (8) → dropdown; interview relationship status (10) → dropdown, client answer in the help line; background Yes / No rows and stressors → `InterviewYnLine`; SMART goals, plan Other items, assessment short-answer list → `ListField`; WorkCover / Private → rows; signature and SAGE-SR PDFs → `FileField`; report appointment ticks → shared `TickBox`, 44 px row.
+- **FD.2 faults:** stars only on the Medicare referrer (the one non-date star on `main`); fee / tax decimal keypad; age on arrival is a text box with a number keypad and the same checks; session notes `readOnly`, expanded editor `autoFocus` and full height; Medicare card 10 and IRN 2; report import “None” can show selected; crisis Phone / Email plain text; appointments attended `LockedField`; row groups named by the visible label.
+- **Guide, AGENTS.md, guard, selftest.** Change log row for FD.3. Guard also catches search, file and `ChoiceButtons`.
+
+## 2. Completeness check
+
+Searched for `ChoiceButtons`, `type="search"`, `type="file"`, `type="radio"`, `type="checkbox"`, `<select`, form “Not recorded”, and hand-built choice buttons.
+
+- Tap buttons and chips that were fields are gone. `ChoiceButtons` is deleted.
+- Left as they were, with reasons below: dates; report / letter / session writing areas (session notes only got the FD.2 fault fixes); `TreeInlineSelect`; calendar / history view switches; choosing a client, professional, organisation or claim.
+- Assessment radios still go through `SingleChoiceField`. Answers that could not be cleared on `main` pass `clearable={false}`.
+
+## 3. Form comparison with `main`
+
+Attributes checked: kind before / now, label, help, placeholder, choices and order, starting value, `name`, `type`, `required`, `readOnly`, `disabled`, `maxLength`, `min`, `max`, `step`, `inputMode`, `autoFocus`. Differences below are the ones this prompt asked for. Other attributes match `main` unless noted.
+
+### Dropdowns and tap lists that became rows
+
+| Form | Field | Before (`main` / FD.2) | Now | Why |
+| --- | --- | --- | --- | --- |
+| Edit person | Sex, Parent, Supportive, Conflict, Type when ≤6 | tap buttons | rows | FD-4 / FD-5 |
+| Edit person | Health (4), Living (5), Dependency (4), Caregiver (6) | dropdown + Not recorded | rows, nothing selected when empty | FD-5, FD-8 |
+| Edit person | Parent | showed Mother when empty | nothing selected when empty | Prompt. Save of a new parent still requires mother or father; the old display did not write Mother into the draft. |
+| New person placement | Relationship | taps ≤4 / dropdown ≥5, “Choose…” | `SingleChoiceField` with `grows` | cut-off in one place |
+| Demographics | Sex (4), Who lives in the home (3), Housing stability (3), financial Yes / No, lives with client | dropdown / taps + Not recorded | rows | FD-5, FD-8 |
+| Demographics | Sexual orientation (9), Housing type (7), Education (7), Work status (10) | dropdown + Not recorded | dropdown, “Select…” | 7+; FD-8 |
+| Personal details | Yes / No and ATSI questions | tap buttons | rows | FD-4 |
+| Personal details | Age on arrival | number input on `main`; NumberField on FD.2 | text box, `inputMode="numeric"`, `pattern="[0-9]*"`, same whole-number checks | fault 4 |
+| Relationship block | Children | dropdown Select… / Yes / None / Not asked | rows; Not asked kept | 3 choices; Not asked is a saved answer |
+| Relationship block | Arrangement (6) | dropdown + Not recorded | rows | FD-5 |
+| Relationship block | Status | dropdown + Not recorded | `SingleChoiceField` (7+ → dropdown), “Select…” | 7+ |
+| Biological parents | Relationship (8) | dark taps | dropdown | 7+ |
+| History | About, self-harm type, admission type, resolved, substance status, ended / ongoing, treatment type, smart event kind | dropdown / wrapping buttons | rows | 2–6 |
+| History | Event type | dropdown, always valued | `SingleChoiceField` (list is 7+) | 7+ |
+| Appointment | Duration, Mode | dropdown, always valued | rows, cannot clear | 2–3 |
+| Appointment type | Mode (incl. No default), Status | dropdown | rows | 2–3; No default kept |
+| Appointment type | Fee status | dropdown | rows | 2 |
+| Approval type | Duration (No limit / 12 / 24) | dropdown | rows | 3; No limit kept |
+| Funding approval | Type, Referral source, Status | taps / dropdown | rows | 2–4 |
+| Claim | Plan management | already rows | rows | unchanged kind |
+| Practitioner | Time interval | dropdown, always valued | rows | 3 |
+| Membership | Availability Mode | dropdown | rows | 3 |
+| Report type settings | Template (4) | dropdown | rows | 4 |
+| Report | Address report to | dropdown | rows | 2–3 |
+| Report | SAGE-SR import | rows, None value `""` | `SingleChoiceField` `grows`; None stays a choice | growing imports |
+| Medical supervision | Taking medication | taps | rows | 2 |
+| Intake link | WorkCover or Private | two tap buttons | rows | 2 |
+| Attach to a claim | Claim | custom tap rows | `SingleChoiceField` | rows while ≤6; 7+ follows the cut-off |
+| Send email | Assessments | chips | tick rows, at least one selected | prompt |
+| Yes / No detail | Disability, studying, disruption | dropdown | rows | 2 |
+
+### Fields whose kind stayed, with a prompt reason
+
+| Form | Field | Note |
+| --- | --- |
+| Login, practice, contacts, funding text | text / long text | shared boxes; labels, names, required, placeholders unchanged |
+| Fee, Tax | number | `step="0.01"` kept; keypad is decimal |
+| Medicare card / IRN | text | `maxLength` 10 and 2 restored |
+| Crisis contacts Phone / Email | text | `tel` / `email` removed so save checks match `main` |
+| Appointments attended | locked | `main` used `readOnly` and did not name the field; still not sent |
+| Fee Total | locked | computed display, same as FD.2 |
+| Clients search, record-panel search | `SearchField` | accessible name is the existing label |
+| Signature, SAGE-SR PDFs | `FileField` | accept and multiple unchanged |
+| SMART goals, plan Other, assessment text list | `ListField` | names `smart_goals` / `*_other` kept; blank assessment lines still not saved |
+| Session notes | writing area | `readOnly`; expanded `autoFocus` and full height |
+| Assessment Yes / No and radio | `SingleChoiceField` | `clearable={false}` |
+| Interview relationship status | dropdown | 10 choices. Help line uses `Client: …`. Picking still calls the same save. Other still asks for the detail before save. |
+| Interview Yes / No | `InterviewYnLine` | row name, colours and held taps kept |
+| Start assessment choosing one | existing row + radio circle | ordinary link list unchanged |
+| Report appointments | table + `TickBox` | stayed in the table |
+
+### Left as they were
+
+- All date and time tools.
+- Report draft editor, letter editor, session-note writing surface (fault fixes only).
+- `TreeInlineSelect` (Yes / No / Not asked on the tree).
+- Choosing a client, professional, organisation or claim: still a dropdown.
+- Lists that grow: appointment types, templates, Who, referrers, claim types, funding approvals, report types, email templates.
+- Filters with 7 or more (assessments table).
+- History chronological / interview order switch.
+- Structured lists that are not a list of text boxes (emergency contacts, fee rows, availability, suicide attempts, others in the home).
+- Insert-variable chips on the send panel (they insert text; they are not a stored field).
+
+## 4. Choices and assumptions
+
+- “None” with value `""` stays a real choice. `SingleChoiceField` does not also add “Select…” when that choice exists.
+- Attach to a claim uses `SingleChoiceField`, so a client with 7 or more claims gets a dropdown. The prompt asked for rows; the cut-off lives in one place and that screen does not decide.
+- Interview relationship status has 10 choices, not 11. It is a dropdown. Confirming still saves on pick. The client’s answer is the help line `Client: {label}`.
+- ListField’s add button reads “+ Add another”, as the template says. Earlier buttons said “Add SMART goal” and “Add other”.
+- Assessment short-answer lists start with one empty box and use Remove / “+ Add another”, not a trailing empty row.
+- Parent: showing nothing selected does not change save. A new parent still cannot save until mother or father is chosen.
+
+## 5. Anything unsure
+
+- Attach to a claim with many claims: rows vs the 7+ cut-off. I followed the cut-off.
+- Interview status count is 10. Claude should confirm Ben’s “11” was counting the Other text box or a label.
+- Start assessment choosing one keeps the status text on the row and adds a radio circle, rather than replacing the row with `SingleChoiceField` (that would drop status).
+- Send-email To still uses `readOnly` on `TextField` when it cannot be edited. It is not `LockedField`.
+
+## 6. Checks
+
+- `npx tsc --noEmit`: passed
+- `npm run test:guards`: passed (includes `fields.selftest.ts`)
+- every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts`: passed (142 others; the tom file was skipped)
+- `npx eslint .`: 23 errors, 69 warnings
+- Phone (375 px): the app cannot open here. `/login` returns 500 because Supabase URL and key are not set, and there is no database. No signed-in form was opened. Layout relies on full-width 44 px shared controls and `min-w-0` wrappers.
+
+## 7. Noticed outside the round
+
+- Send-email To is still a disabled-looking text field rather than `LockedField`.
+- Structured growing lists (fee rows, emergency contacts) are not `ListField`.
+- Default buttons are still under 44 px (known gap PH-1).
+
+## Privacy
+
+No new field, column or log. No client details in URLs, commits or fixtures. No database writes. Privacy impact: none.

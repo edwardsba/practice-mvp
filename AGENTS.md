@@ -181,16 +181,16 @@ Shared chrome (all types):
 
 ### Fields: one look
 
-Every field uses `components/shared/fields/` (design guide section 16, FD). Dates use `components/shared/date-fields/` (DT-8). The screen chooses the kind; components do not switch between rows and a dropdown by counting choices.
+Every field uses `components/shared/fields/` (design guide section 16, FD). Dates use `components/shared/date-fields/` (DT-8). `SingleChoiceField` applies the 6 / 7 cut-off; a screen may only say that its list grows.
 
 | Piece | Where |
 |-------|--------|
 | Anatomy (label, *, help, error) | `components/shared/fields/field.tsx` |
 | Text / long text / number | `TextField`, `LongTextField`, `NumberField` |
 | Dropdown | `SelectField` (FD-7) |
-| Tap buttons | `ChoiceButtons` (FD-2) |
-| Choice rows | `SingleChoiceField` (FD-4) |
+| Choice rows / dropdown by count | `SingleChoiceField` (FD-4, FD-5) |
 | Multiple choice / tick | `MultiChoiceField`, `TickField` (FD-6) |
+| Search / file / locked / list | `SearchField`, `FileField`, `LockedField`, `ListField` |
 | Assessment wiring | `components/assessments/form/element-control.tsx` |
 | Guard | `lib/ui/fields-guard.selftest.ts` |
 
@@ -231,7 +231,7 @@ Relationship and history trees share one visual system and one add control:
 
 **Info page:** header is avatar (people) or tag (events) or nothing (relationships, issues) + large title + one summary line + ×. Body groups use a thin rule and a small uppercase grey heading; each field is label (~40%) / value, with empty values as grey italic "Not recorded". Last group is **Connected** (tappable links). Footer is **Edit** only.
 
-**Form:** same groups and order as the info page; **one field per line** (full width). Choices with four or fewer options are tap buttons (`ChoiceButtons`); longer lists stay dropdowns. A flexible date follows design guide DT-8: Year ⇄ Age, then Month and Day on the next line. Footer fixed at the bottom: **Remove** (existing only) · **Cancel** · **Save**. New items keep the grey "Adding to: …" context strip. Do not put **Add another** or **Add step** in the panel; add the next item or a sub-step with ⊕ on the tree.
+**Form:** same groups and order as the info page; **one field per line** (full width). Choices follow FD-4 and FD-5. A flexible date follows design guide DT-8: Year ⇄ Age, then Month and Day on the next line. Footer fixed at the bottom: **Remove** (existing only) · **Cancel** · **Save**. New items keep the grey "Adding to: …" context strip. Do not put **Add another** or **Add step** in the panel; add the next item or a sub-step with ⊕ on the tree.
 
 Left bars are straight with square corners at every level; hover/selected soft fills sit inside the bar and must not bend it.
 

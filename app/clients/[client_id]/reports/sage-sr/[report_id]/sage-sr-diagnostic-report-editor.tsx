@@ -93,6 +93,7 @@ export function SageSrDiagnosticReportEditor({
                   setContent((current) => ({ ...current, exclusionClause }))
                 }
                 label="Exclusion clause"
+                kind="attention"
               />
             </div>
           </div>

@@ -5,14 +5,11 @@ import { useEffect, useRef } from "react"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
-export type DocumentTextKind = "ordinary" | "alert" | "note"
+export type DocumentTextKind = "ordinary" | "alert" | "note" | "attention"
 
 /**
  * Typing in a document. The practitioner types straight into the letter, with
  * no box around the paragraph. Used only inside a report document.
- *
- * The exclusion clause already used the attention text colour. That look is
- * kept here so the paragraph does not change. It is listed for Ben.
  */
 export function DocumentTextField({
   value,
@@ -37,8 +34,6 @@ export function DocumentTextField({
     el.style.height = `${el.scrollHeight}px`
   }, [value])
 
-  const exclusion = label === "Exclusion clause"
-
   return (
     <textarea
       ref={ref}
@@ -53,7 +48,7 @@ export function DocumentTextField({
         "print:border-none print:p-0 print:shadow-none",
         kind === "alert" && "font-medium text-destructive",
         kind === "note" && "text-muted-foreground",
-        exclusion && statusColours.attention.text
+        kind === "attention" && statusColours.attention.text
       )}
     />
   )

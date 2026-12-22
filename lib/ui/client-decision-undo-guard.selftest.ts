@@ -6,11 +6,17 @@
  */
 
 import assert from "node:assert/strict"
-import { readdirSync, readFileSync, statSync } from "node:fs"
-import { join, relative } from "node:path"
-import ts from "typescript"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 
-const REPO_ROOT = join(import.meta.dirname, "../..")
+import {
+  REPO_ROOT,
+  callUsesExport,
+  localNamesForExport,
+  parseSource,
+  ts,
+  walkRepoFiles,
+} from "@/lib/ui/guard-tools"
 const SHARED_UNDO = "lib/client-background/undo-client-decision.ts"
 const SHARED_SAVE = "lib/client-background/save-client-decision.ts"
 const SHARED_BUTTON = "components/client-background/client-answer-line.tsx"
@@ -25,27 +31,17 @@ function mutatesLinkedRecord(source: string) {
 }
 
 export function checkUndoSource(rel: string, source: string): string[] {
-  const sf = ts.createSourceFile(
-    rel,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    rel.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-  )
+  const parsed = parseSource(rel, source)
+  const sf = parsed.sf
   const hits: string[] = []
-  const clearNames = new Set<string>()
+  const clearNames = localNamesForExport(parsed, "clearClientDecision")
+  const savedNames = localNamesForExport(parsed, "setSavedClientDecision")
+  const decisionNames = localNamesForExport(parsed, "setClientDecision")
   const visit = (node: ts.Node) => {
-    if (ts.isImportDeclaration(node) && node.importClause?.namedBindings && ts.isNamedImports(node.importClause.namedBindings)) {
-      for (const spec of node.importClause.namedBindings.elements) {
-        const imported = spec.propertyName?.text ?? spec.name.text
-        if (imported === "clearClientDecision") clearNames.add(spec.name.text)
-      }
-    }
     if (
       rel !== SHARED_UNDO &&
       ts.isCallExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      clearNames.has(node.expression.text)
+      callUsesExport(node, clearNames, "clearClientDecision")
     ) {
       hits.push(`${rel}: clears a client decision outside the shared Undo`)
     }
@@ -80,14 +76,13 @@ export function checkUndoSource(rel: string, source: string): string[] {
         const text = node.getText(sf)
         if (mutatesLinkedRecord(text) || text.includes("createHistoryIssue")) {
           const usedWithoutRestore = (inner: ts.Node) => {
-            if (
-              ts.isCallExpression(inner) &&
-              ts.isIdentifier(inner.expression) &&
-              inner.expression.text === "setClientDecision" &&
-              inner.arguments[2] &&
-              ts.isStringLiteral(inner.arguments[2]) &&
-              inner.arguments[2].text === "used"
-            ) {
+      if (
+        ts.isCallExpression(inner) &&
+        callUsesExport(inner, decisionNames, "setClientDecision") &&
+        inner.arguments[2] &&
+        ts.isStringLiteral(inner.arguments[2]) &&
+        inner.arguments[2].text === "used"
+      ) {
               hits.push(`${rel}: stores a decision without what to put back`)
             }
             ts.forEachChild(inner, usedWithoutRestore)
@@ -105,10 +100,13 @@ export function checkUndoSource(rel: string, source: string): string[] {
     !rel.endsWith(".selftest.ts")
   ) {
     const storesDecision = (node: ts.Node) => {
+      if (ts.isCallExpression(node) && callUsesExport(node, savedNames, "setSavedClientDecision")) {
+        hits.push(`${rel}: stores a client decision outside the shared save`)
+      }
       if (
         ts.isCallExpression(node) &&
-        ts.isIdentifier(node.expression) &&
-        node.expression.text === "setSavedClientDecision"
+        callUsesExport(node, decisionNames, "setClientDecision") &&
+        !(ts.isIdentifier(node.expression) && node.expression.text === "setClientDecision")
       ) {
         hits.push(`${rel}: stores a client decision outside the shared save`)
       }
@@ -174,6 +172,21 @@ const brokenTestImport = `
 import { startTestDb } from "@/lib/testing/real-db"
 export const db = startTestDb
 `
+const brokenSavedAlias = `
+import { setSavedClientDecision as z } from "@/lib/client-background/interview-answers"
+export function save(answers: unknown) {
+  return z(answers as never, "history.entry.x.0", "now", "issue", {
+    kind: "history_entry",
+    createdIssueId: "issue",
+  })
+}
+`
+const brokenStar = `
+import * as answers from "@/lib/client-background/interview-answers"
+export function save(value: unknown) {
+  return answers.setClientDecision(value as never, "intake.x.gp", "kept", "now")
+}
+`
 const correct = `
 import { ClientAnswerUndoButton } from "@/components/client-background/client-answer-line"
 export function Line() {
@@ -215,27 +228,26 @@ assert.ok(
   ),
   "app code importing the test database must be reported"
 )
+assert.ok(
+  checkUndoSource("lib/actions/broken-saved-alias.ts", brokenSavedAlias).some((hit) =>
+    hit.includes("outside the shared save")
+  ),
+  "setSavedClientDecision imported under another name must be reported"
+)
+assert.ok(
+  checkUndoSource("lib/actions/broken-star.ts", brokenStar).some((hit) =>
+    hit.includes("outside the shared save")
+  ),
+  "setClientDecision through import * as must be reported"
+)
+console.log("broken setSavedClientDecision alias:", checkUndoSource("lib/actions/broken-saved-alias.ts", brokenSavedAlias).join(" | "))
+console.log("broken import * setClientDecision:", checkUndoSource("lib/actions/broken-star.ts", brokenStar).join(" | "))
 assert.deepEqual(checkUndoSource("components/ok.tsx", correct), [])
 
-function walk(dir: string, out: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    if (name === "node_modules" || name === ".next" || name === "public" || name === ".git") continue
-    const full = join(dir, name)
-    if (statSync(full).isDirectory()) walk(full, out)
-    else if (name.endsWith(".ts") || name.endsWith(".tsx")) out.push(full)
-  }
-  return out
-}
-
 const offenders: string[] = []
-for (const file of [
-  ...walk(join(REPO_ROOT, "app")),
-  ...walk(join(REPO_ROOT, "components")),
-  ...walk(join(REPO_ROOT, "lib")),
-]) {
-  const rel = relative(REPO_ROOT, file).replaceAll("\\", "/")
+for (const rel of walkRepoFiles(["app", "components", "lib"])) {
   if (rel === GUARD) continue
-  offenders.push(...checkUndoSource(rel, readFileSync(file, "utf8")))
+  offenders.push(...checkUndoSource(rel, readFileSync(join(REPO_ROOT, rel), "utf8")))
 }
 assert.deepEqual(offenders, [], offenders.join("\n"))
 console.log("client-decision-undo-guard.selftest.ts: ok")

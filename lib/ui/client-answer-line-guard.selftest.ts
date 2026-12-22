@@ -5,11 +5,18 @@
  */
 
 import assert from "node:assert/strict"
-import { readdirSync, readFileSync, statSync } from "node:fs"
-import { join, relative } from "node:path"
-import ts from "typescript"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 
-const REPO_ROOT = join(import.meta.dirname, "../..")
+import {
+  REPO_ROOT,
+  collectImports,
+  collectJsxVisibleText,
+  collectTexts,
+  parseSource,
+  ts,
+  walkRepoFiles,
+} from "@/lib/ui/guard-tools"
 const SHARED_BOX = "components/client-background/client-answer-line.tsx"
 const WORD_PLACE = "lib/client-background/client-answer-colour.ts"
 const ROWS_LIST = "components/client-background/interview-section-rows-list.tsx"
@@ -33,14 +40,6 @@ const CARD_USERS = [
 
 const WORDS = ["Client: ", "Client skipped", "Client: in person"]
 
-function scriptKind(fileName: string): ts.ScriptKind {
-  return fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-}
-
-function parse(fileName: string, source: string): ts.SourceFile {
-  return ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, scriptKind(fileName))
-}
-
 function inGuardedFolder(rel: string): boolean {
   return rel.startsWith("components/client-background/") || rel.startsWith("lib/client-background/")
 }
@@ -57,29 +56,63 @@ function textOf(node: ts.Node): string | null {
 /** Checks for files in the client-background folders. */
 export function checkClientBackgroundSource(rel: string, source: string): string[] {
   if (!inGuardedFolder(rel)) return []
-  const sf = parse(rel, source)
+  const parsed = parseSource(rel, source)
+  const sf = parsed.sf
   const hits: string[] = []
   const sharedBox = rel === SHARED_BOX
   const wordPlace = rel === WORD_PLACE
   const rowsList = rel === ROWS_LIST
+  const colourLocals = new Set(
+    collectImports(parsed)
+      .filter((binding) => binding.imported === "statusColours" || binding.local === "statusColours")
+      .map((binding) => binding.local)
+  )
+  if (colourLocals.size === 0) colourLocals.add("statusColours")
 
   const visit = (node: ts.Node) => {
     if (!sharedBox && ts.isElementAccessExpression(node)) {
-      if (ts.isIdentifier(node.expression) && node.expression.text === "statusColours") {
+      if (ts.isIdentifier(node.expression) && colourLocals.has(node.expression.text)) {
         hits.push(`${rel}: statusColours lookup is not a fixed name`)
       }
     }
     if (!sharedBox && ts.isPropertyAccessExpression(node)) {
       if (
         ts.isIdentifier(node.expression) &&
-        node.expression.text === "statusColours" &&
+        colourLocals.has(node.expression.text) &&
         (node.name.text === "client" || node.name.text === "done")
       ) {
         hits.push(`${rel}: statusColours.${node.name.text}`)
       }
     }
+    if (
+      !sharedBox &&
+      ts.isVariableDeclaration(node) &&
+      node.initializer &&
+      ts.isIdentifier(node.initializer) &&
+      colourLocals.has(node.initializer.text) &&
+      ts.isObjectBindingPattern(node.name)
+    ) {
+      for (const element of node.name.elements) {
+        const name = element.propertyName && ts.isIdentifier(element.propertyName)
+          ? element.propertyName.text
+          : ts.isIdentifier(element.name)
+            ? element.name.text
+            : ""
+        if (name === "client" || name === "done") {
+          hits.push(`${rel}: statusColours.${name}`)
+        }
+      }
+    }
     if (!sharedBox && ts.isIdentifier(node) && CLIENT_BUTTONS.has(node.text)) {
       hits.push(`${rel}: client button class ${node.text}`)
+    }
+    if (
+      !sharedBox &&
+      !rel.endsWith(".selftest.ts") &&
+      ts.isIdentifier(node) &&
+      node.text === "doneChipClass"
+    ) {
+      hits.push(`${rel}: green class under another name`)
     }
     if (!wordPlace) {
       const text = textOf(node)
@@ -134,12 +167,25 @@ export function checkClientBackgroundSource(rel: string, source: string): string
     ts.forEachChild(node, visit)
   }
   visit(sf)
+  if (!wordPlace) {
+    for (const text of collectJsxVisibleText(parsed)) {
+      for (const words of WORDS) {
+        if (text.includes(words)) hits.push(`${rel}: "${words}" outside the one place`)
+      }
+    }
+    if (collectJsxVisibleText(parsed).some((text) => /Client:\s/.test(text) || text.includes("Client:"))) {
+      if (collectJsxVisibleText(parsed).some((text) => text.includes("Client:"))) {
+        hits.push(`${rel}: "Client:" outside the one place`)
+      }
+    }
+  }
+  void collectTexts
   return [...new Set(hits)]
 }
 
 /** Whole app: a file that uses the named parts contains no divide-y. */
 export function checkWholeAppDivideY(rel: string, source: string): string[] {
-  const sf = parse(rel, source)
+  const sf = parseSource(rel, source).sf
   let usesNamed = false
   let hasDivide = false
   const visit = (node: ts.Node) => {
@@ -151,20 +197,6 @@ export function checkWholeAppDivideY(rel: string, source: string): string[] {
   visit(sf)
   if (usesNamed && hasDivide) return [`${rel}: divide-y in a file that uses cards or client lines`]
   return []
-}
-
-function walk(dir: string, out: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    if (name === "node_modules" || name === ".next" || name === "public" || name === ".git") continue
-    const full = join(dir, name)
-    const st = statSync(full)
-    if (st.isDirectory()) {
-      walk(full, out)
-      continue
-    }
-    if (name.endsWith(".ts") || name.endsWith(".tsx")) out.push(full)
-  }
-  return out
 }
 
 const brokenDynamic = `
@@ -202,6 +234,24 @@ export const cls = statusColours.done.soft
 `
 const brokenTone = `
 export type Line = { tone: "client" | "done" }
+`
+const brokenAlias = `
+import { statusColours as sc } from "@/lib/ui/status-colours"
+export const cls = sc.client.soft
+`
+const brokenDestructure = `
+import { statusColours } from "@/lib/ui/status-colours"
+const { client } = statusColours
+export const cls = client.soft
+`
+const brokenDoneChip = `
+import { doneChipClass } from "@/lib/ui/status-colours"
+export const cls = doneChipClass
+`
+const brokenClientSpace = `
+export function Line() {
+  return <p>Client:{" "}Sam</p>
+}
 `
 const correct = `
 import { ClientAnswerLine } from "@/components/client-background/client-answer-line"
@@ -244,6 +294,26 @@ assert.ok(
   checkClientBackgroundSource(fake, brokenTone).some((hit) => hit.includes("colour property")),
   "a colour property on a client line must be reported"
 )
+assert.ok(
+  checkClientBackgroundSource(fake, brokenAlias).some((hit) => hit.includes("statusColours.client")),
+  "statusColours imported under another name must be reported"
+)
+assert.ok(
+  checkClientBackgroundSource(fake, brokenDestructure).some((hit) => hit.includes("statusColours.client")),
+  "destructured statusColours.client must be reported"
+)
+assert.ok(
+  checkClientBackgroundSource(fake, brokenDoneChip).some((hit) => hit.includes("green class")),
+  "a green class under another name must be reported"
+)
+assert.ok(
+  checkClientBackgroundSource(fake, brokenClientSpace).some((hit) => hit.includes("Client:")),
+  "Client: with the space in braces must be reported"
+)
+console.log("broken statusColours alias:", checkClientBackgroundSource(fake, brokenAlias).join(" | "))
+console.log("broken statusColours destructure:", checkClientBackgroundSource(fake, brokenDestructure).join(" | "))
+console.log("broken doneChipClass:", checkClientBackgroundSource(fake, brokenDoneChip).join(" | "))
+console.log("broken Client space in braces:", checkClientBackgroundSource(fake, brokenClientSpace).join(" | "))
 assert.deepEqual(checkClientBackgroundSource(fake, correct), [], "a correct example must pass")
 assert.deepEqual(
   checkWholeAppDivideY("components/example.tsx", correct),
@@ -251,17 +321,12 @@ assert.deepEqual(
   "a correct example must pass the whole-app divide-y check"
 )
 
-const files = [
-  ...walk(join(REPO_ROOT, "app")),
-  ...walk(join(REPO_ROOT, "components")),
-  ...walk(join(REPO_ROOT, "lib")),
-]
+const files = walkRepoFiles(["app", "components", "lib"])
 
 const offenders: string[] = []
-for (const file of files) {
-  const rel = relative(REPO_ROOT, file).replaceAll("\\", "/")
+for (const rel of files) {
   if (rel === GUARD) continue
-  const source = readFileSync(file, "utf8")
+  const source = readFileSync(join(REPO_ROOT, rel), "utf8")
   offenders.push(...checkClientBackgroundSource(rel, source))
   offenders.push(...checkWholeAppDivideY(rel, source))
 }

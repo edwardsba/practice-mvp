@@ -524,6 +524,28 @@ export function collectAllStringParts(parsed: ParsedSource): string[] {
   return parts
 }
 
+/** Visible JSX text, joining neighbouring text and string expressions. */
+export function collectJsxVisibleText(parsed: ParsedSource): string[] {
+  const out: string[] = []
+  const piece = (node: ts.JsxChild): string => {
+    if (ts.isJsxText(node)) return node.text
+    if (ts.isJsxExpression(node) && node.expression) {
+      const resolved = resolveStaticString(node.expression, parsed)
+      if (resolved.status === "known") return resolved.value
+    }
+    return ""
+  }
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxElement(node) || ts.isJsxFragment(node)) {
+      const joined = node.children.map(piece).join("")
+      if (joined.trim()) out.push(joined)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(parsed.sf)
+  return out
+}
+
 export function findImportedLocalNames(parsed: ParsedSource, importedName: string): string[] {
   return collectImports(parsed)
     .filter((binding) => binding.imported === importedName || (binding.kind === "namespace" && importedName === "*"))

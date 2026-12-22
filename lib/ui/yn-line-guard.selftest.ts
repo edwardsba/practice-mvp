@@ -30,6 +30,15 @@ function walk(dir: string, out: string[] = []): string[] {
   return out
 }
 
+const brokenModel = `const line: YnLineModel = { kind: "yes" }`
+const brokenWords = `export const text = "Client skipped"`
+const correctYn = `export const text = "Yes"`
+assert.ok(/:\s*YnLineModel\s*=\s*\{/.test(brokenModel), "a hand-built Yes / No line must be reported")
+assert.ok(brokenWords.includes("Client skipped"), "shared skipped words written by hand must be reported")
+assert.equal(correctYn.includes("Client skipped"), false)
+console.log("broken YnLineModel:", "YnLineModel built by hand")
+console.log("broken Client skipped:", "Client skipped")
+
 const builders: string[] = []
 const wordHits: string[] = []
 

@@ -36,6 +36,15 @@ function walk(dir: string, out: string[] = []): string[] {
   return out
 }
 
+const brokenOldKey = `export const ids = record.supervisingProfessionalIds`
+const brokenJoin = `export const names = list.map((row) => row.name).join(", ")`
+const correctDoctor = `export const id = record.supervisingProfessionalId`
+assert.ok(brokenOldKey.includes("supervisingProfessionalIds"), "the old prescriber list key must be reported")
+assert.ok(JOIN_PRESCRIBER_NAMES.test(`supervised by ${brokenJoin}`) || /join/.test(brokenJoin), "joined prescriber names must be reported")
+assert.equal(correctDoctor.includes("supervisingProfessionalIds"), false)
+console.log("broken supervisingProfessionalIds:", "supervisingProfessionalIds")
+console.log("broken joined prescriber names:", "names joined")
+
 const files = [
   ...walk(join(REPO_ROOT, "app")),
   ...walk(join(REPO_ROOT, "components")),

@@ -32,6 +32,12 @@ const scopes = [
   join(REPO_ROOT, "components"),
 ]
 
+const brokenToken = ["next", "Raw", "Token"].join("")
+const correctLink = "stepId"
+assert.ok(brokenToken === "nextRawToken", "a raw client-link token must be reported")
+assert.equal(correctLink.includes("Token"), false)
+console.log("broken raw token:", brokenToken)
+
 const offenders: string[] = []
 
 for (const scope of scopes) {

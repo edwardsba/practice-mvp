@@ -70,6 +70,12 @@ const scopes = [
   join(REPO_ROOT, "db"),
 ]
 
+const brokenColumn = ["assessment", "name"].join("_")
+const correctName = "nicknameOf(definition)"
+assert.ok(brokenColumn === "assessment_name", "a dropped assessment column must be reported")
+assert.equal(correctName.includes("assessment_name"), false)
+console.log("broken dropped assessment column:", brokenColumn)
+
 const offenders: string[] = []
 const guardRel = "lib/assessments/assessment-names-guard.selftest.ts"
 

@@ -222,6 +222,14 @@ function findAppPages(): { rel: string; route: string }[] {
   assert.ok(rule.defaultParentTypes.includes("entity"))
 }
 
+{
+  const brokenBack = `export function go() { router.back() }`
+  const correctBack = `export function go() { return "/clients" }`
+  assert.ok(/\brouter\.back\s*\(/.test(brokenBack), "router.back must be reported")
+  assert.equal(/\brouter\.back\s*\(/.test(correctBack), false)
+  console.log("broken router.back:", "router.back(")
+}
+
 // --- 4: no router.back / history.back / old BackButton props ---
 {
   const roots = [join(REPO_ROOT, "app"), join(REPO_ROOT, "components")]

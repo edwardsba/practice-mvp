@@ -36,9 +36,21 @@ import {
 import { formatReportType } from "@/lib/reports/snapshot"
 import { BackButton } from "@/components/ui/back-button"
 import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import {
+  DetailLine,
+  DetailList,
+  EmptyValue,
+  ValueLink,
+} from "@/components/shared/details"
 
-function displayValue(value: string | null | undefined) {
-  return value?.trim() || "—"
+function shown(value: string | null | undefined) {
+  const trimmed = value?.trim()
+  return trimmed && trimmed !== "—" ? trimmed : <EmptyValue />
+}
+
+function shownDate(value: string | null | undefined) {
+  if (!value?.trim()) return <EmptyValue />
+  return formatDisplayDate(value)
 }
 
 export default async function ClaimDetailPage({
@@ -89,102 +101,70 @@ export default async function ClaimDetailPage({
           <CardTitle>Overview</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Client</dt>
-              <dd className="font-medium">
-                <Link
-                  href={`/clients/${claim.clientId}`}
-                  className="text-primary hover:underline"
-                >
+          <DetailList>
+            <DetailLine
+              label="Client"
+              value={
+                <ValueLink href={`/clients/${claim.clientId}`}>
                   {claim.clientLastName}, {claim.clientFirstName}
-                </Link>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Claim type</dt>
-              <dd className="font-medium">{claim.claimTypeName}</dd>
-            </div>
+                </ValueLink>
+              }
+            />
+            <DetailLine label="Claim type" value={claim.claimTypeName} />
             {showMedicare ? (
               <>
-                <div>
-                  <dt className="text-sm text-muted-foreground">Medicare card no.</dt>
-                  <dd className="font-medium">
-                    {displayValue(
-                      formatMedicareCardDisplay(
-                        claim.medicareCardNumber,
-                        claim.medicareIrn
-                      )
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-muted-foreground">Expiry</dt>
-                  <dd className="font-medium">
-                    {displayValue(formatMedicareExpiry(claim.medicareExpiry))}
-                  </dd>
-                </div>
+                <DetailLine
+                  label="Medicare card no."
+                  value={shown(
+                    formatMedicareCardDisplay(
+                      claim.medicareCardNumber,
+                      claim.medicareIrn
+                    )
+                  )}
+                />
+                <DetailLine
+                  label="Expiry"
+                  value={shown(formatMedicareExpiry(claim.medicareExpiry))}
+                />
               </>
             ) : null}
             {showNdis ? (
               <>
-                <div>
-                  <dt className="text-sm text-muted-foreground">NDIS number</dt>
-                  <dd className="font-medium">
-                    {displayValue(claim.insuranceReferenceNumber)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-muted-foreground">Plan management</dt>
-                  <dd className="font-medium">
-                    {claim.planManagement === "plan_managed"
+                <DetailLine
+                  label="NDIS number"
+                  value={shown(claim.insuranceReferenceNumber)}
+                />
+                <DetailLine
+                  label="Plan management"
+                  value={
+                    claim.planManagement === "plan_managed"
                       ? "Plan managed"
                       : claim.planManagement === "self_managed"
                         ? "Self-managed"
-                        : "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-muted-foreground">Plan manager</dt>
-                  <dd className="font-medium">
-                    {displayValue(claim.insuranceOrganisationName)}
-                  </dd>
-                </div>
+                        : <EmptyValue />
+                  }
+                />
+                <DetailLine
+                  label="Plan manager"
+                  value={shown(claim.insuranceOrganisationName)}
+                />
               </>
             ) : null}
             {showInsurance ? (
               <>
-                <div>
-                  <dt className="text-sm text-muted-foreground">
-                    Insurance organisation
-                  </dt>
-                  <dd className="font-medium">
-                    {displayValue(claim.insuranceOrganisationName)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-muted-foreground">
-                    Insurance reference no.
-                  </dt>
-                  <dd className="font-medium">
-                    {displayValue(claim.insuranceReferenceNumber)}
-                  </dd>
-                </div>
+                <DetailLine
+                  label="Insurance organisation"
+                  value={shown(claim.insuranceOrganisationName)}
+                />
+                <DetailLine
+                  label="Insurance reference no."
+                  value={shown(claim.insuranceReferenceNumber)}
+                />
               </>
             ) : null}
-            <div>
-              <dt className="text-sm text-muted-foreground">Start date</dt>
-              <dd className="font-medium">
-                {formatDisplayDate(claim.startDate)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">End date</dt>
-              <dd className="font-medium">
-                {formatDisplayDate(claim.endDate)}
-              </dd>
-            </div>
-          </dl>
+            <DetailLine label="Start date" value={shownDate(claim.startDate)} />
+            <DetailLine label="End date" value={shownDate(claim.endDate)} />
+          </DetailList>
         </CardContent>
       </Card>
 

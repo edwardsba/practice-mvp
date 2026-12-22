@@ -18,6 +18,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import {
+  DetailLine,
+  DetailList,
+  EmptyValue,
+  LongTextValue,
+} from "@/components/shared/details"
 import { getAssessmentDefinitionByCode } from "@/lib/actions/assessment-definitions"
 import {
   formalNameOf,
@@ -85,84 +91,35 @@ export default async function AssessmentDefinitionDetailPage({
           <CardTitle>Details</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Template</dt>
-              <dd className="font-medium">
-                {templateLabelOf(definition.template)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Assessment code</dt>
-              <dd className="font-medium">{definition.assessmentCode}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Nickname</dt>
-              <dd className="font-medium">{nickname}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Client-facing name</dt>
-              <dd
-                className={
-                  clientFacing
-                    ? "font-medium"
-                    : "italic text-muted-foreground"
-                }
-              >
-                {clientFacing ?? "None"}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-sm text-muted-foreground">Formal name</dt>
-              <dd className="font-medium">{formalName}</dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-sm text-muted-foreground">Instructions</dt>
-              <dd
-                className={
-                  instructions
-                    ? "font-medium whitespace-pre-wrap"
-                    : "italic text-muted-foreground"
-                }
-              >
-                {instructions ?? "None"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Status</dt>
-              <dd className="font-medium">
-                {formatStatus(definition.isActive)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Scoring enabled</dt>
-              <dd className="font-medium">
-                {formatYesNo(definition.scoringEnabled)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">
-                Client completable
-              </dt>
-              <dd className="font-medium">
-                {formatYesNo(definition.clientCompletable)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">
-                Practitioner completable
-              </dt>
-              <dd className="font-medium">
-                {formatYesNo(definition.practitionerCompletable)}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-sm text-muted-foreground">Description</dt>
-              <dd className="font-medium">
-                {definition.description?.trim() ? definition.description : "—"}
-              </dd>
-            </div>
-          </dl>
+          <DetailList>
+            <DetailLine label="Template" value={templateLabelOf(definition.template)} />
+            <DetailLine label="Assessment code" value={definition.assessmentCode} />
+            <DetailLine label="Nickname" value={nickname} />
+            <DetailLine
+              label="Client-facing name"
+              value={clientFacing ?? <EmptyValue />}
+            />
+            <DetailLine label="Formal name" value={formalName} />
+            <DetailLine label="Status" value={formatStatus(definition.isActive)} />
+            <DetailLine
+              label="Scoring enabled"
+              value={formatYesNo(definition.scoringEnabled)}
+            />
+            <DetailLine
+              label="Client completable"
+              value={formatYesNo(definition.clientCompletable)}
+            />
+            <DetailLine
+              label="Practitioner completable"
+              value={formatYesNo(definition.practitionerCompletable)}
+            />
+          </DetailList>
+          <LongTextValue label="Instructions">
+            {instructions ?? <EmptyValue />}
+          </LongTextValue>
+          <LongTextValue label="Description">
+            {definition.description?.trim() ? definition.description : <EmptyValue />}
+          </LongTextValue>
         </CardContent>
       </Card>
 

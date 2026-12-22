@@ -3,11 +3,13 @@
 import { useState } from "react"
 
 import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
+import { ClientPanel } from "@/components/clients/client-panel"
 import {
-  ClientPanel,
-  ClientPanelField,
-  ClientPanelFields,
-} from "@/components/clients/client-panel"
+  DetailLine,
+  DetailList,
+  EmptyValue,
+  ValueButton,
+} from "@/components/shared/details"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { IdentityFields } from "@/lib/client-background/types"
 import { formatCommunicationSummary } from "@/lib/clients/communication-summary"
@@ -62,40 +64,34 @@ export function ClientContactDetailsCard({
         onEdit={() => setOpen(true)}
         className={cn("transition-colors duration-300", highlightClass("contact"))}
       >
-        <ClientPanelFields>
-          <ClientPanelField label="Phone">
-            {contact.phone?.trim() ? (
-              formatAustralianPhone(contact.phone)
-            ) : (
-              <span className="font-normal text-muted-foreground">
-                None recorded
-              </span>
-            )}
-          </ClientPanelField>
-          <ClientPanelField label="Email">
-            {contact.email?.trim() || (
-              <span className="font-normal text-muted-foreground">
-                None recorded
-              </span>
-            )}
-          </ClientPanelField>
-          <ClientPanelField label="Address">
-            {contact.address?.trim() || (
-              <span className="font-normal text-muted-foreground">
-                None recorded
-              </span>
-            )}
-          </ClientPanelField>
-          <ClientPanelField label="Communication">
-            <button
-              type="button"
-              className="text-left font-normal text-primary hover:underline"
-              onClick={() => setOpen(true)}
-            >
-              {communicationLine}
-            </button>
-          </ClientPanelField>
-        </ClientPanelFields>
+        <DetailList>
+          <DetailLine
+            label="Phone"
+            value={
+              contact.phone?.trim() ? (
+                formatAustralianPhone(contact.phone)
+              ) : (
+                <EmptyValue />
+              )
+            }
+          />
+          <DetailLine
+            label="Email"
+            value={contact.email?.trim() || <EmptyValue />}
+          />
+          <DetailLine
+            label="Address"
+            value={contact.address?.trim() || <EmptyValue />}
+          />
+          <DetailLine
+            label="Communication"
+            value={
+              <ValueButton onClick={() => setOpen(true)}>
+                {communicationLine}
+              </ValueButton>
+            }
+          />
+        </DetailList>
       </ClientPanel>
 
       {open ? (

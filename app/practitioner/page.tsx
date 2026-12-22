@@ -20,6 +20,13 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import {
+  DetailLine,
+  DetailList,
+  EmptyValue,
+  LongTextValue,
+  ValueLink,
+} from "@/components/shared/details"
+import {
   formatAvailabilityMode,
   formatDayOfWeek,
   formatPractitionerRegistration,
@@ -27,9 +34,9 @@ import {
   formatTimeForDisplay,
 } from "@/lib/practitioner/format"
 
-function displayValue(value: string | null | undefined) {
+function shown(value: string | null | undefined) {
   const trimmed = value?.trim()
-  return trimmed || "—"
+  return trimmed ? trimmed : <EmptyValue />
 }
 
 export default async function PractitionerPage() {
@@ -66,45 +73,22 @@ export default async function PractitionerPage() {
           <CardTitle>Practitioner details</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <dt className="text-sm text-muted-foreground">Name</dt>
-              <dd className="font-medium">
-                {displayValue(formatPractitionerViewName(profile))}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Registration</dt>
-              <dd className="font-medium">
-                {displayValue(
-                  formatPractitionerRegistration(
-                    profile.registrationBody,
-                    profile.registrationNumber
-                  )
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Phone</dt>
-              <dd className="font-medium">{displayValue(profile.phone)}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Email</dt>
-              <dd className="font-medium">{displayValue(profile.email)}</dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-sm text-muted-foreground">Report signature</dt>
-              <dd className="font-medium whitespace-pre-line">
-                {displayValue(profile.reportSignature)}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-sm text-muted-foreground">Report introduction</dt>
-              <dd className="font-medium whitespace-pre-line">
-                {displayValue(profile.reportIntroduction)}
-              </dd>
-            </div>
-          </dl>
+          <DetailList>
+            <DetailLine label="Name" value={shown(formatPractitionerViewName(profile))} />
+            <DetailLine
+              label="Registration"
+              value={shown(
+                formatPractitionerRegistration(
+                  profile.registrationBody,
+                  profile.registrationNumber
+                )
+              )}
+            />
+            <DetailLine label="Phone" value={shown(profile.phone)} />
+            <DetailLine label="Email" value={shown(profile.email)} />
+          </DetailList>
+          <LongTextValue label="Report signature">{profile.reportSignature}</LongTextValue>
+          <LongTextValue label="Report introduction">{profile.reportIntroduction}</LongTextValue>
         </CardContent>
       </Card>
 
@@ -113,21 +97,16 @@ export default async function PractitionerPage() {
           <CardTitle>Calendar Settings</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Calendar hours</dt>
-              <dd className="font-medium">
-                {formatTimeForDisplay(profile.calendarStartTime)} –{" "}
-                {formatTimeForDisplay(profile.calendarEndTime)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Desktop interval</dt>
-              <dd className="font-medium">
-                {profile.calendarIntervalMinutes} minutes
-              </dd>
-            </div>
-          </dl>
+          <DetailList>
+            <DetailLine
+              label="Calendar hours"
+              value={`${formatTimeForDisplay(profile.calendarStartTime)} – ${formatTimeForDisplay(profile.calendarEndTime)}`}
+            />
+            <DetailLine
+              label="Desktop interval"
+              value={`${profile.calendarIntervalMinutes} minutes`}
+            />
+          </DetailList>
         </CardContent>
       </Card>
 
@@ -147,33 +126,19 @@ export default async function PractitionerPage() {
                 className="rounded-lg border p-4"
               >
                 <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <dl className="grid flex-1 gap-3 sm:grid-cols-2">
-                    <div>
-                      <dt className="text-sm text-muted-foreground">Practice</dt>
-                      <dd className="font-medium">
-                        <Link
-                          href="/practice"
-                          className="text-primary hover:underline"
-                        >
-                          {membership.practiceName}
-                        </Link>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-sm text-muted-foreground">Role</dt>
-                      <dd className="font-medium">
-                        {displayValue(membership.role)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-sm text-muted-foreground">
-                        Medicare provider number
-                      </dt>
-                      <dd className="font-medium">
-                        {displayValue(membership.medicareProviderNumber)}
-                      </dd>
-                    </div>
-                  </dl>
+                  <div className="min-w-0 flex-1">
+                    <DetailList>
+                      <DetailLine
+                        label="Practice"
+                        value={<ValueLink href="/practice">{membership.practiceName}</ValueLink>}
+                      />
+                      <DetailLine label="Role" value={shown(membership.role)} />
+                      <DetailLine
+                        label="Medicare provider number"
+                        value={shown(membership.medicareProviderNumber)}
+                      />
+                    </DetailList>
+                  </div>
                   <Button variant="outline" size="sm" asChild>
                     <Link
                       href={`/practitioner/memberships/${membership.membershipId}/edit`}

@@ -7,6 +7,13 @@ import { useRouter } from "next/navigation"
 import { PreSessionBatteryStatus } from "@/app/appointments/[appointment_id]/pre-session-battery-status"
 import { createDraftSessionNote } from "@/app/session-notes/actions"
 import { AppointmentStatusControl } from "@/components/appointments/appointment-status-control"
+import {
+  DetailLine,
+  DetailList,
+  EmptyValue,
+  LongTextValue,
+  ValueLink,
+} from "@/components/shared/details"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { Button } from "@/components/ui/button"
 import {
@@ -192,49 +199,43 @@ export function AppointmentDetails({
           </Button>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Client</dt>
-              <dd className="font-medium">
-                <Link
-                  href={`/clients/${appointment.clientId}`}
-                  className="text-primary hover:underline"
-                >
+          <DetailList>
+            <DetailLine
+              label="Client"
+              value={
+                <ValueLink href={`/clients/${appointment.clientId}`}>
                   {clientName}
-                </Link>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Date &amp; time</dt>
-              <dd className="font-medium">
-                {formatAppointmentDateTime(
-                  appointment.appointmentDate,
-                  appointment.appointmentTime
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Mode</dt>
-              <dd className="font-medium">
-                {APPOINTMENT_MODE_LABELS[
-                  appointment.mode as AppointmentMode
-                ] ?? appointment.mode}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Location</dt>
-              <dd className="font-medium">
-                {appointment.mode === "online"
+                </ValueLink>
+              }
+            />
+            <DetailLine
+              label="Date & time"
+              value={formatAppointmentDateTime(
+                appointment.appointmentDate,
+                appointment.appointmentTime
+              )}
+            />
+            <DetailLine
+              label="Mode"
+              value={
+                APPOINTMENT_MODE_LABELS[appointment.mode as AppointmentMode] ??
+                appointment.mode
+              }
+            />
+            <DetailLine
+              label="Location"
+              value={
+                appointment.mode === "online"
                   ? "Online"
                   : resolveAppointmentLocationText(
                       appointment.location,
                       appointment.practiceLocationNickname ?? null,
                       appointment.practiceAddress ?? null,
                       appointment.practiceName ?? ""
-                    )}
-              </dd>
-            </div>
-          </dl>
+                    )
+              }
+            />
+          </DetailList>
         </CardContent>
       </Card>
 
@@ -330,46 +331,37 @@ export function AppointmentDetails({
           <CardTitle>Admin</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Status</dt>
-              <dd className="font-medium">
+          <DetailList>
+            <DetailLine
+              label="Status"
+              value={
                 <AppointmentStatusControl
                   appointmentId={appointmentId}
                   currentStatus={appointment.status}
                 />
-              </dd>
-            </div>
+              }
+            />
             {appointment.cancelledAt ? (
-              <div>
-                <dt className="text-sm text-muted-foreground">Cancelled</dt>
-                <dd className="font-medium">
-                  {formatAutomationTimestamp(appointment.cancelledAt)}
-                  {appointment.cancellationSource
+              <DetailLine
+                label="Cancelled"
+                value={`${formatAutomationTimestamp(appointment.cancelledAt)}${
+                  appointment.cancellationSource
                     ? ` (${appointment.cancellationSource})`
-                    : ""}
-                </dd>
-              </div>
+                    : ""
+                }`}
+              />
             ) : null}
-            <div className={notes.length > 80 ? "sm:col-span-2" : undefined}>
-              <dt className="text-sm text-muted-foreground">Notes</dt>
-              <dd className="font-medium whitespace-pre-wrap">
-                {notes || "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Reminder</dt>
-              <dd className="font-medium">
-                {appointment.reminderSentAt
+            <DetailLine
+              label="Reminder"
+              value={
+                appointment.reminderSentAt
                   ? `Reminder sent: ${formatAutomationTimestamp(appointment.reminderSentAt)}`
-                  : "Reminder not yet sent"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">
-                Pre-session battery
-              </dt>
-              <dd>
+                  : "Reminder not yet sent"
+              }
+            />
+            <DetailLine
+              label="Pre-session battery"
+              value={
                 <PreSessionBatteryStatus
                   appointmentId={appointmentId}
                   sentAtLabel={
@@ -381,29 +373,29 @@ export function AppointmentDetails({
                     autoOpenPreSession && !appointment.preSessionBatterySentAt
                   }
                 />
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">
-                Post-session feedback
-              </dt>
-              <dd className="font-medium">
-                {appointment.postSessionSentAt
+              }
+            />
+            <DetailLine
+              label="Post-session feedback"
+              value={
+                appointment.postSessionSentAt
                   ? `Post-session feedback sent: ${formatAutomationTimestamp(appointment.postSessionSentAt)}`
-                  : "Post-session feedback not yet sent"}
-              </dd>
-            </div>
+                  : "Post-session feedback not yet sent"
+              }
+            />
             {showWelcomeAdmin ? (
-              <div>
-                <dt className="text-sm text-muted-foreground">Welcome email</dt>
-                <dd className="space-y-2">
-                  {current.welcomeEmailSentAt ? (
-                    <p className="font-medium">
-                      Sent {formatWelcomeSentDate(current.welcomeEmailSentAt)}
-                    </p>
+              <DetailLine
+                label="Welcome email"
+                value={
+                  current.welcomeEmailSentAt ? (
+                    `Sent ${formatWelcomeSentDate(current.welcomeEmailSentAt)}`
                   ) : (
-                    <>
-                      <p className="font-medium">Not sent</p>
+                    "Not sent"
+                  )
+                }
+                action={
+                  current.welcomeEmailSentAt ? undefined : (
+                    <div className="space-y-1">
                       <Button
                         type="button"
                         variant="outline"
@@ -418,12 +410,13 @@ export function AppointmentDetails({
                           {blockedReason}
                         </p>
                       ) : null}
-                    </>
-                  )}
-                </dd>
-              </div>
+                    </div>
+                  )
+                }
+              />
             ) : null}
-          </dl>
+          </DetailList>
+          <LongTextValue label="Notes">{notes || <EmptyValue />}</LongTextValue>
         </CardContent>
       </Card>
 

@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { DetailLine, DetailList } from "@/components/shared/details"
 import { getReportTypeById } from "@/lib/actions/report-types"
 import { requirePractitionerContext } from "@/lib/auth"
 import { REPORT_TEMPLATE_LABELS, resolveTemplateKey } from "@/lib/reports/templates"
@@ -52,18 +53,13 @@ export default async function ReportTypeDetailPage({
           <CardTitle>Details</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Name</dt>
-              <dd className="font-medium">{reportType.name}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Template</dt>
-              <dd className="font-medium">
-                {REPORT_TEMPLATE_LABELS[resolveTemplateKey(reportType.templateKey)]}
-              </dd>
-            </div>
-          </dl>
+          <DetailList>
+            <DetailLine label="Name" value={reportType.name} />
+            <DetailLine
+              label="Template"
+              value={REPORT_TEMPLATE_LABELS[resolveTemplateKey(reportType.templateKey)]}
+            />
+          </DetailList>
         </CardContent>
       </Card>
     </AppShell>

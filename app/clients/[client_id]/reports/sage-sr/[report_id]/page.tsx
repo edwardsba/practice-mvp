@@ -13,6 +13,7 @@ import { clients, sageSrDiagnosticReports } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
+import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { formatDisplayDate } from "@/lib/funding/format"
 import { resolveSageSrDiagnosticReportContent } from "@/lib/reports/generate-sage-sr-diagnostic-pdf"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
@@ -140,21 +141,22 @@ export default async function SavedSageSrDiagnosticReportPage({
           <CardTitle>Status</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Report date</dt>
-              <dd className="font-medium">
-                {formatDisplayDate(report.reportDate)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Report status</dt>
-              <dd className="text-sm text-muted-foreground">
-                Version {report.versionNumber}
-                {report.isCurrentVersion ? " · Current" : " · Superseded"}
-              </dd>
-            </div>
-          </dl>
+          <DetailList>
+            <DetailLine
+              label="Report date"
+              value={
+                report.reportDate?.trim() ? (
+                  formatDisplayDate(report.reportDate)
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+            <DetailLine
+              label="Report status"
+              value={`Version ${report.versionNumber}${report.isCurrentVersion ? " · Current" : " · Superseded"}`}
+            />
+          </DetailList>
         </CardContent>
       </Card>
 

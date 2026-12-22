@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { and, eq } from "drizzle-orm"
@@ -7,11 +6,16 @@ import { ClientSummaryPanel } from "@/app/clients/[client_id]/client-summary-men
 import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { ClientAgreementCard } from "@/components/clients/client-agreement-card"
 import { ClientContactDetailsCard } from "@/components/clients/client-contact-details-card"
+import { ClientPanel } from "@/components/clients/client-panel"
 import {
-  ClientPanel,
-  ClientPanelField,
-  ClientPanelFields,
-} from "@/components/clients/client-panel"
+  AnswerList,
+  DetailLine,
+  DetailList,
+  EmptyValue,
+  LongTextValue,
+  RecordCard,
+  ValueLink,
+} from "@/components/shared/details"
 import { agreementCardModel } from "@/lib/agreement/card-state"
 import {
   clientNeedsAgreement,
@@ -51,10 +55,7 @@ import { emptyIdentity } from "@/lib/client-background/types"
 import { buildBackgroundPanelSummary } from "@/lib/clients/background-summary"
 import { buildEditDetailsHref } from "@/lib/clients/edit-details-panels"
 import { formatClientDisplayName } from "@/lib/clients/display-name"
-import {
-  formatCrisisPlanSummary,
-  formatEmergencyContactSummary,
-} from "@/lib/clients/emergency-details-summary"
+import { formatCrisisPlanSummary } from "@/lib/clients/emergency-details-summary"
 import { formatAustralianPhone } from "@/lib/format/phone"
 import { buildReferralFundingQuickView } from "@/lib/funding/claims-page"
 import { loadClaimsPageForClient } from "@/lib/funding/load-claims-page"
@@ -214,7 +215,7 @@ export default async function ClientDetailPage({
       ]
         .filter(Boolean)
         .join(" · ")
-    : "Not recorded"
+    : null
   const medication = background?.medication
   const supervisorIds = medication?.supervisingProfessionalIds ?? []
   const supervisorNames = supervisorIds
@@ -223,12 +224,6 @@ export default async function ClientDetailPage({
       return row ? formatMedicalContactLabel(row.professional) : null
     })
     .filter((name): name is string => Boolean(name))
-  const prescribingDoctorLine =
-    supervisorNames.length > 0
-      ? supervisorNames.join(", ")
-      : medication?.takingMedication === "no"
-        ? "No medication"
-        : "Not recorded"
   const crisisPlanLabel = formatCrisisPlanSummary(activeCrisisPlan)
 
   const treatmentPlanHref = activeTreatmentPlan
@@ -271,46 +266,43 @@ export default async function ClientDetailPage({
           templateVariables={questionnaireTemplateVariables}
           defaultAssessments={defaultBatteryAssessments}
         >
-          <ClientPanelFields>
-            <ClientPanelField label="Client status">
-              <ClientStatusControl
-                clientId={clientId}
-                currentStatus={client.clientStatus}
-              />
-            </ClientPanelField>
-            <ClientPanelField label="Next appointment">
-              {nextAppointment ? (
-                <Link
-                  href={
-                    `/appointments/${nextAppointment.appointmentId}`}
-                  className="text-primary hover:underline"
-                >
-                  {formatAppointmentDate(nextAppointment.appointmentDate)} at{" "}
-                  {formatAppointmentTime(nextAppointment.appointmentTime)}
-                  {nextAppointment.location?.trim()
-                    ? ` — ${nextAppointment.location.trim()}`
-                    : ""}
-                </Link>
-              ) : (
-                <span className="font-normal text-muted-foreground">
-                  No upcoming appointment
-                </span>
-              )}
-            </ClientPanelField>
-            <ClientPanelField label="Attendance">
-              <StatusBadge
-                status={attendanceRisk.tier}
-                statusMap={ATTENDANCE_RISK_CONFIG}
-              />
-            </ClientPanelField>
-            <ClientPanelField label="Notes">
-              <div className="max-h-24 overflow-y-auto rounded-md border bg-muted/30 p-2 text-sm font-normal whitespace-pre-wrap">
-                {client.notes?.trim() || (
-                  <span className="text-muted-foreground">None recorded</span>
-                )}
-              </div>
-            </ClientPanelField>
-          </ClientPanelFields>
+          <DetailList>
+            <DetailLine
+              label="Client status"
+              value={
+                <ClientStatusControl
+                  clientId={clientId}
+                  currentStatus={client.clientStatus}
+                />
+              }
+            />
+            <DetailLine
+              label="Next appointment"
+              value={
+                nextAppointment ? (
+                  <ValueLink href={`/appointments/${nextAppointment.appointmentId}`}>
+                    {formatAppointmentDate(nextAppointment.appointmentDate)} at{" "}
+                    {formatAppointmentTime(nextAppointment.appointmentTime)}
+                    {nextAppointment.location?.trim()
+                      ? ` — ${nextAppointment.location.trim()}`
+                      : ""}
+                  </ValueLink>
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+            <DetailLine
+              label="Attendance"
+              value={
+                <StatusBadge
+                  status={attendanceRisk.tier}
+                  statusMap={ATTENDANCE_RISK_CONFIG}
+                />
+              }
+            />
+          </DetailList>
+          <LongTextValue label="Notes">{client.notes}</LongTextValue>
         </ClientSummaryPanel>
 
         <ClientContactDetailsCard
@@ -350,80 +342,84 @@ export default async function ClientDetailPage({
           control="edit"
           openHref={buildEditDetailsHref(clientId, "emergency")}
         >
-          <ClientPanelFields>
-            <ClientPanelField label="Emergency contacts">
-              <span
-                className={
-                  emergencyContacts.length === 0
-                    ? "font-normal text-muted-foreground"
-                    : "whitespace-pre-line font-normal"
-                }
-              >
-                {formatEmergencyContactSummary(
-                  emergencyContacts.map((contact) => ({
-                    ...contact,
-                    phone: contact.phone?.trim()
+          {emergencyContacts.length === 0 ? (
+            <DetailList>
+              <DetailLine
+                label="Emergency contacts"
+                value={<EmptyValue list />}
+              />
+            </DetailList>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">Emergency contacts</p>
+              {emergencyContacts.map((contact) => (
+                <RecordCard
+                  key={contact.contactId}
+                  name={contact.name}
+                  facts={[
+                    contact.role,
+                    contact.phone?.trim()
                       ? formatAustralianPhone(contact.phone)
-                      : contact.phone,
-                  }))
-                )}
-              </span>
-            </ClientPanelField>
-            <ClientPanelField label="Main GP">
-              <span
-                className={
-                  !mainMedicalContact
-                    ? "font-normal text-muted-foreground"
-                    : undefined
-                }
-              >
-                {mainGpLine}
-              </span>
-            </ClientPanelField>
-            <ClientPanelField label="Prescribing doctor">
-              <span
-                className={
-                  supervisorNames.length === 0
-                    ? "font-normal text-muted-foreground"
-                    : undefined
-                }
-              >
-                {prescribingDoctorLine}
-              </span>
-            </ClientPanelField>
-            <ClientPanelField label="Crisis plan">
-              {activeCrisisPlan ? (
-                <Link
-                  href={`/clients/${clientId}/crisis-plan/${activeCrisisPlan.crisisPlanId}`}
-                  className="text-primary hover:underline"
-                >
-                  {crisisPlanLabel}
-                </Link>
-              ) : (
-                <Link
-                  href={`/clients/${clientId}/crisis-plan/new`}
-                  className="font-normal text-primary hover:underline"
-                >
-                  Create crisis plan
-                </Link>
-              )}
-            </ClientPanelField>
-            <ClientPanelField label="Risk">
-              {latestAsq ? (
-                <span>
-                  ASQ · {formatDate(latestAsq.assessmentDate)}
-                  {latestAsq.score != null ? ` · ${latestAsq.score}` : ""}
-                  {latestAsq.severity
-                    ? ` · ${latestAsq.severity}`
-                    : ""}
-                </span>
-              ) : (
-                <span className="font-normal text-muted-foreground">
-                  No ASQ on file
-                </span>
-              )}
-            </ClientPanelField>
-          </ClientPanelFields>
+                      : null,
+                    contact.email,
+                  ]}
+                />
+              ))}
+            </div>
+          )}
+          <DetailList>
+            <DetailLine
+              label="Main GP"
+              value={mainGpLine ?? <EmptyValue />}
+            />
+            <DetailLine
+              label="Prescribing doctor"
+              value={
+                supervisorNames.length > 0 ? (
+                  <AnswerList items={supervisorNames} />
+                ) : medication?.takingMedication === "no" ? (
+                  "No medication"
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+            <DetailLine
+              label="Crisis plan"
+              value={
+                activeCrisisPlan ? (
+                  <ValueLink
+                    href={`/clients/${clientId}/crisis-plan/${activeCrisisPlan.crisisPlanId}`}
+                  >
+                    {crisisPlanLabel}
+                  </ValueLink>
+                ) : (
+                  <EmptyValue />
+                )
+              }
+              action={
+                activeCrisisPlan ? undefined : (
+                  <ValueLink href={`/clients/${clientId}/crisis-plan/new`}>
+                    Create crisis plan
+                  </ValueLink>
+                )
+              }
+            />
+            <DetailLine
+              label="Risk"
+              value={
+                latestAsq ? (
+                  <span>
+                    ASQ · {formatDate(latestAsq.assessmentDate)}
+                    {latestAsq.score != null ? ` · ${latestAsq.score}` : ""}
+                    {latestAsq.severity ? ` · ${latestAsq.severity}` : ""}
+                  </span>
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+          </DetailList>
         </ClientPanel>
 
         <ClientPanel
@@ -443,32 +439,30 @@ export default async function ClientDetailPage({
           control="open"
           openHref={`/clients/${clientId}/background`}
         >
-          <ClientPanelFields>
+          <DetailList>
             {(
               [
-                ["Relationship", backgroundPanel.relationship],
-                ["Children", backgroundPanel.children],
-                ["Living situation", backgroundPanel.livingSituation],
-                ["Occupation", backgroundPanel.occupation],
-                ["History", backgroundPanel.history],
-                ["Intake interview", backgroundPanel.intakeInterview],
+                ["Relationship", backgroundPanel.relationship, false],
+                ["Children", backgroundPanel.children, false],
+                ["Living situation", backgroundPanel.livingSituation, false],
+                ["Occupation", backgroundPanel.occupation, false],
+                ["History", backgroundPanel.history, true],
+                ["Intake interview", backgroundPanel.intakeInterview, false],
               ] as const
-            ).map(([label, value]) => (
-              <ClientPanelField key={label} label={label}>
-                <span
-                  className={
-                    value === "Not recorded" ||
-                    value === "None recorded" ||
-                    value === "Not yet completed"
-                      ? "font-normal text-muted-foreground"
-                      : undefined
-                  }
-                >
-                  {value}
-                </span>
-              </ClientPanelField>
+            ).map(([label, value, list]) => (
+              <DetailLine
+                key={label}
+                label={label}
+                value={
+                  value === "Not recorded" || value === "None recorded" ? (
+                    <EmptyValue list={list} />
+                  ) : (
+                    value
+                  )
+                }
+              />
             ))}
-          </ClientPanelFields>
+          </DetailList>
         </ClientPanel>
 
         <ClientPanel
@@ -477,39 +471,40 @@ export default async function ClientDetailPage({
           openHref={treatmentPlanHref}
           openLabel={activeTreatmentPlan ? "Open ›" : "Create ›"}
         >
-          <ClientPanelFields>
-            <ClientPanelField label="Diagnosis">
-              <div className="rounded-md border border-dashed border-muted-foreground/40 bg-muted/20 px-3 py-2 text-sm font-normal text-muted-foreground">
-                Diagnosis — coming soon
-              </div>
-            </ClientPanelField>
+          <DetailList>
+            <DetailLine
+              label="Diagnosis"
+              value={
+                <span className="font-normal text-muted-foreground">
+                  Diagnosis — coming soon
+                </span>
+              }
+            />
             {activeTreatmentPlan ? (
               <>
-                <ClientPanelField label="Therapeutic target">
-                  {activeTreatmentPlan.therapeuticTarget?.trim() || (
-                    <span className="font-normal text-muted-foreground">
-                      None recorded
-                    </span>
-                  )}
-                </ClientPanelField>
-                <ClientPanelField label="SMART goals">
-                  {smartGoalsCount > 0 ? (
-                    `${smartGoalsCount} goal${smartGoalsCount === 1 ? "" : "s"}`
-                  ) : (
-                    <span className="font-normal text-muted-foreground">
-                      No SMART goals set
-                    </span>
-                  )}
-                </ClientPanelField>
+                <DetailLine
+                  label="Therapeutic target"
+                  value={
+                    activeTreatmentPlan.therapeuticTarget?.trim() || (
+                      <EmptyValue />
+                    )
+                  }
+                />
+                <DetailLine
+                  label="SMART goals"
+                  value={
+                    smartGoalsCount > 0 ? (
+                      `${smartGoalsCount} goal${smartGoalsCount === 1 ? "" : "s"}`
+                    ) : (
+                      <EmptyValue list />
+                    )
+                  }
+                />
               </>
             ) : (
-              <ClientPanelField label="Treatment plan">
-                <span className="font-normal text-muted-foreground">
-                  No treatment plan
-                </span>
-              </ClientPanelField>
+              <DetailLine label="Treatment plan" value={<EmptyValue />} />
             )}
-          </ClientPanelFields>
+          </DetailList>
         </ClientPanel>
 
         {/* Progress panel is a holding area for now; full Progress design comes later. */}
@@ -518,33 +513,31 @@ export default async function ClientDetailPage({
           control="open"
           openHref={`/clients/${clientId}/assessments/feedback`}
         >
-          <ClientPanelFields>
-            <ClientPanelField label="Feedback">
-              {latestPsf ? (
-                <span>
-                  PSF · {formatDate(latestPsf.assessmentDate)}
-                  {latestPsf.severity
-                    ? ` · ${latestPsf.severity}`
-                    : ""}
-                </span>
-              ) : (
-                <span className="font-normal text-muted-foreground">
-                  No PSF on file
-                </span>
-              )}
-            </ClientPanelField>
-            <ClientPanelField label="Stressors">
-              <span
-                className={
-                  stressorsLine === "None recorded"
-                    ? "font-normal text-muted-foreground"
-                    : "font-normal"
-                }
-              >
-                {stressorsLine}
-              </span>
-            </ClientPanelField>
-          </ClientPanelFields>
+          <DetailList>
+            <DetailLine
+              label="Feedback"
+              value={
+                latestPsf ? (
+                  <span>
+                    PSF · {formatDate(latestPsf.assessmentDate)}
+                    {latestPsf.severity ? ` · ${latestPsf.severity}` : ""}
+                  </span>
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+            <DetailLine
+              label="Stressors"
+              value={
+                stressorsLine === "None recorded" ? (
+                  <EmptyValue list />
+                ) : (
+                  stressorsLine
+                )
+              }
+            />
+          </DetailList>
           <p className="mt-3 text-xs text-muted-foreground">
             Holding area for now. The full Progress design comes later.
           </p>

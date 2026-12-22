@@ -21,6 +21,12 @@ import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
 import { BackButton } from "@/components/ui/back-button"
 import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
+import {
+  DetailLine,
+  DetailList,
+  EmptyValue,
+  ValueLink,
+} from "@/components/shared/details"
 import { getFundingApprovalById } from "@/lib/actions/funding"
 import {
   getReportingOverallStatusForApproval,
@@ -48,8 +54,14 @@ import {
   formatAppointmentTime,
 } from "@/lib/appointments/format"
 
-function displayValue(value: string | null | undefined) {
-  return value?.trim() || "—"
+function shown(value: string | null | undefined) {
+  const trimmed = value?.trim()
+  return trimmed && trimmed !== "—" ? trimmed : <EmptyValue />
+}
+
+function shownDate(value: string | null | undefined) {
+  if (!value?.trim()) return <EmptyValue />
+  return formatDisplayDate(value)
 }
 
 function computeExpiryPercent(
@@ -143,44 +155,39 @@ export default async function FundingApprovalDetailPage({
           <CardTitle>Status</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Reporting status</dt>
-              <dd className="mt-0.5">
-                {reportingOverallStatus ? (
+          <DetailList>
+            <DetailLine
+              label="Reporting status"
+              value={
+                reportingOverallStatus ? (
                   <StatusBadge
                     status={reportingOverallStatus}
                     statusMap={REPORTING_OVERALL_STATUS_CONFIG}
                   />
                 ) : (
-                  <span className="text-sm text-muted-foreground">
-                    No requirements
-                  </span>
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="mb-2 text-sm text-muted-foreground">
-                Appointment progress ({progress})
-              </dt>
-              <dd>
+                  "No requirements"
+                )
+              }
+            />
+            <DetailLine
+              label={`Appointment progress (${progress})`}
+              value={
                 <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                   <div
                     className="h-full rounded-full bg-primary"
                     style={{ width: `${progressPercent}%` }}
                   />
                 </div>
-              </dd>
-            </div>
-            <div>
-              <dt className="mb-2 text-sm text-muted-foreground">
-                Expiry
-                {approval.startDate && approval.endDate
-                  ? ` (${formatDisplayDate(approval.startDate)} – ${formatDisplayDate(approval.endDate)})`
-                  : ""}
-              </dt>
-              <dd>
-                {expiryPercent !== null ? (
+              }
+            />
+            <DetailLine
+              label={
+                approval.startDate && approval.endDate
+                  ? `Expiry (${formatDisplayDate(approval.startDate)} – ${formatDisplayDate(approval.endDate)})`
+                  : "Expiry"
+              }
+              value={
+                expiryPercent !== null ? (
                   <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                     <div
                       className="h-full rounded-full bg-primary"
@@ -188,13 +195,11 @@ export default async function FundingApprovalDetailPage({
                     />
                   </div>
                 ) : (
-                  <span className="text-sm text-muted-foreground">
-                    No end date set
-                  </span>
-                )}
-              </dd>
-            </div>
-          </dl>
+                  "No end date set"
+                )
+              }
+            />
+          </DetailList>
         </CardContent>
       </Card>
 
@@ -203,65 +208,48 @@ export default async function FundingApprovalDetailPage({
           <CardTitle>Approval details</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Client</dt>
-              <dd className="font-medium">
-                <Link
-                  href={`/clients/${approval.clientId}`}
-                  className="text-primary hover:underline"
-                >
+          <DetailList>
+            <DetailLine
+              label="Client"
+              value={
+                <ValueLink href={`/clients/${approval.clientId}`}>
                   {approval.clientLastName}, {approval.clientFirstName}
-                </Link>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">
-                Funding approval type
-              </dt>
-              <dd className="font-medium">
-                {displayValue(approval.approvalTypeName)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Referrer</dt>
-              <dd className="font-medium">
-                {approval.referrerFirstName
+                </ValueLink>
+              }
+            />
+            <DetailLine
+              label="Funding approval type"
+              value={shown(approval.approvalTypeName)}
+            />
+            <DetailLine
+              label="Referrer"
+              value={
+                approval.referrerFirstName
                   ? `${approval.referrerLastName}, ${approval.referrerFirstName}${
                       approval.referrerOrganisationName
                         ? ` — ${approval.referrerOrganisationName}`
                         : ""
                     }`
-                  : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Start date</dt>
-              <dd className="font-medium">
-                {formatDisplayDate(approval.startDate)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">End date</dt>
-              <dd className="font-medium">
-                {formatDisplayDate(approval.endDate)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">
-                Appointments approved
-              </dt>
-              <dd className="font-medium">
-                {approval.appointmentsApproved ?? "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">
-                Appointments attended
-              </dt>
-              <dd className="font-medium">{approval.appointmentsAttended}</dd>
-            </div>
-          </dl>
+                  : <EmptyValue />
+              }
+            />
+            <DetailLine label="Start date" value={shownDate(approval.startDate)} />
+            <DetailLine label="End date" value={shownDate(approval.endDate)} />
+            <DetailLine
+              label="Appointments approved"
+              value={
+                approval.appointmentsApproved != null ? (
+                  approval.appointmentsApproved
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+            <DetailLine
+              label="Appointments attended"
+              value={approval.appointmentsAttended}
+            />
+          </DetailList>
         </CardContent>
       </Card>
 
@@ -270,47 +258,32 @@ export default async function FundingApprovalDetailPage({
           <CardTitle>Claim details</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Claim type</dt>
-              <dd className="font-medium">
-                {displayValue(approval.claimTypeName)}
-              </dd>
-            </div>
+          <DetailList>
+            <DetailLine label="Claim type" value={shown(approval.claimTypeName)} />
             {showMedicare ? (
-              <div>
-                <dt className="text-sm text-muted-foreground">Medicare card no.</dt>
-                <dd className="font-medium">
-                  {displayValue(
-                    formatMedicareCardDisplay(
-                      approval.medicareCardNumber,
-                      approval.medicareIrn
-                    )
-                  )}
-                </dd>
-              </div>
+              <DetailLine
+                label="Medicare card no."
+                value={shown(
+                  formatMedicareCardDisplay(
+                    approval.medicareCardNumber,
+                    approval.medicareIrn
+                  )
+                )}
+              />
             ) : null}
             {showInsurance ? (
               <>
-                <div>
-                  <dt className="text-sm text-muted-foreground">
-                    Insurance organisation
-                  </dt>
-                  <dd className="font-medium">
-                    {displayValue(approval.insuranceOrganisationName)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-muted-foreground">
-                    Insurance reference no.
-                  </dt>
-                  <dd className="font-medium">
-                    {displayValue(approval.insuranceReferenceNumber)}
-                  </dd>
-                </div>
+                <DetailLine
+                  label="Insurance organisation"
+                  value={shown(approval.insuranceOrganisationName)}
+                />
+                <DetailLine
+                  label="Insurance reference no."
+                  value={shown(approval.insuranceReferenceNumber)}
+                />
               </>
             ) : null}
-          </dl>
+          </DetailList>
         </CardContent>
       </Card>
 

@@ -25,6 +25,7 @@ import {
   formatCurrency,
   formatDisplayDate,
 } from "@/lib/appointment-types/format"
+import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { getAppointmentTypeById } from "@/lib/actions/appointment-types"
 import { formatAppointmentDuration } from "@/lib/appointments/format"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -68,50 +69,28 @@ export default async function AppointmentTypeDetailPage({
           <CardTitle>Details</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Nickname</dt>
-              <dd className="font-medium">{type.nickname}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Name</dt>
-              <dd className="font-medium">{type.name}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">
-                Reference number
-              </dt>
-              <dd className="font-medium">{type.referenceNumber ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Claim type</dt>
-              <dd className="font-medium">{type.claimTypeName ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Mode</dt>
-              <dd className="font-medium">
-                {formatAppointmentTypeMode(type.mode)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Duration</dt>
-              <dd className="font-medium">
-                {formatAppointmentDuration(type.durationMinutes)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Status</dt>
-              <dd className="font-medium">
-                {formatAppointmentTypeStatus(type.status)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">No-show fee type</dt>
-              <dd className="font-medium">
-                {type.isNoShowType ? "Yes — used for no-show appointments" : "No"}
-              </dd>
-            </div>
-          </dl>
+          <DetailList>
+            <DetailLine label="Nickname" value={type.nickname} />
+            <DetailLine label="Name" value={type.name} />
+            <DetailLine
+              label="Reference number"
+              value={type.referenceNumber?.trim() ? type.referenceNumber : <EmptyValue />}
+            />
+            <DetailLine
+              label="Claim type"
+              value={type.claimTypeName?.trim() ? type.claimTypeName : <EmptyValue />}
+            />
+            <DetailLine label="Mode" value={formatAppointmentTypeMode(type.mode)} />
+            <DetailLine
+              label="Duration"
+              value={formatAppointmentDuration(type.durationMinutes)}
+            />
+            <DetailLine label="Status" value={formatAppointmentTypeStatus(type.status)} />
+            <DetailLine
+              label="No-show fee type"
+              value={type.isNoShowType ? "Yes — used for no-show appointments" : "No"}
+            />
+          </DetailList>
         </CardContent>
       </Card>
 

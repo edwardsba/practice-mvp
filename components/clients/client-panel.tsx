@@ -20,38 +20,6 @@ import { StatusBadge } from "@/components/ui/status-badge"
 import type { StatusConfig } from "@/lib/status"
 import { cn } from "@/lib/utils"
 
-export function ClientPanelFields({
-  children,
-  className,
-}: {
-  children: ReactNode
-  className?: string
-}) {
-  return <dl className={cn("grid gap-3", className)}>{children}</dl>
-}
-
-export function ClientPanelField({
-  label,
-  children,
-  className,
-}: {
-  label: string
-  children: ReactNode
-  className?: string
-}) {
-  return (
-    <div
-      className={cn(
-        "grid gap-1 sm:grid-cols-[150px_1fr] sm:items-start sm:gap-3",
-        className
-      )}
-    >
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-sm font-medium">{children}</dd>
-    </div>
-  )
-}
-
 type ClientPanelBase = {
   title: string
   children: ReactNode

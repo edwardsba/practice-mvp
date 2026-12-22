@@ -1,10 +1,14 @@
 "use client"
 
-import Link from "next/link"
-
 import { createNewSessionNoteVersionAction } from "@/app/session-notes/actions"
 import { AsqStatusBadge } from "@/components/session-notes/asq-status-badge"
 import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
+import {
+  DetailLine,
+  DetailList,
+  EmptyValue,
+  ValueLink,
+} from "@/components/shared/details"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -62,116 +66,98 @@ export function SessionNoteActions({
         <CardTitle>Status</CardTitle>
       </CardHeader>
       <CardContent>
-        <dl className="grid gap-4">
-          <div>
-            <dt className="text-sm text-muted-foreground">Client</dt>
-            <dd className="mt-0.5 text-sm font-medium">
-              <Link
-                href={`/clients/${clientId}`}
-                className="text-primary hover:underline"
-              >
-                {clientName}
-              </Link>
-            </dd>
-          </div>
-
+        <DetailList>
+          <DetailLine
+            label="Client"
+            value={<ValueLink href={`/clients/${clientId}`}>{clientName}</ValueLink>}
+          />
           {isFinalised ? (
-            <div>
-              <dt className="mb-2 text-sm text-muted-foreground">
-                Session note
-              </dt>
-              <dd className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button variant="outline" size="sm" asChild>
-                    <a href={`/api/session-notes/${sessionNoteId}/pdf`} download>
-                      Download PDF
-                    </a>
-                  </Button>
-                  <form
-                    action={createNewSessionNoteVersionAction.bind(
-                      null,
-                      sessionNoteId
-                    )}
-                  >
-                    <Button variant="outline" size="sm" type="submit">
-                      Edit / Create new version
+            <DetailLine
+              label="Session note"
+              value={
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={`/api/session-notes/${sessionNoteId}/pdf`} download>
+                        Download PDF
+                      </a>
                     </Button>
-                  </form>
+                    <form
+                      action={createNewSessionNoteVersionAction.bind(
+                        null,
+                        sessionNoteId
+                      )}
+                    >
+                      <Button variant="outline" size="sm" type="submit">
+                        Edit / Create new version
+                      </Button>
+                    </form>
+                  </div>
+                  <p className="text-xs font-normal text-muted-foreground">
+                    Version {versionNumber}
+                    {previousVersionId ? (
+                      <>
+                        {" · "}
+                        <ValueLink href={`/session-notes/${previousVersionId}`}>
+                          View previous version
+                        </ValueLink>
+                      </>
+                    ) : null}
+                  </p>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Version {versionNumber}
-                  {previousVersionId ? (
-                    <>
-                      {" · "}
-                      <Link
-                        href={`/session-notes/${previousVersionId}`}
-                        className="text-primary hover:underline"
-                      >
-                        View previous version
-                      </Link>
-                    </>
-                  ) : null}
-                </p>
-              </dd>
-            </div>
+              }
+            />
           ) : null}
-
-          <div>
-            <dt className="text-sm text-muted-foreground">Appointment</dt>
-            <dd className="mt-0.5 text-sm font-medium">
-              {appointmentId ? (
-                <Link
-                  href={`/appointments/${appointmentId}`}
-                  className="text-primary hover:underline"
-                >
+          <DetailLine
+            label="Appointment"
+            value={
+              appointmentId ? (
+                <ValueLink href={`/appointments/${appointmentId}`}>
                   {sessionDateTime}
-                </Link>
+                </ValueLink>
               ) : (
-                <span>{sessionDateTime}</span>
-              )}
-            </dd>
-          </div>
-
-          <div>
-            <dt className="text-sm text-muted-foreground">
-              Next appointment
-            </dt>
-            <dd className="mt-0.5 text-sm font-medium">
-              {nextAppointment ? (
-                <Link
-                  href={`/appointments/${nextAppointment.appointmentId}`}
-                  className="text-primary hover:underline"
-                >
+                sessionDateTime
+              )
+            }
+          />
+          <DetailLine
+            label="Next appointment"
+            value={
+              nextAppointment ? (
+                <ValueLink href={`/appointments/${nextAppointment.appointmentId}`}>
                   {nextAppointment.label}
-                </Link>
+                </ValueLink>
               ) : (
-                <Link
-                  href={`/calendar?view=month&clientId=${clientId}`}
-                  className="text-primary hover:underline"
-                >
+                <EmptyValue />
+              )
+            }
+            action={
+              nextAppointment ? undefined : (
+                <ValueLink href={`/calendar?view=month&clientId=${clientId}`}>
                   Schedule appointment →
-                </Link>
-              )}
-            </dd>
-          </div>
-
-          <div>
-            <dt className="text-sm text-muted-foreground">Questionnaires</dt>
-            <dd className="mt-0.5 flex flex-row flex-nowrap items-center gap-3">
-              <span className="flex flex-row flex-nowrap items-center gap-1.5">
-                <span className="text-xs text-muted-foreground">PSQ</span>
-                <PsqStatusBadge
-                  sentAt={preSessionBatterySentAt}
-                  psqBatteryStatus={psqBatteryStatus}
-                />
+                </ValueLink>
+              )
+            }
+          />
+          <DetailLine
+            label="Questionnaires"
+            value={
+              <span className="flex flex-row flex-nowrap items-center gap-3">
+                <span className="flex flex-row flex-nowrap items-center gap-1.5">
+                  <span className="text-xs font-normal text-muted-foreground">PSQ</span>
+                  <PsqStatusBadge
+                    sentAt={preSessionBatterySentAt}
+                    psqBatteryStatus={psqBatteryStatus}
+                  />
+                </span>
+                <span className="flex flex-row flex-nowrap items-center gap-1.5">
+                  <span className="text-xs font-normal text-muted-foreground">ASQ</span>
+                  <AsqStatusBadge asqCompleted={asqCompleted} />
+                </span>
               </span>
-              <span className="flex flex-row flex-nowrap items-center gap-1.5">
-                <span className="text-xs text-muted-foreground">ASQ</span>
-                <AsqStatusBadge asqCompleted={asqCompleted} />
-              </span>
-            </dd>
-          </div>
-        </dl>
+            }
+          />
+        </DetailList>
       </CardContent>
     </Card>
   )

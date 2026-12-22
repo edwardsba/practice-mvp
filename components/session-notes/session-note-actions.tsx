@@ -135,22 +135,18 @@ export function SessionNoteActions({
             }
           />
           <DetailLine
-            label="Questionnaires"
+            label="PSQ"
             value={
-              <span className="flex flex-row flex-nowrap items-center gap-3">
-                <span className="flex flex-row flex-nowrap items-center gap-1.5">
-                  <span className="text-xs font-normal text-muted-foreground">PSQ</span>
-                  <PsqStatusBadge
-                    sentAt={preSessionBatterySentAt}
-                    psqBatteryStatus={psqBatteryStatus}
-                  />
-                </span>
-                <span className="flex flex-row flex-nowrap items-center gap-1.5">
-                  <span className="text-xs font-normal text-muted-foreground">ASQ</span>
-                  <AsqStatusBadge asqCompleted={asqCompleted} />
-                </span>
-              </span>
+              <PsqStatusBadge
+                sentAt={preSessionBatterySentAt}
+                psqBatteryStatus={psqBatteryStatus}
+                empty="not-recorded"
+              />
             }
+          />
+          <DetailLine
+            label="ASQ"
+            value={<AsqStatusBadge asqCompleted={asqCompleted} empty="not-recorded" />}
           />
         </DetailList>
       </CardContent>

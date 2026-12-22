@@ -156,3 +156,41 @@ Long text put back inside its list, in the order on `main`: client Notes, appoin
 ## Privacy
 
 None.
+
+# DP.1.2 — one status per detail line
+
+Continued on `test/dp1-details` from `281495a`. `main` was not merged. No migration. No database writes.
+
+On a session note, the Questionnaires line put PSQ and ASQ side by side in one value, set never to wrap. At phone width the second badge ran off the card. DP-1 now says one detail per line.
+
+## What changed
+
+- The session note status card shows two ordinary lines, in the same place: **PSQ**, then **ASQ**. Each value is that questionnaire's status badge. The badges, their words and their colours are unchanged.
+- When there is no status, `PsqStatusBadge` and `AsqStatusBadge` still decide that from the same check they already used (`not_sent` and `not_done`). On a detail line they show `EmptyValue` ("Not recorded"). In tables, the calendar, the dashboard, the funding approval page and the report form they still show "—".
+- Download PDF, Edit / Create new version and View previous version stay where DP.1.1 put them.
+- DP-1 gained the one-detail rule. The guard, still with no allowlist, fails when a `DetailLine` value holds more than one status badge or status control, or a `flex`, `grid`, `gap-`, `nowrap`, `w-` or `min-w-` class.
+
+## Search
+
+Every `DetailLine`, `LongTextValue` and `RecordCard` was searched again for content that sets its own row, gap, width or no-wrap.
+
+| Place | What was found | What was done |
+| --- | --- | --- |
+| Session note, Questionnaires | Two labels, two badges, `flex`, `gap` and `nowrap` in one value | Split into the PSQ and ASQ lines |
+| Funding approval, Appointment progress and Expiry | Each progress bar used `w-full` on the value | The class was removed. A block already fills the value column, so the bar still spans it. Nothing else on those lines changed |
+| Other detail lines, long text and record cards | None | — |
+
+Nothing was left for Ben.
+
+## Checks
+
+- `npx tsc --noEmit`: passed
+- `npm run test:guards`: passed
+- every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts`: 145 passed
+- `npx eslint .`: 23 errors, 69 warnings
+- `npm run build`: passed
+- Phone width: the session note page could not be opened (no database). A render of the status card at 375 px and 320 px covered every PSQ status (not sent, Sent, Completed) with every ASQ status (not done, Completed), including both Completed and both empty. Empty lines said “Not recorded”. No badge left the card and the page did not slide sideways.
+
+## Privacy
+
+None. No new field, log, URL or store. The same statuses are shown to the same signed-in practitioner.

@@ -28,6 +28,9 @@ const EMPTY_WORDING = /["'`](?:Not recorded|None recorded)["'`]/
 const EMPTY_WORDING_TEXT = />\s*(?:Not recorded|None recorded)\s*</
 const LIST_INSIDE = /\blist-inside\b/
 const LAYOUT_PROP = /\b(?:className|style|width)\s*=/
+const VALUE_LAYOUT = /(?:\bflex\b|\bgrid\b|gap-|nowrap|\bw-|\bmin-w-)/
+const STATUS_IN_VALUE =
+  /<(?:StatusBadge|[A-Z][A-Za-z]*StatusBadge|[A-Z][A-Za-z]*StatusControl)\b/g
 
 const RESULTS_VIEW = "components/assessments/answers/answer-sections.tsx"
 
@@ -181,6 +184,13 @@ for (const file of walk(REPO_ROOT)) {
         const value = bracedValue(openingTag(source, match.index))
         if (/<(?:Button|button|form)\b/.test(value)) {
           offenders.push(`${rel}: a button or form is in a DetailLine value`)
+        }
+        const statuses = value.match(STATUS_IN_VALUE) ?? []
+        if (statuses.length > 1) {
+          offenders.push(`${rel}: a DetailLine value holds more than one status`)
+        }
+        if (VALUE_LAYOUT.test(value)) {
+          offenders.push(`${rel}: a DetailLine value sets its own layout`)
         }
       }
     }

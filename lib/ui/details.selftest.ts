@@ -7,6 +7,8 @@ import assert from "node:assert/strict"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 
+import { AsqStatusBadge } from "@/components/session-notes/asq-status-badge"
+import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
 import {
   AnswerList,
   DetailLine,
@@ -170,5 +172,40 @@ const alone = html(createElement(DetailLine, { label: "Medication", value: "No" 
 assert.match(alone, /^<dl>/)
 assert.match(alone, /Medication/)
 console.log("ok — a line on its own sits inside a dl")
+
+const psqDash = html(createElement(PsqStatusBadge, { sentAt: null, psqBatteryStatus: null }))
+assert.match(psqDash, /—/)
+assert.doesNotMatch(psqDash, /Not recorded/)
+const psqEmpty = html(
+  createElement(PsqStatusBadge, {
+    sentAt: null,
+    psqBatteryStatus: null,
+    empty: "not-recorded",
+  })
+)
+assert.match(psqEmpty, /Not recorded/)
+assert.doesNotMatch(psqEmpty, /—/)
+const psqDone = html(
+  createElement(PsqStatusBadge, {
+    sentAt: new Date(0),
+    psqBatteryStatus: "submitted",
+    empty: "not-recorded",
+  })
+)
+assert.match(psqDone, /Completed/)
+console.log("ok — PSQ empty is a dash in a table and Not recorded on a detail line")
+
+const asqDash = html(createElement(AsqStatusBadge, { asqCompleted: false }))
+assert.match(asqDash, /—/)
+assert.doesNotMatch(asqDash, /Not recorded/)
+const asqEmpty = html(
+  createElement(AsqStatusBadge, { asqCompleted: false, empty: "not-recorded" })
+)
+assert.match(asqEmpty, /Not recorded/)
+const asqDone = html(
+  createElement(AsqStatusBadge, { asqCompleted: true, empty: "not-recorded" })
+)
+assert.match(asqDone, /Completed/)
+console.log("ok — ASQ empty is a dash in a table and Not recorded on a detail line")
 
 console.log("details.selftest.ts: ok")

@@ -5,14 +5,13 @@ import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 
 import { savePersonalDetailsAction } from "@/app/clients/[client_id]/background/actions"
-import { ChoiceButtons, Field, TextField, mobileControlClassName } from "@/components/client-background/fields"
+import { ChoiceButtons, NumberField, TextField } from "@/components/shared/fields"
 import { FormClientAnswerLine } from "@/components/client-background/form-client-answer-line"
 import {
   ControlledContactDetailsFields,
   type ContactDetailsClient,
 } from "@/components/clients/contact-details-form"
 import { SidePanel } from "@/components/shared/side-panel"
-import { Input } from "@/components/ui/input"
 import type { BackgroundSelfReportV2 } from "@/lib/background-questionnaire/types"
 import { personalDetailsClientAnswers } from "@/lib/client-background/form-client-answer"
 import type { PersonalDetailsContactInput, PersonalDetailsEthnicityInput } from "@/lib/client-background/mutations"
@@ -23,7 +22,6 @@ import {
   type IdentityFields,
 } from "@/lib/client-background/types"
 import { isSectionFormDirty } from "@/lib/ui/section-form-panel"
-import { cn } from "@/lib/utils"
 
 type EthnicityDraft = {
   bornInAustralia: boolean | null
@@ -335,26 +333,22 @@ export function PersonalDetailsPanel({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Field
+                  <NumberField
+                    id="pd_age_on_arrival"
                     label="Age on arrival in Australia"
-                    htmlFor="pd_age_on_arrival"
+                    value={ethnicity.ageOnArrivalText}
                     error={ageError}
-                  >
-                    <Input
-                      id="pd_age_on_arrival"
-                      className={cn(mobileControlClassName, "min-h-11")}
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      value={ethnicity.ageOnArrivalText}
-                      onChange={(event) => {
-                        setAgeError(null)
-                        setEthnicity((current) => ({
-                          ...current,
-                          ageOnArrivalText: event.target.value,
-                        }))
-                      }}
-                    />
-                  </Field>
+                    min={0}
+                    max={130}
+                    step={1}
+                    onChange={(ageOnArrivalText) => {
+                      setAgeError(null)
+                      setEthnicity((current) => ({
+                        ...current,
+                        ageOnArrivalText,
+                      }))
+                    }}
+                  />
                   <FormClientAnswerLine
                     state={clientAnswers.ageOnArrival}
                     fieldLabel="Age on arrival in Australia"

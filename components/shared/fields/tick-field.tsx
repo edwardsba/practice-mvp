@@ -12,6 +12,7 @@ export function TickField({
   id,
   label,
   checked,
+  defaultChecked,
   onChange,
   hint,
   error,
@@ -22,11 +23,13 @@ export function TickField({
   name,
   client,
   rowLabel,
+  value: checkboxValue,
 }: {
   id: string
   label: string
-  checked: boolean
-  onChange: (checked: boolean) => void
+  checked?: boolean
+  defaultChecked?: boolean
+  onChange?: (checked: boolean) => void
   hint?: string
   error?: string | null
   invalid?: boolean
@@ -38,9 +41,12 @@ export function TickField({
   client?: ReactNode
   /** Text inside the tick row when hideLabel (assessment tick questions). */
   rowLabel?: string
+  /** Native checkbox value for server-action forms. */
+  value?: string
 }) {
   const text = rowLabel ?? label
   const showInvalid = Boolean(invalid || error)
+  const controlled = checked !== undefined
 
   return (
     <Field
@@ -57,8 +63,7 @@ export function TickField({
         <label
           htmlFor={id}
           className={cn(
-            "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-3 transition-colors",
-            checked ? "border-primary bg-primary/5" : "border-input hover:bg-muted/60",
+            "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-input px-3 py-3 transition-colors hover:bg-muted/60 has-[:checked]:border-primary has-[:checked]:bg-primary/5",
             showInvalid && "border-destructive"
           )}
         >
@@ -66,9 +71,14 @@ export function TickField({
             {...control}
             name={name}
             type="checkbox"
-            checked={checked}
+            value={checkboxValue}
+            {...(controlled
+              ? { checked, onChange: (event) => onChange?.(event.target.checked) }
+              : {
+                  defaultChecked,
+                  onChange: onChange ? (event) => onChange(event.target.checked) : undefined,
+                })}
             disabled={disabled}
-            onChange={(event) => onChange(event.target.checked)}
             className="size-4 shrink-0 rounded border border-muted-foreground"
           />
           <span className={cn("text-sm leading-snug", hideLabel && "font-medium")}>

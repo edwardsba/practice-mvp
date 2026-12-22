@@ -11,6 +11,7 @@ export function TextField({
   id,
   label,
   value,
+  defaultValue,
   onChange,
   placeholder,
   hint,
@@ -25,11 +26,15 @@ export function TextField({
   inputMode,
   pattern,
   autoComplete,
+  readOnly,
+  className,
 }: {
   id: string
   label: string
-  value: string
-  onChange: (value: string) => void
+  /** Controlled value. Omit with `defaultValue` for server-action forms. */
+  value?: string
+  defaultValue?: string
+  onChange?: (value: string) => void
   placeholder?: string
   hint?: string
   error?: string | null
@@ -39,12 +44,15 @@ export function TextField({
   hideLabel?: boolean
   name?: string
   client?: ReactNode
-  type?: "text" | "email" | "tel" | "url" | "search"
+  type?: "text" | "email" | "tel" | "url" | "search" | "password"
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"]
   pattern?: string
   autoComplete?: string
+  readOnly?: boolean
+  className?: string
 }) {
   const showInvalid = Boolean(invalid || error)
+  const controlled = value !== undefined
   return (
     <Field
       id={id}
@@ -61,15 +69,17 @@ export function TextField({
           {...control}
           name={name}
           type={type}
-          value={value}
+          {...(controlled
+            ? { value, onChange: (event) => onChange?.(event.target.value) }
+            : { defaultValue, onChange: onChange ? (event) => onChange(event.target.value) : undefined })}
           placeholder={placeholder}
           disabled={disabled}
+          readOnly={readOnly}
           required={required}
           inputMode={inputMode}
           pattern={pattern}
           autoComplete={autoComplete}
-          onChange={(event) => onChange(event.target.value)}
-          className={cn(mobileControlClassName, showInvalid && "border-destructive")}
+          className={cn(mobileControlClassName, showInvalid && "border-destructive", className)}
         />
       )}
     </Field>

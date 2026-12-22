@@ -8,6 +8,7 @@ import {
   ChoiceButtons,
   LongTextField,
   SelectField,
+  SingleChoiceField,
   TextField,
   TickField,
 } from "@/components/shared/fields"
@@ -741,60 +742,42 @@ export function MoveStep({
     <>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
         <h3 className="text-sm font-medium">Move {name} to…</h3>
-        <fieldset className="space-y-1">
-          <legend className="text-sm text-muted-foreground">Relationship</legend>
-          {targets.map((item) => (
-            <label key={item.id} className="flex min-h-10 items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name={`move-block-${person.relationshipRecordId}`}
-                checked={blockId === item.id}
-                onChange={() => {
-                  setBlockId(item.id)
-                  setRole("")
-                  setRoleType("")
-                }}
-              />
-              {item.label}
-            </label>
-          ))}
-        </fieldset>
-        <fieldset className={cn("space-y-1", !blockId && "opacity-60")} disabled={!blockId}>
-          <legend className="text-sm text-muted-foreground">Role</legend>
-          {blockId ? (
-            roles.map((item) => (
-              <label key={item} className="flex min-h-10 items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  name={`move-role-${person.relationshipRecordId}`}
-                  checked={chosenRole === item}
-                  onChange={() => {
-                    setRole(item)
-                    setRoleType("")
-                  }}
-                />
-                {ROLE_LABELS[item]}
-              </label>
-            ))
-          ) : (
-            <p className="flex min-h-10 items-center text-sm text-muted-foreground">Choose a relationship first.</p>
-          )}
-        </fieldset>
+        <SingleChoiceField
+          id={`move-block-${person.relationshipRecordId}`}
+          label="Relationship"
+          value={blockId}
+          onChange={(id) => {
+            setBlockId(id)
+            setRole("")
+            setRoleType("")
+          }}
+          options={targets.map((item) => ({ value: item.id, label: item.label }))}
+        />
+        {blockId ? (
+          <SingleChoiceField
+            id={`move-role-${person.relationshipRecordId}`}
+            label="Role"
+            value={chosenRole}
+            onChange={(item) => {
+              setRole(item as BlockRole)
+              setRoleType("")
+            }}
+            options={roles.map((item) => ({ value: item, label: ROLE_LABELS[item] }))}
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">Choose a relationship first.</p>
+        )}
         {chosenRole && types.length > 0 ? (
-          <fieldset className="space-y-1">
-            <legend className="text-sm text-muted-foreground">Type</legend>
-            {types.map((item) => (
-              <label key={item} className="flex min-h-10 items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  name={`move-type-${person.relationshipRecordId}`}
-                  checked={chosenType === item}
-                  onChange={() => setRoleType(item)}
-                />
-                {typeOptionLabel(chosenRole, item)}
-              </label>
-            ))}
-          </fieldset>
+          <SingleChoiceField
+            id={`move-type-${person.relationshipRecordId}`}
+            label="Type"
+            value={chosenType}
+            onChange={setRoleType}
+            options={types.map((item) => ({
+              value: item,
+              label: typeOptionLabel(chosenRole, item),
+            }))}
+          />
         ) : null}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </div>

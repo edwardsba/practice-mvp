@@ -1,7 +1,6 @@
 "use client"
 
-import { Input } from "@/components/ui/input"
-import { cn } from "@/lib/utils"
+import { TextField } from "@/components/shared/fields"
 
 /**
  * Growing list of short text entries. One empty box always trails; typing in
@@ -55,17 +54,18 @@ export function TextListInput({
               : "Add a note"
         return (
           <div key={`${id}-${index}`} className="flex items-center gap-2">
-            <Input
-              id={index === 0 ? id : undefined}
-              value={value}
-              disabled={disabled}
-              placeholder={placeholder}
-              onChange={(event) => updateAt(index, event.target.value)}
-              className={cn(
-                "min-h-11",
-                error && "border-destructive focus-visible:ring-destructive/40"
-              )}
-            />
+            <div className="min-w-0 flex-1">
+              <TextField
+                id={index === 0 ? id : `${id}-${index}`}
+                label="Note"
+                hideLabel
+                value={value}
+                disabled={disabled}
+                placeholder={placeholder}
+                invalid={error}
+                onChange={(next) => updateAt(index, next)}
+              />
+            </div>
             {!isLast || value.trim() ? (
               <button
                 type="button"

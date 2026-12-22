@@ -11,6 +11,7 @@ export function NumberField({
   id,
   label,
   value,
+  defaultValue,
   onChange,
   placeholder,
   hint,
@@ -23,11 +24,13 @@ export function NumberField({
   min,
   max,
   step,
+  className,
 }: {
   id: string
   label: string
-  value: string
-  onChange: (value: string) => void
+  value?: string
+  defaultValue?: string
+  onChange?: (value: string) => void
   placeholder?: string
   hint?: string
   error?: string | null
@@ -39,7 +42,9 @@ export function NumberField({
   min?: number | string
   max?: number | string
   step?: number | string
+  className?: string
 }) {
+  const controlled = value !== undefined
   return (
     <Field
       id={id}
@@ -56,15 +61,16 @@ export function NumberField({
           name={name}
           type="number"
           inputMode="numeric"
-          value={value}
+          {...(controlled
+            ? { value, onChange: (event) => onChange?.(event.target.value) }
+            : { defaultValue, onChange: onChange ? (event) => onChange(event.target.value) : undefined })}
           placeholder={placeholder}
           disabled={disabled}
           required={required}
           min={min}
           max={max}
           step={step}
-          onChange={(event) => onChange(event.target.value)}
-          className={cn(mobileControlClassName, error && "border-destructive")}
+          className={cn(mobileControlClassName, className)}
         />
       )}
     </Field>

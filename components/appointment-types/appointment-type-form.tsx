@@ -9,6 +9,12 @@ import {
   type AppointmentTypeFormState,
 } from "@/lib/actions/appointment-types"
 import { DateRangeField } from "@/components/shared/date-fields"
+import {
+  NumberField,
+  SelectField,
+  TextField,
+  TickField,
+} from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -16,13 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { cn } from "@/lib/utils"
-
-const selectClassName = cn(
-  "flex h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
-)
 
 type ClaimTypeOption = {
   claimTypeId: string
@@ -139,111 +139,75 @@ export function AppointmentTypeForm({
           <input type="hidden" name="fee_rows" value={feeRowsJson} />
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="nickname">Nickname</Label>
-              <Input
-                id="nickname"
-                name="nickname"
-                required
-                defaultValue={initialValues?.nickname ?? ""}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
-              <Input
-                id="name"
-                name="name"
-                required
-                defaultValue={initialValues?.name ?? ""}
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="reference_number">Reference number</Label>
-            <Input
-              id="reference_number"
-              name="reference_number"
-              defaultValue={initialValues?.referenceNumber ?? ""}
+            <TextField
+              id="nickname"
+              label="Nickname"
+              name="nickname"
+              required
+              defaultValue={initialValues?.nickname ?? ""}
+            />
+            <TextField
+              id="name"
+              label="Name"
+              name="name"
+              required
+              defaultValue={initialValues?.name ?? ""}
             />
           </div>
 
+          <TextField
+            id="reference_number"
+            label="Reference number"
+            name="reference_number"
+            defaultValue={initialValues?.referenceNumber ?? ""}
+          />
+
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="claim_type_id">Claim type</Label>
-              <select
-                id="claim_type_id"
-                name="claim_type_id"
-                defaultValue={initialValues?.claimTypeId ?? ""}
-                className={selectClassName}
-              >
-                <option value="">Select claim type</option>
-                {claimTypes.map((type) => (
-                  <option key={type.claimTypeId} value={type.claimTypeId}>
-                    {type.claimTypeName}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="mode">Mode</Label>
-              <select
-                id="mode"
-                name="mode"
-                defaultValue={initialValues?.mode ?? ""}
-                className={selectClassName}
-              >
-                <option value="">No default</option>
-                <option value="face_to_face">Face to face</option>
-                <option value="online">Online</option>
-              </select>
-            </div>
+            <SelectField
+              id="claim_type_id"
+              label="Claim type"
+              name="claim_type_id"
+              defaultValue={initialValues?.claimTypeId ?? ""}
+              emptyLabel="Select claim type"
+              options={claimTypes.map((type) => ({
+                value: type.claimTypeId,
+                label: type.claimTypeName,
+              }))}
+            />
+            <SelectField id="mode" label="Mode" name="mode" defaultValue={initialValues?.mode ?? ""}>
+              <option value="">No default</option>
+              <option value="face_to_face">Face to face</option>
+              <option value="online">Online</option>
+            </SelectField>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="duration_minutes">Duration (minutes)</Label>
-              <Input
-                id="duration_minutes"
-                name="duration_minutes"
-                type="number"
-                min={1}
-                defaultValue={initialValues?.durationMinutes ?? 50}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="status">Status</Label>
-              <select
-                id="status"
-                name="status"
-                defaultValue={initialValues?.status ?? "active"}
-                className={selectClassName}
-              >
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
-            </div>
+            <NumberField
+              id="duration_minutes"
+              label="Duration (minutes)"
+              name="duration_minutes"
+              min={1}
+              defaultValue={String(initialValues?.durationMinutes ?? 50)}
+            />
+            <SelectField
+              id="status"
+              label="Status"
+              name="status"
+              defaultValue={initialValues?.status ?? "active"}
+            >
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </SelectField>
           </div>
 
-          <div className="space-y-2">
-            <Label>No-show fee type</Label>
-            <label className="flex cursor-pointer items-center gap-3">
-              <input
-                type="checkbox"
-                name="is_no_show_type"
-                defaultChecked={initialValues?.isNoShowType ?? false}
-                className="h-4 w-4 rounded border-input accent-primary"
-              />
-              <span className="text-sm">
-                Use as the default no-show fee type
-              </span>
-            </label>
-            <p className="text-xs text-muted-foreground">
-              When an appointment is marked as no-show, the funding approval link
-              is removed and the fee type switches to this appointment type
-              automatically. Only one type can be designated at a time.
-            </p>
-          </div>
+          <TickField
+            id="is_no_show_type"
+            label="No-show fee type"
+            rowLabel="Use as the default no-show fee type"
+            name="is_no_show_type"
+            defaultChecked={initialValues?.isNoShowType ?? false}
+            hint="When an appointment is marked as no-show, the funding approval link is removed and the fee type switches to this appointment type automatically. Only one type can be designated at a time."
+          />
 
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-4">
@@ -260,41 +224,29 @@ export function AppointmentTypeForm({
                   className="rounded-lg border p-4 space-y-4"
                 >
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <div className="space-y-2">
-                      <Label htmlFor={`fee_${index}`}>Fee</Label>
-                      <Input
-                        id={`fee_${index}`}
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        value={row.fee}
-                        onChange={(e) =>
-                          updateFeeRow(index, { fee: e.target.value })
-                        }
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor={`tax_${index}`}>Tax</Label>
-                      <Input
-                        id={`tax_${index}`}
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        value={row.tax}
-                        onChange={(e) =>
-                          updateFeeRow(index, { tax: e.target.value })
-                        }
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Total</Label>
-                      <Input
-                        readOnly
-                        disabled
-                        value={calculateTotal(row.fee, row.tax)}
-                        className="bg-muted text-muted-foreground"
-                      />
-                    </div>
+                    <NumberField
+                      id={`fee_${index}`}
+                      label="Fee"
+                      min={0}
+                      step="0.01"
+                      value={row.fee}
+                      onChange={(fee) => updateFeeRow(index, { fee })}
+                    />
+                    <NumberField
+                      id={`tax_${index}`}
+                      label="Tax"
+                      min={0}
+                      step="0.01"
+                      value={row.tax}
+                      onChange={(tax) => updateFeeRow(index, { tax })}
+                    />
+                    <TextField
+                      id={`fee_total_${index}`}
+                      label="Total"
+                      value={calculateTotal(row.fee, row.tax)}
+                      disabled
+                      className="bg-muted text-muted-foreground"
+                    />
                     <div className="sm:col-span-2 lg:col-span-3">
                       <DateRangeField
                         id={`fee_${index}`}
@@ -309,22 +261,19 @@ export function AppointmentTypeForm({
                         }
                       />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor={`fee_status_${index}`}>Status</Label>
-                      <select
-                        id={`fee_status_${index}`}
-                        value={row.status}
-                        onChange={(e) =>
-                          updateFeeRow(index, {
-                            status: e.target.value as FeeRow["status"],
-                          })
-                        }
-                        className={selectClassName}
-                      >
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
-                      </select>
-                    </div>
+                    <SelectField
+                      id={`fee_status_${index}`}
+                      label="Status"
+                      value={row.status}
+                      onChange={(status) =>
+                        updateFeeRow(index, {
+                          status: status as FeeRow["status"],
+                        })
+                      }
+                    >
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
+                    </SelectField>
                   </div>
 
                   <div className="flex justify-end">

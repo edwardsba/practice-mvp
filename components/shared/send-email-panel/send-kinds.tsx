@@ -8,9 +8,9 @@
 
 import type { ReactNode, RefObject } from "react"
 
+import { SelectField } from "@/components/shared/fields"
 import { pickInitialCommunicationTemplate } from "@/components/shared/send-email-panel/initial-template"
 import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
 import { getAppointmentEmailTemplateVariables } from "@/lib/actions/appointments"
 import {
   getEmailTemplateById,
@@ -202,9 +202,6 @@ export type SendKindEntry = {
   canSend: (data: SendKindData, fields: SendKindFields) => boolean
   hideSendUntilReady: boolean
 }
-
-const SELECT_CLASS =
-  "flex h-9 w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30"
 
 function emptyDraft(to = ""): SendDraft {
   return { to, cc: "", bcc: "", subject: "", message: "" }
@@ -1148,31 +1145,25 @@ export function SendKindExtraControls({
 
     return (
       <div className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="email_template">Email Template</Label>
-          <select
-            id="email_template"
-            value={fields.selectedTemplateId}
-            onChange={(event) => onTemplateChange(event.target.value)}
-            disabled={
-              fields.loadingTemplates || fields.templateOptions.length === 0
-            }
-            className={SELECT_CLASS}
-          >
-            {fields.templateOptions.length === 0 ? (
-              <option value="">No templates available</option>
-            ) : (
-              fields.templateOptions.map((option) => (
-                <option
-                  key={option.emailTemplateId}
-                  value={option.emailTemplateId}
-                >
-                  {option.name}
-                </option>
-              ))
-            )}
-          </select>
-        </div>
+        <SelectField
+          id="email_template"
+          label="Email Template"
+          value={fields.selectedTemplateId}
+          onChange={onTemplateChange}
+          disabled={
+            fields.loadingTemplates || fields.templateOptions.length === 0
+          }
+        >
+          {fields.templateOptions.length === 0 ? (
+            <option value="">No templates available</option>
+          ) : (
+            fields.templateOptions.map((option) => (
+              <option key={option.emailTemplateId} value={option.emailTemplateId}>
+                {option.name}
+              </option>
+            ))
+          )}
+        </SelectField>
 
         <div className="space-y-2">
           <p className="text-sm font-medium">Insert variable</p>
@@ -1219,26 +1210,21 @@ export function SendKindExtraControls({
 
   if (kind === "report" && fields.addressOptions.length > 0) {
     return (
-      <div className="space-y-2">
-        <Label htmlFor="report_email_address_picker">
-          Known clinic addresses
-        </Label>
-        <select
-          id="report_email_address_picker"
-          className={SELECT_CLASS}
-          value=""
-          onChange={(event) => {
-            if (event.target.value) onPickAddress(event.target.value)
-          }}
-        >
-          <option value="">Choose a different address…</option>
-          {fields.addressOptions.map((option) => (
-            <option key={option.label} value={option.value}>
-              {option.label} — {option.value}
-            </option>
-          ))}
-        </select>
-      </div>
+      <SelectField
+        id="report_email_address_picker"
+        label="Known clinic addresses"
+        value=""
+        onChange={(value) => {
+          if (value) onPickAddress(value)
+        }}
+      >
+        <option value="">Choose a different address…</option>
+        {fields.addressOptions.map((option) => (
+          <option key={option.label} value={option.value}>
+            {option.label} — {option.value}
+          </option>
+        ))}
+      </SelectField>
     )
   }
 

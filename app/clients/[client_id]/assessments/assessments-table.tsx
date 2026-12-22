@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useMemo, useState } from "react"
 
+import { SelectField } from "@/components/shared/fields"
 import {
   Table,
   TableBody,
@@ -86,23 +87,19 @@ export function AssessmentsTable({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <label htmlFor="assessment_type_filter" className="text-sm font-medium">
-          Assessment Type
-        </label>
-        <select
-          id="assessment_type_filter"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          className="flex h-9 w-full max-w-xs rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-        >
-          {FILTER_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      <SelectField
+        id="assessment_type_filter"
+        label="Assessment Type"
+        value={filter}
+        onChange={setFilter}
+        className="max-w-xs"
+      >
+        {FILTER_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </SelectField>
 
       <div className="rounded-lg border">
         <Table>

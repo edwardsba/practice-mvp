@@ -8,15 +8,14 @@ import {
   type UpdateClientFormState,
 } from "@/app/clients/[client_id]/edit/actions"
 import { DateOfBirthField } from "@/components/shared/date-fields"
-import { FormCheckboxField } from "@/components/treatment-plan/form-fields"
+import {
+  LongTextField,
+  TextField,
+  TickField,
+} from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import type { EditDetailsPanelId } from "@/lib/clients/edit-details-panels"
 import { formatDateForInput } from "@/lib/dates/practice-time"
-import { cn } from "@/lib/utils"
 
 const initialState: UpdateClientFormState = {}
 
@@ -78,8 +77,6 @@ export const COMMUNICATION_PREFERENCE_FIELDS: ReadonlyArray<{
   },
 ]
 
-const mobileInputClass = "min-h-11 text-base lg:text-sm"
-
 /**
  * Controlled contact details + communication preferences fields, one field per line (FM-5).
  * Reused by the shared Personal details section form (FM-12).
@@ -104,41 +101,32 @@ export function ControlledContactDetailsFields({
 
   return (
     <div className="space-y-4">
-      <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-first_name`}>First name</Label>
-        <Input
-          id={`${idPrefix}-first_name`}
-          className={mobileInputClass}
-          required
-          value={value.firstName}
-          onChange={(event) => onChange({ ...value, firstName: event.target.value })}
-        />
-      </div>
+      <TextField
+        id={`${idPrefix}-first_name`}
+        label="First name"
+        required
+        value={value.firstName}
+        onChange={(next) => onChange({ ...value, firstName: next })}
+      />
 
-      <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-last_name`}>Last name</Label>
-        <Input
-          id={`${idPrefix}-last_name`}
-          className={mobileInputClass}
-          required
-          value={value.lastName}
-          onChange={(event) => onChange({ ...value, lastName: event.target.value })}
-        />
-      </div>
+      <TextField
+        id={`${idPrefix}-last_name`}
+        label="Last name"
+        required
+        value={value.lastName}
+        onChange={(next) => onChange({ ...value, lastName: next })}
+      />
 
       {essentialsOnly ? null : (
-        <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-preferred_name`}>Preferred name</Label>
-          <Input
-            id={`${idPrefix}-preferred_name`}
-            className={mobileInputClass}
-            value={value.preferredName ?? ""}
-            placeholder="Optional — used in headers and interview"
-            onChange={(event) =>
-              onChange({ ...value, preferredName: event.target.value || null })
-            }
-          />
-        </div>
+        <TextField
+          id={`${idPrefix}-preferred_name`}
+          label="Preferred name"
+          value={value.preferredName ?? ""}
+          placeholder="Optional — used in headers and interview"
+          onChange={(next) =>
+            onChange({ ...value, preferredName: next || null })
+          }
+        />
       )}
 
       {essentialsOnly ? null : (
@@ -152,63 +140,46 @@ export function ControlledContactDetailsFields({
         />
       )}
 
-      <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-phone`}>Phone</Label>
-        <Input
-          id={`${idPrefix}-phone`}
-          className={mobileInputClass}
-          type="tel"
-          value={value.phone ?? ""}
-          onChange={(event) => onChange({ ...value, phone: event.target.value || null })}
-        />
-      </div>
+      <TextField
+        id={`${idPrefix}-phone`}
+        label="Phone"
+        type="tel"
+        value={value.phone ?? ""}
+        onChange={(next) => onChange({ ...value, phone: next || null })}
+      />
 
-      <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-email`}>Email</Label>
-        <Input
-          id={`${idPrefix}-email`}
-          className={mobileInputClass}
-          type="email"
-          value={value.email ?? ""}
-          onChange={(event) => onChange({ ...value, email: event.target.value || null })}
-        />
-      </div>
+      <TextField
+        id={`${idPrefix}-email`}
+        label="Email"
+        type="email"
+        value={value.email ?? ""}
+        onChange={(next) => onChange({ ...value, email: next || null })}
+      />
 
       {essentialsOnly ? null : (
-        <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-address`}>Address</Label>
-          <Input
-            id={`${idPrefix}-address`}
-            className={mobileInputClass}
-            value={value.address ?? ""}
-            placeholder="e.g. 123 Smith St, Sydney NSW 2000"
-            onChange={(event) => onChange({ ...value, address: event.target.value || null })}
-          />
-        </div>
+        <TextField
+          id={`${idPrefix}-address`}
+          label="Address"
+          value={value.address ?? ""}
+          placeholder="e.g. 123 Smith St, Sydney NSW 2000"
+          onChange={(next) => onChange({ ...value, address: next || null })}
+        />
       )}
 
       {essentialsOnly ? null : (
         <fieldset className="space-y-3 border-t pt-4">
           <legend className="text-sm font-semibold">Communication preferences</legend>
-          {COMMUNICATION_PREFERENCE_FIELDS.map((field) => {
-            const id = `${idPrefix}-${field.name}`
-            return (
-              <label
-                key={field.key}
-                htmlFor={id}
-                className={cn("flex min-h-11 cursor-pointer items-center gap-3 text-sm")}
-              >
-                <Checkbox
-                  id={id}
-                  checked={value[field.key]}
-                  onCheckedChange={(checked) =>
-                    onChange({ ...value, [field.key]: checked === true })
-                  }
-                />
-                <span>{field.label}</span>
-              </label>
-            )
-          })}
+          {COMMUNICATION_PREFERENCE_FIELDS.map((field) => (
+            <TickField
+              key={field.key}
+              id={`${idPrefix}-${field.name}`}
+              label={field.label}
+              checked={value[field.key]}
+              onChange={(checked) =>
+                onChange({ ...value, [field.key]: checked })
+              }
+            />
+          ))}
         </fieldset>
       )}
     </div>
@@ -277,41 +248,47 @@ export function ContactDetailsForm({
 
       <fieldset className="space-y-4 border-t pt-6">
         <legend className="text-sm font-semibold">Communication preferences</legend>
-        <FormCheckboxField
+        <TickField
           id={`${clientId}-comms_opt_out`}
           name="comms_opt_out"
           label="Global contact opt-out"
           defaultChecked={client.commsOptOut}
+          value="on"
         />
-        <FormCheckboxField
+        <TickField
           id={`${clientId}-reminder_opt_out`}
           name="reminder_opt_out"
           label="Opt out of appointment reminder emails"
           defaultChecked={client.reminderOptOut}
+          value="on"
         />
-        <FormCheckboxField
+        <TickField
           id={`${clientId}-pre_session_opt_out`}
           name="pre_session_opt_out"
           label="Opt out of pre-session questionnaire emails"
           defaultChecked={client.preSessionOptOut}
+          value="on"
         />
-        <FormCheckboxField
+        <TickField
           id={`${clientId}-post_session_opt_out`}
           name="post_session_opt_out"
           label="Opt out of post-session questionnaire emails"
           defaultChecked={client.postSessionOptOut}
+          value="on"
         />
-        <FormCheckboxField
+        <TickField
           id={`${clientId}-admin_comms_opt_out`}
           name="admin_comms_opt_out"
           label="Opt out of admin communication emails"
           defaultChecked={client.adminCommsOptOut}
+          value="on"
         />
-        <FormCheckboxField
+        <TickField
           id={`${clientId}-online_booking_permitted`}
           name="online_booking_permitted"
           label="Online booking permitted"
           defaultChecked={client.onlineBookingPermitted}
+          value="on"
         />
       </fieldset>
 
@@ -345,35 +322,29 @@ function ContactFields({
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="first_name">First name</Label>
-          <Input
-            id="first_name"
-            name="first_name"
-            required
-            defaultValue={client.firstName}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="last_name">Last name</Label>
-          <Input
-            id="last_name"
-            name="last_name"
-            required
-            defaultValue={client.lastName}
-          />
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="preferred_name">Preferred name</Label>
-        <Input
-          id="preferred_name"
-          name="preferred_name"
-          defaultValue={client.preferredName ?? ""}
-          placeholder="Optional — used in headers and interview"
+        <TextField
+          id="first_name"
+          name="first_name"
+          label="First name"
+          required
+          defaultValue={client.firstName}
+        />
+        <TextField
+          id="last_name"
+          name="last_name"
+          label="Last name"
+          required
+          defaultValue={client.lastName}
         />
       </div>
+
+      <TextField
+        id="preferred_name"
+        name="preferred_name"
+        label="Preferred name"
+        defaultValue={client.preferredName ?? ""}
+        placeholder="Optional — used in headers and interview"
+      />
 
       <DateOfBirthField
         id="date_of_birth"
@@ -382,47 +353,39 @@ function ContactFields({
         defaultValue={formatDateForInput(client.dateOfBirth)}
       />
 
-      <div className="space-y-2">
-        <Label htmlFor="phone">Phone</Label>
-        <Input
-          id="phone"
-          name="phone"
-          type="tel"
-          defaultValue={client.phone ?? ""}
-        />
-      </div>
+      <TextField
+        id="phone"
+        name="phone"
+        label="Phone"
+        type="tel"
+        defaultValue={client.phone ?? ""}
+      />
 
-      <div className="space-y-2">
-        <Label htmlFor="email">Email</Label>
-        <Input
-          id="email"
-          name="email"
-          type="email"
-          defaultValue={client.email ?? ""}
-        />
-      </div>
+      <TextField
+        id="email"
+        name="email"
+        label="Email"
+        type="email"
+        defaultValue={client.email ?? ""}
+      />
 
-      <div className="space-y-2">
-        <Label htmlFor="address">Address</Label>
-        <Input
-          id="address"
-          name="address"
-          defaultValue={client.address ?? ""}
-          placeholder="e.g. 123 Smith St, Sydney NSW 2000"
-        />
-      </div>
+      <TextField
+        id="address"
+        name="address"
+        label="Address"
+        defaultValue={client.address ?? ""}
+        placeholder="e.g. 123 Smith St, Sydney NSW 2000"
+      />
 
       {showNotes ? (
-        <div className="space-y-2">
-          <Label htmlFor="notes">Notes</Label>
-          <Textarea
-            id="notes"
-            name="notes"
-            rows={4}
-            defaultValue={client.notes ?? ""}
-            placeholder="General notes about this client..."
-          />
-        </div>
+        <LongTextField
+          id="notes"
+          name="notes"
+          label="Notes"
+          rows={4}
+          defaultValue={client.notes ?? ""}
+          placeholder="General notes about this client..."
+        />
       ) : null}
     </div>
   )

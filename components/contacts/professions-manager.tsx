@@ -6,8 +6,8 @@ import {
   saveProfessionAction,
   type ContactsFormState,
 } from "@/lib/actions/contacts"
+import { TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import {
   Table,
   TableBody,
@@ -32,17 +32,14 @@ export function ProfessionsManager({
   return (
     <div className="space-y-6">
       <form action={formAction} className="flex flex-wrap items-end gap-3">
-        <div className="min-w-[240px] flex-1 space-y-2">
-          <label htmlFor="profession_name" className="text-sm font-medium">
-            Profession name
-          </label>
-          <Input
-            id="profession_name"
-            name="profession_name"
-            required
-            placeholder="e.g. GP, Caseworker"
-          />
-        </div>
+        <TextField
+          id="profession_name"
+          name="profession_name"
+          label="Profession name"
+          required
+          placeholder="e.g. GP, Caseworker"
+          className="min-w-[240px] flex-1"
+        />
         <Button type="submit" disabled={pending}>
           {pending ? "Adding…" : "Add profession"}
         </Button>

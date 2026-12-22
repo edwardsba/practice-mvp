@@ -7,12 +7,21 @@ import {
   saveLivingSituationAction,
   updateBlockMemberAction,
 } from "@/app/clients/[client_id]/background/actions"
-import { AddButton, ClientAnswer, ReadOnlyField, SaveRow, SelectField, TextField, YesNoDetail } from "@/components/client-background/fields"
+import {
+  AddButton,
+  ChoiceButtons,
+  ClientAnswer,
+  ReadOnlyField,
+  SaveRow,
+  SelectField,
+  TextField,
+  TickField,
+  YesNoDetail,
+} from "@/components/shared/fields"
 import { FlexibleRangeField } from "@/components/shared/date-fields"
 import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   dependantTickFromDependency,
   dependencyAfterDependantTick,
@@ -788,35 +797,28 @@ export function LivingFieldsEditor({
                   <p className="text-sm font-medium">
                     {name}, {role}
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    {(
-                      [
-                        ["full_time", "Full-time"],
-                        ["part_time", "Part-time"],
-                        ["no", "No"],
-                      ] as const
-                    ).map(([valueKey, label]) => (
-                      <button
-                        key={valueKey}
-                        type="button"
-                        className={cn(
-                          "min-h-10 rounded-md border px-3 text-sm",
-                          choice === valueKey ? "border-foreground bg-muted" : "border-border"
-                        )}
-                        aria-pressed={choice === valueKey}
-                        onClick={() => setLivingChoice(person, valueKey)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  <label className="flex min-h-10 items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={dependantTickFromDependency(person.dependency)}
-                      onCheckedChange={(checked) => setDependant(person, checked === true)}
-                    />
-                    Dependant
-                  </label>
+                  <ChoiceButtons
+                    id={`living_situation_${person.relationshipRecordId}`}
+                    label={`${name} — lives with client`}
+                    hideLabel
+                    value={choice ?? ""}
+                    options={[
+                      { value: "full_time", label: "Full-time" },
+                      { value: "part_time", label: "Part-time" },
+                      { value: "no", label: "No" },
+                    ]}
+                    onChange={(valueKey) =>
+                      setLivingChoice(person, valueKey as HouseholdLivingChoice)
+                    }
+                  />
+                  <TickField
+                    id={`dependant_${person.relationshipRecordId}`}
+                    label="Dependant"
+                    hideLabel
+                    rowLabel="Dependant"
+                    checked={dependantTickFromDependency(person.dependency)}
+                    onChange={(checked) => setDependant(person, checked)}
+                  />
                 </div>
               )
             })
@@ -836,17 +838,18 @@ export function LivingFieldsEditor({
                     onChange({ ...value, othersInHome })
                   }}
                 />
-                <label className="flex min-h-10 items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={row.dependant}
-                    onCheckedChange={(checked) => {
-                      const othersInHome = [...(value.othersInHome ?? [])]
-                      othersInHome[index] = { ...row, dependant: checked === true }
-                      onChange({ ...value, othersInHome })
-                    }}
-                  />
-                  Dependant
-                </label>
+                <TickField
+                  id={`other_in_home_dependant_${row.id}`}
+                  label="Dependant"
+                  hideLabel
+                  rowLabel="Dependant"
+                  checked={row.dependant}
+                  onChange={(dependant) => {
+                    const othersInHome = [...(value.othersInHome ?? [])]
+                    othersInHome[index] = { ...row, dependant }
+                    onChange({ ...value, othersInHome })
+                  }}
+                />
                 <button
                   type="button"
                   className="min-h-10 text-sm text-destructive underline"

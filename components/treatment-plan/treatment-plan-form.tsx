@@ -24,6 +24,7 @@ import {
 } from "@/components/treatment-plan/form-fields"
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
+import { LongTextField, TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -31,9 +32,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import {
   DEFAULT_NEW_PLAN_MODALITY_KEYS,
   DEFAULT_NEW_PLAN_ONGOING_ASSESSMENTS,
@@ -169,9 +168,6 @@ export function TreatmentPlanForm({
   }, [saveAndDownloadState, clientId])
 
   const plan = initialPlan
-  // A brand-new plan (no prior version, or explicitly starting a new one) gets a
-  // few sensible pre-fills; an existing plan's actual saved selections are never
-  // overridden by these (the `??` only kicks in when the column was never set).
   const isFreshPlan = isNewVersion || !plan
   const smartGoalItems = plan?.smartGoalsJson?.items ?? []
   const suicideAttemptItems = plan?.suicideAttemptsJson?.items ?? []
@@ -226,19 +222,15 @@ export function TreatmentPlanForm({
             <CardTitle>Diagnosis</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="diagnosis">Diagnosis</Label>
-              <p className="text-xs text-muted-foreground">
-                Entered manually for now. Once the diagnostic assessment feature is
-                built, this will be autofilled from the client&apos;s finalised
-                diagnosis.
-              </p>
-              <Textarea
+            <div className="sm:col-span-2">
+              <LongTextField
                 id="diagnosis"
                 name="diagnosis"
+                label="Diagnosis"
                 defaultValue={plan?.diagnosis ?? ""}
                 placeholder="e.g. Major Depressive Disorder, moderate, recurrent"
                 rows={3}
+                hint="Entered manually for now. Once the diagnostic assessment feature is built, this will be autofilled from the client's finalised diagnosis."
               />
             </div>
             <DateField
@@ -257,15 +249,13 @@ export function TreatmentPlanForm({
             <CardTitle>Therapeutic Target and Goals</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="therapeutic_target">Therapeutic target</Label>
-              <Input
-                id="therapeutic_target"
-                name="therapeutic_target"
-                defaultValue={plan?.therapeuticTarget ?? ""}
-                placeholder="e.g. Reduce alcohol use"
-              />
-            </div>
+            <TextField
+              id="therapeutic_target"
+              name="therapeutic_target"
+              label="Therapeutic target"
+              defaultValue={plan?.therapeuticTarget ?? ""}
+              placeholder="e.g. Reduce alcohol use"
+            />
             <div className="space-y-2">
               <Label>SMART Goals</Label>
               <SmartGoalsFields initialItems={smartGoalItems} />

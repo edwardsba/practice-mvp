@@ -16,7 +16,8 @@ import {
 import {
   SelectField,
   TextField,
-} from "@/components/client-background/fields"
+  TickField,
+} from "@/components/shared/fields"
 import { FlexibleDateField, FlexibleRangeField } from "@/components/shared/date-fields"
 import { isFlexibleRangeValid } from "@/lib/dates/range"
 import { NewPersonDraftForm } from "@/components/client-background/new-person-draft-form"
@@ -40,7 +41,6 @@ import {
 } from "@/components/client-background/tree-levels"
 import { SidePanel } from "@/components/shared/side-panel"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   BIOLOGICAL_PARENTS_STATUS_OPTIONS,
@@ -544,20 +544,14 @@ function WhoRaisedYouPanel({
           const checkboxId = `who_raised_${option.id}`
           return (
             <div key={option.id} className="space-y-2">
-              <label
-                htmlFor={checkboxId}
-                className={cn(
-                  "flex min-h-12 cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm",
-                  checked ? "border-primary bg-primary/5 font-medium" : "border-input"
-                )}
-              >
-                <Checkbox
-                  id={checkboxId}
-                  checked={checked}
-                  onCheckedChange={() => toggleChoice(option.id)}
-                />
-                <span className="min-w-0 flex-1">{option.panelLabel}</span>
-              </label>
+              <TickField
+                id={checkboxId}
+                label={option.panelLabel}
+                hideLabel
+                rowLabel={option.panelLabel}
+                checked={checked}
+                onChange={() => toggleChoice(option.id)}
+              />
 
               {checked && arrangement ? (
                 <div className="space-y-3 border-l-2 border-muted pl-4">
@@ -665,6 +659,7 @@ function BiologicalParentsStatusPanel({
       onDismiss={onClose}
     >
       <div className="space-y-5 pb-4">
+        {/* Dark full-width status taps (main). Not ChoiceButtons chips or radio rows — listed in FD.2. */}
         <ul className="space-y-2" role="radiogroup" aria-label="Biological parents' relationship">
           {BIOLOGICAL_PARENTS_STATUS_OPTIONS.map((option) => {
             const selected = draft.status === option.value

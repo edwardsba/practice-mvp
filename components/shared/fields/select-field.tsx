@@ -19,6 +19,7 @@ export function SelectField({
   id,
   label,
   value,
+  defaultValue,
   onChange,
   options,
   emptyLabel = "Select…",
@@ -34,8 +35,9 @@ export function SelectField({
 }: {
   id: string
   label: string
-  value: string
-  onChange: (value: string) => void
+  value?: string
+  defaultValue?: string
+  onChange?: (value: string) => void
   /** When set, the empty first choice and these options are rendered. */
   options?: SelectOption[]
   emptyLabel?: string
@@ -50,6 +52,7 @@ export function SelectField({
   client?: ReactNode
   className?: string
 }) {
+  const controlled = value !== undefined
   return (
     <Field
       id={id}
@@ -66,8 +69,12 @@ export function SelectField({
           name={name}
           disabled={disabled}
           required={required}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
+          {...(controlled
+            ? { value, onChange: (event) => onChange?.(event.target.value) }
+            : {
+                defaultValue,
+                onChange: onChange ? (event) => onChange(event.target.value) : undefined,
+              })}
           className={cn(selectClassName, error && "border-destructive", className)}
         >
           {options ? (

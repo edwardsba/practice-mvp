@@ -29,6 +29,7 @@ import {
   type SendKindFields,
   type TreatmentPlanSendData,
 } from "@/components/shared/send-email-panel/send-kinds"
+import { LongTextField, TextField } from "@/components/shared/fields"
 import { SidePanel } from "@/components/shared/side-panel"
 import { getAppointmentEmailTemplateVariables } from "@/lib/actions/appointments"
 import { Button } from "@/components/ui/button"
@@ -36,9 +37,6 @@ import {
   ConfirmDialog,
   discardChangesCopy,
 } from "@/components/ui/confirm-dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 
 type SharedPanelProps = {
   open: boolean
@@ -318,101 +316,91 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
             </p>
           ) : showForm ? (
             <>
-              <div className="space-y-2">
-                <Label htmlFor="send_email_to">To</Label>
-                <Input
-                  id="send_email_to"
-                  type="email"
-                  value={fields.to}
-                  onChange={(event) =>
-                    setFields((current) => ({
-                      ...current,
-                      to: event.target.value,
-                    }))
-                  }
-                  readOnly={!entry.toEditable}
-                  disabled={!entry.toEditable}
-                  placeholder={
-                    entry.toEditable ? "recipient@example.com" : undefined
-                  }
-                  className={
-                    entry.toEditable
-                      ? undefined
-                      : "bg-muted text-muted-foreground"
-                  }
-                />
-                {kind === "communication" && !hasEmail ? (
-                  <p className="text-sm text-muted-foreground">
-                    No email address on file for this client
-                  </p>
-                ) : null}
-              </div>
+              <TextField
+                id="send_email_to"
+                label="To"
+                type="email"
+                value={fields.to}
+                onChange={(value) =>
+                  setFields((current) => ({
+                    ...current,
+                    to: value,
+                  }))
+                }
+                readOnly={!entry.toEditable}
+                disabled={!entry.toEditable}
+                placeholder={
+                  entry.toEditable ? "recipient@example.com" : undefined
+                }
+                className={
+                  entry.toEditable
+                    ? undefined
+                    : "bg-muted text-muted-foreground"
+                }
+                hint={
+                  kind === "communication" && !hasEmail
+                    ? "No email address on file for this client"
+                    : undefined
+                }
+              />
 
               {entry.usesCcBcc ? (
                 <>
-                  <div className="space-y-2">
-                    <Label htmlFor="send_email_cc">CC</Label>
-                    <Input
-                      id="send_email_cc"
-                      type="email"
-                      value={fields.cc}
-                      onChange={(event) =>
-                        setFields((current) => ({
-                          ...current,
-                          cc: event.target.value,
-                        }))
-                      }
-                      placeholder="Optional"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="send_email_bcc">BCC</Label>
-                    <Input
-                      id="send_email_bcc"
-                      type="email"
-                      value={fields.bcc}
-                      onChange={(event) =>
-                        setFields((current) => ({
-                          ...current,
-                          bcc: event.target.value,
-                        }))
-                      }
-                      placeholder="Optional"
-                    />
-                  </div>
+                  <TextField
+                    id="send_email_cc"
+                    label="CC"
+                    type="email"
+                    value={fields.cc}
+                    onChange={(value) =>
+                      setFields((current) => ({
+                        ...current,
+                        cc: value,
+                      }))
+                    }
+                    placeholder="Optional"
+                  />
+                  <TextField
+                    id="send_email_bcc"
+                    label="BCC"
+                    type="email"
+                    value={fields.bcc}
+                    onChange={(value) =>
+                      setFields((current) => ({
+                        ...current,
+                        bcc: value,
+                      }))
+                    }
+                    placeholder="Optional"
+                  />
                 </>
               ) : null}
 
-              <div className="space-y-2">
-                <Label htmlFor="send_email_subject">Subject</Label>
-                <Input
-                  id="send_email_subject"
-                  value={fields.subject}
-                  onChange={(event) =>
-                    setFields((current) => ({
-                      ...current,
-                      subject: event.target.value,
-                    }))
-                  }
-                />
-              </div>
+              <TextField
+                id="send_email_subject"
+                label="Subject"
+                value={fields.subject}
+                onChange={(value) =>
+                  setFields((current) => ({
+                    ...current,
+                    subject: value,
+                  }))
+                }
+              />
 
-              <div className="space-y-2">
-                <Label htmlFor="send_email_message">Message</Label>
-                <Textarea
-                  id="send_email_message"
-                  ref={messageRef}
-                  value={fields.message}
-                  onChange={(event) =>
-                    setFields((current) => ({
-                      ...current,
-                      message: event.target.value,
-                    }))
-                  }
-                  rows={12}
-                  className="font-sans text-sm"
-                />
-              </div>
+              <LongTextField
+                ref={messageRef}
+                id="send_email_message"
+                label="Message"
+                value={fields.message}
+                onChange={(value) =>
+                  setFields((current) => ({
+                    ...current,
+                    message: value,
+                  }))
+                }
+                rows={12}
+                className="font-sans text-sm"
+              />
 
               <SendKindExtraControls
                 kind={kind}

@@ -30,7 +30,7 @@ import {
 } from "@/components/shared/record-panel/record-types"
 import { SidePanel } from "@/components/shared/side-panel"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
-import { Input } from "@/components/ui/input"
+import { TextField } from "@/components/shared/fields"
 
 export type RecordPanelCandidate = {
   id: string
@@ -380,11 +380,14 @@ export function RecordPanel(props: RecordPanelProps) {
           {state.primary.step === "choose" && props.mode === "choose" ? (
             <div className="space-y-3">
               {props.extra}
-              <Input
+              <TextField
+                id="record_panel_search"
+                label="Search"
+                hideLabel
+                type="search"
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={setQuery}
                 placeholder="Search"
-                className="min-h-11"
               />
               <ul className="space-y-2">
                 {candidates.map((candidate) => (

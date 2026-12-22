@@ -181,14 +181,15 @@ Shared chrome (all types):
 
 ### Fields: one look
 
-Every field uses `components/shared/fields/` (design guide FD). Dates use `components/shared/date-fields/` (DT-8).
+Every field uses `components/shared/fields/` (design guide section 16, FD). Dates use `components/shared/date-fields/` (DT-8). The screen chooses the kind; components do not switch between rows and a dropdown by counting choices.
 
 | Piece | Where |
 |-------|--------|
 | Anatomy (label, *, help, error) | `components/shared/fields/field.tsx` |
 | Text / long text / number | `TextField`, `LongTextField`, `NumberField` |
 | Dropdown | `SelectField` (FD-7) |
-| Single choice (rows or dropdown by count) | `SingleChoiceField` (FD-4, FD-5) |
+| Tap buttons | `ChoiceButtons` (FD-2) |
+| Choice rows | `SingleChoiceField` (FD-4) |
 | Multiple choice / tick | `MultiChoiceField`, `TickField` (FD-6) |
 | Assessment wiring | `components/assessments/form/element-control.tsx` |
 | Guard | `lib/ui/fields-guard.selftest.ts` |

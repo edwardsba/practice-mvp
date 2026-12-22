@@ -2,13 +2,13 @@
 
 import { ChevronRight } from "lucide-react"
 
+import { ClientAnswerBox } from "@/components/client-background/client-answer-line"
 import { Button } from "@/components/ui/button"
 import type {
   RelationshipComparisonLineModel,
   StatusLineModel,
 } from "@/lib/client-background/interview-section-5"
-import type { YnLineTone } from "@/lib/client-background/interview-yn-line"
-import { statusColours } from "@/lib/ui/status-colours"
+import type { ClientAnswerState } from "@/lib/client-background/client-answer-colour"
 import { cn } from "@/lib/utils"
 
 /**
@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils"
  */
 export function InterviewRelationshipLine({
   label,
-  tone,
+  state,
   primaryText,
   secondaryText,
   onClick,
@@ -27,7 +27,7 @@ export function InterviewRelationshipLine({
   onAction,
 }: {
   label: string
-  tone: YnLineTone
+  state: ClientAnswerState
   primaryText: string
   secondaryText?: string | null
   /** When set, the whole line is a tappable button with a chevron (status picker). */
@@ -51,36 +51,34 @@ export function InterviewRelationshipLine({
 
   if (onClick) {
     return (
-      <button
-        type="button"
-        disabled={busy}
-        onClick={onClick}
-        className={cn(
-          "flex min-h-12 w-full items-center gap-3 px-3 py-2.5 text-left",
-          statusColours[tone].soft,
-          busy && "opacity-60"
-        )}
-      >
-        {body}
-        <ChevronRight className="size-5 shrink-0 opacity-70" aria-hidden />
-      </button>
+      <ClientAnswerBox state={state}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onClick}
+          className={cn(
+            "flex min-h-12 w-full items-center gap-3 px-3 py-2.5 text-left",
+            busy && "opacity-60"
+          )}
+        >
+          {body}
+          <ChevronRight className="size-5 shrink-0 opacity-70" aria-hidden />
+        </button>
+      </ClientAnswerBox>
     )
   }
 
   return (
-    <div
-      className={cn(
-        "flex min-h-12 w-full flex-wrap items-center justify-between gap-2 px-3 py-2.5",
-        statusColours[tone].soft
-      )}
-    >
-      {body}
-      {actionLabel && onAction ? (
-        <Button type="button" variant="outline" className="min-h-10" disabled={busy} onClick={onAction}>
-          {actionLabel}
-        </Button>
-      ) : null}
-    </div>
+    <ClientAnswerBox state={state}>
+      <div className="flex min-h-12 w-full flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+        {body}
+        {actionLabel && onAction ? (
+          <Button type="button" variant="outline" className="min-h-10" disabled={busy} onClick={onAction}>
+            {actionLabel}
+          </Button>
+        ) : null}
+      </div>
+    </ClientAnswerBox>
   )
 }
 
@@ -97,7 +95,7 @@ export function InterviewRelationshipStatusLine({
   return (
     <InterviewRelationshipLine
       label="Relationship status"
-      tone={model.tone}
+      state={model.state}
       primaryText={model.recordedLabel}
       secondaryText={model.clientLine}
       onClick={onClick}
@@ -123,7 +121,7 @@ export function InterviewRelationshipComparisonLine({
   return (
     <InterviewRelationshipLine
       label={label}
-      tone={model.tone}
+      state={model.state}
       primaryText={model.text}
       busy={busy}
       actionLabel={model.showAddAction ? actionLabel : undefined}

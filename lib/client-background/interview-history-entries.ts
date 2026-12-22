@@ -3,6 +3,7 @@
  */
 
 import type { HistoryListEntry } from "@/lib/assessments/form-lists"
+import type { ClientAnswerState } from "@/lib/client-background/client-answer-colour"
 import type { HistoryIssue } from "@/lib/client-background/types"
 
 export type HistoryEntryDecisionChoice = "used" | "kept"
@@ -14,15 +15,13 @@ export type HistoryEntryDecision = {
   recordId?: string
 }
 
-export type HistoryEntryTone = "client" | "done"
-
 export type HistoryEntryModel = {
   fieldKey: string
   what: string
   when: string
-  /** Text after "Client: ". */
+  /** Text after the client prefix. */
   label: string
-  tone: HistoryEntryTone
+  state: ClientAnswerState
   status: "waiting" | "ticked" | "crossed" | "already_recorded"
   /** Shown after the label when settled. */
   suffix: string | null
@@ -134,7 +133,7 @@ export function historyEntryModel(input: {
         what,
         when,
         label,
-        tone: "done",
+        state: "matches",
         status: "already_recorded",
         suffix: "Already recorded",
         recordId: existing.issueId,
@@ -149,7 +148,7 @@ export function historyEntryModel(input: {
       what,
       when,
       label,
-      tone: "done",
+      state: "settled",
       status: "ticked",
       suffix: "Added",
       recordId: decision.recordId ?? existing?.issueId ?? null,
@@ -163,7 +162,7 @@ export function historyEntryModel(input: {
       what,
       when,
       label,
-      tone: "done",
+      state: "settled",
       status: "crossed",
       suffix: "Not added",
       recordId: null,
@@ -177,7 +176,7 @@ export function historyEntryModel(input: {
       what,
       when,
       label,
-      tone: "done",
+      state: "matches",
       status: "already_recorded",
       suffix: "Already recorded",
       recordId: existing.issueId,
@@ -190,7 +189,7 @@ export function historyEntryModel(input: {
     what,
     when,
     label,
-    tone: "client",
+    state: "waiting",
     status: "waiting",
     suffix: null,
     recordId: null,

@@ -191,6 +191,18 @@ check(
 
 
 check(
+  "prescribers allow one person",
+  INTAKE_ELEMENTS.find((element) => element.elementKey === "in_prescribers")
+    ?.listConfig?.maxItems,
+  1
+)
+check(
+  "other professionals have no maxItems",
+  INTAKE_ELEMENTS.find((element) => element.elementKey === "in_other_professionals")
+    ?.listConfig?.maxItems,
+  undefined
+)
+check(
   "prescribers require last name to add another",
   INTAKE_ELEMENTS.find((element) => element.elementKey === "in_prescribers")
     ?.listConfig?.requiredForAdd,

@@ -22,7 +22,6 @@ export {
   lockedControlClassName,
 } from "@/components/shared/fields/select-class"
 export {
-  ClientAnswer,
   YesNoDetail,
   AddButton,
   SaveRow,

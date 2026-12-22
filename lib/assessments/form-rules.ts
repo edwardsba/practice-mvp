@@ -12,6 +12,7 @@ import {
   historyListEntriesAnswered,
   IN_PERSON_LABEL,
   IN_PERSON_VALUE,
+  listMaxItems,
   personListEntriesAnswered,
   presetPersonListAnswers,
   seededListCardJson,
@@ -567,6 +568,32 @@ export function validateAnswers(
       errors.push({
         elementKey: element.elementKey,
         message: "Enter the month and year.",
+      })
+    }
+  }
+
+  // List maxItems: the server refuses more than the limit. Empty cards do not count.
+  // An older saved answer already over the limit is shown as stored; this check
+  // runs on submit, so a new submit cannot add more.
+  for (const element of elements) {
+    if (!visible.has(element.elementKey)) continue
+    if (
+      element.elementType !== "person_list" &&
+      element.elementType !== "history_list"
+    ) {
+      continue
+    }
+    const max = listMaxItems(element.listConfig)
+    if (max == null) continue
+    const values = answers[element.elementKey]
+    const count =
+      element.elementType === "person_list"
+        ? cleanPersonListValues(values, element.listConfig).length
+        : cleanHistoryListValues(values).length
+    if (count > max) {
+      errors.push({
+        elementKey: element.elementKey,
+        message: "Invalid option selected.",
       })
     }
   }

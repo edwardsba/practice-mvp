@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
+import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
 import {
   clientFieldStates,
   clientFieldStatesForItem,
@@ -124,7 +125,7 @@ check("multi-field: same sub-field shows as the client line; no-answer sub-field
 check(
   "aria-label reads the visible value",
   editValueAriaLabel("Identity", valuePartsText(identityRow.value)),
-  "Edit Identity, Client: Sex · Male, Religion: Catholic"
+  `Edit Identity, ${clientAnswerText("Sex · Male")}, Religion: Catholic`
 )
 check("aria-label when nothing is recorded", editValueAriaLabel("Identity", ""), "Edit Identity, not recorded")
 

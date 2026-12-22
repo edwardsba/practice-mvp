@@ -74,7 +74,7 @@ const baseInput = {
   ],
   emergencyContactCount: 2,
   medicalContactCount: 1,
-  medication: { takingMedication: "no" as const, supervisingProfessionalIds: [] },
+  medication: { takingMedication: "no" as const, supervisingProfessionalId: null },
   professionals: [],
   demographics: demo,
   relationships: [],

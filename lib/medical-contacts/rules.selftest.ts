@@ -60,15 +60,15 @@ const sertraline = med({
   prescriberProfessionalId: "p1",
 })
 assert.equal(
-  formatSupervisesLine({ takingMedication: "yes", supervisingProfessionalIds: ["p1"] }, "p1"),
+  formatSupervisesLine({ takingMedication: "yes", supervisingProfessionalId: "p1" }, "p1"),
   "Supervises medication"
 )
 assert.equal(
-  formatSupervisesLine({ takingMedication: "yes", supervisingProfessionalIds: ["p1"] }, "p2"),
+  formatSupervisesLine({ takingMedication: "yes", supervisingProfessionalId: "p1" }, "p2"),
   ""
 )
 assert.equal(
-  formatSupervisesLine({ takingMedication: "no", supervisingProfessionalIds: ["p1"] }, "p1"),
+  formatSupervisesLine({ takingMedication: "no", supervisingProfessionalId: "p1" }, "p1"),
   ""
 )
 assert.equal(formatSupervisesLine(null, "p1"), "")

@@ -7,6 +7,10 @@ import assert from "node:assert/strict"
 import {
   CLIENT_IN_PERSON,
   CLIENT_SKIPPED,
+  clientAnswerColour,
+  clientAnswerText,
+} from "@/lib/client-background/client-answer-colour"
+import {
   DIFFERENT_FROM_CLIENT,
   ynLineFromRowClient,
   ynLineModel,
@@ -26,11 +30,11 @@ check(
   "purple: client Yes, nothing recorded",
   ynLineModel({ source: { kind: "yes" }, recorded: null, confirmed: false }),
   {
-    leftText: "Client: Yes",
+    leftText: clientAnswerText("Yes"),
     clientKind: "yes",
     clientYesNo: "yes",
     recorded: null,
-    tone: "client",
+    state: "waiting",
     note: null,
     needsAnswer: false,
     isClientChange: true,
@@ -42,11 +46,11 @@ check(
   "green: recorded equals client",
   ynLineModel({ source: { kind: "no" }, recorded: "no", confirmed: false }),
   {
-    leftText: "Client: No",
+    leftText: clientAnswerText("No"),
     clientKind: "no",
     clientYesNo: "no",
     recorded: "no",
-    tone: "done",
+    state: "matches",
     note: null,
     needsAnswer: false,
     isClientChange: false,
@@ -58,11 +62,11 @@ check(
   "green: practitioner confirmed (differs from client)",
   ynLineModel({ source: { kind: "yes" }, recorded: "no", confirmed: true }),
   {
-    leftText: "Client: Yes",
+    leftText: clientAnswerText("Yes"),
     clientKind: "yes",
     clientYesNo: "yes",
     recorded: "no",
-    tone: "done",
+    state: "settled",
     note: null,
     needsAnswer: false,
     isClientChange: false,
@@ -74,11 +78,11 @@ check(
   "yellow: carried-over mismatch",
   ynLineModel({ source: { kind: "yes" }, recorded: "no", confirmed: false }),
   {
-    leftText: "Client: Yes",
+    leftText: clientAnswerText("Yes"),
     clientKind: "yes",
     clientYesNo: "yes",
     recorded: "no",
-    tone: "attention",
+    state: "different",
     note: DIFFERENT_FROM_CLIENT,
     needsAnswer: true,
     isClientChange: false,
@@ -94,7 +98,7 @@ check(
     clientKind: "blank",
     clientYesNo: null,
     recorded: null,
-    tone: "attention",
+    state: "skipped_yes_no",
     note: null,
     needsAnswer: true,
     isClientChange: false,
@@ -106,11 +110,11 @@ check(
   "yellow: not sure (never a client change, no note)",
   ynLineModel({ source: { kind: "not_sure" }, recorded: null, confirmed: false }),
   {
-    leftText: "Client: Not sure",
+    leftText: clientAnswerText("Not sure"),
     clientKind: "not_sure",
     clientYesNo: null,
     recorded: null,
-    tone: "attention",
+    state: "skipped_yes_no",
     note: null,
     needsAnswer: true,
     isClientChange: false,
@@ -122,11 +126,11 @@ check(
   "yellow: not sure with carried file answer",
   ynLineModel({ source: { kind: "not_sure" }, recorded: "yes", confirmed: false }),
   {
-    leftText: "Client: Not sure",
+    leftText: clientAnswerText("Not sure"),
     clientKind: "not_sure",
     clientYesNo: null,
     recorded: "yes",
-    tone: "attention",
+    state: "skipped_yes_no",
     note: null,
     needsAnswer: true,
     isClientChange: false,
@@ -142,7 +146,7 @@ check(
     clientKind: "in_person",
     clientYesNo: null,
     recorded: null,
-    tone: "attention",
+    state: "skipped_yes_no",
     note: null,
     needsAnswer: true,
     isClientChange: false,
@@ -158,7 +162,7 @@ check(
     clientKind: "not_in_self_report",
     clientYesNo: null,
     recorded: null,
-    tone: "attention",
+    state: "skipped_yes_no",
     note: null,
     needsAnswer: true,
     isClientChange: false,
@@ -174,7 +178,7 @@ check(
     clientKind: "no_self_report",
     clientYesNo: null,
     recorded: null,
-    tone: "attention",
+    state: "skipped_yes_no",
     note: null,
     needsAnswer: true,
     isClientChange: false,
@@ -190,7 +194,7 @@ check(
     clientKind: "blank",
     clientYesNo: null,
     recorded: "yes",
-    tone: "attention",
+    state: "skipped_yes_no",
     note: null,
     needsAnswer: true,
     isClientChange: false,
@@ -206,7 +210,7 @@ check(
     clientKind: "blank",
     clientYesNo: null,
     recorded: "yes",
-    tone: "done",
+    state: "settled",
     note: null,
     needsAnswer: false,
     isClientChange: false,
@@ -223,11 +227,11 @@ check(
     hasEntries: true,
   }),
   {
-    leftText: "Client: Yes",
+    leftText: clientAnswerText("Yes"),
     clientKind: "yes",
     clientYesNo: "yes",
     recorded: "yes",
-    tone: "done",
+    state: "matches",
     note: null,
     needsAnswer: false,
     isClientChange: false,
@@ -248,7 +252,7 @@ check(
     clientKind: "blank",
     clientYesNo: null,
     recorded: "yes",
-    tone: "done",
+    state: "matches",
     note: null,
     needsAnswer: false,
     isClientChange: false,
@@ -265,11 +269,11 @@ check(
     hasEntries: true,
   }),
   {
-    leftText: "Client: No",
+    leftText: clientAnswerText("No"),
     clientKind: "no",
     clientYesNo: "no",
     recorded: "yes",
-    tone: "attention",
+    state: "different",
     note: DIFFERENT_FROM_CLIENT,
     needsAnswer: true,
     isClientChange: false,
@@ -286,11 +290,11 @@ check(
     hasEntries: true,
   }),
   {
-    leftText: "Client: No",
+    leftText: clientAnswerText("No"),
     clientKind: "no",
     clientYesNo: "no",
     recorded: "yes",
-    tone: "done",
+    state: "matches",
     note: null,
     needsAnswer: false,
     isClientChange: false,
@@ -328,7 +332,7 @@ for (const answer of answers) {
     assert.equal(row.note, null, `${answer} / ${recorded}: row note`)
     if (answer === "in_person" || answer === "skipped") {
       assert.equal(row.leftText, answer === "in_person" ? CLIENT_IN_PERSON : CLIENT_SKIPPED)
-      assert.equal(row.tone, recorded === null ? "attention" : "done")
+      assert.equal(row.state, recorded === null ? (answer === "skipped" ? "skipped_yes_no" : "in_person_yes_no") : (answer === "skipped" ? "skipped_yes_no_recorded" : "in_person_yes_no_recorded"))
       const history = ynLineModel({
         source: historySource(answer),
         recorded: recorded === true ? "yes" : recorded === false ? "no" : null,
@@ -337,7 +341,13 @@ for (const answer of answers) {
       assert.equal(history.leftText, row.leftText, `${answer}: same words`)
       assert.equal(history.note, null, `${answer}: history note`)
       assert.equal(history.clientYesNo, row.clientYesNo, `${answer}: same outline`)
-      if (recorded === null) assert.equal(history.tone, row.tone, `${answer}: same yellow`)
+      if (recorded === null) {
+        assert.equal(
+          clientAnswerColour(history.state!),
+          clientAnswerColour(row.state!),
+          `${answer}: same yellow`
+        )
+      }
     }
     if (answer === "yes" || answer === "no") {
       const history = ynLineModel({
@@ -348,7 +358,7 @@ for (const answer of answers) {
       assert.equal(row.clientYesNo, history.clientYesNo, `${answer}: same outline`)
       if (recorded === null) {
         assert.equal(row.leftText, history.leftText)
-        assert.equal(row.tone, history.tone)
+        assert.equal(row.state, history.state)
       }
     }
   }

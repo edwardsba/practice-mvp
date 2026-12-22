@@ -80,7 +80,9 @@ export default async function TreatmentPlanViewPage({
     !plan.medicationSupervisionJson && medication
       ? await loadProfessionalsByIds(
           context.practiceId,
-          medication.supervisingProfessionalIds
+          medication.supervisingProfessionalId
+            ? [medication.supervisingProfessionalId]
+            : []
         )
       : []
   const medicationSupervision =

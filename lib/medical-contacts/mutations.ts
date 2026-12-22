@@ -240,13 +240,70 @@ export async function updateMedicalContact(input: {
   })
 }
 
+/** The same checks Delete uses before a client's contact can be removed. */
+export async function medicalContactRemovalBlock(input: {
+  clientId: string
+  practiceId: string
+  professionalId: string
+  executor?: typeof db
+}): Promise<string | null> {
+  const executor = input.executor ?? db
+  const [bg] = await executor
+    .select({ medicationJson: clientBackgrounds.medicationJson })
+    .from(clientBackgrounds)
+    .where(
+      and(
+        eq(clientBackgrounds.clientId, input.clientId),
+        eq(clientBackgrounds.practiceId, input.practiceId)
+      )
+    )
+    .limit(1)
+  const contactIds = await executor
+    .select({ professionalId: clientMedicalContacts.professionalId })
+    .from(clientMedicalContacts)
+    .where(
+      and(
+        eq(clientMedicalContacts.clientId, input.clientId),
+        eq(clientMedicalContacts.practiceId, input.practiceId)
+      )
+    )
+  const medication = sanitizeMedicationSupervision(
+    bg?.medicationJson,
+    contactIds.map((row) => row.professionalId)
+  )
+  if (
+    medication.takingMedication === "yes" &&
+    medication.supervisingProfessionalId === input.professionalId
+  ) {
+    return MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE
+  }
+
+  const eventRows = await executor
+    .select()
+    .from(clientEventRecords)
+    .where(
+      and(
+        eq(clientEventRecords.clientId, input.clientId),
+        eq(clientEventRecords.practiceId, input.practiceId),
+        eq(clientEventRecords.eventType, "medication")
+      )
+    )
+  const events = eventRows.map((row) => toEvent(row))
+  if (medicalContactSupervisesHistoryMedication(events, input.professionalId)) {
+    return MEDICAL_CONTACT_IN_USE_MESSAGE
+  }
+  return null
+}
+
 export async function deleteMedicalContact(input: {
   clientId: string
   practiceId: string
   userId: string
   medicalContactId: string
+  executor?: typeof db
 }): Promise<{ error?: string }> {
-  const [target] = await db
+  const executor = input.executor ?? db
+  const [target] = await executor
     .select({
       medicalContactId: clientMedicalContacts.medicalContactId,
       professionalId: clientMedicalContacts.professionalId,
@@ -263,44 +320,19 @@ export async function deleteMedicalContact(input: {
 
   if (!target) return { error: "Medical contact not found." }
 
-  const [bg] = await db
-    .select({ medicationJson: clientBackgrounds.medicationJson })
-    .from(clientBackgrounds)
-    .where(
-      and(
-        eq(clientBackgrounds.clientId, input.clientId),
-        eq(clientBackgrounds.practiceId, input.practiceId)
-      )
-    )
-    .limit(1)
-  const medication = sanitizeMedicationSupervision(bg?.medicationJson)
-  if (
-    medication.takingMedication === "yes" &&
-    medication.supervisingProfessionalIds.includes(target.professionalId)
-  ) {
-    return { error: MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE }
-  }
+  const blocked = await medicalContactRemovalBlock({
+    clientId: input.clientId,
+    practiceId: input.practiceId,
+    professionalId: target.professionalId,
+    executor,
+  })
+  if (blocked) return { error: blocked }
 
-  const eventRows = await db
-    .select()
-    .from(clientEventRecords)
-    .where(
-      and(
-        eq(clientEventRecords.clientId, input.clientId),
-        eq(clientEventRecords.practiceId, input.practiceId),
-        eq(clientEventRecords.eventType, "medication")
-      )
-    )
-  const events = eventRows.map((row) => toEvent(row))
-  if (medicalContactSupervisesHistoryMedication(events, target.professionalId)) {
-    return { error: MEDICAL_CONTACT_IN_USE_MESSAGE }
-  }
-
-  await db
+  await executor
     .delete(clientMedicalContacts)
     .where(eq(clientMedicalContacts.medicalContactId, input.medicalContactId))
 
-  await db.insert(auditEvents).values({
+  await executor.insert(auditEvents).values({
     practiceId: input.practiceId,
     userId: input.userId,
     clientId: input.clientId,

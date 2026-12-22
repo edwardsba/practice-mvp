@@ -51,6 +51,11 @@ check(
   "Child 2"
 )
 check(
+  "a limit of one untitled card has no number",
+  listCardTitle("person", {}, childConfig, 0, { omitNumber: true }),
+  "Child"
+)
+check(
   "person card title follows first name",
   listCardTitle("person", { firstName: "Sam" }, childConfig, 0),
   "Sam"

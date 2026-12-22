@@ -20,15 +20,16 @@ import {
 import { InterviewNumberedSection } from "@/components/client-background/interview-numbered-section"
 import {
   EmptyListAddRow,
-  InterviewSectionRowView,
   StillToAskButton,
 } from "@/components/client-background/interview-section-row"
+import { InterviewSectionRowsList } from "@/components/client-background/interview-section-rows-list"
 import {
   MedicalSupervisionPanel,
   MedicationSupervisionRow,
 } from "@/components/client-background/medical-supervision-panel"
 import { CaregiversSection } from "@/components/client-background/caregivers-section"
 import { IntakeLinkLines } from "@/components/client-background/intake-link-lines"
+import { DetailStack } from "@/components/shared/details"
 import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
 import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
 import {
@@ -37,6 +38,7 @@ import {
 } from "@/components/client-background/current-stressors-section"
 import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
 import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
+import { intakeLinkWaitingCount } from "@/lib/client-background/intake-link-items"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -250,10 +252,8 @@ export function BackgroundSectionsView({
 }) {
   const [openEditor, setOpenEditor] = useState<BackgroundEditorKey | null>(null)
   const [intakeLinkCounts, setIntakeLinkCounts] = useState({
-    section2: intakeLinkItems.filter((item) => item.section === 2 && !item.decided)
-      .length,
-    section4: intakeLinkItems.filter((item) => item.section === 4 && !item.decided)
-      .length,
+    section2: intakeLinkWaitingCount(intakeLinkItems, 2),
+    section4: intakeLinkWaitingCount(intakeLinkItems, 4),
   })
   const { highlightClass, isHighlighted, triggerHighlight } = useSectionHighlight()
 
@@ -271,7 +271,7 @@ export function BackgroundSectionsView({
 
     if (section.number === 2 && isInterview) {
       return (
-        <div className="divide-y">
+        <DetailStack>
             <IntakeLinkLines
             clientId={clientId}
             practiceId={practiceId}
@@ -279,22 +279,19 @@ export function BackgroundSectionsView({
             initialItems={intakeLinkItems}
             onCounts={setIntakeLinkCounts}
           />
-          {model.visibleRows.map((row) => {
-            const openRow =
-              row.id === "s2_medicare"
-                ? () => setOpenEditor("medicare")
-                : openDefault
-            return (
-              <InterviewSectionRowView
-                key={row.id}
-                row={row}
-                disabled={busy}
-                onOpenSection={row.href ? undefined : openRow}
-                onClientChoice={onClientChoice}
-                onYesNoSelect={onYesNoSelect}
-              />
-            )
-          })}
+          <InterviewSectionRowsList
+            rows={model.visibleRows}
+            disabled={busy}
+            openRow={(row) =>
+              row.href
+                ? undefined
+                : row.id === "s2_medicare"
+                  ? () => setOpenEditor("medicare")
+                  : openDefault
+            }
+            onClientChoice={onClientChoice}
+            onYesNoSelect={onYesNoSelect}
+          />
           {model.stillToAsk.length > 0 && openDefault ? (
             <StillToAskButton
               items={model.stillToAsk}
@@ -310,13 +307,13 @@ export function BackgroundSectionsView({
               }}
             />
           ) : null}
-        </div>
+        </DetailStack>
       )
     }
 
     if (section.number === 3) {
       return (
-        <div>
+        <DetailStack>
           {emergencyContactRows.length === 0 ? (
             <EmptyListAddRow
               emptyLabel="No emergency contacts"
@@ -340,13 +337,13 @@ export function BackgroundSectionsView({
               </div>
             </>
           )}
-        </div>
+        </DetailStack>
       )
     }
 
     if (section.number === 4) {
       return (
-        <div className="divide-y">
+        <DetailStack>
           {isInterview ? (
             <IntakeLinkLines
               clientId={clientId}
@@ -380,28 +377,25 @@ export function BackgroundSectionsView({
               onOpen={() => setOpenEditor("medication")}
             />
           </div>
-        </div>
+        </DetailStack>
       )
     }
 
     return (
-      <div className="divide-y">
-        {model.visibleRows.map((row) => {
-          const openRow =
-            section.number === 2 && row.id === "s2_medicare"
-              ? () => setOpenEditor("medicare")
-              : openDefault
-          return (
-            <InterviewSectionRowView
-              key={row.id}
-              row={row}
-              disabled={busy}
-              onOpenSection={row.href ? undefined : openRow}
-              onClientChoice={isInterview ? onClientChoice : undefined}
-              onYesNoSelect={isInterview ? onYesNoSelect : undefined}
-            />
-          )
-        })}
+      <div>
+        <InterviewSectionRowsList
+          rows={model.visibleRows}
+          disabled={busy}
+          openRow={(row) =>
+            row.href
+              ? undefined
+              : section.number === 2 && row.id === "s2_medicare"
+                ? () => setOpenEditor("medicare")
+                : openDefault
+          }
+          onClientChoice={isInterview ? onClientChoice : undefined}
+          onYesNoSelect={isInterview ? onYesNoSelect : undefined}
+        />
         {model.stillToAsk.length > 0 && openDefault ? (
           <StillToAskButton
             items={model.stillToAsk}
@@ -526,20 +520,15 @@ export function BackgroundSectionsView({
                             Client answered {clientStressorsDateLabel}.
                           </p>
                         ) : null}
-                        <div className="divide-y">
-                          {(interviewStressorsModel?.rows ?? []).map((row) => (
-                            <InterviewSectionRowView
-                              key={row.id}
-                              row={row}
-                              disabled={busy}
-                              onInlineYesNoSelect={(key, value) => {
-                                if (isStressorsCategoryKey(key)) {
-                                  onStressorSelect?.(key, value ? "yes" : "no")
-                                }
-                              }}
-                            />
-                          ))}
-                        </div>
+                        <InterviewSectionRowsList
+                          rows={interviewStressorsModel?.rows ?? []}
+                          disabled={busy}
+                          onInlineYesNoSelect={(key, value) => {
+                            if (isStressorsCategoryKey(key)) {
+                              onStressorSelect?.(key, value ? "yes" : "no")
+                            }
+                          }}
+                        />
                       </div>
                     ) : TREE_SECTIONS.has(section.number) ? (
                       renderTreeSection(section.number)

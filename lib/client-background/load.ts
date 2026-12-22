@@ -10,6 +10,7 @@ import {
   assessmentResults,
   clientBackgroundInterviews,
   clientBackgrounds,
+  clientMedicalContacts,
   clientEventRecords,
   clientHistoryIssues,
   clientRelationshipBlocks,
@@ -140,7 +141,20 @@ export async function loadClientBackground(
     demographics: background
       ? demographicsFromStored(background)
       : emptyDemographics(),
-    medication: sanitizeMedicationSupervision(background?.medicationJson),
+    medication: sanitizeMedicationSupervision(
+      background?.medicationJson,
+      (
+        await db
+          .select({ professionalId: clientMedicalContacts.professionalId })
+          .from(clientMedicalContacts)
+          .where(
+            and(
+              eq(clientMedicalContacts.clientId, clientId),
+              eq(clientMedicalContacts.practiceId, practiceId)
+            )
+          )
+      ).map((row) => row.professionalId)
+    ),
     stressors: background ? sanitizeStressors(background.stressorsJson) : emptyStressors(),
     relationships: relationshipRows.map(toRelationship),
     relationshipBlocks: blockRows.map(toRelationshipBlock),

@@ -10,12 +10,13 @@ import {
 import {
   AddButton,
   SingleChoiceField,
-  ClientAnswer,
   SaveRow,
   TextField,
   TickField,
   YesNoDetail,
 } from "@/components/shared/fields"
+import { ClientAnswerLine, FieldClientAnswer } from "@/components/client-background/client-answer-line"
+import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
 import { FlexibleRangeField } from "@/components/shared/date-fields"
 import {
   AnswerList,
@@ -578,9 +579,10 @@ export function GenderSexualityFieldsEditor({
         value={value.sex}
         client={
           client?.sex ? (
-            <ClientAnswer
+            <FieldClientAnswer
               label={client.sex.label}
               matches={value.sex === client.sex.apply}
+              recordedEmpty={!value.sex}
               onUse={() => apply({ ...value, sex: client.sex!.apply })}
             />
           ) : undefined
@@ -595,9 +597,10 @@ export function GenderSexualityFieldsEditor({
         placeholder="if relevant"
         client={
           client?.genderIdentity ? (
-            <ClientAnswer
+            <FieldClientAnswer
               label={client.genderIdentity.label}
               matches={value.genderIdentity === client.genderIdentity.apply}
+              recordedEmpty={!value.genderIdentity.trim()}
               onUse={() => apply({ ...value, genderIdentity: client.genderIdentity!.apply })}
             />
           ) : undefined
@@ -610,9 +613,10 @@ export function GenderSexualityFieldsEditor({
         value={value.pronouns}
         client={
           client?.pronouns ? (
-            <ClientAnswer
+            <FieldClientAnswer
               label={client.pronouns.label}
               matches={value.pronouns === client.pronouns.apply}
+              recordedEmpty={!value.pronouns.trim()}
               onUse={() => apply({ ...value, pronouns: client.pronouns!.apply })}
             />
           ) : undefined
@@ -625,8 +629,9 @@ export function GenderSexualityFieldsEditor({
         value={value.sexualOrientation}
         client={
           client?.sexualOrientation ? (
-            <ClientAnswer
+            <FieldClientAnswer
               label={client.sexualOrientation.label}
+              recordedEmpty={!value.sexualOrientation}
               matches={
                 value.sexualOrientation === client.sexualOrientation.apply.sexualOrientation &&
                 value.sexualOrientationOther === client.sexualOrientation.apply.sexualOrientationOther
@@ -690,8 +695,9 @@ export function DisabilityFieldsEditor({
         detail={value.disabilityDetail}
         client={
           disability ? (
-            <ClientAnswer
+            <FieldClientAnswer
               label={disability.label}
+              recordedEmpty={value.disability == null}
               matches={
                 value.disability === disability.apply.value &&
                 (disability.apply.value === false || value.disabilityDetail === disability.apply.detail)
@@ -715,8 +721,9 @@ export function DisabilityFieldsEditor({
         value={value.accessibilityNeeds}
         client={
           client?.accessibilityNeeds ? (
-            <ClientAnswer
+            <FieldClientAnswer
               label={client.accessibilityNeeds.label}
+              recordedEmpty={!value.accessibilityNeeds.trim()}
               matches={value.accessibilityNeeds === client.accessibilityNeeds.apply}
               onUse={() =>
                 apply({ ...value, accessibilityNeeds: client.accessibilityNeeds!.apply })
@@ -817,7 +824,7 @@ export function LivingFieldsEditor({
         value={value.household}
         client={
           whoLivesWithLabel ? (
-            <ClientAnswer label={whoLivesWithLabel} matches={false} />
+            <ClientAnswerLine state="info" text={clientAnswerText(whoLivesWithLabel)} />
           ) : undefined
         }
         onChange={(next) => setHousehold(next as Household | "")}
@@ -940,8 +947,9 @@ export function LivingFieldsEditor({
         value={value.housingType}
         client={
           housingType ? (
-            <ClientAnswer
+            <FieldClientAnswer
               label={housingType.label}
+              recordedEmpty={!value.housingType}
               matches={value.housingType === housingType.apply}
               onUse={() => apply({ ...value, housingType: housingType.apply })}
             />
@@ -957,8 +965,9 @@ export function LivingFieldsEditor({
         value={value.housingStability}
         client={
           housingStability ? (
-            <ClientAnswer
+            <FieldClientAnswer
               label={housingStability.label}
+              recordedEmpty={!value.housingStability}
               matches={value.housingStability === housingStability.apply}
               onUse={() => apply({ ...value, housingStability: housingStability.apply })}
             />
@@ -998,8 +1007,9 @@ export function EducationFieldsEditor({
         value={value.level}
         client={
           level ? (
-            <ClientAnswer
+            <FieldClientAnswer
               label={level.label}
+              recordedEmpty={!value.level}
               matches={value.level === level.apply}
               onUse={() => apply({ ...value, level: level.apply })}
             />
@@ -1014,8 +1024,9 @@ export function EducationFieldsEditor({
         value={value.fieldOfStudy}
         client={
           fieldOfStudy ? (
-            <ClientAnswer
+            <FieldClientAnswer
               label={fieldOfStudy.label}
+              recordedEmpty={!value.fieldOfStudy.trim()}
               matches={value.fieldOfStudy === fieldOfStudy.apply}
               onUse={() => apply({ ...value, fieldOfStudy: fieldOfStudy.apply })}
             />
@@ -1030,8 +1041,9 @@ export function EducationFieldsEditor({
         detail={value.currentlyStudyingDetail}
         client={
           currentlyStudying ? (
-            <ClientAnswer
+            <FieldClientAnswer
               label={currentlyStudying.label}
+              recordedEmpty={value.currentlyStudying == null}
               matches={
                 value.currentlyStudying === currentlyStudying.apply.value &&
                 (currentlyStudying.apply.value === false ||
@@ -1057,8 +1069,9 @@ export function EducationFieldsEditor({
         detail={value.disruptionDetail}
         client={
           disruption ? (
-            <ClientAnswer
+            <FieldClientAnswer
               label={disruption.label}
+              recordedEmpty={value.disruption == null}
               matches={
                 value.disruption === disruption.apply.value &&
                 (disruption.apply.value === false || value.disruptionDetail === disruption.apply.detail)
@@ -1118,8 +1131,9 @@ export function OccupationFieldsEditor({
         value={value.workStatus}
         client={
           workStatus ? (
-            <ClientAnswer
+            <FieldClientAnswer
               label={workStatus.label}
+              recordedEmpty={!value.workStatus}
               matches={
                 value.workStatus === workStatus.apply.workStatus &&
                 value.workStatusOther === workStatus.apply.workStatusOther
@@ -1146,8 +1160,9 @@ export function OccupationFieldsEditor({
           value={value.role}
           client={
             role ? (
-              <ClientAnswer
+              <FieldClientAnswer
                 label={role.label}
+                recordedEmpty={!value.role.trim()}
                 matches={value.role === role.apply}
                 onUse={() => apply({ ...value, role: role.apply })}
               />
@@ -1168,8 +1183,9 @@ export function OccupationFieldsEditor({
         <div className="space-y-1.5">
           <p className="text-sm font-medium">Previous jobs</p>
           {previousJob ? (
-            <ClientAnswer
+            <FieldClientAnswer
               label={previousJob.label}
+              recordedEmpty={value.previousJobs.length === 0}
               matches={previousJobMatches}
               onUse={
                 previousJobMatches

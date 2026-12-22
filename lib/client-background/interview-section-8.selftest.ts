@@ -5,6 +5,7 @@
 import assert from "node:assert/strict"
 
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
+import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
 import {
   emptyInterviewAnswers,
   INTERVIEW_SECTIONS,
@@ -101,7 +102,18 @@ assert.equal(prepared.issuesToCreate[0]?.title, "Asthma")
 assert.equal(prepared.issuesToCreate[0]?.firstEpisode?.startValue, "2019")
 
 const finished = finishAcceptSection8({
-  answers: prepared.answers,
+  answers: {
+    ...prepared.answers,
+    clientDecisions: {
+      ...prepared.answers.clientDecisions,
+      "history.entry.illness_injury.0": {
+        choice: "used",
+        at: "2026-12-01T00:00:00.000Z",
+        recordId: "issue-new",
+        restore: { kind: "history_entry", createdIssueId: "issue-new" },
+      },
+    },
+  },
   created: [{ fieldKey: "history.entry.illness_injury.0", recordId: "issue-new" }],
   at: "2026-12-01T00:00:00.000Z",
 })
@@ -180,7 +192,7 @@ check("section 9 waiting keys", section9WaitingFieldKeys(s9Empty, familySuggesti
 const notSureRow = s9Open.ynRows.find((row) => row.screeningKey === "family_substance_use")
 assert.equal(notSureRow?.model.isClientChange, false)
 assert.equal(notSureRow?.model.needsAnswer, true)
-assert.equal(notSureRow?.model.leftText, "Client: Not sure")
+assert.equal(notSureRow?.model.leftText, clientAnswerText("Not sure"))
 
 const selfHarmRow = s9Open.ynRows.find((row) => row.screeningKey === "family_self_harm")
 assert.equal(selfHarmRow?.model.leftText, "Not in the self-report")
@@ -253,7 +265,7 @@ const withEntries = section8ConfirmCounts(empty, suggestions, [], {
 })
 const substanceRow = withEntries.ynRows.find((row) => row.screeningKey === "substance_use")
 assert.equal(substanceRow?.model.recorded, "yes")
-assert.equal(substanceRow?.model.tone, "attention")
+assert.equal(substanceRow?.model.state, "different")
 assert.equal(substanceRow?.model.note, DIFFERENT_FROM_CLIENT)
 assert.equal(substanceRow?.model.needsAnswer, true)
 assert.equal(substanceRow?.model.noDisabled, true)
@@ -269,7 +281,7 @@ const entriesClientYes = section8ConfirmCounts(empty, suggestions, [], {
 })
 const illnessRow = entriesClientYes.ynRows.find((row) => row.screeningKey === "illness_injury")
 assert.equal(illnessRow?.model.recorded, "yes")
-assert.equal(illnessRow?.model.tone, "done")
+assert.equal(illnessRow?.model.state, "matches")
 assert.equal(illnessRow?.model.note, null)
 assert.equal(illnessRow?.model.needsAnswer, false)
 assert.equal(illnessRow?.model.noDisabled, true)
@@ -281,7 +293,7 @@ const entriesBlank = section8ConfirmCounts(empty, suggestions, [], {
 })
 const emotionalRow = entriesBlank.ynRows.find((row) => row.screeningKey === "emotional_problems")
 assert.equal(emotionalRow?.model.recorded, "yes")
-assert.equal(emotionalRow?.model.tone, "done")
+assert.equal(emotionalRow?.model.state, "matches")
 assert.equal(emotionalRow?.model.needsAnswer, false)
 assert.equal(emotionalRow?.model.noDisabled, true)
 
@@ -312,7 +324,7 @@ assert.equal(familyEntries.family_illness, true)
 assert.equal(familyEntries.s9_family_illness, true)
 const s9WithEntries = section9ConfirmCounts(s9Empty, familySuggestions, familyEntries)
 const familyIllnessRow = s9WithEntries.ynRows.find((row) => row.screeningKey === "family_illness")
-assert.equal(familyIllnessRow?.model.tone, "done")
+assert.equal(familyIllnessRow?.model.state, "matches")
 assert.equal(familyIllnessRow?.model.recorded, "yes")
 assert.equal(familyIllnessRow?.model.noDisabled, true)
 assert.equal(

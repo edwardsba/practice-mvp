@@ -351,6 +351,7 @@ const DRAFTS: ElementDraft[] = [
       addButtonLabel: "+ Add another",
       startEmpty: true,
       itemNoun: "Person",
+      maxItems: 1,
       fields: ["firstName", "lastName", "role", "organisation"],
       requiredForAdd: ["lastName"],
       labels: {

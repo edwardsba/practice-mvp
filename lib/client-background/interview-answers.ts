@@ -36,12 +36,62 @@ export type InterviewSectionConfirm = {
   stressorsResultId?: string
 }
 
+/**
+ * What Link or a history tick changed, and what was there before.
+ * Record ids and simple values only. Never names.
+ */
+export type ClientDecisionRestore =
+  | {
+      kind: "prescriber"
+      previousProfessionalId: string | null
+      previousTakingMedication: "yes" | "no" | null
+      createdContact: boolean
+      linkedProfessionalId: string
+      medicalContactId: string
+    }
+  | {
+      kind: "gp"
+      previousMainProfessionalId: string | null
+      createdContact: boolean
+      contactCreatedByLink: boolean
+      linkedProfessionalId: string
+      medicalContactId: string
+    }
+  | {
+      kind: "professional"
+      createdContact: boolean
+      contactCreatedByLink: boolean
+      linkedProfessionalId: string
+      medicalContactId: string
+    }
+  | {
+      kind: "claim"
+      createdClaimId: string
+      written: {
+        claimTypeId: string
+        insuranceOrganisationId: string | null
+        insuranceReferenceNumber: string | null
+        startDate: string | null
+        endDate: string | null
+        planManagement: string | null
+      }
+    }
+  | {
+      kind: "plan_manager"
+      claimId: string
+      previousPlanManagerId: string | null
+      linkedOrganisationId: string
+    }
+  | { kind: "history_entry"; createdIssueId: string }
+
 /** Self-report Use client's / Keep / tick / cross decisions (Round AR / AZ.2). */
 export type InterviewClientDecision = {
   choice: "used" | "kept"
   at: string
-  /** Issue id created by a tick (FM-10); optional on older decisions. */
+  /** Record id created or linked. Optional on older decisions and on answers that saved no record. */
   recordId?: string
+  /** What to put back. Missing on a link saved before MD.1.3. */
+  restore?: ClientDecisionRestore
 }
 
 export type InterviewAnswersJson = {
@@ -560,6 +610,8 @@ export function sanitizeInterviewAnswers(value: unknown): InterviewAnswersJson {
     if (typeof row.recordId === "string" && row.recordId.trim()) {
       decision.recordId = row.recordId
     }
+    const restore = readClientDecisionRestore(row.restore)
+    if (restore) decision.restore = restore
     clientDecisions[key] = decision
   }
   return { version: 1, items, sections, clientDecisions }
@@ -606,21 +658,119 @@ export function prefillAnswersForReview(source: InterviewAnswersJson): Interview
   return { version: 1, items, sections: {}, clientDecisions: {} }
 }
 
+function readId(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value : null
+}
+
+function readClientDecisionRestore(value: unknown): ClientDecisionRestore | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null
+  const row = value as Record<string, unknown>
+  if (row.kind === "prescriber") {
+    const linkedProfessionalId = readId(row.linkedProfessionalId)
+    const medicalContactId = readId(row.medicalContactId)
+    if (!linkedProfessionalId || !medicalContactId) return null
+    const taking = row.previousTakingMedication
+    return {
+      kind: "prescriber",
+      previousProfessionalId: readId(row.previousProfessionalId),
+      previousTakingMedication: taking === "yes" || taking === "no" ? taking : null,
+      createdContact: row.createdContact === true,
+      linkedProfessionalId,
+      medicalContactId,
+    }
+  }
+  if (row.kind === "gp" || row.kind === "professional") {
+    const linkedProfessionalId = readId(row.linkedProfessionalId)
+    const medicalContactId = readId(row.medicalContactId)
+    if (!linkedProfessionalId || !medicalContactId) return null
+    if (row.kind === "gp") {
+      return {
+        kind: "gp",
+        previousMainProfessionalId: readId(row.previousMainProfessionalId),
+        createdContact: row.createdContact === true,
+        contactCreatedByLink: row.contactCreatedByLink === true || row.createdContact === true,
+        linkedProfessionalId,
+        medicalContactId,
+      }
+    }
+    return {
+      kind: "professional",
+      createdContact: row.createdContact === true,
+      contactCreatedByLink: row.contactCreatedByLink === true || row.createdContact === true,
+      linkedProfessionalId,
+      medicalContactId,
+    }
+  }
+  if (row.kind === "claim") {
+    const createdClaimId = readId(row.createdClaimId)
+    const written = row.written && typeof row.written === "object" && !Array.isArray(row.written)
+      ? (row.written as Record<string, unknown>)
+      : null
+    const claimTypeId = written ? readId(written.claimTypeId) : null
+    if (!createdClaimId || !claimTypeId || !written) return null
+    const textOrNull = (value: unknown) => (typeof value === "string" ? value : null)
+    return {
+      kind: "claim",
+      createdClaimId,
+      written: {
+        claimTypeId,
+        insuranceOrganisationId: readId(written.insuranceOrganisationId),
+        insuranceReferenceNumber: textOrNull(written.insuranceReferenceNumber),
+        startDate: textOrNull(written.startDate),
+        endDate: textOrNull(written.endDate),
+        planManagement: textOrNull(written.planManagement),
+      },
+    }
+  }
+  if (row.kind === "plan_manager") {
+    const claimId = readId(row.claimId)
+    const linkedOrganisationId = readId(row.linkedOrganisationId)
+    if (!claimId || !linkedOrganisationId) return null
+    return {
+      kind: "plan_manager",
+      claimId,
+      previousPlanManagerId: readId(row.previousPlanManagerId),
+      linkedOrganisationId,
+    }
+  }
+  if (row.kind === "history_entry") {
+    const createdIssueId = readId(row.createdIssueId)
+    if (!createdIssueId) return null
+    return { kind: "history_entry", createdIssueId }
+  }
+  return null
+}
+
 export function setClientDecision(
   answers: InterviewAnswersJson,
   fieldKey: string,
   choice: "used" | "kept",
-  at: string = new Date().toISOString(),
-  recordId?: string | null
+  at: string = new Date().toISOString()
 ): InterviewAnswersJson {
   if (!fieldKey.trim()) return answers
-  const decision: InterviewClientDecision = { choice, at }
-  if (typeof recordId === "string" && recordId.trim()) decision.recordId = recordId
   return {
     ...answers,
     clientDecisions: {
       ...answers.clientDecisions,
-      [fieldKey]: decision,
+      [fieldKey]: { choice, at },
+    },
+  }
+}
+
+/** A choice that saved a record. Always stores what to put back. */
+export function setSavedClientDecision(
+  answers: InterviewAnswersJson,
+  fieldKey: string,
+  at: string,
+  recordId: string,
+  restore: ClientDecisionRestore
+): InterviewAnswersJson {
+  if (!fieldKey.trim() || !recordId.trim()) return answers
+  return {
+    ...answers,
+    clientDecisions: {
+      ...answers.clientDecisions,
+      [fieldKey]: { choice: "used", at, recordId, restore },
     },
   }
 }

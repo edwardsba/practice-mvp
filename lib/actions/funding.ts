@@ -56,13 +56,12 @@ import type {
   ReportingRequirementStatus,
 } from "@/lib/funding/reporting-status"
 import {
-  countActiveAppointmentsLinkedToClaim,
   countActiveFundingApprovalsByType,
-  countActiveFundingApprovalsForClaim,
   countClaimsByType,
   logDeleteAuditEvent,
   performSoftDelete,
 } from "@/lib/delete/delete-utils"
+import { claimDeleteStatus, deleteClaimRecord } from "@/lib/funding/claim-delete"
 
 export type FundingFormState = {
   error?: string
@@ -2181,33 +2180,7 @@ export async function deleteFundingApprovalType(
 
 export async function getClaimDeleteStatus(claimId: string, practiceId: string) {
   await verifyPracticeId(practiceId)
-
-  const claim = await getClaimById(claimId)
-  if (!claim) {
-    return { blockedReason: "Claim not found." }
-  }
-
-  const approvalCount = await countActiveFundingApprovalsForClaim(
-    claimId,
-    practiceId
-  )
-  if (approvalCount > 0) {
-    return {
-      blockedReason: `Cannot delete: ${approvalCount} active funding approvals use this claim.`,
-    }
-  }
-
-  const appointmentCount = await countActiveAppointmentsLinkedToClaim(
-    claimId,
-    practiceId
-  )
-  if (appointmentCount > 0) {
-    return {
-      blockedReason: `Cannot delete: ${appointmentCount} active appointments are linked to funding approvals using this claim.`,
-    }
-  }
-
-  return {}
+  return claimDeleteStatus(claimId, practiceId)
 }
 
 export async function deleteClaim(
@@ -2215,38 +2188,21 @@ export async function deleteClaim(
   practiceId: string
 ): Promise<{ success?: boolean; error?: string; blockedReason?: string }> {
   const context = await verifyPracticeId(practiceId)
-  const status = await getClaimDeleteStatus(claimId, practiceId)
-
-  if (status.blockedReason) {
-    return { blockedReason: status.blockedReason }
-  }
-
   const claim = await getClaimById(claimId)
-
   if (!claim) {
     return { error: "Claim not found." }
   }
 
-  const result = await performSoftDelete({
-    table: claims,
-    id: claimId,
-    idField: claims.claimId,
-    practiceId,
-    practiceIdField: claims.practiceId,
-  })
-
-  if (!result.success) {
-    return { error: result.error ?? "Unable to delete claim." }
-  }
-
-  await logDeleteAuditEvent({
+  const result = await deleteClaimRecord({
+    claimId,
     practiceId,
     userId: context.userId,
     clientId: claim.clientId,
-    eventType: "claim.deleted",
-    entityType: "claim",
-    entityId: claimId,
   })
+  if (result.blockedReason) return { blockedReason: result.blockedReason }
+  if (!result.success) {
+    return { error: result.error ?? "Unable to delete claim." }
+  }
 
   revalidatePath("/funding/claims")
   revalidatePath(`/funding/claims/${claimId}`)

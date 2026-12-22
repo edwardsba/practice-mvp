@@ -110,7 +110,9 @@ export async function generateTreatmentPlanPdf(
     !plan.medicationSupervisionJson && medication
       ? await loadProfessionalsByIds(
           plan.practiceId,
-          medication.supervisingProfessionalIds
+          medication.supervisingProfessionalId
+            ? [medication.supervisingProfessionalId]
+            : []
         )
       : []
   const medicationSupervision =

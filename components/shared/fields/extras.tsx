@@ -5,35 +5,7 @@ import { type MouseEvent, type ReactNode } from "react"
 import { LongTextField } from "@/components/shared/fields/long-text-field"
 import { SingleChoiceField } from "@/components/shared/fields/single-choice-field"
 import { Button } from "@/components/ui/button"
-import {
-  clientSuggestionRowClass,
-  clientUseButtonClass,
-  statusColours,
-} from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
-
-/** Purple client line under a field label. Use writes through the field's onChange. */
-export function ClientAnswer({
-  label,
-  matches,
-  onUse,
-}: {
-  label: string
-  matches: boolean
-  onUse?: () => void
-}) {
-  if (matches || !onUse) {
-    return <p className={cn("text-sm", statusColours.client.text)}>Client: {label}</p>
-  }
-  return (
-    <div className={clientSuggestionRowClass}>
-      <p className={cn("min-w-0 text-sm", statusColours.client.text)}>Client: {label}</p>
-      <button type="button" className={clientUseButtonClass} onClick={onUse}>
-        Use
-      </button>
-    </div>
-  )
-}
 
 export function YesNoDetail({
   id,

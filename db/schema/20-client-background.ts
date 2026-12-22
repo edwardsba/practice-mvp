@@ -31,7 +31,7 @@ export const clientBackgrounds = pgTable("client_backgrounds", {
   livingSituationJson: jsonb("living_situation_json"),
   educationJson: jsonb("education_json"),
   occupationJson: jsonb("occupation_json"),
-  /** Central medication supervision record: { takingMedication, supervisingProfessionalIds }. */
+  /** Central medication record: { takingMedication, supervisingProfessionalId }. Old list key may still be present until clean-up. */
   medicationJson: jsonb("medication_json"),
   /** One answer per stressor, plus the main reason for attending. */
   stressorsJson: jsonb("stressors_json"),

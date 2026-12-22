@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation"
 
 import { saveMedicationSupervisionAction } from "@/app/clients/[client_id]/background/actions"
 import { ensureMedicalContactAction } from "@/app/clients/[client_id]/medical-contacts/actions"
-import { SingleChoiceField, SelectField, TickField } from "@/components/shared/fields"
+import { SingleChoiceField, SelectField } from "@/components/shared/fields"
 import { DetailLine, EmptyValue, ValueButton } from "@/components/shared/details"
 import { SidePanel } from "@/components/shared/side-panel"
 import { Button } from "@/components/ui/button"
@@ -30,6 +30,7 @@ import type {
   MedicationSupervisionRecord,
   TakingMedicationAnswer,
 } from "@/lib/client-background/types"
+import { PRESCRIBING_DOCTOR_ROLE } from "@/components/medical-contacts/treating-professionals"
 import { formatMedicalContactLabel } from "@/lib/medical-contacts/rules"
 import { isSectionFormDirty, sectionSaveHighlightClass } from "@/lib/ui/section-form-panel"
 import { cn } from "@/lib/utils"
@@ -40,9 +41,9 @@ const YES_NO_OPTIONS = [
 ]
 
 /**
- * Shared Medication supervision row for Interview section 4 and Background page.
- * Shows "Yes · supervised by Dr A", "No", or the empty value.
- * Tapping opens the shared Medical supervision section form.
+ * Shared Medication row for Interview section 4 and Background page.
+ * Shows "Yes · prescribed by Dr A", "No", or the empty value.
+ * Tapping opens the shared Medication section form.
  */
 export function MedicationSupervisionRow({
   medication,
@@ -82,8 +83,8 @@ export function MedicationSupervisionRow({
 }
 
 /**
- * Shared "Medical supervision" section form (FM-12, FM-13):
- * records whether the client is currently taking medication and who supervises it.
+ * Shared Medication section form (FM-12, FM-13):
+ * records whether the client is currently taking medication and the prescribing doctor.
  */
 export function MedicalSupervisionPanel({
   clientId,
@@ -119,30 +120,28 @@ export function MedicalSupervisionPanel({
 
   const dirty = isSectionFormDirty(saved, draft)
 
-  // Client's treating professionals, plus any already-chosen supervisor so nothing saved is hidden.
+  // Client's treating professionals, plus the chosen doctor so nothing saved is hidden.
   const selectableProfessionals = useMemo(() => {
     const byId = new Map<string, ProfessionalOption>()
     for (const pro of contacts) byId.set(pro.professionalId, pro)
-    for (const id of draft.supervisingProfessionalIds) {
-      if (byId.has(id)) continue
+    const id = draft.supervisingProfessionalId
+    if (id && !byId.has(id)) {
       const found = professionals.find((row) => row.professionalId === id)
       if (found) byId.set(found.professionalId, found)
     }
     return [...byId.values()]
-  }, [contacts, draft.supervisingProfessionalIds, professionals])
+  }, [contacts, draft.supervisingProfessionalId, professionals])
 
   const availableToAdd = useMemo(() => {
     const existing = new Set(contacts.map((row) => row.professionalId))
     return professionals.filter((row) => !existing.has(row.professionalId))
   }, [contacts, professionals])
 
-  function toggleSupervisor(professionalId: string, checked: boolean) {
-    setDraft((current) => {
-      const nextIds = checked
-        ? [...new Set([...current.supervisingProfessionalIds, professionalId])]
-        : current.supervisingProfessionalIds.filter((id) => id !== professionalId)
-      return { ...current, supervisingProfessionalIds: nextIds }
-    })
+  function selectPrescriber(professionalId: string) {
+    setDraft((current) => ({
+      ...current,
+      supervisingProfessionalId: professionalId || null,
+    }))
   }
 
   async function handleAddProfessional() {
@@ -163,7 +162,7 @@ export function MedicalSupervisionPanel({
           : [...current, added]
       )
     }
-    toggleSupervisor(pendingProfessionalId, true)
+    selectPrescriber(pendingProfessionalId)
     setPendingProfessionalId("")
     setAddOpen(false)
     router.refresh()
@@ -209,42 +208,29 @@ export function MedicalSupervisionPanel({
                   next === "yes" || next === "no" ? next : null
                 setDraft((current) => ({
                   takingMedication,
-                  supervisingProfessionalIds:
-                    takingMedication === "yes" ? current.supervisingProfessionalIds : [],
+                  supervisingProfessionalId:
+                    takingMedication === "yes" ? current.supervisingProfessionalId : null,
                 }))
               }}
             />
 
             {draft.takingMedication === "yes" ? (
               <div className="space-y-3 border-l-2 border-muted pl-4">
-                <p className="text-sm font-medium">Supervising professional</p>
                 {selectableProfessionals.length === 0 ? (
                   <p className="text-sm italic text-muted-foreground">
                     No treating professionals recorded yet.
                   </p>
                 ) : (
-                  <div className="space-y-2">
-                    {selectableProfessionals.map((professional) => {
-                      const checked = draft.supervisingProfessionalIds.includes(
-                        professional.professionalId
-                      )
-                      const id = `med_supervisor_${professional.professionalId}`
-                      const rowLabel = formatMedicalContactLabel(professional)
-                      return (
-                        <TickField
-                          key={professional.professionalId}
-                          id={id}
-                          label={rowLabel}
-                          hideLabel
-                          rowLabel={rowLabel}
-                          checked={checked}
-                          onChange={(state) =>
-                            toggleSupervisor(professional.professionalId, state)
-                          }
-                        />
-                      )
-                    })}
-                  </div>
+                  <SingleChoiceField
+                    id="med_prescribing_doctor"
+                    label={PRESCRIBING_DOCTOR_ROLE}
+                    value={draft.supervisingProfessionalId ?? ""}
+                    options={selectableProfessionals.map((professional) => ({
+                      value: professional.professionalId,
+                      label: formatMedicalContactLabel(professional),
+                    }))}
+                    onChange={selectPrescriber}
+                  />
                 )}
 
                 <button

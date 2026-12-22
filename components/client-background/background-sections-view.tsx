@@ -29,7 +29,7 @@ import {
 } from "@/components/client-background/medical-supervision-panel"
 import { CaregiversSection } from "@/components/client-background/caregivers-section"
 import { IntakeLinkLines } from "@/components/client-background/intake-link-lines"
-import { MedicalProfessionalsSummary } from "@/components/medical-contacts/medical-professionals-summary"
+import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
 import { RecordCard } from "@/components/shared/details"
 import { formatAustralianPhone } from "@/lib/format/phone"
 import {
@@ -328,9 +328,9 @@ export function BackgroundSectionsView({
               {emergencyContactRows.map((row) => (
                 <div key={row.contactId} className="py-2.5">
                   <RecordCard
+                    role={row.role ?? undefined}
                     name={row.name.trim() || "Unnamed"}
                     facts={[
-                      row.role,
                       row.phone?.trim() ? formatAustralianPhone(row.phone) : null,
                       row.email,
                     ]}
@@ -366,10 +366,20 @@ export function BackgroundSectionsView({
               onCounts={setIntakeLinkCounts}
             />
           ) : null}
-          <MedicalProfessionalsSummary
-            contacts={medicalContactLines}
+          <TreatingProfessionals
+            contacts={medicalContactLines.map((row) => ({
+              id: row.id,
+              professionalId: row.professionalId,
+              name: row.name,
+              isMain: row.isMain,
+              organisationName: row.organisationName,
+              phone: row.phone,
+            }))}
             medication={medication}
-            onOpen={() => setOpenEditor("medical")}
+            scope="all"
+            facts="organisation"
+            onOpenMissing={() => setOpenEditor("medical")}
+            onOpenContact={() => setOpenEditor("medical")}
             onAdd={() => setOpenEditor("medical")}
           />
           <div id="check-medication" className="scroll-mt-24">
@@ -680,6 +690,7 @@ export function BackgroundSectionsView({
           clientId={clientId}
           contacts={medicalContactItems}
           professionals={professionals}
+          medication={medication}
           onClose={closeEditor}
         />
       ) : null}

@@ -37,15 +37,14 @@ export function EmergencyContactsSection({
           {contacts.map((contact) => (
             <li key={contact.contactId}>
               <RecordCard
+                role={contact.role ?? undefined}
                 name={contact.name}
                 facts={[
-                  contact.role,
                   contact.phone?.trim()
                     ? formatAustralianPhone(contact.phone)
                     : null,
                   contact.email,
                 ]}
-                ariaLabel={`Edit ${contact.name}`}
                 onOpen={() => openEdit(contact)}
               />
             </li>

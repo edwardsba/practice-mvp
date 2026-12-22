@@ -4,6 +4,7 @@ import type { ReactNode, Ref } from "react"
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 
+import { EmptyValue } from "@/components/shared/details/empty-value"
 import { cn } from "@/lib/utils"
 
 const cardClass =
@@ -13,11 +14,17 @@ function factsLine(facts: readonly (string | null | undefined)[] | undefined): s
   return (facts ?? []).map((fact) => fact?.trim() ?? "").filter(Boolean).join(" · ")
 }
 
+function hasName(name: ReactNode): boolean {
+  return name != null && name !== false && name !== ""
+}
+
 /**
- * A person or contact (DP-6): name, key facts on one muted line, and an arrow
- * when the card opens something. An action sits beside the card, never inside it.
+ * A person or contact (DP-6): optional role, name, key facts on one muted line,
+ * and an arrow when the card opens something. An action sits beside the card,
+ * never inside it. A screen reader reads role, name, then details.
  */
 export function RecordCard({
+  role,
   name,
   facts,
   href,
@@ -26,7 +33,9 @@ export function RecordCard({
   ariaLabel,
   buttonRef,
 }: {
-  name: string
+  /** What this person is to the client. Shown above the name, 12 px, muted. */
+  role?: string
+  name?: ReactNode
   facts?: readonly (string | null | undefined)[]
   href?: string
   onOpen?: () => void
@@ -37,10 +46,29 @@ export function RecordCard({
 }) {
   const line = factsLine(facts)
   const opens = Boolean(href || onOpen)
+  const roleText = role?.trim() ?? ""
   const body = (
     <>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold break-words [overflow-wrap:anywhere]">{name}</span>
+        {roleText ? (
+          <span className="block text-xs font-normal text-muted-foreground break-words [overflow-wrap:anywhere]">
+            {roleText}
+          </span>
+        ) : null}
+        {hasName(name) ? (
+          <span
+            className={cn(
+              "block text-sm font-semibold break-words [overflow-wrap:anywhere]",
+              roleText && "mt-0.5"
+            )}
+          >
+            {name}
+          </span>
+        ) : roleText ? (
+          <span className="mt-0.5 block">
+            <EmptyValue />
+          </span>
+        ) : null}
         {line ? (
           <span className="mt-0.5 block text-sm text-muted-foreground break-words [overflow-wrap:anywhere]">
             {line}

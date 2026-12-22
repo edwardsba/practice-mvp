@@ -7,8 +7,8 @@ import { AppointmentPanelHost } from "@/components/appointments/appointment-pane
 import { ClientAgreementCard } from "@/components/clients/client-agreement-card"
 import { ClientContactDetailsCard } from "@/components/clients/client-contact-details-card"
 import { ClientPanel } from "@/components/clients/client-panel"
+import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
 import {
-  AnswerList,
   DetailLine,
   DetailList,
   EmptyValue,
@@ -68,10 +68,7 @@ import {
   formatStressorsSummary,
 } from "@/lib/clients/stressors-summary"
 import { loadMedicalContactsForClient } from "@/lib/medical-contacts/load"
-import {
-  formatMedicalContactLabel,
-  resolveMainMedicalContact,
-} from "@/lib/medical-contacts/rules"
+import { formatMedicalContactLabel } from "@/lib/medical-contacts/rules"
 import {
   ATTENDANCE_RISK_CONFIG,
   CLIENT_STATUS_CONFIG,
@@ -214,23 +211,7 @@ export default async function ClientDetailPage({
   }
 
   const backgroundPanel = buildBackgroundPanelSummary(background)
-  const mainMedicalContact = resolveMainMedicalContact(medicalContacts)
-  const mainGpLine = mainMedicalContact
-    ? [
-        formatMedicalContactLabel(mainMedicalContact.professional),
-        mainMedicalContact.organisationName?.trim(),
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : null
   const medication = background?.medication
-  const supervisorIds = medication?.supervisingProfessionalIds ?? []
-  const supervisorNames = supervisorIds
-    .map((id) => {
-      const row = medicalContacts.find((contact) => contact.professionalId === id)
-      return row ? formatMedicalContactLabel(row.professional) : null
-    })
-    .filter((name): name is string => Boolean(name))
   const crisisPlanLabel = formatCrisisPlanSummary(activeCrisisPlan)
 
   const treatmentPlanHref = activeTreatmentPlan
@@ -362,9 +343,9 @@ export default async function ClientDetailPage({
               {emergencyContacts.map((contact) => (
                 <RecordCard
                   key={contact.contactId}
+                  role={contact.role ?? undefined}
                   name={contact.name}
                   facts={[
-                    contact.role,
                     contact.phone?.trim()
                       ? formatAustralianPhone(contact.phone)
                       : null,
@@ -374,23 +355,22 @@ export default async function ClientDetailPage({
               ))}
             </div>
           )}
+          <div className="mt-3">
+            <TreatingProfessionals
+              contacts={medicalContacts.map((contact) => ({
+                id: contact.medicalContactId,
+                professionalId: contact.professionalId,
+                name: formatMedicalContactLabel(contact.professional),
+                isMain: contact.isMain,
+                organisationName: contact.organisationName,
+                phone: contact.phone,
+              }))}
+              medication={medication}
+              scope="main-and-prescriber"
+              facts="organisation"
+            />
+          </div>
           <DetailList>
-            <DetailLine
-              label="Main GP"
-              value={mainGpLine ?? <EmptyValue />}
-            />
-            <DetailLine
-              label="Prescribing doctor"
-              value={
-                supervisorNames.length > 0 ? (
-                  <AnswerList items={supervisorNames} />
-                ) : medication?.takingMedication === "no" ? (
-                  "No medication"
-                ) : (
-                  <EmptyValue />
-                )
-              }
-            />
             <DetailLine
               label="Crisis plan"
               value={

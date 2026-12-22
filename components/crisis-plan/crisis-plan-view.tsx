@@ -96,9 +96,9 @@ export function CrisisPlanView({
               {contacts.map((contact) => (
                 <li key={contact.contactId}>
                   <RecordCard
+                    role={contact.role ?? undefined}
                     name={contact.name}
                     facts={[
-                      contact.role,
                       contact.phone?.trim()
                         ? formatAustralianPhone(contact.phone)
                         : null,

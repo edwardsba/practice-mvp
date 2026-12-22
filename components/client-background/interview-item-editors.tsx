@@ -389,16 +389,23 @@ export function InterviewMedicalContactsEditor({
   clientId,
   contacts,
   professionals,
+  medication,
   onClose,
 }: {
   clientId: string
   contacts: ComponentProps<typeof MedicalContactsSection>["contacts"]
   professionals: ComponentProps<typeof MedicalContactsSection>["professionals"]
+  medication: ComponentProps<typeof MedicalContactsSection>["medication"]
   onClose: () => void
 }) {
   return (
     <InterviewEditorShell title="GP and treating professionals" onClose={onClose}>
-      <MedicalContactsSection clientId={clientId} contacts={contacts} professionals={professionals} />
+      <MedicalContactsSection
+        clientId={clientId}
+        contacts={contacts}
+        professionals={professionals}
+        medication={medication}
+      />
     </InterviewEditorShell>
   )
 }

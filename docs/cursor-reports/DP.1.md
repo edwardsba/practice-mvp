@@ -194,3 +194,64 @@ Nothing was left for Ben.
 ## Privacy
 
 None. No new field, log, URL or store. The same statuses are shown to the same signed-in practitioner.
+
+# DP.1.3 — one card for each professional, and no bullet for one answer
+
+Continued on `test/dp1-details` from `17a098f`. `main` was not merged. No migration. No database writes.
+
+Treating professionals were drawn three ways. They now use one shared component, `TreatingProfessionals`. Emergency contacts use the same record card, with the role above the name. One answer in `AnswerList` is plain text.
+
+## What changed
+
+- `RecordCard` accepts an optional `role`: 12 px, muted grey, sentence case, above the name. With a role and no name, the card shows `EmptyValue`, or a real answer such as "No medication", in place of the name. A screen reader reads role, name, then details. A card with no role looks as it did.
+- `TreatingProfessionals` decides who is shown, in order, and with which role. Client details, Background and the edit form use it. The old summary, the two detail lines, the "Other professionals" heading, and the separate name lookups are gone.
+- One person who is both main GP and prescribing doctor shows once, first, as "Main GP · Prescribing doctor". Each further prescribing doctor gets a card. Client details still shows only the main GP and the prescribing doctors.
+- "Supervises medication" is no longer on the grey line. The role says it. The edit form still uses that fact to block removal.
+- Emergency contacts on Client details, Background, the edit form and the crisis plan put the saved role above the name. Phone and email stay on the grey line. With no role, there is no role line. Family tree and connected people cards are unchanged.
+- `AnswerList` shows one item as plain text. Two or more keep a bullet each.
+- "Add treating professional" on Background is unchanged.
+- The interview's medical-contacts form now receives the medication record, so its cards use the same prescribing doctors as the Background summary. What is saved is unchanged.
+- DP-5, DP-6 and DT-6 were updated. The shared component is on the GU-9 list. The guard, with no allowlist, fails when a file outside that component writes those role words.
+
+## Facts shown
+
+### Treating professionals
+
+| Place | Before | Now |
+| --- | --- | --- |
+| Client details, Main GP | Detail line. Name and profession, then organisation. Not tappable. Empty: Not recorded | Card. Role Main GP. Name and profession. Grey line: organisation and phone. Not tappable. Empty: role with Not recorded |
+| Client details, Prescribing doctor | Detail line. Names and professions, as bullets when there were two or more. Empty: Not recorded, or No medication | Card for each prescribing doctor. Role Prescribing doctor, or Main GP · Prescribing doctor when that person is also the main GP. Name and profession. Grey line: organisation and phone. Empty: role with Not recorded, or No medication |
+| Client details, anyone else | Not shown | Not shown |
+| Background, Main GP | Detail line. Name and profession, then organisation. Opens the section form. Empty: Not recorded, and the line opens the same form | Card. Role Main GP. Name and profession. Grey line: organisation and phone. Opens the section form. Empty card opens the same form |
+| Background, Prescribing doctor | Detail line. Names only. Opens the section form. Empty: Not recorded or No medication | Card for each prescribing doctor. Name and profession. Grey line: organisation and phone. Opens the section form |
+| Background, everyone else | Heading Other professionals. Card: name and profession, organisation, phone. Opens the section form. None: None recorded | Card. Role Other professional. Name and profession. Grey line: organisation and phone. Opens the section form. None: nothing |
+| Edit form, Main GP | Detail line. Name and profession. Not tappable. Empty: Not recorded | Card. Role Main GP. Name and profession. Grey line: the note. Opens that contact's form. Empty card does not open a form |
+| Edit form, Prescribing doctor | Detail line. Names and professions. Empty: Not recorded or No medication | Card for each prescribing doctor. Name and profession. Grey line: the note. Opens that contact's form |
+| Edit form, each saved contact | Card. Name and profession. Grey line: Supervises medication, and the note. Opens that contact's form | One card per person, in the order above. Grey line: the note only. Opens that contact's form |
+| Edit form, Add | + Add medical contact | Unchanged |
+
+Phone was already shown for other professionals on Background. It is now on the grey line of every professional card on Client details and Background, because that is the fact set for those places. Profession stays in the name, as it did.
+
+### Emergency contacts
+
+| Place | Before | Now |
+| --- | --- | --- |
+| Client details | Card. Name. Grey line: role, phone, email. Not tappable | Card. Role above the name when a role is saved. Name. Grey line: phone and email. Not tappable |
+| Background | Card. Name. Grey line: role, phone, email. Opens the section form | Card. Role above the name when a role is saved. Name. Grey line: phone and email. Opens the section form |
+| Edit form | Card. Name. Grey line: role, phone, email. Opens that contact's form | Card. Role above the name when a role is saved. Name. Grey line: phone and email. Opens that contact's form |
+| Crisis plan | Card. Name. Grey line: role, phone, email. Not tappable | Card. Role above the name when a role is saved. Name. Grey line: phone and email. Not tappable |
+
+A contact with no role saved has no role line. Empty phone and email are left out, as before.
+
+## Checks
+
+- `npx tsc --noEmit`: passed
+- `npm run test:guards`: passed
+- every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts`: 146 passed
+- `npx eslint .`: 23 errors, 69 warnings
+- `npm run build`: passed
+- Phone width: practitioner pages could not be opened (no database). A render at 375 px and 320 px covered no professionals, main GP only, prescribing doctor only, the same person as both, two prescribing doctors, no medication, several others, and a contact with no role, including long names and organisations. Nothing ran off a card.
+
+## Privacy
+
+None. No new field, log, URL or store. The same professionals and emergency contacts are shown to the same signed-in practitioner. Phone numbers already held for those professionals are now on the Client details cards as well as on Background.

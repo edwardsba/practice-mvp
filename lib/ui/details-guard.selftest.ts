@@ -33,6 +33,8 @@ const STATUS_IN_VALUE =
   /<(?:StatusBadge|[A-Z][A-Za-z]*StatusBadge|[A-Z][A-Za-z]*StatusControl)\b/g
 
 const RESULTS_VIEW = "components/assessments/answers/answer-sections.tsx"
+const TREATING_PROFESSIONALS = "components/medical-contacts/treating-professionals.tsx"
+const SAVED_PERSON_ROLE = /Main GP|Prescribing doctor|Other professional/
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -164,6 +166,13 @@ for (const file of walk(REPO_ROOT)) {
   }
   if (OLD_COMPONENTS.test(source) && inPageOrComponent) {
     offenders.push(`${rel}: old details component`)
+  }
+  if (
+    rel !== TREATING_PROFESSIONALS &&
+    (rel.startsWith("app/") || rel.startsWith("components/") || rel.startsWith("lib/")) &&
+    SAVED_PERSON_ROLE.test(source)
+  ) {
+    offenders.push(`${rel}: a saved person's role is written outside the shared professionals component`)
   }
 
   for (const name of DETAILS) {

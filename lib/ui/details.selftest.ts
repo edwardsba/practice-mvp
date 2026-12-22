@@ -37,6 +37,13 @@ assert.match(noneRecorded, /None recorded/)
 assert.match(noneRecorded, /italic/)
 console.log("ok — empty list says None recorded")
 
+const oneAnswer = html(createElement(AnswerList, { items: ["Dr Chen"] }))
+assert.match(oneAnswer, /Dr Chen/)
+assert.doesNotMatch(oneAnswer, /<ul/)
+assert.doesNotMatch(oneAnswer, /<li/)
+assert.doesNotMatch(oneAnswer, /list-disc/)
+console.log("ok — one answer is plain text")
+
 const bullets = html(
   createElement(AnswerList, { items: ["Dr Chen", "Dr Patel"] })
 )
@@ -72,6 +79,31 @@ assert.doesNotMatch(stillCard, /<a /)
 assert.doesNotMatch(stillCard, /<button/)
 assert.doesNotMatch(stillCard, /lucide-chevron-right/)
 console.log("ok — a card that opens nothing has no arrow")
+
+const roleCard = html(
+  createElement(RecordCard, {
+    role: "Partner",
+    name: "Sam Lee",
+    facts: ["0412 345 678", "sam@example.com"],
+  })
+)
+const roleAt = roleCard.indexOf("Partner")
+const nameAt = roleCard.indexOf("Sam Lee")
+const phoneAt = roleCard.indexOf("0412 345 678")
+assert.ok(roleAt >= 0 && nameAt > roleAt && phoneAt > nameAt)
+assert.match(roleCard, /text-xs/)
+assert.match(roleCard, /text-muted-foreground/)
+assert.doesNotMatch(roleCard, /uppercase/)
+console.log("ok — a role sits above the name")
+
+const missingRole = html(createElement(RecordCard, { role: "Partner" }))
+assert.match(missingRole, /Partner/)
+assert.match(missingRole, /Not recorded/)
+console.log("ok — a role with no name shows Not recorded")
+
+const noRole = html(createElement(RecordCard, { name: "Sam Lee", facts: ["Sibling"] }))
+assert.doesNotMatch(noRole, /text-xs font-normal text-muted-foreground/)
+console.log("ok — a card with no role has no role line")
 
 const link = html(
   // eslint-disable-next-line react/no-children-prop -- createElement needs children in props for tsc

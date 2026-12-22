@@ -10,13 +10,7 @@ import {
   updateMedicalContactAction,
   type MedicalContactFormState,
 } from "@/app/clients/[client_id]/medical-contacts/actions"
-import {
-  AnswerList,
-  DetailLine,
-  DetailList,
-  EmptyValue,
-  RecordCard,
-} from "@/components/shared/details"
+import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
 import { DeleteConfirmationButton } from "@/components/delete-confirmation-button"
 import { FormCheckboxField } from "@/components/treatment-plan/form-fields"
 import { Button } from "@/components/ui/button"
@@ -71,54 +65,24 @@ export function MedicalContactsSection({
   )
   const addDisabled = availableToAdd.length === 0
 
-  const mainContact = contacts.find((contact) => contact.isMain) ?? null
-  const mainGpDisplay = mainContact
-    ? formatMedicalContactLabel(mainContact.professional)
-    : null
-  const supervisorIds = medication?.supervisingProfessionalIds ?? []
-  const supervisorNames = supervisorIds
-    .map((id) => {
-      const row = contacts.find((contact) => contact.professionalId === id)
-      return row ? formatMedicalContactLabel(row.professional) : null
-    })
-    .filter((name): name is string => Boolean(name))
-
   return (
     <div className="space-y-3">
-      <DetailList>
-        <DetailLine label="Main GP" value={mainGpDisplay ?? <EmptyValue />} />
-        <DetailLine
-          label="Prescribing doctor"
-          value={
-            supervisorNames.length > 0 ? (
-              <AnswerList items={supervisorNames} />
-            ) : medication?.takingMedication === "no" ? (
-              "No medication"
-            ) : (
-              <EmptyValue />
-            )
-          }
-        />
-      </DetailList>
-      {contacts.length === 0 ? (
-        <EmptyValue list />
-      ) : (
-        <ul className="space-y-3">
-          {contacts.map((contact) => {
-            const label = formatMedicalContactLabel(contact.professional)
-            return (
-              <li key={contact.medicalContactId}>
-                <RecordCard
-                  name={label}
-                  facts={[contact.supervisesLine, contact.notes]}
-                  ariaLabel={`Edit ${label}`}
-                  onOpen={() => setEditing(contact)}
-                />
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      <TreatingProfessionals
+        contacts={contacts.map((contact) => ({
+          id: contact.medicalContactId,
+          professionalId: contact.professionalId,
+          name: formatMedicalContactLabel(contact.professional),
+          isMain: contact.isMain,
+          notes: contact.notes,
+        }))}
+        medication={medication}
+        scope="all"
+        facts="notes"
+        onOpenContact={(professionalId) => {
+          const contact = contacts.find((row) => row.professionalId === professionalId)
+          if (contact) setEditing(contact)
+        }}
+      />
 
       {addDisabled ? (
         <span className="inline-block px-1 text-sm text-muted-foreground">

@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 
 import { SectionNumberBadge, SectionStatusPill } from "@/components/shared/section-status-pill"
 import type { SectionStatus } from "@/lib/section-status"
+import { interviewSectionNumberClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 export function InterviewNumberedSection({
@@ -33,7 +34,7 @@ export function InterviewNumberedSection({
         >
           <SectionNumberBadge
             section={section}
-            className="rounded-md border-neutral-900 bg-neutral-900 text-white"
+            className={interviewSectionNumberClass}
           />
           <span className="flex-1 text-sm font-semibold">{section.title}</span>
           <SectionStatusPill section={section} />

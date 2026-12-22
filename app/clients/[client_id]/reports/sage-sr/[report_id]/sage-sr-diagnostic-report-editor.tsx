@@ -10,7 +10,7 @@ import {
   type FinaliseSageDiagnosticReportState,
 } from "@/app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions"
 import type { SageSrDiagnosticReportContent } from "@/lib/assessment-summary/load-sage-sr-diagnostic-report"
-import { statusColours } from "@/lib/ui/status-colours"
+import { documentPaperClass, statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 const BACKGROUND_FIELD_LABELS = {
@@ -69,8 +69,8 @@ export function SageSrDiagnosticReportEditor({
         value={JSON.stringify(content)}
       />
 
-      <div className="rounded-xl border bg-white p-8 shadow-sm">
-        <article className="report-document mx-auto max-w-3xl space-y-6 bg-white text-foreground">
+      <div className={`rounded-xl border ${documentPaperClass} p-8 shadow-sm`}>
+        <article className={`report-document mx-auto max-w-3xl space-y-6 ${documentPaperClass} text-foreground`}>
           <h2 className="text-lg font-semibold">{title}</h2>
           {initialContent.introduction !== null ? (
             <div>

@@ -18,6 +18,7 @@ import { formatDisplayDate } from "@/lib/funding/format"
 import { resolveSageSrDiagnosticReportContent } from "@/lib/reports/generate-sage-sr-diagnostic-pdf"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
 import { REPORT_STATUS_CONFIG } from "@/lib/status"
+import { documentPaperClass } from "@/lib/ui/status-colours"
 
 import "@/components/report/report-print.css"
 
@@ -162,7 +163,7 @@ export default async function SavedSageSrDiagnosticReportPage({
 
       {isFinalised ? (
         <div id="report-print-area" className="report-print-area">
-          <div className="rounded-xl border bg-white p-8 shadow-sm">
+          <div className={`rounded-xl border ${documentPaperClass} p-8 shadow-sm`}>
             <SageSrDiagnosticReportContentView
               title={reportTitle}
               content={content}

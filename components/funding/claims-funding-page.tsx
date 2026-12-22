@@ -34,6 +34,7 @@ import type { RelationshipToClient } from "@/lib/client-background/types"
 import {
   attentionStatusBadgeClass,
   doneStatusBadgeClass,
+  fundingProgressClass,
 } from "@/lib/ui/status-colours"
 
 type RelationshipOption = {
@@ -72,7 +73,7 @@ function ProgressBar({ used, approved }: { used: number; approved: number }) {
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
       <div
-        className="h-full rounded-full bg-slate-600"
+        className={`h-full rounded-full ${fundingProgressClass}`}
         style={{ width: `${pct}%` }}
       />
     </div>

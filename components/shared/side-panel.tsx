@@ -9,6 +9,7 @@ import {
   discardSectionFormCopy,
   resolveReturnFocusTarget,
 } from "@/lib/ui/section-form-panel"
+import { sidePanelScrimClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 /**
@@ -172,7 +173,7 @@ export function SidePanel({
       <div ref={rootRef} className="fixed inset-0 z-50 h-dvh">
         <button
           type="button"
-          className="absolute inset-0 bg-black/20"
+          className={`absolute inset-0 ${sidePanelScrimClass}`}
           aria-label="Dismiss"
           onClick={() => requestDismiss()}
         />

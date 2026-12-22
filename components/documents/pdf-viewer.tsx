@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import type * as PdfJsLib from "pdfjs-dist"
 
+import { pdfViewerPageClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 function base64ToUint8Array(base64: string): Uint8Array {
@@ -223,7 +224,7 @@ export function PdfViewer({
               ref={(node) => {
                 canvasRefs.current[index] = node
               }}
-              className="rounded border bg-white shadow-sm"
+              className={`rounded border ${pdfViewerPageClass} shadow-sm`}
             />
           ))}
         </div>

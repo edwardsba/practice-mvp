@@ -57,6 +57,7 @@ const NAMED_COLOUR =
 export function checkColourSource(rel: string, source: string, options?: { greys?: boolean }): string[] {
   if (!/\.(ts|tsx)$/.test(rel)) return []
   if (ALLOWLIST[rel]) return []
+  if (rel.endsWith(".selftest.ts")) return []
   if (GENERATOR_SKIP.some((prefix) => rel === prefix || rel.startsWith(prefix))) return []
 
   const parsed = parseSource(rel, source)
@@ -150,7 +151,7 @@ console.log("broken shadow colour:", checkColourSource("components/broken.tsx", 
 
 const offenders: string[] = []
 for (const rel of walkRepoFiles(["app", "components", "lib"])) {
-  offenders.push(...checkColourSource(rel, readFileSync(join(REPO_ROOT, rel), "utf8")))
+  offenders.push(...checkColourSource(rel, readFileSync(join(REPO_ROOT, rel), "utf8"), { greys: true }))
 }
 
 assert.deepEqual(

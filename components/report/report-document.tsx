@@ -11,6 +11,7 @@ import {
   getPhq9ResultsFromSnapshot,
 } from "@/lib/reports/snapshot"
 import { resolveTemplateKey } from "@/lib/reports/templates"
+import { documentPaperClass } from "@/lib/ui/status-colours"
 import {
   buildAssessmentSummaryParagraph,
   toAssessmentPoints,
@@ -665,7 +666,7 @@ export function ReportDocument({
     (snapshot.letterBodyJson !== null || letterBodyPending)
 
   return (
-    <article className="report-document mx-auto max-w-3xl bg-white text-foreground">
+    <article className={`report-document mx-auto max-w-3xl ${documentPaperClass} text-foreground`}>
       <header className="report-header space-y-6 pb-6">
         <LetterHeader snapshot={snapshot} />
         <h2 className="text-lg font-semibold">{snapshot.reportTitle}</h2>

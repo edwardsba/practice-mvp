@@ -7,6 +7,7 @@ import {
   updatePractice,
   type PracticeFormState,
 } from "@/app/practice/actions"
+import { TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -14,8 +15,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { doneSuccessMessageClass } from "@/lib/ui/status-colours"
 
 type Practice = {
@@ -45,87 +44,69 @@ export function PracticeForm({ practice }: { practice: Practice }) {
       </CardHeader>
       <CardContent>
         <form action={formAction} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="practice_name">Practice name</Label>
-            <Input
-              id="practice_name"
-              name="practice_name"
-              defaultValue={practice.practiceName}
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="location_nickname">Location nickname</Label>
-            <Input
-              id="location_nickname"
-              name="location_nickname"
-              defaultValue={practice.locationNickname ?? ""}
-              placeholder="e.g. Woollahra, 12 Junction St"
-            />
-            <p className="text-sm text-muted-foreground">
-              A short label shown as the appointment location when no specific
-              location is set. E.g. &quot;Woollahra&quot; or &quot;12 Junction
-              St&quot;.
-            </p>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="timezone">Timezone</Label>
-            <Input
-              id="timezone"
-              name="timezone"
-              defaultValue={practice.timezone || "Australia/Sydney"}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="abn">ABN</Label>
-            <Input id="abn" name="abn" defaultValue={practice.abn ?? ""} />
-          </div>
+          <TextField
+            id="practice_name"
+            name="practice_name"
+            label="Practice name"
+            defaultValue={practice.practiceName}
+            required
+          />
+          <TextField
+            id="location_nickname"
+            name="location_nickname"
+            label="Location nickname"
+            defaultValue={practice.locationNickname ?? ""}
+            placeholder="e.g. Woollahra, 12 Junction St"
+            hint='A short label shown as the appointment location when no specific location is set. E.g. "Woollahra" or "12 Junction St".'
+          />
+          <TextField
+            id="timezone"
+            name="timezone"
+            label="Timezone"
+            defaultValue={practice.timezone || "Australia/Sydney"}
+          />
+          <TextField
+            id="abn"
+            name="abn"
+            label="ABN"
+            defaultValue={practice.abn ?? ""}
+          />
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone</Label>
-              <Input
-                id="phone"
-                name="phone"
-                type="tel"
-                defaultValue={practice.phone ?? ""}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="fax">Fax</Label>
-              <Input
-                id="fax"
-                name="fax"
-                type="tel"
-                defaultValue={practice.fax ?? ""}
-              />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              defaultValue={practice.email ?? ""}
+            <TextField
+              id="phone"
+              name="phone"
+              label="Phone"
+              type="tel"
+              defaultValue={practice.phone ?? ""}
+            />
+            <TextField
+              id="fax"
+              name="fax"
+              label="Fax"
+              type="tel"
+              defaultValue={practice.fax ?? ""}
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="website">Website</Label>
-            <Input
-              id="website"
-              name="website"
-              type="url"
-              defaultValue={practice.website ?? ""}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="address">Address</Label>
-            <Input
-              id="address"
-              name="address"
-              defaultValue={practice.address ?? ""}
-            />
-          </div>
+          <TextField
+            id="email"
+            name="email"
+            label="Email"
+            type="email"
+            defaultValue={practice.email ?? ""}
+          />
+          <TextField
+            id="website"
+            name="website"
+            label="Website"
+            type="url"
+            defaultValue={practice.website ?? ""}
+          />
+          <TextField
+            id="address"
+            name="address"
+            label="Address"
+            defaultValue={practice.address ?? ""}
+          />
           {state.error ? (
             <p className="text-sm text-destructive" role="alert">
               {state.error}

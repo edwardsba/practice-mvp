@@ -2,12 +2,8 @@
 
 import { useEffect, useState } from "react"
 
+import { SelectField } from "@/components/shared/fields"
 import { getFundingApprovalsForDropdown } from "@/lib/actions/funding"
-import { cn } from "@/lib/utils"
-
-const selectClassName = cn(
-  "flex h-9 w-full max-w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
-)
 
 type FundingApprovalOption = {
   fundingApprovalId: string
@@ -82,13 +78,13 @@ export function FundingApprovalSelect({
 
   return (
     <div className="min-w-0">
-      <select
+      <SelectField
         id="funding_approval_id"
+        label="Funding approval"
         name="funding_approval_id"
         value={selectedValue}
-        onChange={(e) => setSelectedValue(e.target.value)}
+        onChange={setSelectedValue}
         disabled={loading}
-        className={selectClassName}
       >
         <option value="">No funding approval (private)</option>
         {options.map((option) => (
@@ -101,7 +97,7 @@ export function FundingApprovalSelect({
             {option.isInactive ? " (inactive)" : ""}
           </option>
         ))}
-      </select>
+      </SelectField>
     </div>
   )
 }

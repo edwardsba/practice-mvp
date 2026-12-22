@@ -2,10 +2,8 @@
 
 import { useState } from "react"
 
+import { TextField, TickField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import type { CheckboxOption } from "@/lib/crisis-plans/fields"
 import type {
   EmergencyContactInput,
@@ -27,17 +25,16 @@ export function FormCheckboxField({
   const [checked, setChecked] = useState(defaultChecked)
 
   return (
-    <div className="flex items-start gap-3">
-      <Checkbox
+    <>
+      <TickField
         id={id}
+        label={label}
+        look="plain"
         checked={checked}
-        onCheckedChange={(value) => setChecked(value === true)}
+        onChange={setChecked}
       />
       <input type="hidden" name={name} value={checked ? "on" : ""} />
-      <Label htmlFor={id} className="cursor-pointer font-normal leading-snug">
-        {label}
-      </Label>
-    </div>
+    </>
   )
 }
 
@@ -75,15 +72,19 @@ export function MultiSelectSectionFields({
           <p className="text-sm font-medium">Other</p>
           {otherItems.map((item, index) => (
             <div key={index} className="flex gap-2">
-              <Input
+              <TextField
+                id={`${prefix}_other_${index}`}
                 name={`${prefix}_other`}
+                label="Custom item"
+                hideLabel
                 value={item}
-                onChange={(e) =>
+                onChange={(text) =>
                   setOtherItems((items) =>
-                    items.map((row, i) => (i === index ? e.target.value : row))
+                    items.map((row, i) => (i === index ? text : row))
                   )
                 }
                 placeholder="Custom item"
+                className="min-w-0 flex-1"
               />
               <Button
                 type="button"
@@ -165,43 +166,35 @@ export function EmergencyContactsFormFields({
             key={contact.contactId ?? `new-${index}`}
             className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2"
           >
-            <div className="space-y-2">
-              <Label htmlFor={`contact_role_${index}`}>Role</Label>
-              <Input
-                id={`contact_role_${index}`}
-                value={contact.role}
-                onChange={(e) => updateRow(index, "role", e.target.value)}
-                placeholder="e.g. Partner"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor={`contact_name_${index}`}>Name</Label>
-              <Input
-                id={`contact_name_${index}`}
-                value={contact.name}
-                onChange={(e) => updateRow(index, "name", e.target.value)}
-                placeholder="Full name"
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor={`contact_phone_${index}`}>Phone</Label>
-              <Input
-                id={`contact_phone_${index}`}
-                value={contact.phone}
-                onChange={(e) => updateRow(index, "phone", e.target.value)}
-                placeholder="Phone number"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor={`contact_email_${index}`}>Email</Label>
-              <Input
-                id={`contact_email_${index}`}
-                value={contact.email}
-                onChange={(e) => updateRow(index, "email", e.target.value)}
-                placeholder="Email address"
-              />
-            </div>
+            <TextField
+              id={`contact_role_${index}`}
+              label="Role"
+              value={contact.role}
+              onChange={(role) => updateRow(index, "role", role)}
+              placeholder="e.g. Partner"
+            />
+            <TextField
+              id={`contact_name_${index}`}
+              label="Name"
+              value={contact.name}
+              onChange={(name) => updateRow(index, "name", name)}
+              placeholder="Full name"
+              required
+            />
+            <TextField
+              id={`contact_phone_${index}`}
+              label="Phone"
+              value={contact.phone}
+              onChange={(phone) => updateRow(index, "phone", phone)}
+              placeholder="Phone number"
+            />
+            <TextField
+              id={`contact_email_${index}`}
+              label="Email"
+              value={contact.email}
+              onChange={(email) => updateRow(index, "email", email)}
+              placeholder="Email address"
+            />
             <div className="sm:col-span-2">
               <Button
                 type="button"

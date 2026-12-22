@@ -5,6 +5,7 @@ import type { ReactNode } from "react"
 import { ElementControl } from "@/components/assessments/form/element-control"
 import type { ListEntryPresentation } from "@/components/assessments/form/list-entry-input"
 import { PrefilledTag } from "@/components/shared/prefilled-tag"
+import { Label } from "@/components/ui/label"
 import {
   CONDITION_PREFILL_HINT,
   questionDisplayLabel,
@@ -194,7 +195,7 @@ export function AssessmentFormCore({
             ) : null
           ) : (
             <div>
-              <label
+              <Label
                 id={`el-${element.elementKey}-label`}
                 htmlFor={
                   element.elementType === "long_text" ||
@@ -225,7 +226,7 @@ export function AssessmentFormCore({
                   </span>
                 ) : null}
                 {prefilledKeys?.has(element.elementKey) ? <PrefilledTag /> : null}
-              </label>
+              </Label>
               {isGroupFirst ? (
                 <p className="text-xs text-muted-foreground">
                   Answer at least one of these.

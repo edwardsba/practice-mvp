@@ -11,13 +11,15 @@ import {
 } from "@/app/appointments/actions"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { DateTimeField } from "@/components/shared/date-fields"
+import {
+  LongTextField,
+  SelectField,
+} from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
 } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { getAppointmentTypesForDropdown } from "@/lib/actions/appointment-types"
 import {
   APPOINTMENT_DURATIONS,
@@ -31,12 +33,6 @@ import {
   type AppointmentTypeOption,
   type AvailabilityBlock,
 } from "@/lib/appointments/resolve-mode"
-import { cn } from "@/lib/utils"
-
-const selectClassName = cn(
-  "flex h-9 w-full max-w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
-)
-
 type ClientOption = {
   clientId: string
   firstName: string
@@ -337,14 +333,13 @@ export function AppointmentForm({
         <Card className="max-w-xl">
           <CardContent className="space-y-4 pt-6">
             <div className="space-y-2">
-              <Label htmlFor="client_id">Client</Label>
-              <select
+              <SelectField
                 id="client_id"
+                label="Client"
                 name="client_id"
                 required
                 value={selectedClientId}
-                onChange={(event) => setSelectedClientId(event.target.value)}
-                className={selectClassName}
+                onChange={setSelectedClientId}
               >
                 <option value="" disabled>
                   Select a client
@@ -354,7 +349,7 @@ export function AppointmentForm({
                     {clientLabel(client)}
                   </option>
                 ))}
-              </select>
+              </SelectField>
               {onCreateRelated ? (
                 <button
                   type="button"
@@ -388,112 +383,85 @@ export function AppointmentForm({
               }}
             />
 
-            <div className="min-w-0 space-y-2">
-              <Label htmlFor="funding_approval_id">Funding approval</Label>
-              <FundingApprovalSelect
-                key={selectedClientId}
-                clientId={selectedClientId}
-                defaultValue={initialValues?.fundingApprovalId}
-                onSelectionChange={handleFundingApprovalChange}
-              />
-            </div>
+            <FundingApprovalSelect
+              key={selectedClientId}
+              clientId={selectedClientId}
+              defaultValue={initialValues?.fundingApprovalId}
+              onSelectionChange={handleFundingApprovalChange}
+            />
 
-            <div className="space-y-2">
-              <Label htmlFor="appointment_type_id">Appointment type</Label>
-              <select
-                id="appointment_type_id"
-                name="appointment_type_id"
-                value={selectedAppointmentTypeId}
-                onChange={(event) => {
-                  isManualTypeSelection.current = true
-                  userPickedType.current = true
-                  setSelectedAppointmentTypeId(event.target.value)
-                }}
-                disabled={!selectedClientId || loadingAppointmentTypes}
-                className={selectClassName}
+            <SelectField
+              id="appointment_type_id"
+              label="Appointment type"
+              name="appointment_type_id"
+              value={selectedAppointmentTypeId}
+              onChange={(value) => {
+                isManualTypeSelection.current = true
+                userPickedType.current = true
+                setSelectedAppointmentTypeId(value)
+              }}
+              disabled={!selectedClientId || loadingAppointmentTypes}
+              emptyLabel="Select appointment type"
+              options={appointmentTypeOptions.map((option) => ({
+                value: option.appointmentTypeId,
+                label: option.nickname,
+              }))}
+            />
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField
+                id="duration_minutes"
+                label="Duration"
+                name="duration_minutes"
+                required
+                value={duration}
+                onChange={setDuration}
               >
-                <option value="">Select appointment type</option>
-                {appointmentTypeOptions.map((option) => (
-                  <option
-                    key={option.appointmentTypeId}
-                    value={option.appointmentTypeId}
-                  >
-                    {option.nickname}
+                {APPOINTMENT_DURATIONS.map((durationOption) => (
+                  <option key={durationOption} value={durationOption}>
+                    {durationOption} min
                   </option>
                 ))}
-              </select>
+              </SelectField>
+              <SelectField
+                id="mode"
+                label="Mode"
+                name="mode"
+                required
+                value={mode}
+                onChange={setMode}
+              >
+                {APPOINTMENT_MODES.map((modeOption) => (
+                  <option key={modeOption} value={modeOption}>
+                    {APPOINTMENT_MODE_LABELS[modeOption]}
+                  </option>
+                ))}
+              </SelectField>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="duration_minutes">Duration</Label>
-                <select
-                  id="duration_minutes"
-                  name="duration_minutes"
-                  required
-                  value={duration}
-                  onChange={(event) => setDuration(event.target.value)}
-                  className={selectClassName}
-                >
-                  {APPOINTMENT_DURATIONS.map((durationOption) => (
-                    <option key={durationOption} value={durationOption}>
-                      {durationOption} min
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="mode">Mode</Label>
-                <select
-                  id="mode"
-                  name="mode"
-                  required
-                  value={mode}
-                  onChange={(event) => setMode(event.target.value)}
-                  className={selectClassName}
-                >
-                  {APPOINTMENT_MODES.map((modeOption) => (
-                    <option key={modeOption} value={modeOption}>
-                      {APPOINTMENT_MODE_LABELS[modeOption]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="membership_id">Location</Label>
-                <select
-                  id="membership_id"
-                  name="membership_id"
-                  value={membershipId}
-                  onChange={(event) => setMembershipId(event.target.value)}
-                  className={selectClassName}
-                >
-                  <option value="">Select practice</option>
-                  {practiceMemberships.map((membership) => (
-                    <option
-                      key={membership.membershipId}
-                      value={membership.membershipId}
-                    >
-                      {membership.practiceName}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="notes">Notes</Label>
-              <Textarea
-                id="notes"
-                name="notes"
-                rows={4}
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
+              <SelectField
+                id="membership_id"
+                label="Location"
+                name="membership_id"
+                value={membershipId}
+                onChange={setMembershipId}
+                emptyLabel="Select practice"
+                options={practiceMemberships.map((membership) => ({
+                  value: membership.membershipId,
+                  label: membership.practiceName,
+                }))}
               />
             </div>
+
+            <LongTextField
+              id="notes"
+              label="Notes"
+              name="notes"
+              rows={4}
+              value={notes}
+              onChange={setNotes}
+            />
 
             {state.error ? (
               <p className="text-sm text-destructive" role="alert">

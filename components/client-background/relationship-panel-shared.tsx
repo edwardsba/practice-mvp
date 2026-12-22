@@ -5,6 +5,7 @@ import { ChevronRight, X } from "lucide-react"
 
 import { FlexibleDateField } from "@/components/shared/date-fields"
 import {
+  ChoiceButtons,
   LongTextField,
   SelectField,
   SingleChoiceField,
@@ -322,25 +323,12 @@ export function PersonFields({
   function patch(partial: Partial<PersonDraft>) {
     onChange({ ...draft, ...partial })
   }
-  /** FD-8: a stored "not recorded" value shows as empty. */
-  function recorded(value: string): string {
-    const text = value.trim().toLowerCase()
-    if (!text || text === "not recorded" || text === "not_recorded") return ""
-    return value
-  }
   const role = person.blockRole
   const kind = block?.kind
   const childTypes = kind ? childTypesForBlock(kind) : []
   const siblingTypes = kind ? siblingTypesForBlock(kind) : []
+  /** Prompt example lists four Sex choices as tap buttons; SEX_OPTIONS is four. */
   const sexOptions = SEX_OPTIONS.map((option) => ({ value: option, label: option }))
-  const healthOptions = HEALTH_STATUSES.map((option) => ({
-    value: option,
-    label: HEALTH_STATUS_LABELS[option],
-  }))
-  const ratingOptions = RELATIONSHIP_RATING_VALUES.map((option) => ({
-    value: option,
-    label: RELATIONSHIP_RATING_LABELS[option],
-  }))
 
   const childTypeOptions = childTypes.map((type) => ({
     value: type,
@@ -350,33 +338,60 @@ export function PersonFields({
     value: type,
     label: SIBLING_BLOCK_TYPE_LABELS[type],
   }))
+  // Prompt example: Full | Half | Step | Adoptive — when the block offers ≤4 types, use taps.
   const typeField =
     role === "child" && childTypes.length > 0 ? (
-      <SingleChoiceField
-        id={`${idPrefix}-child-type`}
-        label="Type"
-        value={recorded(draft.blockRoleType)}
-        onChange={(blockRoleType) => patch({ blockRoleType })}
-        options={childTypeOptions}
-      />
+      childTypeOptions.length <= 4 ? (
+        <ChoiceButtons
+          id={`${idPrefix}-child-type`}
+          label="Type"
+          value={draft.blockRoleType}
+          onChange={(blockRoleType) => patch({ blockRoleType })}
+          options={[...childTypeOptions, { value: "", label: "Not recorded" }].slice(0, 4)}
+        />
+      ) : (
+        <SelectField
+          id={`${idPrefix}-child-type`}
+          label="Type"
+          value={draft.blockRoleType}
+          onChange={(blockRoleType) => patch({ blockRoleType })}
+          emptyLabel="Not recorded"
+          options={childTypeOptions}
+        />
+      )
     ) : role === "sibling" && siblingTypes.length > 0 ? (
-      <SingleChoiceField
-        id={`${idPrefix}-sibling-type`}
-        label="Type"
-        value={recorded(draft.blockRoleType)}
-        onChange={(blockRoleType) => patch({ blockRoleType })}
-        options={siblingTypeOptions}
-      />
+      siblingTypeOptions.length <= 4 ? (
+        <ChoiceButtons
+          id={`${idPrefix}-sibling-type`}
+          label="Type"
+          value={draft.blockRoleType}
+          onChange={(blockRoleType) => patch({ blockRoleType })}
+          options={siblingTypeOptions}
+        />
+      ) : (
+        <SelectField
+          id={`${idPrefix}-sibling-type`}
+          label="Type"
+          value={draft.blockRoleType}
+          onChange={(blockRoleType) => patch({ blockRoleType })}
+        >
+          {siblingTypes.map((type) => (
+            <option key={type} value={type}>
+              {SIBLING_BLOCK_TYPE_LABELS[type]}
+            </option>
+          ))}
+        </SelectField>
+      )
     ) : null
 
   if (basicsOnly) {
     return (
       <div className="space-y-3">
         <TextField id={`${idPrefix}-name`} label="Name" value={draft.givenName} onChange={(givenName) => patch({ givenName })} />
-        <SingleChoiceField
+        <ChoiceButtons
           id={`${idPrefix}-sex`}
           label="Sex"
-          value={recorded(draft.sex)}
+          value={draft.sex}
           onChange={(sex) => patch({ sex })}
           options={sexOptions}
         />
@@ -391,8 +406,9 @@ export function PersonFields({
           <SelectField
             id={`${idPrefix}-caregiver`}
             label="Relationship"
-            value={recorded(draft.blockRoleType)}
+            value={draft.blockRoleType}
             onChange={(blockRoleType) => patch({ blockRoleType })}
+            emptyLabel="Not recorded"
             options={CAREGIVER_RELATIONSHIPS.map((type) => ({
               value: type,
               label: CAREGIVER_RELATIONSHIP_LABELS[type],
@@ -408,16 +424,16 @@ export function PersonFields({
       <PanelGroup title="Person's details" index={groupIndexOffset}>
         <div className="space-y-3">
           <TextField id={`${idPrefix}-name`} label="Name" value={draft.givenName} onChange={(givenName) => patch({ givenName })} />
-          <SingleChoiceField
+          <ChoiceButtons
             id={`${idPrefix}-sex`}
             label="Sex"
-            value={recorded(draft.sex)}
+            value={draft.sex}
             onChange={(sex) => patch({ sex })}
             options={sexOptions}
           />
           {typeField}
           {role === "parent" ? (
-            <SingleChoiceField
+            <ChoiceButtons
               id={`${idPrefix}-parent`}
               label="Parent"
               value={draft.blockRoleType || "mother"}
@@ -432,8 +448,9 @@ export function PersonFields({
             <SelectField
               id={`${idPrefix}-caregiver`}
               label="Relationship"
-              value={recorded(draft.blockRoleType)}
+              value={draft.blockRoleType}
               onChange={(blockRoleType) => patch({ blockRoleType })}
+              emptyLabel="Not recorded"
               options={CAREGIVER_RELATIONSHIPS.map((type) => ({
                 value: type,
                 label: CAREGIVER_RELATIONSHIP_LABELS[type],
@@ -444,6 +461,7 @@ export function PersonFields({
             <TickField
               id={`${idPrefix}-not-known`}
               label="Not known"
+              look="plain"
               checked={draft.notKnown}
               onChange={(notKnown) => patch({ notKnown })}
             />
@@ -460,17 +478,21 @@ export function PersonFields({
 
       <PanelGroup title="Health" index={groupIndexOffset + 1}>
         <div className="space-y-3">
-          <SingleChoiceField
+          <SelectField
             id={`${idPrefix}-health`}
             label="Health"
-            value={recorded(draft.healthStatus)}
+            value={draft.healthStatus}
             onChange={(healthStatus) =>
               patch({
                 healthStatus: healthStatus as PersonDraft["healthStatus"],
                 deceased: healthStatus === "deceased",
               })
             }
-            options={healthOptions}
+            emptyLabel="Not recorded"
+            options={HEALTH_STATUSES.map((option) => ({
+              value: option,
+              label: HEALTH_STATUS_LABELS[option],
+            }))}
           />
           {draft.healthStatus === "deceased" || draft.deceased ? (
             <FlexibleDateField
@@ -489,10 +511,11 @@ export function PersonFields({
           <SelectField
             id={`${idPrefix}-living`}
             label="Living situation"
-            value={recorded(draft.livingSituation)}
+            value={draft.livingSituation}
             onChange={(livingSituation) =>
               patch({ livingSituation: livingSituation as PersonDraft["livingSituation"] })
             }
+            emptyLabel="Not recorded"
             options={RELATIONSHIP_LIVING_SITUATIONS.map((option) => ({
               value: option,
               label: RELATIONSHIP_LIVING_SITUATION_LABELS[option],
@@ -501,8 +524,9 @@ export function PersonFields({
           <SelectField
             id={`${idPrefix}-dependency`}
             label="Dependency"
-            value={recorded(draft.dependency)}
+            value={draft.dependency}
             onChange={(dependency) => patch({ dependency: dependency as PersonDraft["dependency"] })}
+            emptyLabel="Not recorded"
             options={DEPENDENCY_VALUES.map((option) => ({
               value: option,
               label: DEPENDENCY_LABELS[option],
@@ -513,19 +537,31 @@ export function PersonFields({
 
       <PanelGroup title="Relationship with client" index={groupIndexOffset + 3}>
         <div className="space-y-3">
-          <SingleChoiceField
+          <ChoiceButtons
             id={`${idPrefix}-support`}
             label="Supportive"
-            value={recorded(draft.supportive)}
+            value={draft.supportive}
             onChange={(supportive) => patch({ supportive: supportive as PersonDraft["supportive"] })}
-            options={ratingOptions}
+            options={[
+              ...RELATIONSHIP_RATING_VALUES.map((option) => ({
+                value: option,
+                label: RELATIONSHIP_RATING_LABELS[option],
+              })),
+              { value: "", label: "Not recorded" },
+            ]}
           />
-          <SingleChoiceField
+          <ChoiceButtons
             id={`${idPrefix}-conflict`}
             label="Conflict or strain"
-            value={recorded(draft.conflict)}
+            value={draft.conflict}
             onChange={(conflict) => patch({ conflict: conflict as PersonDraft["conflict"] })}
-            options={ratingOptions}
+            options={[
+              ...RELATIONSHIP_RATING_VALUES.map((option) => ({
+                value: option,
+                label: RELATIONSHIP_RATING_LABELS[option],
+              })),
+              { value: "", label: "Not recorded" },
+            ]}
           />
           <LongTextField
             id={`${idPrefix}-comment`}
@@ -707,60 +743,48 @@ export function MoveStep({
     <>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
         <h3 className="text-sm font-medium">Move {name} to…</h3>
-        <fieldset className="space-y-1">
-          <legend className="text-sm text-muted-foreground">Relationship</legend>
-          {targets.map((item) => (
-            <label key={item.id} className="flex min-h-10 items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name={`move-block-${person.relationshipRecordId}`}
-                checked={blockId === item.id}
-                onChange={() => {
-                  setBlockId(item.id)
-                  setRole("")
-                  setRoleType("")
-                }}
-              />
-              {item.label}
-            </label>
-          ))}
-        </fieldset>
-        <fieldset className={cn("space-y-1", !blockId && "opacity-60")} disabled={!blockId}>
-          <legend className="text-sm text-muted-foreground">Role</legend>
-          {blockId ? (
-            roles.map((item) => (
-              <label key={item} className="flex min-h-10 items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  name={`move-role-${person.relationshipRecordId}`}
-                  checked={chosenRole === item}
-                  onChange={() => {
-                    setRole(item)
-                    setRoleType("")
-                  }}
-                />
-                {ROLE_LABELS[item]}
-              </label>
-            ))
-          ) : (
-            <p className="flex min-h-10 items-center text-sm text-muted-foreground">Choose a relationship first.</p>
-          )}
-        </fieldset>
+        <SingleChoiceField
+          id={`move-block-${person.relationshipRecordId}`}
+          label="Relationship"
+          look="plain"
+          value={blockId}
+          onChange={(id) => {
+            setBlockId(id)
+            setRole("")
+            setRoleType("")
+          }}
+          options={targets.map((item) => ({ value: item.id, label: item.label }))}
+        />
+        {blockId ? (
+          <SingleChoiceField
+            id={`move-role-${person.relationshipRecordId}`}
+            label="Role"
+            look="plain"
+            value={chosenRole}
+            onChange={(item) => {
+              setRole(item as BlockRole)
+              setRoleType("")
+            }}
+            options={roles.map((item) => ({ value: item, label: ROLE_LABELS[item] }))}
+          />
+        ) : (
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">Role</p>
+            <p className="text-sm text-muted-foreground">Choose a relationship first.</p>
+          </div>
+        )}
         {chosenRole && types.length > 0 ? (
-          <fieldset className="space-y-1">
-            <legend className="text-sm text-muted-foreground">Type</legend>
-            {types.map((item) => (
-              <label key={item} className="flex min-h-10 items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  name={`move-type-${person.relationshipRecordId}`}
-                  checked={chosenType === item}
-                  onChange={() => setRoleType(item)}
-                />
-                {typeOptionLabel(chosenRole, item)}
-              </label>
-            ))}
-          </fieldset>
+          <SingleChoiceField
+            id={`move-type-${person.relationshipRecordId}`}
+            label="Type"
+            look="plain"
+            value={chosenType}
+            onChange={setRoleType}
+            options={types.map((item) => ({
+              value: item,
+              label: typeOptionLabel(chosenRole, item),
+            }))}
+          />
         ) : null}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </div>

@@ -8,6 +8,7 @@ import {
   type PractitionerFormState,
 } from "@/app/practitioner/actions"
 import { TimeField } from "@/components/shared/date-fields"
+import { LongTextField, SelectField, TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -17,14 +18,8 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { formatTimeForInput } from "@/lib/dates/time"
 import { doneSuccessMessageClass } from "@/lib/ui/status-colours"
-import { cn } from "@/lib/utils"
-
-const selectClassName = cn(
-  "flex h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
-)
 
 type Profile = {
   title: string | null
@@ -44,6 +39,12 @@ type Profile = {
 }
 
 const initialState: PractitionerFormState = {}
+
+const INTERVAL_OPTIONS = [
+  { value: "15", label: "15 min" },
+  { value: "30", label: "30 min" },
+  { value: "60", label: "60 min" },
+]
 
 export function PractitionerForm({ profile }: { profile: Profile }) {
   const [state, formAction, pending] = useActionState(
@@ -101,107 +102,83 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
       <CardContent>
         <form action={formAction} className="space-y-6">
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="title">Title</Label>
-              <Input
-                id="title"
-                name="title"
-                placeholder="Dr"
-                defaultValue={profile.title ?? ""}
-              />
-            </div>
+            <TextField
+              id="title"
+              name="title"
+              label="Title"
+              placeholder="Dr"
+              defaultValue={profile.title ?? ""}
+            />
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="first_name">First name</Label>
-                <Input
-                  id="first_name"
-                  name="first_name"
-                  defaultValue={profile.firstName}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="preferred_name">Preferred name</Label>
-                <Input
-                  id="preferred_name"
-                  name="preferred_name"
-                  defaultValue={profile.preferredName ?? ""}
-                />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="last_name">Last name</Label>
-              <Input
-                id="last_name"
-                name="last_name"
-                defaultValue={profile.lastName}
+              <TextField
+                id="first_name"
+                name="first_name"
+                label="First name"
+                defaultValue={profile.firstName}
                 required
               />
+              <TextField
+                id="preferred_name"
+                name="preferred_name"
+                label="Preferred name"
+                defaultValue={profile.preferredName ?? ""}
+              />
+            </div>
+            <TextField
+              id="last_name"
+              name="last_name"
+              label="Last name"
+              defaultValue={profile.lastName}
+              required
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField
+                id="registration_number"
+                name="registration_number"
+                label="Registration number"
+                defaultValue={profile.registrationNumber ?? ""}
+              />
+              <TextField
+                id="registration_body"
+                name="registration_body"
+                label="Registration body"
+                placeholder="AHPRA"
+                defaultValue={profile.registrationBody ?? ""}
+              />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="registration_number">Registration number</Label>
-                <Input
-                  id="registration_number"
-                  name="registration_number"
-                  defaultValue={profile.registrationNumber ?? ""}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="registration_body">Registration body</Label>
-                <Input
-                  id="registration_body"
-                  name="registration_body"
-                  placeholder="AHPRA"
-                  defaultValue={profile.registrationBody ?? ""}
-                />
-              </div>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone</Label>
-                <Input
-                  id="phone"
-                  name="phone"
-                  type="tel"
-                  defaultValue={profile.phone ?? ""}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  defaultValue={profile.email ?? ""}
-                />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="report_signature">Report signature</Label>
-              <Textarea
-                id="report_signature"
-                name="report_signature"
-                rows={4}
-                placeholder="Benjamin Edwards MAPS FCCLP"
-                defaultValue={profile.reportSignature ?? ""}
+              <TextField
+                id="phone"
+                name="phone"
+                label="Phone"
+                type="tel"
+                defaultValue={profile.phone ?? ""}
               />
-              <p className="text-xs text-muted-foreground">
-                Used in report footers e.g. Benjamin Edwards MAPS FCCLP
-              </p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="report_introduction">Report introduction</Label>
-              <Textarea
-                id="report_introduction"
-                name="report_introduction"
-                rows={5}
-                defaultValue={profile.reportIntroduction ?? ""}
+              <TextField
+                id="email"
+                name="email"
+                label="Email"
+                type="email"
+                defaultValue={profile.email ?? ""}
               />
-              <p className="text-xs text-muted-foreground">
-                Used at the start of reports. Each line becomes its own numbered paragraph. For example: I am Benjamin Edwards, a registered psychologist. / I have been registered as a psychologist since 2014. / My principal therapeutic modalities include …
-              </p>
             </div>
+            <LongTextField
+              id="report_signature"
+              name="report_signature"
+              label="Report signature"
+              rows={4}
+              placeholder="Benjamin Edwards MAPS FCCLP"
+              defaultValue={profile.reportSignature ?? ""}
+              hint="Used in report footers e.g. Benjamin Edwards MAPS FCCLP"
+            />
+            <LongTextField
+              id="report_introduction"
+              name="report_introduction"
+              label="Report introduction"
+              rows={5}
+              defaultValue={profile.reportIntroduction ?? ""}
+              hint="Used at the start of reports. Each line becomes its own numbered paragraph. For example: I am Benjamin Edwards, a registered psychologist. / I have been registered as a psychologist since 2014. / My principal therapeutic modalities include …"
+            />
             <div className="space-y-2">
               <Label>Signature image</Label>
               {sigPreviewUrl ? (
@@ -263,23 +240,20 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
                 onChange={setCalendarEndTime}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="calendar_interval_minutes">Time interval</Label>
-              <select
-                id="calendar_interval_minutes"
-                name="calendar_interval_minutes"
-                value={String(intervalMinutes)}
-                onChange={(event) => setIntervalMinutes(Number(event.target.value))}
-                className={selectClassName}
-              >
-                <option value="15">15 min</option>
-                <option value="30">30 min</option>
-                <option value="60">60 min</option>
-              </select>
-              <p className="text-xs text-muted-foreground">
-                Desktop time interval (mobile is always 60 minutes)
-              </p>
-            </div>
+            <SelectField
+              id="calendar_interval_minutes"
+              name="calendar_interval_minutes"
+              label="Time interval"
+              value={String(intervalMinutes)}
+              onChange={(next) => setIntervalMinutes(Number(next))}
+              hint="Desktop time interval (mobile is always 60 minutes)"
+            >
+              {INTERVAL_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </SelectField>
           </div>
 
           {state.error ? (

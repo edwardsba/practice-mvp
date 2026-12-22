@@ -7,6 +7,7 @@ import type {
   ContactsFormState,
   SavedOrganisationSummary,
 } from "@/lib/actions/contacts"
+import { TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -14,8 +15,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 
 type OrganisationInitialValues = {
   organisationName: string
@@ -125,128 +124,95 @@ export function OrganisationForm({
           <CardTitle>Organisation details</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="organisation_name">Organisation name</Label>
-            <Input
-              id="organisation_name"
-              name="organisation_name"
-              required
-              value={organisationName}
-              onChange={(event) => setOrganisationName(event.target.value)}
-              className="min-h-11"
+          <TextField
+            id="organisation_name"
+            name="organisation_name"
+            label="Organisation name"
+            required
+            value={organisationName}
+            onChange={setOrganisationName}
+          />
+          <TextField
+            id="organisation_type"
+            name="organisation_type"
+            label="Organisation type"
+            value={organisationType}
+            onChange={setOrganisationType}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField
+              id="street_address"
+              name="street_address"
+              label="Street address"
+              value={streetAddress}
+              onChange={setStreetAddress}
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="organisation_type">Organisation type</Label>
-            <Input
-              id="organisation_type"
-              name="organisation_type"
-              value={organisationType}
-              onChange={(event) => setOrganisationType(event.target.value)}
-              className="min-h-11"
+            <TextField
+              id="postal_address"
+              name="postal_address"
+              label="Postal address"
+              value={postalAddress}
+              onChange={setPostalAddress}
             />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="street_address">Street address</Label>
-              <Input
-                id="street_address"
-                name="street_address"
-                value={streetAddress}
-                onChange={(event) => setStreetAddress(event.target.value)}
-                className="min-h-11"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="postal_address">Postal address</Label>
-              <Input
-                id="postal_address"
-                name="postal_address"
-                value={postalAddress}
-                onChange={(event) => setPostalAddress(event.target.value)}
-                className="min-h-11"
-              />
-            </div>
+            <TextField
+              id="phone"
+              name="phone"
+              label="Phone"
+              value={phone}
+              onChange={setPhone}
+            />
+            <TextField
+              id="fax"
+              name="fax"
+              label="Fax"
+              value={fax}
+              onChange={setFax}
+            />
           </div>
+          <TextField
+            id="fax_email"
+            name="fax_email"
+            label="Fax email"
+            type="email"
+            value={faxEmail}
+            onChange={setFaxEmail}
+            placeholder="e.g. fax@organisation.com.au"
+          />
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone</Label>
-              <Input
-                id="phone"
-                name="phone"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                className="min-h-11"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="fax">Fax</Label>
-              <Input
-                id="fax"
-                name="fax"
-                value={fax}
-                onChange={(event) => setFax(event.target.value)}
-                className="min-h-11"
-              />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="fax_email">Fax email</Label>
-            <Input
-              id="fax_email"
-              name="fax_email"
+            <TextField
+              id="email"
+              name="email"
+              label="Email"
               type="email"
-              value={faxEmail}
-              onChange={(event) => setFaxEmail(event.target.value)}
-              placeholder="e.g. fax@organisation.com.au"
-              className="min-h-11"
+              value={email}
+              onChange={setEmail}
+            />
+            <TextField
+              id="claims_email"
+              name="claims_email"
+              label="Claims email"
+              type="email"
+              value={claimsEmail}
+              onChange={setClaimsEmail}
             />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                className="min-h-11"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="claims_email">Claims email</Label>
-              <Input
-                id="claims_email"
-                name="claims_email"
-                type="email"
-                value={claimsEmail}
-                onChange={(event) => setClaimsEmail(event.target.value)}
-                className="min-h-11"
-              />
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="secure_messaging">Secure messaging</Label>
-              <Input
-                id="secure_messaging"
-                name="secure_messaging"
-                value={secureMessaging}
-                onChange={(event) => setSecureMessaging(event.target.value)}
-                className="min-h-11"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="website">Website</Label>
-              <Input
-                id="website"
-                name="website"
-                value={website}
-                onChange={(event) => setWebsite(event.target.value)}
-                className="min-h-11"
-              />
-            </div>
+            <TextField
+              id="secure_messaging"
+              name="secure_messaging"
+              label="Secure messaging"
+              value={secureMessaging}
+              onChange={setSecureMessaging}
+            />
+            <TextField
+              id="website"
+              name="website"
+              label="Website"
+              value={website}
+              onChange={setWebsite}
+            />
           </div>
           {state.error ? (
             <p className="text-sm text-destructive" role="alert">

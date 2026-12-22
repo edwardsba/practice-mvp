@@ -10,9 +10,8 @@ import {
   type EmergencyContactFormState,
 } from "@/app/clients/[client_id]/emergency-contacts/actions"
 import { DeleteConfirmationButton } from "@/components/delete-confirmation-button"
+import { TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 
 export function EmergencyContactEditForm({
@@ -38,41 +37,33 @@ export function EmergencyContactEditForm({
   return (
     <>
       <form action={formAction} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="role">Role</Label>
-          <Input
-            id="role"
-            name="role"
-            defaultValue={contact.role ?? ""}
-            placeholder="e.g. Partner"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="name">Name</Label>
-          <Input
-            id="name"
-            name="name"
-            required
-            defaultValue={contact.name}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="phone">Phone</Label>
-          <Input
-            id="phone"
-            name="phone"
-            defaultValue={contact.phone ?? ""}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            defaultValue={contact.email ?? ""}
-          />
-        </div>
+        <TextField
+          id="role"
+          name="role"
+          label="Role"
+          defaultValue={contact.role ?? ""}
+          placeholder="e.g. Partner"
+        />
+        <TextField
+          id="name"
+          name="name"
+          label="Name"
+          required
+          defaultValue={contact.name}
+        />
+        <TextField
+          id="phone"
+          name="phone"
+          label="Phone"
+          defaultValue={contact.phone ?? ""}
+        />
+        <TextField
+          id="email"
+          name="email"
+          label="Email"
+          type="email"
+          defaultValue={contact.email ?? ""}
+        />
 
         {state.error ? (
           <p className="text-sm text-destructive" role="alert">

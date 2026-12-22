@@ -19,6 +19,7 @@ export function SelectField({
   id,
   label,
   value,
+  defaultValue,
   onChange,
   options,
   emptyLabel = "Select…",
@@ -26,16 +27,19 @@ export function SelectField({
   hint,
   error,
   required,
+  showRequiredMark,
   disabled,
   hideLabel,
   name,
   client,
   className,
+  selectClassName: selectClassNameProp,
 }: {
   id: string
   label: string
-  value: string
-  onChange: (value: string) => void
+  value?: string
+  defaultValue?: string
+  onChange?: (value: string) => void
   /** When set, the empty first choice and these options are rendered. */
   options?: SelectOption[]
   emptyLabel?: string
@@ -44,21 +48,27 @@ export function SelectField({
   hint?: string
   error?: string | null
   required?: boolean
+  showRequiredMark?: boolean
   disabled?: boolean
   hideLabel?: boolean
   name?: string
   client?: ReactNode
+  /** Wrapper classes (e.g. flex layout for label beside select). */
   className?: string
+  selectClassName?: string
 }) {
+  const controlled = value !== undefined
   return (
     <Field
       id={id}
       label={label}
       required={required}
+      showRequiredMark={showRequiredMark}
       hint={hint}
       error={error}
       hideLabel={hideLabel}
       client={client}
+      className={className}
     >
       {(control) => (
         <select
@@ -66,9 +76,13 @@ export function SelectField({
           name={name}
           disabled={disabled}
           required={required}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          className={cn(selectClassName, error && "border-destructive", className)}
+          {...(controlled
+            ? { value, onChange: (event) => onChange?.(event.target.value) }
+            : {
+                defaultValue,
+                onChange: onChange ? (event) => onChange(event.target.value) : undefined,
+              })}
+          className={cn(selectClassName, "w-full", error && "border-destructive", selectClassNameProp)}
         >
           {options ? (
             <>

@@ -2,9 +2,8 @@
 
 import { useState } from "react"
 
+import { TextField } from "@/components/shared/fields"
 import { MonthYearField } from "@/components/shared/date-fields"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 
 export function MedicareFields({
   medicareCardNumber,
@@ -20,27 +19,24 @@ export function MedicareFields({
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
-        <div className="min-w-0 space-y-2">
-          <Label htmlFor="medicare_card_number">Medicare card no.</Label>
-          <Input
-            id="medicare_card_number"
-            name="medicare_card_number"
-            inputMode="numeric"
-            maxLength={10}
-            placeholder="10 digits"
-            defaultValue={medicareCardNumber ?? ""}
-          />
-        </div>
-        <div className="min-w-0 space-y-2 sm:w-24">
-          <Label htmlFor="medicare_irn">IRN</Label>
-          <Input
-            id="medicare_irn"
-            name="medicare_irn"
-            maxLength={2}
-            placeholder="1"
-            defaultValue={medicareIrn ?? ""}
-          />
-        </div>
+        <TextField
+          id="medicare_card_number"
+          label="Medicare card no."
+          name="medicare_card_number"
+          inputMode="numeric"
+          maxLength={10}
+          placeholder="10 digits"
+          defaultValue={medicareCardNumber ?? ""}
+        />
+        <TextField
+          id="medicare_irn"
+          label="IRN"
+          name="medicare_irn"
+          maxLength={2}
+          placeholder="1"
+          defaultValue={medicareIrn ?? ""}
+          className="sm:w-24"
+        />
       </div>
       <MonthYearField
         id="medicare_expiry"

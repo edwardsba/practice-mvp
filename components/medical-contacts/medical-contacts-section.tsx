@@ -21,8 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { SelectField, TextField } from "@/components/shared/fields"
 import {
   professionalOptionLabel,
   type ProfessionalOption,
@@ -234,24 +233,17 @@ function MedicalContactDialog({
             </p>
           ) : (
             <div className="space-y-2">
-              <Label htmlFor="professional_id">Professional</Label>
-              <select
+              <SelectField
                 id="professional_id"
                 name="professional_id"
+                label="Professional"
                 required
-                className="h-9 w-full rounded-md border bg-transparent px-3 text-sm"
                 defaultValue=""
-              >
-                <option value="">Select…</option>
-                {professionals.map((professional) => (
-                  <option
-                    key={professional.professionalId}
-                    value={professional.professionalId}
-                  >
-                    {professionalOptionLabel(professional)}
-                  </option>
-                ))}
-              </select>
+                options={professionals.map((professional) => ({
+                  value: professional.professionalId,
+                  label: professionalOptionLabel(professional),
+                }))}
+              />
               <p className="text-xs text-muted-foreground">
                 Need someone new?{" "}
                 <Link
@@ -264,14 +256,12 @@ function MedicalContactDialog({
             </div>
           )}
 
-          <div className="space-y-2">
-            <Label htmlFor="notes">Note (optional)</Label>
-            <Input
-              id="notes"
-              name="notes"
-              defaultValue={contact?.notes ?? ""}
-            />
-          </div>
+          <TextField
+            id="notes"
+            name="notes"
+            label="Note (optional)"
+            defaultValue={contact?.notes ?? ""}
+          />
 
           <FormCheckboxField
             id="is_main"

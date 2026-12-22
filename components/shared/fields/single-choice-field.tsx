@@ -3,14 +3,18 @@
 import { type ReactNode } from "react"
 
 import { Field } from "@/components/shared/fields/field"
-import { RadioOptionList, type RadioOption } from "@/components/shared/fields/radio-option-list"
-import { SelectField } from "@/components/shared/fields/select-field"
-
-const ROW_MAX = 6
+import {
+  RadioOptionList,
+  type RadioLook,
+  type RadioOption,
+} from "@/components/shared/fields/radio-option-list"
 
 /**
- * FD-4 / FD-5: rows for 2–6 choices; a dropdown for 7 or more, or when `grows` is set.
- * Pass `layout="rows"` to keep full-width rows (assessment forms).
+ * Single choice radios. Two looks (FD.2.1):
+ * - `row` — bordered full-width rows (assessment, FD-4)
+ * - `plain` — plain radio + label (Plan management, treatment model, Move person, …)
+ *
+ * Empty-string values are real selections (report "None").
  */
 export function SingleChoiceField({
   id,
@@ -18,70 +22,44 @@ export function SingleChoiceField({
   value,
   onChange,
   options,
-  grows = false,
-  layout = "auto",
   hint,
   error,
   invalid,
   required,
+  showRequiredMark,
   disabled,
   hideLabel,
   name,
   client,
   onActivate,
-  emptyLabel = "Select…",
+  look = "row",
+  layout = "stack",
 }: {
   id: string
   label: string
   value: string
   onChange: (value: string) => void
   options: RadioOption[]
-  /** A list that grows (appointment types, templates) always uses a dropdown. */
-  grows?: boolean
-  /** `auto` applies FD-5. `rows` keeps the assessment full-width look. */
-  layout?: "auto" | "rows" | "dropdown"
   hint?: string
   error?: string | null
   invalid?: boolean
   required?: boolean
+  showRequiredMark?: boolean
   disabled?: boolean
   hideLabel?: boolean
   name?: string
   client?: ReactNode
   onActivate?: (value: string) => void
-  emptyLabel?: string
+  look?: RadioLook
+  layout?: "stack" | "inline"
 }) {
-  const showInvalid = Boolean(invalid || error)
-  const useDropdown =
-    layout === "dropdown" ||
-    (layout === "auto" && (grows || options.length > ROW_MAX))
-
-  if (useDropdown) {
-    return (
-      <SelectField
-        id={id}
-        label={label}
-        value={value}
-        onChange={onChange}
-        options={options}
-        emptyLabel={emptyLabel}
-        hint={hint}
-        error={error}
-        required={required}
-        disabled={disabled}
-        hideLabel={hideLabel}
-        name={name}
-        client={client}
-        className={showInvalid ? "border-destructive" : undefined}
-      />
-    )
-  }
-
+  const labelId = `${id}-label`
   return (
     <Field
       id={id}
       label={label}
       required={required}
+      showRequiredMark={showRequiredMark}
       hint={hint}
       error={error}
       invalid={invalid}
@@ -91,16 +69,19 @@ export function SingleChoiceField({
       {(control) => (
         <RadioOptionList
           options={options}
-          value={value || undefined}
+          value={value}
           onValueChange={onChange}
           onOptionActivate={onActivate}
           name={name ?? id}
-          aria-labelledby={hideLabel ? `${id}-label` : undefined}
+          look={look}
+          layout={layout}
+          aria-labelledby={hideLabel ? undefined : labelId}
+          aria-label={hideLabel ? label : undefined}
           aria-describedby={control["aria-describedby"]}
           aria-invalid={control["aria-invalid"]}
           required={required}
           disabled={disabled}
-          invalid={showInvalid}
+          invalid={Boolean(invalid || error)}
         />
       )}
     </Field>

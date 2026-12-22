@@ -14,6 +14,7 @@ import {
   writeProfessionalFormDraft,
   type ProfessionalFormDraft,
 } from "@/lib/contacts/professional-form-draft"
+import { SelectField, TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -21,13 +22,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { cn } from "@/lib/utils"
-
-const selectClassName = cn(
-  "flex h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
-)
 
 type OrganisationOption = {
   organisationId: string
@@ -272,6 +266,16 @@ export function ProfessionalForm({
     )
   }
 
+  const professionSelectOptions = professions.map((profession) => ({
+    value: profession.professionId,
+    label: profession.professionName,
+  }))
+
+  const organisationSelectOptions = organisationOptions.map((organisation) => ({
+    value: organisation.organisationId,
+    label: organisation.organisationName,
+  }))
+
   return (
     <form action={formAction} className="space-y-6">
       <input
@@ -287,56 +291,39 @@ export function ProfessionalForm({
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="space-y-2">
-              <Label htmlFor="title">Title</Label>
-              <Input
-                id="title"
-                name="title"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="first_name">First name</Label>
-              <Input
-                id="first_name"
-                name="first_name"
-                required
-                value={firstName}
-                onChange={(event) => setFirstName(event.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="last_name">Last name</Label>
-              <Input
-                id="last_name"
-                name="last_name"
-                required
-                value={lastName}
-                onChange={(event) => setLastName(event.target.value)}
-              />
-            </div>
+            <TextField
+              id="title"
+              name="title"
+              label="Title"
+              value={title}
+              onChange={setTitle}
+            />
+            <TextField
+              id="first_name"
+              name="first_name"
+              label="First name"
+              required
+              value={firstName}
+              onChange={setFirstName}
+            />
+            <TextField
+              id="last_name"
+              name="last_name"
+              label="Last name"
+              required
+              value={lastName}
+              onChange={setLastName}
+            />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="profession_id">Profession</Label>
-            <select
-              id="profession_id"
-              name="profession_id"
-              value={professionId}
-              onChange={(event) => setProfessionId(event.target.value)}
-              className={selectClassName}
-            >
-              <option value="">Select a profession</option>
-              {professions.map((profession) => (
-                <option
-                  key={profession.professionId}
-                  value={profession.professionId}
-                >
-                  {profession.professionName}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            id="profession_id"
+            name="profession_id"
+            label="Profession"
+            emptyLabel="Select a profession"
+            options={professionSelectOptions}
+            value={professionId}
+            onChange={setProfessionId}
+          />
         </CardContent>
       </Card>
 
@@ -358,78 +345,46 @@ export function ProfessionalForm({
               key={link.linkId ?? `new-${index}`}
               className="rounded-lg border p-4 space-y-3"
             >
-              <div className="space-y-2">
-                <Label>Organisation</Label>
-                <select
-                  value={link.organisationId}
-                  onChange={(event) =>
-                    updateLink(index, "organisationId", event.target.value)
-                  }
-                  className={selectClassName}
-                  required={links.length === 1}
-                >
-                  <option value="">Select an organisation</option>
-                  {organisationOptions.map((organisation) => (
-                    <option
-                      key={organisation.organisationId}
-                      value={organisation.organisationId}
-                    >
-                      {organisation.organisationName}
-                    </option>
-                  ))}
-                </select>
-                {index === 0 && organisationHelpText ? (
-                  <p className="text-sm text-muted-foreground">
-                    {organisationHelpText}
-                  </p>
-                ) : null}
-              </div>
+              <SelectField
+                id={`organisation_${index}`}
+                label="Organisation"
+                emptyLabel="Select an organisation"
+                options={organisationSelectOptions}
+                value={link.organisationId}
+                onChange={(next) => updateLink(index, "organisationId", next)}
+                required={links.length === 1}
+                hint={index === 0 && organisationHelpText ? organisationHelpText : undefined}
+              />
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label>Medicare provider no.</Label>
-                  <Input
-                    value={link.medicareProviderNumber ?? ""}
-                    onChange={(event) =>
-                      updateLink(
-                        index,
-                        "medicareProviderNumber",
-                        event.target.value
-                      )
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Direct secure messaging</Label>
-                  <Input
-                    value={link.directSecureMessaging ?? ""}
-                    onChange={(event) =>
-                      updateLink(
-                        index,
-                        "directSecureMessaging",
-                        event.target.value
-                      )
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Direct phone</Label>
-                  <Input
-                    value={link.directPhone ?? ""}
-                    onChange={(event) =>
-                      updateLink(index, "directPhone", event.target.value)
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Direct email</Label>
-                  <Input
-                    type="email"
-                    value={link.directEmail ?? ""}
-                    onChange={(event) =>
-                      updateLink(index, "directEmail", event.target.value)
-                    }
-                  />
-                </div>
+                <TextField
+                  id={`link_${index}_medicare_provider`}
+                  label="Medicare provider no."
+                  value={link.medicareProviderNumber ?? ""}
+                  onChange={(next) =>
+                    updateLink(index, "medicareProviderNumber", next)
+                  }
+                />
+                <TextField
+                  id={`link_${index}_direct_secure_messaging`}
+                  label="Direct secure messaging"
+                  value={link.directSecureMessaging ?? ""}
+                  onChange={(next) =>
+                    updateLink(index, "directSecureMessaging", next)
+                  }
+                />
+                <TextField
+                  id={`link_${index}_direct_phone`}
+                  label="Direct phone"
+                  value={link.directPhone ?? ""}
+                  onChange={(next) => updateLink(index, "directPhone", next)}
+                />
+                <TextField
+                  id={`link_${index}_direct_email`}
+                  label="Direct email"
+                  type="email"
+                  value={link.directEmail ?? ""}
+                  onChange={(next) => updateLink(index, "directEmail", next)}
+                />
               </div>
               <div className="flex justify-end">
                 <Button

@@ -19,15 +19,15 @@ Notable Next 16 conventions already used here:
 
 > **Design guide first.** Before any UI work, read [`docs/design-guide.md`](./docs/design-guide.md), the single source of truth for how the app looks and behaves. It wins over anything in this file that disagrees. Cite its rule IDs (e.g. FM-3).
 
-> **Pages and the back arrow.** Every page has a type and a registry entry (design guide section 14, NV-1 to NV-10). Read NV before adding, moving or linking pages. The guard test `lib/navigation/page-registry-guard.selftest.ts` must pass.
+> **Pages and the back arrow.** Every page has a type and a registry entry (design guide section 13, NV-1 to NV-10). Read NV before adding, moving or linking pages. The guard test `lib/navigation/page-registry-guard.selftest.ts` must pass.
 
-> **Assessment forms.** Every assessment uses one of four templates (Questionnaire, Practitioner assessment, Client form, Imported), and the Background interview is the one exception. Read design guide section 16 (AT-1 to AT-27) before working on any assessment form, results page or client link page.
+> **Assessment forms.** Every assessment uses one of four templates (Questionnaire, Practitioner assessment, Client form, Imported), and the Background interview is the one exception. Read design guide section 15 (AT-1 to AT-27) before working on any assessment form, results page or client link page.
 
 > **Assessment names.** Get an assessment's name only through `lib/assessments/assessment-names.ts` (`nicknameOf`, `clientFacingNameOf`, `formalNameOf`). The old columns `assessment_name`, `client_display_name`, `client_intro` and `assessment_type` were dropped in migration 0106 (CL.2); the guard `assessment-names-guard.selftest.ts` stops them coming back.
 
 > **Assessment form parts.** Questionnaire (AT-14), Practitioner assessment (AT-15) and Client form (AT-16) templates are built from the shared parts in `components/assessments/form/` (header, instructions, question panel / section form core, details card, form actions, submit error line) and numbered by `lib/assessments/question-numbers.ts`. Practitioner submit/leave helpers: `lib/assessments/practitioner-form-shared.ts`. Client form helpers: `lib/assessments/client-form-shared.ts`. Don't build template layouts any other way.
 
-> **Privacy first.** This app holds health information. Every change follows design guide section 15 (PV-1 to PV-10): Australian privacy law, with HIPAA's safeguards as the benchmark. Privacy wins over every other rule. State the privacy impact of each change in your final message. The first rule is to collect less: no new field, column or log entry without a named use (PV-1).
+> **Privacy first.** This app holds health information. Every change follows design guide section 14 (PV-1 to PV-10): Australian privacy law, with HIPAA's safeguards as the benchmark. Privacy wins over every other rule. State the privacy impact of each change in your final message. The first rule is to collect less: no new field, column or log entry without a named use (PV-1).
 
 
 Australian mental-health **clinical practice management** app for practitioners: clients,
@@ -152,7 +152,7 @@ Every assessment, client-facing or practitioner-facing, is defined as data (defi
 
 ### Assessment form elements: one look
 
-Rules: design guide sections 4–5; this section is the code map.
+Rules: design guide section 4; this section is the code map.
 
 Every assessment — practitioner or client — uses only these shared element types (`components/assessments/form/`, `lib/assessments/form-rules.ts`). Do not invent a parallel control.
 
@@ -181,21 +181,22 @@ Shared chrome (all types):
 
 ### Fields: one look
 
-Every field uses `components/shared/fields/` (design guide FD). Dates use `components/shared/date-fields/` (DT-8).
+Every field uses `components/shared/fields/` (design guide section 16, FD). Dates use `components/shared/date-fields/` (DT-8). The screen chooses the kind; components do not switch between rows and a dropdown by counting choices.
 
 | Piece | Where |
 |-------|--------|
 | Anatomy (label, *, help, error) | `components/shared/fields/field.tsx` |
 | Text / long text / number | `TextField`, `LongTextField`, `NumberField` |
 | Dropdown | `SelectField` (FD-7) |
-| Single choice (rows or dropdown by count) | `SingleChoiceField` (FD-4, FD-5) |
-| Multiple choice / tick | `MultiChoiceField`, `TickField` (FD-6) |
+| Tap buttons | `ChoiceButtons` (FD-2) |
+| Single choice | `SingleChoiceField` — `look="plain"` or `look="row"` (FD-2) |
+| Multiple choice / tick | `MultiChoiceField`, `TickField` — tick `look="plain"` or `look="row"` (FD-2) |
 | Assessment wiring | `components/assessments/form/element-control.tsx` |
 | Guard | `lib/ui/fields-guard.selftest.ts` |
 
 ### Colours: one meaning each
 
-Rules: design guide section 8; this section is the code map.
+Rules: design guide section 7; this section is the code map.
 
 Status and meaning colours are defined once in [`lib/ui/status-colours.ts`](./lib/ui/status-colours.ts). Use those exports; never write Tailwind palette colour classes (`amber-`, `orange-`, `emerald-`, `blue-`, `red-`, `sky-`, `indigo-`, etc.) elsewhere under `app/`, `components/`, or `lib/`. Orange is not used. Links keep existing link / primary styles and are outside this palette. Guard: `lib/ui/status-colours-guard.selftest.ts`.
 
@@ -212,7 +213,7 @@ Tree left-bar colours (`treeBarColours` / selected surface) also live in `lib/ui
 
 ### Trees and panels: one look
 
-Rules: design guide sections 6/7; this section is the code map.
+Rules: design guide sections 5/6; this section is the code map.
 
 Relationship and history trees share one visual system and one add control:
 
@@ -240,11 +241,11 @@ New panels use the shared process; the guard `lib/ui/record-panel-guard.selftest
 
 ### Background interview: confirm by section
 
-> Rules: design guide section 13 (IV-1 to IV-10). Code map: the 15 sections `lib/client-background/interview-answers.ts`, `lib/client-background/interview-section-rows.ts`, `components/client-background/interview-section-row.tsx`; shared view `components/client-background/background-sections-view.tsx`; lined rows `components/client-background/interview-lined-row.tsx`; client fields and comparisons `lib/client-background/interview-client-fields.ts`; row lines `lib/client-background/interview-row-model.ts`; held taps `lib/client-background/interview-held-taps.ts`; Current stressors `lib/client-background/interview-stressors.ts`; tree headings `lib/client-background/interview-tree-headings.ts`; confirm on the server `lib/client-background/mutations.ts` (`confirmInterviewSection`, `acceptInterviewClientChangesAndConfirm`), with presence read from the stored file (`lib/client-background/interview-confirm-load.ts`, `lib/client-background/interview-confirm-presence.ts`).
+> Rules: design guide section 12 (IV-1 to IV-10). Code map: the 15 sections `lib/client-background/interview-answers.ts`, `lib/client-background/interview-section-rows.ts`, `components/client-background/interview-section-row.tsx`; shared view `components/client-background/background-sections-view.tsx`; lined rows `components/client-background/interview-lined-row.tsx`; client fields and comparisons `lib/client-background/interview-client-fields.ts`; row lines `lib/client-background/interview-row-model.ts`; held taps `lib/client-background/interview-held-taps.ts`; Current stressors `lib/client-background/interview-stressors.ts`; tree headings `lib/client-background/interview-tree-headings.ts`; confirm on the server `lib/client-background/mutations.ts` (`confirmInterviewSection`, `acceptInterviewClientChangesAndConfirm`), with presence read from the stored file (`lib/client-background/interview-confirm-load.ts`, `lib/client-background/interview-confirm-presence.ts`).
 
 ### Navigation: one back arrow
 
-Rules: design guide section 14 (NV-1 to NV-10); this section is the code map.
+Rules: design guide section 13 (NV-1 to NV-10); this section is the code map.
 
 | Piece | Where |
 |-------|--------|

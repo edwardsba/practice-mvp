@@ -3,16 +3,13 @@
 import { useState } from "react"
 
 import { FlexibleDateField } from "@/components/shared/date-fields"
+import { SingleChoiceField, TextField, TickField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   partialDateFromYearMonthDay,
   yearMonthDayFromPartialDate,
 } from "@/lib/dates/partial-date"
 import { SUICIDE_ATTEMPT_YEAR_REQUIRED } from "@/lib/treatment-plans/parse-form"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import type {
   CheckboxOption,
   SupportServiceOption,
@@ -40,21 +37,19 @@ export function FormCheckboxField({
   const [checked, setChecked] = useState(defaultChecked)
 
   return (
-    <div className="flex items-start gap-3">
-      <Checkbox
+    <>
+      <TickField
         id={id}
+        label={label}
+        look="plain"
         checked={checked}
-        onCheckedChange={(value) => {
-          const next = value === true
+        onChange={(next) => {
           setChecked(next)
           onCheckedChangeExtra?.(next)
         }}
       />
       <input type="hidden" name={name} value={checked ? "on" : ""} />
-      <Label htmlFor={id} className="cursor-pointer font-normal leading-snug">
-        {label}
-      </Label>
-    </div>
+    </>
   )
 }
 
@@ -137,11 +132,15 @@ export function MultiSelectSectionFields({
           <p className="text-sm font-medium">Other</p>
           {otherItems.map((item, index) => (
             <div key={index} className="flex gap-2">
-              <Input
+              <TextField
+                id={`${prefix}_other_${index}`}
                 name={`${prefix}_other`}
+                label="Custom item"
+                hideLabel
                 value={item}
-                onChange={(e) => updateOtherRow(index, e.target.value)}
+                onChange={(text) => updateOtherRow(index, text)}
                 placeholder="Custom item"
+                className="min-w-0 flex-1"
               />
               <Button
                 type="button"
@@ -177,28 +176,19 @@ export function SingleSelectSectionFields({
   const [selected, setSelected] = useState<string>(value.selected ?? "")
 
   return (
-    <RadioGroup
+    <SingleChoiceField
+      id={name}
       name={name}
+      label="Treatment model"
+      hideLabel
+      look="plain"
       value={selected}
-      onValueChange={setSelected}
-      className="space-y-3"
-    >
-      {options.map((option) => (
-        <div key={option.key} className="flex items-start gap-3">
-          <RadioGroupItem
-            value={option.key}
-            id={`${name}_${option.key}`}
-            className="mt-0.5"
-          />
-          <Label
-            htmlFor={`${name}_${option.key}`}
-            className="cursor-pointer font-normal leading-snug"
-          >
-            {option.label}
-          </Label>
-        </div>
-      ))}
-    </RadioGroup>
+      onChange={setSelected}
+      options={options.map((option) => ({
+        value: option.key,
+        label: option.label,
+      }))}
+    />
   )
 }
 
@@ -264,11 +254,15 @@ export function SmartGoalsFields({
     <div className="space-y-3">
       {items.map((item, index) => (
         <div key={index} className="flex gap-2">
-          <Input
+          <TextField
+            id={`smart_goal_${index}`}
             name="smart_goals"
+            label="SMART goal"
+            hideLabel
             value={item}
-            onChange={(e) => updateRow(index, e.target.value)}
+            onChange={(text) => updateRow(index, text)}
             placeholder="SMART goal"
+            className="min-w-0 flex-1"
           />
           <Button
             type="button"
@@ -363,16 +357,15 @@ export function SuicideAttemptsFields({
               </p>
             ) : null}
           </div>
-          <div className="min-w-0 space-y-1.5">
-            <Label className="text-xs">Notes</Label>
-            <Input
-              name="suicide_attempt_notes"
-              value={item.notes ?? ""}
-              onChange={(e) => updateRow(index, { notes: e.target.value })}
-              placeholder="Method, circumstances, etc. (clinician record only — not shown in reports)"
-              className="min-w-0 w-full"
-            />
-          </div>
+          <TextField
+            id={`suicide_attempt_notes_${item.id}`}
+            name="suicide_attempt_notes"
+            label="Notes"
+            value={item.notes ?? ""}
+            onChange={(notes) => updateRow(index, { notes })}
+            placeholder="Method, circumstances, etc. (clinician record only — not shown in reports)"
+            className="min-w-0 w-full"
+          />
           <Button
             type="button"
             variant="outline"

@@ -14,12 +14,17 @@ export type FieldControlProps = {
 /**
  * FD-1 anatomy: label above → control → one help line, or an error that replaces it.
  * Every shared field wraps its control in this.
+ *
+ * `required` keeps the control required for validation/FormData.
+ * `showRequiredMark` draws the red * — only when the screen asks (main had stars
+ * on some forms only). Later Ben can turn stars on everywhere from one place.
  */
 export function Field({
   id,
   htmlFor,
   label,
   required,
+  showRequiredMark,
   hint,
   error,
   invalid,
@@ -33,6 +38,8 @@ export function Field({
   htmlFor?: string
   label: string
   required?: boolean
+  /** Red * after the label. Independent of `required` (FD.2.1). */
+  showRequiredMark?: boolean
   hint?: string
   error?: string | null
   /** Red outline only. The surrounding form already shows the message. */
@@ -43,6 +50,7 @@ export function Field({
   children: ReactNode | ((control: FieldControlProps) => ReactNode)
 }) {
   const fieldId = id ?? htmlFor ?? "field"
+  const labelId = `${fieldId}-label`
   const showInvalid = Boolean(invalid || error)
   const errorId = error ? `${fieldId}-error` : undefined
   const hintId = !error && hint ? `${fieldId}-hint` : undefined
@@ -54,11 +62,15 @@ export function Field({
   }
 
   return (
-    <div className={cn("min-w-0 space-y-1.5", className)}>
+    <div className={cn("min-w-0 space-y-1.5", className)} data-required={required || undefined}>
       {hideLabel ? null : (
-        <Label htmlFor={fieldId} className="text-sm font-medium leading-none">
+        <Label
+          id={labelId}
+          htmlFor={fieldId}
+          className="text-sm font-medium leading-none"
+        >
           {label}
-          {required ? (
+          {showRequiredMark ? (
             <span className="text-destructive" aria-hidden>
               {" "}
               *

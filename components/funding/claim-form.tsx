@@ -7,6 +7,11 @@ import { useRouter } from "next/navigation"
 import { upsertClaim, type FundingFormState } from "@/lib/actions/funding"
 import { MedicareFields } from "@/components/funding/medicare-fields"
 import { DateRangeField } from "@/components/shared/date-fields"
+import {
+  SelectField,
+  SingleChoiceField,
+  TextField,
+} from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -14,19 +19,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   isInsurerClaim,
   isMedicareClaim,
   isNdisClaim,
 } from "@/lib/funding/format"
 import { safeReturnTo } from "@/lib/navigation/safe-return-to"
-import { cn } from "@/lib/utils"
-
-const selectClassName = cn(
-  "flex h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
-)
 
 type ClientOption = {
   clientId: string
@@ -139,43 +137,37 @@ export function ClaimForm({
             value={selectedClaimTypeId}
           />
 
-          <div className="space-y-2">
-            <Label htmlFor="client_id">Client</Label>
-            <select
-              id="client_id"
-              name={clientLocked ? undefined : "client_id"}
-              required={!clientLocked}
-              defaultValue={initialValues?.clientId ?? ""}
-              disabled={clientLocked}
-              className={selectClassName}
-            >
-              <option value="" disabled>
-                Select a client
+          <SelectField
+            id="client_id"
+            label="Client"
+            name={clientLocked ? undefined : "client_id"}
+            required={!clientLocked}
+            defaultValue={initialValues?.clientId ?? ""}
+            disabled={clientLocked}
+          >
+            <option value="" disabled>
+              Select a client
+            </option>
+            {clients.map((client) => (
+              <option key={client.clientId} value={client.clientId}>
+                {client.lastName}, {client.firstName}
               </option>
-              {clients.map((client) => (
-                <option key={client.clientId} value={client.clientId}>
-                  {client.lastName}, {client.firstName}
-                </option>
-              ))}
-            </select>
-          </div>
+            ))}
+          </SelectField>
 
-          <div className="space-y-2">
-            <Label htmlFor="claim_type_id">Claim type</Label>
-            <select
-              id="claim_type_id"
-              required
-              value={selectedClaimTypeId}
-              onChange={(event) => setSelectedClaimTypeId(event.target.value)}
-              className={selectClassName}
-            >
-              {claimTypes.map((type) => (
-                <option key={type.claimTypeId} value={type.claimTypeId}>
-                  {type.claimTypeName}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            id="claim_type_id"
+            label="Claim type"
+            required
+            value={selectedClaimTypeId}
+            onChange={setSelectedClaimTypeId}
+          >
+            {claimTypes.map((type) => (
+              <option key={type.claimTypeId} value={type.claimTypeId}>
+                {type.claimTypeName}
+              </option>
+            ))}
+          </SelectField>
 
           {showMedicare ? (
             <MedicareFields
@@ -187,94 +179,59 @@ export function ClaimForm({
 
           {showNdis ? (
             <>
-              <div className="space-y-2">
-                <Label htmlFor="insurance_reference_number">NDIS number</Label>
-                <Input
-                  id="insurance_reference_number"
-                  name="insurance_reference_number"
-                  defaultValue={initialValues?.insuranceReferenceNumber ?? ""}
-                />
-              </div>
-              <fieldset className="space-y-2">
-                <legend className="text-sm font-medium">Plan management</legend>
-                <label className="flex min-h-11 cursor-pointer items-center gap-2">
-                  <input
-                    type="radio"
-                    name="plan_management"
-                    value="plan_managed"
-                    checked={planManagement === "plan_managed"}
-                    onChange={() => setPlanManagement("plan_managed")}
-                  />
-                  Plan managed
-                </label>
-                <label className="flex min-h-11 cursor-pointer items-center gap-2">
-                  <input
-                    type="radio"
-                    name="plan_management"
-                    value="self_managed"
-                    checked={planManagement === "self_managed"}
-                    onChange={() => setPlanManagement("self_managed")}
-                  />
-                  Self-managed
-                </label>
-              </fieldset>
+              <TextField
+                id="insurance_reference_number"
+                label="NDIS number"
+                name="insurance_reference_number"
+                defaultValue={initialValues?.insuranceReferenceNumber ?? ""}
+              />
+              <SingleChoiceField
+                id="plan_management"
+                label="Plan management"
+                look="plain"
+                name="plan_management"
+                value={planManagement}
+                onChange={setPlanManagement}
+                options={[
+                  { value: "plan_managed", label: "Plan managed" },
+                  { value: "self_managed", label: "Self-managed" },
+                ]}
+              />
               {planManagement === "plan_managed" ? (
-                <div className="space-y-2">
-                  <Label htmlFor="insurance_organisation_id">Plan manager</Label>
-                  <select
-                    id="insurance_organisation_id"
-                    name="insurance_organisation_id"
-                    defaultValue={initialValues?.insuranceOrganisationId ?? ""}
-                    className={selectClassName}
-                  >
-                    <option value="">Select organisation</option>
-                    {organisations.map((org) => (
-                      <option
-                        key={org.organisationId}
-                        value={org.organisationId}
-                      >
-                        {org.organisationName}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <SelectField
+                  id="insurance_organisation_id"
+                  label="Plan manager"
+                  name="insurance_organisation_id"
+                  defaultValue={initialValues?.insuranceOrganisationId ?? ""}
+                  emptyLabel="Select organisation"
+                  options={organisations.map((org) => ({
+                    value: org.organisationId,
+                    label: org.organisationName,
+                  }))}
+                />
               ) : null}
             </>
           ) : null}
 
           {showInsurance ? (
             <>
-              <div className="space-y-2">
-                <Label htmlFor="insurance_organisation_id">
-                  Insurance organisation
-                </Label>
-                <select
-                  id="insurance_organisation_id"
-                  name="insurance_organisation_id"
-                  defaultValue={initialValues?.insuranceOrganisationId ?? ""}
-                  className={selectClassName}
-                >
-                  <option value="">Select organisation</option>
-                  {organisations.map((org) => (
-                    <option
-                      key={org.organisationId}
-                      value={org.organisationId}
-                    >
-                      {org.organisationName}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="insurance_reference_number">
-                  Insurance reference no.
-                </Label>
-                <Input
-                  id="insurance_reference_number"
-                  name="insurance_reference_number"
-                  defaultValue={initialValues?.insuranceReferenceNumber ?? ""}
-                />
-              </div>
+              <SelectField
+                id="insurance_organisation_id"
+                label="Insurance organisation"
+                name="insurance_organisation_id"
+                defaultValue={initialValues?.insuranceOrganisationId ?? ""}
+                emptyLabel="Select organisation"
+                options={organisations.map((org) => ({
+                  value: org.organisationId,
+                  label: org.organisationName,
+                }))}
+              />
+              <TextField
+                id="insurance_reference_number"
+                label="Insurance reference no."
+                name="insurance_reference_number"
+                defaultValue={initialValues?.insuranceReferenceNumber ?? ""}
+              />
             </>
           ) : null}
 

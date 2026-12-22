@@ -1,6 +1,6 @@
 /**
  * Guard: every typed page is registered; NV-2 default parents; no returnTo-era back API.
- * See design guide section 14 (NV-8).
+ * See design guide section 13 (NV-8).
  */
 
 import assert from "node:assert/strict"

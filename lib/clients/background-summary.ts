@@ -424,6 +424,9 @@ function formatIntakeRow(data: ClientBackgroundData): string {
 }
 
 /** Client-page Background and history panel summary rows. */
+export const BACKGROUND_NOT_RECORDED = "Not recorded"
+export const BACKGROUND_NONE_RECORDED = "None recorded"
+
 export function buildBackgroundPanelSummary(
   data: ClientBackgroundData | null | undefined
 ): BackgroundPanelSummary {

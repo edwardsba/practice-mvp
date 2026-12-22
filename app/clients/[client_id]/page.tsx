@@ -52,14 +52,21 @@ import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
 import { loadClientBackground } from "@/lib/client-background/load"
 import { emptyIdentity } from "@/lib/client-background/types"
-import { buildBackgroundPanelSummary } from "@/lib/clients/background-summary"
+import {
+  BACKGROUND_NONE_RECORDED,
+  BACKGROUND_NOT_RECORDED,
+  buildBackgroundPanelSummary,
+} from "@/lib/clients/background-summary"
 import { buildEditDetailsHref } from "@/lib/clients/edit-details-panels"
 import { formatClientDisplayName } from "@/lib/clients/display-name"
 import { formatCrisisPlanSummary } from "@/lib/clients/emergency-details-summary"
 import { formatAustralianPhone } from "@/lib/format/phone"
 import { buildReferralFundingQuickView } from "@/lib/funding/claims-page"
 import { loadClaimsPageForClient } from "@/lib/funding/load-claims-page"
-import { formatStressorsSummary } from "@/lib/clients/stressors-summary"
+import {
+  STRESSORS_NONE_RECORDED,
+  formatStressorsSummary,
+} from "@/lib/clients/stressors-summary"
 import { loadMedicalContactsForClient } from "@/lib/medical-contacts/load"
 import {
   formatMedicalContactLabel,
@@ -454,7 +461,7 @@ export default async function ClientDetailPage({
                 key={label}
                 label={label}
                 value={
-                  value === "Not recorded" || value === "None recorded" ? (
+                  value === BACKGROUND_NOT_RECORDED || value === BACKGROUND_NONE_RECORDED ? (
                     <EmptyValue list={list} />
                   ) : (
                     value
@@ -530,7 +537,7 @@ export default async function ClientDetailPage({
             <DetailLine
               label="Stressors"
               value={
-                stressorsLine === "None recorded" ? (
+                stressorsLine === STRESSORS_NONE_RECORDED ? (
                   <EmptyValue list />
                 ) : (
                   stressorsLine

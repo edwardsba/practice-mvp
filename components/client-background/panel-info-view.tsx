@@ -1,28 +1,31 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { ChevronRight } from "lucide-react"
 
 import { PanelGroup } from "@/components/client-background/relationship-panel-shared"
-import { NOT_RECORDED, type InfoGroup } from "@/lib/client-background/panel-info"
-import { cn } from "@/lib/utils"
+import {
+  DetailLine,
+  DetailList,
+  EmptyValue,
+  RecordCard,
+} from "@/components/shared/details"
+import { type InfoGroup } from "@/lib/client-background/panel-info"
 
-/** Shared info-page field rows: label ~40% grey, value right; empties italic Not recorded. */
+/** Shared info-page field rows (DP-1). Empty values use EmptyValue. */
 export function PanelInfoFields({ groups }: { groups: InfoGroup[] }) {
   return (
     <div>
       {groups.map((group, index) => (
         <PanelGroup key={group.id} title={group.title} index={index}>
-          <dl className="space-y-2 text-sm">
+          <DetailList>
             {group.fields.map((row) => (
-              <div key={row.label} className="grid grid-cols-[minmax(0,40%)_1fr] gap-2">
-                <dt className="text-muted-foreground">{row.label}</dt>
-                <dd className={cn(row.empty && "italic text-muted-foreground")}>
-                  {row.empty ? NOT_RECORDED : row.value}
-                </dd>
-              </div>
+              <DetailLine
+                key={row.label}
+                label={row.label}
+                value={row.empty ? <EmptyValue /> : row.value}
+              />
             ))}
-          </dl>
+          </DetailList>
         </PanelGroup>
       ))}
     </div>
@@ -46,23 +49,22 @@ export function PanelConnectedGroup({
   empty?: string
 }) {
   return (
-    <PanelGroup title="Connected" index={index} empty={links.length === 0 ? empty : undefined}>
+    <PanelGroup
+      title="Connected"
+      index={index}
+      empty={links.length === 0 && empty ? empty : undefined}
+    >
       {links.length > 0 ? (
         <ul className="space-y-2">
           {links.map((link) => (
             <li key={link.id}>
-              <button
-                type="button"
-                className="flex min-h-11 w-full items-center gap-2 rounded-md border border-border px-3 py-2 text-left text-sm hover:bg-muted/50"
-                onClick={link.onOpen}
-              >
-                <span className="min-w-0 flex-1">{link.label}</span>
-                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              </button>
+              <RecordCard name={link.label} onOpen={link.onOpen} />
             </li>
           ))}
         </ul>
-      ) : null}
+      ) : empty ? null : (
+        <EmptyValue list />
+      )}
     </PanelGroup>
   )
 }

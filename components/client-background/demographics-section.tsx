@@ -11,13 +11,18 @@ import {
   AddButton,
   SingleChoiceField,
   ClientAnswer,
-  ReadOnlyField,
   SaveRow,
   TextField,
   TickField,
   YesNoDetail,
 } from "@/components/shared/fields"
 import { FlexibleRangeField } from "@/components/shared/date-fields"
+import {
+  AnswerList,
+  DetailLine,
+  DetailList,
+  EmptyValue,
+} from "@/components/shared/details"
 import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import { Button } from "@/components/ui/button"
@@ -281,22 +286,26 @@ export function LivingSituationSection({
           <SaveRow pending={pending} error={error} onSave={() => void save()} />
         </form>
       ) : (
-        <div className="space-y-3">
-          <ReadOnlyField label="Housing type" value={saved.housingType} />
-          <div className="space-y-1">
-            <p className="text-xs text-muted-foreground">Who lives in the home</p>
-            {formatLivingWhoFactLines(saved, relationships).length === 0 ? (
-              <p className="text-sm">Not recorded</p>
-            ) : (
-              formatLivingWhoFactLines(saved, relationships).map((line) => (
-                <p key={line} className="text-sm whitespace-pre-line">
-                  {line}
-                </p>
-              ))
-            )}
-          </div>
-          <ReadOnlyField label="Housing stability" value={saved.housingStability} />
-        </div>
+        <DetailList>
+          <DetailLine
+            label="Housing type"
+            value={saved.housingType.trim() ? saved.housingType : <EmptyValue />}
+          />
+          <DetailLine
+            label="Who lives in the home"
+            value={
+              formatLivingWhoFactLines(saved, relationships).length === 0 ? (
+                <EmptyValue />
+              ) : (
+                <AnswerList items={formatLivingWhoFactLines(saved, relationships)} />
+              )
+            }
+          />
+          <DetailLine
+            label="Housing stability"
+            value={saved.housingStability.trim() ? saved.housingStability : <EmptyValue />}
+          />
+        </DetailList>
       )}
     </div>
   )
@@ -361,15 +370,24 @@ function DemographicsReadOnly({
   return (
     <div className="max-w-xl space-y-6">
       <Subsection title="Identity" id="check-identity">
-        <ReadOnlyField label="Sex" value={value.identity.sex} />
-        <ReadOnlyField label="Gender identity" value={value.identity.genderIdentity} />
-        <ReadOnlyField label="Pronouns" value={pronouns} />
-        <ReadOnlyField label="Sexual orientation" value={orientationText(value.identity)} />
-        <ReadOnlyField
-          label="Disability"
-          value={yesNoText(value.identity.disability, value.identity.disabilityDetail)}
-        />
-        <ReadOnlyField label="Accessibility needs" value={value.identity.accessibilityNeeds} />
+        <DetailList>
+          <DetailLine label="Sex" value={value.identity.sex.trim() ? value.identity.sex : <EmptyValue />} />
+          <DetailLine label="Gender identity" value={value.identity.genderIdentity.trim() ? value.identity.genderIdentity : <EmptyValue />} />
+          <DetailLine label="Pronouns" value={pronouns.trim() ? pronouns : <EmptyValue />} />
+          <DetailLine label="Sexual orientation" value={orientationText(value.identity).trim() ? orientationText(value.identity) : <EmptyValue />} />
+          <DetailLine
+            label="Disability"
+            value={
+              yesNoText(value.identity.disability, value.identity.disabilityDetail).trim()
+                ? yesNoText(value.identity.disability, value.identity.disabilityDetail)
+                : <EmptyValue />
+            }
+          />
+          <DetailLine
+            label="Accessibility needs"
+            value={value.identity.accessibilityNeeds.trim() ? value.identity.accessibilityNeeds : <EmptyValue />}
+          />
+        </DetailList>
 
         <div
           className={cn(
@@ -393,50 +411,102 @@ function DemographicsReadOnly({
               </Button>
             ) : null}
           </div>
-          <ReadOnlyField label="Born in Australia?" value={bornText} />
-          {value.identity.bornInAustralia === false ? (
-            <>
-              <ReadOnlyField label="Country of birth" value={value.identity.countryOfBirth} />
-              <ReadOnlyField
-                label="Age on arrival in Australia"
-                value={value.identity.ageOnArrival != null ? String(value.identity.ageOnArrival) : ""}
-              />
-            </>
-          ) : null}
-          <ReadOnlyField label="Aboriginal or Torres Strait Islander?" value={atsiText} />
-          <ReadOnlyField label="Cultural or ethnic background" value={culturalText} />
-          <ReadOnlyField label="Language other than English at home" value={languageText} />
-          <ReadOnlyField label="Religion or spiritual practice" value={religionText} />
+          <DetailList>
+            <DetailLine label="Born in Australia?" value={bornText.trim() ? bornText : <EmptyValue />} />
+            {value.identity.bornInAustralia === false ? (
+              <>
+                <DetailLine
+                  label="Country of birth"
+                  value={value.identity.countryOfBirth.trim() ? value.identity.countryOfBirth : <EmptyValue />}
+                />
+                <DetailLine
+                  label="Age on arrival in Australia"
+                  value={
+                    value.identity.ageOnArrival != null ? (
+                      String(value.identity.ageOnArrival)
+                    ) : (
+                      <EmptyValue />
+                    )
+                  }
+                />
+              </>
+            ) : null}
+            <DetailLine
+              label="Aboriginal or Torres Strait Islander?"
+              value={atsiText.trim() ? atsiText : <EmptyValue />}
+            />
+            <DetailLine
+              label="Cultural or ethnic background"
+              value={culturalText.trim() ? culturalText : <EmptyValue />}
+            />
+            <DetailLine
+              label="Language other than English at home"
+              value={languageText.trim() ? languageText : <EmptyValue />}
+            />
+            <DetailLine
+              label="Religion or spiritual practice"
+              value={religionText.trim() ? religionText : <EmptyValue />}
+            />
+          </DetailList>
         </div>
       </Subsection>
       <Subsection title="Education" divided>
-        <ReadOnlyField label="Level of education" value={value.education.level} />
-        <ReadOnlyField label="Field of study" value={value.education.fieldOfStudy} />
-        <ReadOnlyField
-          label="Currently studying"
-          value={yesNoText(value.education.currentlyStudying, value.education.currentlyStudyingDetail)}
-        />
-        <ReadOnlyField
-          label="Disruption to education"
-          value={yesNoText(value.education.disruption, value.education.disruptionDetail)}
-        />
+        <DetailList>
+          <DetailLine
+            label="Level of education"
+            value={value.education.level.trim() ? value.education.level : <EmptyValue />}
+          />
+          <DetailLine
+            label="Field of study"
+            value={value.education.fieldOfStudy.trim() ? value.education.fieldOfStudy : <EmptyValue />}
+          />
+          <DetailLine
+            label="Currently studying"
+            value={
+              yesNoText(value.education.currentlyStudying, value.education.currentlyStudyingDetail).trim()
+                ? yesNoText(value.education.currentlyStudying, value.education.currentlyStudyingDetail)
+                : <EmptyValue />
+            }
+          />
+          <DetailLine
+            label="Disruption to education"
+            value={
+              yesNoText(value.education.disruption, value.education.disruptionDetail).trim()
+                ? yesNoText(value.education.disruption, value.education.disruptionDetail)
+                : <EmptyValue />
+            }
+          />
+        </DetailList>
       </Subsection>
       <Subsection title="Occupation and financial" divided id="check-occupation">
-        <ReadOnlyField label="Work status" value={workStatusText(value.occupation)} />
-        {value.occupation.role.trim() ? <ReadOnlyField label="Role" value={value.occupation.role} /> : null}
-        <div className="space-y-1">
-          <p className="text-xs text-muted-foreground">Previous jobs</p>
-          {value.occupation.previousJobs.length === 0 ? (
-            <p className="text-sm">Not recorded</p>
-          ) : (
-            value.occupation.previousJobs.map((job) => (
-              <p key={job.id} className="text-sm">
-                {[job.role, jobDateRange(job)].filter(Boolean).join(" · ") || "Not recorded"}
-              </p>
-            ))
-          )}
-        </div>
-        <ReadOnlyField label="Financial hardship" value={financial} />
+        <DetailList>
+          <DetailLine
+            label="Work status"
+            value={workStatusText(value.occupation).trim() ? workStatusText(value.occupation) : <EmptyValue />}
+          />
+          {value.occupation.role.trim() ? (
+            <DetailLine label="Role" value={value.occupation.role} />
+          ) : null}
+          <DetailLine
+            label="Previous jobs"
+            value={
+              value.occupation.previousJobs.length === 0 ? (
+                <EmptyValue list />
+              ) : (
+                <AnswerList
+                  items={value.occupation.previousJobs.map(
+                    (job) =>
+                      [job.role, jobDateRange(job)].filter(Boolean).join(" · ") || "Job"
+                  )}
+                />
+              )
+            }
+          />
+          <DetailLine
+            label="Financial hardship"
+            value={financial.trim() ? financial : <EmptyValue />}
+          />
+        </DetailList>
       </Subsection>
     </div>
   )

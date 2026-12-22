@@ -3,6 +3,8 @@
 import { useId, useRef, useState } from "react"
 
 import { DateField } from "@/components/shared/date-fields"
+import { LockedField } from "@/components/shared/fields"
+import { RecordCard } from "@/components/shared/details"
 import { SidePanel } from "@/components/shared/side-panel"
 import {
   IMPORTED_DATE_SAVE_FAILED_MESSAGE,
@@ -10,7 +12,6 @@ import {
 } from "@/lib/assessments/imported-date"
 import { formatNavDate } from "@/lib/navigation/labels"
 import { todayDateInput } from "@/lib/dates/practice-time"
-import { cn } from "@/lib/utils"
 
 /**
  * Practitioner details card (AT-4): client name + date as text.
@@ -89,42 +90,25 @@ export function AssessmentDetailsCard({
     setOpen(false)
   }
 
-  const cardBody = (
-    <>
-      <span id={titleId} className="text-sm font-medium">
-        {clientName}
-      </span>
-      <span className="text-sm text-muted-foreground">{dateLabel}</span>
-      {completedByLabel ? (
-        <span className="text-sm text-muted-foreground">{completedByLabel}</span>
-      ) : null}
-    </>
+  const facts = [dateLabel, completedByLabel].filter(
+    (fact): fact is string => Boolean(fact)
   )
 
   return (
     <>
-      {editable ? (
-        <button
-          ref={openButtonRef}
-          type="button"
-          onClick={openPanel}
-          aria-labelledby={titleId}
-          aria-label={`Assessment details: change date. ${clientName}, ${dateLabel}`}
-          className={cn(
-            "flex min-h-11 w-full flex-col items-start gap-0.5 rounded-xl border bg-card px-4 py-3 text-left shadow-sm",
-            "hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          )}
-        >
-          {cardBody}
-        </button>
-      ) : (
-        <div
-          aria-labelledby={titleId}
-          className="flex min-h-11 w-full flex-col items-start gap-0.5 rounded-xl border bg-card px-4 py-3 text-left shadow-sm"
-        >
-          {cardBody}
-        </div>
-      )}
+      <div id={titleId}>
+        <RecordCard
+          name={clientName}
+          facts={facts}
+          onOpen={editable ? openPanel : undefined}
+          buttonRef={editable ? openButtonRef : undefined}
+          ariaLabel={
+            editable
+              ? `Assessment details: change date. ${clientName}, ${dateLabel}`
+              : undefined
+          }
+        />
+      </div>
 
       {editable && open ? (
         <SidePanel
@@ -140,10 +124,7 @@ export function AssessmentDetailsCard({
           saveLabel="Save"
         >
           <div className="space-y-4">
-            <div className="space-y-1">
-              <p className="text-sm text-muted-foreground">Client</p>
-              <p className="text-sm font-medium">{clientName}</p>
-            </div>
+            <LockedField id="assessment_details_client" label="Client" value={clientName} />
             <DateField
               id="assessment_details_date"
               label={dateFieldLabel}

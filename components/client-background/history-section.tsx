@@ -9,7 +9,6 @@ import {
 } from "@/app/clients/[client_id]/background/actions"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
-  ReadOnlyField,
   SaveRow,
   SelectField,
   SingleChoiceField,
@@ -18,6 +17,12 @@ import {
 } from "@/components/client-background/fields"
 import { FlexibleDateField } from "@/components/shared/date-fields"
 import { AnswerTag } from "@/components/client-background/medication-stressors"
+import {
+  DetailLine,
+  DetailList,
+  EmptyValue,
+  LongTextValue,
+} from "@/components/shared/details"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -642,45 +647,92 @@ function EventReadOnly({
   const linked = relationships.find((person) => person.relationshipRecordId === draft.relationshipRecordId)
 
   return (
-    <div className="space-y-4">
-      <ReadOnlyField label="About" value={resolvedAbout(draft) === "self" ? "Self" : "Significant other"} />
-      {resolvedAbout(draft) === "significant_other" ? (
-        <ReadOnlyField label="Who" value={linked ? personName(linked) : draft.aboutOther} />
-      ) : null}
-      <ReadOnlyField label="Event type" value={EVENT_TYPE_LABELS[draft.eventType]} />
-      {draft.eventType === "self_harm" ? (
-        <ReadOnlyField
-          label="Type of self-harm behaviour"
-          value={draft.selfHarmType ? SELF_HARM_TYPE_LABELS[draft.selfHarmType] : ""}
+    <div>
+      <DetailList>
+        <DetailLine
+          label="About"
+          value={resolvedAbout(draft) === "self" ? "Self" : "Significant other"}
         />
-      ) : null}
-      <ReadOnlyField label="Title" value={draft.title} />
-      <ReadOnlyField label="Description" value={draft.description} />
-      <ReadOnlyField label="Start" value={formatPartialWhen(draft.startPrecision, draft.startValue)} />
-      <ReadOnlyField label="Client age at start" value={ageText(dateOfBirth, draft.startPrecision, draft.startValue)} />
-      <ReadOnlyField
-        label="End"
-        value={draft.resolvedOrOngoing === "ongoing" ? "Left blank — ongoing" : formatPartialWhen(draft.endPrecision, draft.endValue)}
-      />
-      {draft.resolvedOrOngoing === "ongoing" ? null : (
-        <ReadOnlyField label="Client age at end" value={ageText(dateOfBirth, draft.endPrecision, draft.endValue)} />
-      )}
-      {stage ? <ReadOnlyField label="Category" value={stage === "childhood" ? "Childhood" : "Adulthood"} /> : null}
-      <ReadOnlyField
-        label="Resolved / Ongoing"
-        value={draft.resolvedOrOngoing === "ongoing" ? "Ongoing" : draft.resolvedOrOngoing === "resolved" ? "Resolved" : ""}
-      />
-      {draft.eventType === "substance_use" ? (
-        <>
-          <ReadOnlyField label="Status" value={draft.substanceStatus ? SUBSTANCE_STATUS_LABELS[draft.substanceStatus] : ""} />
-          {draft.substanceStatus === "abstinent" ? (
-            <ReadOnlyField
-              label="Abstinent since"
-              value={formatPartialWhen(draft.abstinentSincePrecision, draft.abstinentSinceValue)}
+        {resolvedAbout(draft) === "significant_other" ? (
+          <DetailLine
+            label="Who"
+            value={(linked ? personName(linked) : draft.aboutOther).trim() || <EmptyValue />}
+          />
+        ) : null}
+        <DetailLine label="Event type" value={EVENT_TYPE_LABELS[draft.eventType]} />
+        {draft.eventType === "self_harm" ? (
+          <DetailLine
+            label="Type of self-harm behaviour"
+            value={
+              draft.selfHarmType ? SELF_HARM_TYPE_LABELS[draft.selfHarmType] : <EmptyValue />
+            }
+          />
+        ) : null}
+        <DetailLine label="Title" value={draft.title.trim() ? draft.title : <EmptyValue />} />
+      </DetailList>
+      <LongTextValue label="Description">{draft.description}</LongTextValue>
+      <DetailList>
+        <DetailLine
+          label="Start"
+          value={formatPartialWhen(draft.startPrecision, draft.startValue).trim() || <EmptyValue />}
+        />
+        <DetailLine
+          label="Client age at start"
+          value={ageText(dateOfBirth, draft.startPrecision, draft.startValue).trim() || <EmptyValue />}
+        />
+        <DetailLine
+          label="End"
+          value={
+            draft.resolvedOrOngoing === "ongoing"
+              ? "Left blank — ongoing"
+              : formatPartialWhen(draft.endPrecision, draft.endValue).trim() || <EmptyValue />
+          }
+        />
+        {draft.resolvedOrOngoing === "ongoing" ? null : (
+          <DetailLine
+            label="Client age at end"
+            value={ageText(dateOfBirth, draft.endPrecision, draft.endValue).trim() || <EmptyValue />}
+          />
+        )}
+        {stage ? (
+          <DetailLine
+            label="Category"
+            value={stage === "childhood" ? "Childhood" : "Adulthood"}
+          />
+        ) : null}
+        <DetailLine
+          label="Resolved / Ongoing"
+          value={
+            draft.resolvedOrOngoing === "ongoing"
+              ? "Ongoing"
+              : draft.resolvedOrOngoing === "resolved"
+                ? "Resolved"
+                : <EmptyValue />
+          }
+        />
+        {draft.eventType === "substance_use" ? (
+          <>
+            <DetailLine
+              label="Status"
+              value={
+                draft.substanceStatus
+                  ? SUBSTANCE_STATUS_LABELS[draft.substanceStatus]
+                  : <EmptyValue />
+              }
             />
-          ) : null}
-        </>
-      ) : null}
+            {draft.substanceStatus === "abstinent" ? (
+              <DetailLine
+                label="Abstinent since"
+                value={
+                  formatPartialWhen(draft.abstinentSincePrecision, draft.abstinentSinceValue).trim() || (
+                    <EmptyValue />
+                  )
+                }
+              />
+            ) : null}
+          </>
+        ) : null}
+      </DetailList>
     </div>
   )
 }

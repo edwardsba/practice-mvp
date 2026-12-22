@@ -13,7 +13,7 @@ import {
   type MembershipFormState,
 } from "@/lib/actions/practitioner-practice"
 import { TimeField } from "@/components/shared/date-fields"
-import { SelectField, SingleChoiceField, TextField } from "@/components/shared/fields"
+import { LockedField, SelectField, SingleChoiceField, TextField } from "@/components/shared/fields"
 import { DeleteConfirmationButton } from "@/components/delete-confirmation-button"
 import { Button } from "@/components/ui/button"
 import {
@@ -189,12 +189,15 @@ export function MembershipForm({
             />
 
             <div className="space-y-2">
-              <Label htmlFor="practice_id">Practice</Label>
               {isEditing ? (
-                <p className="text-sm font-medium">
-                  {initialValues?.practiceName ?? "—"}
-                </p>
+                <LockedField
+                  id="practice_id"
+                  label="Practice"
+                  value={initialValues?.practiceName ?? ""}
+                />
               ) : (
+                <>
+                <Label htmlFor="practice_id">Practice</Label>
                 <div className="space-y-3">
                   <SelectField
                     id="practice_id"
@@ -232,6 +235,7 @@ export function MembershipForm({
                     )}
                   </SelectField>
                 </div>
+                </>
               )}
             </div>
 

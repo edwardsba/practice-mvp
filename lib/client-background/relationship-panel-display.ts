@@ -172,6 +172,15 @@ export function partnerLivingSituationShort(value: string): string {
  * Card subtitle: role · age · type (child/sibling) or living situation (partner).
  * e.g. "Son · 6 · adopted", "Wife · 49 · lives with client", "Step-child" type uses "step-child".
  */
+export function personCardName(
+  person: RelationshipRecord,
+): string {
+  if (person.notKnown && person.blockRole === "parent") {
+    return person.blockRoleType === "father" ? "Father" : "Mother"
+  }
+  return person.givenName.trim() || "Unnamed"
+}
+
 export function personCardSubtitle(
   person: RelationshipRecord,
   block: RelationshipBlock | null,

@@ -18,6 +18,7 @@ import {
   TextField,
   TickField,
 } from "@/components/shared/fields"
+import { EmptyValue } from "@/components/shared/details"
 import { FlexibleDateField, FlexibleRangeField } from "@/components/shared/date-fields"
 import { isFlexibleRangeValid } from "@/lib/dates/range"
 import { NewPersonDraftForm } from "@/components/client-background/new-person-draft-form"
@@ -218,7 +219,7 @@ export function CaregiversSection({
             {whoRaisedYouSummary ? (
               <span className="block text-sm font-medium">{whoRaisedYouSummary}</span>
             ) : (
-              <span className="block text-sm italic text-muted-foreground">Not recorded</span>
+              <EmptyValue />
             )}
           </span>
           <ChevronRight className="size-5 shrink-0 opacity-70" aria-hidden />

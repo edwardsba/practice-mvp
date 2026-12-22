@@ -17,6 +17,7 @@ import {
   ValueButton,
   ValueLink,
 } from "@/components/shared/details"
+import { linkTextClass } from "@/lib/ui/status-colours"
 
 function html(node: ReturnType<typeof createElement>): string {
   return renderToStaticMarkup(node)
@@ -70,20 +71,25 @@ assert.doesNotMatch(stillCard, /lucide-chevron-right/)
 console.log("ok — a card that opens nothing has no arrow")
 
 const link = html(
-  createElement(ValueLink, { href: "/appointments/example" }, "28 Nov 2026")
+  // eslint-disable-next-line react/no-children-prop -- createElement needs children in props for tsc
+  createElement(ValueLink, { href: "/appointments/example", children: "28 Nov 2026" })
 )
 assert.match(link, /href="\/appointments\/example"/)
-assert.match(link, /text-blue-700/)
+assert.ok(link.includes(linkTextClass.split(" ")[0]!))
 assert.match(link, /28 Nov 2026/)
 console.log("ok — ValueLink is a blue page link")
 
 const button = html(
-  createElement(ValueButton, { onClick: () => undefined }, "Not recorded")
+  // eslint-disable-next-line react/no-children-prop -- createElement needs children in props for tsc
+  createElement(ValueButton, {
+    onClick: () => undefined,
+    children: createElement(EmptyValue, null),
+  })
 )
-assert.match(button, /<button/)
+assert.match(button, /role="button"/)
 assert.match(button, /underline/)
 assert.match(button, /text-foreground/)
-assert.doesNotMatch(button, /text-blue-700/)
+assert.equal(button.includes(linkTextClass.split(" ")[0]!), false)
 console.log("ok — ValueButton is black with a thin underline")
 
 const line = html(

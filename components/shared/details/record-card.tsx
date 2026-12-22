@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import type { ReactNode, Ref } from "react"
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 
@@ -24,6 +24,7 @@ export function RecordCard({
   onOpen,
   action,
   ariaLabel,
+  buttonRef,
 }: {
   name: string
   facts?: readonly (string | null | undefined)[]
@@ -31,6 +32,8 @@ export function RecordCard({
   onOpen?: () => void
   action?: ReactNode
   ariaLabel?: string
+  /** Returns focus to the card after a panel it opened closes. */
+  buttonRef?: Ref<HTMLButtonElement>
 }) {
   const line = factsLine(facts)
   const opens = Boolean(href || onOpen)
@@ -60,6 +63,7 @@ export function RecordCard({
     </Link>
   ) : onOpen ? (
     <button
+      ref={buttonRef}
       type="button"
       aria-label={ariaLabel}
       onClick={onOpen}

@@ -2,29 +2,25 @@
 
 import { useState } from "react"
 
+import {
+  AnswerList,
+  DetailLine,
+  DetailList,
+} from "@/components/shared/details"
 import type {
   AnswerDisplay,
   AnswerSection,
 } from "@/lib/assessments/answer-rows"
-import { cn } from "@/lib/utils"
 
 function AnswerCell({ answer }: { answer: AnswerDisplay }) {
   if (answer.kind === "not_answered") {
     return (
-      <p className="text-sm text-muted-foreground italic">Not answered</p>
+      <p className="text-sm font-normal text-muted-foreground italic">Not answered</p>
     )
   }
 
   if (answer.kind === "list") {
-    return (
-      <ul className="list-disc space-y-1 pl-4 text-sm font-medium">
-        {answer.values.map((value, index) => (
-          <li key={`${index}-${value}`} className="whitespace-pre-wrap">
-            {value}
-          </li>
-        ))}
-      </ul>
-    )
+    return <AnswerList items={answer.values} />
   }
 
   return (
@@ -91,59 +87,44 @@ export function AnswerSections({ sections }: { sections: AnswerSection[] }) {
               </button>
             </h2>
             {open ? (
-              <div className="border-t">
-                <table className="w-full table-fixed border-collapse text-sm">
-                  <tbody>
-                    {section.rows.map((row, index) => {
-                      if (row.kind === "subheading") {
-                        return (
-                          <tr
-                            key={`sub-${section.letter ?? "q"}-${index}-${row.label}`}
-                          >
-                            <td
-                              colSpan={2}
-                              className="px-4 pt-4 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
-                            >
-                              {row.label}
-                            </td>
-                          </tr>
-                        )
-                      }
-
+              <div className="border-t px-4">
+                <DetailList wideLabel>
+                  {section.rows.map((row, index) => {
+                    if (row.kind === "subheading") {
                       return (
-                        <tr
-                          key={row.elementKey}
-                          className="border-t border-border/60"
-                        >
-                          <td
-                            className={cn(
-                              "w-[58%] align-top px-4 py-2.5 text-muted-foreground",
-                              row.depth > 0 && "border-l-2 border-border/70",
-                              row.depth === 1 && "pl-7",
-                              row.depth >= 2 && "pl-10"
-                            )}
-                          >
+                        <DetailLine
+                          key={`sub-${section.letter ?? "q"}-${index}-${row.label}`}
+                          label={
+                            <span className="text-[11px] font-medium tracking-wide uppercase">
+                              {row.label}
+                            </span>
+                          }
+                          value=""
+                        />
+                      )
+                    }
+
+                    const indent = row.depth >= 2 ? 2 : row.depth === 1 ? 1 : 0
+                    return (
+                      <DetailLine
+                        key={row.elementKey}
+                        indent={indent}
+                        label={
+                          <>
                             {row.reference ? (
-                              <span className="mr-2 text-muted-foreground">
-                                {row.reference}
-                              </span>
+                              <span className="mr-2">{row.reference}</span>
                             ) : null}
                             <span>{row.question}</span>
                             {row.noLongerAsked ? (
-                              <span className="text-muted-foreground">
-                                {" "}
-                                (no longer asked)
-                              </span>
+                              <span> (no longer asked)</span>
                             ) : null}
-                          </td>
-                          <td className="w-[42%] align-top px-4 py-2.5">
-                            <AnswerCell answer={row.answer} />
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
+                          </>
+                        }
+                        value={<AnswerCell answer={row.answer} />}
+                      />
+                    )
+                  })}
+                </DetailList>
               </div>
             ) : null}
           </section>

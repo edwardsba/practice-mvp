@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import type { ReactNode, Ref } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -10,27 +10,40 @@ export function ValueButton({
   children,
   ariaLabel,
   disabled,
+  buttonRef,
 }: {
   onClick: () => void
   children: ReactNode
   ariaLabel?: string
   disabled?: boolean
+  buttonRef?: Ref<HTMLButtonElement | HTMLDivElement>
 }) {
   return (
-    <button
-      type="button"
+    <div
+      ref={buttonRef as Ref<HTMLDivElement> | undefined}
+      role="button"
+      tabIndex={disabled ? -1 : 0}
       aria-label={ariaLabel}
-      disabled={disabled}
-      onClick={onClick}
+      aria-disabled={disabled || undefined}
+      onClick={() => {
+        if (!disabled) onClick()
+      }}
+      onKeyDown={(event) => {
+        if (disabled) return
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault()
+          onClick()
+        }
+      }}
       className={cn(
-        "inline-flex min-h-11 w-full items-center text-left text-sm font-medium text-foreground",
+        "flex min-h-11 w-full cursor-pointer items-center text-left text-sm font-medium text-foreground",
         "underline decoration-muted-foreground/50 decoration-1 underline-offset-4",
         "break-words [overflow-wrap:anywhere]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        "disabled:opacity-50"
+        disabled && "pointer-events-none opacity-50"
       )}
     >
       {children}
-    </button>
+    </div>
   )
 }

@@ -23,7 +23,6 @@ export {
 } from "@/components/shared/fields/select-class"
 export {
   ClientAnswer,
-  ReadOnlyField,
   YesNoDetail,
   AddButton,
   SaveRow,

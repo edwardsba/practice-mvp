@@ -1,0 +1,8 @@
+---
+description: One shared part for each kind, and fix the shared part. Applies to every change.
+alwaysApply: true
+---
+
+Before you build any part of a page, check the shared parts list in design guide GU-9 and use what is there. Never build a second version. If nothing on the list fits, stop and ask Ben (GU-8).
+
+If a prompt asks for a change to how something looks on one page only, stop and say so. A fault is fixed in the shared component (GU-10). A page never sets the look, width or layout of a shared part. An exception needs Ben's yes first, and is written in the guide with its reason.

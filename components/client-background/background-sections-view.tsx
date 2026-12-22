@@ -30,6 +30,8 @@ import {
 import { CaregiversSection } from "@/components/client-background/caregivers-section"
 import { IntakeLinkLines } from "@/components/client-background/intake-link-lines"
 import { MedicalProfessionalsSummary } from "@/components/medical-contacts/medical-professionals-summary"
+import { RecordCard } from "@/components/shared/details"
+import { formatAustralianPhone } from "@/lib/format/phone"
 import {
   CurrentStressorsSection,
   type LatestStressorsSummary,
@@ -61,7 +63,6 @@ import {
   type InterviewStressorsSectionModel,
 } from "@/lib/client-background/interview-stressors"
 import {
-  emergencyContactFactLines,
   pickMedicareClaim,
   type InterviewClaimFactInput,
 } from "@/lib/client-background/interview-section-1-4-facts"
@@ -325,27 +326,16 @@ export function BackgroundSectionsView({
           ) : (
             <>
               {emergencyContactRows.map((row) => (
-                <div key={row.contactId} className="space-y-1 py-2.5">
-                  <p className="text-xs text-muted-foreground">Emergency contact</p>
-                  <button
-                    type="button"
-                    className="flex min-h-11 w-full flex-col justify-center rounded-sm text-left text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => setOpenEditor("emergency")}
-                  >
-                    {emergencyContactFactLines({
-                      name: row.name,
-                      role: row.role,
-                      phone: row.phone,
-                      email: row.email,
-                    }).map((line) => (
-                      <span
-                        key={line}
-                        className="underline decoration-muted-foreground/50 decoration-1 underline-offset-4"
-                      >
-                        {line}
-                      </span>
-                    ))}
-                  </button>
+                <div key={row.contactId} className="py-2.5">
+                  <RecordCard
+                    name={row.name.trim() || "Unnamed"}
+                    facts={[
+                      row.role,
+                      row.phone?.trim() ? formatAustralianPhone(row.phone) : null,
+                      row.email,
+                    ]}
+                    onOpen={() => setOpenEditor("emergency")}
+                  />
                 </div>
               ))}
               <div className="pt-2.5">

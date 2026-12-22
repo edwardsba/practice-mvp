@@ -16,7 +16,6 @@ export {
   LockedField,
   ListField,
   ClientAnswer,
-  ReadOnlyField,
   YesNoDetail,
   AddButton,
   SaveRow,

@@ -35,18 +35,6 @@ export function ClientAnswer({
   )
 }
 
-export function ReadOnlyField({ label, value }: { label: string; value: string }) {
-  const text = value.trim()
-  return (
-    <div className="space-y-0.5">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={cn("text-sm whitespace-pre-wrap", !text && "italic text-muted-foreground")}>
-        {text || "Not recorded"}
-      </p>
-    </div>
-  )
-}
-
 export function YesNoDetail({
   id,
   label,

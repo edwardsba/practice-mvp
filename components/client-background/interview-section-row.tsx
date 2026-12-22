@@ -1,9 +1,14 @@
 "use client"
 
-import Link from "next/link"
 import { PlusCircle } from "lucide-react"
 
 import { InterviewYnLine } from "@/components/client-background/interview-yn-line"
+import {
+  DetailLine,
+  EmptyValue,
+  ValueButton,
+  ValueLink,
+} from "@/components/shared/details"
 import { Button } from "@/components/ui/button"
 import { ynLineFromRowClient } from "@/lib/client-background/interview-yn-line"
 import type { ClientFieldKey } from "@/lib/client-background/interview-client-fields"
@@ -20,13 +25,10 @@ import {
 } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
-const valueLineClass =
-  "underline decoration-muted-foreground/50 decoration-1 underline-offset-4"
-
 /**
  * One read-only row in interview sections 1–10 (Round BR.2, IV-1, FM-9).
  *
- * - Rule (b): small grey label, then recorded value as an underlined link (or grey italic "Not recorded").
+ * - Rule (b): detail line with the recorded value as an underlined link, or the empty value.
  * - Rule (a): client self-report line underneath in the 4+2 states.
  * - Taps on Use / Use client's / Keep / Yes / No are held until Confirm (FM-8).
  */
@@ -49,21 +51,24 @@ export function InterviewSectionRowView({
   onInlineYesNoSelect?: (key: string, value: boolean) => void
   disabled?: boolean
 }) {
-  const valueNode =
-    row.recordedValue != null ? (
-      <span className={cn("whitespace-pre-line break-words", (row.href || onOpenSection) && valueLineClass)}>
-        {row.recordedValue}
-      </span>
-    ) : (
-      <span
-        className={cn(
-          "italic text-muted-foreground",
-          (row.href || onOpenSection) && valueLineClass
-        )}
-      >
-        Not recorded
-      </span>
-    )
+  const recorded = row.recordedValue != null ? (
+    <span className="whitespace-pre-line break-words">{row.recordedValue}</span>
+  ) : (
+    <EmptyValue />
+  )
+  const valueNode = row.href ? (
+    <ValueLink href={row.href}>{row.recordedValue ?? "Open claim"}</ValueLink>
+  ) : onOpenSection ? (
+    <ValueButton
+      disabled={disabled}
+      ariaLabel={`Edit ${row.label}, ${row.recordedValue ?? "not recorded"}`}
+      onClick={onOpenSection}
+    >
+      {recorded}
+    </ValueButton>
+  ) : (
+    recorded
+  )
 
   if (row.inlineYesNo && onInlineYesNoSelect) {
     const inline = row.inlineYesNo
@@ -72,7 +77,7 @@ export function InterviewSectionRowView({
     return (
       <div className="space-y-1.5 py-2.5">
         <p className="text-xs text-muted-foreground">{row.label}</p>
-        <div className="text-sm text-foreground">{valueNode}</div>
+        <div className="text-sm text-foreground">{recorded}</div>
         {row.note ? (
           <p className="text-xs text-muted-foreground whitespace-pre-wrap">{row.note}</p>
         ) : null}
@@ -87,28 +92,8 @@ export function InterviewSectionRowView({
   }
 
   return (
-    <div className="space-y-1.5 py-2.5">
-      <p className="text-xs text-muted-foreground">{row.label}</p>
-
-      {row.href ? (
-        <Link
-          href={row.href}
-          className="flex min-h-11 w-full items-center rounded-sm text-left text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {row.recordedValue ?? "Open claim"}
-        </Link>
-      ) : onOpenSection ? (
-        <button
-          type="button"
-          className="flex min-h-11 w-full items-center rounded-sm text-left text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={`Edit ${row.label}, ${row.recordedValue ?? "not recorded"}`}
-          onClick={onOpenSection}
-        >
-          {valueNode}
-        </button>
-      ) : (
-        <div className="flex min-h-11 items-center text-sm text-foreground">{valueNode}</div>
-      )}
+    <div>
+      <DetailLine label={row.label} value={valueNode} />
 
       {row.clientInfoLine ? (
         <p className={cn("px-2.5 py-1.5 text-xs", statusColours.client.soft)}>

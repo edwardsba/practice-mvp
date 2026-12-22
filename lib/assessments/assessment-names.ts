@@ -1,3 +1,4 @@
+import { InternalError } from "@/lib/ui/user-message"
 /**
  * Assessment name helpers (AT-2). Pure — no React or database.
  * Every place that shows an assessment name goes through these.
@@ -52,11 +53,11 @@ export function clientFacingNameOf(
 
   const code = def.assessmentCode?.trim() || "unknown"
   if (def.clientCompletable) {
-    throw new Error(
+    throw new InternalError(
       `Assessment ${code} is client-completable but has no client_facing_name`
     )
   }
-  throw new Error(`Assessment ${code} has no client_facing_name`)
+  throw new InternalError(`Assessment ${code} has no client_facing_name`)
 }
 
 export function templateLabelOf(template: string): string {

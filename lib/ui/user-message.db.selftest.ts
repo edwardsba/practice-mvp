@@ -49,6 +49,57 @@ async function main() {
   assert.doesNotMatch(failed.error ?? "", /relation|select|insert|drop|client_emergency/i)
   console.log("ok — action shows the fallback and no database text")
 
+  const { throwDeleteFailure } = await import("@/lib/delete/throw-delete-failure")
+  const { messageForUser } = await import("@/lib/ui/user-message")
+  const { deleteClaim } = await import("@/lib/actions/funding")
+  const { deleteOrganisation } = await import("@/lib/actions/contacts")
+
+  const [claimType] = await db
+    .insert(s.claimTypes)
+    .values({ practiceId: practice!.practiceId, claimTypeName: "Test" })
+    .returning()
+  const [organisation] = await db
+    .insert(s.professionalOrganisations)
+    .values({ practiceId: practice!.practiceId, organisationName: "Test" })
+    .returning()
+  const [claim] = await db
+    .insert(s.claims)
+    .values({
+      practiceId: practice!.practiceId,
+      clientId: client!.clientId,
+      claimTypeId: claimType!.claimTypeId,
+      insuranceOrganisationId: organisation!.organisationId,
+    })
+    .returning()
+  await db.insert(s.fundingApprovals).values({
+    practiceId: practice!.practiceId,
+    clientId: client!.clientId,
+    claimId: claim!.claimId,
+  })
+
+  const shown = async (run: () => Promise<unknown>) => {
+    try {
+      throwDeleteFailure((await run()) as { error?: string; blockedReason?: string } | void)
+      return ""
+    } catch (error) {
+      return messageForUser(error, "Something went wrong. Please try again.")
+    }
+  }
+
+  const claimShown = await shown(() => deleteClaim(claim!.claimId, practice!.practiceId))
+  assert.match(claimShown, /^Cannot delete:/)
+  assert.equal(claimShown, "Cannot delete: 1 active funding approvals use this claim.")
+
+  const organisationShown = await shown(() =>
+    deleteOrganisation(organisation!.organisationId, practice!.practiceId)
+  )
+  assert.match(organisationShown, /^Cannot delete:/)
+  assert.equal(
+    organisationShown,
+    "Cannot delete: 1 claims require this organisation. All claims must have an organisation."
+  )
+  console.log("ok — an in-use claim and organisation keep the Cannot delete wording")
+
   const { GET } = await import("@/app/api/cron/appointment-automations/route")
   const previous = process.env.CRON_SECRET
   process.env.CRON_SECRET = "test-secret"

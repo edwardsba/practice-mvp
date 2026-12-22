@@ -69,7 +69,7 @@ export async function recordAgreementAcceptance(
     .limit(1)
 
   if (!client) {
-    throw new Error("Client not found for agreement acceptance.")
+    throw new UserMessage("Client not found for agreement acceptance.")
   }
 
   const acceptedName = [client.firstName, client.lastName]

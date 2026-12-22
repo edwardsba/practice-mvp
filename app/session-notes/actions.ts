@@ -1,5 +1,6 @@
 "use server"
 
+import { UserMessage } from "@/lib/ui/user-message"
 import { and, asc, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
@@ -39,7 +40,7 @@ export async function createDraftSessionNote(
 
   const client = await verifyClientInPractice(clientId, context.practiceId)
   if (!client) {
-    throw new Error("Client not found.")
+    throw new UserMessage("Client not found.")
   }
 
   let sessionDate = todayDateString()
@@ -51,7 +52,7 @@ export async function createDraftSessionNote(
       context.practiceId
     )
     if (!appointment || appointment.clientId !== clientId) {
-      throw new Error("Appointment not found for this client.")
+      throw new UserMessage("Appointment not found for this client.")
     }
     sessionDate = appointment.appointmentDate
     sessionTime = appointment.appointmentTime
@@ -99,7 +100,7 @@ export async function createNewSessionNoteVersionAction(
 
   const note = await loadSessionNoteForPractice(sessionNoteId, context.practiceId)
   if (!note) {
-    throw new Error("Session note not found.")
+    throw new UserMessage("Session note not found.")
   }
 
   const { sessionNoteId: newSessionNoteId } = await createSessionNoteVersion({

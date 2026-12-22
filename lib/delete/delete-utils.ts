@@ -1,3 +1,4 @@
+import { UserMessage } from "@/lib/ui/user-message"
 import { and, count, eq, ne, sql } from "drizzle-orm"
 import type { SQL } from "drizzle-orm"
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core"
@@ -99,7 +100,7 @@ export async function logDeleteAuditEvent(params: {
 async function verifyPracticeAccess(practiceId: string) {
   const context = await requirePractitionerContext()
   if (context.practiceId !== practiceId) {
-    throw new Error("Unauthorized practice access.")
+    throw new UserMessage("Unauthorized practice access.")
   }
   return context
 }

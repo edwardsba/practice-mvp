@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import type * as PdfJsLib from "pdfjs-dist"
 
 import { pdfViewerPageClass } from "@/lib/ui/status-colours"
+import { InternalError } from "@/lib/ui/user-message"
 import { cn } from "@/lib/utils"
 
 function base64ToUint8Array(base64: string): Uint8Array {
@@ -52,7 +53,7 @@ async function waitForCanvasesAndWidth(
     return width
   }
 
-  throw new Error("PDF preview layout was not ready in time")
+  throw new InternalError("PDF preview layout was not ready in time")
 }
 
 /**
@@ -139,7 +140,7 @@ export function PdfViewer({
           if (cancelled) break
           const canvas = canvasRefs.current[pageNumber - 1]
           if (!canvas) {
-            throw new Error(`PDF page canvas ${pageNumber} was not mounted`)
+            throw new InternalError(`PDF page canvas ${pageNumber} was not mounted`)
           }
 
           const page = await pdfDoc.getPage(pageNumber)
@@ -154,7 +155,7 @@ export function PdfViewer({
 
           const context = canvas.getContext("2d")
           if (!context) {
-            throw new Error("Could not get a 2D canvas context for PDF preview")
+            throw new InternalError("Could not get a 2D canvas context for PDF preview")
           }
 
           const renderTask = page.render({

@@ -21,6 +21,7 @@ import {
   logDeleteAuditEvent,
   performSoftDelete,
 } from "@/lib/delete/delete-utils"
+import { UserMessage } from "@/lib/ui/user-message"
 
 export type AppointmentTypeFormState = {
   error?: string
@@ -39,7 +40,7 @@ type FeeInput = {
 async function verifyPracticeId(practiceId: string) {
   const context = await requirePractitionerContext()
   if (context.practiceId !== practiceId) {
-    throw new Error("Unauthorized practice access.")
+    throw new UserMessage("Unauthorized practice access.")
   }
   return context
 }

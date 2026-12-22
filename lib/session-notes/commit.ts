@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm"
 import { assessmentInstances, auditEvents, sessionNotes } from "@/db/schema"
 import { db } from "@/lib/db"
 import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
+import { UserMessage } from "@/lib/ui/user-message"
 
 type DbClient = typeof db
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
@@ -34,10 +35,10 @@ export async function createSessionNoteVersion({
 }): Promise<{ sessionNoteId: string }> {
   const previous = await loadSessionNoteForPractice(previousVersionId, practiceId)
   if (!previous) {
-    throw new Error("Session note not found.")
+    throw new UserMessage("Session note not found.")
   }
   if (previous.status !== "finalised") {
-    throw new Error("Only a finalised session note can be versioned.")
+    throw new UserMessage("Only a finalised session note can be versioned.")
   }
 
   const nextVersion = (await getVersionNumber(previousVersionId)) + 1

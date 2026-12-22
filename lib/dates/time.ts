@@ -1,3 +1,4 @@
+import { InternalError } from "@/lib/ui/user-message"
 /** One time-list builder. Callers always pass the practitioner's interval. */
 
 export function buildAppointmentTimeOptions(
@@ -5,7 +6,7 @@ export function buildAppointmentTimeOptions(
   span: "appointments" | "day" = "appointments"
 ): string[] {
   if (!Number.isInteger(intervalMinutes) || intervalMinutes <= 0) {
-    throw new Error("A time interval is required.")
+    throw new InternalError("A time interval is required.")
   }
   const options: string[] = []
   if (span === "day") {

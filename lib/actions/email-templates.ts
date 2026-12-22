@@ -16,6 +16,7 @@ import {
   PROTECTED_TEMPLATE_KEYS,
   SYSTEM_LINK_TEMPLATE_KEYS,
 } from "@/lib/email/templates"
+import { UserMessage } from "@/lib/ui/user-message"
 
 export type EmailTemplateFormState = {
   error?: string
@@ -26,7 +27,7 @@ export type EmailTemplateFormState = {
 async function verifyPracticeId(practiceId: string) {
   const context = await requirePractitionerContext()
   if (context.practiceId !== practiceId) {
-    throw new Error("Unauthorized practice access.")
+    throw new UserMessage("Unauthorized practice access.")
   }
   return context
 }

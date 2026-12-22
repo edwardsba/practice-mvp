@@ -23,7 +23,7 @@ import { db } from "@/lib/db"
 import { logDeleteAuditEvent } from "@/lib/delete/delete-utils"
 import { getNoShowAppointmentType } from "@/lib/actions/appointment-types"
 import { APPOINTMENT_STATUS_TRANSITIONS } from "@/lib/status"
-import { messageForUser } from "@/lib/ui/user-message"
+import { UserMessage, messageForUser } from "@/lib/ui/user-message"
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -526,12 +526,12 @@ export async function markAppointmentNoShow(
     appointmentId,
     context.practiceId
   )
-  if (!appointment) throw new Error("Appointment not found.")
+  if (!appointment) throw new UserMessage("Appointment not found.")
   if (appointment.status === "cancelled") {
-    throw new Error("Cannot mark a cancelled appointment as no-show.")
+    throw new UserMessage("Cannot mark a cancelled appointment as no-show.")
   }
   if (appointment.status === "no_show") {
-    throw new Error("Appointment is already marked as no-show.")
+    throw new UserMessage("Appointment is already marked as no-show.")
   }
 
   await db.transaction(async (tx) => {

@@ -12,6 +12,7 @@ import { AgreementAcceptanceNotFoundError } from "@/lib/agreement/pdf-download-e
 import type { AgreementBlock } from "@/lib/agreement/types"
 import { db } from "@/lib/db"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { InternalError, UserMessage } from "@/lib/ui/user-message"
 
 const BUCKET = "agreement-pdfs"
 
@@ -90,7 +91,7 @@ export async function ensureAgreementPdfStored(
       .from(BUCKET)
       .download(row.pdfStoragePath)
     if (error || !data) {
-      throw new Error("Unable to download agreement PDF.")
+      throw new UserMessage("Unable to download agreement PDF.")
     }
     const buffer = Buffer.from(await data.arrayBuffer())
     return {
@@ -176,7 +177,7 @@ export async function ensureAgreementPdfStored(
     // Another request may have won the race — try to adopt that file.
     const raced = await supabase.storage.from(BUCKET).download(storagePath)
     if (raced.error || !raced.data) {
-      throw new Error(uploadError.message)
+      throw new InternalError("Agreement PDF upload failed")
     }
     const racedBuffer = Buffer.from(await raced.data.arrayBuffer())
     const racedDigest = sha256Hex(racedBuffer)

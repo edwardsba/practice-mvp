@@ -38,7 +38,7 @@ import {
 } from "@/lib/background-questionnaire/to-client-background"
 import { BACKGROUND_ASSESSMENT_CODE } from "@/lib/background-questionnaire/types"
 import { saveClientDecision } from "@/lib/client-background/save-client-decision"
-import { UserMessage } from "@/lib/ui/user-message"
+import { InternalError, UserMessage } from "@/lib/ui/user-message"
 import { db } from "@/lib/db"
 import { settleEventDates } from "@/lib/client-background/age"
 import { flexibleRangeError } from "@/lib/dates/range"
@@ -236,7 +236,7 @@ async function writeClientRelationshipStatus(
     .limit(1)
 
   if (existing && existing.practiceId !== input.practiceId) {
-    throw new Error("practice_mismatch")
+    throw new InternalError("practice_mismatch")
   }
 
   const values = {
@@ -428,7 +428,7 @@ async function upsertBackgroundColumnInTx(
     .limit(1)
 
   if (existing && existing.practiceId !== practiceId) {
-    throw new Error("practice_mismatch")
+    throw new InternalError("practice_mismatch")
   }
 
   if (!existing) {

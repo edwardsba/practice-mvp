@@ -1,3 +1,4 @@
+import { UserMessage } from "@/lib/ui/user-message"
 import { eq } from "drizzle-orm"
 
 import { crisisPlans } from "@/db/schema"
@@ -33,7 +34,7 @@ export async function generateAndStoreCrisisPlanPdf({
     })
 
   if (uploadError) {
-    throw new Error("PDF generation failed")
+    throw new UserMessage("PDF generation failed")
   }
 
   const now = new Date()
@@ -47,7 +48,7 @@ export async function generateAndStoreCrisisPlanPdf({
     .createSignedUrl(storagePath, SIGNED_URL_TTL_SECONDS)
 
   if (signedError || !signed?.signedUrl) {
-    throw new Error("Unable to create download URL.")
+    throw new UserMessage("Unable to create download URL.")
   }
 
   return {

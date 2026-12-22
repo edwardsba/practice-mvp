@@ -8,11 +8,21 @@ import {
   intakeOnFileDisplay,
 } from "@/lib/assessments/intake-prefill"
 import {
-  formatHistoryListEntryLine,
-  formatPersonListEntryLine,
+  historyListFieldsShown,
+  listChoiceLabel,
+  listFieldLabel,
+  listItemNoun,
   parseHistoryListEntry,
   parsePersonListEntry,
+  personListFieldsShownForEntry,
+  type FormListConfig,
+  type HistoryListEntry,
+  type HistoryListFieldKey,
+  type PersonListEntry,
+  type PersonListFieldKey,
 } from "@/lib/assessments/form-lists"
+import { formatFlexibleDate, formatMonth } from "@/lib/dates/format"
+import { isPartialDate } from "@/lib/dates/partial-date"
 import {
   IN_PERSON_LABEL,
   IN_PERSON_VALUE,
@@ -24,7 +34,6 @@ import {
   assignQuestionNumbers,
   type QuestionNumberElement,
 } from "@/lib/assessments/question-numbers"
-import { formatMonth } from "@/lib/dates/format"
 import { monthYearStored } from "@/lib/dates/month-year"
 import { PRACTICE_TIMEZONE } from "@/lib/dates/practice-time"
 import { practitionerSectionLabels } from "@/lib/assessments/practitioner-section-letters"
@@ -39,9 +48,11 @@ export type AnswerDisplay =
   | { kind: "text"; value: string }
   | { kind: "list"; values: string[] }
   | { kind: "not_answered" }
+  /** Question line for a list that has entries: nothing on the right (DP-1). */
+  | { kind: "none" }
 
 export type AnswerRow =
-  | { kind: "subheading"; label: string }
+  | { kind: "subheading"; label: string; indent?: 0 | 1 | 2 }
   | {
       kind: "answer"
       elementKey: string
@@ -115,6 +126,165 @@ function formatDateAnswer(raw: string): string {
   })
 }
 
+function isListElement(element: FormElement): boolean {
+  return (
+    element.elementType === "person_list" ||
+    element.elementType === "history_list"
+  )
+}
+
+function listEntries(
+  element: FormElement,
+  values: string[]
+): Array<PersonListEntry | HistoryListEntry> {
+  if (element.elementType === "person_list") {
+    return values
+      .map((raw) => parsePersonListEntry(raw, element.listConfig))
+      .filter((entry): entry is PersonListEntry => entry != null)
+  }
+  return values
+    .map((raw) => parseHistoryListEntry(raw))
+    .filter((entry): entry is HistoryListEntry => entry != null)
+}
+
+/** List field lines use the same indent as follow-up questions. */
+function listFieldIndent(questionDepth: number): 1 | 2 {
+  return questionDepth >= 1 ? 2 : 1
+}
+
+function textOrBlank(value: string | undefined): AnswerDisplay {
+  if (value == null || value.trim().length === 0) return { kind: "not_answered" }
+  return { kind: "text", value }
+}
+
+function numberOrBlank(value: number | undefined): AnswerDisplay {
+  if (value == null) return { kind: "not_answered" }
+  return { kind: "text", value: String(value) }
+}
+
+function historyWhenDisplay(when: string | undefined): AnswerDisplay {
+  if (when == null || when.trim().length === 0) return { kind: "not_answered" }
+  const raw = when.trim()
+  if (isPartialDate(raw)) {
+    return { kind: "text", value: formatFlexibleDate(raw) || raw }
+  }
+  return { kind: "text", value: raw }
+}
+
+function personFieldAnswer(
+  field: PersonListFieldKey,
+  entry: PersonListEntry,
+  config: FormListConfig | null | undefined
+): AnswerDisplay {
+  switch (field) {
+    case "firstName":
+      return textOrBlank(entry.firstName)
+    case "lastName":
+      return textOrBlank(entry.lastName)
+    case "age":
+      return numberOrBlank(entry.age)
+    case "relationship":
+      return textOrBlank(listChoiceLabel(entry.relationship, config?.relationshipChoices))
+    case "livesWith":
+      if (entry.livesWith === "yes") return { kind: "text", value: "Yes" }
+      if (entry.livesWith === "no") return { kind: "text", value: "No" }
+      return { kind: "not_answered" }
+    case "fromYear":
+      return numberOrBlank(entry.fromYear)
+    case "toYear":
+      return numberOrBlank(entry.toYear)
+    case "howEnded":
+      return textOrBlank(listChoiceLabel(entry.howEnded, config?.howEndedChoices))
+    case "passedAway":
+      return entry.passedAway === true
+        ? { kind: "text", value: "Yes" }
+        : { kind: "not_answered" }
+    case "deathYear":
+      return numberOrBlank(entry.deathYear)
+    case "phone":
+      return textOrBlank(entry.phone)
+    case "role":
+      return textOrBlank(entry.role)
+    case "organisation":
+      return textOrBlank(entry.organisation)
+    default:
+      return { kind: "not_answered" }
+  }
+}
+
+function historyFieldAnswer(
+  field: HistoryListFieldKey,
+  entry: HistoryListEntry
+): AnswerDisplay {
+  if (field === "what") return textOrBlank(entry.what)
+  return historyWhenDisplay(entry.when)
+}
+
+function listEntryHeading(
+  element: FormElement,
+  index: number
+): string {
+  const presets = element.listConfig?.presetEntries
+  const presetTitle = presets?.[index]?.title?.trim()
+  if (presetTitle) return presetTitle
+  const mode = element.elementType === "history_list" ? "history" : "person"
+  return `${listItemNoun(mode, element.listConfig)} ${index + 1}`
+}
+
+function pushListEntryRows(
+  rows: AnswerRow[],
+  element: FormElement,
+  answers: FormAnswers,
+  questionDepth: number
+) {
+  const values = nonBlank(answers[element.elementKey])
+  const entries = listEntries(element, values)
+  const presets = element.listConfig?.presetEntries
+  const hideRelationship = Boolean(presets && presets.length > 0)
+  const showHeadings = entries.length > 1
+  const fieldDepth = listFieldIndent(questionDepth)
+  const headingIndent = listFieldIndent(questionDepth)
+
+  entries.forEach((entry, index) => {
+    if (showHeadings) {
+      rows.push({
+        kind: "subheading",
+        label: listEntryHeading(element, index),
+        indent: headingIndent,
+      })
+    }
+    if (element.elementType === "person_list") {
+      const person = entry as PersonListEntry
+      const fields = personListFieldsShownForEntry(element.listConfig, person, {
+        hideRelationship:
+          hideRelationship && index < (presets?.length ?? 0),
+      })
+      for (const field of fields) {
+        rows.push({
+          kind: "answer",
+          elementKey: `${element.elementKey}:${index}:${field}`,
+          depth: fieldDepth,
+          reference: null,
+          question: listFieldLabel(element.listConfig, field),
+          answer: personFieldAnswer(field, person, element.listConfig),
+        })
+      }
+      return
+    }
+    const history = entry as HistoryListEntry
+    for (const field of historyListFieldsShown()) {
+      rows.push({
+        kind: "answer",
+        elementKey: `${element.elementKey}:${index}:${field}`,
+        depth: fieldDepth,
+        reference: null,
+        question: listFieldLabel(element.listConfig, field),
+        answer: historyFieldAnswer(field, history),
+      })
+    }
+  })
+}
+
 function displayAnswer(
   element: FormElement,
   answers: FormAnswers
@@ -155,28 +325,11 @@ function displayAnswer(
       return { kind: "text", value: "Yes" }
     case "text_list":
       return { kind: "list", values }
-    case "person_list": {
-      const lines = values
-        .map((raw) => parsePersonListEntry(raw, element.listConfig))
-        .filter((entry): entry is NonNullable<typeof entry> => entry != null)
-        .map((entry) => {
-          const { name, details } = formatPersonListEntryLine(
-            entry,
-            element.listConfig,
-            "readonly"
-          )
-          return details ? `${name} · ${details}` : name
-        })
-      if (lines.length === 0) return { kind: "not_answered" }
-      return { kind: "list", values: lines }
-    }
+    case "person_list":
     case "history_list": {
-      const lines = values
-        .map((raw) => parseHistoryListEntry(raw))
-        .filter((entry): entry is NonNullable<typeof entry> => entry != null)
-        .map((entry) => formatHistoryListEntryLine(entry))
-      if (lines.length === 0) return { kind: "not_answered" }
-      return { kind: "list", values: lines }
+      const entries = listEntries(element, values)
+      if (entries.length === 0) return { kind: "not_answered" }
+      return { kind: "none" }
     }
     case "long_text":
     case "short_text":
@@ -346,14 +499,19 @@ export function buildAnswerSections(
         if (!number) continue
 
         pushSubheading(rows, element, lastSubgroup)
+        const depth = depthOf(element, byKey)
+        const answer = displayAnswer(element, answers)
         rows.push({
           kind: "answer",
           elementKey: element.elementKey,
-          depth: depthOf(element, byKey),
+          depth,
           reference: number.full,
           question: element.questionText,
-          answer: displayAnswer(element, answers),
+          answer,
         })
+        if (isListElement(element) && answer.kind === "none") {
+          pushListEntryRows(rows, element, answers, depth)
+        }
       }
 
       for (const element of retiredAnswered) {
@@ -361,15 +519,19 @@ export function buildAnswerSections(
         pushSubheading(rows, element, lastSubgroup)
         const answer = displayAnswer(element, answers)
         if (answer.kind === "not_answered") continue
+        const depth = depthOf(element, byKey)
         rows.push({
           kind: "answer",
           elementKey: element.elementKey,
-          depth: depthOf(element, byKey),
+          depth,
           reference: null,
           question: element.questionText,
           answer,
           noLongerAsked: true,
         })
+        if (isListElement(element) && answer.kind === "none") {
+          pushListEntryRows(rows, element, answers, depth)
+        }
       }
     }
 

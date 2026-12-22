@@ -24,7 +24,8 @@ import {
   currentCalendarYear,
   parseHistoryListEntry,
   parsePersonListEntry,
-  PERSON_LIST_FIELD_KEYS,
+  personListConfiguredFields,
+  personListFieldsShownForEntry,
   presetPersonListAnswers,
   readListCardSeedTitle,
   serializeHistoryListEntry,
@@ -275,11 +276,7 @@ export function ListEntryInput({
   const presets = mode === "person" ? config?.presetEntries : undefined
   const usePresets = Boolean(presets && presets.length > 0)
   const personFields: PersonListFieldKey[] =
-    mode === "person"
-      ? (config?.fields ?? [...PERSON_LIST_FIELD_KEYS]).filter((key) =>
-          (PERSON_LIST_FIELD_KEYS as readonly string[]).includes(key)
-        )
-      : []
+    mode === "person" ? personListConfiguredFields(config) : []
   const combineAgePassedAway =
     personFields.includes("age") && personFields.includes("passedAway")
 
@@ -584,10 +581,20 @@ export function ListEntryInput({
   ) {
     const passedAway = person.passedAway === true
     const firstNameLabel = listFieldLabel(config, "firstName")
+    const shownFields = personListFieldsShownForEntry(config, person, {
+      hideRelationship: options?.hideRelationship === true,
+    })
     return (
       <div className="space-y-3">
         {personFields.map((field) => {
           if (field === "relationship" && options?.hideRelationship) return null
+          if (
+            field !== "age" &&
+            field !== "deathYear" &&
+            !shownFields.includes(field)
+          ) {
+            return null
+          }
           if (field === "firstName") {
             const help = listFieldHelp(config, "firstName")
             return (
@@ -665,7 +672,7 @@ export function ListEntryInput({
             )
           }
           if (field === "deathYear") {
-            if (!passedAway) return null
+            if (!shownFields.includes("deathYear")) return null
             return renderDeathDate(person, setPerson, fieldIdPrefix)
           }
           if (field === "relationship") {

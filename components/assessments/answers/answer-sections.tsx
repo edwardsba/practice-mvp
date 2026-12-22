@@ -13,6 +13,10 @@ import type {
 } from "@/lib/assessments/answer-rows"
 
 function AnswerCell({ answer }: { answer: AnswerDisplay }) {
+  if (answer.kind === "none") {
+    return null
+  }
+
   if (answer.kind === "not_answered") {
     return (
       <p className="text-sm font-normal text-muted-foreground italic">Not answered</p>
@@ -94,6 +98,7 @@ export function AnswerSections({ sections }: { sections: AnswerSection[] }) {
                       return (
                         <DetailLine
                           key={`sub-${section.letter ?? "q"}-${index}-${row.label}`}
+                          indent={row.indent ?? 0}
                           label={
                             <span className="text-[11px] font-medium tracking-wide uppercase">
                               {row.label}
@@ -106,7 +111,7 @@ export function AnswerSections({ sections }: { sections: AnswerSection[] }) {
                     const indent = row.depth >= 2 ? 2 : row.depth === 1 ? 1 : 0
                     return (
                       <DetailLine
-                        key={row.elementKey}
+                        key={`${row.elementKey}-${index}`}
                         indent={indent}
                         label={
                           <>
@@ -119,7 +124,11 @@ export function AnswerSections({ sections }: { sections: AnswerSection[] }) {
                             ) : null}
                           </>
                         }
-                        value={<AnswerCell answer={row.answer} />}
+                        value={
+                          row.answer.kind === "none" ? undefined : (
+                            <AnswerCell answer={row.answer} />
+                          )
+                        }
                       />
                     )
                   })}

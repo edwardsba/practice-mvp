@@ -6,14 +6,8 @@ import {
   ClientAnswerTickButton,
   ClientAnswerUndoButton,
 } from "@/components/client-background/client-answer-line"
-import type { ClientAnswerState } from "@/lib/client-background/client-answer-colour"
+import { clientAnswerSuffixText, clientAnswerText } from "@/lib/client-background/client-answer-colour"
 import type { HistoryEntryModel } from "@/lib/client-background/interview-history-entries"
-
-function entryState(model: HistoryEntryModel): ClientAnswerState {
-  if (model.status === "waiting") return "waiting"
-  if (model.status === "already_recorded") return "matches"
-  return "settled"
-}
 
 /**
  * FM-10 client entry line: tick (add) / cross (don't add) / Undo / Already recorded.
@@ -32,11 +26,13 @@ export function InterviewClientEntryRow({
   onUndo: () => void
 }) {
   const text =
-    model.suffix != null ? `Client: ${model.label} · ${model.suffix}` : `Client: ${model.label}`
+    model.suffix != null
+      ? clientAnswerSuffixText(model.label, model.suffix)
+      : clientAnswerText(model.label)
 
   return (
     <ClientAnswerLine
-      state={entryState(model)}
+      state={model.state}
       text={text}
       actions={
         model.status === "waiting" ? (

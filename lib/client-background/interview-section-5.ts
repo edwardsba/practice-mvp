@@ -13,7 +13,13 @@ import {
   type InterviewAnswersJson,
   type InterviewClientDecision,
 } from "@/lib/client-background/interview-answers"
-import { CLIENT_IN_PERSON, CLIENT_SKIPPED, type YnLineTone } from "@/lib/client-background/interview-yn-line"
+import {
+  CLIENT_IN_PERSON,
+  CLIENT_SKIPPED,
+  clientAnswerColour,
+  clientAnswerText,
+  type ClientAnswerState,
+} from "@/lib/client-background/client-answer-colour"
 import {
   statusExpectsCurrentPartner,
   statusExpectsPreviousPartner,
@@ -53,7 +59,7 @@ export function isOtherPreviousRelationshipBlock(block: RelationshipBlock): bool
 }
 
 export type StatusLineModel = {
-  tone: YnLineTone
+  state: ClientAnswerState
   /** Recorded status label, or "Not recorded" (client status when purple). */
   recordedLabel: string
   /** Second line of the status button (always present unless green with blank/in_person). */
@@ -65,7 +71,7 @@ export type StatusLineModel = {
 }
 
 export type RelationshipComparisonLineModel = {
-  tone: "done" | "attention"
+  state: ClientAnswerState
   text: string
   isWarning: boolean
   warningLabel: string | null
@@ -173,7 +179,7 @@ export function statusAgreesWithTree(
 
 function greenSecondLine(source: ClientStatusSource): string | null {
   if (source.kind === "answered") {
-    return `Client: ${statusLabel(source.status, source.other)}`
+    return clientAnswerText(statusLabel(source.status, source.other))
   }
   if (source.kind === "no_self_report") return "No self-report"
   return null
@@ -181,7 +187,7 @@ function greenSecondLine(source: ClientStatusSource): string | null {
 
 function yellowSecondLine(source: ClientStatusSource): string {
   if (source.kind === "answered") {
-    return `Client: ${statusLabel(source.status, source.other)} · tap to confirm or change`
+    return `${clientAnswerText(statusLabel(source.status, source.other))} · tap to confirm or change`
   }
   if (source.kind === "no_self_report") {
     return "No self-report · tap to confirm or change"
@@ -225,7 +231,7 @@ export function relationshipStatusLineModel(input: {
   // Practitioner confirmed in this interview → green.
   if (confirmed && !recordedEmpty) {
     return {
-      tone: "done",
+      state: "settled",
       recordedLabel,
       clientLine: greenSecondLine(source),
       needsAnswer: false,
@@ -240,9 +246,9 @@ export function relationshipStatusLineModel(input: {
     const clientLabel = statusLabel(source.status, source.other)
     if (matchesClient) {
       return {
-        tone: "done",
+        state: "settled",
         recordedLabel,
-        clientLine: `Client: ${clientLabel}`,
+        clientLine: clientAnswerText(clientLabel),
         needsAnswer: false,
         isClientChange: false,
         clientStatus,
@@ -251,9 +257,9 @@ export function relationshipStatusLineModel(input: {
     }
     if (recordedEmpty) {
       return {
-        tone: "client",
+        state: "waiting",
         recordedLabel: clientLabel,
-        clientLine: `Client: ${clientLabel} · tap to confirm or change`,
+        clientLine: `${clientAnswerText(clientLabel)} · tap to confirm or change`,
         needsAnswer: false,
         isClientChange: true,
         clientStatus,
@@ -261,9 +267,9 @@ export function relationshipStatusLineModel(input: {
       }
     }
     return {
-      tone: "attention",
+      state: "different",
       recordedLabel,
-      clientLine: `Client: ${clientLabel} · tap to confirm or change`,
+      clientLine: `${clientAnswerText(clientLabel)} · tap to confirm or change`,
       needsAnswer: true,
       isClientChange: false,
       clientStatus,
@@ -277,7 +283,7 @@ export function relationshipStatusLineModel(input: {
     statusAgreesWithTree(recordedStatus, input.blocks ?? [], input.people ?? [])
   ) {
     return {
-      tone: "done",
+      state: "settled",
       recordedLabel,
       clientLine: greenSecondLine(source),
       needsAnswer: false,
@@ -288,7 +294,12 @@ export function relationshipStatusLineModel(input: {
   }
 
   return {
-    tone: "attention",
+    state:
+      source.kind === "blank"
+        ? "skipped_yes_no"
+        : source.kind === "in_person"
+          ? "in_person_yes_no"
+          : "different",
     recordedLabel,
     clientLine: yellowSecondLine(source),
     needsAnswer: true,
@@ -337,7 +348,7 @@ function comparisonLine(input: {
 }): RelationshipComparisonLineModel {
   if (!input.hasSelfReport) {
     return {
-      tone: "done",
+      state: "settled",
       text: "No self-report",
       isWarning: false,
       warningLabel: null,
@@ -347,16 +358,16 @@ function comparisonLine(input: {
   if (input.sourceKind === "yes") {
     if (input.recordedCount > 0) {
       return {
-        tone: "done",
-        text: `Client: Yes · ${input.recordedCount} recorded`,
+        state: "settled",
+        text: `${clientAnswerText("Yes")} · ${input.recordedCount} recorded`,
         isWarning: false,
         warningLabel: null,
         showAddAction: false,
       }
     }
     return {
-      tone: "attention",
-      text: "Client: Yes · none recorded",
+      state: "different",
+      text: `${clientAnswerText("Yes")} · none recorded`,
       isWarning: true,
       warningLabel: `${input.label}: none recorded`,
       showAddAction: input.allowAddAction,
@@ -365,16 +376,16 @@ function comparisonLine(input: {
   if (input.sourceKind === "no") {
     if (input.recordedCount === 0) {
       return {
-        tone: "done",
-        text: "Client: No",
+        state: "settled",
+        text: clientAnswerText("No"),
         isWarning: false,
         warningLabel: null,
         showAddAction: false,
       }
     }
     return {
-      tone: "attention",
-      text: `Client: No · ${input.recordedCount} recorded`,
+      state: "different",
+      text: `${clientAnswerText("No")} · ${input.recordedCount} recorded`,
       isWarning: true,
       warningLabel: `${input.label}: different from the client`,
       showAddAction: false,
@@ -382,7 +393,7 @@ function comparisonLine(input: {
   }
   if (input.sourceKind === "in_person") {
     return {
-      tone: "attention",
+      state: "in_person_yes_no",
       text: CLIENT_IN_PERSON,
       isWarning: true,
       warningLabel: `${input.label}: client wants to talk in person`,
@@ -390,7 +401,7 @@ function comparisonLine(input: {
     }
   }
   return {
-    tone: "attention",
+    state: "skipped_yes_no",
     text: CLIENT_SKIPPED,
     isWarning: true,
     warningLabel: `${input.label}: not answered`,
@@ -556,8 +567,9 @@ export function section5YellowPrompts(input: {
 }
 
 function statusWarningLabel(statusLine: StatusLineModel, includePurple: boolean): string | null {
-  if (statusLine.tone === "done") return null
-  if (statusLine.tone === "client") {
+  const colour = clientAnswerColour(statusLine.state)
+  if (colour === "done") return null
+  if (colour === "client") {
     return includePurple ? "Relationship status: not confirmed" : null
   }
   if (!statusLine.recordedStatus) return "Relationship status: not recorded"

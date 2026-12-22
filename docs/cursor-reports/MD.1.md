@@ -131,3 +131,65 @@ Searched for `statusColours.client`, the client button classes, `Client:`, `Clie
 
 None. No new field, and nothing new is saved. Already-recorded lines show a name the practitioner can already see on the client's record.
 
+# MD.1.2 — make the client answer rule impossible to break
+
+Continued on `test/md1-prescriber` at `2d5e3f17c194709abdc3de1cf4471e827f8abd9a`. The branch had not moved. No migration. No database writes. Not merged to `main`.
+
+## 1. What changed
+
+- **One box.** `ClientAnswerBox` in `components/client-background/client-answer-line.tsx` takes a state and its contents, and gets the colour from `clientAnswerColour`. It takes no colour, class, style or size. `ClientAnswerLine`, `InterviewYnLine` and `InterviewRelationshipLine` all use it. Yes / No button outlines come from the state through `clientYesNoButtonClass` in the same file.
+- **Models return a state.** `interview-yn-line.ts`, `interview-section-5.ts` and `interview-history-entries.ts` no longer return `tone`. `YnLineTone` and `HistoryEntryTone` are gone.
+- **Words in one place.** `"Client: "`, `"Client skipped"` and `"Client: in person"` are written only in `lib/client-background/client-answer-colour.ts`. Lines and models call `clientAnswerText` and the two constants. The words are unchanged.
+- **One rows list.** `InterviewSectionRowsList` owns the gaps and the dividing lines. A line sits only between two detail lines. `ruleAbove` and the page's `rowHasClientLine` are gone. Sections 1, 2 and 5–10, the stressors rows, and the Background page use the list, with the spacing sections 5–10 already had. `DetailStack` still separates groups only.
+- **Guard.** `lib/ui/client-answer-line-guard.selftest.ts` reads the code with the TypeScript parser. It has no page exceptions, and a file is not skipped because it also uses the shared line.
+- **Guide.** IV-3, GU-9 (section rows list), GU-10 (every guard is tested on the fault it was written for), change log row.
+- **Colour proof.** `lib/client-background/client-answer-colour-keep.selftest.ts` compares each Yes / No, relationship and history case with the colour captured before the models changed.
+
+## 2. Completeness check
+
+Searched the client-background folders for `statusColours[`, `statusColours.client`, `statusColours.done`, the client button classes, `"Client: "`, `"Client skipped"`, `"Client: in person"`, `tone`, `divide-y` and `border-t`. Also searched the whole app for `divide-y` in files that use `RecordCard`, `RecordCardList`, `TreatingProfessionals`, `EmergencyContacts`, `ClientAnswerLine` or `InterviewSectionRowsList`.
+
+- Hand-made coloured boxes in the Yes / No line, the relationship line and the intake lines: fixed. The intake lines already used the shared line; the guard now sees a lookup such as `statusColours[item.decided ? "done" : "client"]`.
+- `"Client: "` strings in the guarded folders: moved to the one place. Comments may still mention the words. The guard reads strings and JSX, not comments.
+- Section 2 rows sat in `DetailStack`, so they had 16 px more between them than the other sections. They now use the shared list.
+- Left alone: `DetailList` still uses `divide-y` for detail lines. It does not use the named card or client-line parts. The Background page stressors summary, the dashboard list and the Start assessment lists still use `divide-y` for text rows.
+
+## 3. Choices and assumptions
+
+- History already-recorded is `matches`. Ticked and crossed are `settled`. Both stay green.
+- Relationship comparison lines that were green use `settled`. Yellow Yes / No mismatches use `different`. Skipped and in person on those lines stay yellow, as `skipped_yes_no` and `in_person_yes_no`.
+- `ynLineModel` still uses `skipped_yes_no` for in person, blank, not sure, not asked and no self-report. That is the state it used before. The row helper still uses `in_person_yes_no` for an in-person row. Both are yellow until recorded.
+- Chip selftests in `lib/client-background/` compared a confirmed section chip with `statusColours.done.chip`. That green is the section chip, not a client answer line. The product chip colour is still chosen in `lib/section-status.ts`, outside the guarded folders. The selftests now compare with `doneChipClass`, exported from `lib/ui/status-colours.ts`, so the guard needs no exception. Nothing in the guarded folders needed green for a client line.
+- The Yes / No guard still stops the skipped and in-person words being written by hand. It now allows those words in `client-answer-colour.ts`, and it skips this round's guard file, which names the words only so it can test them.
+- Tree bar `color` and Confirm dialog `tone` are not client-line colour props. The guard flags a `tone` property, and a `tone` prop on a client line.
+
+## 4. Anything unsure
+
+- The live interview and the Background page could not be opened here. Claude should check sections 1–10 and the Background page on a phone, including the divider between two detail lines and the missing divider next to a client line.
+- `doneChipClass` is a new export. It is the same chip class the selftests already compared with.
+
+## 5. Checks run, with results
+
+- `npx tsc --noEmit` — pass
+- `npm run test:guards` — pass
+- Every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts` — 155 files, all pass
+- `npx eslint .` — 23 errors, 69 warnings
+- Phone width: the signed-in app could not be opened (no database, no login). Chrome renders at 375 px and 320 px of the shared rows list, repeated for sections 1, 2, 5–10, stressors and the Background page, with no client answer, a match, a new answer, a different answer, skipped and in person. The same list was used for each, so the gaps matched. A divider sat between the two detail lines and not next to a client line. Long lines wrapped. Nothing ran off. The live pages were not opened.
+
+Broken examples, and the message the guard gave:
+
+- Dynamic lookup, the original intake fault: `components/client-background/broken-example.tsx: statusColours lookup is not a fixed name`
+- Hand-made `"Client: "` line in a file that also uses the shared line: `components/client-background/broken-example.tsx: "Client: " outside the one place`
+- Section rows inside `divide-y`: `components/client-background/broken-example.tsx: divide-y or border-t on section rows outside the shared list`
+- Cards inside `divide-y`: `components/example.tsx: divide-y in a file that uses cards or client lines`
+- A correct example passed.
+
+## 6. Noticed outside the round
+
+- Possible-match tree lines still use their own controls, as noted in MD.1.1.
+- `ynLineModel` and `ynLineFromRowClient` still use different state names for an in-person answer. The colour is the same yellow.
+
+## Privacy impact
+
+None. No new field, and nothing new is saved. The lines show the same client words the practitioner can already see.
+

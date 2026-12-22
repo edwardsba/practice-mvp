@@ -56,8 +56,9 @@
 | Status colours | `lib/ui/status-colours.ts` | CL-1 | `lib/ui/status-colours-guard.selftest.ts` |
 | Assessment form parts | `components/assessments/form/` | AT | assessment guards in `npm run test:guards` |
 | Client answer line | `ClientAnswerLine` in `components/client-background/client-answer-line.tsx` | IV-3 | `lib/ui/client-answer-line-guard.selftest.ts` |
+| Section rows | `InterviewSectionRowsList` in `components/client-background/interview-section-rows-list.tsx` | IV-1, IV-3 | `lib/ui/client-answer-line-guard.selftest.ts` |
 
-- **GU-10 Fix the shared part, never the page.** A fault found on one page is fixed in the shared component, so it can't happen anywhere else. Search the whole app for the same fault. Remove whatever let a page differ, and add a guard. A page never sets the look, width or layout of a shared part. An exception needs Ben's yes first, and is written here with its reason.
+- **GU-10 Fix the shared part, never the page.** A fault found on one page is fixed in the shared component, so it can't happen anywhere else. Search the whole app for the same fault. Remove whatever let a page differ, and add a guard. A page never sets the look, width or layout of a shared part. An exception needs Ben's yes first, and is written here with its reason. Every guard is tested on the fault it was written for. It includes a broken example, and fails if that example gets through.
 
 ## 1. Pages (PG)
 
@@ -345,7 +346,7 @@ The interview fills in the client's record, one numbered section at a time, and 
 
 - **IV-1 Rows.** Information sections (Contact details to Living situation) are read-only detail lines (DP-1). Tapping a row or the section opens the section's form (FM-12, FM-13). The client's answer line sits underneath (IV-3). Not-recorded items with no client answer gather in one 'Still to ask: …' line at the end of the section; empty lists show one line with ⊕ Add. Yes / No lines keep their own layout (FM-9).
 - **IV-2 Intimate relationships and children, Primary caregivers and siblings, Client history and Significant other history** show the shared trees inline, with no Yes / No boxes on headings. ⊕ adds an item. Empty headings show "None recorded". The interview's trees are the Client Background page's trees: the same component (`RelationshipTreeSection`, the history tree), with the interview's checks added as slots. Never a separate copy.
-- **IV-3 Client answers** use one shared line, `ClientAnswerLine`. One rule chooses the colour:
+- **IV-3 Client answers** use one shared line, `ClientAnswerLine`. The coloured box takes a state, never a colour. One rule chooses the colour from that state. The section rows list owns the lines and the gaps:
 
 | State | Colour |
 | --- | --- |
@@ -791,6 +792,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 23 Dec 2026 | IV-3, GU-9, GU-10 | The client-answer box takes a state, never a colour; one section rows list owns the lines and gaps; every guard is tested on the fault it was written for | MD.1.2 |
 | 23 Dec 2026 | IV-3, FM-9, FM-10, CL-2, DP-6, GU-9 | One client answer line, coloured by one rule; a matching or settled answer is green; already recorded intake details are shown | MD.1.1 |
 | 22 Dec 2026 | DT-6, FM-1, FM-12, CP-7, AT-16 | One prescribing doctor; list questions may set maxItems; the intake prescriber list allows one | MD.1 |
 | 22 Dec 2026 | AT-23, DP-6, DP-7 | Assessment results show every list field on its own line; record cards are for saved people, never for assessment answers | AR.1 |

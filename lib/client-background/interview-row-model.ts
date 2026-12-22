@@ -10,6 +10,7 @@
  * Pure — no database.
  */
 
+import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
 import {
   clientFieldDisplayLabel,
   clientFieldTitle,
@@ -105,7 +106,7 @@ export function interviewRowModel(
 export function valuePartsText(parts: readonly InterviewValuePart[]): string {
   return parts
     .map((part) =>
-      part.kind === "client" || part.kind === "client_info" ? `Client: ${part.text}` : part.text
+      part.kind === "client" || part.kind === "client_info" ? clientAnswerText(part.text) : part.text
     )
     .join(", ")
 }

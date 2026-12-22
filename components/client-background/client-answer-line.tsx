@@ -7,14 +7,51 @@ import { Button } from "@/components/ui/button"
 import {
   clientAnswerColour,
   clientAnswerStateFromCompare,
+  clientAnswerText,
   type ClientAnswerState,
 } from "@/lib/client-background/client-answer-colour"
 import {
+  attentionAnswerOutlineClass,
+  clientAnswerOutlineClass,
   clientEntryActionButtonClass,
   clientUseButtonClass,
   statusColours,
 } from "@/lib/ui/status-colours"
-import { cn } from "@/lib/utils"
+
+/**
+ * One coloured box for a client line. Colour comes only from clientAnswerColour.
+ * It takes a state and its contents. No colour, class, style or size from the caller.
+ */
+export function ClientAnswerBox({
+  state,
+  children,
+}: {
+  state: ClientAnswerState
+  children: ReactNode
+}) {
+  const tone = clientAnswerColour(state)
+  return <div className={statusColours[tone].soft}>{children}</div>
+}
+
+/**
+ * Yes / No button look from the line's state. The caller passes no colour.
+ */
+export function clientYesNoButtonClass(
+  state: ClientAnswerState | null,
+  isClientAnswer: boolean,
+  selected: boolean
+): string {
+  if (selected) {
+    return "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900"
+  }
+  if (isClientAnswer && state) {
+    const colour = clientAnswerColour(state)
+    if (colour === "client") return clientAnswerOutlineClass
+    if (colour === "attention") return attentionAnswerOutlineClass
+  }
+  if (state === null) return "border border-input bg-background text-foreground hover:bg-muted"
+  return "border border-transparent bg-background text-foreground hover:bg-muted"
+}
 
 /**
  * One client answer line (IV-3). Colour comes only from clientAnswerColour.
@@ -29,17 +66,13 @@ export function ClientAnswerLine({
   text: string
   actions?: ReactNode
 }) {
-  const tone = clientAnswerColour(state)
   return (
-    <div
-      className={cn(
-        "flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5",
-        statusColours[tone].soft
-      )}
-    >
-      <p className="min-w-0 flex-1 break-words text-sm">{text}</p>
-      {actions ? <div className="flex shrink-0 items-center gap-1.5">{actions}</div> : null}
-    </div>
+    <ClientAnswerBox state={state}>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5">
+        <p className="min-w-0 flex-1 break-words text-sm">{text}</p>
+        {actions ? <div className="flex shrink-0 items-center gap-1.5">{actions}</div> : null}
+      </div>
+    </ClientAnswerBox>
   )
 }
 
@@ -169,7 +202,7 @@ export function FieldClientAnswer({
   return (
     <ClientAnswerLine
       state={state}
-      text={`Client: ${label}`}
+      text={clientAnswerText(label)}
       actions={
         !matches && onUse ? (
           <ClientAnswerUseButton label="Use" onClick={onUse} />

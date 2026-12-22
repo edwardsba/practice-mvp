@@ -18,6 +18,12 @@ import { ynLineFromRowClient } from "@/lib/client-background/interview-yn-line"
 import type { ClientFieldKey } from "@/lib/client-background/interview-client-fields"
 import type { HeldYesNoFieldKey } from "@/lib/client-background/interview-held-taps"
 import {
+  CLIENT_IN_PERSON,
+  CLIENT_SKIPPED,
+  clientAnswerFileText,
+  clientAnswerText,
+} from "@/lib/client-background/client-answer-colour"
+import {
   formatStillToAskItems,
   type InterviewSectionRow,
   type StillToAskItem,
@@ -37,10 +43,8 @@ export function InterviewSectionRowView({
   onYesNoSelect,
   onInlineYesNoSelect,
   disabled = false,
-  ruleAbove = false,
 }: {
   row: InterviewSectionRow
-  ruleAbove?: boolean
   onOpenSection?: () => void
   onClientChoice?: (fieldKey: ClientFieldKey, choice: "used" | "kept") => void
   onYesNoSelect?: (
@@ -93,12 +97,10 @@ export function InterviewSectionRowView({
 
   return (
     <div className="space-y-1.5 pb-2.5">
-      <div className={ruleAbove ? "border-t border-border" : undefined}>
-        <DetailLine label={row.label} value={valueNode} />
-      </div>
+      <DetailLine label={row.label} value={valueNode} />
 
       {row.clientInfoLine ? (
-        <ClientAnswerLine state="info" text={`Client: ${row.clientInfoLine}`} />
+        <ClientAnswerLine state="info" text={clientAnswerText(row.clientInfoLine)} />
       ) : null}
 
       <RowClientLine
@@ -146,19 +148,23 @@ function RowClientLine({
   }
 
   if (client.kind === "skipped" || client.kind === "in_person") {
-    const model = ynLineFromRowClient(client, null)
-    return <ClientAnswerLine state={client.kind} text={model.leftText} />
+    return (
+      <ClientAnswerLine
+        state={client.kind}
+        text={client.kind === "skipped" ? CLIENT_SKIPPED : CLIENT_IN_PERSON}
+      />
+    )
   }
 
   if (client.kind === "same") {
-    return <ClientAnswerLine state="matches" text={`Client: ${client.label}`} />
+    return <ClientAnswerLine state="matches" text={clientAnswerText(client.label)} />
   }
 
   if (client.kind === "empty") {
     return (
       <ClientAnswerLine
         state="waiting"
-        text={`Client: ${client.label}`}
+        text={clientAnswerText(client.label)}
         actions={
           fieldKey && onClientChoice ? (
             <ClientAnswerUseButton
@@ -176,7 +182,7 @@ function RowClientLine({
   return (
     <ClientAnswerLine
       state="different"
-      text={`Client: ${client.label} · File: ${client.fileLabel}`}
+      text={clientAnswerFileText(client.label, client.fileLabel)}
       actions={
         fieldKey && onClientChoice ? (
           <>

@@ -8,6 +8,7 @@ import { saveRelationshipPersonDraftAction } from "@/app/clients/[client_id]/bac
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
 import { SingleChoiceField, TextField } from "@/components/client-background/fields"
 import { FieldClientAnswer } from "@/components/client-background/client-answer-line"
+import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
 import {
   InterviewRelationshipComparisonLine,
   InterviewRelationshipStatusLine,
@@ -655,7 +656,7 @@ function StatusPickerPanel({
             value={otherDetail}
             onChange={onOtherDetail}
             hint={
-              clientStatus === "other" && clientOther ? `Client: ${clientOther}` : undefined
+              clientStatus === "other" && clientOther ? clientAnswerText(clientOther) : undefined
             }
           />
         ) : null}

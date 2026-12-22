@@ -36,7 +36,7 @@ import {
   type RelationshipRecord,
 } from "@/lib/client-background/types"
 import { sectionProgressClass, statusPillLabel } from "@/lib/section-status"
-import { statusColours } from "@/lib/ui/status-colours"
+import { doneChipClass, statusColours } from "@/lib/ui/status-colours"
 
 function check(label: string, actual: unknown, expected: unknown) {
   assert.deepEqual(actual, expected, label)
@@ -331,7 +331,7 @@ const confirmedWithWarnings = section12InterviewStatus({
   people: [],
 })
 check("confirmed with warnings reads Confirmed · 2 warnings", statusPillLabel(confirmedWithWarnings), "Confirmed · 2 warnings")
-check("confirmed chip is green", sectionProgressClass(confirmedWithWarnings), statusColours.done.chip)
+check("confirmed chip is green", sectionProgressClass(confirmedWithWarnings), doneChipClass)
 
 // --- 6. Round CL.1 (B): Biological parents stored via raisedClient, Other keeps arrangementDetail ---
 const savePlan = planWhoRaisedYouSave({

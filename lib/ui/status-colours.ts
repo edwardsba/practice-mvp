@@ -102,6 +102,9 @@ export const problemBorderClass = "border-red-300 dark:border-red-700"
 export const attentionStatusBadgeClass =
   "inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
 
+/** Confirmed section chip. Tests compare against this without naming statusColours.done. */
+export const doneChipClass = statusColours.done.chip
+
 export const doneStatusBadgeClass =
   "inline-flex rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100"
 

@@ -16,6 +16,7 @@ import {
   YesNoDetail,
 } from "@/components/shared/fields"
 import { ClientAnswerLine, FieldClientAnswer } from "@/components/client-background/client-answer-line"
+import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
 import { FlexibleRangeField } from "@/components/shared/date-fields"
 import {
   AnswerList,
@@ -823,7 +824,7 @@ export function LivingFieldsEditor({
         value={value.household}
         client={
           whoLivesWithLabel ? (
-            <ClientAnswerLine state="info" text={`Client: ${whoLivesWithLabel}`} />
+            <ClientAnswerLine state="info" text={clientAnswerText(whoLivesWithLabel)} />
           ) : undefined
         }
         onChange={(next) => setHousehold(next as Household | "")}

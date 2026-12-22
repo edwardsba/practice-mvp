@@ -20,9 +20,9 @@ import {
 import { InterviewNumberedSection } from "@/components/client-background/interview-numbered-section"
 import {
   EmptyListAddRow,
-  InterviewSectionRowView,
   StillToAskButton,
 } from "@/components/client-background/interview-section-row"
+import { InterviewSectionRowsList } from "@/components/client-background/interview-section-rows-list"
 import {
   MedicalSupervisionPanel,
   MedicationSupervisionRow,
@@ -260,11 +260,6 @@ export function BackgroundSectionsView({
   const medicareClaim = useMemo(() => pickMedicareClaim(claims), [claims])
   const isInterview = mode === "interview"
 
-  function rowHasClientLine(row: (typeof sections1To10)[number]["visibleRows"][number] | undefined) {
-    if (!row) return false
-    return row.client.kind !== "none" || Boolean(row.clientInfoLine)
-  }
-
   function closeEditor() {
     setOpenEditor(null)
   }
@@ -284,24 +279,19 @@ export function BackgroundSectionsView({
             initialItems={intakeLinkItems}
             onCounts={setIntakeLinkCounts}
           />
-          {model.visibleRows.map((row, index) => {
-            const openRow =
-              row.id === "s2_medicare"
-                ? () => setOpenEditor("medicare")
-                : openDefault
-            const previous = model.visibleRows[index - 1]
-            return (
-              <InterviewSectionRowView
-                key={row.id}
-                row={row}
-                disabled={busy}
-                ruleAbove={index > 0 && !rowHasClientLine(previous)}
-                onOpenSection={row.href ? undefined : openRow}
-                onClientChoice={onClientChoice}
-                onYesNoSelect={onYesNoSelect}
-              />
-            )
-          })}
+          <InterviewSectionRowsList
+            rows={model.visibleRows}
+            disabled={busy}
+            openRow={(row) =>
+              row.href
+                ? undefined
+                : row.id === "s2_medicare"
+                  ? () => setOpenEditor("medicare")
+                  : openDefault
+            }
+            onClientChoice={onClientChoice}
+            onYesNoSelect={onYesNoSelect}
+          />
           {model.stillToAsk.length > 0 && openDefault ? (
             <StillToAskButton
               items={model.stillToAsk}
@@ -393,24 +383,19 @@ export function BackgroundSectionsView({
 
     return (
       <div>
-        {model.visibleRows.map((row, index) => {
-          const openRow =
-            section.number === 2 && row.id === "s2_medicare"
-              ? () => setOpenEditor("medicare")
-              : openDefault
-          const previous = model.visibleRows[index - 1]
-          return (
-            <InterviewSectionRowView
-              key={row.id}
-              row={row}
-              disabled={busy}
-              ruleAbove={index > 0 && !rowHasClientLine(previous)}
-              onOpenSection={row.href ? undefined : openRow}
-              onClientChoice={isInterview ? onClientChoice : undefined}
-              onYesNoSelect={isInterview ? onYesNoSelect : undefined}
-            />
-          )
-        })}
+        <InterviewSectionRowsList
+          rows={model.visibleRows}
+          disabled={busy}
+          openRow={(row) =>
+            row.href
+              ? undefined
+              : section.number === 2 && row.id === "s2_medicare"
+                ? () => setOpenEditor("medicare")
+                : openDefault
+          }
+          onClientChoice={isInterview ? onClientChoice : undefined}
+          onYesNoSelect={isInterview ? onYesNoSelect : undefined}
+        />
         {model.stillToAsk.length > 0 && openDefault ? (
           <StillToAskButton
             items={model.stillToAsk}
@@ -535,20 +520,15 @@ export function BackgroundSectionsView({
                             Client answered {clientStressorsDateLabel}.
                           </p>
                         ) : null}
-                        <DetailStack>
-                          {(interviewStressorsModel?.rows ?? []).map((row) => (
-                            <InterviewSectionRowView
-                              key={row.id}
-                              row={row}
-                              disabled={busy}
-                              onInlineYesNoSelect={(key, value) => {
-                                if (isStressorsCategoryKey(key)) {
-                                  onStressorSelect?.(key, value ? "yes" : "no")
-                                }
-                              }}
-                            />
-                          ))}
-                        </DetailStack>
+                        <InterviewSectionRowsList
+                          rows={interviewStressorsModel?.rows ?? []}
+                          disabled={busy}
+                          onInlineYesNoSelect={(key, value) => {
+                            if (isStressorsCategoryKey(key)) {
+                              onStressorSelect?.(key, value ? "yes" : "no")
+                            }
+                          }}
+                        />
                       </div>
                     ) : TREE_SECTIONS.has(section.number) ? (
                       renderTreeSection(section.number)

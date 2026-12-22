@@ -4,8 +4,12 @@ import {
   ClientAnswerLine,
   ClientAnswerUseButton,
 } from "@/components/client-background/client-answer-line"
+import {
+  CLIENT_IN_PERSON,
+  CLIENT_SKIPPED,
+  clientAnswerText,
+} from "@/lib/client-background/client-answer-colour"
 import type { FormClientAnswerState } from "@/lib/client-background/form-client-answer"
-import { CLIENT_IN_PERSON, CLIENT_SKIPPED } from "@/lib/client-background/interview-yn-line"
 
 /**
  * Client self-report line under a section form field (interview only).
@@ -29,13 +33,13 @@ export function FormClientAnswerLine({
     return <ClientAnswerLine state="in_person" text={CLIENT_IN_PERSON} />
   }
   if (state.kind === "same") {
-    return <ClientAnswerLine state="matches" text={`Client: ${state.label}`} />
+    return <ClientAnswerLine state="matches" text={clientAnswerText(state.label)} />
   }
   if (state.kind === "different") {
     return (
       <ClientAnswerLine
         state="different"
-        text={`Client: ${state.label}`}
+        text={clientAnswerText(state.label)}
         actions={
           onUse ? (
             <ClientAnswerUseButton
@@ -52,7 +56,7 @@ export function FormClientAnswerLine({
     return (
       <ClientAnswerLine
         state="waiting"
-        text={`Client: ${state.label}`}
+        text={clientAnswerText(state.label)}
         actions={
           onUse ? (
             <ClientAnswerUseButton

@@ -16,6 +16,7 @@ import { ContextStrip } from "@/components/client-background/context-strip"
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
 import { LongTextField, SingleChoiceField, TextField } from "@/components/shared/fields"
 import { ClientAnswerLine, FieldClientAnswer } from "@/components/client-background/client-answer-line"
+import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
 import { NewPersonDraftForm } from "@/components/client-background/new-person-draft-form"
 import {
   RelationshipPanelShell,
@@ -639,16 +640,16 @@ export function HistoryTreeSection({
       {medicationClient && (!groupFilter || groupFilter === "client") ? (
         <div className="mb-4 space-y-1">
           {medicationClient.everAdmitted ? (
-            <ClientAnswerLine state="info" text={`Client: Ever admitted: ${medicationClient.everAdmitted.label}`} />
+            <ClientAnswerLine state="info" text={clientAnswerText(`Ever admitted: ${medicationClient.everAdmitted.label}`)} />
           ) : null}
           {medicationClient.previousTherapy ? (
-            <ClientAnswerLine state="info" text={`Client: Previous therapy: ${medicationClient.previousTherapy.label}`} />
+            <ClientAnswerLine state="info" text={clientAnswerText(`Previous therapy: ${medicationClient.previousTherapy.label}`)} />
           ) : null}
           {medicationClient.everMedication ? (
-            <ClientAnswerLine state="info" text={`Client: Ever taken medication: ${medicationClient.everMedication.label}`} />
+            <ClientAnswerLine state="info" text={clientAnswerText(`Ever taken medication: ${medicationClient.everMedication.label}`)} />
           ) : null}
           {medicationClient.currentlyTaking ? (
-            <ClientAnswerLine state="info" text={`Client: Currently taking: ${medicationClient.currentlyTaking.label}`} />
+            <ClientAnswerLine state="info" text={clientAnswerText(`Currently taking: ${medicationClient.currentlyTaking.label}`)} />
           ) : null}
         </div>
       ) : null}

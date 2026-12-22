@@ -38,7 +38,7 @@ import {
   emptyMedicationSupervision,
 } from "@/lib/client-background/types"
 import { sectionProgressClass, statusPillLabel } from "@/lib/section-status"
-import { statusColours } from "@/lib/ui/status-colours"
+import { doneChipClass, statusColours } from "@/lib/ui/status-colours"
 
 function check(label: string, actual: unknown, expected: unknown) {
   assert.deepEqual(actual, expected, label)
@@ -206,7 +206,7 @@ const confirmedClean = interviewSectionStatus(
   { twoRuleCounts: { toAnswer: 0, toCheck: 0 }, warningCount: 0 }
 )
 check("confirmed section with 0 warnings reads Confirmed", statusPillLabel(confirmedClean), "Confirmed")
-check("confirmed section chip is green", sectionProgressClass(confirmedClean), statusColours.done.chip)
+check("confirmed section chip is green", sectionProgressClass(confirmedClean), doneChipClass)
 
 const confirmedWarn = interviewSectionStatus(
   INTERVIEW_SECTIONS[5]!,
@@ -220,7 +220,7 @@ const confirmedWarn = interviewSectionStatus(
   { twoRuleCounts: { toAnswer: 2, toCheck: 1 }, warningCount: 3 }
 )
 check("confirmed section with warnings reads Confirmed · 3 warnings", statusPillLabel(confirmedWarn), "Confirmed · 3 warnings")
-check("confirmed with warnings chip stays green", sectionProgressClass(confirmedWarn), statusColours.done.chip)
+check("confirmed with warnings chip stays green", sectionProgressClass(confirmedWarn), doneChipClass)
 
 // --- 4. Held taps: not saved before Confirm, cleared on Discard / section Confirm ---
 const savedDemo = emptyDemographics()

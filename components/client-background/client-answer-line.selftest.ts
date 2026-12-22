@@ -6,7 +6,7 @@ import {
   ClientAnswerLine,
   ClientAnswerUseButton,
 } from "@/components/client-background/client-answer-line"
-import type { ClientAnswerState } from "@/lib/client-background/client-answer-colour"
+import { clientAnswerText, type ClientAnswerState } from "@/lib/client-background/client-answer-colour"
 
 const states: ClientAnswerState[] = [
   "waiting",
@@ -24,17 +24,17 @@ const states: ClientAnswerState[] = [
 
 for (const state of states) {
   const html = renderToStaticMarkup(
-    createElement(ClientAnswerLine, { state, text: `Client: ${state}` })
+    createElement(ClientAnswerLine, { state, text: clientAnswerText(state) })
   )
   assert.match(html, /text-sm/)
-  assert.match(html, new RegExp(`Client: ${state}`))
+  assert.match(html, new RegExp(clientAnswerText(state)))
   console.log(`ok — renders ${state}`)
 }
 
 const waiting = renderToStaticMarkup(
   createElement(ClientAnswerLine, {
     state: "waiting",
-    text: "Client: Sam",
+    text: clientAnswerText("Sam"),
     actions: createElement(ClientAnswerUseButton, {
       label: "Use",
       ariaLabel: "Use client's answer for Sex: Sam",

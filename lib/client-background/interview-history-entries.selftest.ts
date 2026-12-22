@@ -81,7 +81,7 @@ check(
     what: "Asthma",
     when: "2019",
     label: "Asthma, 2019",
-    tone: "done",
+    state: "settled",
     status: "ticked",
     suffix: "Added",
     recordId: "issue-1",

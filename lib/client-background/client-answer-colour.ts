@@ -39,6 +39,26 @@ export function clientAnswerColour(state: ClientAnswerState): ClientAnswerColour
   }
 }
 
+/** The only place these client-answer words are written. */
+export const CLIENT_ANSWER_PREFIX = "Client: "
+export const CLIENT_SKIPPED = "Client skipped"
+export const CLIENT_IN_PERSON = "Client: in person"
+
+/** "Client: " plus the client's words. */
+export function clientAnswerText(label: string): string {
+  return `${CLIENT_ANSWER_PREFIX}${label}`
+}
+
+/** "Client: … · File: …" for a different answer. */
+export function clientAnswerFileText(label: string, fileLabel: string): string {
+  return `${clientAnswerText(label)} · File: ${fileLabel}`
+}
+
+/** "Client: … · …" when a settled line adds a suffix. */
+export function clientAnswerSuffixText(label: string, suffix: string): string {
+  return `${clientAnswerText(label)} · ${suffix}`
+}
+
 /** Compare a client answer with the recorded value. */
 export function clientAnswerStateFromCompare(input: {
   matches: boolean

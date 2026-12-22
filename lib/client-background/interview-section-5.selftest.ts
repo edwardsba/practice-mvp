@@ -1,6 +1,11 @@
 import assert from "node:assert/strict"
 
-import { CLIENT_IN_PERSON, CLIENT_SKIPPED } from "@/lib/client-background/interview-yn-line"
+import {
+  CLIENT_IN_PERSON,
+  CLIENT_SKIPPED,
+  clientAnswerColour,
+  clientAnswerText,
+} from "@/lib/client-background/client-answer-colour"
 
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import {
@@ -31,7 +36,7 @@ import {
   statusExpectsPreviousPartner,
 } from "@/lib/client-background/relationship-blocks"
 import { sectionProgressClass, statusPillLabel } from "@/lib/section-status"
-import { statusColours } from "@/lib/ui/status-colours"
+import { doneChipClass } from "@/lib/ui/status-colours"
 import type {
   ClientRelationshipStatus,
   ClientRelationshipStatusValue,
@@ -170,7 +175,7 @@ for (const status of partneredStatuses) {
     blocks: [cur],
     people: [partner],
   })
-  check(`no self-report + ${status} agrees → green`, noSrGreen.tone, "done")
+  check(`no self-report + ${status} agrees → green`, clientAnswerColour(noSrGreen.state), "done")
   check(`no self-report + ${status} agrees → second line`, noSrGreen.clientLine, "No self-report")
 
   const noSrYellow = relationshipStatusLineModel({
@@ -180,7 +185,7 @@ for (const status of partneredStatuses) {
     blocks: [cur],
     people: [],
   })
-  check(`no self-report + ${status} missing partner → yellow`, noSrYellow.tone, "attention")
+  check(`no self-report + ${status} missing partner → yellow`, clientAnswerColour(noSrYellow.state), "attention")
   check(
     `no self-report + ${status} missing partner → second line`,
     noSrYellow.clientLine,
@@ -227,8 +232,8 @@ check(
     answers: emptyInterviewAnswers(),
     blocks: [{ ...curDefacto, status: "other" }],
     people: [philPartner],
-  }).tone,
-  "attention"
+  }).state,
+  "different"
 )
 
 // Client answered overrides tree agreement (when client differs, stays yellow even if tree agrees)
@@ -245,11 +250,11 @@ const clientDiffersEvenIfTreeAgrees = relationshipStatusLineModel({
   blocks: [curDefacto],
   people: [philPartner],
 })
-check("client answered differs → yellow even when tree agrees", clientDiffersEvenIfTreeAgrees.tone, "attention")
+check("client answered differs → yellow even when tree agrees", clientAnswerColour(clientDiffersEvenIfTreeAgrees.state), "attention")
 check(
   "yellow differs second line",
   clientDiffersEvenIfTreeAgrees.clientLine,
-  "Client: Married · tap to confirm or change"
+  `${clientAnswerText("Married")} · tap to confirm or change`
 )
 
 // Client left status blank / in_person + tree agrees → green with no extra second line
@@ -260,7 +265,7 @@ const blankClientAgrees = relationshipStatusLineModel({
   blocks: [curDefacto],
   people: [philPartner],
 })
-check("blank client + agrees → green", blankClientAgrees.tone, "done")
+check("blank client + agrees → green", clientAnswerColour(blankClientAgrees.state), "done")
 check("blank client + agrees → no second line", blankClientAgrees.clientLine, null)
 
 const inPersonClientAgrees = relationshipStatusLineModel({
@@ -276,7 +281,7 @@ const inPersonClientAgrees = relationshipStatusLineModel({
   blocks: [curDefacto],
   people: [philPartner],
 })
-check("in_person client + agrees → green", inPersonClientAgrees.tone, "done")
+check("in_person client + agrees → green", clientAnswerColour(inPersonClientAgrees.state), "done")
 check("in_person client + agrees → no second line", inPersonClientAgrees.clientLine, null)
 
 // —— Second-line text for every state (Step 2) ——
@@ -285,23 +290,23 @@ const purple = relationshipStatusLineModel({
   suggestions: tomSuggestions,
   answers: emptyInterviewAnswers(),
 })
-check("purple tone", purple.tone, "client")
-check("purple second line", purple.clientLine, "Client: De facto · tap to confirm or change")
+check("purple tone", clientAnswerColour(purple.state), "client")
+check("purple second line", purple.clientLine, `${clientAnswerText("De facto")} · tap to confirm or change`)
 
 const greenMatch = relationshipStatusLineModel({
   recorded: { relationshipStatus: "defacto", relationshipStatusOther: "" },
   suggestions: tomSuggestions,
   answers: emptyInterviewAnswers(),
 })
-check("green matches client tone", greenMatch.tone, "done")
-check("green matches client second line", greenMatch.clientLine, "Client: De facto")
+check("green matches client tone", clientAnswerColour(greenMatch.state), "done")
+check("green matches client second line", greenMatch.clientLine, clientAnswerText("De facto"))
 
 const yellowNoSr = relationshipStatusLineModel({
   recorded: emptyStatus,
   suggestions: null,
   answers: emptyInterviewAnswers(),
 })
-check("yellow no self-report tone", yellowNoSr.tone, "attention")
+check("yellow no self-report tone", clientAnswerColour(yellowNoSr.state), "attention")
 check("yellow no self-report second line", yellowNoSr.clientLine, "No self-report · tap to confirm or change")
 
 const yellowBlank = relationshipStatusLineModel({
@@ -309,7 +314,7 @@ const yellowBlank = relationshipStatusLineModel({
   suggestions: { identity: {}, education: {}, occupation: {}, living: {} },
   answers: emptyInterviewAnswers(),
 })
-check("yellow client blank tone", yellowBlank.tone, "attention")
+check("yellow client blank tone", clientAnswerColour(yellowBlank.state), "attention")
 check("yellow client blank second line", yellowBlank.clientLine, `${CLIENT_SKIPPED} · tap to confirm or change`)
 
 const yellowInPerson = relationshipStatusLineModel({
@@ -323,7 +328,7 @@ const yellowInPerson = relationshipStatusLineModel({
   },
   answers: emptyInterviewAnswers(),
 })
-check("yellow client in person tone", yellowInPerson.tone, "attention")
+check("yellow client in person tone", clientAnswerColour(yellowInPerson.state), "attention")
 check(
   "yellow client in person second line",
   yellowInPerson.clientLine,
@@ -344,7 +349,7 @@ const greenAfterTap = relationshipStatusLineModel({
   blocks: [],
   people: [],
 })
-check("tapping selected Other confirms it → green", greenAfterTap.tone, "done")
+check("tapping selected Other confirms it → green", clientAnswerColour(greenAfterTap.state), "done")
 check("tapping selected Other → second line No self-report", greenAfterTap.clientLine, "No self-report")
 const countsAfterTap = section5ConfirmCounts({
   answers: tappedSelected,
@@ -388,8 +393,8 @@ check("married before: Yes + divorced recorded → green", marriedBeforeLineMode
   suggestions: { ...emptySr, marriedBefore: { source: { kind: "yes" } } },
   blocks: [prevBlock],
 }), {
-  tone: "done",
-  text: "Client: Yes · 1 recorded",
+  state: "settled",
+  text: `${clientAnswerText("Yes")} · 1 recorded`,
   isWarning: false,
   warningLabel: null,
   showAddAction: false,
@@ -398,8 +403,8 @@ check("married before: Yes + only non-marriage previous recorded → yellow", ma
   suggestions: { ...emptySr, marriedBefore: { source: { kind: "yes" } } },
   blocks: [otherPrevBlock],
 }), {
-  tone: "attention",
-  text: "Client: Yes · none recorded",
+  state: "different",
+  text: `${clientAnswerText("Yes")} · none recorded`,
   isWarning: true,
   warningLabel: "Married before: none recorded",
   showAddAction: false,
@@ -408,8 +413,8 @@ check("married before: No + none → green", marriedBeforeLineModel({
   suggestions: { ...emptySr, marriedBefore: { source: { kind: "no" } } },
   blocks: [otherPrevBlock],
 }), {
-  tone: "done",
-  text: "Client: No",
+  state: "settled",
+  text: clientAnswerText("No"),
   isWarning: false,
   warningLabel: null,
   showAddAction: false,
@@ -418,8 +423,8 @@ check("married before: No + divorced recorded → yellow", marriedBeforeLineMode
   suggestions: { ...emptySr, marriedBefore: { source: { kind: "no" } } },
   blocks: [prevBlock],
 }), {
-  tone: "attention",
-  text: "Client: No · 1 recorded",
+  state: "different",
+  text: `${clientAnswerText("No")} · 1 recorded`,
   isWarning: true,
   warningLabel: "Married before: different from the client",
   showAddAction: false,
@@ -428,7 +433,7 @@ check("married before: in person → yellow", marriedBeforeLineModel({
   suggestions: { ...emptySr, marriedBefore: { source: { kind: "in_person" } } },
   blocks: [],
 }), {
-  tone: "attention",
+  state: "in_person_yes_no",
   text: CLIENT_IN_PERSON,
   isWarning: true,
   warningLabel: "Married before: client wants to talk in person",
@@ -438,7 +443,7 @@ check("married before: blank → yellow", marriedBeforeLineModel({
   suggestions: { ...emptySr, marriedBefore: { source: { kind: "blank" } } },
   blocks: [],
 }), {
-  tone: "attention",
+  state: "skipped_yes_no",
   text: CLIENT_SKIPPED,
   isWarning: true,
   warningLabel: "Married before: not answered",
@@ -452,7 +457,7 @@ check("married before: no self-report → green", marriedBeforeLineModel({
   suggestions: null,
   blocks: [],
 }), {
-  tone: "done",
+  state: "settled",
   text: "No self-report",
   isWarning: false,
   warningLabel: null,
@@ -463,8 +468,8 @@ check("other past: Yes + defacto_separated recorded → green", otherPastRelatio
   suggestions: { ...emptySr, otherPastRelationships: { source: { kind: "yes" } } },
   blocks: [otherPrevBlock],
 }), {
-  tone: "done",
-  text: "Client: Yes · 1 recorded",
+  state: "settled",
+  text: `${clientAnswerText("Yes")} · 1 recorded`,
   isWarning: false,
   warningLabel: null,
   showAddAction: false,
@@ -473,8 +478,8 @@ check("other past: Yes + only divorced recorded → yellow", otherPastRelationsh
   suggestions: { ...emptySr, otherPastRelationships: { source: { kind: "yes" } } },
   blocks: [prevBlock],
 }), {
-  tone: "attention",
-  text: "Client: Yes · none recorded",
+  state: "different",
+  text: `${clientAnswerText("Yes")} · none recorded`,
   isWarning: true,
   warningLabel: "Other past relationships: none recorded",
   showAddAction: false,
@@ -483,8 +488,8 @@ check("other past: No + none (divorced doesn't count) → green", otherPastRelat
   suggestions: { ...emptySr, otherPastRelationships: { source: { kind: "no" } } },
   blocks: [prevBlock],
 }), {
-  tone: "done",
-  text: "Client: No",
+  state: "settled",
+  text: clientAnswerText("No"),
   isWarning: false,
   warningLabel: null,
   showAddAction: false,
@@ -493,8 +498,8 @@ check("other past: No + 2 other previous recorded → yellow", otherPastRelation
   suggestions: { ...emptySr, otherPastRelationships: { source: { kind: "no" } } },
   blocks: [otherPrevBlock, endedPrevBlock],
 }), {
-  tone: "attention",
-  text: "Client: No · 2 recorded",
+  state: "different",
+  text: `${clientAnswerText("No")} · 2 recorded`,
   isWarning: true,
   warningLabel: "Other past relationships: different from the client",
   showAddAction: false,
@@ -517,8 +522,8 @@ check("children: Yes + 1 recorded → green", childrenLineModel({
   blocks: [curDefacto],
   people: [henryChild],
 }), {
-  tone: "done",
-  text: "Client: Yes · 1 recorded",
+  state: "settled",
+  text: `${clientAnswerText("Yes")} · 1 recorded`,
   isWarning: false,
   warningLabel: null,
   showAddAction: false,
@@ -528,8 +533,8 @@ check("children: Yes + none recorded → yellow with Add child", childrenLineMod
   blocks: [curDefacto],
   people: [philPartner],
 }), {
-  tone: "attention",
-  text: "Client: Yes · none recorded",
+  state: "different",
+  text: `${clientAnswerText("Yes")} · none recorded`,
   isWarning: true,
   warningLabel: "Children: none recorded",
   showAddAction: true,
@@ -539,8 +544,8 @@ check("children: No + none → green", childrenLineModel({
   blocks: [],
   people: [],
 }), {
-  tone: "done",
-  text: "Client: No",
+  state: "settled",
+  text: clientAnswerText("No"),
   isWarning: false,
   warningLabel: null,
   showAddAction: false,
@@ -550,8 +555,8 @@ check("children: No + 1 recorded → yellow (no Add button)", childrenLineModel(
   blocks: [curDefacto],
   people: [henryChild],
 }), {
-  tone: "attention",
-  text: "Client: No · 1 recorded",
+  state: "different",
+  text: `${clientAnswerText("No")} · 1 recorded`,
   isWarning: true,
   warningLabel: "Children: different from the client",
   showAddAction: false,
@@ -561,7 +566,7 @@ check("children: in person → yellow", childrenLineModel({
   blocks: [],
   people: [],
 }), {
-  tone: "attention",
+  state: "in_person_yes_no",
   text: CLIENT_IN_PERSON,
   isWarning: true,
   warningLabel: "Children: client wants to talk in person",
@@ -572,7 +577,7 @@ check("children: blank → yellow", childrenLineModel({
   blocks: [],
   people: [],
 }), {
-  tone: "attention",
+  state: "skipped_yes_no",
   text: CLIENT_SKIPPED,
   isWarning: true,
   warningLabel: "Children: not answered",
@@ -583,7 +588,7 @@ check("children: no self-report → green", childrenLineModel({
   blocks: [],
   people: [],
 }), {
-  tone: "done",
+  state: "settled",
   text: "No self-report",
   isWarning: false,
   warningLabel: null,
@@ -659,7 +664,7 @@ if (acceptWithWarnings.ok) {
     blocks: [],
     people: [],
   })
-  check("status line turned green after accept", afterConfirm.statusLine.tone, "done")
+  check("status line turned green after accept", clientAnswerColour(afterConfirm.statusLine.state), "done")
   check("warnings remain yellow after confirm", afterConfirm.warnings.length, 4)
   const pillStatus = interviewSectionStatus(section5, acceptWithWarnings.answers, [], {
     waitingClientChanges: afterConfirm.clientChanges,
@@ -667,7 +672,7 @@ if (acceptWithWarnings.ok) {
     warningCount: afterConfirm.warnings.length,
   })
   check("confirmed with warnings → done status (green chip)", pillStatus.status, "done")
-  check("confirmed with warnings → green chip class", sectionProgressClass(pillStatus), statusColours.done.chip)
+  check("confirmed with warnings → green chip class", sectionProgressClass(pillStatus), doneChipClass)
   check("confirmed with warnings → pill text", statusPillLabel(pillStatus), "Confirmed · 4 warnings")
 }
 

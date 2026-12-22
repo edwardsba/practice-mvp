@@ -10,7 +10,9 @@ import { join, relative } from "node:path"
 
 const REPO_ROOT = join(import.meta.dirname, "../..")
 const SHARED = "lib/client-background/interview-yn-line.ts"
+const WORDS = "lib/client-background/client-answer-colour.ts"
 const GUARD = "lib/ui/yn-line-guard.selftest.ts"
+const CLIENT_GUARD = "lib/ui/client-answer-line-guard.selftest.ts"
 
 const HAND_WORDS = ["Client: in person", "Client skipped", "Client: not answered"]
 
@@ -34,7 +36,7 @@ const wordHits: string[] = []
 for (const file of walk(REPO_ROOT)) {
   const rel = relative(REPO_ROOT, file).replace(/\\/g, "/")
   if (!/\.(ts|tsx)$/.test(rel)) continue
-  if (rel === SHARED || rel === GUARD) continue
+  if (rel === SHARED || rel === WORDS || rel === GUARD || rel === CLIENT_GUARD) continue
   const source = readFileSync(file, "utf8")
   if (/:\s*YnLineModel\s*=\s*\{/.test(source) || /\bas\s+YnLineModel\b/.test(source)) {
     builders.push(rel)

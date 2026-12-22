@@ -30,7 +30,7 @@ import {
 } from "@/lib/client-background/interview-warnings"
 import { sectionProgressClass, statusPillLabel } from "@/lib/section-status"
 import { emptyDemographics } from "@/lib/client-background/types"
-import { statusColours } from "@/lib/ui/status-colours"
+import { doneChipClass } from "@/lib/ui/status-colours"
 
 function check(name: string, actual: unknown, expected: unknown) {
   assert.deepEqual(actual, expected, name)
@@ -129,7 +129,7 @@ if (s5GenderAccept.ok) {
     { warningCount: s9MoneyWarnings.length }
   )
   check("section 5 pill with 1 warning", statusPillLabel(s5Status), "Confirmed · 1 warning")
-  check("section 5 chip stays green", sectionProgressClass(s5Status), statusColours.done.chip)
+  check("section 5 chip stays green", sectionProgressClass(s5Status), doneChipClass)
 }
 
 // Section 11 (Intimate): warnings listed and Accept + Confirm succeeds
@@ -176,7 +176,7 @@ if (s12Confirmed.ok) {
     { warningCount: s12Warnings.length }
   )
   check("section 12 pill shows 2 warnings", statusPillLabel(s12Status), "Confirmed · 2 warnings")
-  check("section 12 chip green", sectionProgressClass(s12Status), statusColours.done.chip)
+  check("section 12 chip green", sectionProgressClass(s12Status), doneChipClass)
 }
 
 // Section 13 (Client history): yellow lines (blank, in_person, different from client, not in self-report) warn and stay yellow

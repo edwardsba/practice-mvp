@@ -5,9 +5,14 @@
  */
 
 import {
-  clientAnswerColour,
+  CLIENT_IN_PERSON,
+  CLIENT_SKIPPED,
+  clientAnswerFileText,
+  clientAnswerText,
   type ClientAnswerState,
 } from "@/lib/client-background/client-answer-colour"
+
+export { CLIENT_IN_PERSON, CLIENT_SKIPPED }
 
 export type YnRecorded = "yes" | "no" | null
 
@@ -21,23 +26,11 @@ export type YnClientSource =
   | { kind: "not_in_self_report" }
   | { kind: "no_self_report" }
 
-export type YnLineTone = "client" | "done" | "attention"
-
-function ynTone(state: ClientAnswerState): YnLineTone {
-  const tone = clientAnswerColour(state)
-  if (tone === "neutral") return "attention"
-  return tone
-}
-
-/** Interview wording for a skipped or in-person client answer. */
-export const CLIENT_SKIPPED = "Client skipped"
-export const CLIENT_IN_PERSON = "Client: in person"
-
 export type YnClientKind = YnClientSource["kind"] | "skipped"
 
 export type YnLineModel = {
-  tone: YnLineTone | null
-  /** Full left text, including "Client: " when applicable. */
+  state: ClientAnswerState | null
+  /** Full left text, including the client prefix when applicable. */
   leftText: string
   /** What the client answered. Warnings read this, never the words. */
   clientKind: YnClientKind
@@ -74,13 +67,13 @@ export function ynRecordedFromStored(
 function leftTextFor(source: YnClientSource): string {
   switch (source.kind) {
     case "yes":
-      return "Client: Yes"
+      return clientAnswerText("Yes")
     case "no":
-      return "Client: No"
+      return clientAnswerText("No")
     case "blank":
       return CLIENT_SKIPPED
     case "not_sure":
-      return "Client: Not sure"
+      return clientAnswerText("Not sure")
     case "in_person":
       return CLIENT_IN_PERSON
     case "not_in_self_report":
@@ -125,7 +118,7 @@ export function ynLineModel(input: {
     if (client === "no" && !(input.confirmed && input.recorded === "yes")) {
       return {
         ...base,
-        tone: ynTone("different"),
+        state: "different",
         note: DIFFERENT_FROM_CLIENT,
         needsAnswer: true,
         isClientChange: false,
@@ -133,7 +126,7 @@ export function ynLineModel(input: {
     }
     return {
       ...base,
-      tone: ynTone("matches"),
+      state: "matches",
       note: null,
       needsAnswer: false,
       isClientChange: false,
@@ -153,7 +146,7 @@ export function ynLineModel(input: {
   if (input.confirmed && recorded !== null) {
     return {
       ...base,
-      tone: ynTone("settled"),
+      state: "settled",
       note: null,
       needsAnswer: false,
       isClientChange: false,
@@ -164,7 +157,7 @@ export function ynLineModel(input: {
   if (client !== null && recorded === client) {
     return {
       ...base,
-      tone: ynTone("matches"),
+      state: "matches",
       note: null,
       needsAnswer: false,
       isClientChange: false,
@@ -175,7 +168,7 @@ export function ynLineModel(input: {
   if (client !== null && recorded === null) {
     return {
       ...base,
-      tone: ynTone("waiting"),
+      state: "waiting",
       note: null,
       needsAnswer: false,
       isClientChange: true,
@@ -186,7 +179,7 @@ export function ynLineModel(input: {
   if (client !== null && recorded !== null && recorded !== client && !input.confirmed) {
     return {
       ...base,
-      tone: ynTone("different"),
+      state: "different",
       note: DIFFERENT_FROM_CLIENT,
       needsAnswer: true,
       isClientChange: false,
@@ -198,7 +191,7 @@ export function ynLineModel(input: {
   if (recorded === null) {
     return {
       ...base,
-      tone: ynTone("skipped_yes_no"),
+      state: "skipped_yes_no",
       note: null,
       needsAnswer: true,
       isClientChange: false,
@@ -209,7 +202,7 @@ export function ynLineModel(input: {
   // → still yellow until the practitioner taps to confirm.
   return {
     ...base,
-    tone: ynTone("skipped_yes_no"),
+    state: "skipped_yes_no",
     note: null,
     needsAnswer: true,
     isClientChange: false,
@@ -249,20 +242,19 @@ export function ynLineFromRowClient(
   }
 
   if (client.kind === "none") {
-    return { ...base, tone: null, leftText: "", clientKind: "not_in_self_report" }
+    return { ...base, state: null, leftText: "", clientKind: "not_in_self_report" }
   }
   if (client.kind === "skipped" || client.kind === "in_person") {
     return {
       ...base,
-      tone: ynTone(
+      state:
         recordedYn === null
           ? client.kind === "skipped"
             ? "skipped_yes_no"
             : "in_person_yes_no"
           : client.kind === "skipped"
             ? "skipped_yes_no_recorded"
-            : "in_person_yes_no_recorded"
-      ),
+            : "in_person_yes_no_recorded",
       leftText: client.kind === "skipped" ? CLIENT_SKIPPED : CLIENT_IN_PERSON,
       clientKind: client.kind,
     }
@@ -271,14 +263,13 @@ export function ynLineFromRowClient(
   const label = client.label ?? ""
   const leftText =
     client.kind === "different"
-      ? `Client: ${label} · File: ${client.fileLabel ?? ""}`
-      : `Client: ${label}`
-  const tone = ynTone(
+      ? clientAnswerFileText(label, client.fileLabel ?? "")
+      : clientAnswerText(label)
+  const state =
     client.kind === "empty" ? "waiting" : client.kind === "same" ? "matches" : "different"
-  )
   return {
     ...base,
-    tone,
+    state,
     leftText,
     clientKind: clientYesNo === "yes" ? "yes" : clientYesNo === "no" ? "no" : "blank",
   }

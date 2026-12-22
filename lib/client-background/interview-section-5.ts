@@ -13,7 +13,7 @@ import {
   type InterviewAnswersJson,
   type InterviewClientDecision,
 } from "@/lib/client-background/interview-answers"
-import type { YnLineTone } from "@/lib/client-background/interview-yn-line"
+import { CLIENT_IN_PERSON, CLIENT_SKIPPED, type YnLineTone } from "@/lib/client-background/interview-yn-line"
 import {
   statusExpectsCurrentPartner,
   statusExpectsPreviousPartner,
@@ -187,9 +187,9 @@ function yellowSecondLine(source: ClientStatusSource): string {
     return "No self-report · tap to confirm or change"
   }
   if (source.kind === "in_person") {
-    return "Client: I'd rather talk about it in person · tap to confirm or change"
+    return `${CLIENT_IN_PERSON} · tap to confirm or change`
   }
-  return "Client: not answered · tap to confirm or change"
+  return `${CLIENT_SKIPPED} · tap to confirm or change`
 }
 
 /**
@@ -383,7 +383,7 @@ function comparisonLine(input: {
   if (input.sourceKind === "in_person") {
     return {
       tone: "attention",
-      text: "Client: I'd rather talk about it in person",
+      text: CLIENT_IN_PERSON,
       isWarning: true,
       warningLabel: `${input.label}: client wants to talk in person`,
       showAddAction: false,
@@ -391,7 +391,7 @@ function comparisonLine(input: {
   }
   return {
     tone: "attention",
-    text: "Client: not answered",
+    text: CLIENT_SKIPPED,
     isWarning: true,
     warningLabel: `${input.label}: not answered`,
     showAddAction: false,

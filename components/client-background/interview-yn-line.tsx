@@ -24,6 +24,7 @@ function outlineRing(tone: StatusColourName | null, isClientAnswer: boolean, sel
     if (tone === "client") return clientAnswerOutlineClass
     if (tone === "attention") return attentionAnswerOutlineClass
   }
+  if (tone === null) return "border border-input bg-background text-foreground hover:bg-muted"
   return "border border-transparent bg-background text-foreground hover:bg-muted"
 }
 

@@ -17,10 +17,18 @@ export type YnClientSource =
 
 export type YnLineTone = "client" | "done" | "attention"
 
+/** Interview wording for a skipped or in-person client answer. */
+export const CLIENT_SKIPPED = "Client skipped"
+export const CLIENT_IN_PERSON = "Client: in person"
+
+export type YnClientKind = YnClientSource["kind"] | "skipped"
+
 export type YnLineModel = {
   tone: YnLineTone | null
   /** Full left text, including "Client: " when applicable. */
   leftText: string
+  /** What the client answered. Warnings read this, never the words. */
+  clientKind: YnClientKind
   /** Client Yes/No for outlining; null when the client didn't give Yes/No. */
   clientYesNo: YnRecorded
   /** File answer shown on the buttons; null = neither selected. */
@@ -58,11 +66,11 @@ function leftTextFor(source: YnClientSource): string {
     case "no":
       return "Client: No"
     case "blank":
-      return "Client: not answered"
+      return CLIENT_SKIPPED
     case "not_sure":
       return "Client: Not sure"
     case "in_person":
-      return "Client: I'd rather talk about it in person"
+      return CLIENT_IN_PERSON
     case "not_in_self_report":
       return "Not in the self-report"
     case "no_self_report":
@@ -96,6 +104,7 @@ export function ynLineModel(input: {
   if (input.hasEntries) {
     const base = {
       leftText,
+      clientKind: input.source.kind,
       clientYesNo: client,
       recorded: "yes" as const,
       noDisabled: true,
@@ -122,6 +131,7 @@ export function ynLineModel(input: {
   const recorded = input.recorded
   const base = {
     leftText,
+    clientKind: input.source.kind,
     clientYesNo: client,
     recorded,
     noDisabled: false,
@@ -191,5 +201,63 @@ export function ynLineModel(input: {
     note: null,
     needsAnswer: true,
     isClientChange: false,
+  }
+}
+
+function recordedOf(recorded: boolean | null): YnRecorded {
+  if (recorded === true) return "yes"
+  if (recorded === false) return "no"
+  return null
+}
+
+/**
+ * The only place a section row turns the client's answer into a Yes / No line.
+ * Yes / No colours stay as the row already compares them. Skipped and in person
+ * are yellow until Yes or No is recorded, then green. The words sit on the line.
+ */
+export function ynLineFromRowClient(
+  client: {
+    kind: "none" | "skipped" | "in_person" | "empty" | "same" | "different"
+    label?: string
+    fileLabel?: string
+    clientYesNo?: boolean
+  },
+  recorded: boolean | null
+): YnLineModel {
+  const recordedYn = recordedOf(recorded)
+  const clientYesNo: YnRecorded =
+    client.clientYesNo === true ? "yes" : client.clientYesNo === false ? "no" : null
+  const base = {
+    clientYesNo,
+    recorded: recordedYn,
+    note: null as string | null,
+    needsAnswer: false,
+    isClientChange: false,
+    noDisabled: false,
+  }
+
+  if (client.kind === "none") {
+    return { ...base, tone: null, leftText: "", clientKind: "not_in_self_report" }
+  }
+  if (client.kind === "skipped" || client.kind === "in_person") {
+    return {
+      ...base,
+      tone: recordedYn === null ? "attention" : "done",
+      leftText: client.kind === "skipped" ? CLIENT_SKIPPED : CLIENT_IN_PERSON,
+      clientKind: client.kind,
+    }
+  }
+
+  const label = client.label ?? ""
+  const leftText =
+    client.kind === "different"
+      ? `Client: ${label} · File: ${client.fileLabel ?? ""}`
+      : `Client: ${label}`
+  const tone = client.kind === "empty" ? "client" : client.kind === "same" ? "done" : "attention"
+  return {
+    ...base,
+    tone,
+    leftText,
+    clientKind: clientYesNo === "yes" ? "yes" : clientYesNo === "no" ? "no" : "blank",
   }
 }

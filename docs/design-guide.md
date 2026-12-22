@@ -135,7 +135,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 
 - **FM-9 The Yes / No line.** Wherever a practitioner confirms a Yes / No answer, it is one line: the client's answer, then Yes / No buttons. There is no "Not applicable". **Two rules.** (a) Colour compares with the client only:
   - none when the client wasn't asked or there's no self-report;
-  - a grey note when the client skipped or chose in person;
+  - yellow when the client skipped or chose in person, until Yes or No is recorded, then green; the words sit on the line, never in a box of their own;
   - purple when the client answered and nothing is recorded (one tap uses it);
   - green when it matches, or was chosen in session;
   - yellow when it differs ('Client: … · File: …').
@@ -749,6 +749,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 22 Dec 2026 | FM-9 | Skipped and in person sit on the Yes / No line: yellow until Yes or No is recorded, then green | FD.3.5 |
 | 22 Dec 2026 | FD-2, FD-10 | A button that goes with a field is its action; pages never set a field's width or place a button beside it | FD.3.4 |
 | 22 Dec 2026 | FD-10 | A button never sits beside a field and narrows it; it goes on its own line underneath, except Remove in a list | FD.3.3 |
 | 22 Dec 2026 | FD-2, FD-5, FD-7 | Rows or dropdown follows what the list is, not how many choices; dropdown is 44 px on iPhone with its own arrow | FD.3.2 |

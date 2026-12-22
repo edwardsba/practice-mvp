@@ -5,7 +5,7 @@ import { PlusCircle } from "lucide-react"
 
 import { InterviewYnLine } from "@/components/client-background/interview-yn-line"
 import { Button } from "@/components/ui/button"
-import type { YnLineModel } from "@/lib/client-background/interview-yn-line"
+import { ynLineFromRowClient } from "@/lib/client-background/interview-yn-line"
 import type { ClientFieldKey } from "@/lib/client-background/interview-client-fields"
 import type { HeldYesNoFieldKey } from "@/lib/client-background/interview-held-taps"
 import {
@@ -67,41 +67,7 @@ export function InterviewSectionRowView({
 
   if (row.inlineYesNo && onInlineYesNoSelect) {
     const inline = row.inlineYesNo
-    const client = row.client
-    const clientBool =
-      client.kind === "empty" || client.kind === "same" || client.kind === "different"
-        ? (client.clientYesNo ?? null)
-        : null
-    const tone =
-      client.kind === "empty"
-        ? "client"
-        : client.kind === "same"
-          ? "done"
-          : client.kind === "different"
-            ? "attention"
-            : null
-
-    const leftText =
-      client.kind === "different"
-        ? `Client: ${client.label} · File: ${client.fileLabel}`
-        : client.kind === "empty" || client.kind === "same"
-          ? `Client: ${client.label}`
-          : ""
-    const model: YnLineModel = {
-      tone,
-      leftText,
-      clientYesNo: clientBool === true ? "yes" : clientBool === false ? "no" : null,
-      recorded: inline.recorded === true ? "yes" : inline.recorded === false ? "no" : null,
-      note:
-        client.kind === "skipped"
-          ? "Client skipped"
-          : client.kind === "in_person"
-            ? "Client: in person"
-            : null,
-      needsAnswer: false,
-      isClientChange: false,
-      noDisabled: false,
-    }
+    const model = ynLineFromRowClient(row.client, inline.recorded)
 
     return (
       <div className="space-y-1.5 py-2.5">
@@ -178,53 +144,28 @@ function RowClientLine({
   const { client, yesNo, fieldKey } = row
   if (client.kind === "none") return null
 
-  if (client.kind === "skipped") {
-    return (
-      <p className={cn("px-2.5 py-1.5 text-xs", statusColours.neutral.soft)}>
-        Client skipped
-      </p>
-    )
-  }
-
-  if (client.kind === "in_person") {
-    return (
-      <p className={cn("px-2.5 py-1.5 text-xs", statusColours.neutral.soft)}>
-        Client: in person
-      </p>
-    )
-  }
-
-  // Yes / No question rows use inline Yes / No buttons (held until Confirm).
+  // Yes / No rows keep the buttons when the client skipped or chose in person.
   if (yesNo && onYesNoSelect) {
-    const tone =
-      client.kind === "empty"
-        ? "client"
-        : client.kind === "same"
-          ? "done"
-          : "attention"
-    const leftText =
-      client.kind === "different"
-        ? `Client: ${client.label} · File: ${client.fileLabel}`
-        : `Client: ${client.label}`
-    const clientBool = client.clientYesNo ?? null
-
-    const model: YnLineModel = {
-      tone,
-      leftText,
-      clientYesNo: clientBool === true ? "yes" : clientBool === false ? "no" : null,
-      recorded: yesNo.recorded === true ? "yes" : yesNo.recorded === false ? "no" : null,
-      note: null,
-      needsAnswer: false,
-      isClientChange: false,
-      noDisabled: false,
-    }
+    const clientBool =
+      client.kind === "empty" || client.kind === "same" || client.kind === "different"
+        ? (client.clientYesNo ?? null)
+        : null
     return (
       <InterviewYnLine
-        model={model}
+        model={ynLineFromRowClient(client, yesNo.recorded)}
         name={row.label}
         busy={disabled}
         onSelect={(value) => onYesNoSelect(yesNo.fieldKey, value === "yes", clientBool)}
       />
+    )
+  }
+
+  if (client.kind === "skipped" || client.kind === "in_person") {
+    const model = ynLineFromRowClient(client, null)
+    return (
+      <p className={cn("px-2.5 py-1.5 text-xs", statusColours.neutral.soft)}>
+        {model.leftText}
+      </p>
     )
   }
 

@@ -329,3 +329,50 @@ When Who is "Other", Describe used to sit between Who and "+ Add person". The bu
 ## Privacy
 
 None.
+
+# FD.3.5 — every client answer sits on the Yes / No line
+
+Same branch, on top of `63b91d1`. No migration. No change to what is saved.
+
+## 1. What changed
+
+- `lib/client-background/interview-yn-line.ts`: `ynLineFromRowClient` is the only place a section row builds a Yes / No line. `ynLineModel` uses the same skipped and in-person words. `clientKind` is on the model, so warnings no longer read the sentence. History still stays yellow until the practitioner confirms, and `hasEntries` / `noDisabled` are unchanged.
+- `components/client-background/interview-section-row.tsx`: both hand-built lines are gone. A Yes / No row whose client skipped or chose in person keeps Yes and No. Other skipped or in-person rows keep the grey line.
+- `components/client-background/interview-yn-line.tsx`: when the line has no colour, Yes and No use `border-input`.
+- Shared words live in `interview-yn-line.ts`: skipped and in person. Used by the Yes / No line, the section row, `form-client-answer-line.tsx`, and `interview-section-5.ts` (still with “· tap to confirm or change”).
+- `lib/client-background/interview-warnings.ts`: an in-person warning reads `clientKind`.
+- FM-9 updated. IV-5 still says blank or in person are yellow lines. That agrees while Yes or No is not yet recorded. FM-9 now also says the line turns green once Yes or No is recorded.
+- `lib/ui/yn-line-guard.selftest.ts` added to `npm run test:guards`.
+
+## 2. Places that use the shared line or the shared words
+
+- `interview-section-row.tsx`: Current stressors inline lines, and section Yes / No rows.
+- `interview-section-8.ts`: Client history and Significant other history, through `ynLineModel`.
+- `form-client-answer-line.tsx`: skipped and in-person words on the form line. That line stays grey.
+- `interview-section-5.ts`: relationship status, Married before, and Children.
+- Client forms still say “I'd rather talk about it in person”.
+
+## 3. Completeness check
+
+Searched for hand-built `YnLineModel`, “Client: in person”, “Client skipped”, “Client: not answered”, and “I'd rather talk about it in person” in the interview. The guard passed with no page exceptions.
+
+## 4. Choices and assumptions
+
+- Section rows turn green as soon as Yes or No is recorded. History stays yellow until this interview confirms, as before.
+- A Yes / No row with no self-report still shows no client line, as now.
+
+## 5. Anything unsure
+
+- The interview could not be opened here. Claude should check an in-person Yes / No on the phone: the words sit on the same line as Yes and No.
+
+## 6. Checks
+
+- `npx tsc --noEmit`: passed
+- `npm run test:guards`: passed
+- every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts`: 143 passed
+- `npx eslint .`: 23 errors, 69 warnings
+- Phone (375 px): this machine has no Supabase keys or database, so the interview could not be opened.
+
+## Privacy
+
+None.

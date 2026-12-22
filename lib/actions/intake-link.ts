@@ -25,6 +25,7 @@ import { requirePractitionerContext } from "@/lib/auth"
 import {
   sanitizeInterviewAnswers,
   setClientDecision,
+  setSavedClientDecision,
   type ClientDecisionRestore,
 } from "@/lib/client-background/interview-answers"
 import { intakeDecisionCanUndo } from "@/lib/client-background/client-decision-undo"
@@ -123,8 +124,8 @@ async function latestIntakeAnswers(
   return { instanceId: instance.assessmentInstanceId, answers }
 }
 
-async function interviewRow(clientId: string, practiceId: string) {
-  const [row] = await db
+async function interviewRow(clientId: string, practiceId: string, executor: LinkDb = db) {
+  const [row] = await executor
     .select({
       clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId,
       answersJson: clientBackgroundInterviews.answersJson,
@@ -386,15 +387,18 @@ async function recordDecision(input: {
   executor?: LinkDb
 }) {
   const executor = input.executor ?? db
-  const interview = await interviewRow(input.clientId, input.practiceId)
+  const interview = await interviewRow(input.clientId, input.practiceId, executor)
   if (!interview) return { error: "There is no background interview in progress." }
   const current = sanitizeInterviewAnswers(interview.answersJson)
   const answers =
     input.choice === "used" && input.recordId && input.restore
-      ? setClientDecision(current, input.fieldKey, "used", new Date().toISOString(), {
-          recordId: input.recordId,
-          restore: input.restore,
-        })
+      ? setSavedClientDecision(
+          current,
+          input.fieldKey,
+          new Date().toISOString(),
+          input.recordId,
+          input.restore
+        )
       : input.choice === "kept"
         ? setClientDecision(current, input.fieldKey, "kept", new Date().toISOString())
         : current
@@ -691,7 +695,7 @@ export async function linkIntakeItemAction(input: {
       }
     }
 
-    return db.transaction(async (tx) => {
+    return await db.transaction(async (tx) => {
     const linked = await ensureMedicalContact({
       clientId: input.clientId,
       practiceId: context.practiceId,
@@ -701,7 +705,11 @@ export async function linkIntakeItemAction(input: {
     })
     if ("error" in linked) return { error: linked.error }
     recordId = linked.medicalContactId
-    const interviewBefore = await interviewRow(input.clientId, context.practiceId)
+    const interviewBefore = await interviewRow(
+      input.clientId,
+      context.practiceId,
+      tx as unknown as LinkDb
+    )
     const priorDecisions = interviewBefore
       ? sanitizeInterviewAnswers(interviewBefore.answersJson).clientDecisions
       : {}
@@ -723,7 +731,7 @@ export async function linkIntakeItemAction(input: {
       })
 
     if (target.item.startsWith("prescriber.")) {
-      const [background] = await db
+      const [background] = await tx
         .select({
           clientBackgroundId: clientBackgrounds.clientBackgroundId,
           medicationJson: clientBackgrounds.medicationJson,
@@ -792,7 +800,7 @@ export async function linkIntakeItemAction(input: {
       entityId: recordId ?? input.clientId,
       executor: tx as unknown as LinkDb,
     })
-    if (saved.error) throw new Error(saved.error)
+    if (saved.error) return saved
     return saved
     })
   } else {
@@ -831,7 +839,7 @@ export async function linkIntakeItemAction(input: {
       if (!ndis || ndis.planManagement !== "plan_managed") {
         return { error: "The NDIS claim is not plan managed." }
       }
-      return db.transaction(async (tx) => {
+      return await db.transaction(async (tx) => {
         await tx
           .update(claims)
           .set({
@@ -862,7 +870,7 @@ export async function linkIntakeItemAction(input: {
           entityId: ndis.claimId,
           executor: tx as unknown as LinkDb,
         })
-        if (saved.error) throw new Error(saved.error)
+        if (saved.error) return saved
         return saved
       })
     }
@@ -878,7 +886,7 @@ export async function linkIntakeItemAction(input: {
     }
     const claimTypeId = await claimTypeIdByName(context.practiceId, typeName)
     if (!claimTypeId) return { error: "That claim type is not set up." }
-    return db.transaction(async (tx) => {
+    return await db.transaction(async (tx) => {
       const [created] = await tx
         .insert(claims)
         .values({
@@ -897,17 +905,28 @@ export async function linkIntakeItemAction(input: {
         fieldKey: target.fieldKey,
         choice: "used",
         recordId: created.claimId,
-        restore: { kind: "claim", createdClaimId: created.claimId },
+        restore: {
+        kind: "claim",
+        createdClaimId: created.claimId,
+        written: {
+          claimTypeId,
+          insuranceOrganisationId: organisationId,
+          insuranceReferenceNumber: target.item === "insurer" ? target.claimNumber || null : null,
+          startDate: null,
+          endDate: null,
+          planManagement: null,
+        },
+      },
         eventType: "intake_item.linked",
         entityType: "claim",
         entityId: created.claimId,
         executor: tx as unknown as LinkDb,
       })
-      if (saved.error) throw new Error(saved.error)
+      if (saved.error) return saved
       return saved
     })
   }
-  } catch {
-    return { error: "Could not save this link." }
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not save this link." }
   }
 }

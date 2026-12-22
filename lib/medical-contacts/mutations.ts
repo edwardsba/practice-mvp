@@ -245,8 +245,10 @@ export async function medicalContactRemovalBlock(input: {
   clientId: string
   practiceId: string
   professionalId: string
+  executor?: typeof db
 }): Promise<string | null> {
-  const [bg] = await db
+  const executor = input.executor ?? db
+  const [bg] = await executor
     .select({ medicationJson: clientBackgrounds.medicationJson })
     .from(clientBackgrounds)
     .where(
@@ -256,7 +258,7 @@ export async function medicalContactRemovalBlock(input: {
       )
     )
     .limit(1)
-  const contactIds = await db
+  const contactIds = await executor
     .select({ professionalId: clientMedicalContacts.professionalId })
     .from(clientMedicalContacts)
     .where(
@@ -276,7 +278,7 @@ export async function medicalContactRemovalBlock(input: {
     return MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE
   }
 
-  const eventRows = await db
+  const eventRows = await executor
     .select()
     .from(clientEventRecords)
     .where(
@@ -298,8 +300,10 @@ export async function deleteMedicalContact(input: {
   practiceId: string
   userId: string
   medicalContactId: string
+  executor?: typeof db
 }): Promise<{ error?: string }> {
-  const [target] = await db
+  const executor = input.executor ?? db
+  const [target] = await executor
     .select({
       medicalContactId: clientMedicalContacts.medicalContactId,
       professionalId: clientMedicalContacts.professionalId,
@@ -320,14 +324,15 @@ export async function deleteMedicalContact(input: {
     clientId: input.clientId,
     practiceId: input.practiceId,
     professionalId: target.professionalId,
+    executor,
   })
   if (blocked) return { error: blocked }
 
-  await db
+  await executor
     .delete(clientMedicalContacts)
     .where(eq(clientMedicalContacts.medicalContactId, input.medicalContactId))
 
-  await db.insert(auditEvents).values({
+  await executor.insert(auditEvents).values({
     practiceId: input.practiceId,
     userId: input.userId,
     clientId: input.clientId,

@@ -32,7 +32,16 @@ function base(decision: InterviewClientDecision | null): ClientDecisionUndoSnaps
       { medicalContactId: "mc-gp-new", professionalId: "gp-new", isMain: true, notes: null },
     ],
     otherDecisions: [],
-    claims: [{ claimId: "claim-1", active: true, insuranceOrganisationId: "org-new" }],
+    claims: [{
+    claimId: "claim-1",
+    active: true,
+    claimTypeId: "type-fund",
+    insuranceOrganisationId: "org-new",
+    insuranceReferenceNumber: null,
+    startDate: null,
+    endDate: null,
+    planManagement: null,
+  }],
     claimDeleteBlock: null,
     contactDeleteBlock: null,
     historyIssueId: null,
@@ -224,13 +233,41 @@ const claimDecision: InterviewClientDecision = {
   choice: "used",
   at,
   recordId: "claim-1",
-  restore: { kind: "claim", createdClaimId: "claim-1" },
+  restore: {
+    kind: "claim",
+    createdClaimId: "claim-1",
+    written: {
+      claimTypeId: "type-fund",
+      insuranceOrganisationId: "org-new",
+      insuranceReferenceNumber: null,
+      startDate: null,
+      endDate: null,
+      planManagement: null,
+    },
+  },
 }
 const claimFree = planClientDecisionUndo({
   ...base(claimDecision),
   fieldKey: "intake.instance.insurer",
 })
 check("insurer with nothing attached deletes the claim", claimFree.status === "undo" && claimFree.deleteClaimId, "claim-1")
+
+const claimChanged = planClientDecisionUndo({
+  ...base(claimDecision),
+  fieldKey: "intake.instance.health_fund",
+  claims: [{
+    claimId: "claim-1",
+    active: true,
+    claimTypeId: "type-fund",
+    insuranceOrganisationId: "org-new",
+    insuranceReferenceNumber: "REF-9",
+    startDate: "2026-01-01",
+    endDate: null,
+    planManagement: null,
+  }],
+})
+check("a claim changed since Link is kept", claimChanged.status === "undo" && claimChanged.deleteClaimId, null)
+check("a changed claim still clears the decision", claimChanged.status === "undo" && claimChanged.clearDecision, true)
 
 const claimBlocked = planClientDecisionUndo({
   ...base(claimDecision),
@@ -279,7 +316,16 @@ check("plan manager with none before goes back to none", planNone.status === "un
 const planChanged = planClientDecisionUndo({
   ...base(planDecision),
   fieldKey: "intake.instance.plan_manager",
-  claims: [{ claimId: "claim-1", active: true, insuranceOrganisationId: "org-later" }],
+  claims: [{
+    claimId: "claim-1",
+    active: true,
+    claimTypeId: "type-ndis",
+    insuranceOrganisationId: "org-later",
+    insuranceReferenceNumber: null,
+    startDate: null,
+    endDate: null,
+    planManagement: "plan_managed",
+  }],
 })
 check("plan manager changed since is left", planChanged.status === "undo" && planChanged.restorePlanManager, null)
 

@@ -57,7 +57,7 @@
 | Assessment form parts | `components/assessments/form/` | AT | assessment guards in `npm run test:guards` |
 | Client answer line | `ClientAnswerLine` in `components/client-background/client-answer-line.tsx` | IV-3 | `lib/ui/client-answer-line-guard.selftest.ts` |
 | Section rows | `InterviewSectionRowsList` in `components/client-background/interview-section-rows-list.tsx` | IV-1, IV-3 | `lib/ui/client-answer-line-guard.selftest.ts` |
-| Undo a client decision | `undoClientDecision` in `lib/client-background/undo-client-decision.ts` | FM-10 | `lib/ui/client-decision-undo-guard.selftest.ts` |
+| Undo a client decision | `undoableLineKinds` in `lib/client-background/client-decision-undo.ts`, applied by `undoClientDecision` | FM-10 | `lib/ui/client-decision-undo-guard.selftest.ts` |
 
 - **GU-10 Fix the shared part, never the page.** A fault found on one page is fixed in the shared component, so it can't happen anywhere else. Search the whole app for the same fault. Remove whatever let a page differ, and add a guard. A page never sets the look, width or layout of a shared part. An exception needs Ben's yes first, and is written here with its reason. Every guard is tested on the fault it was written for. It includes a broken example, and fails if that example gets through.
 
@@ -168,7 +168,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
   A question with entries recorded under it reads Yes (No is disabled until they're removed).
 
   Yellow lines are warnings (FM-11). Purple lines can be accepted all at once ("Accept N client changes and confirm"); yellow lines can't. No "Nothing to record" button where Yes / No lines are used.
-- **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). Client forms don't collect people; people are created in the interview. Professionals and organisations a client typed on the intake (GP, prescribers, other professionals, insurer, health fund, plan manager) appear in interview sections 2 and 4 with Link and ✗. Undo puts things back exactly as they were. It never overwrites a later change, and it's in the audit trail. A choice that can't be put back has no Undo button. A typed professional or organisation that already matches shows as "Already recorded". Link opens a side panel with the closest matches first (never linked automatically) and Add new, pre-filled; linking creates the medical contact or claim. Linking the intake's GP sets that contact as Main; nothing else does. '+ Add new' follows PN-2: the shared professional or organisation form, pre-filled from the client's answer; closing the saved details links it.
+- **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). Client forms don't collect people; people are created in the interview. Professionals and organisations a client typed on the intake (GP, prescribers, other professionals, insurer, health fund, plan manager) appear in interview sections 2 and 4 with Link and ✗. Undo puts things back exactly as they were. It never overwrites a later change, and it's in the audit trail. A claim changed since Link is kept. A choice that can't be put back has no Undo button. A typed professional or organisation that already matches shows as "Already recorded". Link opens a side panel with the closest matches first (never linked automatically) and Add new, pre-filled; linking creates the medical contact or claim. Linking the intake's GP sets that contact as Main; nothing else does. '+ Add new' follows PN-2: the shared professional or organisation form, pre-filled from the client's answer; closing the saved details links it.
 - **FM-11 Confirm with warnings.** Confirm is never blocked by open items. Unanswered questions and yellow lines are warnings: Confirm asks "Confirm with N warning(s)?", listing them, with Confirm anyway or Go back. Confirming leaves yellow items yellow, and the section shows "Confirmed · N warnings". One confirmation process throughout. This is the one exception to FM-16.
 
 ### 4D. Section forms
@@ -793,6 +793,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 23 Dec 2026 | FM-10, GU-9 | A claim changed since Link is kept; one list of every line Undo can put back | MD.1.4 |
 | 23 Dec 2026 | FM-10, GU-9 | Undo puts a client decision back exactly as it was; a choice that can't be put back has no Undo button | MD.1.3 |
 | 23 Dec 2026 | IV-3, GU-9, GU-10 | The client-answer box takes a state, never a colour; one section rows list owns the lines and gaps; every guard is tested on the fault it was written for | MD.1.2 |
 | 23 Dec 2026 | IV-3, FM-9, FM-10, CL-2, DP-6, GU-9 | One client answer line, coloured by one rule; a matching or settled answer is green; already recorded intake details are shown | MD.1.1 |

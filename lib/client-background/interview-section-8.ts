@@ -9,6 +9,7 @@ import {
   confirmSectionAnswers,
   INTERVIEW_SECTIONS,
   setClientDecision,
+  setSavedClientDecision,
   setItemAnswer,
   type InterviewAnswersJson,
   type InterviewClientDecision,
@@ -422,9 +423,9 @@ export function finishAcceptHistoryYnSection(input: {
 }): { ok: true; answers: InterviewAnswersJson } | { ok: false; error: string } {
   let answers = input.answers
   for (const row of input.created) {
-    answers = setClientDecision(answers, row.fieldKey, "used", input.at, {
-      recordId: row.recordId,
-      restore: { kind: "history_entry", createdIssueId: row.recordId },
+    answers = setSavedClientDecision(answers, row.fieldKey, input.at, row.recordId, {
+      kind: "history_entry",
+      createdIssueId: row.recordId,
     })
   }
   const confirmed = confirmSectionAnswers(answers, input.sectionNumber, {}, [], input.at)

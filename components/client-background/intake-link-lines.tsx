@@ -206,14 +206,18 @@ export function IntakeLinkLines({
                 <ClientAnswerUndoButton
                   disabled={busy}
                   onClick={() => {
+                    setBusy(true)
+                    setError(null)
                     void undoIntakeLinkAction({
                       clientId,
                       fieldKey: item.fieldKey,
                     }).then((result) => {
+                      setBusy(false)
                       if (result.error) {
                         setError(result.error)
                         return
                       }
+                      setError(null)
                       void afterChange()
                     })
                   }}

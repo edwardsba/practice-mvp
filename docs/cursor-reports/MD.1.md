@@ -247,7 +247,71 @@ Broken examples, and the guard message:
 
 The decision now stores record ids and simple values (`takingMedication`, whether Link created the contact). No names. Nothing new is shown. Undo writes an audit event with the field key and no names.
 
+# MD.1.4 — finish the shared Undo
+
+Continued on `test/md1-prescriber` at `9de4032698c3cacd69c157a18ded8d74ac8f8b93`. The branch had not moved. No migration. No database writes. Not merged to `main`.
+
+## 1. What changed
+
+- **Claim changed since Link is kept.** Link now stores the claim values it wrote: type, organisation, reference number, start, end, and plan management. Undo deletes the claim only when those values are still the same. The existing in-use check still runs first. A typed reference number and start date stay, and the decision is cleared.
+- **Link no longer skips its error.** The three Link transactions are awaited. A missing interview returns "There is no background interview in progress."
+- **Two Undo taps.** Undo locks the interview row and reads the decision inside the transaction. The second tap finds nothing to do. The Link Undo button is disabled while Undo runs.
+- **Every Undo writes an audit event,** including Undo of a history cross. The event stores ids only, not the field key.
+- **History tick Undo** deletes the issue and clears the decision in one transaction.
+- **A later Undo clears the previous error** on the Link lines.
+- **One delete path.** Undo calls `deleteClaimRecord` and `deleteMedicalContact`, each with the open transaction. Reads and writes inside that transaction go through it.
+- **One list.** `undoableLineKinds` holds what each line stores, how Link or ✓ changes the record, and how Undo puts it back. `planClientDecisionUndo` looks the kind up on that list.
+- **Round-trip test** starts, Links, Undoes, and compares an in-memory record for every kind, from three starting points, and checks that a later change is kept. Two broken kinds are reported.
+- **Saved-record decisions** use `setSavedClientDecision`, which always needs the restore details. `setClientDecision` stores choice and time only.
+- **Guide and guard.** FM-10, GU-9, change log. The guard also catches `{"Undo"}`, `clearClientDecision` imported under another name, and a function that saves a linked record and stores a used decision without restore details.
+
+## 2. Completeness check
+
+Searched for `return db.transaction`, `clearClientDecision`, `setClientDecision`, `deleteClaimRecord`, Undo, and the history audit skip.
+
+- Link's three transactions are awaited. `lib/medical-contacts/mutations.ts` still returns two transactions without `await`. Those are outside this round.
+- `clearClientDecision` is called only from the shared Undo.
+- History tick still creates the issue, then saves the decision. Undo of that tick is now one transaction. The tick itself was left as it was.
+- `decideHistoryEntry` still writes `client_answer_kept` when a cross is undone, and the shared Undo now also writes the Undo event. Left the extra event; it was already there.
+
+## 3. Choices and assumptions
+
+- Later claim changes are found by comparing the stored written values, not by a clock.
+- An older claim link with no written values cannot be undone, the same as other links with nothing stored to go back to.
+- The claims page still deletes through the same function with no transaction, so that path is unchanged.
+- The guard checks each function, not the whole file. `mutations.ts` both creates history issues and records client-field decisions that saved no linked record. A file-wide check would have reported those client-field decisions.
+- For history, a later change in the round-trip test is something else added after the tick. Undo still removes the issue the tick created, which is the current server rule. Extra detail on that issue is still the existing confirm question.
+- Soft-deleted claims are left out when the round-trip test compares the living record, because Undo soft-deletes a claim the same way Delete does.
+
+## 4. Anything unsure
+
+- The live interview could not be opened here. Claude should Link a health fund, type a reference number and start date, Undo, and check the claim is still there.
+- Row locking was not run against a database here. Claude should tap Undo twice quickly and check one audit event.
+- Claim links saved in MD.1.3 have no written values, so they have no Undo. Say if those should keep the old delete-if-unused rule.
+
+## 5. Checks run, with results
+
+- `npx tsc --noEmit` — pass
+- `npm run test:guards` — pass, including the Undo guard
+- Every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts` — 159 files, all pass
+- `npx eslint .` — 23 errors, 69 warnings
+- Phone width: the signed-in app could not be opened (no database, no login). The live Link and Undo flow was not opened. No new screen wording.
+
+Broken examples, and what was reported:
+
+- Undo that restores nothing: `intake.instance.prescriber.0: recorded did not end as it started`
+- Undo that removes a later claim change: `intake.instance.health_fund: a later change was not kept`
+- Clearing a decision outside the shared Undo, including under another name
+- A page Undo button, including `{"Undo"}`
+- A function that inserts a claim and calls `setClientDecision` with `"used"`
+
+## 6. Noticed outside the round
+
+- `lib/medical-contacts/mutations.ts` returns `db.transaction` without `await` in two places.
+- History tick still saves the issue and the decision in two steps.
+- Undoing a history cross can write both `client_answer_kept` and the Undo audit event.
+
 ## Privacy impact
 
-None. No new field, and nothing new is saved. The lines show the same client words the practitioner can already see.
+Link now also stores the claim values it wrote, including the insurance reference number, so Undo can tell whether the claim changed. That number is already on the claim. The Undo audit event stores ids only. Nothing new is shown.
 

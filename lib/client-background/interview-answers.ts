@@ -64,7 +64,18 @@ export type ClientDecisionRestore =
       linkedProfessionalId: string
       medicalContactId: string
     }
-  | { kind: "claim"; createdClaimId: string }
+  | {
+      kind: "claim"
+      createdClaimId: string
+      written: {
+        claimTypeId: string
+        insuranceOrganisationId: string | null
+        insuranceReferenceNumber: string | null
+        startDate: string | null
+        endDate: string | null
+        planManagement: string | null
+      }
+    }
   | {
       kind: "plan_manager"
       claimId: string
@@ -692,8 +703,24 @@ function readClientDecisionRestore(value: unknown): ClientDecisionRestore | null
   }
   if (row.kind === "claim") {
     const createdClaimId = readId(row.createdClaimId)
-    if (!createdClaimId) return null
-    return { kind: "claim", createdClaimId }
+    const written = row.written && typeof row.written === "object" && !Array.isArray(row.written)
+      ? (row.written as Record<string, unknown>)
+      : null
+    const claimTypeId = written ? readId(written.claimTypeId) : null
+    if (!createdClaimId || !claimTypeId || !written) return null
+    const textOrNull = (value: unknown) => (typeof value === "string" ? value : null)
+    return {
+      kind: "claim",
+      createdClaimId,
+      written: {
+        claimTypeId,
+        insuranceOrganisationId: readId(written.insuranceOrganisationId),
+        insuranceReferenceNumber: textOrNull(written.insuranceReferenceNumber),
+        startDate: textOrNull(written.startDate),
+        endDate: textOrNull(written.endDate),
+        planManagement: textOrNull(written.planManagement),
+      },
+    }
   }
   if (row.kind === "plan_manager") {
     const claimId = readId(row.claimId)
@@ -717,40 +744,33 @@ function readClientDecisionRestore(value: unknown): ClientDecisionRestore | null
 export function setClientDecision(
   answers: InterviewAnswersJson,
   fieldKey: string,
-  choice: "kept",
-  at?: string
-): InterviewAnswersJson
-export function setClientDecision(
-  answers: InterviewAnswersJson,
-  fieldKey: string,
-  choice: "used",
-  at: string | undefined,
-  saved: { recordId: string; restore: ClientDecisionRestore }
-): InterviewAnswersJson
-export function setClientDecision(
-  answers: InterviewAnswersJson,
-  fieldKey: string,
-  choice: "used",
-  at?: string
-): InterviewAnswersJson
-export function setClientDecision(
-  answers: InterviewAnswersJson,
-  fieldKey: string,
   choice: "used" | "kept",
-  at: string = new Date().toISOString(),
-  saved?: { recordId: string; restore: ClientDecisionRestore }
+  at: string = new Date().toISOString()
 ): InterviewAnswersJson {
   if (!fieldKey.trim()) return answers
-  const decision: InterviewClientDecision = { choice, at }
-  if (choice === "used" && saved?.recordId.trim() && saved.restore) {
-    decision.recordId = saved.recordId
-    decision.restore = saved.restore
-  }
   return {
     ...answers,
     clientDecisions: {
       ...answers.clientDecisions,
-      [fieldKey]: decision,
+      [fieldKey]: { choice, at },
+    },
+  }
+}
+
+/** A choice that saved a record. Always stores what to put back. */
+export function setSavedClientDecision(
+  answers: InterviewAnswersJson,
+  fieldKey: string,
+  at: string,
+  recordId: string,
+  restore: ClientDecisionRestore
+): InterviewAnswersJson {
+  if (!fieldKey.trim() || !recordId.trim()) return answers
+  return {
+    ...answers,
+    clientDecisions: {
+      ...answers.clientDecisions,
+      [fieldKey]: { choice: "used", at, recordId, restore },
     },
   }
 }

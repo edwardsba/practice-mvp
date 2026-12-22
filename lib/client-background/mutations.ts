@@ -63,6 +63,7 @@ import {
   sanitizeInterviewAnswers,
   sectionsNotConfirmed,
   setClientDecision,
+  setSavedClientDecision,
   setItemAnswer,
   S4_EC_PREFIX,
   S4_MC_PREFIX,
@@ -1217,12 +1218,28 @@ export async function deleteHistoryIssue(input: {
   practiceId: string
   userId: string
   issueId: string
+  executor?: Tx
 }): Promise<MutationResult<{ deletedIssueId?: string }>> {
-  const client = await assertClient(input.clientId, input.practiceId)
-  if (!client) return { error: "Client was not found." }
   if (!input.issueId.trim()) return { error: "That issue was not found." }
+  if (!input.executor) {
+    const client = await assertClient(input.clientId, input.practiceId)
+    if (!client) return { error: "Client was not found." }
+  } else {
+    const [client] = await input.executor
+      .select({ clientId: clients.clientId })
+      .from(clients)
+      .where(
+        and(
+          eq(clients.clientId, input.clientId),
+          eq(clients.practiceId, input.practiceId),
+          eq(clients.isActive, true)
+        )
+      )
+      .limit(1)
+    if (!client) return { error: "Client was not found." }
+  }
   try {
-    return await db.transaction(async (tx) => {
+    const run = async (tx: Tx) => {
       const [existing] = await tx
         .select()
         .from(clientHistoryIssues)
@@ -1277,7 +1294,9 @@ export async function deleteHistoryIssue(input: {
       })
       await tx.delete(clientHistoryIssues).where(eq(clientHistoryIssues.issueId, existing.issueId))
       return { deletedIssueId: existing.issueId }
-    })
+    }
+    if (input.executor) return await run(input.executor)
+    return await db.transaction(run)
   } catch {
     return { error: "Could not remove this issue." }
   }
@@ -2765,15 +2784,12 @@ export async function tickHistoryEntry(input: {
       )
       .limit(1)
     if (!interview) return { error: "There is no background interview in progress." }
-    const answers = setClientDecision(
+    const answers = setSavedClientDecision(
       sanitizeInterviewAnswers(interview.answersJson),
       input.fieldKey,
-      "used",
       new Date().toISOString(),
-      {
-        recordId: created.issue.issueId,
-        restore: { kind: "history_entry", createdIssueId: created.issue.issueId },
-      }
+      created.issue.issueId,
+      { kind: "history_entry", createdIssueId: created.issue.issueId }
     )
     await db.transaction(async (tx) => {
       await tx

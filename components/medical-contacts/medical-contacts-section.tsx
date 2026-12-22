@@ -10,7 +10,7 @@ import {
   updateMedicalContactAction,
   type MedicalContactFormState,
 } from "@/app/clients/[client_id]/medical-contacts/actions"
-import { TappableContactCard } from "@/components/clients/tappable-contact-card"
+import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
 import { DeleteConfirmationButton } from "@/components/delete-confirmation-button"
 import { FormCheckboxField } from "@/components/treatment-plan/form-fields"
 import { Button } from "@/components/ui/button"
@@ -65,81 +65,24 @@ export function MedicalContactsSection({
   )
   const addDisabled = availableToAdd.length === 0
 
-  const mainContact = contacts.find((contact) => contact.isMain) ?? null
-  const mainGpDisplay = mainContact
-    ? formatMedicalContactLabel(mainContact.professional)
-    : "Not recorded"
-  const supervisorIds = medication?.supervisingProfessionalIds ?? []
-  const supervisorNames = supervisorIds
-    .map((id) => {
-      const row = contacts.find((contact) => contact.professionalId === id)
-      return row ? formatMedicalContactLabel(row.professional) : null
-    })
-    .filter((name): name is string => Boolean(name))
-  const prescribingDisplay =
-    supervisorNames.length > 0
-      ? supervisorNames.join(", ")
-      : medication?.takingMedication === "no"
-        ? "No medication"
-        : "Not recorded"
-
   return (
     <div className="space-y-3">
-      <div className="space-y-1 text-sm">
-        <div className="flex gap-3 border-b border-border/60 py-2">
-          <span className="w-[40%] shrink-0 text-muted-foreground">Main GP</span>
-          <span
-            className={
-              mainContact ? "min-w-0 flex-1" : "min-w-0 flex-1 text-muted-foreground"
-            }
-          >
-            {mainGpDisplay}
-          </span>
-        </div>
-        <div className="flex gap-3 border-b border-border/60 py-2">
-          <span className="w-[40%] shrink-0 text-muted-foreground">
-            Prescribing doctor
-          </span>
-          <span
-            className={
-              supervisorNames.length > 0
-                ? "min-w-0 flex-1"
-                : "min-w-0 flex-1 text-muted-foreground"
-            }
-          >
-            {prescribingDisplay}
-          </span>
-        </div>
-      </div>
-      {contacts.length === 0 ? (
-        <p className="text-sm text-muted-foreground">None recorded</p>
-      ) : (
-        <ul className="space-y-3">
-          {contacts.map((contact) => {
-            const label = formatMedicalContactLabel(contact.professional)
-            return (
-              <li key={contact.medicalContactId}>
-                <TappableContactCard
-                  ariaLabel={`Edit ${label}`}
-                  onClick={() => setEditing(contact)}
-                >
-                  <div className="space-y-1">
-                    <p className="font-medium">{label}</p>
-                    {contact.supervisesLine ? (
-                      <p className="text-muted-foreground">
-                        {contact.supervisesLine}
-                      </p>
-                    ) : null}
-                    {contact.notes?.trim() ? (
-                      <p className="text-muted-foreground">{contact.notes}</p>
-                    ) : null}
-                  </div>
-                </TappableContactCard>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      <TreatingProfessionals
+        contacts={contacts.map((contact) => ({
+          id: contact.medicalContactId,
+          professionalId: contact.professionalId,
+          name: formatMedicalContactLabel(contact.professional),
+          isMain: contact.isMain,
+          notes: contact.notes,
+        }))}
+        medication={medication}
+        scope="all"
+        facts="notes"
+        onOpenContact={(professionalId) => {
+          const contact = contacts.find((row) => row.professionalId === professionalId)
+          if (contact) setEditing(contact)
+        }}
+      />
 
       {addDisabled ? (
         <span className="inline-block px-1 text-sm text-muted-foreground">

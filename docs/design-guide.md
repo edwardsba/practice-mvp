@@ -23,6 +23,7 @@
 | 14 | Privacy and security | PV |
 | 15 | Assessment templates | AT |
 | 16 | Fields | FD |
+| 17 | Details | DP |
 | A | Appendix: Known gaps | — |
 | B | Appendix: Change log | — |
 
@@ -37,6 +38,25 @@
   - Feature-specific detail (one screen's exact layout) belongs in that feature's mockup board and code comments. The guide keeps the rule that applies everywhere.
 - **GU-7 Mockups** on the design canvas follow this guide. A mockup is never a source of truth on its own.
 - **GU-8 Reuse first.** Before designing or building anything new (a page, panel, form, field, list, email, PDF, helper or process), check what exists: this guide, the shared code (`components/shared`, `components/ui`, `lib`) and the decisions doc. If something does the job, use it, extended if needed, never copied. Something new, or a second way of doing something, is built only after Ben has been shown what exists and has confirmed he wants it (GU-5). Every process lives once in shared code, so changing it changes the whole app; a guard test protects it where possible.
+- **GU-9 One shared part for each kind.** Every part of a page has one shared component, listed here. New work uses it. Never build a second version. If nothing on the list fits, stop and ask Ben (GU-8).
+
+| Part | Component | Rule | Guard |
+| --- | --- | --- | --- |
+| Fields | `components/shared/fields/` | FD | `lib/ui/fields-guard.selftest.ts` |
+| Date tools | `components/shared/date-fields/` | DT-8 | `lib/ui/date-fields-guard.selftest.ts` |
+| Details | `components/shared/details/` | DP | `lib/ui/details-guard.selftest.ts` |
+| Treating professionals | `components/medical-contacts/treating-professionals.tsx` | DT-6 | `lib/ui/details-guard.selftest.ts` |
+| Emergency contacts | `components/emergency-contacts/emergency-contacts.tsx` | DP-6 | `lib/ui/details-guard.selftest.ts` |
+| Record panel | `components/shared/record-panel/` | PN-2 | `lib/ui/record-panel-guard.selftest.ts` |
+| Send panel | `components/shared/send-email-panel/` | PN-7 | `lib/ui/send-panel-guard.selftest.ts` |
+| Confirm dialog | `ConfirmDialog` | PN-5 | `lib/ui/confirm-dialog.selftest.ts` |
+| Page headers | `ListPageHeader`, `EntityPageHeader` | PG-1 | — |
+| Back button | `BackButton` | PG-2, NV | `lib/navigation/page-registry-guard.selftest.ts` |
+| Buttons | `Button` | BT-1 | — |
+| Status colours | `lib/ui/status-colours.ts` | CL-1 | `lib/ui/status-colours-guard.selftest.ts` |
+| Assessment form parts | `components/assessments/form/` | AT | assessment guards in `npm run test:guards` |
+
+- **GU-10 Fix the shared part, never the page.** A fault found on one page is fixed in the shared component, so it can't happen anywhere else. Search the whole app for the same fault. Remove whatever let a page differ, and add a guard. A page never sets the look, width or layout of a shared part. An exception needs Ben's yes first, and is written here with its reason.
 
 ## 1. Pages (PG)
 
@@ -71,7 +91,7 @@ One font (Geist), five sizes, and muted grey for anything secondary.
 | Hints, metadata, kickers | 12–13 px, muted grey |
 
 - **TX-2 Muted text** (`text-muted-foreground`) is for hints, summaries and "Not recorded". Never use colour to mean "secondary".
-- **TX-3 Empty values** are grey italic "Not recorded" (fields) or "None recorded" (lists and presence items).
+- **TX-3 Empty values** follow DP-2: grey italic "Not recorded" for one detail, or "None recorded" for a list.
 - **TX-4 Spacing** is in multiples of 4 px: 16 px between cards, 12–14 px inside them, 6–8 px between a label and its control. The label sits above the control (FD-1).
 - **TX-5 Wording** is plain, short and in sentence case, with Australian spelling.
 
@@ -92,8 +112,8 @@ A button does something; a link goes somewhere.
 - **BT-2 One primary per area.** Two dark buttons side by side is a mistake.
 - **BT-3 Footer order:** Remove (left) · Cancel · Save (right). On phones, buttons stack instead (BT-8).
 - **BT-4 Disabled** buttons say why underneath, in muted text, e.g. "Decide 1 possible match first."
-- **BT-5 Links** are blue, underlined on hover, and only for navigation or opening something. Blue is never a status colour.
-- **BT-6 A value as a link.** In the interview and on info pages, the value itself opens its editor (black text, thin grey underline). There are no separate "Edit" links next to values.
+- **BT-5 Links** are blue, underlined on hover, and only for navigation or opening something. Blue is never a status colour. A saved value that goes to another page is `ValueLink` (DP-3).
+- **BT-6 A value as a link.** A saved value that opens its editor is `ValueButton` (DP-3). There are no separate "Edit" links next to values.
 - **BT-7 Add buttons:** ⊕ in a circle on tree lines; a dashed "+ Add …" button below lists in forms.
 - **BT-8 Button layout by screen width.** The same layout as `ConfirmDialog` (PN-5).
   - **Under 640 px wide** (phones): the primary button (Save, Submit, Next) is full width, with Cancel or Back full width underneath.
@@ -199,14 +219,14 @@ Pick the shape by what the reader does with it.
 
 | Shape | When | Look |
 | --- | --- | --- |
-| Lined rows | A record's fields (interview sections 1–4 and 7, info pages) | Small grey label above; value below; thin rule between rows |
+| Lined rows | A record's saved details (interview sections, info pages, details pages) | The shared detail line (DP-1) |
 | Table (`components/ui/table.tsx`) | Many records compared across the same columns (clients, appointments, results) | Header row; newest first; a row opens the record |
 | Tree | Relationships and history | Shared tree levels: left bars, 4 px dark at level 2, 2 px lighter at levels 3–4, square corners; ⊕ on lines that can hold something |
 | Card list | A handful of mixed items on a hub page | Section cards |
 
 - **LS-2 Empty states** say what's missing and offer the next step, e.g. "No claims yet." with the add action. Empty fields use grey italic "Not recorded".
-- **LS-3 Info pages** show every field, empty or not, in groups divided by a thin line, with Connected links last.
-- **LS-4 Results tables** show the question on the left and the answer on the right, in form order.
+- **LS-3 Info pages** show every field, empty or not, in groups divided by a thin line, with Connected links last. Each field is a detail line (DP-1). Connected people are record cards (DP-6).
+- **LS-4 Results tables** show the question on the left and the answer on the right, in form order, using the shared detail line (DP-1, DP-7).
 
 ## 7. Colours and status (CL)
 
@@ -249,7 +269,7 @@ All dates show in the practice's time zone, in one format, from one shared helpe
 - **DT-3 Labels** are questions or short nouns: "Date of birth", "Do they live with you?".
 - **DT-4 Messages** are one short sentence: "Saved.", "Couldn't save. Try again."
 - **DT-5 Voice.** Client-facing wording talks to the client ("you"); practitioner wording talks about the client ("client"). Exception: an assessment shared by client and practitioner uses the client's wording (AS-9).
-- **DT-6 Medical professionals.** Wherever a client's professionals are listed, two lines come first: Main GP and Prescribing doctor. Each shows a name or, in the muted style, 'Not recorded' ('No medication' for the prescriber when the client takes none). Everyone else is under 'Other professionals'. Main is only ever set on purpose (by the practitioner, or by linking the intake's GP); a client's only professional is not Main by default.
+- **DT-6 Medical professionals.** `TreatingProfessionals` in `components/medical-contacts/treating-professionals.tsx` decides who is shown, in what order, and with which role. One card per person. The first card is Main GP, or Main GP · Prescribing doctor when that person is both. Then each prescribing doctor. Then everyone else, as Other professional. With no main GP, the first card is the role with Not recorded. With no prescribing doctor, that card is the role with Not recorded, or No medication when the client takes none. With nobody else, nothing more is shown. Client details shows only the main GP and the prescribing doctors. A saved person is never hidden: more than one prescribing doctor each gets a card. Main is only ever set on purpose (by the practitioner, or by linking the intake's GP); a client's only professional is not Main by default.
 - **DT-7 Date and time fields.** Which shared field to use is DT-8. A date of birth uses Year, Month and Day selects, in that order, picked from lists — a wheel on iPhone — with days limited to the month and nothing after today. A flexible date is a 2 × 2 grid: Year | Age on the first row, Month | Day on the second. Year and Age are ordinary dropdowns with arrows; picking either fills both from the same year↔age list (rows like `2015 · aged ~30` or `1974 · ~52 now` when open). An empty list shows Year or Age; a picked one shows its value (`1976`, `~50`, `aged ~30`). Only the date is stored. One help line under the grid says "Pick a year or an age; the other fills in." and adds " Approximate." when the age is approximate; an error replaces that line. With no client date of birth, Year spans the first row, with "Add the client's date of birth to pick by age." Day lists only the days that month has; if the month changes and the day no longer fits, the day clears. A blank end means ongoing. The end can't be before the start; the same day is allowed. Times follow the practitioner's calendar interval, with no times between the steps; a saved time already off the steps is kept and labelled "as booked". Labels sit above the control (14 px medium); nothing says "(optional)". On iPhone every list is 44 px tall with 16 px text, every wrapper has `min-w-0`, and each part of one value is at least 100 px wide at 375 px. No grey fill on an editable control. `MonthYearField` is Month then Year, the order printed on a Medicare card. Years run from this year forward 12 years, and a saved year outside that range stays in the list. An expiry before this month is allowed, with the hint "This card has expired." The Intake uses the `month_year` element for card expiry, stored as year and month. Suicide attempts on the treatment plan, and When on a client history entry, use the flexible date. The guard `lib/ui/date-fields-guard.selftest.ts` stops copies coming back.
 - **DT-8 Picking dates: one template for Year, Month and Day**
 
@@ -322,7 +342,7 @@ Every assessment, client or practitioner, is data in the database, filled in on 
 
 The interview fills in the client's record, one numbered section at a time, and every section ends with one Confirm.
 
-- **IV-1 Rows.** Information sections (Contact details to Living situation) are read-only rows. Tapping a row or the section opens the section's form (FM-12, FM-13). Not-recorded items with no client answer gather in one 'Still to ask: …' line at the end of the section; empty lists show one line with ⊕ Add.
+- **IV-1 Rows.** Information sections (Contact details to Living situation) are read-only detail lines (DP-1). Tapping a row or the section opens the section's form (FM-12, FM-13). The client's answer line sits underneath (IV-3). Not-recorded items with no client answer gather in one 'Still to ask: …' line at the end of the section; empty lists show one line with ⊕ Add. Yes / No lines keep their own layout (FM-9).
 - **IV-2 Intimate relationships and children, Primary caregivers and siblings, Client history and Significant other history** show the shared trees inline, with no Yes / No boxes on headings. ⊕ adds an item. Empty headings show "None recorded". The interview's trees are the Client Background page's trees: the same component (`RelationshipTreeSection`, the history tree), with the interview's checks added as slots. Never a separate copy.
 - **IV-3 Client answers** are purple "Client:" lines:
   - same as the file: the purple line only;
@@ -568,7 +588,7 @@ Each part is built once as a shared component and used by every template that li
   - **Client version:** the practice name in small grey text, then the client-facing name as the page title. No menu, back arrow or practitioner details (CP-1).
   - **Practitioner version:** the app bar, the back arrow (PG-2, "← Back to assessments"), then the nickname as the page title.
 - **AT-4 Details card.** Practitioner version only.
-  - A card under the header showing the client's name and the assessment date as written text, never as fields.
+  - A record card (DP-6) under the header showing the client's name and the assessment date as written text, never as fields.
   - Tapping anywhere on the card opens the Assessment details form in the section-form panel (FM-13).
   - That form changes only the date: it defaults to today and can't be in the future. The client can never be changed. Save returns to the form with the card updated; Back with a change asks "Discard changes?" (PN-5).
   - The practitioner isn't shown. The result records the signed-in practitioner.
@@ -655,7 +675,7 @@ Each part is built once as a shared component and used by every template that li
 ### 15E. After submitting, editing and errors
 
 - **AT-22 After Submit.** Clients: the one shared thank-you page (CP-5), which never names the practitioner. Practitioners: the new result's results page (AT-23), whose back arrow goes to the client's Assessments.
-- **AT-23 Results page.** The shared results view for every template (AS-1, AS-3): header with the nickname and, under it, the formal name; the details card, which on results pages adds a third line under the date, "Completed by client" or "Completed by practitioner" (Imported: client); the summary box; then every shown question with its full reference (AT-11) and answer, in form order. An optional question left blank shows "Not answered".
+- **AT-23 Results page.** The shared results view for every template (AS-1, AS-3): header with the nickname and, under it, the formal name; the details card (DP-6), which on results pages adds "Completed by client" or "Completed by practitioner" (Imported: client) to the facts line; the summary box, using the same detail lines (DP-1); then every shown question with its full reference (AT-11) and answer, in form order, as detail lines with the wider question column (DP-7). An optional question left blank shows "Not answered".
 - **AT-24 Missing required answers.** Each missed question gets a red outline and "Please answer this question." under it (FM-4). The page scrolls to the first one and moves focus to it. A red line above the Submit button also says how many need an answer ("2 questions need an answer"), so the reason is visible where the button was tapped. The errors clear as each question is answered. A question can have its own message for a missing answer (Agreement: 'Tick the box to accept the agreement.'). A form with one question shows no count line.
 - **AT-25 Editing an earlier result** (practitioner). Only results the practitioner completed can be edited. A client's answers are kept as the client gave them and are never changed by the practitioner: a client-completed result has no Edit. Editing opens the same form with the saved answers filled in and the details card showing the result's date. Submit updates that result (never a new one) and returns to its results page. Cancel follows AT-19.
 
@@ -710,6 +730,19 @@ Every field is built from one shared component per kind in `components/shared/fi
 - **FD-12 Placeholders** are examples, never labels.
 - **FD-13 Not fields:** the calendar view switch, status menus and the interview's Yes / No confirm buttons (FM-9) follow their own rules.
 
+## 17. Details (DP)
+
+Saved information is shown with one shared component per kind, in `components/shared/details/`. Changing the component changes that look everywhere. A page never sets the look, width or layout of these parts (GU-10).
+
+- **DP-1 Detail line.** Every label-and-value pair on a details page, details card, side panel or dialog uses `DetailList` and `DetailLine`. The label sits on the left (14 px, muted grey, up to 40% wide) and the value on the right (14 px, medium), with a thin line between rows. The same on phones and computers: one column, never two side by side. A line with only a label or only a value spans the full width. A control or status label sits in the value side unchanged. An action goes on its own line underneath. Buttons and "do something" links are always actions, never values. One detail per line: a value holds one thing — words, one link, one tappable value, one list, or one status badge or status menu. Two facts are two lines. A page never arranges things inside a value.
+- **DP-2 Nothing recorded.** `EmptyValue` is muted grey italic. One detail says "Not recorded". A list says "None recorded". Words that say something real stay, such as "No medication", "No limit", "Reminder not yet sent", "Not answered", "Not asked" and "Online".
+- **DP-3 Value you can tap.** `ValueLink` goes to another page: blue (BT-5). `ValueButton` opens the form to change the value: black, with a thin grey underline (BT-6). The text lines up with its label, and the tap area is at least 44 px without making the row taller. Both work with a finger, a mouse and a keyboard.
+- **DP-4 Long text.** Notes, comments, diagnosis, descriptions and message text use `LongTextValue`: a line of the same list, in its own place in the order. The label sits above, then all the text at full width (14 px, normal weight), with line breaks kept. Its label is left out only when the card's title already says it. No box and no scrolling inside the page. A short single value stays a detail line.
+- **DP-5 Several answers.** A list of answers uses `AnswerList`, in the value side of the detail line. One answer is plain text, with no bullet and no indent. Two or more answers have a bullet each. No page chooses.
+- **DP-6 Person or contact.** People, emergency contacts, medical contacts, other professionals, connected people, crisis plan contacts and the assessment details card use `RecordCard`: a bordered card with the name in bold, key facts on one muted line joined with " · ", and an arrow when it opens something. What the person is to the client sits above the name: one line, 12 px, muted grey, sentence case. Empty facts are left out. If nothing opens today, the card is not tappable and has no arrow. A professional's organisations show their details as detail lines under the organisation's name. Groups of cards use `RecordCardList`. Groups inside one card use `DetailStack`. Emergency contacts use `EmergencyContacts` in `components/emergency-contacts/emergency-contacts.tsx`.
+- **DP-7 Results question column.** Assessment results use `DetailLine`. Because questions are long, the results view sets `wideLabel` on `DetailList`, which makes the question column wider. That is the only width exception. References, indents and folding stay.
+- **DP-8 Not covered.** Tables of many records, page headers, Edit buttons, how cards fold, status label colours, the trees' own lines, dates, and the report, plan and session note documents with their PDFs and emails. Dashes inside tables stay until a later round.
+
 ## Appendix A: Known gaps
 
 This is where the system doesn't match the guide yet. Add a row when a gap is found; delete it when fixed, and note the fix in the Change log. Last checked 28 Nov 2026 against `main` (`618765a`).
@@ -749,6 +782,11 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 22 Dec 2026 | DP-6, GU-9 | Groups of cards use RecordCardList; groups inside one card use DetailStack; emergency contacts use one shared component | DP.1.4 |
+| 22 Dec 2026 | DP-5, DP-6, DT-6, GU-9 | One card for each treating professional, with the role above the name; one answer has no bullet | DP.1.3 |
+| 22 Dec 2026 | DP-1 | One detail per line: a value holds one thing, and a page never arranges things inside a value | DP.1.2 |
+| 22 Dec 2026 | DP-1, DP-3, DP-4 | A line with only a label or only a value spans the full width; an action sits underneath; tappable values line up with the label; long text stays in the list | DP.1.1 |
+| 22 Dec 2026 | DP-1 to DP-8, GU-9, GU-10, LS-1, LS-3, LS-4, TX-3, BT-5, BT-6, IV-1, AT-4, AT-23 | Saved information uses one shared details template everywhere; shared parts list; fix the shared part, never the page | DP.1 |
 | 22 Dec 2026 | FD-8 | Tapping the selected optional row clears it inside a form as well | FD.3.6 |
 | 22 Dec 2026 | FM-9 | Skipped and in person sit on the Yes / No line: yellow until Yes or No is recorded, then green | FD.3.5 |
 | 22 Dec 2026 | FD-2, FD-10 | A button that goes with a field is its action; pages never set a field's width or place a button beside it | FD.3.4 |

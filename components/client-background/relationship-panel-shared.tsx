@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { ChevronRight, X } from "lucide-react"
+import { X } from "lucide-react"
 
 import { FlexibleDateField } from "@/components/shared/date-fields"
 import {
@@ -10,6 +10,7 @@ import {
   TextField,
   TickField,
 } from "@/components/shared/fields"
+import { EmptyValue } from "@/components/shared/details"
 import { SidePanel } from "@/components/shared/side-panel"
 import {
   childTypesForBlock,
@@ -17,9 +18,7 @@ import {
   siblingTypesForBlock,
   statusesForBlock,
 } from "@/lib/client-background/relationship-blocks"
-import { personCardSubtitle } from "@/lib/client-background/relationship-panel-display"
 import { moveTargets } from "@/lib/client-background/relationship-tree"
-import { todayDateString } from "@/lib/dates/practice-time"
 import {
   ARRANGEMENT_TYPE_LABELS,
   ARRANGEMENT_TYPES,
@@ -244,52 +243,6 @@ export function PanelGroup({
       {children}
       {empty ? <p className="text-sm text-muted-foreground">{empty}</p> : null}
     </section>
-  )
-}
-
-export function Facts({ rows }: { rows: { label: string; value: string }[] }) {
-  if (rows.length === 0) return null
-  return (
-    <dl className="space-y-2 text-sm">
-      {rows.map((row) => (
-        <div key={row.label} className="grid grid-cols-[9.5rem_1fr] gap-2">
-          <dt className="text-muted-foreground">{row.label}</dt>
-          <dd>{row.value || "Not recorded"}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
-/** Tappable person card inside a relationship view / form. */
-export function PersonCard({
-  person,
-  block,
-  onOpen,
-}: {
-  person: RelationshipRecord
-  block: RelationshipBlock | null
-  onOpen: () => void
-}) {
-  const name =
-    person.notKnown && person.blockRole === "parent"
-      ? person.blockRoleType === "father"
-        ? "Father"
-        : "Mother"
-      : person.givenName.trim() || "Unnamed"
-  const subtitle = personCardSubtitle(person, block, todayDateString())
-  return (
-    <button
-      type="button"
-      className="flex min-h-11 w-full items-center gap-2 rounded-md border border-border px-3 py-2 text-left hover:bg-muted/50"
-      onClick={onOpen}
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{name}</span>
-        {subtitle ? <span className="block truncate text-sm text-muted-foreground">{subtitle}</span> : null}
-      </span>
-      <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-    </button>
   )
 }
 
@@ -565,7 +518,7 @@ export function BlockFields({
           <div>
             <p className="mb-1.5 text-sm font-medium">Relationship status</p>
             <p className="text-sm">
-              {statusLabel(block.status) || "Not recorded"}
+              {statusLabel(block.status) || <EmptyValue />}
               <span className="mt-1 block text-xs text-muted-foreground">Set by the client&apos;s relationship status.</span>
             </p>
           </div>

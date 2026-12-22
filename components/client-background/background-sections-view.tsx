@@ -29,7 +29,8 @@ import {
 } from "@/components/client-background/medical-supervision-panel"
 import { CaregiversSection } from "@/components/client-background/caregivers-section"
 import { IntakeLinkLines } from "@/components/client-background/intake-link-lines"
-import { MedicalProfessionalsSummary } from "@/components/medical-contacts/medical-professionals-summary"
+import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
+import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
 import {
   CurrentStressorsSection,
   type LatestStressorsSummary,
@@ -61,7 +62,6 @@ import {
   type InterviewStressorsSectionModel,
 } from "@/lib/client-background/interview-stressors"
 import {
-  emergencyContactFactLines,
   pickMedicareClaim,
   type InterviewClaimFactInput,
 } from "@/lib/client-background/interview-section-1-4-facts"
@@ -316,7 +316,7 @@ export function BackgroundSectionsView({
 
     if (section.number === 3) {
       return (
-        <div className="divide-y">
+        <div>
           {emergencyContactRows.length === 0 ? (
             <EmptyListAddRow
               emptyLabel="No emergency contacts"
@@ -324,30 +324,10 @@ export function BackgroundSectionsView({
             />
           ) : (
             <>
-              {emergencyContactRows.map((row) => (
-                <div key={row.contactId} className="space-y-1 py-2.5">
-                  <p className="text-xs text-muted-foreground">Emergency contact</p>
-                  <button
-                    type="button"
-                    className="flex min-h-11 w-full flex-col justify-center rounded-sm text-left text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => setOpenEditor("emergency")}
-                  >
-                    {emergencyContactFactLines({
-                      name: row.name,
-                      role: row.role,
-                      phone: row.phone,
-                      email: row.email,
-                    }).map((line) => (
-                      <span
-                        key={line}
-                        className="underline decoration-muted-foreground/50 decoration-1 underline-offset-4"
-                      >
-                        {line}
-                      </span>
-                    ))}
-                  </button>
-                </div>
-              ))}
+              <EmergencyContacts
+                contacts={emergencyContactRows}
+                onOpenSection={() => setOpenEditor("emergency")}
+              />
               <div className="pt-2.5">
                 <button
                   type="button"
@@ -376,10 +356,20 @@ export function BackgroundSectionsView({
               onCounts={setIntakeLinkCounts}
             />
           ) : null}
-          <MedicalProfessionalsSummary
-            contacts={medicalContactLines}
+          <TreatingProfessionals
+            contacts={medicalContactLines.map((row) => ({
+              id: row.id,
+              professionalId: row.professionalId,
+              name: row.name,
+              isMain: row.isMain,
+              organisationName: row.organisationName,
+              phone: row.phone,
+            }))}
             medication={medication}
-            onOpen={() => setOpenEditor("medical")}
+            scope="all"
+            facts="organisation"
+            onOpenMissing={() => setOpenEditor("medical")}
+            onOpenContact={() => setOpenEditor("medical")}
             onAdd={() => setOpenEditor("medical")}
           />
           <div id="check-medication" className="scroll-mt-24">
@@ -690,6 +680,7 @@ export function BackgroundSectionsView({
           clientId={clientId}
           contacts={medicalContactItems}
           professionals={professionals}
+          medication={medication}
           onClose={closeEditor}
         />
       ) : null}

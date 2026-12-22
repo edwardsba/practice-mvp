@@ -15,11 +15,27 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import {
+  DetailLine,
+  DetailList,
+  EmptyValue,
+  ValueLink,
+} from "@/components/shared/details"
+import {
   formatOrganisationAddress,
   formatProfessionalName,
 } from "@/lib/contacts/format"
 import { formatDisplayDate } from "@/lib/funding/format"
 import { formatAustralianPhone } from "@/lib/format/phone"
+
+function shown(value: string | null | undefined) {
+  const trimmed = value?.trim()
+  return trimmed ? trimmed : <EmptyValue />
+}
+
+function shownAddress(street: string | null, postal: string | null) {
+  const text = formatOrganisationAddress(street, postal)
+  return text === "—" ? <EmptyValue /> : text
+}
 
 export type ProfessionalDetailsData = {
   professional: {
@@ -74,18 +90,10 @@ export function ProfessionalDetails({
           <CardTitle>Details</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Name</dt>
-              <dd className="font-medium">{displayName}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Profession</dt>
-              <dd className="font-medium">
-                {professional.professionName ?? "—"}
-              </dd>
-            </div>
-          </dl>
+          <DetailList>
+            <DetailLine label="Name" value={displayName} />
+            <DetailLine label="Profession" value={shown(professional.professionName)} />
+          </DetailList>
         </CardContent>
       </Card>
 
@@ -100,56 +108,38 @@ export function ProfessionalDetails({
             </p>
           ) : (
             organisationLinks.map((link) => (
-              <div
-                key={link.linkId}
-                className="rounded-lg border p-4 grid gap-3 sm:grid-cols-2"
-              >
-                <div>
-                  <p className="text-sm text-muted-foreground">Organisation</p>
-                  <Link
-                    href={`/contacts/organisations/${link.organisationId}`}
-                    className="font-medium text-primary hover:underline"
-                  >
-                    {link.organisationName}
-                  </Link>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Address</p>
-                  <p className="text-sm">
-                    {formatOrganisationAddress(
-                      link.streetAddress,
-                      link.postalAddress
-                    )}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">
-                    Medicare provider no.
-                  </p>
-                  <p className="text-sm">
-                    {link.medicareProviderNumber ?? "—"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">
-                    Secure messaging
-                  </p>
-                  <p className="text-sm">
-                    {link.directSecureMessaging ?? "—"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Direct phone</p>
-                  <p className="text-sm">
-                    {link.directPhone?.trim()
-                      ? formatAustralianPhone(link.directPhone)
-                      : "—"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Direct email</p>
-                  <p className="text-sm">{link.directEmail ?? "—"}</p>
-                </div>
+              <div key={link.linkId} className="rounded-lg border p-4">
+                <DetailList>
+                  <DetailLine
+                    label="Organisation"
+                    value={
+                      <ValueLink href={`/contacts/organisations/${link.organisationId}`}>
+                        {link.organisationName}
+                      </ValueLink>
+                    }
+                  />
+                  <DetailLine
+                    label="Address"
+                    value={shownAddress(link.streetAddress, link.postalAddress)}
+                  />
+                  <DetailLine
+                    label="Medicare provider no."
+                    value={shown(link.medicareProviderNumber)}
+                  />
+                  <DetailLine
+                    label="Secure messaging"
+                    value={shown(link.directSecureMessaging)}
+                  />
+                  <DetailLine
+                    label="Direct phone"
+                    value={
+                      link.directPhone?.trim()
+                        ? formatAustralianPhone(link.directPhone)
+                        : <EmptyValue />
+                    }
+                  />
+                  <DetailLine label="Direct email" value={shown(link.directEmail)} />
+                </DetailList>
               </div>
             ))
           )}

@@ -17,6 +17,8 @@ export type StressorsSummaryInput = {
  * - 1 Yes → "{date} · 1 stressor"
  * - N Yes → "{date} · N stressors"
  */
+export const STRESSORS_NONE_RECORDED = "None recorded"
+
 export function formatStressorsSummary(
   latest: StressorsSummaryInput | null | undefined
 ): string {

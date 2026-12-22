@@ -1,5 +1,11 @@
-import Link from "next/link"
-
+import {
+  AnswerList,
+  DetailLine,
+  DetailList,
+  EmptyValue,
+  LongTextValue,
+  ValueLink,
+} from "@/components/shared/details"
 import {
   Card,
   CardContent,
@@ -21,7 +27,7 @@ import {
 } from "@/lib/treatment-plans/format-attempt-date"
 
 function formatDisplayDate(value: string | null) {
-  if (!value) return "—"
+  if (!value) return ""
   const date = new Date(value.includes("T") ? value : `${value}T00:00:00`)
   if (Number.isNaN(date.getTime())) return value
   return date.toLocaleDateString("en-AU", {
@@ -31,17 +37,16 @@ function formatDisplayDate(value: string | null) {
   })
 }
 
+function shownDate(value: string | null) {
+  const text = formatDisplayDate(value)
+  return text ? text : <EmptyValue />
+}
+
 function ViewList({ items }: { items: string[] }) {
   if (items.length === 0) {
-    return <p className="text-sm text-muted-foreground">None selected</p>
+    return <EmptyValue list />
   }
-  return (
-    <ul className="list-inside list-disc space-y-1 text-sm">
-      {items.map((item) => (
-        <li key={item}>{item}</li>
-      ))}
-    </ul>
-  )
+  return <AnswerList items={items} />
 }
 
 function ViewMultiSection({
@@ -100,16 +105,10 @@ export function TreatmentPlanView({
           <CardTitle>Meta details</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Start date</dt>
-              <dd className="font-medium">{formatDisplayDate(plan.startDate)}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">End date</dt>
-              <dd className="font-medium">{formatDisplayDate(plan.endDate)}</dd>
-            </div>
-          </dl>
+          <DetailList>
+            <DetailLine label="Start date" value={shownDate(plan.startDate)} />
+            <DetailLine label="End date" value={shownDate(plan.endDate)} />
+          </DetailList>
         </CardContent>
       </Card>
 
@@ -117,16 +116,14 @@ export function TreatmentPlanView({
         <CardHeader>
           <CardTitle>Diagnosis</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="whitespace-pre-wrap text-sm font-medium">
-            {plan.diagnosis?.trim() || "—"}
-          </p>
-          <div>
-            <p className="text-sm text-muted-foreground">Report date</p>
-            <p className="mt-1 font-medium">
-              {formatDisplayDate(plan.diagnosisReportDate)}
-            </p>
-          </div>
+        <CardContent>
+          <DetailList>
+            <LongTextValue>{plan.diagnosis}</LongTextValue>
+            <DetailLine
+              label="Report date"
+              value={shownDate(plan.diagnosisReportDate)}
+            />
+          </DetailList>
         </CardContent>
       </Card>
 
@@ -135,12 +132,11 @@ export function TreatmentPlanView({
           <CardTitle>Therapeutic Target and Goals</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div>
-            <p className="text-sm text-muted-foreground">Therapeutic target</p>
-            <p className="mt-1 font-medium">
-              {plan.therapeuticTarget?.trim() || "—"}
-            </p>
-          </div>
+          <DetailList>
+            <LongTextValue label="Therapeutic target">
+              {plan.therapeuticTarget}
+            </LongTextValue>
+          </DetailList>
           <div id="smart-goals" className="scroll-mt-24">
             <p className="text-sm text-muted-foreground">SMART Goals</p>
             <div className="mt-2">
@@ -167,7 +163,11 @@ export function TreatmentPlanView({
           <CardTitle>Treatment Model</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm">{treatmentModelLabel ?? "None selected"}</p>
+          {treatmentModelLabel ? (
+            <p className="text-sm font-medium">{treatmentModelLabel}</p>
+          ) : (
+            <EmptyValue />
+          )}
         </CardContent>
       </Card>
 
@@ -185,54 +185,43 @@ export function TreatmentPlanView({
           <CardTitle>Risk</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div>
-            <p className="text-sm text-muted-foreground">
-              Suicide attempt history (lifetime)
-            </p>
-            {suicideAttempts.length === 0 ? (
-              <p className="mt-2 text-sm text-muted-foreground">
-                No suicide attempts recorded
-              </p>
-            ) : (
-              <ul className="mt-2 list-inside list-disc space-y-2 text-sm">
-                {suicideAttempts.map((attempt) => (
-                  <li key={attempt.id}>
-                    <span className="font-medium">
-                      {formatAttemptDate(attempt)}
-                    </span>
-                    {attempt.notes ? (
-                      <span className="text-muted-foreground">
-                        {" "}
-                        — {attempt.notes}
-                      </span>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">Medication supervision</p>
-            <p className="mt-1 text-sm">{medicationSupervisedLine}</p>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">Crisis plan</p>
-            <div className="mt-1">
-              {crisisPlanSummary ? (
-                <Link
-                  href={`/clients/${clientId}/crisis-plan/${crisisPlanSummary.crisisPlanId}`}
-                  className="text-sm text-primary hover:underline"
-                >
-                  Version {crisisPlanSummary.versionNumber} —{" "}
-                  {formatDisplayDate(crisisPlanSummary.dateOfPlan)}
-                </Link>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  No current crisis plan
-                </p>
-              )}
-            </div>
-          </div>
+          <DetailList>
+            <DetailLine
+              label="Suicide attempt history (lifetime)"
+              value={
+                suicideAttempts.length === 0 ? (
+                  <EmptyValue list />
+                ) : (
+                  <AnswerList
+                    items={suicideAttempts.map((attempt) =>
+                      attempt.notes
+                        ? `${formatAttemptDate(attempt)} — ${attempt.notes}`
+                        : formatAttemptDate(attempt)
+                    )}
+                  />
+                )
+              }
+            />
+            <DetailLine
+              label="Medication supervision"
+              value={medicationSupervisedLine}
+            />
+            <DetailLine
+              label="Crisis plan"
+              value={
+                crisisPlanSummary ? (
+                  <ValueLink
+                    href={`/clients/${clientId}/crisis-plan/${crisisPlanSummary.crisisPlanId}`}
+                  >
+                    Version {crisisPlanSummary.versionNumber} —{" "}
+                    {formatDisplayDate(crisisPlanSummary.dateOfPlan)}
+                  </ValueLink>
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+          </DetailList>
         </CardContent>
       </Card>
 
@@ -247,18 +236,16 @@ export function TreatmentPlanView({
             <div key={option.key}>
               <p className="text-sm font-medium">{option.label}</p>
               {option.sublines ? (
-                <ul className="ml-4 mt-1 list-inside list-disc space-y-1 text-sm text-muted-foreground">
-                  {option.sublines.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
+                <div className="ml-4 mt-1 text-muted-foreground">
+                  <AnswerList items={option.sublines} />
+                </div>
               ) : null}
             </div>
           ))}
           {SUPPORT_SERVICES_OPTIONS.every(
             (option) => !supportServicesSection.selected.includes(option.key)
           ) && supportServicesSection.other.length === 0 ? (
-            <p className="text-sm text-muted-foreground">None selected</p>
+            <EmptyValue list />
           ) : null}
           {supportServicesSection.other.length > 0 ? (
             <ViewList items={supportServicesSection.other} />
@@ -271,11 +258,7 @@ export function TreatmentPlanView({
           <CardTitle>Treatment Summary</CardTitle>
         </CardHeader>
         <CardContent>
-          <ul className="list-inside list-disc space-y-1 text-sm">
-            {TREATMENT_SUMMARY_ITEMS.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
+          <AnswerList items={[...TREATMENT_SUMMARY_ITEMS]} />
         </CardContent>
       </Card>
     </div>

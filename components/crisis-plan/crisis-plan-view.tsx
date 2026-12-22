@@ -1,18 +1,16 @@
+import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
+import {
+  AnswerList,
+  DetailLine,
+  DetailList,
+  EmptyValue,
+} from "@/components/shared/details"
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { formatAustralianPhone } from "@/lib/format/phone"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import {
   BECOMING_UNWELL_OPTIONS,
   CRISIS_RESPONSE_OPTIONS,
@@ -30,7 +28,7 @@ import type {
 } from "@/lib/crisis-plans/types"
 
 function formatDisplayDate(value: string | null) {
-  if (!value) return "—"
+  if (!value) return ""
   const date = new Date(value.includes("T") ? value : `${value}T00:00:00`)
   if (Number.isNaN(date.getTime())) return value
   return date.toLocaleDateString("en-AU", {
@@ -42,15 +40,9 @@ function formatDisplayDate(value: string | null) {
 
 function ViewList({ items }: { items: string[] }) {
   if (items.length === 0) {
-    return <p className="text-sm text-muted-foreground">None selected</p>
+    return <EmptyValue list />
   }
-  return (
-    <ul className="list-inside list-disc space-y-1 text-sm">
-      {items.map((item, index) => (
-        <li key={`${index}-${item}`}>{item}</li>
-      ))}
-    </ul>
-  )
+  return <AnswerList items={items} />
 }
 
 function sectionLabels(
@@ -81,16 +73,13 @@ export function CrisisPlanView({
           <CardTitle>Crisis plan details</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Client</dt>
-              <dd className="font-medium">{clientName}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Date of plan</dt>
-              <dd className="font-medium">{formatDisplayDate(plan.dateOfPlan)}</dd>
-            </div>
-          </dl>
+          <DetailList>
+            <DetailLine label="Client" value={clientName} />
+            <DetailLine
+              label="Date of plan"
+              value={formatDisplayDate(plan.dateOfPlan) || <EmptyValue />}
+            />
+          </DetailList>
         </CardContent>
       </Card>
 
@@ -100,34 +89,9 @@ export function CrisisPlanView({
         </CardHeader>
         <CardContent>
           {contacts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No emergency contacts.</p>
+            <EmptyValue list />
           ) : (
-            <div className="rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Email</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {contacts.map((contact) => (
-                    <TableRow key={contact.contactId}>
-                      <TableCell>{contact.role ?? "—"}</TableCell>
-                      <TableCell>{contact.name}</TableCell>
-                      <TableCell>
-                        {contact.phone?.trim()
-                          ? formatAustralianPhone(contact.phone)
-                          : "—"}
-                      </TableCell>
-                      <TableCell>{contact.email ?? "—"}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <EmergencyContacts contacts={contacts} />
           )}
         </CardContent>
       </Card>
@@ -150,7 +114,7 @@ export function CrisisPlanView({
         <CardHeader>
           <CardTitle>Doing well / Staying well</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-6 lg:grid-cols-2">
+        <CardContent className="grid gap-6">
           <div>
             <h3 className="mb-2 text-sm font-semibold">
               Signs that I am doing well
@@ -180,7 +144,7 @@ export function CrisisPlanView({
         <CardHeader>
           <CardTitle>Becoming unwell / Getting better</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-6 lg:grid-cols-2">
+        <CardContent className="grid gap-6">
           <div>
             <h3 className="mb-2 text-sm font-semibold">
               Signs that I am becoming unwell
@@ -210,7 +174,7 @@ export function CrisisPlanView({
         <CardHeader>
           <CardTitle>Unwell / Crisis response</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-6 lg:grid-cols-2">
+        <CardContent className="grid gap-6">
           <div>
             <h3 className="mb-2 text-sm font-semibold">
               Signs that I am unwell or in crisis

@@ -8,6 +8,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import {
+  DetailLine,
+  DetailList,
+  EmptyValue,
+  ValueLink,
+} from "@/components/shared/details"
 import { formatDisplayDate } from "@/lib/funding/format"
 import type { ReportSnapshot } from "@/lib/reports/snapshot"
 import type { ReportVersionSummary } from "@/lib/reports/version-history"
@@ -48,13 +54,11 @@ export function SavedReportView({
           <CardTitle>Status</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">
-                Linked funding approval
-              </dt>
-              <dd className="font-medium">
-                {fundingApproval ? (
+          <DetailList>
+            <DetailLine
+              label="Linked funding approval"
+              value={
+                fundingApproval ? (
                   <>
                     {fundingApproval.approvalTypeName}
                     {fundingApproval.startDate
@@ -62,40 +66,32 @@ export function SavedReportView({
                       : ""}
                   </>
                 ) : (
-                  "—"
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">
-                Linked reporting requirement
-              </dt>
-              <dd className="font-medium">
-                {reportingRequirement
+                  <EmptyValue />
+                )
+              }
+            />
+            <DetailLine
+              label="Linked reporting requirement"
+              value={
+                reportingRequirement
                   ? `Session ${reportingRequirement.appointmentNumber} · ${reportingRequirement.reportType}`
-                  : "—"}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="mb-2 text-sm text-muted-foreground">
-                Report status
-              </dt>
-              <dd className="text-sm text-muted-foreground">
-                Version {versionNumber}
-                {isCurrentVersion ? " · Current" : " · Superseded"}
-              </dd>
-            </div>
-          </dl>
+                  : <EmptyValue />
+              }
+            />
+            <DetailLine
+              label="Report status"
+              value={`Version ${versionNumber}${isCurrentVersion ? " · Current" : " · Superseded"}`}
+            />
+          </DetailList>
 
           {!isCurrentVersion && currentVersion ? (
             <p className="mt-4 text-sm text-muted-foreground">
               This version has been superseded.{" "}
-              <Link
+              <ValueLink
                 href={`/clients/${clientId}/reports/${currentVersion.simpleReportId}`}
-                className="text-primary hover:underline"
               >
                 View the current version →
-              </Link>
+              </ValueLink>
             </p>
           ) : null}
         </CardContent>

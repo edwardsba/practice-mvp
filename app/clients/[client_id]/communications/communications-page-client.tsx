@@ -3,7 +3,14 @@
 import { useEffect, useState } from "react"
 
 import { CommunicationPreferencesCard } from "@/app/clients/[client_id]/communication-preferences-card"
+import {
+  DetailLine,
+  DetailList,
+  EmptyValue,
+  LongTextValue,
+} from "@/components/shared/details"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
+import { statusColours } from "@/lib/ui/status-colours"
 import { BackButton } from "@/components/ui/back-button"
 import { Button } from "@/components/ui/button"
 import { EntityPageHeader } from "@/components/ui/entity-page-header"
@@ -76,23 +83,6 @@ function formatSentAt(value: string) {
     minute: "2-digit",
     hour12: true,
   })
-}
-
-function ReadOnlyField({
-  label,
-  value,
-  className,
-}: {
-  label: string
-  value: string
-  className?: string
-}) {
-  return (
-    <div className="space-y-1">
-      <p className="text-sm font-medium text-muted-foreground">{label}</p>
-      <p className={`text-sm ${className ?? ""}`}>{value}</p>
-    </div>
-  )
 }
 
 export function CommunicationsPageClient({
@@ -226,54 +216,67 @@ export function CommunicationsPageClient({
                 </DialogTitle>
               </DialogHeader>
 
-              <div className="space-y-4">
-                <ReadOnlyField
-                  label="Template type"
-                  value={formatCommunicationTemplateType(
-                    selectedCommunication.templateType
-                  )}
-                />
-                <ReadOnlyField
-                  label="Sent at"
-                  value={formatSentAt(selectedCommunication.sentAt)}
-                />
-                <ReadOnlyField
-                  label="Status"
-                  value={formatCommunicationStatus(selectedCommunication.status)}
-                />
-                <ReadOnlyField label="To" value={selectedCommunication.toEmail} />
-                {selectedCommunication.ccEmail?.trim() ? (
-                  <ReadOnlyField
-                    label="CC"
-                    value={selectedCommunication.ccEmail}
+              <div>
+                <DetailList>
+                  <DetailLine
+                    label="Template type"
+                    value={formatCommunicationTemplateType(
+                      selectedCommunication.templateType
+                    )}
                   />
-                ) : null}
-                {selectedCommunication.bccEmail?.trim() ? (
-                  <ReadOnlyField
-                    label="BCC"
-                    value={selectedCommunication.bccEmail}
+                  <DetailLine
+                    label="Sent at"
+                    value={formatSentAt(selectedCommunication.sentAt)}
                   />
-                ) : null}
-                <ReadOnlyField
-                  label="Subject"
-                  value={selectedCommunication.subject}
-                />
-                <div className="space-y-1">
-                  <p className="text-sm font-medium text-muted-foreground">
-                    Message
-                  </p>
-                  <p className="whitespace-pre-line text-sm">
-                    {selectedCommunication.messageText?.trim() || "—"}
-                  </p>
-                </div>
-                {selectedCommunication.status === "failed" &&
-                selectedCommunication.errorMessage?.trim() ? (
-                  <ReadOnlyField
-                    label="Error message"
-                    value={selectedCommunication.errorMessage}
-                    className="text-destructive"
+                  <DetailLine
+                    label="Status"
+                    value={formatCommunicationStatus(selectedCommunication.status)}
                   />
-                ) : null}
+                  <DetailLine
+                    label="To"
+                    value={
+                      selectedCommunication.toEmail?.trim() ? (
+                        selectedCommunication.toEmail
+                      ) : (
+                        <EmptyValue />
+                      )
+                    }
+                  />
+                  {selectedCommunication.ccEmail?.trim() ? (
+                    <DetailLine label="CC" value={selectedCommunication.ccEmail} />
+                  ) : null}
+                  {selectedCommunication.bccEmail?.trim() ? (
+                    <DetailLine label="BCC" value={selectedCommunication.bccEmail} />
+                  ) : null}
+                  <DetailLine
+                    label="Subject"
+                    value={
+                      selectedCommunication.subject?.trim() ? (
+                        selectedCommunication.subject
+                      ) : (
+                        <EmptyValue />
+                      )
+                    }
+                  />
+                  <LongTextValue label="Message">
+                    {selectedCommunication.messageText?.trim() ? (
+                      selectedCommunication.messageText
+                    ) : (
+                      <EmptyValue />
+                    )}
+                  </LongTextValue>
+                  {selectedCommunication.status === "failed" &&
+                  selectedCommunication.errorMessage?.trim() ? (
+                    <DetailLine
+                      label="Error message"
+                      value={
+                        <span className={statusColours.problem.text}>
+                          {selectedCommunication.errorMessage}
+                        </span>
+                      }
+                    />
+                  ) : null}
+                </DetailList>
               </div>
 
               <DialogFooter>

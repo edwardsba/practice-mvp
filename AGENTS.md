@@ -17,6 +17,8 @@ Notable Next 16 conventions already used here:
 
 > **Reuse first (GU-8).** Never build something new before checking what exists in the design guide and the shared code. Use it, extend it, never copy it. Anything new needs Ben's confirmation first, through Claude's prompt. See `.cursor/rules/reuse-first.mdc`.
 
+> **Shared parts (GU-9, GU-10).** Every part of a page has one shared component, listed in the design guide. Use it. A look fault is fixed in the shared part, never on one page. See `.cursor/rules/shared-parts.mdc`.
+
 > **Design guide first.** Before any UI work, read [`docs/design-guide.md`](./docs/design-guide.md), the single source of truth for how the app looks and behaves. It wins over anything in this file that disagrees. Cite its rule IDs (e.g. FM-3).
 
 > **Pages and the back arrow.** Every page has a type and a registry entry (design guide section 13, NV-1 to NV-10). Read NV before adding, moving or linking pages. The guard test `lib/navigation/page-registry-guard.selftest.ts` must pass.
@@ -241,7 +243,7 @@ New panels use the shared process; the guard `lib/ui/record-panel-guard.selftest
 
 ### Background interview: confirm by section
 
-> Rules: design guide section 12 (IV-1 to IV-10). Code map: the 15 sections `lib/client-background/interview-answers.ts`, `lib/client-background/interview-section-rows.ts`, `components/client-background/interview-section-row.tsx`; shared view `components/client-background/background-sections-view.tsx`; lined rows `components/client-background/interview-lined-row.tsx`; client fields and comparisons `lib/client-background/interview-client-fields.ts`; row lines `lib/client-background/interview-row-model.ts`; held taps `lib/client-background/interview-held-taps.ts`; Current stressors `lib/client-background/interview-stressors.ts`; tree headings `lib/client-background/interview-tree-headings.ts`; confirm on the server `lib/client-background/mutations.ts` (`confirmInterviewSection`, `acceptInterviewClientChangesAndConfirm`), with presence read from the stored file (`lib/client-background/interview-confirm-load.ts`, `lib/client-background/interview-confirm-presence.ts`).
+> Rules: design guide section 12 (IV-1 to IV-10). Code map: the 15 sections `lib/client-background/interview-answers.ts`, `lib/client-background/interview-section-rows.ts`, `components/client-background/interview-section-row.tsx`; shared view `components/client-background/background-sections-view.tsx`; detail lines `components/shared/details/`; client fields and comparisons `lib/client-background/interview-client-fields.ts`; row lines `lib/client-background/interview-row-model.ts`; held taps `lib/client-background/interview-held-taps.ts`; Current stressors `lib/client-background/interview-stressors.ts`; tree headings `lib/client-background/interview-tree-headings.ts`; confirm on the server `lib/client-background/mutations.ts` (`confirmInterviewSection`, `acceptInterviewClientChangesAndConfirm`), with presence read from the stored file (`lib/client-background/interview-confirm-load.ts`, `lib/client-background/interview-confirm-presence.ts`).
 
 ### Navigation: one back arrow
 

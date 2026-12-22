@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { BackButton } from "@/components/ui/back-button"
+import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { getFundingApprovalTypeById } from "@/lib/actions/funding"
 import { requirePractitionerContext } from "@/lib/auth"
 
@@ -59,36 +60,29 @@ export default async function FundingApprovalTypeDetailPage({
           <CardTitle>Details</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">
-                Approval type name
-              </dt>
-              <dd className="font-medium">{type.name}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Claim type</dt>
-              <dd className="font-medium">{type.claimTypeName ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">
-                Duration to expiry
-              </dt>
-              <dd className="font-medium">
-                {type.durationMonths
-                  ? `${type.durationMonths} months`
-                  : "No limit"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">
-                No. of appointments
-              </dt>
-              <dd className="font-medium">
-                {type.appointmentsApproved ?? "—"}
-              </dd>
-            </div>
-          </dl>
+          <DetailList>
+            <DetailLine label="Approval type name" value={type.name} />
+            <DetailLine
+              label="Claim type"
+              value={type.claimTypeName?.trim() ? type.claimTypeName : <EmptyValue />}
+            />
+            <DetailLine
+              label="Duration to expiry"
+              value={
+                type.durationMonths ? `${type.durationMonths} months` : "No limit"
+              }
+            />
+            <DetailLine
+              label="No. of appointments"
+              value={
+                type.appointmentsApproved != null ? (
+                  type.appointmentsApproved
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+          </DetailList>
         </CardContent>
       </Card>
 

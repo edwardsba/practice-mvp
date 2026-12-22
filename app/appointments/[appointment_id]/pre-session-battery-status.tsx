@@ -18,37 +18,34 @@ export function PreSessionBatteryStatus({
   const [message, setMessage] = useState<string | null>(null)
   const [isError, setIsError] = useState(false)
 
+  if (sentAtLabel) return null
+
   return (
     <div className="space-y-1">
-      <p className="font-medium">
-        {sentAtLabel ?? "Pre-session battery not yet sent"}
-      </p>
-      {!sentAtLabel ? (
-        <div className="flex items-center gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setMessage(null)
-              setModalOpen(true)
-            }}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setMessage(null)
+            setModalOpen(true)
+          }}
+        >
+          Send pre-session questionnaire
+        </Button>
+        {message ? (
+          <span
+            className={
+              isError
+                ? "text-sm text-destructive"
+                : "text-sm text-muted-foreground"
+            }
           >
-            Send pre-session questionnaire
-          </Button>
-          {message ? (
-            <span
-              className={
-                isError
-                  ? "text-sm text-destructive"
-                  : "text-sm text-muted-foreground"
-              }
-            >
-              {message}
-            </span>
-          ) : null}
-        </div>
-      ) : null}
+            {message}
+          </span>
+        ) : null}
+      </div>
 
       <SendEmailPanel
         kind="pre_session"

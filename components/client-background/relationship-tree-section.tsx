@@ -25,7 +25,6 @@ import {
   MoveStep,
   PanelGroup,
   PersonAvatar,
-  PersonCard,
   PersonFields,
   RelationshipPanelShell,
   draftFromPerson,
@@ -37,6 +36,7 @@ import {
   PanelInfoFields,
   SidePanelInfoFooter,
 } from "@/components/client-background/panel-info-view"
+import { EmptyValue, RecordCard, RecordCardList } from "@/components/shared/details"
 import { personInfoGroups, relationshipInfoGroups } from "@/lib/client-background/panel-info"
 import {
   TreeBranch,
@@ -60,6 +60,8 @@ import {
 import { isPartneredClientStatus } from "@/lib/client-background/relationship-blocks"
 import {
   partOfLine,
+  personCardName,
+  personCardSubtitle,
   personRoleLabel,
   relationshipPanelSubtitle,
   relationshipPanelTitle,
@@ -1195,7 +1197,7 @@ function BlockPanel({
         {mode === "view" ? (
           <div>
             <PanelInfoFields groups={infoGroups} />
-            <PanelConnectedGroup index={infoGroups.length} links={connectedPeople} empty="None recorded" />
+            <PanelConnectedGroup index={infoGroups.length} links={connectedPeople} />
           </div>
         ) : (
           <div>
@@ -1222,19 +1224,18 @@ function BlockPanel({
                   {isPartnerOrCaregiver ? (
                     <>
                       {members.length > 0 ? (
-                        <ul className="space-y-2">
+                        <RecordCardList>
                           {members.map((person) => (
-                            <li key={person.relationshipRecordId}>
-                              <PersonCard
-                                person={person}
-                                block={block}
-                                onOpen={() => onOpenPerson(person.relationshipRecordId)}
-                              />
-                            </li>
+                            <RecordCard
+                              key={person.relationshipRecordId}
+                              name={personCardName(person)}
+                              facts={personCardSubtitle(person, block, todayDateString()).split(" · ").filter(Boolean)}
+                              onOpen={() => onOpenPerson(person.relationshipRecordId)}
+                            />
                           ))}
-                        </ul>
+                        </RecordCardList>
                       ) : (
-                        <p className="text-sm text-muted-foreground">None recorded</p>
+                        <EmptyValue list />
                       )}
                       <p className="mt-3 text-sm text-muted-foreground">
                         Full details (health, living situation, quality of relationship) are on the person&apos;s own
@@ -1243,23 +1244,22 @@ function BlockPanel({
                     </>
                   ) : isChildren || group.role === "sibling" || group.role === "parent" ? (
                     members.length > 0 ? (
-                      <ul className="space-y-2">
+                      <RecordCardList>
                         {members.map((person) => (
-                          <li key={person.relationshipRecordId}>
-                            <PersonCard
-                              person={person}
-                              block={block}
-                              onOpen={() => onOpenPerson(person.relationshipRecordId)}
-                            />
-                          </li>
+                          <RecordCard
+                            key={person.relationshipRecordId}
+                            name={personCardName(person)}
+                            facts={personCardSubtitle(person, block, todayDateString()).split(" · ").filter(Boolean)}
+                            onOpen={() => onOpenPerson(person.relationshipRecordId)}
+                          />
                         ))}
-                      </ul>
-                    ) : (
+                      </RecordCardList>
+                    ) : isChildren ? (
                       <p className="text-sm text-muted-foreground">
-                        {isChildren
-                          ? "Add children after saving, with + on the relationship line."
-                          : "None recorded"}
+                        Add children after saving, with + on the relationship line.
                       </p>
+                    ) : (
+                      <EmptyValue list />
                     )
                   ) : null}
                 </PanelGroup>

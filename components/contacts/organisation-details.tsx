@@ -14,8 +14,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { formatProfessionalName } from "@/lib/contacts/format"
 import { formatAustralianPhone } from "@/lib/format/phone"
+
+function shown(value: string | null | undefined) {
+  const trimmed = value?.trim()
+  return trimmed ? trimmed : <EmptyValue />
+}
 
 export type OrganisationDetailsData = {
   organisation: {
@@ -59,48 +65,23 @@ export function OrganisationDetails({
           <CardTitle>Details</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Organisation name</dt>
-              <dd className="font-medium">{organisation.organisationName}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Organisation type</dt>
-              <dd className="font-medium">
-                {organisation.organisationType ?? "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Phone</dt>
-              <dd className="font-medium">
-                {organisation.phone?.trim()
+          <DetailList>
+            <DetailLine label="Organisation name" value={organisation.organisationName} />
+            <DetailLine label="Organisation type" value={shown(organisation.organisationType)} />
+            <DetailLine
+              label="Phone"
+              value={
+                organisation.phone?.trim()
                   ? formatAustralianPhone(organisation.phone)
-                  : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Fax</dt>
-              <dd className="font-medium">{organisation.fax ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Fax email</dt>
-              <dd className="font-medium">{organisation.faxEmail ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Email</dt>
-              <dd className="font-medium">{organisation.email ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Secure messaging</dt>
-              <dd className="font-medium">
-                {organisation.secureMessaging ?? "—"}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-sm text-muted-foreground">Website</dt>
-              <dd className="font-medium">{organisation.website ?? "—"}</dd>
-            </div>
-          </dl>
+                  : <EmptyValue />
+              }
+            />
+            <DetailLine label="Fax" value={shown(organisation.fax)} />
+            <DetailLine label="Fax email" value={shown(organisation.faxEmail)} />
+            <DetailLine label="Email" value={shown(organisation.email)} />
+            <DetailLine label="Secure messaging" value={shown(organisation.secureMessaging)} />
+            <DetailLine label="Website" value={shown(organisation.website)} />
+          </DetailList>
         </CardContent>
       </Card>
 
@@ -109,20 +90,10 @@ export function OrganisationDetails({
           <CardTitle>Address</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Street address</dt>
-              <dd className="font-medium">
-                {organisation.streetAddress ?? "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Postal address</dt>
-              <dd className="font-medium">
-                {organisation.postalAddress ?? "—"}
-              </dd>
-            </div>
-          </dl>
+          <DetailList>
+            <DetailLine label="Street address" value={shown(organisation.streetAddress)} />
+            <DetailLine label="Postal address" value={shown(organisation.postalAddress)} />
+          </DetailList>
         </CardContent>
       </Card>
 

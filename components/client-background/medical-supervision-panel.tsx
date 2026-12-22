@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation"
 import { saveMedicationSupervisionAction } from "@/app/clients/[client_id]/background/actions"
 import { ensureMedicalContactAction } from "@/app/clients/[client_id]/medical-contacts/actions"
 import { SingleChoiceField, SelectField, TickField } from "@/components/shared/fields"
+import { DetailLine, EmptyValue, ValueButton } from "@/components/shared/details"
 import { SidePanel } from "@/components/shared/side-panel"
 import { Button } from "@/components/ui/button"
 import {
@@ -40,7 +41,7 @@ const YES_NO_OPTIONS = [
 
 /**
  * Shared Medication supervision row for Interview section 4 and Background page.
- * Shows "Yes · supervised by Dr A", "No", or grey italic "Not recorded".
+ * Shows "Yes · supervised by Dr A", "No", or the empty value.
  * Tapping opens the shared Medical supervision section form.
  */
 export function MedicationSupervisionRow({
@@ -54,7 +55,7 @@ export function MedicationSupervisionRow({
   professionals: readonly ProfessionalOption[]
   onOpen: () => void
   highlighted?: boolean
-  buttonRef?: React.RefObject<HTMLButtonElement | null>
+  buttonRef?: React.RefObject<HTMLButtonElement | HTMLDivElement | null>
 }) {
   const value = formatMedicationSupervisionValue(medication, professionals)
   const ariaLabel = value
@@ -64,28 +65,18 @@ export function MedicationSupervisionRow({
   return (
     <div
       className={cn(
-        "space-y-1 py-2.5 transition-colors duration-300",
+        "transition-colors duration-300",
         highlighted && cn("px-2", sectionSaveHighlightClass(true))
       )}
     >
-      <p className="text-xs text-muted-foreground">Medication</p>
-      <button
-        ref={buttonRef}
-        type="button"
-        className="flex min-h-11 w-full items-center rounded-sm text-left text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label={ariaLabel}
-        onClick={onOpen}
-      >
-        {value ? (
-          <span className="underline decoration-muted-foreground/50 decoration-1 underline-offset-4">
-            {value}
-          </span>
-        ) : (
-          <span className="italic text-muted-foreground underline decoration-muted-foreground/50 decoration-1 underline-offset-4">
-            Not recorded
-          </span>
-        )}
-      </button>
+      <DetailLine
+        label="Medication"
+        value={
+          <ValueButton ariaLabel={ariaLabel} onClick={onOpen} buttonRef={buttonRef}>
+            {value ? value : <EmptyValue />}
+          </ValueButton>
+        }
+      />
     </div>
   )
 }

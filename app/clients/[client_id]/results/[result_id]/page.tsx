@@ -5,6 +5,7 @@ import { and, asc, eq } from "drizzle-orm"
 import { AnswerSections } from "@/components/assessments/answers/answer-sections"
 import { ResultHeader } from "@/components/assessments/answers/result-header"
 import { SharedPractitionerResultView } from "@/components/assessments/answers/shared-practitioner-result"
+import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { AppShell } from "@/components/app-shell"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -490,30 +491,26 @@ export default async function AssessmentResultDetailPage({
               <CardTitle>Completion metrics</CardTitle>
             </CardHeader>
             <CardContent>
-              <dl className="grid gap-3 sm:grid-cols-3">
-                <div>
-                  <dt className="text-sm text-muted-foreground">
-                    Reliability items correct
-                  </dt>
-                  <dd className="font-medium">
-                    {clinician.metrics.reliabilityItemsCorrect ?? "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-muted-foreground">Duration</dt>
-                  <dd className="font-medium">
-                    {clinician.metrics.durationMinutes !== null
+              <DetailList>
+                <DetailLine
+                  label="Reliability items correct"
+                  value={
+                    clinician.metrics.reliabilityItemsCorrect ?? <EmptyValue />
+                  }
+                />
+                <DetailLine
+                  label="Duration"
+                  value={
+                    clinician.metrics.durationMinutes !== null
                       ? `${clinician.metrics.durationMinutes} min`
-                      : "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-muted-foreground">Items skipped</dt>
-                  <dd className="font-medium">
-                    {clinician.metrics.itemsSkipped ?? "—"}
-                  </dd>
-                </div>
-              </dl>
+                      : <EmptyValue />
+                  }
+                />
+                <DetailLine
+                  label="Items skipped"
+                  value={clinician.metrics.itemsSkipped ?? <EmptyValue />}
+                />
+              </DetailList>
             </CardContent>
           </Card>
         ) : null}
@@ -929,24 +926,16 @@ export default async function AssessmentResultDetailPage({
             <CardTitle>Assessment results summary</CardTitle>
           </CardHeader>
           <CardContent>
-            <dl className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <dt className="text-sm text-muted-foreground">
-                  Positive feedback
-                </dt>
-                <dd className="font-medium tabular-nums">
-                  {psfResult.positiveFeedback}/10
-                </dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-foreground">
-                  Negative feedback
-                </dt>
-                <dd className="font-medium tabular-nums">
-                  {psfResult.negativeFeedback}/10
-                </dd>
-              </div>
-            </dl>
+            <DetailList>
+              <DetailLine
+                label="Positive feedback"
+                value={`${psfResult.positiveFeedback}/10`}
+              />
+              <DetailLine
+                label="Negative feedback"
+                value={`${psfResult.negativeFeedback}/10`}
+              />
+            </DetailList>
           </CardContent>
         </Card>
 

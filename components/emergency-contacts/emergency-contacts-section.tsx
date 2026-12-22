@@ -2,9 +2,9 @@
 
 import { useState } from "react"
 
-import { TappableContactCard } from "@/components/clients/tappable-contact-card"
 import { EmergencyContactDialog } from "@/components/emergency-contacts/emergency-contact-dialog"
-import { formatAustralianPhone } from "@/lib/format/phone"
+import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
+import { EmptyValue } from "@/components/shared/details"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 
 export function EmergencyContactsSection({
@@ -31,38 +31,15 @@ export function EmergencyContactsSection({
   return (
     <div className="mx-4 space-y-3">
       {contacts.length === 0 ? (
-        <p className="text-sm text-muted-foreground">None recorded</p>
+        <EmptyValue list />
       ) : (
-        <ul className="space-y-3">
-          {contacts.map((contact) => {
-            const role = contact.role?.trim()
-            return (
-              <li key={contact.contactId}>
-                <TappableContactCard
-                  ariaLabel={`Edit ${contact.name}`}
-                  onClick={() => openEdit(contact)}
-                >
-                  <div className="space-y-1">
-                    <p>
-                      <span className="font-medium">{contact.name}</span>
-                      {role ? (
-                        <span className="text-muted-foreground"> · {role}</span>
-                      ) : null}
-                    </p>
-                    <p className="text-muted-foreground">
-                      {contact.phone?.trim()
-                        ? formatAustralianPhone(contact.phone)
-                        : "No phone recorded"}
-                    </p>
-                    <p className="text-muted-foreground">
-                      {contact.email?.trim() || "No email recorded"}
-                    </p>
-                  </div>
-                </TappableContactCard>
-              </li>
-            )
-          })}
-        </ul>
+        <EmergencyContacts
+          contacts={contacts}
+          onOpenContact={(contactId) => {
+            const contact = contacts.find((row) => row.contactId === contactId)
+            if (contact) openEdit(contact)
+          }}
+        />
       )}
 
       <button

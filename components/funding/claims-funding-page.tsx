@@ -5,6 +5,12 @@ import Link from "next/link"
 import { Plus } from "lucide-react"
 
 import { AttachToClaimPicker } from "@/components/funding/attach-to-claim-picker"
+import {
+  DetailLine,
+  DetailList,
+  EmptyValue,
+  LongTextValue,
+} from "@/components/shared/details"
 import { CollapsibleFundingCard } from "@/components/funding/collapsible-funding-card"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
@@ -172,17 +178,29 @@ function ApprovalCardBody({
   return (
     <div className="space-y-3">
       {rows.length > 0 ? (
-        <dl className="space-y-2">
-          {rows.map((row) => (
-            <div
-              key={row.label}
-              className="grid gap-0.5 sm:grid-cols-[7rem_1fr] sm:gap-3"
-            >
-              <dt className="text-xs text-muted-foreground">{row.label}</dt>
-              <dd className="text-sm whitespace-pre-wrap">{row.value}</dd>
-            </div>
-          ))}
-        </dl>
+        <div>
+          <DetailList>
+            {rows.map((row) =>
+              row.label === "Comments" ? (
+                <LongTextValue key={row.label} label={row.label}>
+                  {row.value.trim() && row.value !== "—" ? row.value : <EmptyValue />}
+                </LongTextValue>
+              ) : (
+                <DetailLine
+                  key={row.label}
+                  label={row.label}
+                  value={
+                    !row.value.trim() || row.value === "—" ? (
+                      <EmptyValue />
+                    ) : (
+                      row.value
+                    )
+                  }
+                />
+              )
+            )}
+          </DetailList>
+        </div>
       ) : null}
 
       {approval.appointmentsApproved != null ? (
@@ -322,17 +340,21 @@ function ClaimCard({
       <div className="space-y-4">
         <div className="space-y-3 rounded-md bg-muted/60 p-3">
           {claim.detailRows.length > 0 ? (
-            <dl className="space-y-2">
+            <DetailList>
               {claim.detailRows.map((row) => (
-                <div
+                <DetailLine
                   key={row.label}
-                  className="grid gap-0.5 sm:grid-cols-[8rem_1fr] sm:gap-3"
-                >
-                  <dt className="text-xs text-muted-foreground">{row.label}</dt>
-                  <dd className="text-sm">{row.value}</dd>
-                </div>
+                  label={row.label}
+                  value={
+                    !row.value.trim() || row.value === "—" ? (
+                      <EmptyValue />
+                    ) : (
+                      row.value
+                    )
+                  }
+                />
               ))}
-            </dl>
+            </DetailList>
           ) : null}
           <div>
             <p className="text-xs text-muted-foreground">

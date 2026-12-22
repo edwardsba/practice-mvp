@@ -15,6 +15,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { DetailLine, DetailList } from "@/components/shared/details"
+import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 function formatOptOut(value: boolean) {
@@ -70,20 +72,23 @@ export function CommunicationPreferencesCard({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="rounded-lg border p-4">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm font-medium">Global contact opt-out</p>
-            <p
-              className={cn(
-                "text-sm font-medium",
-                preferences.commsOptOut && "text-destructive"
-              )}
-            >
-              {formatOptOut(preferences.commsOptOut)}
-            </p>
-          </div>
+          <DetailList>
+            <DetailLine
+              label="Global contact opt-out"
+              value={
+                <span
+                  className={cn(
+                    preferences.commsOptOut && statusColours.problem.text
+                  )}
+                >
+                  {formatOptOut(preferences.commsOptOut)}
+                </span>
+              }
+            />
+          </DetailList>
           {preferences.commsOptOut ? (
             <p
-              className="mt-3 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+              className={cn("mt-3 px-3 py-2 text-sm", statusColours.problem.soft)}
               role="status"
             >
               This client has opted out of all communications
@@ -113,17 +118,15 @@ export function CommunicationPreferencesCard({
         </div>
 
         <div className="rounded-lg border p-4">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm font-medium">Online booking permitted</p>
-              <p className="text-sm text-muted-foreground">
-                Practice permission for client to use online booking
-              </p>
-            </div>
-            <p className="text-sm font-medium">
-              {preferences.onlineBookingPermitted ? "Yes" : "No"}
-            </p>
-          </div>
+          <DetailList>
+            <DetailLine
+              label="Online booking permitted"
+              value={preferences.onlineBookingPermitted ? "Yes" : "No"}
+            />
+          </DetailList>
+          <p className="text-sm text-muted-foreground">
+            Practice permission for client to use online booking
+          </p>
         </div>
       </CardContent>
     </Card>

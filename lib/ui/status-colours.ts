@@ -13,6 +13,7 @@
  * | done      | emerald-900 on emerald-50 ≈ 8.6:1        | emerald-100 on emerald-950 ≈ 10.4:1      |
  * | problem   | red-900 on red-50 ≈ 8.3:1                | red-100 on red-950 ≈ 10.1:1              |
  * | client    | violet-950 on violet-50 ≈ 12.6:1         | violet-100 on violet-950 ≈ 11.6:1        |
+ * | links     | blue-700 on white ≈ 5.5:1                | blue-300 on neutral-950 ≈ 8.6:1          |
  * Neutral vs attention also differ in lightness (neutral-800 vs amber-950 text;
  * cool grey vs warm amber backgrounds). Blue is reserved for links only.
  */
@@ -78,6 +79,13 @@ export const statusColours: Record<StatusColourName, StatusColourStyles> = {
     text: "text-violet-950 dark:text-violet-100",
   },
 }
+
+/**
+ * Links only (BT-5, CL-2). Blue text for a value or name that goes to another page.
+ * Underlined on hover. Not a status colour.
+ */
+export const linkTextClass =
+  "text-blue-700 hover:underline dark:text-blue-300"
 
 /** Client "Use client's" / "Use" control on self-report suggestion rows. */
 export const clientUseButtonClass =

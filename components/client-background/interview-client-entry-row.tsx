@@ -1,11 +1,19 @@
 "use client"
 
-import { Check, X } from "lucide-react"
-
-import { Button } from "@/components/ui/button"
-import { clientEntryActionButtonClass, statusColours } from "@/lib/ui/status-colours"
-import { cn } from "@/lib/utils"
+import {
+  ClientAnswerCrossButton,
+  ClientAnswerLine,
+  ClientAnswerTickButton,
+  ClientAnswerUndoButton,
+} from "@/components/client-background/client-answer-line"
+import type { ClientAnswerState } from "@/lib/client-background/client-answer-colour"
 import type { HistoryEntryModel } from "@/lib/client-background/interview-history-entries"
+
+function entryState(model: HistoryEntryModel): ClientAnswerState {
+  if (model.status === "waiting") return "waiting"
+  if (model.status === "already_recorded") return "matches"
+  return "settled"
+}
 
 /**
  * FM-10 client entry line: tick (add) / cross (don't add) / Undo / Already recorded.
@@ -23,45 +31,31 @@ export function InterviewClientEntryRow({
   onCross: () => void
   onUndo: () => void
 }) {
-  const soft = statusColours[model.tone].soft
   const text =
     model.suffix != null ? `Client: ${model.label} · ${model.suffix}` : `Client: ${model.label}`
 
   return (
-    <div className={cn("flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5", soft)}>
-      <p className="min-w-0 flex-1 text-sm">{text}</p>
-      {model.status === "waiting" ? (
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            className={clientEntryActionButtonClass}
-            disabled={busy}
-            aria-label={`Add ${model.what || model.label}`}
-            onClick={onTick}
-          >
-            <Check className="size-5" aria-hidden />
-          </button>
-          <button
-            type="button"
-            className={clientEntryActionButtonClass}
-            disabled={busy}
-            aria-label={`Don't add ${model.what || model.label}`}
-            onClick={onCross}
-          >
-            <X className="size-5" aria-hidden />
-          </button>
-        </div>
-      ) : model.status === "ticked" || model.status === "crossed" ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11 shrink-0 px-3"
-          disabled={busy}
-          onClick={onUndo}
-        >
-          Undo
-        </Button>
-      ) : null}
-    </div>
+    <ClientAnswerLine
+      state={entryState(model)}
+      text={text}
+      actions={
+        model.status === "waiting" ? (
+          <>
+            <ClientAnswerTickButton
+              ariaLabel={`Add ${model.what || model.label}`}
+              disabled={busy}
+              onClick={onTick}
+            />
+            <ClientAnswerCrossButton
+              ariaLabel={`Don't add ${model.what || model.label}`}
+              disabled={busy}
+              onClick={onCross}
+            />
+          </>
+        ) : model.status === "ticked" || model.status === "crossed" ? (
+          <ClientAnswerUndoButton disabled={busy} onClick={onUndo} />
+        ) : null
+      }
+    />
   )
 }

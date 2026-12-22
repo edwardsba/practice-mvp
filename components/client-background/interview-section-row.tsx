@@ -2,6 +2,11 @@
 
 import { PlusCircle } from "lucide-react"
 
+import {
+  ClientAnswerKeepButton,
+  ClientAnswerLine,
+  ClientAnswerUseButton,
+} from "@/components/client-background/client-answer-line"
 import { InterviewYnLine } from "@/components/client-background/interview-yn-line"
 import {
   DetailLine,
@@ -9,7 +14,6 @@ import {
   ValueButton,
   ValueLink,
 } from "@/components/shared/details"
-import { Button } from "@/components/ui/button"
 import { ynLineFromRowClient } from "@/lib/client-background/interview-yn-line"
 import type { ClientFieldKey } from "@/lib/client-background/interview-client-fields"
 import type { HeldYesNoFieldKey } from "@/lib/client-background/interview-held-taps"
@@ -18,12 +22,6 @@ import {
   type InterviewSectionRow,
   type StillToAskItem,
 } from "@/lib/client-background/interview-section-rows"
-import {
-  clientSuggestionRowClass,
-  clientUseButtonClass,
-  statusColours,
-} from "@/lib/ui/status-colours"
-import { cn } from "@/lib/utils"
 
 /**
  * One read-only row in interview sections 1–10 (Round BR.2, IV-1, FM-9).
@@ -39,8 +37,10 @@ export function InterviewSectionRowView({
   onYesNoSelect,
   onInlineYesNoSelect,
   disabled = false,
+  ruleAbove = false,
 }: {
   row: InterviewSectionRow
+  ruleAbove?: boolean
   onOpenSection?: () => void
   onClientChoice?: (fieldKey: ClientFieldKey, choice: "used" | "kept") => void
   onYesNoSelect?: (
@@ -93,12 +93,12 @@ export function InterviewSectionRowView({
 
   return (
     <div className="space-y-1.5 pb-2.5">
-      <DetailLine label={row.label} value={valueNode} />
+      <div className={ruleAbove ? "border-t border-border" : undefined}>
+        <DetailLine label={row.label} value={valueNode} />
+      </div>
 
       {row.clientInfoLine ? (
-        <p className={cn("px-2.5 py-1.5 text-xs", statusColours.client.soft)}>
-          Client: {row.clientInfoLine}
-        </p>
+        <ClientAnswerLine state="info" text={`Client: ${row.clientInfoLine}`} />
       ) : null}
 
       <RowClientLine
@@ -147,77 +147,54 @@ function RowClientLine({
 
   if (client.kind === "skipped" || client.kind === "in_person") {
     const model = ynLineFromRowClient(client, null)
-    return (
-      <p className={cn("px-2.5 py-1.5 text-xs", statusColours.neutral.soft)}>
-        {model.leftText}
-      </p>
-    )
+    return <ClientAnswerLine state={client.kind} text={model.leftText} />
   }
 
   if (client.kind === "same") {
-    return (
-      <p className={cn("px-2.5 py-1.5 text-xs", statusColours.done.soft)}>
-        Client: {client.label}
-      </p>
-    )
+    return <ClientAnswerLine state="matches" text={`Client: ${client.label}`} />
   }
 
   if (client.kind === "empty") {
     return (
-      <div className={clientSuggestionRowClass}>
-        <p className={cn("min-w-0 break-words text-xs", statusColours.client.text)}>
-          Client: {client.label}
-        </p>
-        {fieldKey && onClientChoice ? (
-          <button
-            type="button"
-            className={clientUseButtonClass}
-            disabled={disabled}
-            aria-label={`Use client's answer for ${row.label}: ${client.label}`}
-            onClick={() => onClientChoice(fieldKey, "used")}
-          >
-            Use
-          </button>
-        ) : null}
-      </div>
+      <ClientAnswerLine
+        state="waiting"
+        text={`Client: ${client.label}`}
+        actions={
+          fieldKey && onClientChoice ? (
+            <ClientAnswerUseButton
+              label="Use"
+              disabled={disabled}
+              ariaLabel={`Use client's answer for ${row.label}: ${client.label}`}
+              onClick={() => onClientChoice(fieldKey, "used")}
+            />
+          ) : null
+        }
+      />
     )
   }
 
-  // Yellow: Client differs from file ("Client: … · File: …" with Use client's and Keep).
   return (
-    <div
-      className={cn(
-        "flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5",
-        statusColours.attention.soft
-      )}
-    >
-      <p className={cn("min-w-0 flex-1 break-words text-xs", statusColours.attention.text)}>
-        Client: {client.label} · File: {client.fileLabel}
-      </p>
-      {fieldKey && onClientChoice ? (
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            className={clientUseButtonClass}
-            disabled={disabled}
-            aria-label={`Use client's answer for ${row.label}: ${client.label}`}
-            onClick={() => onClientChoice(fieldKey, "used")}
-          >
-            Use client&apos;s
-          </button>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11 shrink-0 px-3"
-            disabled={disabled}
-            aria-label={`Keep what's on file for ${row.label}`}
-            onClick={() => onClientChoice(fieldKey, "kept")}
-          >
-            Keep
-          </Button>
-        </div>
-      ) : null}
-    </div>
+    <ClientAnswerLine
+      state="different"
+      text={`Client: ${client.label} · File: ${client.fileLabel}`}
+      actions={
+        fieldKey && onClientChoice ? (
+          <>
+            <ClientAnswerUseButton
+              label="Use client's"
+              disabled={disabled}
+              ariaLabel={`Use client's answer for ${row.label}: ${client.label}`}
+              onClick={() => onClientChoice(fieldKey, "used")}
+            />
+            <ClientAnswerKeepButton
+              disabled={disabled}
+              ariaLabel={`Keep what's on file for ${row.label}`}
+              onClick={() => onClientChoice(fieldKey, "kept")}
+            />
+          </>
+        ) : null
+      }
+    />
   )
 }
 

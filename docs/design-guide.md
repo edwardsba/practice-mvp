@@ -55,6 +55,7 @@
 | Buttons | `Button` | BT-1 | — |
 | Status colours | `lib/ui/status-colours.ts` | CL-1 | `lib/ui/status-colours-guard.selftest.ts` |
 | Assessment form parts | `components/assessments/form/` | AT | assessment guards in `npm run test:guards` |
+| Client answer line | `ClientAnswerLine` in `components/client-background/client-answer-line.tsx` | IV-3 | `lib/ui/client-answer-line-guard.selftest.ts` |
 
 - **GU-10 Fix the shared part, never the page.** A fault found on one page is fixed in the shared component, so it can't happen anywhere else. Search the whole app for the same fault. Remove whatever let a page differ, and add a guard. A page never sets the look, width or layout of a shared part. An exception needs Ben's yes first, and is written here with its reason.
 
@@ -153,7 +154,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 
 ### 4C. Confirming a client's answers
 
-- **FM-9 The Yes / No line.** Wherever a practitioner confirms a Yes / No answer, it is one line: the client's answer, then Yes / No buttons. There is no "Not applicable". **Two rules.** (a) Colour compares with the client only:
+- **FM-9 The Yes / No line.** Wherever a practitioner confirms a Yes / No answer, it is one line: the client's answer, then Yes / No buttons. There is no "Not applicable". Colour follows IV-3. **Two rules.** (a) Colour compares with the client only:
   - none when the client wasn't asked or there's no self-report;
   - yellow when the client skipped or chose in person, until Yes or No is recorded, then green; the words sit on the line, never in a box of their own;
   - purple when the client answered and nothing is recorded (one tap uses it);
@@ -165,7 +166,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
   A question with entries recorded under it reads Yes (No is disabled until they're removed).
 
   Yellow lines are warnings (FM-11). Purple lines can be accepted all at once ("Accept N client changes and confirm"); yellow lines can't. No "Nothing to record" button where Yes / No lines are used.
-- **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). Client forms don't collect people; people are created in the interview. Professionals and organisations a client typed on the intake (GP, prescribers, other professionals, insurer, health fund, plan manager) appear in interview sections 2 and 4 with Link and ✗. Link opens a side panel with the closest matches first (never linked automatically) and Add new, pre-filled; linking creates the medical contact or claim. Linking the intake's GP sets that contact as Main; nothing else does. '+ Add new' follows PN-2: the shared professional or organisation form, pre-filled from the client's answer; closing the saved details links it.
+- **FM-10 Client entries.** Conditions a client wrote get ✓ (add it now, name only) and ✗ (don't add). Client forms don't collect people; people are created in the interview. Professionals and organisations a client typed on the intake (GP, prescribers, other professionals, insurer, health fund, plan manager) appear in interview sections 2 and 4 with Link and ✗. A typed professional or organisation that already matches shows as "Already recorded". Link opens a side panel with the closest matches first (never linked automatically) and Add new, pre-filled; linking creates the medical contact or claim. Linking the intake's GP sets that contact as Main; nothing else does. '+ Add new' follows PN-2: the shared professional or organisation form, pre-filled from the client's answer; closing the saved details links it.
 - **FM-11 Confirm with warnings.** Confirm is never blocked by open items. Unanswered questions and yellow lines are warnings: Confirm asks "Confirm with N warning(s)?", listing them, with Confirm anyway or Go back. Confirming leaves yellow items yellow, and the section shows "Confirmed · N warnings". One confirmation process throughout. This is the one exception to FM-16.
 
 ### 4D. Section forms
@@ -241,7 +242,7 @@ Every colour has one meaning and comes from `lib/ui/status-colours.ts`.
 | Amber (attention) | Needs your attention | In progress, Pre-filled, warnings, "to discuss" highlights, funding running low |
 | Green (done) | Done or active | Confirmed sections, active claims |
 | Red (problem) | Problem or risk | Errors, failed saves, urgent risk |
-| Purple (client) | The client's own words | "Client:" lines and the Use client's button, in the interview only |
+| Purple (client) | The client's own words that haven't been settled yet, or are shown for information only | "Client:" lines and the Use client's button, in the interview only. Green includes a client answer that matches or is settled |
 | Blue | Links only | Navigation |
 
 - **CL-3 Pills, chips and badges** take their colour from the same file (`pill`, `chip`, `badge`).
@@ -344,11 +345,19 @@ The interview fills in the client's record, one numbered section at a time, and 
 
 - **IV-1 Rows.** Information sections (Contact details to Living situation) are read-only detail lines (DP-1). Tapping a row or the section opens the section's form (FM-12, FM-13). The client's answer line sits underneath (IV-3). Not-recorded items with no client answer gather in one 'Still to ask: …' line at the end of the section; empty lists show one line with ⊕ Add. Yes / No lines keep their own layout (FM-9).
 - **IV-2 Intimate relationships and children, Primary caregivers and siblings, Client history and Significant other history** show the shared trees inline, with no Yes / No boxes on headings. ⊕ adds an item. Empty headings show "None recorded". The interview's trees are the Client Background page's trees: the same component (`RelationshipTreeSection`, the history tree), with the interview's checks added as slots. Never a separate copy.
-- **IV-3 Client answers** are purple "Client:" lines:
-  - same as the file: the purple line only;
-  - file empty: the purple line with Use client's;
-  - different: the purple line, the file value, then Use client's and Keep;
-  - possible match (trees): the purple line, the file line, then Use client's, Keep, or Add as new person.
+- **IV-3 Client answers** use one shared line, `ClientAnswerLine`. One rule chooses the colour:
+
+| State | Colour |
+| --- | --- |
+| New from the client, nothing recorded or decided yet | Purple |
+| Matches what's recorded | Green |
+| Linked, added, or not added (the practitioner has decided) | Green |
+| Different from what's recorded | Yellow |
+| Skipped or in person | Yellow on a Yes / No line until recorded, then green (FM-9); grey on other lines |
+| The client's words shown for information only, with nothing to compare | Purple |
+
+  - file empty: the purple line with Use;
+  - different: "Client: … · File: …", then Use client's and Keep;
   - Yes / No questions use FM-9; client entries use FM-10.
   - Relationship status is a status line (FM-9 colours, tap to choose); the status says whether a partner is expected, and a missing partner is yellow. With no client answer, it is green when the recorded status agrees with the tree (e.g. De facto with a current de facto partner); otherwise yellow, with "tap to confirm or change".
   - Section 5 has no Yes / No questions. The self-report's three relationship questions (status, past relationships, children) each show as one coloured line comparing the client's answer with the tree: green when they agree, yellow when not. Nothing in section 5 blocks Confirm: every yellow item is a warning, and Confirm asks "Confirm with N warning(s)?".
@@ -739,7 +748,7 @@ Saved information is shown with one shared component per kind, in `components/sh
 - **DP-3 Value you can tap.** `ValueLink` goes to another page: blue (BT-5). `ValueButton` opens the form to change the value: black, with a thin grey underline (BT-6). The text lines up with its label, and the tap area is at least 44 px without making the row taller. Both work with a finger, a mouse and a keyboard.
 - **DP-4 Long text.** Notes, comments, diagnosis, descriptions and message text use `LongTextValue`: a line of the same list, in its own place in the order. The label sits above, then all the text at full width (14 px, normal weight), with line breaks kept. Its label is left out only when the card's title already says it. No box and no scrolling inside the page. A short single value stays a detail line.
 - **DP-5 Several answers.** A list of answers uses `AnswerList`, in the value side of the detail line. One answer is plain text, with no bullet and no indent. Two or more answers have a bullet each. No page chooses.
-- **DP-6 Person or contact.** People, emergency contacts, medical contacts, other professionals, connected people, crisis plan contacts and the assessment details card use `RecordCard`: a bordered card with the name in bold, key facts on one muted line joined with " · ", and an arrow when it opens something. What the person is to the client sits above the name: one line, 12 px, muted grey, sentence case. Empty facts are left out. If nothing opens today, the card is not tappable and has no arrow. A professional's organisations show their details as detail lines under the organisation's name. Groups of cards use `RecordCardList`. Groups inside one card use `DetailStack`. Emergency contacts use `EmergencyContacts` in `components/emergency-contacts/emergency-contacts.tsx`. Record cards are for saved people, never for assessment answers.
+- **DP-6 Person or contact.** People, emergency contacts, medical contacts, other professionals, connected people, crisis plan contacts and the assessment details card use `RecordCard`: a bordered card with the name in bold, key facts on one muted line joined with " · ", and an arrow when it opens something. What the person is to the client sits above the name: one line, 12 px, muted grey, sentence case. Empty facts are left out. If nothing opens today, the card is not tappable and has no arrow. A professional's organisations show their details as detail lines under the organisation's name. Groups of cards use `RecordCardList`. Groups inside one card use `DetailStack`. Emergency contacts use `EmergencyContacts` in `components/emergency-contacts/emergency-contacts.tsx`. Record cards are for saved people, never for assessment answers. A card or client line never sits inside a list with dividing lines.
 - **DP-7 Results question column.** Assessment results use `DetailLine`. Because questions are long, the results view sets `wideLabel` on `DetailList`, which makes the question column wider. That is the only width exception. References, indents and folding stay. Assessment results always follow the results template: question on the left, answer on the right, one line for each answer field. Several fields are never joined into one answer. A person or history list with entries is a question line of its own, with its reference and nothing on the right; each entry has a small heading from the form's noun and number (or the preset title), indented one level, and no heading when there is only one entry; under it, one line for each field the form asks for, in the form's order, using the form's own labels, indented like follow-up questions. A blank field says "Not answered". A field the form did not show for that entry is left out. Fields and headings have no reference numbers. A list with no entries keeps "Not answered" on the right. Lists of short answers and ticked choices stay on the right (DP-5). Retired questions with an answer follow the same rule and keep "(no longer asked)".
 - **DP-8 Not covered.** Tables of many records, page headers, Edit buttons, how cards fold, status label colours, the trees' own lines, dates, and the report, plan and session note documents with their PDFs and emails. Dashes inside tables stay until a later round.
 
@@ -782,6 +791,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 23 Dec 2026 | IV-3, FM-9, FM-10, CL-2, DP-6, GU-9 | One client answer line, coloured by one rule; a matching or settled answer is green; already recorded intake details are shown | MD.1.1 |
 | 22 Dec 2026 | DT-6, FM-1, FM-12, CP-7, AT-16 | One prescribing doctor; list questions may set maxItems; the intake prescriber list allows one | MD.1 |
 | 22 Dec 2026 | AT-23, DP-6, DP-7 | Assessment results show every list field on its own line; record cards are for saved people, never for assessment answers | AR.1 |
 | 22 Dec 2026 | DP-6, GU-9 | Groups of cards use RecordCardList; groups inside one card use DetailStack; emergency contacts use one shared component | DP.1.4 |

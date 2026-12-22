@@ -43,6 +43,7 @@ export function InterviewYnLine({
   onSelect: (value: "yes" | "no") => void
 }) {
   const soft = model.tone ? statusColours[model.tone].soft : undefined
+  // Tone is chosen by clientAnswerColour in the Yes / No model. Layout stays here.
   return (
     <div className={cn("space-y-1", soft && "rounded-md")}>
       <div className={cn("flex flex-wrap items-center justify-between gap-2 px-2.5 py-2", soft)}>

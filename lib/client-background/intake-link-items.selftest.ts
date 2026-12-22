@@ -32,9 +32,9 @@ const unchangedGp = intakeLinkItems(
   held
 )
 assert.equal(
-  unchangedGp.some((item) => item.item === "gp"),
-  false,
-  "held GP typed without the title is not shown"
+  unchangedGp.find((item) => item.item === "gp")?.alreadyRecorded,
+  true,
+  "held GP typed without the title is shown as already recorded"
 )
 
 const differentGp = intakeLinkItems(
@@ -60,9 +60,9 @@ const heldFund = intakeLinkItems(
   held
 )
 assert.equal(
-  heldFund.some((item) => item.item === "health_fund"),
-  false,
-  "a health fund matching a claim organisation is not shown"
+  heldFund.find((item) => item.item === "health_fund")?.alreadyRecorded,
+  true,
+  "a health fund matching a claim organisation is shown as already recorded"
 )
 
 
@@ -78,9 +78,9 @@ const splitGp = intakeLinkItems(
   held
 )
 assert.equal(
-  splitGp.some((item) => item.item === "gp"),
-  false,
-  "held GP with separate first/last is not shown"
+  splitGp.find((item) => item.item === "gp")?.alreadyRecorded,
+  true,
+  "held GP with separate first/last is shown as already recorded"
 )
 
 const splitDifferent = intakeLinkItems(
@@ -145,9 +145,9 @@ const undecidedMatchingGp = intakeLinkItems(
   athertonHeld
 )
 assert.equal(
-  undecidedMatchingGp.some((item) => item.item === "gp"),
-  false,
-  "undecided GP that matches held name is hidden"
+  undecidedMatchingGp.find((item) => item.item === "gp")?.alreadyRecorded,
+  true,
+  "undecided GP that matches held name is shown as already recorded"
 )
 
 console.log("intake-link-items.selftest.ts: ok")

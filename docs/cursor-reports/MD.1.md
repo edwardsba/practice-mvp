@@ -73,3 +73,61 @@ Searched `app/`, `components/`, `lib/`, `db/schema/` for `supervisingProfessiona
 ## Clean-up list
 
 - After merge: drop `supervisingProfessionalIds` from `client_backgrounds.medication_json`. The sanitiser can then stop reading the old list.
+
+# MD.1.1 — one shared client answer line
+
+Continued on `test/md1-prescriber` at `62c5d416081efd776d0d986fcd123e770c0b6c0f`. The branch had not moved. No migration. No database writes. Not merged to `main`.
+
+## 1. What changed
+
+- **Colour rule.** `lib/client-background/client-answer-colour.ts` is the only place that chooses a client-answer colour. Waiting and information-only are purple. Matches and settled decisions are green. Different is yellow. Skipped or in person is yellow on a Yes / No line until recorded, then green, and grey on other lines.
+- **Shared line.** `ClientAnswerLine` in `components/client-background/client-answer-line.tsx` draws the text at 14 px and the actions. It takes state, text and actions only. Use, Use client's, Keep, Link, tick, cross and Undo keep their labels, tap size and aria-labels.
+- **Callers now use that line:** `FormClientAnswerLine`, interview section rows (including the information line), `InterviewClientEntryRow`, `IntakeLinkLines`, demographics forms, history screening suggestions, and the relationship-status form. The old `ClientAnswer` is removed.
+- **Yes / No lines** keep their layout. `ynLineModel` and `ynLineFromRowClient` take their tone from the same colour function. `InterviewYnLine` still draws the buttons.
+- **Link lines.** Waiting stays purple, "· new from the client", with Link and ✗. Linked is green, "· Added", with Undo. ✗ is green, "· Not added", with Undo. A detail that already matches is shown, green, "· Already recorded", with no buttons. Those lines do not count toward the section's link count. Link, ✗ and Undo save the same decisions as before.
+- **Dividing lines.** Interview and Background sections 2, 3 and 4 put client lines, cards and detail lines in one `DetailStack`. Dividers sit only between detail lines that have no client line between them. Sections 1 and 5–10, and the interview stressors rows, no longer wrap client lines in `divide-y`.
+- **Guide.** IV-3 colour table; FM-9 and FM-10 point at it; FM-10 already-recorded wording; CL-2 purple and green; DP-6; GU-9 Client answer line; change log row.
+- **Guard.** `lib/ui/client-answer-line-guard.selftest.ts`, in `npm run test:guards`, with no page exceptions.
+
+## 2. Completeness check
+
+Searched for `statusColours.client`, the client button classes, `Client:`, `ClientAnswer`, and `divide-y`.
+
+- Client colour classes remain only on the shared line (and their definitions).
+- `divide-y` lists found, and what happened:
+  - Interview / Background sections 1–10 and stressors rows: client lines were inside `divide-y`. Fixed.
+  - Sections 2 and 4: Link lines and treating-professional cards were inside `divide-y`, which put a line on the Main GP card. Fixed.
+  - Section 3 emergency cards were not in `divide-y`. They now sit in the same `DetailStack`.
+  - `DetailList` keeps `divide-y` for detail lines only. Cards and client lines are not inside it.
+  - Left alone: Background page current-stressors summary list, dashboard list, and Start assessment lists. Those lists hold text rows, not cards or client lines.
+
+## 3. Choices and assumptions
+
+- Already recorded uses the history words "Already recorded". Linked and not added use "Added" and "Not added".
+- A form caller that knows the recorded value marks a match green, an empty record purple, and a different record yellow.
+- Who lives with you, and the history medication answers with nothing to compare, are information-only purple lines.
+- The relationship-status "Other" field still shows the client's words as the field hint. That hint is not a client answer line.
+- Detail lines that follow a client line have no divider above them, so a divider never sits on a client line.
+
+## 4. Anything unsure
+
+- The live interview, with a real intake and self-report, could not be opened here. Claude should check sections 1–10, the Personal details form, and the Background page on a phone.
+- Possible-match tree lines still use their own Use client's / Keep / Add as new person controls. They were not one of the listed line pieces. Say if they should move onto `ClientAnswerLine` in a later round.
+
+## 5. Checks run, with results
+
+- `npx tsc --noEmit` — pass
+- `npm run test:guards` — pass, including the new client-answer-line guard
+- Every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts` — 154 files, all pass
+- `npx eslint .` — 23 errors, 69 warnings
+- Phone width: the signed-in app could not be opened (no database, no login). Chrome renders at 375 px and 320 px of the shared Link lines (waiting, Added, Not added, Already recorded, a long name), a matching line, a different line, and section 4 with no professionals. Long names wrapped. Nothing ran off. The Main GP card had no dividing line on it. The live interview sections 1–10, the Personal details form, and the Background page were not opened.
+
+## 6. Noticed outside the round
+
+- Possible-match lines on the trees are still drawn separately from `ClientAnswerLine`.
+- `clientSuggestionRowClass` is no longer used by a screen.
+
+## Privacy impact
+
+None. No new field, and nothing new is saved. Already-recorded lines show a name the practitioner can already see on the client's record.
+

@@ -26,6 +26,8 @@ export type IntakeLinkItem = {
   claimNumber?: string
   decided: boolean
   decision?: "used" | "kept"
+  /** True when the typed detail already matches what is recorded, and nothing has been decided. */
+  alreadyRecorded: boolean
 }
 
 function first(answers: FormAnswers, key: string): string {
@@ -168,6 +170,7 @@ export function intakeLinkItems(
         clinic,
         kind: "professional",
         decided: false,
+        alreadyRecorded: false,
       })
     }
   }
@@ -186,6 +189,7 @@ export function intakeLinkItems(
       clinic: entry.organisation ?? "",
       kind: "professional",
       decided: false,
+      alreadyRecorded: false,
     })
   })
 
@@ -206,6 +210,7 @@ export function intakeLinkItems(
       clinic: entry.organisation ?? "",
       kind: "professional",
       decided: false,
+      alreadyRecorded: false,
     })
   })
 
@@ -227,6 +232,7 @@ export function intakeLinkItems(
       insurerName: insurer,
       claimNumber,
       decided: false,
+      alreadyRecorded: false,
     })
   }
 
@@ -245,6 +251,7 @@ export function intakeLinkItems(
       clinic: fund,
       kind: "organisation",
       decided: false,
+      alreadyRecorded: false,
     })
   }
 
@@ -263,21 +270,45 @@ export function intakeLinkItems(
       clinic: manager,
       kind: "organisation",
       decided: false,
+      alreadyRecorded: false,
     })
   }
 
-  return items
-    .filter((item) => {
-      // Decided lines (linked or ✗) always stay so Undo shows (FM-10 / IN.2b.13).
-      if (decisions[item.fieldKey]) return true
-      return !(held && isAlreadyHeld(item, held))
-    })
-    .map((item) => {
-      const decision = decisions[item.fieldKey]
-      return {
-        ...item,
-        decided: Boolean(decision),
-        decision: decision?.choice,
-      }
-    })
+  return items.map((item) => {
+    const decision = decisions[item.fieldKey]
+    const alreadyRecorded = Boolean(held && isAlreadyHeld(item, held) && !decision)
+    return {
+      ...item,
+      decided: Boolean(decision),
+      decision: decision?.choice,
+      alreadyRecorded,
+    }
+  })
+}
+
+/** Words and state for one intake Link line. */
+export function intakeLinkLineView(item: IntakeLinkItem): {
+  state: "waiting" | "matches" | "settled"
+  text: string
+} {
+  if (item.decision === "used") {
+    return { state: "settled", text: `${item.line} · Added` }
+  }
+  if (item.decision === "kept") {
+    return { state: "settled", text: `${item.line} · Not added` }
+  }
+  if (item.alreadyRecorded) {
+    return { state: "matches", text: `${item.line} · Already recorded` }
+  }
+  return { state: "waiting", text: `${item.line} · new from the client` }
+}
+
+/** Waiting link lines only. Already recorded, linked and not added do not count. */
+export function intakeLinkWaitingCount(
+  items: readonly IntakeLinkItem[],
+  section: 2 | 4
+): number {
+  return items.filter(
+    (item) => item.section === section && !item.decided && !item.alreadyRecorded
+  ).length
 }

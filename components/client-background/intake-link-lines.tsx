@@ -1,12 +1,16 @@
 "use client"
 
 import { useCallback, useMemo, useState } from "react"
-import { X } from "lucide-react"
 import { useRouter } from "next/navigation"
 
+import {
+  ClientAnswerCrossButton,
+  ClientAnswerLine,
+  ClientAnswerLinkButton,
+  ClientAnswerUndoButton,
+} from "@/components/client-background/client-answer-line"
 import { SingleChoiceField } from "@/components/shared/fields"
 import { RecordPanel } from "@/components/shared/record-panel/record-panel"
-import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   getProfessionalOrganisations,
@@ -19,16 +23,16 @@ import {
   searchIntakeLinkCandidatesAction,
   undoIntakeLinkAction,
 } from "@/lib/actions/intake-link"
-import type { IntakeLinkItem } from "@/lib/client-background/intake-link-items"
+import {
+  intakeLinkLineView,
+  intakeLinkWaitingCount,
+  type IntakeLinkItem,
+} from "@/lib/client-background/intake-link-items"
 import { replacePrescribingDoctorCopy } from "@/lib/client-background/intake-prescriber-link"
 import {
   buildOrganisationIntakePrefill,
   buildProfessionalIntakePrefill,
 } from "@/lib/client-background/intake-link-prefill"
-import {
-  clientEntryActionButtonClass,
-  statusColours,
-} from "@/lib/ui/status-colours"
 
 export function IntakeLinkLines({
   clientId,
@@ -66,8 +70,8 @@ export function IntakeLinkLines({
     const next = result.items
     setItems(next)
     onCounts?.({
-      section2: next.filter((item) => item.section === 2 && !item.decided).length,
-      section4: next.filter((item) => item.section === 4 && !item.decided).length,
+      section2: intakeLinkWaitingCount(next, 2),
+      section4: intakeLinkWaitingCount(next, 4),
     })
   }
 
@@ -189,62 +193,50 @@ export function IntakeLinkLines({
 
   return (
     <div className="space-y-2 py-2">
-      {visible.map((item) => (
-        <div
-          key={item.fieldKey}
-          className={`flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 ${statusColours.client.soft}`}
-        >
-          <p className="min-w-0 flex-1 text-sm">
-            {item.line}
-            {item.decided ? "" : " · new from the client"}
-          </p>
-          {item.decided ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 shrink-0 px-3"
-              disabled={busy}
-              onClick={() => {
-                void undoIntakeLinkAction({
-                  clientId,
-                  fieldKey: item.fieldKey,
-                }).then(() => afterChange())
-              }}
-            >
-              Undo
-            </Button>
-          ) : (
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm ${statusColours.client.pill}`}
-                disabled={busy}
-                onClick={() => {
-                  setOpenItem(item)
-                  setInsurerKind("")
-                  setError(null)
-                }}
-              >
-                Link
-              </button>
-              <button
-                type="button"
-                className={clientEntryActionButtonClass}
-                disabled={busy}
-                aria-label={`Don't add ${item.name}`}
-                onClick={() => {
-                  void dismissIntakeLinkAction({
-                    clientId,
-                    fieldKey: item.fieldKey,
-                  }).then(() => afterChange())
-                }}
-              >
-                <X className="size-5" aria-hidden />
-              </button>
-            </div>
-          )}
-        </div>
-      ))}
+      {visible.map((item) => {
+        const view = intakeLinkLineView(item)
+        return (
+          <ClientAnswerLine
+            key={item.fieldKey}
+            state={view.state}
+            text={view.text}
+            actions={
+              item.decided ? (
+                <ClientAnswerUndoButton
+                  disabled={busy}
+                  onClick={() => {
+                    void undoIntakeLinkAction({
+                      clientId,
+                      fieldKey: item.fieldKey,
+                    }).then(() => afterChange())
+                  }}
+                />
+              ) : item.alreadyRecorded ? null : (
+                <>
+                  <ClientAnswerLinkButton
+                    disabled={busy}
+                    onClick={() => {
+                      setOpenItem(item)
+                      setInsurerKind("")
+                      setError(null)
+                    }}
+                  />
+                  <ClientAnswerCrossButton
+                    disabled={busy}
+                    ariaLabel={`Don't add ${item.name}`}
+                    onClick={() => {
+                      void dismissIntakeLinkAction({
+                        clientId,
+                        fieldKey: item.fieldKey,
+                      }).then(() => afterChange())
+                    }}
+                  />
+                </>
+              )
+            }
+          />
+        )
+      })}
 
       {openItem ? (
         <RecordPanel

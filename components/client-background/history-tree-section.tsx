@@ -14,7 +14,8 @@ import { FlexibleDateField } from "@/components/shared/date-fields"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { ContextStrip } from "@/components/client-background/context-strip"
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
-import { ClientAnswer, LongTextField, SingleChoiceField, TextField } from "@/components/shared/fields"
+import { LongTextField, SingleChoiceField, TextField } from "@/components/shared/fields"
+import { ClientAnswerLine, FieldClientAnswer } from "@/components/client-background/client-answer-line"
 import { NewPersonDraftForm } from "@/components/client-background/new-person-draft-form"
 import {
   RelationshipPanelShell,
@@ -636,18 +637,18 @@ export function HistoryTreeSection({
   const clientBody = (
     <>
       {medicationClient && (!groupFilter || groupFilter === "client") ? (
-        <div className={cn("mb-4 space-y-1 px-3 py-2 text-sm", statusColours.client.soft)}>
+        <div className="mb-4 space-y-1">
           {medicationClient.everAdmitted ? (
-            <ClientAnswer label={`Ever admitted: ${medicationClient.everAdmitted.label}`} matches={false} />
+            <ClientAnswerLine state="info" text={`Client: Ever admitted: ${medicationClient.everAdmitted.label}`} />
           ) : null}
           {medicationClient.previousTherapy ? (
-            <ClientAnswer label={`Previous therapy: ${medicationClient.previousTherapy.label}`} matches={false} />
+            <ClientAnswerLine state="info" text={`Client: Previous therapy: ${medicationClient.previousTherapy.label}`} />
           ) : null}
           {medicationClient.everMedication ? (
-            <ClientAnswer label={`Ever taken medication: ${medicationClient.everMedication.label}`} matches={false} />
+            <ClientAnswerLine state="info" text={`Client: Ever taken medication: ${medicationClient.everMedication.label}`} />
           ) : null}
           {medicationClient.currentlyTaking ? (
-            <ClientAnswer label={`Currently taking: ${medicationClient.currentlyTaking.label}`} matches={false} />
+            <ClientAnswerLine state="info" text={`Client: Currently taking: ${medicationClient.currentlyTaking.label}`} />
           ) : null}
         </div>
       ) : null}
@@ -1059,9 +1060,10 @@ function CategoryBlock({
       </div>
       {headingAnswer}
       {suggestion && onScreeningChange && !hideScreeningControls ? (
-        <ClientAnswer
+        <FieldClientAnswer
           label={suggestion.label}
           matches={shown === suggestion.apply}
+          recordedEmpty={!shown}
           onUse={locked ? undefined : () => void onScreeningChange(key!, suggestion.apply)}
         />
       ) : null}

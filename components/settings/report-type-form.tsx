@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useActionState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 
-import { SelectField, TextField } from "@/components/shared/fields"
+import { SingleChoiceField, TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -58,18 +58,18 @@ export function ReportTypeForm({
             defaultValue={initialValues?.name ?? ""}
           />
 
-          <SelectField
+          <SingleChoiceField
             id="template_key"
             name="template_key"
             label="Template"
             defaultValue={initialValues?.templateKey ?? DEFAULT_TEMPLATE_KEY}
-          >
-            {REPORT_TEMPLATE_KEYS.map((key) => (
-              <option key={key} value={key}>
-                {REPORT_TEMPLATE_LABELS[key]}
-              </option>
-            ))}
-          </SelectField>
+            required
+            clearable={false}
+            options={REPORT_TEMPLATE_KEYS.map((key) => ({
+              value: key,
+              label: REPORT_TEMPLATE_LABELS[key],
+            }))}
+          />
 
           {state.error ? (
             <p className="text-sm text-destructive" role="alert">

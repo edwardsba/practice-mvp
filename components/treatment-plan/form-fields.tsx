@@ -3,7 +3,7 @@
 import { useState } from "react"
 
 import { FlexibleDateField } from "@/components/shared/date-fields"
-import { SingleChoiceField, TextField, TickField } from "@/components/shared/fields"
+import { ListField, SingleChoiceField, TextField, TickField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
   partialDateFromYearMonthDay,
@@ -99,18 +99,6 @@ export function MultiSelectSectionFields({
     value.other.length > 0 ? value.other : []
   )
 
-  function addOtherRow() {
-    setOtherItems((items) => [...items, ""])
-  }
-
-  function updateOtherRow(index: number, text: string) {
-    setOtherItems((items) => items.map((item, i) => (i === index ? text : item)))
-  }
-
-  function removeOtherRow(index: number) {
-    setOtherItems((items) => items.filter((_, i) => i !== index))
-  }
-
   return (
     <div className="space-y-4">
       <div
@@ -129,32 +117,14 @@ export function MultiSelectSectionFields({
 
       {allowOther ? (
         <div className="space-y-3 border-t pt-4">
-          <p className="text-sm font-medium">Other</p>
-          {otherItems.map((item, index) => (
-            <div key={index} className="flex gap-2">
-              <TextField
-                id={`${prefix}_other_${index}`}
-                name={`${prefix}_other`}
-                label="Custom item"
-                hideLabel
-                value={item}
-                onChange={(text) => updateOtherRow(index, text)}
-                placeholder="Custom item"
-                className="min-w-0 flex-1"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => removeOtherRow(index)}
-              >
-                Remove
-              </Button>
-            </div>
-          ))}
-          <Button type="button" variant="outline" size="sm" onClick={addOtherRow}>
-            Add other
-          </Button>
+          <ListField
+            id={`${prefix}_other`}
+            label="Other"
+            name={`${prefix}_other`}
+            values={otherItems}
+            onChange={setOtherItems}
+            placeholder="Custom item"
+          />
         </div>
       ) : null}
     </div>
@@ -237,46 +207,15 @@ export function SmartGoalsFields({
     initialItems.length > 0 ? initialItems : []
   )
 
-  function addRow() {
-    setItems((rows) => [...rows, ""])
-  }
-
-  function updateRow(index: number, text: string) {
-    setItems((rows) => rows.map((row, i) => (i === index ? text : row)))
-  }
-
-  function removeRow(index: number) {
-    setItems((rows) => rows.filter((_, i) => i !== index))
-  }
-
   return (
-    <div className="space-y-3">
-      {items.map((item, index) => (
-        <div key={index} className="flex gap-2">
-          <TextField
-            id={`smart_goal_${index}`}
-            name="smart_goals"
-            label="SMART goal"
-            hideLabel
-            value={item}
-            onChange={(text) => updateRow(index, text)}
-            placeholder="SMART goal"
-            className="min-w-0 flex-1"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => removeRow(index)}
-          >
-            Remove
-          </Button>
-        </div>
-      ))}
-      <Button type="button" variant="outline" size="sm" onClick={addRow}>
-        Add SMART goal
-      </Button>
-    </div>
+    <ListField
+      id="smart_goals"
+      label="SMART goals"
+      name="smart_goals"
+      values={items}
+      onChange={setItems}
+      placeholder="SMART goal"
+    />
   )
 }
 

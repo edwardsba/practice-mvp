@@ -22,7 +22,7 @@ export function SessionNotesEditor({
     hideLabel: true as const,
     value: notes,
     onChange: onNotesChange,
-    disabled: readOnly,
+    readOnly,
     placeholder: "Start typing session notes…",
   }
 
@@ -44,7 +44,8 @@ export function SessionNotesEditor({
             <LongTextField
               id="session-notes-inline"
               {...sharedFieldProps}
-              className="h-full min-h-[280px] resize-none border-0 p-0 shadow-none focus-visible:ring-0"
+              className="h-full"
+              controlClassName="h-full min-h-[280px] resize-none border-0 p-0 shadow-none focus-visible:ring-0"
             />
           )}
         </CardContent>
@@ -61,7 +62,9 @@ export function SessionNotesEditor({
           <LongTextField
             id="session-notes-expanded"
             {...sharedFieldProps}
-            className="min-h-0 flex-1 resize-none text-base"
+            autoFocus
+            className="flex min-h-0 flex-1 flex-col"
+            controlClassName="min-h-0 flex-1 resize-none text-base"
           />
         </div>
       ) : null}

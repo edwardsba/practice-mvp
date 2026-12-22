@@ -12,6 +12,7 @@ import {
 import {
   NumberField,
   SelectField,
+  SingleChoiceField,
   TextField,
 } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
@@ -126,11 +127,19 @@ export function ApprovalTypeForm({
                 label: type.claimTypeName,
               }))}
             />
-            <SelectField id="duration_months" label="Duration" name="duration_months" defaultValue={durationValue}>
-              <option value="none">No limit</option>
-              <option value="12">12 months</option>
-              <option value="24">24 months</option>
-            </SelectField>
+            <SingleChoiceField
+              id="duration_months"
+              label="Duration"
+              name="duration_months"
+              defaultValue={durationValue}
+              required
+              clearable={false}
+              options={[
+                { value: "none", label: "No limit" },
+                { value: "12", label: "12 months" },
+                { value: "24", label: "24 months" },
+              ]}
+            />
           </div>
 
           <NumberField

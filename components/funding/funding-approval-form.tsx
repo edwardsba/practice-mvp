@@ -13,7 +13,8 @@ import { saveProfessionalAction } from "@/lib/actions/contacts"
 import { ProfessionalForm } from "@/components/contacts/professional-form"
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import {
-  ChoiceButtons,
+  SingleChoiceField,
+  LockedField,
   LongTextField,
   NumberField,
   SelectField,
@@ -534,7 +535,7 @@ export function FundingApprovalForm({
     <>
     <form action={formAction} className="space-y-6">
       <input type="hidden" name="form_kind" value={formKind} />
-      <ChoiceButtons
+      <SingleChoiceField
         id="form_kind"
         label="Type"
         value={formKind}
@@ -646,6 +647,7 @@ export function FundingApprovalForm({
               label="Referrer"
               name="referrer_id"
               required={isMedicare}
+              requiredMark={isMedicare}
               value={referrerId}
               onChange={(value) => {
                 setReferrerId(value)
@@ -693,7 +695,7 @@ export function FundingApprovalForm({
 
         {showReferralSource ? (
           <>
-            <SelectField
+            <SingleChoiceField
               id="referral_source"
               label="Referral source"
               name="referral_source"
@@ -915,28 +917,26 @@ export function FundingApprovalForm({
               value={appointmentsApproved}
               onChange={setAppointmentsApproved}
             />
-            <TextField
+            <LockedField
               id="appointments_attended"
               label="Appointments attended"
               value={String(initialValues?.appointmentsAttended ?? 0)}
-              disabled
-              className="bg-muted"
             />
           </div>
 
-          <SelectField
+          <SingleChoiceField
             id="approval_status"
             label="Status"
             name="approval_status"
             value={approvalStatus}
+            required
+            clearable={false}
             onChange={setApprovalStatus}
-          >
-            {APPROVAL_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {APPROVAL_STATUS_LABELS[status]}
-              </option>
-            ))}
-          </SelectField>
+            options={APPROVAL_STATUSES.map((status) => ({
+              value: status,
+              label: APPROVAL_STATUS_LABELS[status],
+            }))}
+          />
         </fieldset>
       )}
 

@@ -13,7 +13,7 @@ import {
   type MembershipFormState,
 } from "@/lib/actions/practitioner-practice"
 import { TimeField } from "@/components/shared/date-fields"
-import { SelectField, TextField } from "@/components/shared/fields"
+import { SelectField, SingleChoiceField, TextField } from "@/components/shared/fields"
 import { DeleteConfirmationButton } from "@/components/delete-confirmation-button"
 import { Button } from "@/components/ui/button"
 import {
@@ -277,16 +277,15 @@ export function MembershipForm({
                         id={`availability_day_${index}`}
                         label="Day"
                         value={String(block.dayOfWeek)}
+                        includeEmpty={false}
                         onChange={(next) =>
                           updateBlock(index, "dayOfWeek", Number(next))
                         }
-                      >
-                        {DAY_OF_WEEK_NAMES.map((day, dayIndex) => (
-                          <option key={day} value={dayIndex}>
-                            {day}
-                          </option>
-                        ))}
-                      </SelectField>
+                        options={DAY_OF_WEEK_NAMES.map((day, dayIndex) => ({
+                          value: String(dayIndex),
+                          label: day,
+                        }))}
+                      />
                       <TimeField
                         id={`availability_start_${index}`}
                         label="Start time"
@@ -309,10 +308,12 @@ export function MembershipForm({
                           updateBlock(index, "endTime", endTime)
                         }
                       />
-                      <SelectField
+                      <SingleChoiceField
                         id={`availability_mode_${index}`}
                         label="Mode"
                         value={block.mode}
+                        required
+                        clearable={false}
                         onChange={(mode) =>
                           updateBlock(
                             index,
@@ -320,13 +321,11 @@ export function MembershipForm({
                             mode as AvailabilityBlockInput["mode"]
                           )
                         }
-                      >
-                        {AVAILABILITY_MODES.map((mode) => (
-                          <option key={mode} value={mode}>
-                            {AVAILABILITY_MODE_LABELS[mode]}
-                          </option>
-                        ))}
-                      </SelectField>
+                        options={AVAILABILITY_MODES.map((mode) => ({
+                          value: mode,
+                          label: AVAILABILITY_MODE_LABELS[mode],
+                        }))}
+                      />
                       <div className="flex min-w-0 items-end">
                         <Button
                           type="button"

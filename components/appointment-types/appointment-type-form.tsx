@@ -10,8 +10,10 @@ import {
 } from "@/lib/actions/appointment-types"
 import { DateRangeField } from "@/components/shared/date-fields"
 import {
+  LockedField,
   NumberField,
   SelectField,
+  SingleChoiceField,
   TextField,
   TickField,
 } from "@/components/shared/fields"
@@ -174,11 +176,18 @@ export function AppointmentTypeForm({
                 label: type.claimTypeName,
               }))}
             />
-            <SelectField id="mode" label="Mode" name="mode" defaultValue={initialValues?.mode ?? ""}>
-              <option value="">No default</option>
-              <option value="face_to_face">Face to face</option>
-              <option value="online">Online</option>
-            </SelectField>
+            <SingleChoiceField
+              id="mode"
+              label="Mode"
+              name="mode"
+              defaultValue={initialValues?.mode ?? ""}
+              clearable={false}
+              options={[
+                { value: "", label: "No default" },
+                { value: "face_to_face", label: "Face to face" },
+                { value: "online", label: "Online" },
+              ]}
+            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -189,15 +198,18 @@ export function AppointmentTypeForm({
               min={1}
               defaultValue={String(initialValues?.durationMinutes ?? 50)}
             />
-            <SelectField
+            <SingleChoiceField
               id="status"
               label="Status"
               name="status"
               defaultValue={initialValues?.status ?? "active"}
-            >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </SelectField>
+              required
+              clearable={false}
+              options={[
+                { value: "active", label: "Active" },
+                { value: "inactive", label: "Inactive" },
+              ]}
+            />
           </div>
 
           <TickField
@@ -240,12 +252,10 @@ export function AppointmentTypeForm({
                       value={row.tax}
                       onChange={(tax) => updateFeeRow(index, { tax })}
                     />
-                    <TextField
+                    <LockedField
                       id={`fee_total_${index}`}
                       label="Total"
                       value={calculateTotal(row.fee, row.tax)}
-                      disabled
-                      className="bg-muted text-muted-foreground"
                     />
                     <div className="sm:col-span-2 lg:col-span-3">
                       <DateRangeField
@@ -261,19 +271,22 @@ export function AppointmentTypeForm({
                         }
                       />
                     </div>
-                    <SelectField
+                    <SingleChoiceField
                       id={`fee_status_${index}`}
                       label="Status"
                       value={row.status}
+                      required
+                      clearable={false}
                       onChange={(status) =>
                         updateFeeRow(index, {
                           status: status as FeeRow["status"],
                         })
                       }
-                    >
-                      <option value="active">Active</option>
-                      <option value="inactive">Inactive</option>
-                    </SelectField>
+                      options={[
+                        { value: "active", label: "Active" },
+                        { value: "inactive", label: "Inactive" },
+                      ]}
+                    />
                   </div>
 
                   <div className="flex justify-end">

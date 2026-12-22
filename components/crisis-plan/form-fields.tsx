@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { TextField, TickField } from "@/components/shared/fields"
+import { ListField, TextField, TickField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import type { CheckboxOption } from "@/lib/crisis-plans/fields"
 import type {
@@ -69,43 +69,14 @@ export function MultiSelectSectionFields({
 
       {includeOther ? (
         <div className="space-y-3 border-t pt-4">
-          <p className="text-sm font-medium">Other</p>
-          {otherItems.map((item, index) => (
-            <div key={index} className="flex gap-2">
-              <TextField
-                id={`${prefix}_other_${index}`}
-                name={`${prefix}_other`}
-                label="Custom item"
-                hideLabel
-                value={item}
-                onChange={(text) =>
-                  setOtherItems((items) =>
-                    items.map((row, i) => (i === index ? text : row))
-                  )
-                }
-                placeholder="Custom item"
-                className="min-w-0 flex-1"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  setOtherItems((items) => items.filter((_, i) => i !== index))
-                }
-              >
-                Remove
-              </Button>
-            </div>
-          ))}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setOtherItems((items) => [...items, ""])}
-          >
-            Add other
-          </Button>
+          <ListField
+            id={`${prefix}_other`}
+            label="Other"
+            name={`${prefix}_other`}
+            values={otherItems}
+            onChange={setOtherItems}
+            placeholder="Custom item"
+          />
         </div>
       ) : null}
     </div>
@@ -184,7 +155,6 @@ export function EmergencyContactsFormFields({
             <TextField
               id={`contact_phone_${index}`}
               label="Phone"
-              type="tel"
               value={contact.phone}
               onChange={(phone) => updateRow(index, "phone", phone)}
               placeholder="Phone number"
@@ -192,7 +162,6 @@ export function EmergencyContactsFormFields({
             <TextField
               id={`contact_email_${index}`}
               label="Email"
-              type="email"
               value={contact.email}
               onChange={(email) => updateRow(index, "email", email)}
               placeholder="Email address"

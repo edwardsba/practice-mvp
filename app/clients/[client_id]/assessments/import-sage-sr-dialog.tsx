@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { logError, logWarning } from "@/lib/log-error"
 import {
   Dialog,
   DialogContent,
@@ -142,17 +143,14 @@ export function ImportSageSrDialog({
           // Response wasn't JSON at all, or was JSON but not in the expected shape —
           // surface the status code and a snippet of the raw body so this is
           // diagnosable from the dialog alone, without needing Vercel's function logs.
-          console.error("SAGE-SR import: unexpected response", {
-            status: res.status,
-            body: rawText,
-          })
+          logWarning(`SAGE-SR import: unexpected response ${res.status}`)
           updateStatus(i, {
             state: "error",
             message: `Unexpected response (HTTP ${res.status}): ${rawText.slice(0, 200) || "(empty body)"}`,
           })
         }
-      } catch {
-        console.error("SAGE-SR import: request failed")
+      } catch (err) {
+        logError("SAGE-SR import: request failed", err)
         updateStatus(i, {
           state: "error",
           message:

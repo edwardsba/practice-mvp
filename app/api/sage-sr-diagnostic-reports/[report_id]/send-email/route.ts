@@ -14,6 +14,7 @@ import { buildSageSrDiagnosticReportFilename } from "@/lib/reports/filename-sage
 import { resolveSageSrDiagnosticReportContent } from "@/lib/reports/generate-sage-sr-diagnostic-pdf"
 import { getOrGenerateSageSrDiagnosticPdfBuffer } from "@/lib/reports/get-sage-sr-diagnostic-pdf-buffer"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
+import { logError } from "@/lib/log-error"
 import { messageForUser } from "@/lib/ui/user-message"
 
 type SendReportEmailBody = {
@@ -166,7 +167,7 @@ export async function POST(
 
     return NextResponse.json({ sent: true })
   } catch (error) {
-    console.error("Failed to send SAGE-SR diagnostic report email")
+    logError("Failed to send SAGE-SR diagnostic report email", error)
     return NextResponse.json(
       {
         sent: false,

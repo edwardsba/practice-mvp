@@ -13,6 +13,7 @@ import { sendReportEmail } from "@/lib/email/send-report-email"
 import { buildReportFilename } from "@/lib/reports/filename"
 import { getOrGenerateReportPdfBuffer } from "@/lib/reports/get-pdf-buffer"
 import { parseReportSnapshot } from "@/lib/reports/snapshot"
+import { logError } from "@/lib/log-error"
 import { messageForUser } from "@/lib/ui/user-message"
 
 type SendReportEmailBody = {
@@ -151,7 +152,7 @@ export async function POST(
 
     return NextResponse.json({ sent: true })
   } catch (error) {
-    console.error("Failed to send report email")
+    logError("Failed to send report email", error)
     return NextResponse.json(
       {
         sent: false,

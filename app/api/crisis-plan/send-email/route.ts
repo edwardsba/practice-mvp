@@ -17,6 +17,7 @@ import {
   verifyClientInPractice,
 } from "@/lib/crisis-plans/load"
 import { rowToCrisisPlan } from "@/lib/crisis-plans/serialize"
+import { logError } from "@/lib/log-error"
 import { messageForUser } from "@/lib/ui/user-message"
 
 type SendCrisisPlanEmailBody = {
@@ -131,7 +132,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ sent: true })
   } catch (error) {
-    console.error("Failed to send crisis plan email")
+    logError("Failed to send crisis plan email", error)
     return NextResponse.json(
       {
         sent: false,

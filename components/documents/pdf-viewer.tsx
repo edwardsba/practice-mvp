@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import type * as PdfJsLib from "pdfjs-dist"
 
 import { pdfViewerPageClass } from "@/lib/ui/status-colours"
+import { logError } from "@/lib/log-error"
 import { InternalError } from "@/lib/ui/user-message"
 import { cn } from "@/lib/utils"
 
@@ -169,9 +170,9 @@ export function PdfViewer({
         }
 
         if (!cancelled) setStatus("ready")
-      } catch {
+      } catch (error) {
         if (cancelled) return
-        console.error("Failed to render PDF preview")
+        logError("Failed to render PDF preview", error)
         setStatus("error")
       }
     }

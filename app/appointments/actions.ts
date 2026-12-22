@@ -21,6 +21,7 @@ import { requirePractitionerContext } from "@/lib/auth"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 import { logDeleteAuditEvent } from "@/lib/delete/delete-utils"
+import { logError } from "@/lib/log-error"
 import { getNoShowAppointmentType } from "@/lib/actions/appointment-types"
 import { APPOINTMENT_STATUS_TRANSITIONS } from "@/lib/status"
 import { UserMessage, messageForUser } from "@/lib/ui/user-message"
@@ -416,8 +417,8 @@ export async function deleteAppointment(
       entityType: "appointment",
       entityId: appointmentId,
     })
-  } catch {
-    console.error("deleteAppointment failed")
+  } catch (error) {
+    logError("deleteAppointment failed", error)
     return { error: "Unable to delete appointment. Please try again." }
   }
 

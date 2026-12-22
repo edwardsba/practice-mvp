@@ -1,4 +1,5 @@
 import { FROM_ADDRESS, getResendClient } from "@/lib/email/resend"
+import { logError } from "@/lib/log-error"
 import { messageForUser } from "@/lib/ui/user-message"
 
 export type SendTreatmentPlanEmailResult =
@@ -42,13 +43,13 @@ export async function sendTreatmentPlanEmail({
     })
 
     if (error) {
-      console.error("Failed to send treatment plan email:", error instanceof Error ? error.name : "unknown")
+      logError("Failed to send treatment plan email", error)
       return { sent: false, error: messageForUser(error, "Send failed") }
     }
 
     return { sent: true }
   } catch (err) {
-    console.error("Failed to send treatment plan email")
+    logError("Failed to send treatment plan email", err)
     return {
       sent: false,
       error: messageForUser(err, "Send failed"),

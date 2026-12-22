@@ -1,4 +1,5 @@
 import { db } from "@/lib/db"
+import { logWarning } from "@/lib/log-error"
 import { sageSrPersonalityCriteriaReference } from "@/db/schema"
 
 import type { SageSrPersonalityResponseItem } from "./parse-personality-response"
@@ -130,7 +131,7 @@ export function computeSageSrPersonalityCriteriaScores(
       const matchedItems: SageSrPersonalityCriterionMatchedItem[] = rows.map((row) => {
         const response = responseByItemText.get(row.itemText) ?? null
         if (response === null) {
-          console.warn(
+          logWarning(
             `SAGE-SR personality scoring: no response found for reference item "${row.itemText}" (${disorder}, criterion ${criterionNumber}) — either this client's import doesn't include this item, or the reference table's wording has drifted from the real item text.`
           )
         }

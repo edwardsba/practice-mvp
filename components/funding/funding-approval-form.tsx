@@ -575,42 +575,39 @@ export function FundingApprovalForm({
 
       <div className={cn("grid gap-4", !isReferral && "sm:grid-cols-2")}>
         <div className="space-y-2">
-          <div className="flex flex-wrap items-end gap-2">
-            <SelectField
-              id="claim_id"
-              label="Claim"
-              name="claim_id"
-              required={!isReferral}
-              value={claimId}
-              onChange={onClaimChange}
-              className="min-w-0 flex-1"
-            >
-              <option value="" disabled={!isReferral}>
-                {isReferral ? "No claim (optional)" : "Select claim"}
+          <SelectField
+            id="claim_id"
+            label="Claim"
+            name="claim_id"
+            required={!isReferral}
+            value={claimId}
+            onChange={onClaimChange}
+          >
+            <option value="" disabled={!isReferral}>
+              {isReferral ? "No claim (optional)" : "Select claim"}
+            </option>
+            {claimSelectOptions.map((claim) => (
+              <option key={claim.claimId} value={claim.claimId}>
+                {claim.claimTypeName}
+                {"startDate" in claim && claim.startDate
+                  ? ` (${claim.startDate})`
+                  : ""}
               </option>
-              {claimSelectOptions.map((claim) => (
-                <option key={claim.claimId} value={claim.claimId}>
-                  {claim.claimTypeName}
-                  {"startDate" in claim && claim.startDate
-                    ? ` (${claim.startDate})`
-                    : ""}
-                </option>
-              ))}
-            </SelectField>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                saveCurrentDraft()
-                const returnToUrl = currentUrl
-                const claimUrl = `/funding/claims/new?${clientId ? `client_id=${clientId}&` : ""}returnTo=${encodeURIComponent(returnToUrl)}`
-                window.location.href = claimUrl
-              }}
-            >
-              + Add claim
-            </Button>
-          </div>
+            ))}
+          </SelectField>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              saveCurrentDraft()
+              const returnToUrl = currentUrl
+              const claimUrl = `/funding/claims/new?${clientId ? `client_id=${clientId}&` : ""}returnTo=${encodeURIComponent(returnToUrl)}`
+              window.location.href = claimUrl
+            }}
+          >
+            + Add claim
+          </Button>
         </div>
 
         {isReferral ? (
@@ -643,56 +640,53 @@ export function FundingApprovalForm({
         <legend className="px-1 text-sm font-medium">Referral</legend>
 
         <div className="space-y-2">
-          <div className="flex flex-wrap items-end gap-2">
-            <SelectField
-              id="referrer_id"
-              label="Referrer"
-              name="referrer_id"
-              required={isMedicare}
-              requiredMark={isMedicare}
-              value={referrerId}
-              onChange={(value) => {
-                setReferrerId(value)
-                if (value) {
-                  setReferralSource("")
-                  setReferrerRelationshipId("")
-                  setReferrerOther("")
-                }
-              }}
-              emptyLabel="Select referrer"
-              hint={
-                isMedicare
-                  ? "Required for Medicare claims."
-                  : "Leave blank for self, family or friend referrals."
+          <SelectField
+            id="referrer_id"
+            label="Referrer"
+            name="referrer_id"
+            required={isMedicare}
+            requiredMark={isMedicare}
+            value={referrerId}
+            onChange={(value) => {
+              setReferrerId(value)
+              if (value) {
+                setReferralSource("")
+                setReferrerRelationshipId("")
+                setReferrerOther("")
               }
-              className="min-w-0 flex-1"
-              options={referrerOptions.map((referrer) => {
-                const name = [
-                  referrer.title?.trim(),
-                  referrer.firstName.trim(),
-                  referrer.lastName.trim(),
-                ]
-                  .filter(Boolean)
-                  .join(" ")
-                const detail =
-                  referrer.professionName?.trim() ||
-                  referrer.organisationName?.trim() ||
-                  ""
-                return {
-                  value: referrer.professionalId,
-                  label: `${name}${detail ? ` — ${detail}` : ""}`,
-                }
-              })}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setAddingProfessional(true)}
-            >
-              + Add professional
-            </Button>
-          </div>
+            }}
+            emptyLabel="Select referrer"
+            hint={
+              isMedicare
+                ? "Required for Medicare claims."
+                : "Leave blank for self, family or friend referrals."
+            }
+            options={referrerOptions.map((referrer) => {
+              const name = [
+                referrer.title?.trim(),
+                referrer.firstName.trim(),
+                referrer.lastName.trim(),
+              ]
+                .filter(Boolean)
+                .join(" ")
+              const detail =
+                referrer.professionName?.trim() ||
+                referrer.organisationName?.trim() ||
+                ""
+              return {
+                value: referrer.professionalId,
+                label: `${name}${detail ? ` — ${detail}` : ""}`,
+              }
+            })}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setAddingProfessional(true)}
+          >
+            + Add professional
+          </Button>
         </div>
 
         {showReferralSource ? (

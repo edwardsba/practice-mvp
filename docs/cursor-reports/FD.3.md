@@ -224,3 +224,48 @@ Practice or growing lists, no fixed count: Client, Claim, Claim type, Appointmen
 ## Privacy
 
 None.
+
+# FD.3.3 — a button never squeezes a field
+
+Same branch, on top of `13412f0`. No migration. No change to what is saved.
+
+## 1. What changed
+
+- `components/funding/funding-approval-form.tsx`: Claim and Referrer no longer sit in a flex row with their add button. Each dropdown is full width. The Referrer help line stays directly under the dropdown. "+ Add claim" and "+ Add professional" sit on their own line underneath, left-aligned. Same button, words, size and `onClick`.
+- `docs/design-guide.md`: FD-10 adds the button rule. Change log row FD-10, FD.3.3.
+- `lib/ui/fields-guard.selftest.ts`: fails when a shared field is given a `className` containing `flex-1`. Allowed, each with a reason: `professions-manager.tsx`, `claim-types-manager.tsx`, and the full-height session notes editor.
+
+## 2. Completeness check
+
+Searched every shared field `className` for `flex-1`. After the Claim and Referrer fix, the guard found only the three allowed files. Nothing else was changed.
+
+Also searched `flex flex-wrap items-end` beside a field. Left as they were, as asked:
+
+- `components/contacts/professions-manager.tsx`: Profession name, with Add profession.
+- `components/funding/claim-types-manager.tsx`: Claim type name, with Add claim type.
+
+## 3. Choices and assumptions
+
+- The Claim / Funding approval type grid on a wide screen was left. This round only moved the add buttons.
+- Date and time selects were not scanned. Dates stay paused, and those selects are parts of one date.
+
+## 4. Anything unsure
+
+- Signed-in funding forms could not be opened here. Claude should check Claim and Referrer at phone width: full-width dropdown, help line under Referrer, button on the next line.
+
+## 5. Checks
+
+- `npx tsc --noEmit`: passed
+- `npm run test:guards`: passed
+- every `*.selftest.ts` except `lib/reports/tom-example-db.selftest.ts`: 142 passed
+- `npx eslint .`: 23 errors, 69 warnings
+- Phone (375 px): this machine has no Supabase keys or database, so the funding form could not be opened.
+
+## 6. Noticed outside the round
+
+- `components/funding/claim-types-manager.tsx` edit row puts Save and Cancel beside Claim type name. The field has `max-w-xs`, not `flex-1`, so the new guard does not flag it.
+- `components/funding/approval-type-form.tsx` puts a Remove icon beside Appointment no. and Report type on a wide screen. Those fields have no `flex-1`.
+
+## Privacy
+
+None.

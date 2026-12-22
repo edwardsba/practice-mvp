@@ -705,7 +705,7 @@ Every field is built from one shared component per kind in `components/shared/fi
 - **FD-7 Dropdowns:** one shared dropdown (`SelectField`), always showing its arrow, with an empty "Select…" first. An unanswered dropdown always shows Select…, required or not. The dropdown is 44 px high on iPhone too, with its own arrow.
 - **FD-8 No "Not recorded" choice.** Empty means not recorded, and pages show grey italic "Not recorded" (TX-3). An option like "I'd rather talk about it in person" or "Prefer not to say" is an ordinary choice, always last. When a field is not required, tapping the selected row again clears it.
 - **FD-9 Grey fill means locked,** and nothing else. Filled in for you uses the Pre-filled tag (FM-3, CP-11). Selected uses the dark border.
-- **FD-10 Layout.** One field per line. Side by side only for parts of one value, each part at least 100 px wide at 375 px.
+- **FD-10 Layout.** One field per line. Side by side only for parts of one value, each part at least 100 px wide at 375 px. A button never sits beside a field and narrows it; it goes on its own line underneath. The exception is Remove in a list (`ListField`).
 - **FD-11 Errors.** A red outline on the control (the question card on assessment forms) and one red line under it. Save or Submit scrolls to the first one.
 - **FD-12 Placeholders** are examples, never labels.
 - **FD-13 Not fields:** the calendar view switch, status menus and the interview's Yes / No confirm buttons (FM-9) follow their own rules.
@@ -749,6 +749,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 22 Dec 2026 | FD-10 | A button never sits beside a field and narrows it; it goes on its own line underneath, except Remove in a list | FD.3.3 |
 | 22 Dec 2026 | FD-2, FD-5, FD-7 | Rows or dropdown follows what the list is, not how many choices; dropdown is 44 px on iPhone with its own arrow | FD.3.2 |
 | 22 Dec 2026 | FD-7 | An unanswered dropdown always shows Select…, required or not | FD.3.1 |
 | 22 Dec 2026 | FD | Every field uses its one approved template; dates wait for their own round | FD.3 |

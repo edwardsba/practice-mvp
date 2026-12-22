@@ -61,6 +61,64 @@ const TYPE_SEARCH = /type=["']search["']/
 const TYPE_FILE = /type=["']file["']/
 const CHOICE_BUTTONS = /\bChoiceButtons\b/
 
+/**
+ * FD-10: a shared field must not be given a className that lets a neighbour shrink it.
+ * These leftovers stay, each with a reason.
+ */
+const FLEX_ALLOWLIST: { path: string; reason: string }[] = [
+  {
+    path: "components/contacts/professions-manager.tsx",
+    reason: "Add profession sat beside the name box on main; left for Ben.",
+  },
+  {
+    path: "components/funding/claim-types-manager.tsx",
+    reason: "Add claim type sat beside the name box on main; left for Ben.",
+  },
+  {
+    path: "components/session-notes/session-notes-editor.tsx",
+    reason: "Full-height session notes editor.",
+  },
+]
+
+const FLEX_ALLOW = new Map(FLEX_ALLOWLIST.map((row) => [row.path, row.reason]))
+
+const SHARED_FIELD =
+  /<(TextField|LongTextField|TextAreaField|NumberField|SelectField|SingleChoiceField|MultiChoiceField|TickField|SearchField|FileField|LockedField|ListField)\b/g
+
+const FLEX_1 = /(?:^|[\s"'`])flex-1(?:$|[\s"'`])/
+
+/** Opening tag of a shared field, including `>` inside `{...}` props. */
+function openingTag(source: string, start: number): string {
+  let depth = 0
+  let quote: '"' | "'" | "`" | null = null
+  for (let i = start; i < source.length; i++) {
+    const ch = source[i]
+    if (quote) {
+      if (ch === "\\") {
+        i++
+        continue
+      }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch
+      continue
+    }
+    if (ch === "{") depth++
+    else if (ch === "}") depth = Math.max(0, depth - 1)
+    else if (ch === ">" && depth === 0) return source.slice(start, i + 1)
+  }
+  return source.slice(start)
+}
+
+function fieldClassNameHasFlex1(tag: string): boolean {
+  const match = tag.match(/\bclassName\s*=\s*(?:"([^"]*)"|'([^']*)'|\{`([^`]*)`\}|\{([^}]*)\})/)
+  if (!match) return false
+  const value = match[1] ?? match[2] ?? match[3] ?? match[4] ?? ""
+  return FLEX_1.test(` ${value} `)
+}
+
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     if (name === "node_modules" || name === ".next" || name === "public" || name === ".git") continue
@@ -145,6 +203,50 @@ assert.deepEqual(
 
 for (const row of ALLOWLIST) {
   assert.ok(row.reason.trim().length > 0, `Allowlist entry needs a reason: ${row.path}`)
+}
+
+const flexOffenders: string[] = []
+const flexSeen = new Set<string>()
+
+for (const file of walk(REPO_ROOT)) {
+  const rel = relative(REPO_ROOT, file).replace(/\\/g, "/")
+  if (rel.startsWith("components/shared/fields/")) continue
+  if (rel.startsWith("components/shared/date-fields/")) continue
+  if (rel.startsWith("node_modules/") || rel.startsWith(".next/")) continue
+  if (!/\.(ts|tsx)$/.test(rel)) continue
+
+  const source = readFileSync(file, "utf8")
+  SHARED_FIELD.lastIndex = 0
+  let match: RegExpExecArray | null
+  let squeezed = false
+  while ((match = SHARED_FIELD.exec(source))) {
+    const tag = openingTag(source, match.index)
+    if (fieldClassNameHasFlex1(tag)) squeezed = true
+  }
+  if (!squeezed) continue
+  flexSeen.add(rel)
+  if (FLEX_ALLOW.has(rel)) continue
+  flexOffenders.push(rel)
+}
+
+const unusedFlex = [...FLEX_ALLOW.keys()].filter((path) => !flexSeen.has(path))
+
+assert.deepEqual(
+  flexOffenders,
+  [],
+  `Fields guard failed (shared field className contains flex-1):\n${flexOffenders
+    .map((row) => `  - ${row}`)
+    .join("\n")}`
+)
+
+assert.deepEqual(
+  unusedFlex,
+  [],
+  `Fields guard flex-1 allowlist entries no longer needed:\n${unusedFlex.map((p) => `  - ${p}`).join("\n")}`
+)
+
+for (const row of FLEX_ALLOWLIST) {
+  assert.ok(row.reason.trim().length > 0, `Flex allowlist entry needs a reason: ${row.path}`)
 }
 
 console.log(

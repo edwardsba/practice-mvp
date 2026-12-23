@@ -122,12 +122,52 @@ function callbackBinding(node: ts.ArrowFunction | ts.FunctionExpression): {
   return { name: null, patterned: true }
 }
 
+/** Named files that still return a service's own error text. Ben chooses the wording. */
+const SERVICE_ERROR_EXCEPTIONS: Record<string, string> = {
+  "app/login/page.tsx": "Login still shows the sign-in service's own message. Ben chooses the fallback wording.",
+  "app/api/practitioner/signature/route.ts":
+    "Signature upload still returns the storage service's own message. Ben chooses the fallback wording.",
+  "lib/agreement/store-agreement-pdf.ts":
+    "Agreement PDF upload is listed with login and signature upload. Ben chooses the fallback wording.",
+}
+
+function serviceErrorNames(parsed: ReturnType<typeof parseSource>): Set<string> {
+  const names = new Set<string>()
+  visit(parsed.sf, (node) => {
+    if (!ts.isVariableDeclaration(node) || !node.initializer) return
+    const init = unwrap(node.initializer)
+    if (!ts.isAwaitExpression(init)) return
+    if (ts.isObjectBindingPattern(node.name)) {
+      for (const el of node.name.elements) {
+        const prop = el.propertyName && ts.isIdentifier(el.propertyName) ? el.propertyName.text : null
+        const local = ts.isIdentifier(el.name) ? el.name.text : null
+        if ((prop === "error" || (!prop && local === "error")) && local) names.add(local)
+      }
+    }
+  })
+  return names
+}
+
+function checkServiceErrorMessages(rel: string, parsed: ReturnType<typeof parseSource>, hits: string[]) {
+  if (SERVICE_ERROR_EXCEPTIONS[rel]) return
+  const names = serviceErrorNames(parsed)
+  if (names.size === 0) return
+  visit(parsed.sf, (node) => {
+    if (!ts.isPropertyAccessExpression(node) || node.name.text !== "message") return
+    const object = unwrap(node.expression)
+    if (ts.isIdentifier(object) && names.has(object.text)) {
+      hits.push(`${rel}: service error returned without a catch`)
+    }
+  })
+}
+
 export function checkUserMessageSource(rel: string, source: string): string[] {
   if (!/\.(ts|tsx)$/.test(rel)) return []
   if (rel.endsWith(".selftest.ts")) return []
   if (rel === "lib/ui/user-message.ts" || rel === "lib/log-error.ts") return []
   const parsed = parseSource(rel, source)
   const hits: string[] = []
+  checkServiceErrorMessages(rel, parsed, hits)
 
   visit(parsed.sf, (node) => {
     if (ts.isCatchClause(node)) {
@@ -208,6 +248,12 @@ export function save() {
   }
 }
 `
+const brokenService = `
+export async function save() {
+  const { error } = await upload()
+  return { error: error.message }
+}
+`
 const correct = `
 import { messageForUser } from "@/lib/ui/user-message"
 import { logError } from "@/lib/log-error"
@@ -232,7 +278,9 @@ assert.ok(checkUserMessageSource("lib/broken-promise.ts", brokenPromise).length 
 assert.ok(checkUserMessageSource("lib/broken-helper.ts", brokenHelper).length > 0)
 assert.ok(checkUserMessageSource("lib/broken-console.ts", brokenConsole).length > 0)
 assert.ok(checkUserMessageSource("lib/broken.ts", brokenMessage).length > 0)
+assert.ok(checkUserMessageSource("lib/broken-service.ts", brokenService).length > 0)
 assert.deepEqual(checkUserMessageSource("lib/ok.ts", correct), [])
+assert.deepEqual(checkUserMessageSource("app/login/page.tsx", brokenService), [])
 console.log("broken assigned message:", checkUserMessageSource("lib/broken-assign.ts", brokenAssign).join(" | "))
 console.log("broken template:", checkUserMessageSource("lib/broken-template.ts", brokenTemplate).join(" | "))
 console.log("broken setError:", checkUserMessageSource("lib/broken-set.ts", brokenSet).join(" | "))
@@ -240,6 +288,10 @@ console.log("broken promise catch:", checkUserMessageSource("lib/broken-promise.
 console.log("broken helper:", checkUserMessageSource("lib/broken-helper.ts", brokenHelper).join(" | "))
 console.log("broken console:", checkUserMessageSource("lib/broken-console.ts", brokenConsole).join(" | "))
 console.log("broken caught message:", checkUserMessageSource("lib/broken.ts", brokenMessage).join(" | "))
+console.log("broken service error:", checkUserMessageSource("lib/broken-service.ts", brokenService).join(" | "))
+for (const [path, reason] of Object.entries(SERVICE_ERROR_EXCEPTIONS)) {
+  assert.ok(reason.trim().length > 0, `exception reason required for ${path}`)
+}
 
 const offenders: string[] = []
 for (const rel of walkRepoFiles(["app", "components", "lib"])) {

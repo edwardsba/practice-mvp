@@ -10,6 +10,7 @@ import {
   ValueLink,
 } from "@/components/shared/details"
 import { Button } from "@/components/ui/button"
+import { CardCorner } from "@/components/shared/card-corner"
 import {
   Card,
   CardContent,
@@ -64,6 +65,20 @@ export function SessionNoteActions({
     <Card className="no-print">
       <CardHeader>
         <CardTitle>Status</CardTitle>
+        {isFinalised ? (
+          <CardCorner>
+            <form
+              action={createNewSessionNoteVersionAction.bind(
+                null,
+                sessionNoteId
+              )}
+            >
+              <Button variant="outline" size="sm" type="submit" className="min-h-11">
+                Edit / Create new version
+              </Button>
+            </form>
+          </CardCorner>
+        ) : null}
       </CardHeader>
       <CardContent>
         <DetailList>
@@ -77,23 +92,11 @@ export function SessionNoteActions({
               value={`Version ${versionNumber}`}
               action={
                 <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Button variant="outline" size="sm" asChild>
-                      <a href={`/api/session-notes/${sessionNoteId}/pdf`} download>
-                        Download PDF
-                      </a>
-                    </Button>
-                    <form
-                      action={createNewSessionNoteVersionAction.bind(
-                        null,
-                        sessionNoteId
-                      )}
-                    >
-                      <Button variant="outline" size="sm" type="submit">
-                        Edit / Create new version
-                      </Button>
-                    </form>
-                  </div>
+                  <Button variant="outline" size="sm" asChild>
+                    <a href={`/api/session-notes/${sessionNoteId}/pdf`} download>
+                      Download PDF
+                    </a>
+                  </Button>
                   {previousVersionId ? (
                     <ValueLink href={`/session-notes/${previousVersionId}`}>
                       View previous version

@@ -29,16 +29,12 @@ export default async function OrganisationDetailPage({
               kicker="Professional organisation"
               title={organisation.organisationName}
               summary={organisation.organisationType ?? "No organisation type set"}
-              action={
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={`/contacts/organisations/${organisationId}/edit`}>
-                    Edit
-                  </Link>
-                </Button>
-              }
             />
 
-      <OrganisationDetails data={data} />
+      <OrganisationDetails
+        data={data}
+        editHref={`/contacts/organisations/${organisationId}/edit`}
+      />
     </AppShell>
   )
 }

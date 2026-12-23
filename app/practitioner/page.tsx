@@ -3,6 +3,7 @@ import Link from "next/link"
 import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
+import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -60,16 +61,14 @@ export default async function PractitionerPage() {
                 profile.registrationBody,
                 profile.registrationNumber
               )}
-              action={
-                <Button variant="outline" size="sm" asChild>
-                  <Link href="/practitioner/edit">Edit</Link>
-                </Button>
-              }
             />
 
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>Practitioner details</CardTitle>
+          <CardCorner>
+            <CardEditLink href="/practitioner/edit" />
+          </CardCorner>
         </CardHeader>
         <CardContent>
           <DetailList>

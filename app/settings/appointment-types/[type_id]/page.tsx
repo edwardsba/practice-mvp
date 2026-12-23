@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
+import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -50,18 +51,14 @@ export default async function AppointmentTypeDetailPage({
                 kicker="Appointment type"
                 title={type.nickname}
                 summary={`${formatAppointmentDuration(type.durationMinutes)} · ${type.claimTypeName ?? "No claim type"}`}
-                action={
-                    <Button variant="outline" size="sm" asChild>
-                      <Link href={`/settings/appointment-types/${typeId}/edit`}>
-                        Edit
-                      </Link>
-                    </Button>
-                  }
               />
 
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>Details</CardTitle>
+          <CardCorner>
+            <CardEditLink href={`/settings/appointment-types/${typeId}/edit`} />
+          </CardCorner>
         </CardHeader>
         <CardContent>
           <DetailList>

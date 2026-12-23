@@ -6,6 +6,7 @@ import {
   LongTextValue,
   ValueLink,
 } from "@/components/shared/details"
+import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import {
   Card,
   CardContent,
@@ -68,6 +69,7 @@ export function TreatmentPlanView({
   clientId,
   crisisPlanSummary = null,
   medicationSupervisedLine = "Medication supervised: No",
+  editHref,
 }: {
   plan: TreatmentPlanRow
   clientId: string
@@ -78,6 +80,7 @@ export function TreatmentPlanView({
   } | null
   /** Live line from medical contacts / ongoing medications. */
   medicationSupervisedLine?: string
+  editHref?: string
 }) {
   const ongoing = plan.ongoingAssessmentsJson ?? {
     phq9: false,
@@ -103,6 +106,11 @@ export function TreatmentPlanView({
       <Card>
         <CardHeader>
           <CardTitle>Meta details</CardTitle>
+          {editHref ? (
+            <CardCorner>
+              <CardEditLink href={editHref} />
+            </CardCorner>
+          ) : null}
         </CardHeader>
         <CardContent>
           <DetailList>

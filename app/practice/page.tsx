@@ -3,6 +3,7 @@ import Link from "next/link"
 import { getPractice } from "@/app/practice/actions"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
+import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -36,16 +37,14 @@ export default async function PracticePage() {
               kicker="Practice"
               title={practice.practiceName}
               summary={practice.address?.trim() || practice.abn?.trim() || undefined}
-              action={
-                <Button variant="outline" size="sm" asChild>
-                  <Link href="/practice/edit">Edit</Link>
-                </Button>
-              }
             />
 
       <Card>
         <CardHeader>
           <CardTitle>Practice details</CardTitle>
+          <CardCorner>
+            <CardEditLink href="/practice/edit" />
+          </CardCorner>
         </CardHeader>
         <CardContent>
           <DetailList>

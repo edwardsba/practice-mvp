@@ -205,21 +205,7 @@ export default async function SavedReportPage({
                       statusMap={REPORT_STATUS_CONFIG}
                     />
                   }
-                action={<>{
-                    !isFinalised ? (
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href={`/clients/${clientId}/reports/${reportId}/edit`}>
-                          Continue editing
-                        </Link>
-                      </Button>
-                    ) : isFinalised && report.isCurrentVersion ? (
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href={`/clients/${clientId}/reports/${reportId}/edit`}>
-                          Edit / Create new version
-                        </Link>
-                      </Button>
-                    ) : undefined
-                  }{
+                action={
                     <ReportActionsToolbar
                       reportId={reportId}
                       isFinalised={isFinalised}
@@ -238,12 +224,14 @@ export default async function SavedReportPage({
                         practitioner_name: emailContext?.practitionerName ?? "your practitioner",
                       }}
                     />
-                  }</>}
-              />
+              }
+            />
       </div>
 
       <SavedReportView
         clientId={clientId}
+        reportId={reportId}
+        isFinalised={isFinalised}
         versionNumber={report.versionNumber}
         isCurrentVersion={report.isCurrentVersion}
         snapshot={displaySnapshot}

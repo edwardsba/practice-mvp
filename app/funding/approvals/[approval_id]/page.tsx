@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
+import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -138,11 +139,6 @@ export default async function FundingApprovalDetailPage({
                   statusMap={FUNDING_APPROVAL_STATUS_CONFIG}
                 />
               }
-              action={
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={editHref}>Edit</Link>
-                </Button>
-              }
             />
 
       <Card className="mb-6">
@@ -201,6 +197,9 @@ export default async function FundingApprovalDetailPage({
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>Approval details</CardTitle>
+          <CardCorner>
+            <CardEditLink href={editHref} />
+          </CardCorner>
         </CardHeader>
         <CardContent>
           <DetailList>

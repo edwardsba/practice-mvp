@@ -2,6 +2,7 @@ import Link from "next/link"
 
 import { ReportDocument } from "@/components/report/report-document"
 import { AssessmentSummaryMethodologyNote } from "@/components/report/assessment-summary-methodology-note"
+import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import {
   Card,
   CardContent,
@@ -28,6 +29,8 @@ function formatVersionDate(value: Date) {
 
 export function SavedReportView({
   clientId,
+  reportId,
+  isFinalised,
   versionNumber,
   isCurrentVersion,
   snapshot,
@@ -37,6 +40,8 @@ export function SavedReportView({
   versions,
 }: {
   clientId: string
+  reportId: string
+  isFinalised: boolean
   versionNumber: number
   isCurrentVersion: boolean
   snapshot: ReportSnapshot
@@ -52,6 +57,17 @@ export function SavedReportView({
       <Card className="no-print">
         <CardHeader>
           <CardTitle>Status</CardTitle>
+          {!isFinalised ? (
+            <CardCorner>
+              <CardEditLink href={`/clients/${clientId}/reports/${reportId}/edit`}>
+                Continue editing
+              </CardEditLink>
+            </CardCorner>
+          ) : isCurrentVersion ? (
+            <CardCorner>
+              <CardEditLink href={`/clients/${clientId}/reports/${reportId}/edit`} />
+            </CardCorner>
+          ) : null}
         </CardHeader>
         <CardContent>
           <DetailList>

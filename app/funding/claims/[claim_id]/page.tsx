@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
+import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -84,16 +85,14 @@ export default async function ClaimDetailPage({
               kicker="Claim"
               title={`${claim.clientFirstName} ${claim.clientLastName}`}
               summary={claim.claimTypeName}
-              action={
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={editHref}>Edit</Link>
-                </Button>
-              }
             />
 
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>Overview</CardTitle>
+          <CardCorner>
+            <CardEditLink href={editHref} />
+          </CardCorner>
         </CardHeader>
         <CardContent>
           <DetailList>

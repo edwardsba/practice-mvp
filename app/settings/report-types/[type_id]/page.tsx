@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
+import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -36,16 +37,14 @@ export default async function ReportTypeDetailPage({
               kicker="Report type"
               title={reportType.name}
               summary={REPORT_TEMPLATE_LABELS[resolveTemplateKey(reportType.templateKey)]}
-              action={
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={`/settings/report-types/${typeId}/edit`}>Edit</Link>
-                </Button>
-              }
             />
 
       <Card>
         <CardHeader>
           <CardTitle>Details</CardTitle>
+          <CardCorner>
+            <CardEditLink href={`/settings/report-types/${typeId}/edit`} />
+          </CardCorner>
         </CardHeader>
         <CardContent>
           <DetailList>

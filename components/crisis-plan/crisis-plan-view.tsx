@@ -5,6 +5,7 @@ import {
   DetailList,
   EmptyValue,
 } from "@/components/shared/details"
+import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import {
   Card,
   CardContent,
@@ -59,10 +60,12 @@ export function CrisisPlanView({
   plan,
   contacts,
   clientName,
+  editHref,
 }: {
   plan: CrisisPlanRow
   contacts: EmergencyContactRow[]
   clientName: string
+  editHref?: string
 }) {
   const emptyMulti = { selected: [], other: [] }
 
@@ -71,6 +74,11 @@ export function CrisisPlanView({
       <Card>
         <CardHeader>
           <CardTitle>Crisis plan details</CardTitle>
+          {editHref ? (
+            <CardCorner>
+              <CardEditLink href={editHref} />
+            </CardCorner>
+          ) : null}
         </CardHeader>
         <CardContent>
           <DetailList>

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
+import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -43,16 +44,14 @@ export default async function FundingApprovalTypeDetailPage({
               kicker="Funding approval type"
               title={type.name}
               summary={type.claimTypeName ?? "No claim type set"}
-              action={
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={`/funding/approval-types/${typeId}/edit`}>Edit</Link>
-                </Button>
-              }
             />
 
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>Details</CardTitle>
+          <CardCorner>
+            <CardEditLink href={`/funding/approval-types/${typeId}/edit`} />
+          </CardCorner>
         </CardHeader>
         <CardContent>
           <DetailList>

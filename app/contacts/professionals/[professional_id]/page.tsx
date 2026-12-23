@@ -35,16 +35,12 @@ export default async function ProfessionalDetailPage({
               kicker="Professional"
               title={displayName}
               summary={professional.professionName ?? "No profession set"}
-              action={
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={`/contacts/professionals/${professionalId}/edit`}>
-                    Edit
-                  </Link>
-                </Button>
-              }
             />
 
-      <ProfessionalDetails data={data} />
+      <ProfessionalDetails
+        data={data}
+        editHref={`/contacts/professionals/${professionalId}/edit`}
+      />
     </AppShell>
   )
 }

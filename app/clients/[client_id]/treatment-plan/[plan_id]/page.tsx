@@ -112,17 +112,7 @@ export default async function TreatmentPlanViewPage({
                   statusMap={PLAN_STATUS_CONFIG}
                 />
               }
-              action={<>{
-                plan.isActive ? (
-                  <Button variant="outline" asChild>
-                    <Link
-                      href={`/clients/${clientId}/treatment-plan/${planId}/edit`}
-                    >
-                      Edit / Create new version
-                    </Link>
-                  </Button>
-                ) : undefined
-              }{
+              action={
                 <TreatmentPlanToolbar
                   treatmentPlanId={planId}
                   clientEmail={client.email?.trim() || null}
@@ -134,7 +124,7 @@ export default async function TreatmentPlanViewPage({
                   }}
                   autoOpenSend={openSend === "1"}
                 />
-              }</>}
+              }
             />
 
       <TreatmentPlanView
@@ -142,6 +132,11 @@ export default async function TreatmentPlanViewPage({
         clientId={clientId}
         crisisPlanSummary={crisisPlanSummary}
         medicationSupervisedLine={medicationSupervisedLine}
+        editHref={
+          plan.isActive
+            ? `/clients/${clientId}/treatment-plan/${planId}/edit`
+            : undefined
+        }
       />
 
       <Card className="mt-6">

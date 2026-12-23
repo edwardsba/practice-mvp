@@ -45,7 +45,7 @@ type ClientPanelOpen = ClientPanelBase & {
   defaultExpanded?: never
 }
 
-/** Same as open, default label "Edit ›". Supports link navigation or a button callback (FM-12). */
+/** Same as open, default label "Edit". Supports link navigation or a button callback (FM-12). */
 type ClientPanelEdit = ClientPanelBase &
   (
     | {
@@ -142,7 +142,7 @@ export function ClientPanel(props: ClientPanelProps) {
         {control === "edit" && "openHref" in props && props.openHref ? (
           <Button asChild variant="outline" size="sm" className="shrink-0">
             <Link href={props.openHref}>
-              {props.openLabel ?? "Edit ›"}
+              {props.openLabel ?? "Edit"}
             </Link>
           </Button>
         ) : null}
@@ -154,7 +154,7 @@ export function ClientPanel(props: ClientPanelProps) {
             className="shrink-0"
             onClick={props.onEdit}
           >
-            {props.openLabel ?? "Edit ›"}
+            {props.openLabel ?? "Edit"}
           </Button>
         ) : null}
         {control === "expand" ? (

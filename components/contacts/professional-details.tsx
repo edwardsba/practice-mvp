@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import {
   Card,
   CardContent,
@@ -72,9 +73,11 @@ export type ProfessionalDetailsData = {
 export function ProfessionalDetails({
   data,
   showReferrals = true,
+  editHref,
 }: {
   data: ProfessionalDetailsData
   showReferrals?: boolean
+  editHref?: string
 }) {
   const { professional, organisationLinks, referrals = [] } = data
   const displayName = formatProfessionalName(
@@ -88,6 +91,11 @@ export function ProfessionalDetails({
       <Card>
         <CardHeader>
           <CardTitle>Details</CardTitle>
+          {editHref ? (
+            <CardCorner>
+              <CardEditLink href={editHref} />
+            </CardCorner>
+          ) : null}
         </CardHeader>
         <CardContent>
           <DetailList>

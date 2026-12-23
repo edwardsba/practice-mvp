@@ -86,15 +86,7 @@ export default async function CrisisPlanViewPage({
                       statusMap={PLAN_STATUS_CONFIG}
                     />
                   }
-                action={<>{
-                    plan.isActive ? (
-                      <Button variant="outline" asChild>
-                        <Link href={`/clients/${clientId}/crisis-plan/${planId}/edit`}>
-                          Edit / Create new version
-                        </Link>
-                      </Button>
-                    ) : undefined
-                  }{
+                action={
                     <CrisisPlanToolbar
                       crisisPlanId={planId}
                       clientEmail={client.email?.trim() || null}
@@ -106,10 +98,19 @@ export default async function CrisisPlanViewPage({
                       }}
                       autoOpenSend={openSend === "1"}
                     />
-                  }</>}
-              />
+              }
+            />
 
-      <CrisisPlanView plan={plan} contacts={contacts} clientName={clientName} />
+      <CrisisPlanView
+        plan={plan}
+        contacts={contacts}
+        clientName={clientName}
+        editHref={
+          plan.isActive
+            ? `/clients/${clientId}/crisis-plan/${planId}/edit`
+            : undefined
+        }
+      />
 
       <Card className="mt-6">
         <CardHeader>

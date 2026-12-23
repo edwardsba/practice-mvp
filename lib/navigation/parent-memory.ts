@@ -15,6 +15,7 @@ import {
 } from "@/lib/navigation/page-registry"
 import {
   isAllowedParentType,
+  isNoBackOpener,
   NEVER_PARENT_TYPES,
   type PageType,
 } from "@/lib/navigation/page-types"
@@ -188,13 +189,12 @@ export function resolveRememberedParentOnMount(
   // Entity→entity skips the family rule (NV-2 / NV.1): a professional and a
   // client are different families, but linked entity details may still parent.
   const entityToEntity =
-    page.type === "entity" && opener.type === "entity"
+    page.type === "details:entity" && opener.type === "details:entity"
 
   const sameFamily =
     entityToEntity ||
     familiesMatch(page.family, opener.family) ||
-    opener.type === "home" ||
-    opener.type === "main-list"
+    isNoBackOpener(opener.type)
 
   if (allowed && sameFamily && !NEVER_PARENT_TYPES.has(opener.type)) {
     // Newest allowed opener wins (NV-3.3).

@@ -171,133 +171,133 @@ function clientNameLabel(data: PageNavData): string {
 const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   "/dashboard": {
     route: "/dashboard",
-    type: "home",
+    type: "overview:home",
     family: areaFamily("home"),
     defaultParent: () => null,
     ownLabel: () => "home",
   },
   "/calendar": {
     route: "/calendar",
-    type: "main-list",
+    type: "overview:calendar",
     family: areaFamily("calendar"),
     defaultParent: () => null,
     ownLabel: () => "calendar",
   },
   "/clients": {
     route: "/clients",
-    type: "main-list",
+    type: "list:practice-find",
     family: areaFamily("clients"),
     defaultParent: () => null,
     ownLabel: () => "clients",
   },
   "/appointments": {
     route: "/appointments",
-    type: "main-list",
+    type: "list:practice-find",
     family: areaFamily("appointments"),
     defaultParent: () => null,
     ownLabel: () => "all appointments",
   },
   "/session-notes": {
     route: "/session-notes",
-    type: "main-list",
+    type: "list:practice-find",
     family: areaFamily("session-notes"),
     defaultParent: () => null,
     ownLabel: () => "all session notes",
   },
   "/reports": {
     route: "/reports",
-    type: "main-list",
+    type: "list:practice-find",
     family: areaFamily("reports"),
     defaultParent: () => null,
     ownLabel: () => "all reports",
   },
   "/funding/claims": {
     route: "/funding/claims",
-    type: "main-list",
+    type: "list:practice-find",
     family: areaFamily("funding"),
     defaultParent: () => null,
     ownLabel: () => "all claims",
   },
   "/funding/approvals": {
     route: "/funding/approvals",
-    type: "main-list",
+    type: "list:practice-find",
     family: areaFamily("funding"),
     defaultParent: () => null,
     ownLabel: () => "all funding approvals",
   },
   "/contacts/professionals": {
     route: "/contacts/professionals",
-    type: "main-list",
+    type: "list:practice-find",
     family: areaFamily("contacts"),
     defaultParent: () => null,
     ownLabel: () => "professionals",
   },
   "/contacts/organisations": {
     route: "/contacts/organisations",
-    type: "main-list",
+    type: "list:practice-find",
     family: areaFamily("contacts"),
     defaultParent: () => null,
     ownLabel: () => "organisations",
   },
   "/settings/professions": {
     route: "/settings/professions",
-    type: "main-list",
+    type: "list:practice-reference",
     family: areaFamily("settings"),
     defaultParent: () => null,
     ownLabel: () => "professions",
   },
   "/settings/appointment-types": {
     route: "/settings/appointment-types",
-    type: "main-list",
+    type: "list:practice-find",
     family: areaFamily("settings"),
     defaultParent: () => null,
     ownLabel: () => "appointment types",
   },
   "/settings/email-templates": {
     route: "/settings/email-templates",
-    type: "main-list",
+    type: "list:practice-find",
     family: areaFamily("settings"),
     defaultParent: () => null,
     ownLabel: () => "email templates",
   },
   "/settings/email-variables": {
     route: "/settings/email-variables",
-    type: "main-list",
+    type: "list:practice-reference",
     family: areaFamily("settings"),
     defaultParent: () => null,
     ownLabel: () => "email variables",
   },
   "/settings/report-types": {
     route: "/settings/report-types",
-    type: "main-list",
+    type: "list:practice-find",
     family: areaFamily("settings"),
     defaultParent: () => null,
     ownLabel: () => "report types",
   },
   "/settings/assessments": {
     route: "/settings/assessments",
-    type: "main-list",
+    type: "list:practice-find",
     family: areaFamily("settings"),
     defaultParent: () => null,
     ownLabel: () => "assessments",
   },
   "/funding/claim-types": {
     route: "/funding/claim-types",
-    type: "main-list",
+    type: "list:practice-reference",
     family: areaFamily("funding-types"),
     defaultParent: () => null,
     ownLabel: () => "claim types",
   },
   "/funding/approval-types": {
     route: "/funding/approval-types",
-    type: "main-list",
+    type: "list:practice-find",
     family: areaFamily("funding-types"),
     defaultParent: () => null,
     ownLabel: () => "funding approval types",
   },
   "/practice": {
     route: "/practice",
-    type: "entity",
+    type: "details:entity",
     menuEntity: true,
     family: areaFamily("practice"),
     defaultParent: () => null,
@@ -305,7 +305,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/practitioner": {
     route: "/practitioner",
-    type: "entity",
+    type: "details:entity",
     menuEntity: true,
     family: areaFamily("practitioner"),
     defaultParent: () => null,
@@ -313,7 +313,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]": {
     route: "/clients/[client_id]",
-    type: "entity",
+    type: "details:entity",
     family: clientFamily,
     defaultParent: () => ({
       href: "/clients",
@@ -323,7 +323,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/contacts/professionals/[professional_id]": {
     route: "/contacts/professionals/[professional_id]",
-    type: "entity",
+    type: "details:entity",
     family: areaFamily("contacts"),
     defaultParent: () => ({
       href: "/contacts/professionals",
@@ -334,7 +334,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/contacts/organisations/[organisation_id]": {
     route: "/contacts/organisations/[organisation_id]",
-    type: "entity",
+    type: "details:entity",
     family: areaFamily("contacts"),
     defaultParent: () => ({
       href: "/contacts/organisations",
@@ -345,7 +345,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/edit": {
     route: "/clients/[client_id]/edit",
-    type: "record-form",
+    type: "form",
     formMode: "edit",
     family: clientFamily,
     defaultParent: (data) => {
@@ -359,7 +359,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/emergency-contacts/[contact_id]/edit": {
     route: "/clients/[client_id]/emergency-contacts/[contact_id]/edit",
-    type: "record-form",
+    type: "form",
     formMode: "edit",
     family: clientFamily,
     defaultParent: (data) => {
@@ -373,7 +373,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/contacts/professionals/new": {
     route: "/contacts/professionals/new",
-    type: "record-form",
+    type: "form",
     formMode: "new",
     family: areaFamily("contacts"),
     defaultParent: () => ({
@@ -384,7 +384,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/contacts/professionals/[professional_id]/edit": {
     route: "/contacts/professionals/[professional_id]/edit",
-    type: "record-form",
+    type: "form",
     formMode: "edit",
     family: areaFamily("contacts"),
     defaultParent: (data) => ({
@@ -397,7 +397,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/contacts/organisations/new": {
     route: "/contacts/organisations/new",
-    type: "record-form",
+    type: "form",
     formMode: "new",
     family: areaFamily("contacts"),
     defaultParent: () => ({
@@ -408,7 +408,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/contacts/organisations/[organisation_id]/edit": {
     route: "/contacts/organisations/[organisation_id]/edit",
-    type: "record-form",
+    type: "form",
     formMode: "edit",
     family: areaFamily("contacts"),
     defaultParent: (data) => ({
@@ -421,7 +421,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/practice/edit": {
     route: "/practice/edit",
-    type: "record-form",
+    type: "form",
     formMode: "edit",
     family: areaFamily("practice"),
     defaultParent: () => ({
@@ -432,7 +432,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/practitioner/edit": {
     route: "/practitioner/edit",
-    type: "record-form",
+    type: "form",
     formMode: "edit",
     family: areaFamily("practitioner"),
     defaultParent: () => ({
@@ -443,7 +443,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/practitioner/memberships/new": {
     route: "/practitioner/memberships/new",
-    type: "record-form",
+    type: "form",
     formMode: "new",
     family: areaFamily("practitioner"),
     defaultParent: () => ({
@@ -454,7 +454,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/practitioner/memberships/[membership_id]/edit": {
     route: "/practitioner/memberships/[membership_id]/edit",
-    type: "record-form",
+    type: "form",
     formMode: "edit",
     family: areaFamily("practitioner"),
     defaultParent: () => ({
@@ -465,7 +465,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/appointments": {
     route: "/clients/[client_id]/appointments",
-    type: "sub-list",
+    type: "list:client-find",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -478,7 +478,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/session-notes": {
     route: "/clients/[client_id]/session-notes",
-    type: "sub-list",
+    type: "list:client-find",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -491,7 +491,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/assessments": {
     route: "/clients/[client_id]/assessments",
-    type: "sub-list",
+    type: "list:client-find",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -504,7 +504,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/reports": {
     route: "/clients/[client_id]/reports",
-    type: "sub-list",
+    type: "list:client-find",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -517,7 +517,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/claims": {
     route: "/clients/[client_id]/claims",
-    type: "sub-list",
+    type: "list:client-reference",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -530,7 +530,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/communications": {
     route: "/clients/[client_id]/communications",
-    type: "sub-list",
+    type: "list:client-find",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -543,7 +543,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/background": {
     route: "/clients/[client_id]/background",
-    type: "section",
+    type: "details:section",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -556,7 +556,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/assessments/feedback": {
     route: "/clients/[client_id]/assessments/feedback",
-    type: "section",
+    type: "details:section",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -569,7 +569,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/background/interview": {
     route: "/clients/[client_id]/background/interview",
-    type: "guided-form",
+    type: "assessment:fill",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -582,9 +582,9 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/assessments/start": {
     route: "/clients/[client_id]/assessments/start",
-    type: "guided-form",
+    type: "assessment:fill",
     // AS-7 / Round BR.5: opens from Assessments (default sub-list), Client page (entity), or Background page (section).
-    extraAllowedParentTypes: ["entity", "section"],
+    extraAllowedParentTypes: ["details:entity", "details:section"],
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -597,7 +597,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/assessments/new/[assessment_code]": {
     route: "/clients/[client_id]/assessments/new/[assessment_code]",
-    type: "guided-form",
+    type: "assessment:fill",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -610,7 +610,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/assessments/edit/[instance_id]": {
     route: "/clients/[client_id]/assessments/edit/[instance_id]",
-    type: "guided-form",
+    type: "assessment:fill",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -623,7 +623,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/appointments/[appointment_id]": {
     route: "/appointments/[appointment_id]",
-    type: "record",
+    type: "details:record",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -637,7 +637,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/session-notes/[session_note_id]": {
     route: "/session-notes/[session_note_id]",
-    type: "record",
+    type: "document:read",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -651,7 +651,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/results/[result_id]": {
     route: "/clients/[client_id]/results/[result_id]",
-    type: "record",
+    type: "assessment:results",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -664,7 +664,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/reports/[report_id]": {
     route: "/clients/[client_id]/reports/[report_id]",
-    type: "record",
+    type: "document:read",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -677,7 +677,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/reports/sage-sr/[report_id]": {
     route: "/clients/[client_id]/reports/sage-sr/[report_id]",
-    type: "record",
+    type: "document:read",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -691,7 +691,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   // † Known gap: Record details with no Sub-list; default parent is Client (NV-2 gap).
   "/clients/[client_id]/treatment-plan/[plan_id]": {
     route: "/clients/[client_id]/treatment-plan/[plan_id]",
-    type: "record",
+    type: "document:read",
     knownGapDefaultParent: true,
     family: clientFamily,
     defaultParent: (data) => {
@@ -706,7 +706,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   // † Known gap: Record details with no Sub-list; default parent is Client (NV-2 gap).
   "/clients/[client_id]/crisis-plan/[plan_id]": {
     route: "/clients/[client_id]/crisis-plan/[plan_id]",
-    type: "record",
+    type: "document:read",
     knownGapDefaultParent: true,
     family: clientFamily,
     defaultParent: (data) => {
@@ -720,7 +720,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/funding/claims/[claim_id]": {
     route: "/funding/claims/[claim_id]",
-    type: "record",
+    type: "details:record",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)
@@ -734,7 +734,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   // † Known gap: hangs off Claim (Record), not a Sub-list (NV-2 gap).
   "/funding/approvals/[approval_id]": {
     route: "/funding/approvals/[approval_id]",
-    type: "record",
+    type: "details:record",
     knownGapDefaultParent: true,
     family: clientFamily,
     defaultParent: (data) => ({
@@ -745,7 +745,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/settings/appointment-types/[type_id]": {
     route: "/settings/appointment-types/[type_id]",
-    type: "record",
+    type: "details:record",
     family: areaFamily("settings"),
     defaultParent: () => ({
       href: "/settings/appointment-types",
@@ -756,7 +756,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/settings/report-types/[type_id]": {
     route: "/settings/report-types/[type_id]",
-    type: "record",
+    type: "details:record",
     family: areaFamily("settings"),
     defaultParent: () => ({
       href: "/settings/report-types",
@@ -767,7 +767,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/settings/assessments/[assessment_code]": {
     route: "/settings/assessments/[assessment_code]",
-    type: "record",
+    type: "details:record",
     family: areaFamily("settings"),
     defaultParent: () => ({
       href: "/settings/assessments",
@@ -779,7 +779,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/funding/approval-types/[type_id]": {
     route: "/funding/approval-types/[type_id]",
-    type: "record",
+    type: "details:record",
     family: areaFamily("funding-types"),
     defaultParent: () => ({
       href: "/funding/approval-types",
@@ -790,7 +790,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/appointments/new": {
     route: "/appointments/new",
-    type: "record-form",
+    type: "form",
     formMode: "new",
     // Redirects to /calendar?panel=new-appointment (IN.4a).
     // Main-list / calendar can open this without a client yet; fall back to all appointments.
@@ -816,7 +816,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/appointments/[appointment_id]/edit": {
     route: "/appointments/[appointment_id]/edit",
-    type: "record-form",
+    type: "form",
     formMode: "edit",
     // Redirects to /appointments/<id>?panel=edit-appointment&id=<id> (IN.4a).
     family: clientFamily,
@@ -830,7 +830,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/reports/new": {
     route: "/clients/[client_id]/reports/new",
-    type: "record-form",
+    type: "document:write",
     formMode: "new",
     family: clientFamily,
     defaultParent: (data) => {
@@ -844,7 +844,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/reports/[report_id]/edit": {
     route: "/clients/[client_id]/reports/[report_id]/edit",
-    type: "record-form",
+    type: "document:write",
     formMode: "edit",
     family: clientFamily,
     defaultParent: (data) => {
@@ -859,7 +859,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   // † Known gap: New treatment plan defaults to Client (NV-2 gap).
   "/clients/[client_id]/treatment-plan/new": {
     route: "/clients/[client_id]/treatment-plan/new",
-    type: "record-form",
+    type: "document:write",
     formMode: "new",
     knownGapDefaultParent: true,
     family: clientFamily,
@@ -874,7 +874,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/treatment-plan/[plan_id]/edit": {
     route: "/clients/[client_id]/treatment-plan/[plan_id]/edit",
-    type: "record-form",
+    type: "document:write",
     formMode: "edit",
     family: clientFamily,
     defaultParent: (data) => {
@@ -889,7 +889,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   // † Known gap: New crisis plan defaults to Client (NV-2 gap).
   "/clients/[client_id]/crisis-plan/new": {
     route: "/clients/[client_id]/crisis-plan/new",
-    type: "record-form",
+    type: "document:write",
     formMode: "new",
     knownGapDefaultParent: true,
     family: clientFamily,
@@ -904,7 +904,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/crisis-plan/[plan_id]/edit": {
     route: "/clients/[client_id]/crisis-plan/[plan_id]/edit",
-    type: "record-form",
+    type: "document:write",
     formMode: "edit",
     family: clientFamily,
     defaultParent: (data) => {
@@ -918,7 +918,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/funding/claims/new": {
     route: "/funding/claims/new",
-    type: "record-form",
+    type: "form",
     formMode: "new",
     // Main list can open this without a client yet; fall back to all claims.
     family: (data) => {
@@ -943,7 +943,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/funding/claims/[claim_id]/edit": {
     route: "/funding/claims/[claim_id]/edit",
-    type: "record-form",
+    type: "form",
     formMode: "edit",
     family: clientFamily,
     defaultParent: (data) => ({
@@ -955,7 +955,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   // New funding approval defaults to Claim († related).
   "/funding/approvals/new": {
     route: "/funding/approvals/new",
-    type: "record-form",
+    type: "form",
     formMode: "new",
     knownGapDefaultParent: true,
     family: (data) => {
@@ -979,7 +979,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/funding/approvals/[approval_id]/edit": {
     route: "/funding/approvals/[approval_id]/edit",
-    type: "record-form",
+    type: "form",
     formMode: "edit",
     family: clientFamily,
     defaultParent: (data) => ({
@@ -990,7 +990,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/settings/appointment-types/new": {
     route: "/settings/appointment-types/new",
-    type: "record-form",
+    type: "form",
     formMode: "new",
     family: areaFamily("settings"),
     defaultParent: () => ({
@@ -1001,7 +1001,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/settings/appointment-types/[type_id]/edit": {
     route: "/settings/appointment-types/[type_id]/edit",
-    type: "record-form",
+    type: "form",
     formMode: "edit",
     family: areaFamily("settings"),
     defaultParent: (data) => ({
@@ -1014,7 +1014,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/settings/report-types/new": {
     route: "/settings/report-types/new",
-    type: "record-form",
+    type: "form",
     formMode: "new",
     family: areaFamily("settings"),
     defaultParent: () => ({
@@ -1025,7 +1025,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/settings/report-types/[type_id]/edit": {
     route: "/settings/report-types/[type_id]/edit",
-    type: "record-form",
+    type: "form",
     formMode: "edit",
     family: areaFamily("settings"),
     defaultParent: (data) => ({
@@ -1038,7 +1038,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/funding/approval-types/new": {
     route: "/funding/approval-types/new",
-    type: "record-form",
+    type: "form",
     formMode: "new",
     family: areaFamily("funding-types"),
     defaultParent: () => ({
@@ -1049,7 +1049,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/funding/approval-types/[type_id]/edit": {
     route: "/funding/approval-types/[type_id]/edit",
-    type: "record-form",
+    type: "form",
     formMode: "edit",
     family: areaFamily("funding-types"),
     defaultParent: (data) => ({
@@ -1062,7 +1062,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/settings/email-templates/new": {
     route: "/settings/email-templates/new",
-    type: "record-form",
+    type: "document:write",
     formMode: "new",
     family: areaFamily("settings"),
     defaultParent: () => ({
@@ -1073,7 +1073,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/settings/email-templates/[template_id]/edit": {
     route: "/settings/email-templates/[template_id]/edit",
-    type: "record-form",
+    type: "document:write",
     formMode: "edit",
     // 13B: no email-template record page; defaults to the main list (NV-2 edit would want the record).
     knownGapDefaultParent: true,

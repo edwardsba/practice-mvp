@@ -28,7 +28,6 @@ export function SessionNoteActions({
   clientId,
   clientName,
   isFinalised,
-  pdfStoragePath,
   appointmentId,
   sessionDate,
   sessionTime,

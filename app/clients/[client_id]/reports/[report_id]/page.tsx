@@ -1,11 +1,9 @@
 import { and, eq } from "drizzle-orm"
-import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { SavedReportView } from "@/app/clients/[client_id]/reports/[report_id]/saved-report-view"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
-import { Button } from "@/components/ui/button"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   clients,

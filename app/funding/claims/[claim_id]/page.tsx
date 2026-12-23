@@ -169,7 +169,7 @@ export default async function ClaimDetailPage({
             <Link
               href={`/funding/approvals/new?claimId=${claimId}`}
             >
-              Add Funding Approval
+              Add funding approval
             </Link>
           </Button>
         </CardHeader>

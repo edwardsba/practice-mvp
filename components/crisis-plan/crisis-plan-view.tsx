@@ -84,25 +84,23 @@ export function CrisisPlanView({
           <CardTitle>Crisis plan details</CardTitle>
           <CardCorner>
             {editHref ? <CardEditLink href={editHref} /> : null}
-            {templateVariables ? (
-              <DocumentMenu
-                label="Crisis plan menu"
-                downloadHref={`/api/crisis-plan/${plan.crisisPlanId}/pdf`}
-                sendLabel="Send to client"
-                sendDisabledReason={clientEmail ? null : "No email on file"}
-                send={
-                  clientEmail
-                    ? {
-                        kind: "crisis_plan",
-                        crisisPlanId: plan.crisisPlanId,
-                        to: clientEmail,
-                        templateVariables,
-                      }
-                    : undefined
-                }
-                autoOpenSend={autoOpenSend}
-              />
-            ) : null}
+            <DocumentMenu
+              label="Crisis plan menu"
+              downloadHref={`/api/crisis-plan/${plan.crisisPlanId}/pdf`}
+              sendLabel="Send to client"
+              sendDisabledReason={clientEmail ? null : "No email on file"}
+              send={
+                clientEmail && templateVariables
+                  ? {
+                      kind: "crisis_plan",
+                      crisisPlanId: plan.crisisPlanId,
+                      to: clientEmail,
+                      templateVariables,
+                    }
+                  : undefined
+              }
+              autoOpenSend={autoOpenSend}
+            />
           </CardCorner>
         </CardHeader>
         <CardContent>

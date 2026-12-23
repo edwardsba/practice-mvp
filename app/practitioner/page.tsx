@@ -185,7 +185,7 @@ export default async function PractitionerPage() {
           )}
 
           <Button variant="outline" asChild>
-            <Link href="/practitioner/memberships/new">Add Practice</Link>
+            <Link href="/practitioner/memberships/new">Add practice</Link>
           </Button>
         </CardContent>
       </Card>

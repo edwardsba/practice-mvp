@@ -116,25 +116,23 @@ export function TreatmentPlanView({
           <CardTitle>Meta details</CardTitle>
           <CardCorner>
             {editHref ? <CardEditLink href={editHref} /> : null}
-            {templateVariables ? (
-              <DocumentMenu
-                label="Treatment plan menu"
-                downloadHref={`/api/treatment-plans/${plan.treatmentPlanId}/pdf`}
-                sendLabel="Send to client"
-                sendDisabledReason={clientEmail ? null : "No email on file"}
-                send={
-                  clientEmail
-                    ? {
-                        kind: "treatment_plan",
-                        treatmentPlanId: plan.treatmentPlanId,
-                        to: clientEmail,
-                        templateVariables,
-                      }
-                    : undefined
-                }
-                autoOpenSend={autoOpenSend}
-              />
-            ) : null}
+            <DocumentMenu
+              label="Treatment plan menu"
+              downloadHref={`/api/treatment-plans/${plan.treatmentPlanId}/pdf`}
+              sendLabel="Send to client"
+              sendDisabledReason={clientEmail ? null : "No email on file"}
+              send={
+                clientEmail && templateVariables
+                  ? {
+                      kind: "treatment_plan",
+                      treatmentPlanId: plan.treatmentPlanId,
+                      to: clientEmail,
+                      templateVariables,
+                    }
+                  : undefined
+              }
+              autoOpenSend={autoOpenSend}
+            />
           </CardCorner>
         </CardHeader>
         <CardContent>

@@ -1,10 +1,8 @@
-import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { ProfessionalDetails } from "@/components/contacts/professional-details"
-import { Button } from "@/components/ui/button"
 import { getProfessionalById } from "@/lib/actions/contacts"
 import { formatProfessionalName } from "@/lib/contacts/format"
 

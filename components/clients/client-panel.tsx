@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 import Link from "next/link"
+import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { MenuTriggerButton } from "@/components/shared/document-menu"
 import { Button } from "@/components/ui/button"
 import {
@@ -108,58 +109,62 @@ export function ClientPanel(props: ClientPanelProps) {
       id={id}
       className={cn("scroll-mt-24 gap-4 py-4 shadow-sm", className)}
     >
-      <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 px-4 py-0">
+      <CardHeader className="px-4 py-0">
         <CardTitle className="text-base font-semibold">{title}</CardTitle>
-        {control === "status" ? (
-          <StatusBadge status={props.status} statusMap={props.statusMap} />
-        ) : null}
-        {control === "menu" ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <MenuTriggerButton label="Client menu" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-auto min-w-56">
-              {props.menuContent}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : null}
-        {control === "open" ? (
-          <Button asChild variant="outline" size="sm" className="shrink-0">
-            <Link href={props.openHref}>
-              {props.openLabel ?? "Open ›"}
-            </Link>
-          </Button>
-        ) : null}
-        {control === "edit" && "openHref" in props && props.openHref ? (
-          <Button asChild variant="outline" size="sm" className="shrink-0">
-            <Link href={props.openHref}>
+        <CardCorner>
+          {control === "status" ? (
+            <StatusBadge status={props.status} statusMap={props.statusMap} />
+          ) : null}
+          {control === "menu" ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <MenuTriggerButton label="Client menu" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-auto min-w-56">
+                {props.menuContent}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+          {control === "open" ? (
+            <Button asChild variant="outline" size="sm" className="shrink-0">
+              <Link href={props.openHref}>
+                {props.openLabel ?? "Open ›"}
+              </Link>
+            </Button>
+          ) : null}
+          {control === "edit" && "openHref" in props && props.openHref ? (
+            props.openLabel ? (
+              <Button asChild variant="outline" size="sm" className="min-h-11 shrink-0">
+                <Link href={props.openHref}>{props.openLabel}</Link>
+              </Button>
+            ) : (
+              <CardEditLink href={props.openHref} />
+            )
+          ) : null}
+          {control === "edit" && "onEdit" in props && props.onEdit ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-11 shrink-0"
+              onClick={props.onEdit}
+            >
               {props.openLabel ?? "Edit"}
-            </Link>
-          </Button>
-        ) : null}
-        {control === "edit" && "onEdit" in props && props.onEdit ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="shrink-0"
-            onClick={props.onEdit}
-          >
-            {props.openLabel ?? "Edit"}
-          </Button>
-        ) : null}
-        {control === "expand" ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="shrink-0"
-            aria-expanded={expanded}
-            onClick={() => setExpanded((value) => !value)}
-          >
-            {expanded ? "Collapse ⌃" : "Expand ⌄"}
-          </Button>
-        ) : null}
+            </Button>
+          ) : null}
+          {control === "expand" ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((value) => !value)}
+            >
+              {expanded ? "Collapse ⌃" : "Expand ⌄"}
+            </Button>
+          ) : null}
+        </CardCorner>
       </CardHeader>
       <CardContent className="px-4">
         {control === "expand" && expanded ? props.expandedContent : children}

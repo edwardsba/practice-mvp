@@ -24,8 +24,6 @@ export default async function AppointmentDetailPage({
     notFound()
   }
 
-  const appointment = details.appointment
-
   return (
     <AppShell>
       <AppointmentDetailsPage

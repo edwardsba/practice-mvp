@@ -1,10 +1,8 @@
-import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
-import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,

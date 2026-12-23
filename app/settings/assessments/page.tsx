@@ -30,7 +30,7 @@ export default async function AssessmentDefinitionsPage() {
     <AppShell>
       <PageHeader
               page="/settings/assessments"
-              title="Assessments"
+              title="Assessment definitions"
             />
 
       <div className="rounded-lg border">

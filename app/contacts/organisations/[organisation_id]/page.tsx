@@ -1,10 +1,8 @@
-import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { OrganisationDetails } from "@/components/contacts/organisation-details"
-import { Button } from "@/components/ui/button"
 import { getProfessionalOrganisationById } from "@/lib/actions/contacts"
 
 export default async function OrganisationDetailPage({

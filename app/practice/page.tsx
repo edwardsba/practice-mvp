@@ -1,10 +1,7 @@
-import Link from "next/link"
-
 import { getPractice } from "@/app/practice/actions"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
-import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,

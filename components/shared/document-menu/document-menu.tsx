@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import Link from "next/link"
 import { Menu } from "lucide-react"
 
@@ -85,6 +86,7 @@ export function DocumentMenu({
   const [menuOpen, setMenuOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(Boolean(autoOpenSend && send && !sendDisabledReason))
   const [status, setStatus] = useState<string | null>(null)
+  const [statusHost, setStatusHost] = useState<HTMLElement | null>(null)
 
   const showSend = Boolean(sendLabel)
   const showDownload = Boolean(downloadHref)
@@ -96,6 +98,19 @@ export function DocumentMenu({
     const timer = window.setTimeout(() => setStatus(null), 4000)
     return () => window.clearTimeout(timer)
   }, [status])
+
+  useLayoutEffect(() => {
+    if (!hasItems) return
+    const card = triggerRef.current?.closest("[data-slot='card']")
+    if (!(card instanceof HTMLElement) || !card.parentElement) return
+    const host = document.createElement("div")
+    card.insertAdjacentElement("afterend", host)
+    setStatusHost(host)
+    return () => {
+      host.remove()
+      setStatusHost(null)
+    }
+  }, [hasItems])
 
   if (!hasItems) return null
 
@@ -164,13 +179,20 @@ export function DocumentMenu({
         onSendComplete={({ sent }) => {
           setStatus(
             sent
-              ? (sentMessage?.(send.defaultTo) ?? (send.defaultTo ? `Email sent to ${send.defaultTo}` : "Email sent."))
+              ? (sentMessage?.(send.defaultTo) ??
+                (send.defaultTo ? `Email sent to ${send.defaultTo}` : "Email sent."))
               : (failedMessage ?? "Email failed — try Download PDF and send manually.")
           )
         }}
       />
     )
   }
+
+  const statusLine = status ? (
+    <p className="mt-2 px-1 text-sm text-muted-foreground" role="status">
+      {status}
+    </p>
+  ) : null
 
   return (
     <>
@@ -210,11 +232,7 @@ export function DocumentMenu({
         </DropdownMenuContent>
       </DropdownMenu>
       {panel}
-      {status ? (
-        <p className="basis-full px-1 text-sm text-muted-foreground" role="status">
-          {status}
-        </p>
-      ) : null}
+      {statusLine && statusHost ? createPortal(statusLine, statusHost) : statusLine}
     </>
   )
 }

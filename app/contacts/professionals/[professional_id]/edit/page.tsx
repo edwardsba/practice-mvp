@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { ProfessionalForm } from "@/components/contacts/professional-form"
 import {
   getProfessionalById,
@@ -43,13 +42,12 @@ export default async function EditProfessionalPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/contacts/professionals/[professional_id]/edit"
-          data={{ professionalId, professionalName: displayName }}
-        />
-      </div>
-      <EntityPageHeader kicker="Professional edit" name={displayName} />
+      <PageHeader
+              page="/contacts/professionals/[professional_id]/edit"
+              data={{ professionalId, professionalName: displayName }}
+              kicker="Edit professional"
+              title={displayName}
+            />
 
       <ProfessionalForm
         action={saveProfessionalAction.bind(

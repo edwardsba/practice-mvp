@@ -2,8 +2,8 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
+import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import {
   Card,
   CardContent,
@@ -18,7 +18,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { BackButton } from "@/components/ui/back-button"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { getFundingApprovalTypeById } from "@/lib/actions/funding"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -38,22 +37,18 @@ export default async function FundingApprovalTypeDetailPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/funding/approval-types/[type_id]"
-          data={{ typeId, typeName: type.name }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Funding approval type"
-        name={type.name}
-        subheading={type.claimTypeName ?? "No claim type set"}
-        subheadingAction={
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/funding/approval-types/${typeId}/edit`}>Edit</Link>
-          </Button>
-        }
-      />
+      <PageHeader
+              page="/funding/approval-types/[type_id]"
+              data={{ typeId, typeName: type.name }}
+              kicker="Funding approval type"
+              title={type.name}
+              summary={type.claimTypeName ?? "No claim type set"}
+              action={
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`/funding/approval-types/${typeId}/edit`}>Edit</Link>
+                </Button>
+              }
+            />
 
       <Card className="mb-6">
         <CardHeader>

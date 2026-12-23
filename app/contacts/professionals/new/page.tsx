@@ -1,6 +1,5 @@
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { ListPageHeader } from "@/components/ui/list-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { ProfessionalForm } from "@/components/contacts/professional-form"
 import {
   getProfessionalOrganisations,
@@ -23,12 +22,10 @@ export default async function NewProfessionalPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/contacts/professionals/new"
-        />
-      </div>
-      <ListPageHeader heading="Add professional" />
+      <PageHeader
+              page="/contacts/professionals/new"
+              title="New professional"
+            />
 
       <ProfessionalForm
         action={saveProfessionalAction.bind(

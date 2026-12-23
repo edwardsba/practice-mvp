@@ -2,8 +2,7 @@ import { notFound } from "next/navigation"
 
 import { AppointmentTypeForm } from "@/components/appointment-types/appointment-type-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import {
   getAppointmentTypeById,
   getClaimTypesForAppointmentTypes,
@@ -37,13 +36,12 @@ export default async function EditAppointmentTypePage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/settings/appointment-types/[type_id]/edit"
-          data={{ typeId, typeName: type.nickname }}
-        />
-      </div>
-      <EntityPageHeader kicker="Appointment type edit" name={type.nickname} />
+      <PageHeader
+              page="/settings/appointment-types/[type_id]/edit"
+              data={{ typeId, typeName: type.nickname }}
+              kicker="Edit appointment type"
+              title={type.nickname}
+            />
 
       <AppointmentTypeForm
         practiceId={context.practiceId}

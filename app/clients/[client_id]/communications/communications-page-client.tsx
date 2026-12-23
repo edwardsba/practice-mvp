@@ -1,5 +1,7 @@
 "use client"
 
+import { PageHeader } from "@/components/shared/page-header"
+
 import { useEffect, useState } from "react"
 
 import { CommunicationPreferencesCard } from "@/app/clients/[client_id]/communication-preferences-card"
@@ -11,9 +13,7 @@ import {
 } from "@/components/shared/details"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { statusColours } from "@/lib/ui/status-colours"
-import { BackButton } from "@/components/ui/back-button"
 import { Button } from "@/components/ui/button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import {
   Dialog,
   DialogContent,
@@ -126,26 +126,22 @@ export function CommunicationsPageClient({
 
   return (
     <>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/communications"
-          data={{ clientId, clientName }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Communications"
-        name={clientName}
-        subheading={`${communications.length} communication${communications.length === 1 ? "" : "s"}`}
-        action={
-          <Button
-            type="button"
-            onClick={() => setSendModalOpen(true)}
-            disabled={!templateVariables}
-          >
-            Send Communication
-          </Button>
-        }
-      />
+      <PageHeader
+              page="/clients/[client_id]/communications"
+              data={{ clientId, clientName }}
+              kicker="Communications"
+              title={clientName}
+              summary={`${communications.length} communication${communications.length === 1 ? "" : "s"}`}
+              action={
+                <Button
+                  type="button"
+                  onClick={() => setSendModalOpen(true)}
+                  disabled={!templateVariables}
+                >
+                  Send communication
+                </Button>
+              }
+            />
 
       <CommunicationPreferencesCard clientId={clientId} preferences={preferences} />
 

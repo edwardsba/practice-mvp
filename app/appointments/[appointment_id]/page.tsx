@@ -4,7 +4,6 @@ import { Suspense } from "react"
 import { AppointmentDetailsPage } from "@/components/appointments/appointment-details-page"
 import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
 import { getAppointmentDetails } from "@/lib/actions/appointments"
 import { requirePractitionerContext } from "@/lib/auth"
 
@@ -29,16 +28,6 @@ export default async function AppointmentDetailPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/appointments/[appointment_id]"
-          data={{
-            clientId: appointment.clientId,
-            appointmentId,
-            appointmentDate: appointment.appointmentDate,
-          }}
-        />
-      </div>
       <AppointmentDetailsPage
         details={details}
         autoOpenPreSession={promptPreSession === "1"}

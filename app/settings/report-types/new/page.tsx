@@ -1,6 +1,6 @@
 import { ReportTypeForm } from "@/components/settings/report-type-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
+import { PageHeader } from "@/components/shared/page-header"
 import { requirePractitionerContext } from "@/lib/auth"
 
 export default async function NewReportTypePage() {
@@ -8,14 +8,7 @@ export default async function NewReportTypePage() {
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/settings/report-types/new"
-        />
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Add report type
-        </h1>
-      </div>
+      <PageHeader page="/settings/report-types/new" title="New report type" />
       <ReportTypeForm
         practiceId={context.practiceId}
         cancelHref="/settings/report-types"

@@ -1,5 +1,7 @@
 "use client"
 
+import { PageHeader } from "@/components/shared/page-header"
+
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -22,7 +24,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import {
   Table,
   TableBody,
@@ -159,37 +160,43 @@ export function AppointmentDetails({
         </div>
       ) : null}
 
-      <EntityPageHeader
-        kicker="Appointment"
-        name={clientName}
-        subheading={formatAppointmentDateTime(
-          appointment.appointmentDate,
-          appointment.appointmentTime
-        )}
-        action={
-          linkedSessionNote ? (
-            <Button asChild variant="default">
-              <Link
-                href={`/session-notes/${linkedSessionNote.sessionNoteId}`}
-              >
-                View Session Note
-              </Link>
-            </Button>
-          ) : (
-            <form
-              action={createDraftSessionNote.bind(
-                null,
-                appointment.clientId,
-                appointmentId
+      <PageHeader
+              page="/appointments/[appointment_id]"
+              data={{
+                clientId: appointment.clientId,
+                appointmentId,
+                appointmentDate: appointment.appointmentDate,
+              }}
+              kicker="Appointment"
+              title={clientName}
+              summary={formatAppointmentDateTime(
+                appointment.appointmentDate,
+                appointment.appointmentTime
               )}
-            >
-              <Button type="submit" variant="default">
-                Create Session Note
-              </Button>
-            </form>
-          )
-        }
-      />
+              action={
+                linkedSessionNote ? (
+                  <Button asChild variant="default">
+                    <Link
+                      href={`/session-notes/${linkedSessionNote.sessionNoteId}`}
+                    >
+                      View session note
+                    </Link>
+                  </Button>
+                ) : (
+                  <form
+                    action={createDraftSessionNote.bind(
+                      null,
+                      appointment.clientId,
+                      appointmentId
+                    )}
+                  >
+                    <Button type="submit" variant="default">
+                      Add session note
+                    </Button>
+                  </form>
+                )
+              }
+            />
 
       <Card className="mb-6">
         <CardHeader className="flex flex-row items-center justify-between gap-3">

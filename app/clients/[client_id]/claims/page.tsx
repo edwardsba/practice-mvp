@@ -2,8 +2,7 @@ import { notFound } from "next/navigation"
 
 import { ClaimsFundingPage } from "@/components/funding/claims-funding-page"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { getReferralFundingCardData } from "@/lib/actions/funding"
 import { loadClaimsPageForClient } from "@/lib/funding/load-claims-page"
 
@@ -25,17 +24,12 @@ export default async function ClientClaimsPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/claims"
-          data={{ clientId, clientName: loaded.clientName }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Client"
-        name="Claims, referrals and funding"
-        subheading={loaded.clientName}
-      />
+      <PageHeader
+              page="/clients/[client_id]/claims"
+              data={{ clientId, clientName: loaded.clientName }}
+              kicker="Claims, referrals and funding"
+              title={loaded.clientName}
+            />
 
       <ClaimsFundingPage
         clientId={clientId}

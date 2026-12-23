@@ -3,10 +3,8 @@ import { notFound } from "next/navigation"
 import { deleteTreatmentPlan } from "@/app/clients/[client_id]/treatment-plan/actions"
 import { TreatmentPlanForm } from "@/components/treatment-plan/treatment-plan-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
+import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
-import { Badge } from "@/components/ui/badge"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import {
   loadTreatmentPlanForPractice,
   verifyClientInPractice,
@@ -71,18 +69,13 @@ export default async function EditTreatmentPlanPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/treatment-plan/[plan_id]/edit"
-          data={{ clientId, clientName, planId }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Treatment plan edit"
-        name={clientName}
-        subheading={`Saving creates version ${plan.versionNumber + 1} and archives prior versions.`}
-        badge={<Badge variant="secondary">Version {plan.versionNumber}</Badge>}
-      />
+      <PageHeader
+              page="/clients/[client_id]/treatment-plan/[plan_id]/edit"
+              data={{ clientId, clientName, planId }}
+              kicker="Edit treatment plan"
+              title={clientName}
+              summary={`Version ${plan.versionNumber} · Saving creates version ${plan.versionNumber + 1} and archives prior versions.`}
+            />
 
       <TreatmentPlanForm
         clientId={clientId}

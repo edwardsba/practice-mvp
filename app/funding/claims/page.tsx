@@ -1,9 +1,8 @@
 import Link from "next/link"
 
 import { AppShell } from "@/components/app-shell"
-import { RecordPageVisit } from "@/components/ui/back-button"
+import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
-import { ListPageHeader } from "@/components/ui/list-page-header"
 import {
   Table,
   TableBody,
@@ -22,15 +21,15 @@ export default async function ClaimsPage() {
 
   return (
     <AppShell>
-      <RecordPageVisit page="/funding/claims" />
-      <ListPageHeader
-        heading="Claims"
-        action={
-          <Button asChild>
-            <Link href="/funding/claims/new">Add Claim</Link>
-          </Button>
-        }
-      />
+      <PageHeader
+              page="/funding/claims"
+              title="Claims"
+              action={
+                <Button asChild>
+                  <Link href="/funding/claims/new">Add claim</Link>
+                </Button>
+              }
+            />
 
       <div className="rounded-lg border">
         <Table>

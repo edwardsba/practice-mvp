@@ -2,9 +2,8 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
+import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import {
   Card,
   CardContent,
@@ -45,24 +44,20 @@ export default async function AppointmentTypeDetailPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/settings/appointment-types/[type_id]"
-          data={{ typeId, typeName: type.nickname }}
-        />
-        <EntityPageHeader
-          kicker="Appointment type"
-          name={type.nickname}
-          subheading={`${formatAppointmentDuration(type.durationMinutes)} · ${type.claimTypeName ?? "No claim type"}`}
-          subheadingAction={
-            <Button variant="outline" size="sm" asChild>
-              <Link href={`/settings/appointment-types/${typeId}/edit`}>
-                Edit
-              </Link>
-            </Button>
-          }
-        />
-      </div>
+      <PageHeader
+                page="/settings/appointment-types/[type_id]"
+                data={{ typeId, typeName: type.nickname }}
+                kicker="Appointment type"
+                title={type.nickname}
+                summary={`${formatAppointmentDuration(type.durationMinutes)} · ${type.claimTypeName ?? "No claim type"}`}
+                action={
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href={`/settings/appointment-types/${typeId}/edit`}>
+                        Edit
+                      </Link>
+                    </Button>
+                  }
+              />
 
       <Card className="mb-6">
         <CardHeader>

@@ -41,8 +41,6 @@ export type BackButtonProps = {
   discardTitle?: string
   /** Custom sentence for the discard dialog (defaults to generic copy). */
   discardDescription?: string
-  /** Optional wrapper button class (e.g. sticky bar spacing). */
-  className?: string
   /** Identifying query keys to keep on the page href (e.g. clientId). */
   identifyingSearchKeys?: string[]
 }
@@ -70,7 +68,6 @@ export function BackButton({
   isDirty = false,
   discardTitle,
   discardDescription,
-  className,
   identifyingSearchKeys,
 }: BackButtonProps) {
   const entry = getPageEntry(page)
@@ -84,7 +81,7 @@ export function BackButton({
   return (
     <Suspense
       fallback={
-        <Button variant="ghost" size="sm" className={className ?? "mb-2 -ml-2"} asChild>
+        <Button variant="ghost" size="sm" className="mb-1 -ml-2 min-h-11" asChild>
           <Link href={defaultParent.href}>{defaultParent.label}</Link>
         </Button>
       }
@@ -96,7 +93,6 @@ export function BackButton({
         isDirty={isDirty}
         discardTitle={discardTitle}
         discardDescription={discardDescription}
-        className={className}
         identifyingSearchKeys={identifyingSearchKeys}
       />
     </Suspense>
@@ -110,7 +106,6 @@ function BackButtonInner({
   isDirty,
   discardTitle,
   discardDescription,
-  className,
   identifyingSearchKeys,
 }: {
   page: PageRegistryKey
@@ -119,7 +114,6 @@ function BackButtonInner({
   isDirty: boolean
   discardTitle?: string
   discardDescription?: string
-  className?: string
   identifyingSearchKeys?: string[]
 }) {
   const router = useRouter()
@@ -162,7 +156,7 @@ function BackButtonInner({
 
   return (
     <>
-      <Button variant="ghost" size="sm" className={className ?? "mb-2 -ml-2"} asChild>
+      <Button variant="ghost" size="sm" className="mb-1 -ml-2 min-h-11" asChild>
         <Link href={target.href} onClick={onClick}>
           {target.label}
         </Link>

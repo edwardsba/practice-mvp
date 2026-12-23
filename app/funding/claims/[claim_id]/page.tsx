@@ -2,6 +2,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
+import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -34,8 +35,6 @@ import {
   isNdisClaim,
 } from "@/lib/funding/format"
 import { formatReportType } from "@/lib/reports/snapshot"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import {
   DetailLine,
   DetailList,
@@ -79,22 +78,18 @@ export default async function ClaimDetailPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/funding/claims/[claim_id]"
-          data={{ clientId: claim.clientId, claimId }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Claim"
-        name={`${claim.clientFirstName} ${claim.clientLastName}`}
-        subheading={claim.claimTypeName}
-        subheadingAction={
-          <Button variant="outline" size="sm" asChild>
-            <Link href={editHref}>Edit</Link>
-          </Button>
-        }
-      />
+      <PageHeader
+              page="/funding/claims/[claim_id]"
+              data={{ clientId: claim.clientId, claimId }}
+              kicker="Claim"
+              title={`${claim.clientFirstName} ${claim.clientLastName}`}
+              summary={claim.claimTypeName}
+              action={
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={editHref}>Edit</Link>
+                </Button>
+              }
+            />
 
       <Card className="mb-6">
         <CardHeader>

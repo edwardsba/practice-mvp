@@ -3,8 +3,7 @@ import Link from "next/link"
 import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { PractitionerForm } from "@/app/practitioner/practitioner-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { formatPractitionerViewName } from "@/lib/practitioner/format"
 
 export default async function EditPractitionerPage() {
@@ -13,9 +12,7 @@ export default async function EditPractitionerPage() {
   if (!profile) {
     return (
       <AppShell>
-        <h1 className="mb-6 text-2xl font-semibold tracking-tight">
-          Edit profile
-        </h1>
+        <PageHeader page="/practitioner/edit" title="Edit profile" />
         <p className="text-muted-foreground">Practitioner profile not found.</p>
       </AppShell>
     )
@@ -23,15 +20,11 @@ export default async function EditPractitionerPage() {
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/practitioner/edit"
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Profile edit"
-        name={formatPractitionerViewName(profile)}
-      />
+      <PageHeader
+              page="/practitioner/edit"
+              kicker="Edit practitioner profile"
+              title={formatPractitionerViewName(profile)}
+            />
 
       <PractitionerForm profile={profile} />
     </AppShell>

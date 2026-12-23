@@ -2,8 +2,7 @@ import Link from "next/link"
 
 import { SessionNotesFilter } from "@/app/session-notes/session-notes-filter"
 import { AppShell } from "@/components/app-shell"
-import { RecordPageVisit } from "@/components/ui/back-button"
-import { ListPageHeader } from "@/components/ui/list-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { AsqStatusBadge } from "@/components/session-notes/asq-status-badge"
 import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
 import {
@@ -55,8 +54,10 @@ export default async function SessionNotesPage({
   )
   return (
     <AppShell>
-      <RecordPageVisit page="/session-notes" />
-      <ListPageHeader heading="Session Notes" />
+      <PageHeader
+              page="/session-notes"
+              title="Session notes"
+            />
 
       <div className="mb-6">
         <SessionNotesFilter currentFilter={filter} clientId={clientId} />

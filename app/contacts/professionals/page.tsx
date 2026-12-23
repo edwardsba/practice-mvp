@@ -1,9 +1,8 @@
 import Link from "next/link"
-import { RecordPageVisit } from "@/components/ui/back-button"
 
 import { AppShell } from "@/components/app-shell"
+import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
-import { ListPageHeader } from "@/components/ui/list-page-header"
 import {
   Table,
   TableBody,
@@ -22,15 +21,15 @@ export default async function ProfessionalsPage() {
 
   return (
     <AppShell>
-      <RecordPageVisit page="/contacts/professionals" />
-      <ListPageHeader
-        heading="Professionals"
-        action={
-          <Button asChild>
-            <Link href="/contacts/professionals/new">Add Professional</Link>
-          </Button>
-        }
-      />
+      <PageHeader
+              page="/contacts/professionals"
+              title="Professionals"
+              action={
+                <Button asChild>
+                  <Link href="/contacts/professionals/new">Add professional</Link>
+                </Button>
+              }
+            />
 
       <div className="rounded-lg border">
         <Table>

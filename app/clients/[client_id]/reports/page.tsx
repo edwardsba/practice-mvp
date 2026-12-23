@@ -3,10 +3,9 @@ import { notFound } from "next/navigation"
 import { and, eq, ne } from "drizzle-orm"
 
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
+import { PageHeader } from "@/components/shared/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import {
   Table,
   TableBody,
@@ -170,26 +169,22 @@ export default async function ClientReportsPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/reports"
-          data={{ clientId, clientName }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Reports"
-        name={clientName}
-        subheading={`${reports.length} report${reports.length === 1 ? "" : "s"}`}
-        action={
-          <Button asChild>
-            <Link
-              href={`/clients/${clientId}/reports/new`}
-            >
-              Create Report
-            </Link>
-          </Button>
-        }
-      />
+      <PageHeader
+              page="/clients/[client_id]/reports"
+              data={{ clientId, clientName }}
+              kicker="Reports"
+              title={clientName}
+              summary={`${reports.length} report${reports.length === 1 ? "" : "s"}`}
+              action={
+                <Button asChild>
+                  <Link
+                    href={`/clients/${clientId}/reports/new`}
+                  >
+                    Add report
+                  </Link>
+                </Button>
+              }
+            />
 
       <div className="rounded-lg border">
         <Table>

@@ -2,6 +2,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
+import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -18,8 +19,6 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   DetailLine,
@@ -123,32 +122,28 @@ export default async function FundingApprovalDetailPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/funding/approvals/[approval_id]"
-          data={{
-            clientId: approval.clientId,
-            approvalId,
-            claimId: approval.claimId ?? undefined,
-          }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Funding approval"
-        name={`${approval.clientFirstName} ${approval.clientLastName}`}
-        subheading={approval.approvalTypeName ?? undefined}
-        badge={
-          <StatusBadge
-            status={approval.approvalStatus}
-            statusMap={FUNDING_APPROVAL_STATUS_CONFIG}
-          />
-        }
-        subheadingAction={
-          <Button variant="outline" size="sm" asChild>
-            <Link href={editHref}>Edit</Link>
-          </Button>
-        }
-      />
+      <PageHeader
+              page="/funding/approvals/[approval_id]"
+              data={{
+                  clientId: approval.clientId,
+                  approvalId,
+                  claimId: approval.claimId ?? undefined,
+                }}
+              kicker="Funding approval"
+              title={`${approval.clientFirstName} ${approval.clientLastName}`}
+              summary={approval.approvalTypeName ?? undefined}
+              badge={
+                <StatusBadge
+                  status={approval.approvalStatus}
+                  statusMap={FUNDING_APPROVAL_STATUS_CONFIG}
+                />
+              }
+              action={
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={editHref}>Edit</Link>
+                </Button>
+              }
+            />
 
       <Card className="mb-6">
         <CardHeader>

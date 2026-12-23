@@ -3,8 +3,7 @@ import { notFound } from "next/navigation"
 import { getActiveClients } from "@/app/clients/actions"
 import { ClaimForm } from "@/components/funding/claim-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { getClaimById, getClaimTypes, deleteClaim, getClaimDeleteStatus } from "@/lib/actions/funding"
 import { getProfessionalOrganisations } from "@/lib/actions/contacts"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -34,17 +33,13 @@ export default async function EditClaimPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/funding/claims/[claim_id]/edit"
-          data={{ clientId: claim.clientId, claimId }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Claim edit"
-        name={`${claim.clientFirstName} ${claim.clientLastName}`}
-        subheading={claim.claimTypeName}
-      />
+      <PageHeader
+              page="/funding/claims/[claim_id]/edit"
+              data={{ clientId: claim.clientId, claimId }}
+              kicker="Edit claim"
+              title={`${claim.clientFirstName} ${claim.clientLastName}`}
+              summary={claim.claimTypeName}
+            />
 
       <ClaimForm
         clients={clients}

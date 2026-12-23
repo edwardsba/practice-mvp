@@ -4,8 +4,7 @@ import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { getMembership } from "@/lib/actions/practitioner-practice"
 import { MembershipForm } from "@/components/practitioner/membership-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { requirePractitionerContext } from "@/lib/auth"
 
 export default async function EditMembershipPage({
@@ -24,17 +23,13 @@ export default async function EditMembershipPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/practitioner/memberships/[membership_id]/edit"
-          data={{ membershipId }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Practice membership edit"
-        name={membership.practiceName}
-        subheading={membership.role}
-      />
+      <PageHeader
+              page="/practitioner/memberships/[membership_id]/edit"
+              data={{ membershipId }}
+              kicker="Edit practice membership"
+              title={membership.practiceName}
+              summary={membership.role}
+            />
 
       <MembershipForm
         practices={[]}

@@ -4,9 +4,8 @@ import { and, desc, eq } from "drizzle-orm"
 import { ReportForm } from "@/app/clients/[client_id]/reports/new/report-form"
 import { deleteReportDraft } from "@/app/clients/[client_id]/reports/[report_id]/edit/actions"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
+import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import {
   clients,
   practitionerProfiles,
@@ -203,21 +202,17 @@ export default async function EditReportPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/reports/[report_id]/edit"
-          data={{ clientId, clientName, reportId }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker={isFinalised ? "Report edit new version" : "Report edit"}
-        name={clientName}
-        subheading={
-          isFinalised
-            ? "Saving creates a new version; the original stays on file."
-            : undefined
-        }
-      />
+      <PageHeader
+              page="/clients/[client_id]/reports/[report_id]/edit"
+              data={{ clientId, clientName, reportId }}
+              kicker="Edit report"
+              title={clientName}
+              summary={
+                isFinalised
+                  ? "Saving creates a new version; the original stays on file."
+                  : undefined
+              }
+            />
 
       <ReportForm
         clientId={clientId}

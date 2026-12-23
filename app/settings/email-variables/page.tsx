@@ -1,6 +1,5 @@
 import { AppShell } from "@/components/app-shell"
-import { RecordPageVisit } from "@/components/ui/back-button"
-import { ListPageHeader } from "@/components/ui/list-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import {
   Card,
   CardContent,
@@ -23,12 +22,14 @@ export default async function EmailVariablesPage() {
 
   return (
     <AppShell>
-      <RecordPageVisit page="/settings/email-variables" />
-      <ListPageHeader heading="Email Variables" />
+      <PageHeader
+              page="/settings/email-variables"
+              title="Email variables"
+            />
 
       <Card>
         <CardHeader>
-          <CardTitle>Email Variables</CardTitle>
+          <CardTitle>Email variables</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="rounded-lg border">

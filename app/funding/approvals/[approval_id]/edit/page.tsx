@@ -3,8 +3,7 @@ import { notFound } from "next/navigation"
 import { getActiveClients } from "@/app/clients/actions"
 import { FundingApprovalForm } from "@/components/funding/funding-approval-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import {
   getClaimsForClientDropdown,
   getFundingApprovalById,
@@ -68,21 +67,17 @@ export default async function EditFundingApprovalPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/funding/approvals/[approval_id]/edit"
-          data={{
-            clientId: approval.clientId,
-            approvalId,
-            claimId: approval.claimId ?? undefined,
-          }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Funding approval edit"
-        name={`${approval.clientFirstName} ${approval.clientLastName}`}
-        subheading={approval.approvalTypeName ?? undefined}
-      />
+      <PageHeader
+              page="/funding/approvals/[approval_id]/edit"
+              data={{
+                  clientId: approval.clientId,
+                  approvalId,
+                  claimId: approval.claimId ?? undefined,
+                }}
+              kicker="Edit funding approval"
+              title={`${approval.clientFirstName} ${approval.clientLastName}`}
+              summary={approval.approvalTypeName ?? undefined}
+            />
 
       <FundingApprovalForm
         practiceId={context.practiceId}

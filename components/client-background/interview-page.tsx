@@ -1044,7 +1044,6 @@ export function InterviewPage({
             data={{ clientId, clientName: liveClientName }}
             isDirty={hasHeldTaps}
             discardDescription={DISCARD_HELD_DESCRIPTION}
-            className="-ml-2 min-h-11 px-2"
           />
         </div>
         <div className="flex items-start justify-between gap-3 pb-2">

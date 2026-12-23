@@ -1,8 +1,7 @@
 import { getActiveClients } from "@/app/clients/actions"
 import { FundingApprovalForm } from "@/components/funding/funding-approval-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { ListPageHeader } from "@/components/ui/list-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import {
   getClaimById,
   getClaims,
@@ -107,23 +106,21 @@ export default async function NewFundingApprovalPage({
 
   const heading =
     kind?.trim().toLowerCase() === "referral"
-      ? "Add referral"
-      : "Add funding approval"
+      ? "New referral"
+      : "New funding approval"
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/funding/approvals/new"
-          data={{
-            clientId: initialClientId,
-            queryClientId: initialClientId,
-            claimId: initialClaimId,
-          }}
-          identifyingSearchKeys={["claimId", "claim_id", "clientId", "client_id"]}
-        />
-      </div>
-      <ListPageHeader heading={heading} />
+      <PageHeader
+              page="/funding/approvals/new"
+              data={{
+                  clientId: initialClientId,
+                  queryClientId: initialClientId,
+                  claimId: initialClaimId,
+                }}
+              identifyingSearchKeys={["claimId", "claim_id", "clientId", "client_id"]}
+              title={heading}
+            />
 
       <FundingApprovalForm
         practiceId={context.practiceId}

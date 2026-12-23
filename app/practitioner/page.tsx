@@ -1,10 +1,9 @@
 import Link from "next/link"
-import { RecordPageVisit } from "@/components/ui/back-button"
 
 import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { AppShell } from "@/components/app-shell"
+import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import {
   Card,
   CardContent,
@@ -45,8 +44,7 @@ export default async function PractitionerPage() {
   if (!profile) {
     return (
       <AppShell>
-      <RecordPageVisit page="/practitioner" />
-        <h1 className="mb-6 text-2xl font-semibold tracking-tight">Profile</h1>
+        <PageHeader page="/practitioner" title="Profile" />
         <p className="text-muted-foreground">Practitioner profile not found.</p>
       </AppShell>
     )
@@ -54,19 +52,20 @@ export default async function PractitionerPage() {
 
   return (
     <AppShell>
-      <EntityPageHeader
-        kicker="Profile"
-        name={formatPractitionerViewName(profile)}
-        subheading={formatPractitionerRegistration(
-          profile.registrationBody,
-          profile.registrationNumber
-        )}
-        subheadingAction={
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/practitioner/edit">Edit</Link>
-          </Button>
-        }
-      />
+      <PageHeader
+              page="/practitioner"
+              kicker="Profile"
+              title={formatPractitionerViewName(profile)}
+              summary={formatPractitionerRegistration(
+                profile.registrationBody,
+                profile.registrationNumber
+              )}
+              action={
+                <Button variant="outline" size="sm" asChild>
+                  <Link href="/practitioner/edit">Edit</Link>
+                </Button>
+              }
+            />
 
       <Card className="mb-6">
         <CardHeader>

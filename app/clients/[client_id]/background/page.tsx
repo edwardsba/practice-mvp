@@ -2,10 +2,9 @@ import { notFound } from "next/navigation"
 import { and, eq } from "drizzle-orm"
 
 import { AppShell } from "@/components/app-shell"
+import { PageHeader } from "@/components/shared/page-header"
 import { ClientBackgroundPage } from "@/components/client-background/client-background-page"
 import { StartBackgroundInterviewButton } from "@/components/client-background/start-background-interview-button"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import { clients } from "@/db/schema"
 import { getReferralFundingCardData } from "@/lib/actions/funding"
 import {
@@ -192,23 +191,19 @@ export default async function ClientBackgroundRoute({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/background"
-          data={{ clientId, clientName }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Client background"
-        name={clientName}
-        subheading="Intake details, background and history"
-        action={
-          <StartBackgroundInterviewButton
-            clientId={clientId}
-            inProgress={Boolean(inProgress)}
-          />
-        }
-      />
+      <PageHeader
+              page="/clients/[client_id]/background"
+              data={{ clientId, clientName }}
+              kicker="Client background"
+              title={clientName}
+              summary="Intake details, background and history"
+              action={
+                <StartBackgroundInterviewButton
+                  clientId={clientId}
+                  inProgress={Boolean(inProgress)}
+                />
+              }
+            />
       <ClientBackgroundPage
         clientId={clientId}
         clientName={clientName}

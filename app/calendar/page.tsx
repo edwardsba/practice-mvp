@@ -7,7 +7,7 @@ import { CalendarControls } from "@/components/calendar/calendar-controls"
 import { CalendarMonthView } from "@/components/calendar/calendar-month-view"
 import { CalendarTimedGrid } from "@/components/calendar/calendar-timed-grid"
 import { AppShell } from "@/components/app-shell"
-import { RecordPageVisit } from "@/components/ui/back-button"
+import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
 import { getMemberships } from "@/lib/actions/practitioner-practice"
 import { loadAppointmentsForPractitionerInRange } from "@/lib/appointments/load"
@@ -75,20 +75,22 @@ export default async function CalendarPage({
 
   return (
     <AppShell>
-      <RecordPageVisit page="/calendar" />
-      <div className="mb-6 hidden sm:flex sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Calendar</h1>
-        <Button asChild>
-          <Link
-            href={newAppointmentPanelHref("/calendar", calendarParams, {
-              date: anchorDate,
-              clientId,
-            })}
-          >
-            New Appointment
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        page="/calendar"
+        title="Calendar"
+        action={
+          <Button asChild>
+            <Link
+              href={newAppointmentPanelHref("/calendar", calendarParams, {
+                date: anchorDate,
+                clientId,
+              })}
+            >
+              New appointment
+            </Link>
+          </Button>
+        }
+      />
 
       <div className="mb-4 sm:mb-6">
         <CalendarControls

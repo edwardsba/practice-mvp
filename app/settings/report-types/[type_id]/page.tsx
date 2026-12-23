@@ -2,9 +2,8 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
+import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import {
   Card,
   CardContent,
@@ -31,22 +30,18 @@ export default async function ReportTypeDetailPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/settings/report-types/[type_id]"
-          data={{ typeId, typeName: reportType.name }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Report type"
-        name={reportType.name}
-        subheading={REPORT_TEMPLATE_LABELS[resolveTemplateKey(reportType.templateKey)]}
-        subheadingAction={
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/settings/report-types/${typeId}/edit`}>Edit</Link>
-          </Button>
-        }
-      />
+      <PageHeader
+              page="/settings/report-types/[type_id]"
+              data={{ typeId, typeName: reportType.name }}
+              kicker="Report type"
+              title={reportType.name}
+              summary={REPORT_TEMPLATE_LABELS[resolveTemplateKey(reportType.templateKey)]}
+              action={
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`/settings/report-types/${typeId}/edit`}>Edit</Link>
+                </Button>
+              }
+            />
 
       <Card>
         <CardHeader>

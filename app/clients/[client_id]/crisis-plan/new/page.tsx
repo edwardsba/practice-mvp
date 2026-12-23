@@ -3,8 +3,7 @@ import { notFound } from "next/navigation"
 
 import { CrisisPlanForm } from "@/components/crisis-plan/crisis-plan-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import {
   loadEmergencyContacts,
   verifyClientInPractice,
@@ -29,17 +28,12 @@ export default async function NewCrisisPlanPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/crisis-plan/new"
-          data={{ clientId, clientName }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Crisis plan"
-        name={clientName}
-        subheading="New crisis plan"
-      />
+      <PageHeader
+              page="/clients/[client_id]/crisis-plan/new"
+              data={{ clientId, clientName }}
+              kicker="New crisis plan"
+              title={clientName}
+            />
 
       <CrisisPlanForm
         clientId={clientId}

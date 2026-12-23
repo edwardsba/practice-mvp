@@ -1,9 +1,8 @@
 import Link from "next/link"
-import { RecordPageVisit } from "@/components/ui/back-button"
 
 import { AppShell } from "@/components/app-shell"
+import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
-import { ListPageHeader } from "@/components/ui/list-page-header"
 import {
   Table,
   TableBody,
@@ -22,15 +21,15 @@ export default async function ReportTypesPage() {
 
   return (
     <AppShell>
-      <RecordPageVisit page="/settings/report-types" />
-      <ListPageHeader
-        heading="Report Types"
-        action={
-          <Button asChild>
-            <Link href="/settings/report-types/new">Add Report Type</Link>
-          </Button>
-        }
-      />
+      <PageHeader
+              page="/settings/report-types"
+              title="Report types"
+              action={
+                <Button asChild>
+                  <Link href="/settings/report-types/new">Add report type</Link>
+                </Button>
+              }
+            />
 
       <div className="rounded-lg border">
         <Table>

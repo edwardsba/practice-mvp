@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { OrganisationForm } from "@/components/contacts/organisation-form"
 import {
   getProfessionalOrganisationById,
@@ -31,16 +30,12 @@ export default async function EditOrganisationPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/contacts/organisations/[organisation_id]/edit"
-          data={{ organisationId, organisationName: organisation.organisationName }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Professional organisation edit"
-        name={organisation.organisationName}
-      />
+      <PageHeader
+              page="/contacts/organisations/[organisation_id]/edit"
+              data={{ organisationId, organisationName: organisation.organisationName }}
+              kicker="Edit organisation"
+              title={organisation.organisationName}
+            />
 
       <OrganisationForm
         action={saveProfessionalOrganisationAction.bind(

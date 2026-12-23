@@ -2,8 +2,8 @@ import Link from "next/link"
 
 import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { AppShell } from "@/components/app-shell"
+import { PageHeader } from "@/components/shared/page-header"
 import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
-import { RecordPageVisit } from "@/components/ui/back-button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   formatAppointmentTime,
@@ -43,8 +43,8 @@ export default async function DashboardPage() {
     : "Welcome"
 
   return (
-    <AppShell title={welcomeHeading}>
-      <RecordPageVisit page="/dashboard" />
+    <AppShell>
+      <PageHeader page="/dashboard" title={welcomeHeading} />
       <div className="space-y-6">
         <Card>
           <CardHeader>

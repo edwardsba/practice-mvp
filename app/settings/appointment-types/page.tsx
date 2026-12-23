@@ -1,10 +1,9 @@
 import Link from "next/link"
-import { RecordPageVisit } from "@/components/ui/back-button"
 
 import { AppShell } from "@/components/app-shell"
+import { PageHeader } from "@/components/shared/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ListPageHeader } from "@/components/ui/list-page-header"
 import {
   Table,
   TableBody,
@@ -27,17 +26,17 @@ export default async function AppointmentTypesPage() {
 
   return (
     <AppShell>
-      <RecordPageVisit page="/settings/appointment-types" />
-      <ListPageHeader
-        heading="Appointment Types"
-        action={
-          <Button asChild>
-            <Link href="/settings/appointment-types/new">
-              Add Appointment Type
-            </Link>
-          </Button>
-        }
-      />
+      <PageHeader
+              page="/settings/appointment-types"
+              title="Appointment types"
+              action={
+                <Button asChild>
+                  <Link href="/settings/appointment-types/new">
+                    Add appointment type
+                  </Link>
+                </Button>
+              }
+            />
 
       <div className="rounded-lg border">
         <Table>

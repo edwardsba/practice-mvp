@@ -3,8 +3,7 @@ import { and, eq } from "drizzle-orm"
 
 import { FeedbackOverTimeTable } from "@/app/clients/[client_id]/assessments/feedback/feedback-over-time-table"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { clients } from "@/db/schema"
 import { loadPsfFeedbackForClient } from "@/lib/assessments/load-psf-feedback"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -45,17 +44,13 @@ export default async function ClientFeedbackPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/assessments/feedback"
-          data={{ clientId, clientName }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Feedback"
-        name={clientName}
-        subheading="Post-session feedback over time"
-      />
+      <PageHeader
+              page="/clients/[client_id]/assessments/feedback"
+              data={{ clientId, clientName }}
+              kicker="Feedback"
+              title={clientName}
+              summary="Post-session feedback over time"
+            />
 
       <FeedbackOverTimeTable
         clientId={clientId}

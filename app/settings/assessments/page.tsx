@@ -1,8 +1,7 @@
 import Link from "next/link"
-import { RecordPageVisit } from "@/components/ui/back-button"
 
 import { AppShell } from "@/components/app-shell"
-import { ListPageHeader } from "@/components/ui/list-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import {
   Table,
   TableBody,
@@ -29,8 +28,10 @@ export default async function AssessmentDefinitionsPage() {
 
   return (
     <AppShell>
-      <RecordPageVisit page="/settings/assessments" />
-      <ListPageHeader heading="Assessment Definitions" />
+      <PageHeader
+              page="/settings/assessments"
+              title="Assessments"
+            />
 
       <div className="rounded-lg border">
         <Table>

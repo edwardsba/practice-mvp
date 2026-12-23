@@ -3,11 +3,10 @@ import { notFound } from "next/navigation"
 
 import { SageSrDiagnosticReportEditor } from "@/app/clients/[client_id]/reports/sage-sr/[report_id]/sage-sr-diagnostic-report-editor"
 import { AppShell } from "@/components/app-shell"
+import { PageHeader } from "@/components/shared/page-header"
 import { SageSrDiagnosticReportContentView } from "@/components/report/sage-sr-diagnostic-report-content-view"
 import { SageSrReportActionsToolbar } from "@/components/report/sage-sr-report-actions-toolbar"
-import { BackButton } from "@/components/ui/back-button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { clients, sageSrDiagnosticReports } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -101,40 +100,36 @@ export default async function SavedSageSrDiagnosticReportPage({
 
   return (
     <AppShell>
-      <div className="mb-6 no-print">
-        <BackButton
-          page="/clients/[client_id]/reports/sage-sr/[report_id]"
-          data={{ clientId, clientName, reportId }}
-        />
-      </div>
       <div className="no-print">
-        <EntityPageHeader
-          kicker="Report"
-          name={clientName}
-          subheading={reportTitle}
-          badge={
-            <StatusBadge
-              status={report.reportStatus}
-              statusMap={REPORT_STATUS_CONFIG}
-            />
-          }
-          actionRow={
-            isFinalised ? (
-              <SageSrReportActionsToolbar
-                reportId={reportId}
-                templateVariables={{
-                  recipient_name: "Colleague",
-                  client_name: clientName,
-                  report_title: reportTitle,
-                  report_title_lower: reportTitle.toLowerCase(),
-                  practice_name: emailContext?.practiceName ?? "your practice",
-                  practitioner_name:
-                    emailContext?.practitionerName ?? "your practitioner",
-                }}
+        <PageHeader
+                page="/clients/[client_id]/reports/sage-sr/[report_id]"
+                data={{ clientId, clientName, reportId }}
+                kicker="Report"
+                title={clientName}
+                summary={reportTitle}
+                badge={
+                    <StatusBadge
+                      status={report.reportStatus}
+                      statusMap={REPORT_STATUS_CONFIG}
+                    />
+                  }
+                action={
+                    isFinalised ? (
+                      <SageSrReportActionsToolbar
+                        reportId={reportId}
+                        templateVariables={{
+                          recipient_name: "Colleague",
+                          client_name: clientName,
+                          report_title: reportTitle,
+                          report_title_lower: reportTitle.toLowerCase(),
+                          practice_name: emailContext?.practiceName ?? "your practice",
+                          practitioner_name:
+                            emailContext?.practitionerName ?? "your practitioner",
+                        }}
+                      />
+                    ) : undefined
+                  }
               />
-            ) : undefined
-          }
-        />
       </div>
 
       <Card className="no-print mb-6">

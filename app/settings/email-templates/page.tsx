@@ -1,10 +1,9 @@
 import Link from "next/link"
-import { RecordPageVisit } from "@/components/ui/back-button"
 
 import { EmailTemplateForm } from "@/components/email-templates/email-template-form"
 import { AppShell } from "@/components/app-shell"
+import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
-import { ListPageHeader } from "@/components/ui/list-page-header"
 import {
   Table,
   TableBody,
@@ -27,15 +26,15 @@ export default async function EmailTemplatesPage() {
 
   return (
     <AppShell>
-      <RecordPageVisit page="/settings/email-templates" />
-      <ListPageHeader
-        heading="Email Templates"
-        action={
-          <Button asChild>
-            <Link href="/settings/email-templates/new">Add Template</Link>
-          </Button>
-        }
-      />
+      <PageHeader
+              page="/settings/email-templates"
+              title="Email templates"
+              action={
+                <Button asChild>
+                  <Link href="/settings/email-templates/new">Add template</Link>
+                </Button>
+              }
+            />
 
       <div className="rounded-lg border">
         <Table>

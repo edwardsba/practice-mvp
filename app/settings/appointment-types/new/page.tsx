@@ -1,6 +1,6 @@
 import { AppointmentTypeForm } from "@/components/appointment-types/appointment-type-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
+import { PageHeader } from "@/components/shared/page-header"
 import { getClaimTypesForAppointmentTypes } from "@/lib/actions/appointment-types"
 import { requirePractitionerContext } from "@/lib/auth"
 
@@ -10,14 +10,7 @@ export default async function NewAppointmentTypePage() {
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/settings/appointment-types/new"
-        />
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Add appointment type
-        </h1>
-      </div>
+      <PageHeader page="/settings/appointment-types/new" title="New appointment type" />
 
       <AppointmentTypeForm
         practiceId={context.practiceId}

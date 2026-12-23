@@ -1,87 +1,61 @@
 /**
- * Guard: no assessment-specific radio UIs outside the allow-list.
- * Reads repo files only (no database). See AGENTS.md —
- * "Assessments: one shared form, one shared results view."
+ * Guard: no assessment-specific radio UIs outside the shared parts.
+ * Reads code with the shared TypeScript tools (GU-10).
  */
 
 import assert from "node:assert/strict"
-import { readdirSync, readFileSync, statSync } from "node:fs"
-import { join, relative } from "node:path"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 
-const REPO_ROOT = join(import.meta.dirname, "../..")
+import {
+  REPO_ROOT,
+  attribute,
+  collectJsxElements,
+  parseSource,
+  walkRepoFiles,
+} from "@/lib/ui/guard-tools"
 
 const AGENTS_HINT =
   "Read AGENTS.md — Assessments: one shared form, one shared results view."
 
-/** Paths relative to repo root → one-line reason. */
-const RADIO_ALLOWLIST: Record<string, string> = {
-  "components/shared/fields/radio-option-list.tsx":
-    "Shared single-choice rows (FD-4)",
-  "components/shared/fields/single-choice-field.tsx":
-    "Shared single-choice field (FD-4, FD-5)",
-  "components/assessments/form/radio-option-list.tsx":
-    "Re-export of shared radio rows",
-  "components/assessments/form/element-control.tsx":
-    "Shared form control (delegates to SingleChoiceField)",
-  "components/assessments/form/list-entry-input.tsx":
-    "Shared person_list / history_list entry editor (uses radio-option-list)",
-  "components/ui/radio-group.tsx": "shadcn RadioGroup primitive",
-  "components/ui/dropdown-menu.tsx":
-    "shadcn DropdownMenuRadioGroup primitive (non-assessment)",
-  "components/treatment-plan/form-fields.tsx":
-    "Treatment-plan single-select fields (non-assessment)",
-  "components/funding/funding-approval-form.tsx":
-    "Funding approval form radios (non-assessment)",
-  "components/funding/claim-form.tsx":
-    "NDIS plan management radios (non-assessment)",
-  "components/client-background/relationship-panel-shared.tsx":
-    "Relationship panel radios (non-assessment)",
-  "app/clients/[client_id]/reports/new/report-form.tsx":
-    "Report form recipient radios (non-assessment)",
-}
+/** Shared implementations, not page exceptions. */
+const SHARED_RADIO = new Set([
+  "components/shared/fields/radio-option-list.tsx",
+  "components/ui/radio-group.tsx",
+  "components/ui/dropdown-menu.tsx",
+])
 
-const RADIO_PATTERN =
-  /\bRadioGroup\b|type\s*=\s*["']radio["']|type:\s*["']radio["']/
-
-function walkTsx(dir: string, out: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    if (name === "node_modules" || name === ".next" || name === "public") {
-      continue
+export function checkRadioSource(rel: string, source: string): string[] {
+  if (!rel.endsWith(".tsx")) return []
+  if (SHARED_RADIO.has(rel)) return []
+  const hits: string[] = []
+  for (const element of collectJsxElements(parseSource(rel, source))) {
+    if (element.realName === "RadioGroup" || element.realName === "RadioGroupItem") {
+      hits.push(`${rel}: RadioGroup`)
     }
-    const full = join(dir, name)
-    const st = statSync(full)
-    if (st.isDirectory()) {
-      walkTsx(full, out)
-      continue
+    const type = attribute(element, "type")
+    if (element.realName === "input" && type.status === "known" && type.value === "radio") {
+      hits.push(`${rel}: type="radio"`)
     }
-    if (name.endsWith(".tsx")) out.push(full)
   }
-  return out
+  return [...new Set(hits)]
 }
 
-const scopes = [join(REPO_ROOT, "app"), join(REPO_ROOT, "components")]
+const broken = `export function F() { return <input type={"radio"} /> }`
+const correct = `export function F() { return <div /> }`
+assert.ok(checkRadioSource("components/broken.tsx", broken).some((hit) => hit.includes("radio")))
+assert.deepEqual(checkRadioSource("components/ok.tsx", correct), [])
+console.log("broken radio type in braces:", checkRadioSource("components/broken.tsx", broken).join(" | "))
+
 const offenders: string[] = []
-
-for (const scope of scopes) {
-  for (const file of walkTsx(scope)) {
-    const rel = relative(REPO_ROOT, file).replace(/\\/g, "/")
-    const source = readFileSync(file, "utf8")
-    if (!RADIO_PATTERN.test(source)) continue
-    if (RADIO_ALLOWLIST[rel]) continue
-    offenders.push(rel)
-  }
+for (const rel of walkRepoFiles(["app", "components"], [".tsx"])) {
+  offenders.push(...checkRadioSource(rel, readFileSync(join(REPO_ROOT, rel), "utf8")))
 }
 
 assert.deepEqual(
   offenders,
   [],
-  `Radio UI outside allow-list:\n${offenders.map((f) => `  - ${f}`).join("\n")}\n${AGENTS_HINT}`
+  `Radio UI outside the shared parts:\n${offenders.map((f) => `  - ${f}`).join("\n")}\n${AGENTS_HINT}`
 )
 console.log("ok — no unexpected radio UI under app/ or components/")
-
-for (const [path, reason] of Object.entries(RADIO_ALLOWLIST)) {
-  assert.ok(reason.trim().length > 0, `allow-list reason required for ${path}`)
-}
-console.log(`ok — allow-list has ${Object.keys(RADIO_ALLOWLIST).length} entries with reasons`)
-
 console.log("\nshared-form-guard.selftest.ts: ok")

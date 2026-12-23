@@ -1,3 +1,4 @@
+import { InternalError } from "@/lib/ui/user-message"
 /**
  * Page registry (NV-8): every typed page's route, type, default parent and label.
  * Default parents match design guide 13B exactly.
@@ -151,7 +152,7 @@ export type PageRegistryEntry = {
 
 function requireClientId(data: PageNavData): string {
   const id = data.clientId ?? data.queryClientId
-  if (!id) throw new Error("clientId required for this page")
+  if (!id) throw new InternalError("clientId required for this page")
   return id
 }
 

@@ -5,8 +5,13 @@ import type { CSSProperties, ReactNode } from "react"
 import { treeBarStyle } from "@/lib/client-background/tree-add"
 import {
   treeBarColours,
+  treeHoverClass,
+  treeInkClass,
+  treeLayer4TitleInkClass,
+  treeMetaClass,
   treeSelectedSurfaceClass,
   treeSelectedTitleClass,
+  treeTagFillClass,
 } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
@@ -26,7 +31,7 @@ export function treeConnectorStyle(
   }
 }
 
-export const treeLayer1ClassName = "text-[15px] font-bold text-zinc-900"
+export const treeLayer1ClassName = `text-[15px] font-bold ${treeInkClass}`
 
 /**
  * Indent + space for the straight left bar. The bar itself is a separate
@@ -66,23 +71,23 @@ function shellBase(_layer: 2 | 3 | 4): string {
 
 export const treeLayer2ShellClassName = shellBase(2)
 export const treeLayer2TitleClassName = "text-base font-semibold"
-export const treeLayer2MetaClassName = "text-[13px] text-zinc-600"
+export const treeLayer2MetaClassName = `text-[13px] ${treeMetaClass}`
 
 export const treeLayer3ShellClassName = shellBase(3)
 export const treeLayer3TitleClassName = "text-[15px] font-medium"
-export const treeLayer3MetaClassName = "text-[13px] text-zinc-600"
+export const treeLayer3MetaClassName = `text-[13px] ${treeMetaClass}`
 export const treeLayer3AvatarClassName =
   "flex size-[26px] shrink-0 items-center justify-center rounded-full text-xs font-medium"
 
 export const treeLayer4ShellClassName = shellBase(4)
-export const treeLayer4TitleClassName = "text-sm font-normal text-zinc-700"
-export const treeLayer4MetaClassName = "text-[13px] text-zinc-600"
+export const treeLayer4TitleClassName = `text-sm font-normal ${treeLayer4TitleInkClass}`
+export const treeLayer4MetaClassName = `text-[13px] ${treeMetaClass}`
 export const treeLayer4AvatarClassName =
   "flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-medium"
 
 /** Small grey tag for event types (Episode / Treatment / Other / Step). */
 export const treeEventTagClassName =
-  "shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-zinc-100 text-zinc-600"
+  `shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${treeTagFillClass} ${treeMetaClass}`
 
 /**
  * Hover / selected fills. Soft corners sit on the fill only — the left bar is a
@@ -97,7 +102,7 @@ export function treeItemStateClassName(options: {
   void options.square
   return cn(
     "rounded-r-md rounded-l-none focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-    options.interactive !== false && "hover:bg-zinc-100",
+    options.interactive !== false && treeHoverClass,
     options.selected && treeSelectedSurfaceClass
   )
 }
@@ -129,7 +134,7 @@ export function TreeInlineSelect({
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
       {label ? (
-        <label htmlFor={id} className="text-[13px] font-medium text-zinc-900">
+        <label htmlFor={id} className={`text-[13px] font-medium ${treeInkClass}`}>
           {label}
         </label>
       ) : null}

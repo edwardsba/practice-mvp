@@ -1,6 +1,7 @@
 "use client"
 
 import { DeleteConfirmationButton } from "@/components/delete-confirmation-button"
+import { throwDeleteFailure } from "@/lib/delete/throw-delete-failure"
 
 type DeleteResult = {
   error?: string
@@ -38,9 +39,7 @@ export function EntityDeleteSection({
         const result = await deleteAction(
           requiresReportConfirmation ? { acknowledgeReports: true } : undefined
         )
-        if (result?.error || result?.blockedReason) {
-          throw new Error(result.error ?? result.blockedReason)
-        }
+        throwDeleteFailure(result)
       }}
     />
   )

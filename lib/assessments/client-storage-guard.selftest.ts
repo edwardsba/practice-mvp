@@ -33,6 +33,12 @@ const scopes = [
   join(REPO_ROOT, "components/assessments"),
 ]
 
+const brokenStorage = `export function save() { localStorage.setItem("answers", "x") }`
+const correctStorage = `export function save() { return "answers" }`
+assert.ok(STORAGE_PATTERN.test(brokenStorage), "localStorage in a client form must be reported")
+assert.equal(STORAGE_PATTERN.test(correctStorage), false)
+console.log("broken localStorage:", "localStorage")
+
 const offenders: string[] = []
 for (const scope of scopes) {
   for (const file of walkTs(scope)) {

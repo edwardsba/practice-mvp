@@ -3,14 +3,14 @@
 import Link from "next/link"
 import { useActionState, useState, type ReactNode } from "react"
 
-import { EditableParagraph } from "@/components/report/editable-paragraph"
+import { DocumentTextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
   finaliseSageDiagnosticReportAction,
   type FinaliseSageDiagnosticReportState,
 } from "@/app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions"
 import type { SageSrDiagnosticReportContent } from "@/lib/assessment-summary/load-sage-sr-diagnostic-report"
-import { statusColours } from "@/lib/ui/status-colours"
+import { documentPaperClass, statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 const BACKGROUND_FIELD_LABELS = {
@@ -32,7 +32,7 @@ function FieldCaption({ children }: { children: ReactNode }) {
 
 /**
  * Editable draft view for a SAGE-SR Diagnostic Report. Every prose field the
- * read-only view renders is editable via EditableParagraph (not Tiptap) — the
+ * read-only view renders is editable via DocumentTextField (not Tiptap) — the
  * content is already structured as discrete paragraphs, and Ben's instruction
  * was metadata-only / no letter style. Only fields present in the generated
  * content are offered; null sections stay omitted rather than becoming blank
@@ -69,29 +69,31 @@ export function SageSrDiagnosticReportEditor({
         value={JSON.stringify(content)}
       />
 
-      <div className="rounded-xl border bg-white p-8 shadow-sm">
-        <article className="report-document mx-auto max-w-3xl space-y-6 bg-white text-foreground">
+      <div className={`rounded-xl border ${documentPaperClass} p-8 shadow-sm`}>
+        <article className={`report-document mx-auto max-w-3xl space-y-6 ${documentPaperClass} text-foreground`}>
           <h2 className="text-lg font-semibold">{title}</h2>
           {initialContent.introduction !== null ? (
             <div>
               <FieldCaption>Introduction</FieldCaption>
-              <EditableParagraph
+              <DocumentTextField
                 value={content.introduction ?? ""}
                 onChange={(introduction) =>
                   setContent((current) => ({ ...current, introduction }))
                 }
+                label="Introduction"
               />
             </div>
           ) : null}
           <div>
             <FieldCaption>Exclusion clause</FieldCaption>
             <div className={cn("rounded-lg p-4 text-sm", statusColours.attention.soft)}>
-              <EditableParagraph
+              <DocumentTextField
                 value={content.exclusionClause}
                 onChange={(exclusionClause) =>
                   setContent((current) => ({ ...current, exclusionClause }))
                 }
-                className={statusColours.attention.text}
+                label="Exclusion clause"
+                kind="attention"
               />
             </div>
           </div>
@@ -107,7 +109,7 @@ export function SageSrDiagnosticReportEditor({
                 return (
                   <div key={field}>
                     <FieldCaption>{BACKGROUND_FIELD_LABELS[field]}</FieldCaption>
-                    <EditableParagraph
+                    <DocumentTextField
                       value={content.background?.[field] ?? ""}
                       onChange={(next) =>
                         setContent((current) => ({
@@ -117,7 +119,8 @@ export function SageSrDiagnosticReportEditor({
                             : current.background,
                         }))
                       }
-                      className="text-muted-foreground"
+                      kind="note"
+                      label={BACKGROUND_FIELD_LABELS[field]}
                     />
                   </div>
                 )
@@ -129,7 +132,7 @@ export function SageSrDiagnosticReportEditor({
             {initialContent.core.alertsSentence ? (
               <div>
                 <FieldCaption>Alerts</FieldCaption>
-                <EditableParagraph
+                <DocumentTextField
                   value={content.core.alertsSentence ?? ""}
                   onChange={(alertsSentence) =>
                     setContent((current) => ({
@@ -137,14 +140,15 @@ export function SageSrDiagnosticReportEditor({
                       core: { ...current.core, alertsSentence },
                     }))
                   }
-                  className="font-medium text-destructive"
+                  kind="alert"
+                  label="Alerts"
                 />
               </div>
             ) : null}
             {content.core.paragraphs.map((paragraph, index) => (
               <div key={paragraph.diagnosis}>
                 <FieldCaption>{paragraph.diagnosis}</FieldCaption>
-                <EditableParagraph
+                <DocumentTextField
                   value={paragraph.paragraph}
                   onChange={(next) =>
                     setContent((current) => ({
@@ -157,14 +161,15 @@ export function SageSrDiagnosticReportEditor({
                       },
                     }))
                   }
-                  className="text-muted-foreground"
+                  kind="note"
+                  label={paragraph.diagnosis}
                 />
               </div>
             ))}
             {initialContent.core.furtherEvaluationSentence ? (
               <div>
                 <FieldCaption>Further evaluation</FieldCaption>
-                <EditableParagraph
+                <DocumentTextField
                   value={content.core.furtherEvaluationSentence ?? ""}
                   onChange={(furtherEvaluationSentence) =>
                     setContent((current) => ({
@@ -172,14 +177,15 @@ export function SageSrDiagnosticReportEditor({
                       core: { ...current.core, furtherEvaluationSentence },
                     }))
                   }
-                  className="text-muted-foreground"
+                  kind="note"
+                  label="Further evaluation"
                 />
               </div>
             ) : null}
             {initialContent.core.absentOrMinimalSentence ? (
               <div>
                 <FieldCaption>Absent or minimal</FieldCaption>
-                <EditableParagraph
+                <DocumentTextField
                   value={content.core.absentOrMinimalSentence ?? ""}
                   onChange={(absentOrMinimalSentence) =>
                     setContent((current) => ({
@@ -187,7 +193,8 @@ export function SageSrDiagnosticReportEditor({
                       core: { ...current.core, absentOrMinimalSentence },
                     }))
                   }
-                  className="text-muted-foreground"
+                  kind="note"
+                  label="Absent or minimal"
                 />
               </div>
             ) : null}
@@ -198,7 +205,7 @@ export function SageSrDiagnosticReportEditor({
               {content.personality.paragraphs.map((paragraph, index) => (
                 <div key={paragraph.disorder}>
                   <FieldCaption>{paragraph.disorder}</FieldCaption>
-                  <EditableParagraph
+                  <DocumentTextField
                     value={paragraph.paragraph}
                     onChange={(next) =>
                       setContent((current) => ({
@@ -216,14 +223,15 @@ export function SageSrDiagnosticReportEditor({
                           : current.personality,
                       }))
                     }
-                    className="text-muted-foreground"
+                    kind="note"
+                    label={paragraph.disorder}
                   />
                 </div>
               ))}
               {initialContent.personality?.belowThresholdSentence ? (
                 <div>
                   <FieldCaption>Below threshold</FieldCaption>
-                  <EditableParagraph
+                  <DocumentTextField
                     value={content.personality.belowThresholdSentence ?? ""}
                     onChange={(belowThresholdSentence) =>
                       setContent((current) => ({
@@ -233,7 +241,8 @@ export function SageSrDiagnosticReportEditor({
                           : current.personality,
                       }))
                     }
-                    className="text-muted-foreground"
+                    kind="note"
+                    label="Below threshold"
                   />
                 </div>
               ) : null}

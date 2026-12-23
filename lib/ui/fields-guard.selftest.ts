@@ -1,305 +1,300 @@
 /**
- * Guard (FD): fields outside the shared kits must be allowlisted with a reason.
- * Reads repo files only (no database).
+ * Guard (FD): fields outside the shared kits must use a shared field.
+ * Reads code with the shared TypeScript tools (GU-10).
  */
 
 import assert from "node:assert/strict"
-import { readdirSync, readFileSync, statSync } from "node:fs"
-import { join, relative } from "node:path"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 
-const REPO_ROOT = join(import.meta.dirname, "../..")
+import {
+  REPO_ROOT,
+  attribute,
+  collectJsxElements,
+  parseRepoFile,
+  parseSource,
+  walkRepoFiles,
+  type JsxElementInfo,
+} from "@/lib/ui/guard-tools"
 
 /**
- * Hand-built fields that must stay. Every entry needs a one-line reason.
- * Empty preferred; FD.2 aims for zero or reasoned leftovers only.
+ * An exception names the file, the component, the element, how many, and why.
+ * The rest of the file is checked like any other. Section 3 converts leftovers.
  */
-const ALLOWLIST: { path: string; reason: string }[] = [
+const EXCEPTIONS: {
+  path: string
+  component: string
+  element: string
+  count: number
+  reason: string
+}[] = [
   {
     path: "app/clients/[client_id]/reports/new/report-form.tsx",
+    component: "ReportForm",
+    element: "label",
+    count: 1,
     reason: "Appointment multi-select stays a table; ticks use the shared TickBox.",
   },
   {
     path: "components/client-background/tree-levels.tsx",
+    component: "TreeInlineSelect",
+    element: "select",
+    count: 1,
     reason: "TreeInlineSelect is the interview Yes/No/Not asked control (leave alone).",
   },
   {
-    path: "lib/assessments/shared-form-guard.selftest.ts",
-    reason: "Guard source that mentions RadioGroup as a forbidden pattern string.",
-  },
-  {
-    path: "lib/ui/fields-guard.selftest.ts",
-    reason: "This guard names the forbidden patterns it searches for.",
+    path: "components/client-background/tree-levels.tsx",
+    component: "TreeInlineSelect",
+    element: "label",
+    count: 1,
+    reason: "TreeInlineSelect is the interview Yes/No/Not asked control (leave alone).",
   },
 ]
-
-const ALLOW = new Map(ALLOWLIST.map((row) => [row.path, row.reason]))
 
 const SKIP_PREFIXES = [
   "components/shared/fields/",
   "components/shared/date-fields/",
   "components/ui/",
-  "node_modules/",
-  ".next/",
   "docs/",
   "public/",
 ]
 
-const RAW_SELECT = /<select\b/
-const TYPE_RADIO = /type=["']radio["']/
-const TYPE_CHECKBOX = /type=["']checkbox["']/
-const RADIO_GROUP = /\bRadioGroup\b/
+const SHARED_FIELDS = new Set([
+  "TextField",
+  "LongTextField",
+  "TextAreaField",
+  "NumberField",
+  "SelectField",
+  "SingleChoiceField",
+  "MultiChoiceField",
+  "TickField",
+  "SearchField",
+  "FileField",
+  "LockedField",
+  "ListField",
+  "DocumentTextField",
+])
+
+const RAW_FIELD_TAGS = new Set(["input", "textarea", "select", "Input", "Textarea", "Checkbox"])
+
 const COPIED_SELECT_CLASS =
-  /flex h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2\.5 py-1/
-const HAND_LABEL = /<label\b/
-const FROM_UI_INPUT = /from ["']@\/components\/ui\/input["']/
-const FROM_UI_TEXTAREA = /from ["']@\/components\/ui\/textarea["']/
-const FROM_UI_CHECKBOX = /from ["']@\/components\/ui\/checkbox["']/
-const JSX_INPUT = /<Input\b/
-const JSX_TEXTAREA = /<Textarea\b/
-const JSX_CHECKBOX = /<Checkbox\b/
-const TYPE_SEARCH = /type=["']search["']/
-const TYPE_FILE = /type=["']file["']/
-const CHOICE_BUTTONS = /\bChoiceButtons\b/
+  "flex h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1"
 
-const SHARED_FIELD =
-  /<(TextField|LongTextField|TextAreaField|NumberField|SelectField|SingleChoiceField|MultiChoiceField|TickField|SearchField|FileField|LockedField|ListField)\b/g
-
-/** Opening tag, including `>` inside `{...}` props. */
-function openingTag(source: string, start: number): string {
-  let depth = 0
-  let quote: '"' | "'" | "`" | null = null
-  for (let i = start; i < source.length; i++) {
-    const ch = source[i]
-    if (quote) {
-      if (ch === "\\") {
-        i++
-        continue
-      }
-      if (ch === quote) quote = null
-      continue
-    }
-    if (ch === '"' || ch === "'" || ch === "`") {
-      quote = ch
-      continue
-    }
-    if (ch === "{") depth++
-    else if (ch === "}") depth = Math.max(0, depth - 1)
-    else if (ch === ">" && depth === 0) return source.slice(start, i + 1)
-  }
-  return source.slice(start)
+function isNarrowWidth(className: string): boolean {
+  return className.split(/\s+/).some((token) => {
+    if (!token) return false
+    if (/^(?:w-full|w-auto|w-fit|w-min|w-max|min-w-0)$/.test(token)) return false
+    // A page column such as max-w-md is not a field width. The gap is a wrapper
+    // that sets a fraction or a fixed width, such as w-1/2.
+    return /^(?:w-\d|w-\[|w-\d+\/\d+|min-w-\d|min-w-\[)/.test(token)
+  })
 }
 
-/** A layout prop on the field itself, not a class on a button inside `action`. */
-function fieldHasLayoutProp(tag: string): boolean {
-  let depth = 0
-  let quote: '"' | "'" | "`" | null = null
-  for (let i = 0; i < tag.length; i++) {
-    const ch = tag[i]
-    if (quote) {
-      if (ch === "\\") {
-        i++
-        continue
-      }
-      if (ch === quote) quote = null
-      continue
+function isRowFlex(classNames: string[]): boolean {
+  return classNames.includes("flex") && !classNames.includes("flex-col")
+}
+
+function ancestorNarrows(element: JsxElementInfo): boolean {
+  let parent = element.parent
+  while (parent) {
+    if (
+      parent.styleNarrows ||
+      parent.classNames.some((name) => isNarrowWidth(name)) ||
+      isNarrowWidth(parent.classNames.join(" "))
+    ) {
+      return true
     }
-    if (ch === '"' || ch === "'" || ch === "`") {
-      quote = ch
-      continue
-    }
-    if (ch === "{") depth++
-    else if (ch === "}") depth = Math.max(0, depth - 1)
-    else if (depth === 0 && (tag.startsWith("className", i) || tag.startsWith("controlClassName", i))) {
-      const before = i === 0 ? " " : tag[i - 1]
-      if (!/[A-Za-z0-9_]/.test(before)) return true
-    }
+    parent = parent.parent
   }
   return false
 }
 
-function isRowFlex(className: string): boolean {
-  return /(?:^|\s)flex(?:\s|$)/.test(className) && !/(?:^|\s)flex-col(?:\s|$)/.test(className)
+function sharesRowWithButton(elements: JsxElementInfo[]): boolean {
+  const byParent = new Map<JsxElementInfo, { field: boolean; button: boolean; row: boolean }>()
+  for (const element of elements) {
+    const parent = element.parent
+    if (!parent) continue
+    const frame = byParent.get(parent) ?? {
+      field: false,
+      button: false,
+      row: isRowFlex(parent.classNames),
+    }
+    if (SHARED_FIELDS.has(element.realName)) frame.field = true
+    if (element.realName === "Button") frame.button = true
+    byParent.set(parent, frame)
+  }
+  return [...byParent.values()].some((frame) => frame.row && frame.field && frame.button)
 }
 
-/**
- * True when a shared field and a Button are both direct children of the same row flex.
- * ListField keeps Remove beside the box; that file is not scanned.
- */
-function fieldSharesRowWithButton(source: string): boolean {
-  type Frame = { name: string; rowFlex: boolean; field: boolean; button: boolean }
-  const stack: Frame[] = []
-  let i = 0
-  while (i < source.length) {
-    const start = source.indexOf("<", i)
-    if (start < 0) break
-    if (source.startsWith("</", start)) {
-      const end = source.indexOf(">", start)
-      const name = source.slice(start + 2, end).trim()
-      while (stack.length) {
-        const frame = stack.pop()!
-        if (frame.rowFlex && frame.field && frame.button) return true
-        if (frame.name === name) break
+export function checkFieldsSource(rel: string, source: string): string[] {
+  if (!/\.(ts|tsx)$/.test(rel)) return []
+  if (SKIP_PREFIXES.some((prefix) => rel.startsWith(prefix))) return []
+  const parsed = parseSource(rel, source)
+  const hits: string[] = []
+  const elements = collectJsxElements(parsed)
+  const exceptionCounts = new Map<string, number>()
+
+  const noteException = (component: string, element: string): boolean => {
+    const row = EXCEPTIONS.find(
+      (item) => item.path === rel && item.component === component && item.element === element
+    )
+    if (!row) return false
+    const key = `${component}:${element}`
+    exceptionCounts.set(key, (exceptionCounts.get(key) ?? 0) + 1)
+    return true
+  }
+
+  for (const element of elements) {
+    const tag = element.realName
+    const type = attribute(element, "type")
+    const typeValue = type.status === "known" ? type.value : null
+
+    if (tag === "input") {
+      if (type.status === "unknown") hits.push(`${rel}: input type could not be read`)
+      else if (typeValue !== "hidden") {
+        if (typeValue === "radio") hits.push(`${rel}: type="radio"`)
+        else if (typeValue === "checkbox") hits.push(`${rel}: type="checkbox"`)
+        else if (typeValue === "search") hits.push(`${rel}: type="search"`)
+        else if (typeValue === "file") hits.push(`${rel}: type="file"`)
+        else if (typeValue === "date" || typeValue === "time" || typeValue === "datetime-local") {
+          hits.push(`${rel}: raw date or time input`)
+        } else hits.push(`${rel}: visible input`)
       }
-      i = end + 1
-      continue
     }
-    const nameMatch = source.slice(start + 1).match(/^([A-Za-z][\w.]*)/)
-    if (!nameMatch) {
-      i = start + 1
-      continue
+    if (tag === "textarea") hits.push(`${rel}: textarea`)
+    if (tag === "select") {
+      if (!noteException("TreeInlineSelect", "select") && !noteException(tag, "select")) {
+        hits.push(`${rel}: raw <select`)
+      }
     }
-    const name = nameMatch[1]
-    const raw = openingTag(source, start)
-    const parent = stack[stack.length - 1]
-    if (parent) {
-      if (SHARED_FIELD.test(`<${name}`)) parent.field = true
-      if (name === "Button") parent.button = true
-      SHARED_FIELD.lastIndex = 0
+    if (tag === "label") {
+      if (!noteException("ReportForm", "label") && !noteException("TreeInlineSelect", "label")) {
+        hits.push(`${rel}: hand-built <label`)
+      }
     }
-    const selfClosing = raw.endsWith("/>") || /^(input|br|img|hr)$/i.test(name)
-    if (!selfClosing) {
-      const classMatch = raw.match(/\bclassName\s*=\s*(?:"([^"]*)"|'([^']*)'|\{`([^`]*)`\})/)
-      const className = classMatch ? (classMatch[1] ?? classMatch[2] ?? classMatch[3] ?? "") : ""
-      stack.push({ name, rowFlex: isRowFlex(className), field: false, button: false })
+    if (tag === "Input") hits.push(`${rel}: Input`)
+    if (tag === "Textarea") hits.push(`${rel}: Textarea`)
+    if (tag === "Checkbox") hits.push(`${rel}: Checkbox`)
+    if (tag === "RadioGroup" || tag === "RadioGroupItem") hits.push(`${rel}: RadioGroup`)
+    if (tag === "ChoiceButtons") hits.push(`${rel}: ChoiceButtons`)
+    if (attribute(element, "contentEditable").status !== "absent") {
+      hits.push(`${rel}: contentEditable`)
     }
-    i = start + raw.length
+
+    if (tag === "DocumentTextField") {
+      const inReportDocument =
+        rel === "components/report/report-document.tsx" ||
+        rel.endsWith("sage-sr-diagnostic-report-editor.tsx")
+      if (!inReportDocument) hits.push(`${rel}: DocumentTextField outside a report document`)
+    }
+    if (SHARED_FIELDS.has(tag)) {
+      if (element.unknownSpread) hits.push(`${rel}: ${tag} takes a spread that could not be read`)
+      if (attribute(element, "className").status !== "absent") hits.push(`${rel}: ${tag} layout class`)
+      if (attribute(element, "controlClassName").status !== "absent") {
+        hits.push(`${rel}: ${tag} layout class`)
+      }
+      if (ancestorNarrows(element)) hits.push(`${rel}: ${tag} sits in a wrapper that narrows it`)
+    }
   }
-  return stack.some((frame) => frame.rowFlex && frame.field && frame.button)
+
+  if (source.includes(COPIED_SELECT_CLASS) && !rel.startsWith("components/shared/")) {
+    hits.push(`${rel}: copied select class`)
+  }
+  if (rel.endsWith(".tsx") && sharesRowWithButton(elements)) {
+    hits.push(`${rel}: shared field shares a flex row with a Button`)
+  }
+  if (/\bfullHeight\b/.test(source) && rel !== "components/session-notes/session-notes-editor.tsx") {
+    // Keep the existing fullHeight rule: only the session notes editor.
+    if (elements.some((element) => attribute(element, "fullHeight").status !== "absent") || /\bfullHeight\b/.test(source)) {
+      hits.push(`${rel}: fullHeight`)
+    }
+  }
+
+  return [...new Set(hits)]
 }
 
-function walk(dir: string, out: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    if (name === "node_modules" || name === ".next" || name === "public" || name === ".git") continue
-    const full = join(dir, name)
-    const st = statSync(full)
-    if (st.isDirectory()) {
-      walk(full, out)
-      continue
-    }
-    out.push(full)
-  }
-  return out
-}
+const brokenVisible = `export function F() { return <input type="text" /> }`
+const brokenTextarea = `export function F() { return <textarea /> }`
+const brokenNoType = `export function F() { return <input /> }`
+const brokenEditable = `export function F() { return <div contentEditable /> }`
+const brokenBraceDate = `export function F() { return <input type={"date"} /> }`
+const brokenBraceCheck = `export function F() { return <input type={"checkbox"} /> }`
+const brokenSelect = `export function F() { return <select /> }`
+const brokenSpread = `
+import { TextField } from "@/components/shared/fields"
+export function F() { return <TextField {...{ className: "w-1/2" }} id="a" label="A" /> }
+`
+const brokenWrap = `
+import { TextField } from "@/components/shared/fields"
+export function F() { return <div className="w-1/2"><TextField id="a" label="A" /></div> }
+`
+const correct = `
+import { TextField } from "@/components/shared/fields"
+export function F() { return <><input type="hidden" name="id" /><TextField id="a" label="A" /></> }
+`
+const brokenDocumentField = `
+import { DocumentTextField } from "@/components/shared/fields"
+export function F() { return <DocumentTextField value="" onChange={() => {}} label="Notes" /> }
+`
+
+assert.ok(checkFieldsSource("components/broken.tsx", brokenVisible).some((h) => h.includes("visible input")))
+assert.ok(checkFieldsSource("components/broken.tsx", brokenTextarea).some((h) => h.includes("textarea")))
+assert.ok(checkFieldsSource("components/broken.tsx", brokenNoType).some((h) => h.includes("visible input")))
+assert.ok(checkFieldsSource("components/broken.tsx", brokenEditable).some((h) => h.includes("contentEditable")))
+assert.ok(checkFieldsSource("components/broken.tsx", brokenBraceDate).some((h) => h.includes("raw date")))
+assert.ok(checkFieldsSource("components/broken.tsx", brokenBraceCheck).some((h) => h.includes("checkbox")))
+assert.ok(checkFieldsSource("components/broken.tsx", brokenSelect).some((h) => h.includes("raw <select")))
+assert.ok(checkFieldsSource("components/broken.tsx", brokenSpread).some((h) => h.includes("layout class") || h.includes("spread")))
+assert.ok(checkFieldsSource("components/broken.tsx", brokenWrap).some((h) => h.includes("narrows")))
+assert.deepEqual(checkFieldsSource("components/ok.tsx", correct), [])
+assert.ok(
+  checkFieldsSource("components/broken.tsx", brokenDocumentField).some((h) => h.includes("DocumentTextField")),
+  "DocumentTextField outside a report document must be reported"
+)
+
+console.log("broken visible input:", checkFieldsSource("components/broken.tsx", brokenVisible).join(" | "))
+console.log("broken textarea:", checkFieldsSource("components/broken.tsx", brokenTextarea).join(" | "))
+console.log("broken input with no type:", checkFieldsSource("components/broken.tsx", brokenNoType).join(" | "))
+console.log("broken contentEditable:", checkFieldsSource("components/broken.tsx", brokenEditable).join(" | "))
+console.log("broken type in braces date:", checkFieldsSource("components/broken.tsx", brokenBraceDate).join(" | "))
+console.log("broken type in braces checkbox:", checkFieldsSource("components/broken.tsx", brokenBraceCheck).join(" | "))
+console.log("broken raw select:", checkFieldsSource("components/broken.tsx", brokenSelect).join(" | "))
+console.log("broken spread className:", checkFieldsSource("components/broken.tsx", brokenSpread).join(" | "))
+console.log("broken narrowing wrapper:", checkFieldsSource("components/broken.tsx", brokenWrap).join(" | "))
 
 const offenders: string[] = []
-const unusedAllow: string[] = []
+const unused: string[] = []
+const seen = new Map<string, number>()
 
-for (const file of walk(REPO_ROOT)) {
-  const rel = relative(REPO_ROOT, file).replace(/\\/g, "/")
-  if (SKIP_PREFIXES.some((prefix) => rel.startsWith(prefix))) continue
-  if (!/\.(ts|tsx)$/.test(rel)) continue
-
-  const source = readFileSync(file, "utf8")
-  const hits: string[] = []
-  if (RAW_SELECT.test(source)) hits.push("raw <select")
-  if (TYPE_RADIO.test(source)) hits.push('type="radio"')
-  if (TYPE_CHECKBOX.test(source)) hits.push('type="checkbox"')
-  if (RADIO_GROUP.test(source)) hits.push("RadioGroup")
-  if (COPIED_SELECT_CLASS.test(source)) hits.push("copied select class")
-  if (HAND_LABEL.test(source)) hits.push("hand-built <label")
-  if (FROM_UI_INPUT.test(source) || JSX_INPUT.test(source)) hits.push("Input")
-  if (FROM_UI_TEXTAREA.test(source) || JSX_TEXTAREA.test(source)) hits.push("Textarea")
-  if (FROM_UI_CHECKBOX.test(source) || JSX_CHECKBOX.test(source)) hits.push("Checkbox")
-  if (TYPE_SEARCH.test(source)) hits.push('type="search"')
-  if (TYPE_FILE.test(source)) hits.push('type="file"')
-  if (CHOICE_BUTTONS.test(source)) hits.push("ChoiceButtons")
-
-  if (hits.length === 0) continue
-  if (ALLOW.has(rel)) continue
-  offenders.push(`${rel}: ${hits.join(", ")}`)
-}
-
-for (const path of ALLOW.keys()) {
-  const full = join(REPO_ROOT, path)
-  try {
-    const source = readFileSync(full, "utf8")
-    const stillHits =
-      RAW_SELECT.test(source) ||
-      TYPE_RADIO.test(source) ||
-      TYPE_CHECKBOX.test(source) ||
-      RADIO_GROUP.test(source) ||
-      COPIED_SELECT_CLASS.test(source) ||
-      HAND_LABEL.test(source) ||
-      FROM_UI_INPUT.test(source) ||
-      JSX_INPUT.test(source) ||
-      FROM_UI_TEXTAREA.test(source) ||
-      JSX_TEXTAREA.test(source) ||
-      FROM_UI_CHECKBOX.test(source) ||
-      JSX_CHECKBOX.test(source) ||
-      TYPE_SEARCH.test(source) ||
-      TYPE_FILE.test(source) ||
-      CHOICE_BUTTONS.test(source)
-    if (!stillHits) unusedAllow.push(path)
-  } catch {
-    unusedAllow.push(`${path} (missing)`)
-  }
-}
-
-assert.deepEqual(
-  offenders,
-  [],
-  `Fields guard failed (new hand-built fields outside the allowlist):\n${offenders
-    .map((row) => `  - ${row}`)
-    .join("\n")}`
-)
-
-assert.deepEqual(
-  unusedAllow,
-  [],
-  `Fields guard allowlist entries no longer needed:\n${unusedAllow.map((p) => `  - ${p}`).join("\n")}`
-)
-
-for (const row of ALLOWLIST) {
-  assert.ok(row.reason.trim().length > 0, `Allowlist entry needs a reason: ${row.path}`)
-}
-
-const layoutOffenders: string[] = []
-const rowOffenders: string[] = []
-const fullHeightUsers: string[] = []
-
-for (const file of walk(REPO_ROOT)) {
-  const rel = relative(REPO_ROOT, file).replace(/\\/g, "/")
-  if (rel.startsWith("components/shared/fields/")) continue
-  if (rel.startsWith("components/shared/date-fields/")) continue
-  if (rel.startsWith("node_modules/") || rel.startsWith(".next/")) continue
-  if (!/\.(ts|tsx)$/.test(rel)) continue
+for (const rel of walkRepoFiles(["app", "components", "lib"])) {
   if (rel === "lib/ui/fields-guard.selftest.ts") continue
-
-  const source = readFileSync(file, "utf8")
-  SHARED_FIELD.lastIndex = 0
-  let match: RegExpExecArray | null
-  while ((match = SHARED_FIELD.exec(source))) {
-    const tag = openingTag(source, match.index)
-    if (fieldHasLayoutProp(tag)) layoutOffenders.push(`${rel}: ${match[1]}`)
-  }
-  if (rel.endsWith(".tsx") && fieldSharesRowWithButton(source)) rowOffenders.push(rel)
-  if (/\bfullHeight\b/.test(source)) fullHeightUsers.push(rel)
+  const source = readFileSync(join(REPO_ROOT, rel), "utf8")
+  offenders.push(...checkFieldsSource(rel, source))
 }
 
-assert.deepEqual(
-  layoutOffenders,
-  [],
-  `Fields guard failed (page sets a shared field layout class):\n${layoutOffenders
-    .map((row) => `  - ${row}`)
-    .join("\n")}`
-)
+for (const row of EXCEPTIONS) {
+  assert.ok(row.reason.trim().length > 0, `Exception needs a reason: ${row.path}`)
+  const source = readFileSync(join(REPO_ROOT, row.path), "utf8")
+  const parsed = parseSource(row.path, source)
+  const count = collectJsxElements(parsed).filter((element) => element.realName === row.element).length
+  if (count !== row.count) unused.push(`${row.path} ${row.component} ${row.element} (found ${count}, expected ${row.count})`)
+}
 
-assert.deepEqual(
-  rowOffenders,
-  [],
-  `Fields guard failed (shared field shares a flex row with a Button):\n${rowOffenders
-    .map((row) => `  - ${row}`)
-    .join("\n")}`
-)
+assert.deepEqual(offenders, [], `Fields guard failed:\n${offenders.map((row) => `  - ${row}`).join("\n")}`)
+assert.deepEqual(unused, [], `Fields guard exceptions no longer match:\n${unused.map((row) => `  - ${row}`).join("\n")}`)
 
+const fullHeightUsers = walkRepoFiles(["app", "components", "lib"]).filter((rel) => {
+  if (rel.startsWith("components/shared/fields/") || rel.startsWith("components/shared/date-fields/")) return false
+  if (rel === "lib/ui/fields-guard.selftest.ts") return false
+  return /\bfullHeight\b/.test(readFileSync(join(REPO_ROOT, rel), "utf8"))
+})
 assert.deepEqual(
   fullHeightUsers,
   ["components/session-notes/session-notes-editor.tsx"],
-  `Fields guard failed (fullHeight is only for the session notes editor):\n${fullHeightUsers
-    .map((row) => `  - ${row}`)
-    .join("\n")}`
+  `Fields guard failed (fullHeight is only for the session notes editor):\n${fullHeightUsers.join("\n")}`
 )
 
-console.log(
-  `fields-guard.selftest.ts: ok (allowlist ${ALLOWLIST.length} reasoned leftovers)`
-)
+console.log(`fields-guard.selftest.ts: ok (exceptions ${EXCEPTIONS.length})`)
+void seen
+void RAW_FIELD_TAGS
+void parseRepoFile

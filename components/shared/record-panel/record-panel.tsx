@@ -31,6 +31,7 @@ import {
 import { SidePanel } from "@/components/shared/side-panel"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { SearchField } from "@/components/shared/fields"
+import { messageForUser } from "@/lib/ui/user-message"
 
 export type RecordPanelCandidate = {
   id: string
@@ -261,7 +262,7 @@ export function RecordPanel(props: RecordPanelProps) {
       .catch((caught: unknown) => {
         dispatch({ type: "chosen-result", accepted: false })
         setLocalError(
-          caught instanceof Error ? caught.message : "Couldn't save. Try again."
+          messageForUser(caught, "Couldn't save. Try again.")
         )
       })
       .finally(() => {

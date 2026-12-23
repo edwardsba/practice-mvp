@@ -1,4 +1,6 @@
 import { FROM_ADDRESS, getResendClient } from "@/lib/email/resend"
+import { logError } from "@/lib/log-error"
+import { messageForUser } from "@/lib/ui/user-message"
 
 export type SendQuestionnaireEmailResult =
   | { sent: true }
@@ -40,16 +42,16 @@ export async function sendQuestionnaireEmail({
     })
 
     if (error) {
-      console.error("Failed to send questionnaire email:", error)
-      return { sent: false, error: error.message ?? "Send failed" }
+      logError("Failed to send questionnaire email", error)
+      return { sent: false, error: messageForUser(error, "Send failed") }
     }
 
     return { sent: true }
   } catch (err) {
-    console.error("Failed to send questionnaire email:", err)
+    logError("Failed to send questionnaire email", err)
     return {
       sent: false,
-      error: err instanceof Error ? err.message : "Send failed",
+      error: messageForUser(err, "Send failed"),
     }
   }
 }

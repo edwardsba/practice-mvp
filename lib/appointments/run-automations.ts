@@ -26,6 +26,7 @@ import {
 } from "@/lib/email/templates"
 import { prepareBatteryEmailDraftFromRow } from "@/lib/appointments/prepare-battery-email"
 import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
+import { messageForUser } from "@/lib/ui/user-message"
 
 const ACTIVE_STATUSES = ["scheduled", "confirmed"] as const
 const COMPLETED_STATUS = "completed"
@@ -272,7 +273,7 @@ async function processReminders(
 
       summary.reminders_sent += 1
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown error"
+      const message = messageForUser(error, "Unknown error")
       summary.errors.push(
         `Reminder failed for appointment ${row.appointmentId}: ${message}`
       )
@@ -416,7 +417,7 @@ export async function sendPreSessionBatteryForAppointment(
 
     return { status: "sent" }
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error"
+    const message = messageForUser(error, "Unknown error")
     await logAppointmentAuditEvent(
       row.practiceId,
       row.clientId,
@@ -657,7 +658,7 @@ async function processElapsedAppointments(
       summary.post_session_sent += 1
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : "Post-session feedback failed."
+        messageForUser(error, "Post-session feedback failed.")
       summary.errors.push(
         `Post-session feedback failed for appointment ${row.appointmentId}: ${message}`
       )

@@ -1,3 +1,4 @@
+import { UserMessage } from "@/lib/ui/user-message"
 import { uploadReportPdf } from "@/lib/reports/upload-pdf"
 import type { ReportSnapshot } from "@/lib/reports/snapshot"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -22,11 +23,11 @@ export async function getOrGenerateReportPdfBuffer(
 
   const result = await uploadReportPdf(reportId, clientId, practiceId, snapshot)
   if (!result.ok) {
-    throw new Error(result.error)
+    throw new UserMessage(result.error)
   }
   const { data } = await supabase.storage.from(BUCKET).download(result.path)
   if (!data) {
-    throw new Error("PDF generation failed")
+    throw new UserMessage("PDF generation failed")
   }
   return Buffer.from(await data.arrayBuffer())
 }

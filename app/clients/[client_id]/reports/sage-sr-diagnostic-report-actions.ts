@@ -1,5 +1,6 @@
 "use server"
 
+import { UserMessage } from "@/lib/ui/user-message"
 import { and, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
@@ -156,7 +157,7 @@ export async function saveSageDiagnosticReportDraftAction(
       })
 
     if (!row) {
-      throw new Error("Failed to create SAGE-SR Diagnostic Report.")
+      throw new UserMessage("Failed to create SAGE-SR Diagnostic Report.")
     }
 
     await tx.insert(auditEvents).values({

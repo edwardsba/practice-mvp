@@ -14,6 +14,17 @@ import * as schema from "@/db/schema"
 /** The signed-in practitioner the code under test sees. Set it in each test. */
 export const testContext: Record<string, string> = {}
 
+const recordedQueries: string[] = []
+
+/** Queries the in-memory database has run, in order. */
+export function getRecordedQueries(): string[] {
+  return [...recordedQueries]
+}
+
+export function clearRecordedQueries(): void {
+  recordedQueries.length = 0
+}
+
 type Load = (request: string, ...rest: unknown[]) => unknown
 const loader = Module as unknown as { _load: Load }
 
@@ -49,6 +60,7 @@ export async function startTestDb() {
     values?: unknown[]
   ) => {
     const q = typeof query === "string" ? { text: query } : query
+    recordedQueries.push(q.text)
     const result = await pg.query(q.text, values ?? q.values ?? [], {
       rowMode: q.rowMode === "array" ? "array" : "object",
       parsers,

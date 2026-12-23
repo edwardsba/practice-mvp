@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 
 import { getPractitionerContext } from "@/lib/auth"
+import { logError } from "@/lib/log-error"
+import { messageForUser } from "@/lib/ui/user-message"
 
 const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024 // SAGE-SR Core Response runs ~16 pages; 20MB is a generous ceiling
 
@@ -67,13 +69,8 @@ export async function POST(request: Request) {
     // Without this, any throw (pdfjs worker missing, corrupt body, etc.) becomes a
     // Next.js HTML error page — which the dialog used to collapse into a generic
     // "check your connection" message because res.json() couldn't parse it.
-    console.error("SAGE-SR import failed", error)
-    const message =
-      error instanceof Error
-        ? [error.message, error.cause instanceof Error ? error.cause.message : null]
-            .filter(Boolean)
-            .join(" — ")
-        : "Import failed unexpectedly."
+    logError("SAGE-SR import failed", error)
+    const message = messageForUser(error, "Import failed unexpectedly.")
     return NextResponse.json(
       { error: message, code: "internal_error" },
       { status: 500 }

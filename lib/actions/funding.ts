@@ -1,5 +1,6 @@
 "use server"
 
+import { UserMessage } from "@/lib/ui/user-message"
 import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
@@ -74,7 +75,7 @@ export type FundingFormState = {
 async function verifyPracticeId(practiceId: string) {
   const context = await requirePractitionerContext()
   if (context.practiceId !== practiceId) {
-    throw new Error("Unauthorized practice access.")
+    throw new UserMessage("Unauthorized practice access.")
   }
   return context
 }
@@ -1221,7 +1222,7 @@ export async function getReferralFundingCardData(
     .limit(1)
 
   if (!client) {
-    throw new Error("Client not found.")
+    throw new UserMessage("Client not found.")
   }
 
   const [

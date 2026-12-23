@@ -86,7 +86,7 @@ import {
   type RelationshipBlockAnswers,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
-import { statusColours } from "@/lib/ui/status-colours"
+import { statusColours, treeDeceasedBorderClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 type EditorState = {
@@ -877,7 +877,7 @@ function TreeNode({
             <span
               className={cn(
                 layer4 ? treeLayer4AvatarClassName : treeLayer3AvatarClassName,
-                node.deceased ? "border-2 border-dashed border-[#a1a1aa]" : "bg-muted"
+                node.deceased ? treeDeceasedBorderClass : "bg-muted"
               )}
               aria-hidden
             >

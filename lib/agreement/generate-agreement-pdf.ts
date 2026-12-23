@@ -246,7 +246,7 @@ export function generateAgreementPdf(input: AgreementPdfInput): Promise<{
       })
       doc.end()
     } catch (error) {
-      reject(error)
+      throw error
     }
   })
 }

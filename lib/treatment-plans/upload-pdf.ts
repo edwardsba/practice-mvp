@@ -8,6 +8,7 @@ import {
 } from "@/lib/treatment-plans/generate-pdf"
 import type { TreatmentPlanRow } from "@/lib/treatment-plans/types"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { messageForUser } from "@/lib/ui/user-message"
 
 const BUCKET = "treatment-plan-pdfs"
 
@@ -36,7 +37,7 @@ export async function uploadTreatmentPlanPdf(
       .from(BUCKET)
       .upload(path, buffer, { contentType: "application/pdf", upsert: true })
 
-    if (uploadError) return { ok: false, error: uploadError.message }
+    if (uploadError) return { ok: false, error: "Unknown error" }
 
     await db
       .update(treatmentPlans)
@@ -52,7 +53,7 @@ export async function uploadTreatmentPlanPdf(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Unknown error",
+      error: messageForUser(err, "Unknown error"),
     }
   }
 }

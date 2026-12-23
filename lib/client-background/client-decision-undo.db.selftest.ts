@@ -9,7 +9,27 @@ import { randomUUID } from "node:crypto"
 import { sql, type SQL } from "drizzle-orm"
 
 import type { ClientDecisionRestore } from "@/lib/client-background/interview-answers"
-import { startTestDb, testContext } from "@/lib/testing/real-db"
+import {
+  clearRecordedQueries,
+  getRecordedQueries,
+  startTestDb,
+  testContext,
+} from "@/lib/testing/real-db"
+
+/** The first read of the interview inside a save or Undo must lock the row. */
+function assertInterviewLock(what: string) {
+  const reads = getRecordedQueries().filter(
+    (query) =>
+      /client_background_interviews/i.test(query) &&
+      /^\s*select\b/i.test(query.trim())
+  )
+  assert.ok(reads.length > 0, `${what}: the interview was read`)
+  assert.match(
+    reads[0]!.trim(),
+    /for update\s*$/i,
+    `${what}: the first read of the interview ends in for update`
+  )
+}
 
 /** Every kind of decision, and the lines that make it. A missing kind is a type error. */
 const LINES: Record<ClientDecisionRestore["kind"], string[]> = {
@@ -29,9 +49,25 @@ async function main() {
   await startTestDb()
   const s = await import("@/db/schema")
   const { db } = await import("@/lib/db")
-  const { linkIntakeItemAction, undoIntakeLinkAction, dismissIntakeLinkAction } = await import(
-    "@/lib/actions/intake-link"
-  )
+  const intakeActions = await import("@/lib/actions/intake-link")
+  const linkIntakeItemAction = async (...args: Parameters<typeof intakeActions.linkIntakeItemAction>) => {
+    clearRecordedQueries()
+    const result = await intakeActions.linkIntakeItemAction(...args)
+    assertInterviewLock("save")
+    return result
+  }
+  const undoIntakeLinkAction = async (...args: Parameters<typeof intakeActions.undoIntakeLinkAction>) => {
+    clearRecordedQueries()
+    const result = await intakeActions.undoIntakeLinkAction(...args)
+    assertInterviewLock("Undo")
+    return result
+  }
+  const dismissIntakeLinkAction = async (...args: Parameters<typeof intakeActions.dismissIntakeLinkAction>) => {
+    clearRecordedQueries()
+    const result = await intakeActions.dismissIntakeLinkAction(...args)
+    assertInterviewLock("save")
+    return result
+  }
 
   const rows = async (query: SQL) => (await db.execute(query)).rows as Row[]
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -398,7 +434,19 @@ async function main() {
       questionText: "hist_physical_list",
       displayOrder: 1,
     })
-    const { tickHistoryEntry, decideHistoryEntry } = await import("@/lib/client-background/mutations")
+    const history = await import("@/lib/client-background/mutations")
+    const tickHistoryEntry = async (...args: Parameters<typeof history.tickHistoryEntry>) => {
+      clearRecordedQueries()
+      const result = await history.tickHistoryEntry(...args)
+      assertInterviewLock("save")
+      return result
+    }
+    const decideHistoryEntry = async (...args: Parameters<typeof history.decideHistoryEntry>) => {
+      clearRecordedQueries()
+      const result = await history.decideHistoryEntry(...args)
+      assertInterviewLock(args[0]?.choice === "clear" ? "Undo" : "save")
+      return result
+    }
 
     async function historyClient() {
       const c = await client("recorded")

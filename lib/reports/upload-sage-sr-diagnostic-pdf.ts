@@ -8,6 +8,7 @@ import {
 } from "@/lib/reports/generate-sage-sr-diagnostic-pdf"
 import type { SageSrDiagnosticReportContent } from "@/lib/assessment-summary/load-sage-sr-diagnostic-report"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { messageForUser } from "@/lib/ui/user-message"
 
 const BUCKET = "report-pdfs"
 
@@ -38,7 +39,7 @@ export async function uploadSageSrDiagnosticPdf(
       .from(BUCKET)
       .upload(path, buffer, { contentType: "application/pdf", upsert: true })
 
-    if (uploadError) return { ok: false, error: uploadError.message }
+    if (uploadError) return { ok: false, error: "Unknown error" }
 
     await db
       .update(sageSrDiagnosticReports)
@@ -54,7 +55,7 @@ export async function uploadSageSrDiagnosticPdf(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Unknown error",
+      error: messageForUser(err, "Unknown error"),
     }
   }
 }

@@ -1,3 +1,4 @@
+import { InternalError } from "@/lib/ui/user-message"
 import { Resend } from "resend"
 
 export const FROM_ADDRESS =
@@ -9,7 +10,7 @@ export function getResendClient(): Resend {
   if (!client) {
     const apiKey = process.env.RESEND_API_KEY
     if (!apiKey) {
-      throw new Error("RESEND_API_KEY is not set")
+      throw new InternalError("RESEND_API_KEY is not set")
     }
     client = new Resend(apiKey)
   }

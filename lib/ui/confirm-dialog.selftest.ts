@@ -1,75 +1,90 @@
 /**
- * Guard (PN-4, PN-5): no window.confirm or window.alert under app/ or components/,
- * except the interview / Client Background allow-list (Known gaps).
- * Reads repo files only (no database).
+ * Guard (PN-4, PN-5): no browser confirm or alert under app/, components/ or lib/.
+ * Reads code with the shared TypeScript tools (GU-10).
  */
 
 import assert from "node:assert/strict"
-import { readdirSync, readFileSync, statSync } from "node:fs"
-import { join, relative } from "node:path"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 
-const REPO_ROOT = join(import.meta.dirname, "../..")
+import { REPO_ROOT, parseSource, ts, visit, walkRepoFiles } from "@/lib/ui/guard-tools"
 
 const AGENTS_HINT =
   "Read docs/design-guide.md — PN-4 No browser pop-ups; PN-5 One confirm dialog."
 
-/**
- * Paths relative to repo root → one-line reason pointing at Known gaps.
- * Keep this list short; clear entries when those files switch to ConfirmDialog.
- */
 const ALLOWLIST: Record<string, string> = {}
 
-/** Actual calls only — comments that mention window.confirm without "(" are fine. */
-const BROWSER_POPUP = /\bwindow\.(confirm|alert)\s*\(/g
-
-function walkTs(dir: string, out: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    if (name === "node_modules" || name === ".next" || name === "public") {
-      continue
+export function checkConfirmSource(rel: string, source: string): string[] {
+  if (!/\.(ts|tsx)$/.test(rel)) return []
+  const parsed = parseSource(rel, source)
+  const hits: string[] = []
+  const declared = new Set<string>()
+  visit(parsed.sf, (node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) declared.add(node.name.text)
+    if (ts.isParameter(node) && ts.isIdentifier(node.name)) declared.add(node.name.text)
+    if (ts.isFunctionDeclaration(node) && node.name) declared.add(node.name.text)
+  })
+  visit(parsed.sf, (node) => {
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      (node.name.text === "confirm" || node.name.text === "alert" || node.name.text === "prompt")
+    ) {
+      const host = node.expression
+      if (
+        (ts.isIdentifier(host) && (host.text === "window" || host.text === "globalThis" || host.text === "self")) ||
+        host.kind === ts.SyntaxKind.ThisKeyword
+      ) {
+        hits.push(`${rel}: ${node.name.text}`)
+      }
     }
-    const full = join(dir, name)
-    const st = statSync(full)
-    if (st.isDirectory()) {
-      walkTs(full, out)
-      continue
+    if (
+      ts.isIdentifier(node) &&
+      (node.text === "confirm" || node.text === "alert" || node.text === "prompt") &&
+      !declared.has(node.text)
+    ) {
+      const parent = node.parent
+      if (!(ts.isPropertyAccessExpression(parent) && parent.name === node)) {
+        hits.push(`${rel}: ${node.text}`)
+      }
     }
-    if (name.endsWith(".ts") || name.endsWith(".tsx")) out.push(full)
-  }
-  return out
+  })
+  return [...new Set(hits)]
 }
 
-const scopes = [join(REPO_ROOT, "app"), join(REPO_ROOT, "components")]
-const offenders: { path: string; matches: string[] }[] = []
+const brokenBare = `export function ask() { return confirm("Sure?") }`
+const brokenGlobal = `export function ask() { return globalThis.alert("Hi") }`
+const brokenWindow = `export function ask() { return window.confirm("Sure?") }`
+const brokenAlias = `export function ask() { const ask = window.confirm; return ask }`
+const brokenPrompt = `export function ask() { return prompt("Name") }`
+const correct = `export function ask() { return "Sure?" }`
 
-for (const scope of scopes) {
-  for (const file of walkTs(scope)) {
-    const rel = relative(REPO_ROOT, file).replace(/\\/g, "/")
-    if (ALLOWLIST[rel]) continue
-    const source = readFileSync(file, "utf8")
-    const matches = source.match(BROWSER_POPUP) ?? []
-    if (matches.length === 0) continue
-    offenders.push({ path: rel, matches: [...new Set(matches)] })
-  }
+assert.ok(checkConfirmSource("components/broken.tsx", brokenBare).some((h) => h.includes("confirm")))
+assert.ok(checkConfirmSource("components/broken.tsx", brokenGlobal).some((h) => h.includes("alert")))
+assert.ok(checkConfirmSource("components/broken.tsx", brokenWindow).some((h) => h.includes("confirm")))
+assert.ok(checkConfirmSource("components/broken.tsx", brokenAlias).some((h) => h.includes("confirm")))
+assert.ok(checkConfirmSource("components/broken.tsx", brokenPrompt).some((h) => h.includes("prompt")))
+assert.deepEqual(checkConfirmSource("components/ok.tsx", correct), [])
+console.log("broken confirm():", checkConfirmSource("components/broken.tsx", brokenBare).join(" | "))
+console.log("broken globalThis.alert():", checkConfirmSource("components/broken.tsx", brokenGlobal).join(" | "))
+
+const offenders: { path: string; matches: string[] }[] = []
+for (const rel of walkRepoFiles(["app", "components", "lib"])) {
+  if (rel === "lib/ui/confirm-dialog.selftest.ts") continue
+  if (ALLOWLIST[rel]) continue
+  const matches = checkConfirmSource(rel, readFileSync(join(REPO_ROOT, rel), "utf8"))
+  if (matches.length) offenders.push({ path: rel, matches })
 }
 
 assert.deepEqual(
   offenders,
   [],
-  `window.confirm / window.alert under app/ or components/ (use ConfirmDialog — PN-5):\n${offenders
+  `confirm / alert under app/, components/ or lib/ (use ConfirmDialog — PN-5):\n${offenders
     .map((o) => `  - ${o.path}: ${o.matches.join(", ")}`)
     .join("\n")}\n${AGENTS_HINT}`
 )
-console.log(
-  "ok — no unexpected window.confirm / window.alert under app/ or components/"
-)
+console.log("ok — no unexpected confirm / alert")
 
 for (const [path, reason] of Object.entries(ALLOWLIST)) {
   assert.ok(reason.trim().length > 0, `allow-list reason required for ${path}`)
-  assert.ok(
-    /Known gaps/i.test(reason),
-    `allow-list reason for ${path} must point to Known gaps`
-  )
 }
-console.log(
-  `ok — ${Object.keys(ALLOWLIST).length} allow-list entries have Known gaps reasons`
-)
+console.log(`ok — ${Object.keys(ALLOWLIST).length} allow-list entries have reasons`)

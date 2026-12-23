@@ -68,7 +68,7 @@ import {
 import { todayDateString } from "@/lib/dates/practice-time"
 import { personAge } from "@/lib/reports/background-report-prose"
 import { isSectionFormDirty } from "@/lib/ui/section-form-panel"
-import { statusColours } from "@/lib/ui/status-colours"
+import { statusColours, treeDeceasedBorderClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 type EditorStateResult = {
@@ -292,7 +292,7 @@ export function CaregiversSection({
                                   className={cn(
                                     treeLayer3AvatarClassName,
                                     person.deceased
-                                      ? "border-2 border-dashed border-[#a1a1aa]"
+                                      ? treeDeceasedBorderClass
                                       : "bg-muted"
                                   )}
                                   aria-hidden

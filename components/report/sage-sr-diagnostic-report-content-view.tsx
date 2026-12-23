@@ -1,5 +1,5 @@
 import type { SageSrDiagnosticReportContent } from "@/lib/assessment-summary/load-sage-sr-diagnostic-report"
-import { statusColours } from "@/lib/ui/status-colours"
+import { documentPaperClass, statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 /**
@@ -27,7 +27,7 @@ export function SageSrDiagnosticReportContentView({
   showNoPdfCaveat?: boolean
 }) {
   return (
-    <article className="report-document mx-auto max-w-3xl space-y-6 bg-white text-foreground">
+    <article className={`report-document mx-auto max-w-3xl space-y-6 ${documentPaperClass} text-foreground`}>
       <h2 className="text-lg font-semibold">{title}</h2>
       {content.introduction ? (
         <p className="text-sm">{content.introduction}</p>

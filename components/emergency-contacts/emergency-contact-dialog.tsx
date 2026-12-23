@@ -1,5 +1,6 @@
 "use client"
 
+import { UserMessage } from "@/lib/ui/user-message"
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect } from "react"
 
@@ -102,7 +103,7 @@ export function EmergencyContactDialog({
                       clientId,
                       contact.contactId
                     )
-                    if (result.error) throw new Error(result.error)
+                    if (result.error) throw new UserMessage(result.error)
                     onOpenChange(false)
                     router.refresh()
                   }}
@@ -129,3 +130,4 @@ export function EmergencyContactDialog({
     </Dialog>
   )
 }
+

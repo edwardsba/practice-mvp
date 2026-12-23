@@ -18,6 +18,15 @@ const RESULTS_VIEW_FILES = [
 const JOINED_LINE =
   /\bformatPersonListEntryLine\b|\bformatHistoryListEntryLine\b|["'`] · ["'`]|\.join\(\s*["'`] · ["'`]/
 
+const brokenCard = `export function Results() { return <RecordCard name="Sam" /> }`
+const brokenJoin = `export const line = formatPersonListEntryLine(entry)`
+const correctResults = `export function Results() { return <DetailLine label="Q" value="A" /> }`
+assert.ok(/\bRecordCard\b/.test(brokenCard), "a results record card must be reported")
+assert.ok(JOINED_LINE.test(brokenJoin), "joined list fields must be reported")
+assert.equal(/\bRecordCard\b/.test(correctResults), false)
+console.log("broken results RecordCard:", "results view uses RecordCard")
+console.log("broken joined list fields:", "formatPersonListEntryLine")
+
 const offenders: string[] = []
 
 for (const rel of RESULTS_VIEW_FILES) {

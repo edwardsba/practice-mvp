@@ -8,6 +8,7 @@ import {
   CLIENT_STATUS_CONFIG,
   CLIENT_STATUS_TRANSITIONS,
 } from "@/lib/status"
+import { UserMessage } from "@/lib/ui/user-message"
 
 export function ClientStatusControl({
   clientId,
@@ -25,7 +26,7 @@ export function ClientStatusControl({
       transitions={CLIENT_STATUS_TRANSITIONS}
       onTransition={async (newStatus) => {
         const result = await updateClientStatus(clientId, newStatus)
-        if (result?.error) throw new Error(result.error)
+        if (result?.error) throw new UserMessage(result.error)
         router.refresh()
       }}
     />

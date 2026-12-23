@@ -43,6 +43,7 @@
 | Part | Component | Rule | Guard |
 | --- | --- | --- | --- |
 | Fields | `components/shared/fields/` | FD | `lib/ui/fields-guard.selftest.ts` |
+| Typing in a document | `DocumentTextField` in `components/shared/fields/document-text-field.tsx` | FD-14 | `lib/ui/fields-guard.selftest.ts` |
 | Date tools | `components/shared/date-fields/` | DT-8 | `lib/ui/date-fields-guard.selftest.ts` |
 | Details | `components/shared/details/` | DP | `lib/ui/details-guard.selftest.ts` |
 | Treating professionals | `components/medical-contacts/treating-professionals.tsx` | DT-6 | `lib/ui/details-guard.selftest.ts` |
@@ -59,9 +60,10 @@
 | Section rows | `InterviewSectionRowsList` in `components/client-background/interview-section-rows-list.tsx` | IV-1, IV-3 | `lib/ui/client-answer-line-guard.selftest.ts` |
 | Undo a client decision | `undoableLineKinds` in `lib/client-background/client-decision-undo.ts`, applied by `undoClientDecision` | FM-10 | `lib/ui/client-decision-undo-guard.selftest.ts`, `lib/client-background/client-decision-undo.db.selftest.ts` |
 | Save a client decision | `saveClientDecision` in `lib/client-background/save-client-decision.ts` | FM-10 | `lib/ui/client-decision-undo-guard.selftest.ts`, `lib/client-background/client-decision-undo.db.selftest.ts` |
-| Message for the practitioner | `messageForUser` in `lib/ui/user-message.ts` | FM-10, PV-2 | `lib/client-background/client-decision-undo.db.selftest.ts` |
+| Message for the practitioner | `messageForUser` in `lib/ui/user-message.ts` | DT-4, PV-2 | `lib/ui/user-message-guard.selftest.ts`, `lib/ui/user-message.db.selftest.ts` |
+| Log a failure | `logError` in `lib/log-error.ts` | PV-2 | `lib/log-error-guard.selftest.ts` |
 
-- **GU-10 Fix the shared part, never the page.** A fault found on one page is fixed in the shared component, so it can't happen anywhere else. Search the whole app for the same fault. Remove whatever let a page differ, and add a guard. A page never sets the look, width or layout of a shared part. An exception needs Ben's yes first, and is written here with its reason. Every guard is tested on the fault it was written for. It includes a broken example, and fails if that example gets through. A test runs the real code, never a copy of it.
+- **GU-10 Fix the shared part, never the page.** A fault found on one page is fixed in the shared component, so it can't happen anywhere else. Search the whole app for the same fault. Remove whatever let a page differ, and add a guard. A page never sets the look, width or layout of a shared part. An exception needs Ben's yes first, and is written here with its reason. An exception names one element, never a whole file. Guards read code with the shared tools in `lib/ui/guard-tools.ts`. Every guard is tested on the fault it was written for. It includes a broken example, and fails if that example gets through. A test runs the real code, never a copy of it.
 
 ## 1. Pages (PG)
 
@@ -237,7 +239,7 @@ Pick the shape by what the reader does with it.
 
 Every colour has one meaning and comes from `lib/ui/status-colours.ts`.
 
-- **CL-1 One file.** No colour classes or hex values anywhere else. The guard test `lib/ui/status-colours-guard.selftest.ts` enforces it.
+- **CL-1 One file.** No colour classes or hex values anywhere else. Greys, black and white come from the colour file too. The guard test `lib/ui/status-colours-guard.selftest.ts` enforces it. PDF and email generators keep their own colours, because they can't use classes.
 - **CL-2 Meanings.**
 
 | Colour | Meaning | Used for |
@@ -272,7 +274,7 @@ All dates show in the practice's time zone, in one format, from one shared helpe
 
 - **DT-2 Phone numbers** are shown in groups: 0412 345 678.
 - **DT-3 Labels** are questions or short nouns: "Date of birth", "Do they live with you?".
-- **DT-4 Messages** are one short sentence: "Saved.", "Couldn't save. Try again."
+- **DT-4 Messages** are one short sentence: "Saved.", "Couldn't save. Try again." An error on screen is always wording we wrote, through `messageForUser`. Wording for the practitioner or client is thrown as `UserMessage`. A failure only a developer should see is thrown as `InternalError`, and its message is never shown. A failure is logged with `logError`.
 - **DT-5 Voice.** Client-facing wording talks to the client ("you"); practitioner wording talks about the client ("client"). Exception: an assessment shared by client and practitioner uses the client's wording (AS-9).
 - **DT-6 Medical professionals.** A client has one prescribing doctor. They can have any number of other professionals. `TreatingProfessionals` in `components/medical-contacts/treating-professionals.tsx` decides who is shown, in what order, and with which role. One card per person. The first card is Main GP, or Main GP · Prescribing doctor when that person is both. Then the prescribing doctor. Then everyone else, as Other professional. With no main GP, the first card is the role with Not recorded. With no prescribing doctor, that card is the role with Not recorded, or No medication when the client takes none. With nobody else, nothing more is shown. Client details shows only the main GP and the prescribing doctor. Linking the intake's prescriber sets the prescribing doctor; if a different one is already recorded, the shared ConfirmDialog asks first, and Cancel changes nothing. Main is only ever set on purpose (by the practitioner, or by linking the intake's GP); a client's only professional is not Main by default.
 - **DT-7 Date and time fields.** Which shared field to use is DT-8. A date of birth uses Year, Month and Day selects, in that order, picked from lists — a wheel on iPhone — with days limited to the month and nothing after today. A flexible date is a 2 × 2 grid: Year | Age on the first row, Month | Day on the second. Year and Age are ordinary dropdowns with arrows; picking either fills both from the same year↔age list (rows like `2015 · aged ~30` or `1974 · ~52 now` when open). An empty list shows Year or Age; a picked one shows its value (`1976`, `~50`, `aged ~30`). Only the date is stored. One help line under the grid says "Pick a year or an age; the other fills in." and adds " Approximate." when the age is approximate; an error replaces that line. With no client date of birth, Year spans the first row, with "Add the client's date of birth to pick by age." Day lists only the days that month has; if the month changes and the day no longer fits, the day clears. A blank end means ongoing. The end can't be before the start; the same day is allowed. Times follow the practitioner's calendar interval, with no times between the steps; a saved time already off the steps is kept and labelled "as booked". Labels sit above the control (14 px medium); nothing says "(optional)". On iPhone every list is 44 px tall with 16 px text, every wrapper has `min-w-0`, and each part of one value is at least 100 px wide at 375 px. No grey fill on an editable control. `MonthYearField` is Month then Year, the order printed on a Medicare card. Years run from this year forward 12 years, and a saved year outside that range stays in the list. An expiry before this month is allowed, with the hint "This card has expired." The Intake uses the `month_year` element for card expiry, stored as year and month. Suicide attempts on the treatment plan, and When on a client history entry, use the flexible date. The guard `lib/ui/date-fields-guard.selftest.ts` stops copies coming back.
@@ -548,7 +550,7 @@ The app holds health information, the most sensitive kind of personal informatio
     - **Prompts and reviews** name any new field and its use (PV-10).
 - **PV-2 Client details stay in the database.** Never put names, dates of birth, answers, notes or contact details in:
   - URLs or query strings (use record ids);
-  - logs, error messages or analytics;
+  - logs, error messages or analytics (logs go through `logError` in `lib/log-error.ts`);
   - email subjects or bodies, beyond the client's first name and a link;
   - commit messages, code comments, test fixtures or screenshots (use the known test clients only).
 - **PV-3 Deny by default.** Row-level security is on for every table, with no anonymous access. Practitioner pages and routes require a signed-in user. Client pages (CP) reach data only through a client link session (PV-11).
@@ -742,6 +744,7 @@ Every field is built from one shared component per kind in `components/shared/fi
 - **FD-11 Errors.** A red outline on the control (the question card on assessment forms) and one red line under it. Save or Submit scrolls to the first one.
 - **FD-12 Placeholders** are examples, never labels.
 - **FD-13 Not fields:** the calendar view switch, status menus and the interview's Yes / No confirm buttons (FM-9) follow their own rules.
+- **FD-14 Typing in a document.** When a report letter is edited, the practitioner types straight into the letter, with no box around the paragraph. The shared part is `DocumentTextField` in `components/shared/fields/`. It takes no look, style or size from the page. The kind of paragraph is ordinary, alert, note or attention, and each keeps the look it already had. It has an accessible name from the heading of the part being edited; that name is not shown. It is used only inside a report document.
 
 ## 17. Details (DP)
 
@@ -768,9 +771,9 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PH-1, BT-1 | Buttons | The default button is 32 px tall, below the 44 px touch target | Raise the default size |
 | AS-1 | Results page | Special layouts for PSF, SAGE-SR (3 reports), PHQ-9 and GAD-7 | Move each onto the shared results view with a summary box |
 | PN-4, PN-5 | Interview editors and relationship panels | Own "Discard changes?" and remove dialogs in the interview editors, relationship panels and trees | Switch to `ConfirmDialog` when those areas are next worked on (with Ben) |
-| CL-1 | Colours | Three relationship components hard-code hex colours | Use `treeBarColours` |
 | PG-1 | Page headers | Dashboard, calendar, communications, three "new" settings pages, assessment new / edit pages | Add the shared headers |
-| DT-1 | Dates | Entry fields are done in CE.1a; about 38 files still format dates themselves | Display helpers come in CE.1b |
+| DT-1 | Dates | Entry fields are done in CE.1a; files still format dates themselves (listed in the GD.1 round note) | Display helpers come in the dates round |
+| DT-4 | Messages | Login, signature upload and agreement PDF upload still show an error's own text, and have no fallback wording | Ben to choose the fallback wording |
 | PN-1 | Dialogs | 16 dialogs and 4 side panels, chosen without a rule | Review each against PN-1 |
 | AS-6 | Background self-report | Its 42 element keys have no prefix (`sex`, `partner`, `employer`) | Rename to `bsr_` keys in a clean-up round |
 | NV-2 | Treatment plan, crisis plan | Record details with no Sub-list above them; default parent is the client for now | To decide with Ben: a versions Sub-list, or allow one-current-record pages under an entity |
@@ -795,6 +798,8 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 23 Dec 2026 | DT-4, GU-9, PV-2, FD-14, GU-10 | Our own error wording is kept; a caught error is only shown, logged, checked or thrown again; failures are logged with logError; DocumentTextField has an attention kind; remaining guard gaps are closed | GD.1.1 |
+| 23 Dec 2026 | DT-4, GU-9, GU-10, CL-1, FD-14 | Guards read code with shared tools; exceptions name one element; greys come from the colour file; typing in a document is DocumentTextField; an error on screen is wording we wrote | GD.1 |
 | 23 Dec 2026 | FM-10, GU-9, GU-10 | A choice saves everything or nothing; one shared save; a test runs the real Link and Undo | MD.1.5 |
 | 23 Dec 2026 | FM-10, GU-9 | A claim changed since Link is kept; one list of every line Undo can put back | MD.1.4 |
 | 23 Dec 2026 | FM-10, GU-9 | Undo puts a client decision back exactly as it was; a choice that can't be put back has no Undo button | MD.1.3 |

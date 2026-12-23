@@ -161,3 +161,34 @@ export const treeBarColours = {
 /** Tree line selected fill + title (panel open). */
 export const treeSelectedSurfaceClass = "bg-[#dbeafe] text-[#1e3a8a] hover:bg-[#dbeafe]"
 export const treeSelectedTitleClass = "text-[#1e3a8a]"
+
+/**
+ * Greys, black and white used today. Values are unchanged from the classes
+ * they replace (CL-1). Where two jobs use different greys, both stay.
+ */
+export const documentPaperClass = "bg-white"
+export const pdfViewerPageClass = "bg-white"
+export const dialogScrimClass = "bg-black/50"
+export const sheetScrimClass = "bg-black/10"
+export const sidePanelScrimClass = "bg-black/20"
+export const interviewSelectedChoiceClass = "bg-neutral-900 text-white"
+export const interviewSelectedChoiceOnDarkClass =
+  "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900"
+export const interviewSectionNumberClass = "rounded-md border-neutral-900 bg-neutral-900 text-white"
+export const answerTagYesClass = "bg-neutral-900 text-white"
+export const answerTagNoClass = "bg-neutral-200 text-neutral-700"
+export const answerTagNotAskedClass = "border border-dashed border-neutral-400 text-neutral-600"
+export const treeInkClass = "text-zinc-900"
+export const treeMetaClass = "text-zinc-600"
+export const treeLayer4TitleInkClass = "text-zinc-700"
+export const treeHoverClass = "hover:bg-zinc-100"
+export const treeTagFillClass = "bg-zinc-100"
+export const panelGroupHeadingClass = "text-slate-500"
+export const fundingProgressClass = "bg-slate-600"
+/** Secondary button hover. Same mix the button already used. */
+export const buttonSecondaryHoverClass =
+  "hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]"
+export const fundingStrongBorderClass = "border-2 border-slate-700 bg-background"
+export const fundingStrongFillClass = "bg-slate-100 dark:bg-slate-900/60"
+export const fundingStrongDividerClass = "border-b border-slate-300 dark:border-slate-700"
+export const treeDeceasedBorderClass = "border-2 border-dashed border-[#a1a1aa]"

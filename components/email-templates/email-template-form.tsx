@@ -1,5 +1,6 @@
 "use client"
 
+import { UserMessage } from "@/lib/ui/user-message"
 import Link from "next/link"
 import { useActionState, useState } from "react"
 
@@ -157,7 +158,7 @@ export function EmailTemplateForm({
 
     if (result?.error) {
       setDeleteError(result.error)
-      throw new Error(result.error)
+      throw new UserMessage(result.error)
     }
   }
 

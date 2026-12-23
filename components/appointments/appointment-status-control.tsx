@@ -8,6 +8,7 @@ import {
   APPOINTMENT_STATUS_CONFIG,
   APPOINTMENT_STATUS_TRANSITIONS,
 } from "@/lib/status"
+import { UserMessage } from "@/lib/ui/user-message"
 
 export function AppointmentStatusControl({
   appointmentId,
@@ -28,7 +29,7 @@ export function AppointmentStatusControl({
           appointmentId,
           newStatus
         )
-        if (result?.error) throw new Error(result.error)
+        if (result?.error) throw new UserMessage(result.error)
         router.refresh()
       }}
     />

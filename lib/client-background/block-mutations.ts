@@ -43,6 +43,7 @@ import {
   type RelationshipBlockAnswers,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
+import { UserMessage } from "@/lib/ui/user-message"
 
 type Scope = { clientId: string; practiceId: string; userId: string }
 
@@ -293,7 +294,7 @@ export async function saveRelationshipPersonDraft(input: SaveRelationshipPersonD
   await db.transaction(async (tx) => {
     if (!blockId && kind) {
       const state = await loadBlockEditorState(input.clientId, input.practiceId)
-      if (!state) throw new Error("Client was not found.")
+      if (!state) throw new UserMessage("Client was not found.")
       if (kind === "biological_parents" || kind === "client_other_children") {
         const existing = state.blocks.find((block) => block.kind === kind)
         if (existing) {
@@ -306,7 +307,7 @@ export async function saveRelationshipPersonDraft(input: SaveRelationshipPersonD
         const parentSide =
           input.parentSide === "mother" || input.parentSide === "father" ? input.parentSide : ""
         if (kind === "parent_other") {
-          if (!parentSide) throw new Error("Choose which parent.")
+          if (!parentSide) throw new UserMessage("Choose which parent.")
           parentRecordId =
             state.relationships.find((person) => person.relationshipToClient === parentSide)
               ?.relationshipRecordId ?? null
@@ -412,7 +413,7 @@ export async function saveRelationshipPersonDraft(input: SaveRelationshipPersonD
       }
     }
 
-    if (!blockId || !kind) throw new Error("Relationship was not found.")
+    if (!blockId || !kind) throw new UserMessage("Relationship was not found.")
 
     const rows = await tx
       .select({ displayOrder: clientRelationshipRecords.displayOrder })

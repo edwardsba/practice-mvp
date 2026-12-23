@@ -44,6 +44,7 @@ import {
   type RelationshipBlock,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
+import { panelGroupHeadingClass, treeDeceasedBorderClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 export type PersonDraft = {
@@ -172,7 +173,7 @@ export function PersonAvatar({
       className={cn(
         "flex shrink-0 items-center justify-center rounded-full text-sm font-medium",
         size === "md" ? "size-10" : "size-8 text-xs",
-        deceased ? "border-2 border-dashed border-[#a1a1aa]" : "bg-muted"
+        deceased ? treeDeceasedBorderClass : "bg-muted"
       )}
       aria-hidden
     >
@@ -239,7 +240,7 @@ export function PanelGroup({
 }) {
   return (
     <section className={cn(index > 0 && "border-t border-border pt-3.5 mt-3.5")}>
-      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</h3>
+      <h3 className={`mb-3 text-xs font-semibold uppercase tracking-wide ${panelGroupHeadingClass}`}>{title}</h3>
       {children}
       {empty ? <p className="text-sm text-muted-foreground">{empty}</p> : null}
     </section>

@@ -28,6 +28,7 @@ import {
   AVAILABILITY_MODES,
   AVAILABILITY_MODE_LABELS,
 } from "@/lib/practitioner/format"
+import { UserMessage } from "@/lib/ui/user-message"
 
 type PracticeOption = {
   practiceId: string
@@ -373,7 +374,7 @@ export function MembershipForm({
           onDelete={async () => {
             const result = await deleteMembership(initialValues.membershipId!)
             if (result?.error) {
-              throw new Error(result.error)
+              throw new UserMessage(result.error)
             }
           }}
         />

@@ -34,6 +34,7 @@ import {
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import { SelectField, SingleChoiceField, TickBox } from "@/components/shared/fields"
+import { documentPaperClass } from "@/lib/ui/status-colours"
 import { AssessmentSummaryMethodologyNote } from "@/components/report/assessment-summary-methodology-note"
 import { BackgroundWorthChecking } from "@/components/report/background-worth-checking"
 import { ReportDocument } from "@/components/report/report-document"
@@ -1013,7 +1014,7 @@ export function ReportForm({
               </CardContent>
             </Card>
           ) : sagePreviewContent ? (
-            <div className="report-print-area rounded-xl border bg-white p-8 shadow-sm">
+            <div className={`report-print-area rounded-xl border ${documentPaperClass} p-8 shadow-sm`}>
               <SageSrDiagnosticReportContentView
                 title={reportTitle}
                 content={sagePreviewContent}
@@ -1048,7 +1049,7 @@ export function ReportForm({
           {hiddenFormInputs}
 
           {previewSnapshot ? (
-            <div className="report-print-area rounded-xl border bg-white p-8 shadow-sm">
+            <div className={`report-print-area rounded-xl border ${documentPaperClass} p-8 shadow-sm`}>
               <ReportDocument
                 snapshot={previewSnapshot}
                 editable
@@ -1102,7 +1103,7 @@ export function ReportForm({
               </CardContent>
             </Card>
           ) : previewSnapshot ? (
-            <div className="report-print-area rounded-xl border bg-white p-8 shadow-sm">
+            <div className={`report-print-area rounded-xl border ${documentPaperClass} p-8 shadow-sm`}>
               <ReportDocument
                 snapshot={previewSnapshot}
                 editable

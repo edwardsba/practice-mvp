@@ -32,6 +32,7 @@ import {
   type StartPrecision,
   type TreatmentAnswer,
 } from "@/lib/client-background/types"
+import { InternalError } from "@/lib/ui/user-message"
 
 export type HistoryTreeNode =
   | { kind: "section"; title: string; screeningKey?: string; children: HistoryTreeNode[] }
@@ -87,7 +88,7 @@ function sectionsFromGroup(groupIndex: 0 | 1): HistorySectionDef[] {
   return HISTORY_QUESTION_GROUPS[groupIndex].keys.map((key) => {
     const question = HISTORY_QUESTIONS[key]
     if (!question.eventType) {
-      throw new Error(`History question ${key} has no event type`)
+      throw new InternalError(`History question ${key} has no event type`)
     }
     return {
       title: question.label,

@@ -6,6 +6,7 @@ import { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
 import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
 import { uploadSessionNotePdf } from "@/lib/session-notes/upload-pdf"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { UserMessage, messageForUser } from "@/lib/ui/user-message"
 
 const BUCKET = "session-note-pdfs"
 
@@ -38,11 +39,11 @@ export async function GET(
     const pdfData = await buildSessionNotePdfData(note, viewContext)
     const result = await uploadSessionNotePdf(sessionNoteId, context.practiceId, pdfData)
     if (!result.ok) {
-      throw new Error(result.error)
+      throw new UserMessage(result.error)
     }
     const { data } = await supabase.storage.from(BUCKET).download(result.path)
     if (!data) {
-      throw new Error("PDF generation failed")
+      throw new UserMessage("PDF generation failed")
     }
     return Buffer.from(await data.arrayBuffer())
   }
@@ -62,7 +63,7 @@ export async function GET(
     }
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "PDF generation failed" },
+      { error: messageForUser(error, "PDF generation failed") },
       { status: 500 }
     )
   }

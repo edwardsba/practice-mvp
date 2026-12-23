@@ -1,3 +1,4 @@
+import { InternalError } from "@/lib/ui/user-message"
 import type { ReportingRequirementStatus } from "@/lib/funding/reporting-status"
 import { hasReferralRecorded, type ReferralSource } from "@/lib/funding/referral"
 
@@ -121,7 +122,7 @@ export function buildReferralFundingCardProps(
 ): ReferralFundingCardProps {
   const client = data.clients[0]
   if (!client) {
-    throw new Error("Referral funding card data requires the client.")
+    throw new InternalError("Referral funding card data requires the client.")
   }
 
   return {

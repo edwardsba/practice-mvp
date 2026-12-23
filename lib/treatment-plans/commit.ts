@@ -1,3 +1,4 @@
+import { UserMessage } from "@/lib/ui/user-message"
 import { and, eq } from "drizzle-orm"
 
 import { auditEvents, treatmentPlans } from "@/db/schema"
@@ -30,7 +31,7 @@ export async function commitTreatmentPlan({
 }): Promise<{ treatmentPlanId: string }> {
   const invalidRange = rangeError(values.startDate, values.endDate)
   if (invalidRange) {
-    throw new Error(invalidRange)
+    throw new UserMessage(invalidRange)
   }
   const columns = formValuesToDbColumns(values)
   const now = new Date()
@@ -73,7 +74,7 @@ export async function commitTreatmentPlan({
     practiceId
   )
   if (!sourcePlan) {
-    throw new Error("Treatment plan not found.")
+    throw new UserMessage("Treatment plan not found.")
   }
 
   const nextVersion = sourcePlan.versionNumber + 1

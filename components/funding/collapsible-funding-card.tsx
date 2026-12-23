@@ -3,6 +3,11 @@
 import { useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 
+import {
+  fundingStrongBorderClass,
+  fundingStrongDividerClass,
+  fundingStrongFillClass,
+} from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 type CollapsibleFundingCardProps = {
@@ -50,7 +55,7 @@ export function CollapsibleFundingCard({
       className={cn(
         "scroll-mt-24 overflow-hidden rounded-lg",
         variant === "strong"
-          ? "border-2 border-slate-700 bg-background"
+          ? fundingStrongBorderClass
           : "ml-3 border border-border bg-background sm:ml-4",
         className
       )}
@@ -59,8 +64,8 @@ export function CollapsibleFundingCard({
         type="button"
         className={cn(
           "flex min-h-11 w-full items-start gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/40",
-          variant === "strong" && "bg-slate-100 dark:bg-slate-900/60",
-          open && variant === "strong" && "border-b border-slate-300 dark:border-slate-700"
+          variant === "strong" && fundingStrongFillClass,
+          open && variant === "strong" && fundingStrongDividerClass
         )}
         aria-expanded={open}
         onClick={() => setOpen(!open)}

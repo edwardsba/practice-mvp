@@ -1,6 +1,7 @@
 "use client"
 
 import { optionsForKind, type InterviewAnswerKind, type InterviewAnswerValue } from "@/lib/client-background/interview-answers"
+import { interviewSelectedChoiceClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 export function InterviewAnswerButtons({
@@ -30,7 +31,7 @@ export function InterviewAnswerButtons({
             disabled={disabled}
             className={cn(
               "min-h-10 rounded px-2.5 text-sm",
-              selected ? "bg-neutral-900 text-white" : "bg-background text-foreground hover:bg-muted"
+              selected ? interviewSelectedChoiceClass : "bg-background text-foreground hover:bg-muted"
             )}
             onClick={() => onSelect(option.value)}
           >

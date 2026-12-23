@@ -1,5 +1,6 @@
 "use server"
 
+import { UserMessage } from "@/lib/ui/user-message"
 import { and, asc, desc, eq, notInArray } from "drizzle-orm"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
@@ -66,7 +67,7 @@ function trimOrNull(value: FormDataEntryValue | null | undefined): string | null
 async function verifyPracticeId(practiceId: string) {
   const context = await requirePractitionerContext()
   if (context.practiceId !== practiceId) {
-    throw new Error("Unauthorized practice access.")
+    throw new UserMessage("Unauthorized practice access.")
   }
   return context
 }

@@ -9,6 +9,7 @@ import {
   formatSessionNoteDate,
   formatSessionNoteTime,
 } from "@/lib/session-notes/format"
+import { documentPaperClass } from "@/lib/ui/status-colours"
 
 function formatDob(value: string | null) {
   if (!value) return "—"
@@ -205,7 +206,7 @@ export function SessionNoteDocument({
     .join(" ")
 
   return (
-    <article className="session-note-document mx-auto max-w-3xl bg-white text-foreground">
+    <article className={`session-note-document mx-auto max-w-3xl ${documentPaperClass} text-foreground`}>
       <h2 className="text-lg font-bold">Confidential Session Note</h2>
 
       <div className="session-note-meta text-sm">

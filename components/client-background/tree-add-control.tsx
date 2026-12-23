@@ -20,6 +20,7 @@ import {
   treeLayerOuterStyle,
 } from "@/components/client-background/tree-levels"
 import type { TreeAddChoice } from "@/lib/client-background/tree-add"
+import { treeHoverClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 /**
@@ -114,7 +115,7 @@ export function TreeAddControl({
         aria-label={ariaLabel}
         aria-expanded={choices.length > 1 ? open : undefined}
         aria-controls={choices.length > 1 && open ? listId : undefined}
-        className="inline-flex size-11 items-center justify-center rounded-full border border-input bg-background text-foreground hover:bg-zinc-100"
+        className={`inline-flex size-11 items-center justify-center rounded-full border border-input bg-background text-foreground ${treeHoverClass}`}
         onClick={handlePlusClick}
       >
         <Plus className="size-5" aria-hidden />
@@ -175,7 +176,7 @@ export function TreeAddChoiceRow({
           key={choice.id}
           type="button"
           role="menuitem"
-          className="inline-flex min-h-9 items-center rounded-full border border-input bg-background px-3 text-sm hover:bg-zinc-100"
+          className={`inline-flex min-h-9 items-center rounded-full border border-input bg-background px-3 text-sm ${treeHoverClass}`}
           onClick={() => onSelect(choice.id)}
         >
           {choice.label}

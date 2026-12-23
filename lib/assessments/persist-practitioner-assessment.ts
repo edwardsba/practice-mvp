@@ -1,3 +1,4 @@
+import { InternalError } from "@/lib/ui/user-message"
 import "server-only"
 
 import { eq } from "drizzle-orm"
@@ -71,7 +72,7 @@ export async function persistNewPractitionerAssessmentInTx(
       input.rows.map((row) => {
         const elementId = input.definition.elementIdByKey[row.elementKey]
         if (!elementId) {
-          throw new Error(`Missing element id for ${row.elementKey}`)
+          throw new InternalError(`Missing element id for ${row.elementKey}`)
         }
         return {
           assessmentInstanceId: instance.assessmentInstanceId,
@@ -175,7 +176,7 @@ export async function persistEditPractitionerAssessmentInTx(
       input.rows.map((row) => {
         const elementId = input.definition.elementIdByKey[row.elementKey]
         if (!elementId) {
-          throw new Error(`Missing element id for ${row.elementKey}`)
+          throw new InternalError(`Missing element id for ${row.elementKey}`)
         }
         return {
           assessmentInstanceId: input.instanceId,

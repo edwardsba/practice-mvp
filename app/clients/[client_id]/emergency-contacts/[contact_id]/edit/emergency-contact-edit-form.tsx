@@ -1,5 +1,6 @@
 "use client"
 
+import { UserMessage } from "@/lib/ui/user-message"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect } from "react"
@@ -88,10 +89,11 @@ export function EmergencyContactEditForm({
             clientId,
             contact.contactId
           )
-          if (result.error) throw new Error(result.error)
+          if (result.error) throw new UserMessage(result.error)
           router.push(`/clients/${clientId}`)
         }}
       />
     </>
   )
 }
+

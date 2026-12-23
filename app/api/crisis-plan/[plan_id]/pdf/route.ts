@@ -11,6 +11,7 @@ import {
   verifyClientInPractice,
 } from "@/lib/crisis-plans/load"
 import { rowToCrisisPlan } from "@/lib/crisis-plans/serialize"
+import { messageForUser } from "@/lib/ui/user-message"
 
 export async function GET(
   _request: Request,
@@ -61,7 +62,7 @@ export async function GET(
     )
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "PDF generation failed" },
+      { error: messageForUser(error, "PDF generation failed") },
       { status: 500 }
     )
   }

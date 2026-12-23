@@ -31,6 +31,7 @@ import {
   formatMedicalContactLabel,
   MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE,
 } from "@/lib/medical-contacts/rules"
+import { UserMessage } from "@/lib/ui/user-message"
 
 export type MedicalContactListItem = {
   medicalContactId: string
@@ -230,7 +231,7 @@ function MedicalContactDialog({
                       clientId,
                       contact.medicalContactId
                     )
-                    if (result.error) throw new Error(result.error)
+                    if (result.error) throw new UserMessage(result.error)
                     onOpenChange(false)
                     onDone()
                   }}

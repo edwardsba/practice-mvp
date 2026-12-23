@@ -15,6 +15,7 @@ import {
   clientAnswerOutlineClass,
   clientEntryActionButtonClass,
   clientUseButtonClass,
+  interviewSelectedChoiceOnDarkClass,
   statusColours,
 } from "@/lib/ui/status-colours"
 
@@ -42,7 +43,7 @@ export function clientYesNoButtonClass(
   selected: boolean
 ): string {
   if (selected) {
-    return "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900"
+    return interviewSelectedChoiceOnDarkClass
   }
   if (isClientAnswer && state) {
     const colour = clientAnswerColour(state)

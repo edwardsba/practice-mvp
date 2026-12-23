@@ -36,6 +36,15 @@ function walkTs(dir: string, out: string[] = []): string[] {
   return out
 }
 
+const brokenSend = `export async function send() { await fetch("/api/email/send") }`
+const brokenDialog = `export function Box() { return <DialogTitle>Send report</DialogTitle> }`
+const correctSend = `export function Box() { return <p>Ready</p> }`
+assert.ok(EMAIL_SEND_POST.test(brokenSend), "an email-sending fetch must be reported")
+assert.ok(SEND_DIALOG_TITLE.test(brokenDialog), "a Dialog titled Send must be reported")
+assert.equal(EMAIL_SEND_POST.test(correctSend), false)
+console.log("broken email send fetch:", "fetch send-email")
+console.log("broken Send dialog:", "DialogTitle Send")
+
 const scopes = [
   join(REPO_ROOT, "app"),
   join(REPO_ROOT, "components"),

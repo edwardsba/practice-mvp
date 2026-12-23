@@ -7,6 +7,8 @@ import {
   ValueLink,
 } from "@/components/shared/details"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { DocumentMenu } from "@/components/shared/document-menu"
+import type { TreatmentPlanEmailVariables } from "@/lib/email/treatment-plan-templates"
 import {
   Card,
   CardContent,
@@ -70,6 +72,9 @@ export function TreatmentPlanView({
   crisisPlanSummary = null,
   medicationSupervisedLine = "Medication supervised: No",
   editHref,
+  clientEmail,
+  templateVariables,
+  autoOpenSend = false,
 }: {
   plan: TreatmentPlanRow
   clientId: string
@@ -81,6 +86,9 @@ export function TreatmentPlanView({
   /** Live line from medical contacts / ongoing medications. */
   medicationSupervisedLine?: string
   editHref?: string
+  clientEmail?: string | null
+  templateVariables?: TreatmentPlanEmailVariables
+  autoOpenSend?: boolean
 }) {
   const ongoing = plan.ongoingAssessmentsJson ?? {
     phq9: false,
@@ -106,11 +114,28 @@ export function TreatmentPlanView({
       <Card>
         <CardHeader>
           <CardTitle>Meta details</CardTitle>
-          {editHref ? (
-            <CardCorner>
-              <CardEditLink href={editHref} />
-            </CardCorner>
-          ) : null}
+          <CardCorner>
+            {editHref ? <CardEditLink href={editHref} /> : null}
+            {templateVariables ? (
+              <DocumentMenu
+                label="Treatment plan menu"
+                downloadHref={`/api/treatment-plans/${plan.treatmentPlanId}/pdf`}
+                sendLabel="Send to client"
+                sendDisabledReason={clientEmail ? null : "No email on file"}
+                send={
+                  clientEmail
+                    ? {
+                        kind: "treatment_plan",
+                        treatmentPlanId: plan.treatmentPlanId,
+                        to: clientEmail,
+                        templateVariables,
+                      }
+                    : undefined
+                }
+                autoOpenSend={autoOpenSend}
+              />
+            ) : null}
+          </CardCorner>
         </CardHeader>
         <CardContent>
           <DetailList>

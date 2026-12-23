@@ -6,6 +6,8 @@ import {
   EmptyValue,
 } from "@/components/shared/details"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { DocumentMenu } from "@/components/shared/document-menu"
+import type { CrisisPlanEmailVariables } from "@/lib/email/crisis-plan-templates"
 import {
   Card,
   CardContent,
@@ -61,11 +63,17 @@ export function CrisisPlanView({
   contacts,
   clientName,
   editHref,
+  clientEmail,
+  templateVariables,
+  autoOpenSend = false,
 }: {
   plan: CrisisPlanRow
   contacts: EmergencyContactRow[]
   clientName: string
   editHref?: string
+  clientEmail?: string | null
+  templateVariables?: CrisisPlanEmailVariables
+  autoOpenSend?: boolean
 }) {
   const emptyMulti = { selected: [], other: [] }
 
@@ -74,11 +82,28 @@ export function CrisisPlanView({
       <Card>
         <CardHeader>
           <CardTitle>Crisis plan details</CardTitle>
-          {editHref ? (
-            <CardCorner>
-              <CardEditLink href={editHref} />
-            </CardCorner>
-          ) : null}
+          <CardCorner>
+            {editHref ? <CardEditLink href={editHref} /> : null}
+            {templateVariables ? (
+              <DocumentMenu
+                label="Crisis plan menu"
+                downloadHref={`/api/crisis-plan/${plan.crisisPlanId}/pdf`}
+                sendLabel="Send to client"
+                sendDisabledReason={clientEmail ? null : "No email on file"}
+                send={
+                  clientEmail
+                    ? {
+                        kind: "crisis_plan",
+                        crisisPlanId: plan.crisisPlanId,
+                        to: clientEmail,
+                        templateVariables,
+                      }
+                    : undefined
+                }
+                autoOpenSend={autoOpenSend}
+              />
+            ) : null}
+          </CardCorner>
         </CardHeader>
         <CardContent>
           <DetailList>

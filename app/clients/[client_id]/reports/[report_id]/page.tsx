@@ -2,7 +2,6 @@ import { and, eq } from "drizzle-orm"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
-import { ReportActionsToolbar } from "@/components/report/report-actions-toolbar"
 import { SavedReportView } from "@/app/clients/[client_id]/reports/[report_id]/saved-report-view"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
@@ -205,26 +204,6 @@ export default async function SavedReportPage({
                       statusMap={REPORT_STATUS_CONFIG}
                     />
                   }
-                action={
-                    <ReportActionsToolbar
-                      reportId={reportId}
-                      isFinalised={isFinalised}
-                      defaultSendTo={defaultSendTo}
-                      addressOptions={addressOptions}
-                      autoOpenSend={openSend === "1"}
-                      templateVariables={{
-                        recipient_name:
-                          report.recipientType === "referrer"
-                            ? snapshot.recipient?.name || "Colleague"
-                            : client.firstName.trim() || "there",
-                        client_name: `${client.firstName} ${client.lastName}`,
-                        report_title: snapshot.reportTitle,
-                        report_title_lower: snapshot.reportTitle.toLowerCase(),
-                        practice_name: emailContext?.practiceName ?? "your practice",
-                        practitioner_name: emailContext?.practitionerName ?? "your practitioner",
-                      }}
-                    />
-              }
             />
       </div>
 
@@ -239,6 +218,20 @@ export default async function SavedReportPage({
         fundingApproval={fundingApproval}
         reportingRequirement={reportingRequirement}
         versions={versions}
+        defaultSendTo={defaultSendTo}
+        addressOptions={addressOptions}
+        autoOpenSend={openSend === "1"}
+        templateVariables={{
+          recipient_name:
+            report.recipientType === "referrer"
+              ? snapshot.recipient?.name || "Colleague"
+              : client.firstName.trim() || "there",
+          client_name: `${client.firstName} ${client.lastName}`,
+          report_title: snapshot.reportTitle,
+          report_title_lower: snapshot.reportTitle.toLowerCase(),
+          practice_name: emailContext?.practiceName ?? "your practice",
+          practitioner_name: emailContext?.practitionerName ?? "your practitioner",
+        }}
       />
     </AppShell>
   )

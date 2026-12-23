@@ -11,6 +11,7 @@ import {
 } from "@/components/shared/details"
 import { Button } from "@/components/ui/button"
 import { CardCorner } from "@/components/shared/card-corner"
+import { DocumentMenu } from "@/components/shared/document-menu"
 import {
   Card,
   CardContent,
@@ -77,6 +78,13 @@ export function SessionNoteActions({
                 Edit / Create new version
               </Button>
             </form>
+            <DocumentMenu
+              label="Session note menu"
+              downloadHref={`/api/session-notes/${sessionNoteId}/pdf`}
+              previousHref={
+                previousVersionId ? `/session-notes/${previousVersionId}` : undefined
+              }
+            />
           </CardCorner>
         ) : null}
       </CardHeader>
@@ -90,20 +98,6 @@ export function SessionNoteActions({
             <DetailLine
               label="Session note"
               value={`Version ${versionNumber}`}
-              action={
-                <div className="space-y-2">
-                  <Button variant="outline" size="sm" asChild>
-                    <a href={`/api/session-notes/${sessionNoteId}/pdf`} download>
-                      Download PDF
-                    </a>
-                  </Button>
-                  {previousVersionId ? (
-                    <ValueLink href={`/session-notes/${previousVersionId}`}>
-                      View previous version
-                    </ValueLink>
-                  ) : null}
-                </div>
-              }
             />
           ) : null}
           <DetailLine

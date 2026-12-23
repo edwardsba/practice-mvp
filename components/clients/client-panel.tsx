@@ -2,8 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 import Link from "next/link"
-import { Menu } from "lucide-react"
-
+import { MenuTriggerButton } from "@/components/shared/document-menu"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -117,15 +116,7 @@ export function ClientPanel(props: ClientPanelProps) {
         {control === "menu" ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="size-10 shrink-0"
-                aria-label="Client menu"
-              >
-                <Menu className="size-5" aria-hidden />
-              </Button>
+              <MenuTriggerButton label="Client menu" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-auto min-w-56">
               {props.menuContent}

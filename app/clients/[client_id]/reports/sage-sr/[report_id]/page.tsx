@@ -5,7 +5,8 @@ import { SageSrDiagnosticReportEditor } from "@/app/clients/[client_id]/reports/
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { SageSrDiagnosticReportContentView } from "@/components/report/sage-sr-diagnostic-report-content-view"
-import { SageSrReportActionsToolbar } from "@/components/report/sage-sr-report-actions-toolbar"
+import { CardCorner } from "@/components/shared/card-corner"
+import { DocumentMenu } from "@/components/shared/document-menu"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { clients, sageSrDiagnosticReports } from "@/db/schema"
@@ -113,28 +114,37 @@ export default async function SavedSageSrDiagnosticReportPage({
                       statusMap={REPORT_STATUS_CONFIG}
                     />
                   }
-                action={
-                    isFinalised ? (
-                      <SageSrReportActionsToolbar
-                        reportId={reportId}
-                        templateVariables={{
-                          recipient_name: "Colleague",
-                          client_name: clientName,
-                          report_title: reportTitle,
-                          report_title_lower: reportTitle.toLowerCase(),
-                          practice_name: emailContext?.practiceName ?? "your practice",
-                          practitioner_name:
-                            emailContext?.practitionerName ?? "your practitioner",
-                        }}
-                      />
-                    ) : undefined
-                  }
               />
       </div>
 
       <Card className="no-print mb-6">
         <CardHeader>
           <CardTitle>Status</CardTitle>
+          {isFinalised ? (
+            <CardCorner>
+              <DocumentMenu
+                label="Report menu"
+                downloadHref={`/api/sage-sr-diagnostic-reports/${reportId}/pdf`}
+                sendLabel="Send report"
+                send={{
+                  kind: "report",
+                  reportId,
+                  defaultTo: "",
+                  addressOptions: [],
+                  sendEndpoint: `/api/sage-sr-diagnostic-reports/${reportId}/send-email`,
+                  templateVariables: {
+                    recipient_name: "Colleague",
+                    client_name: clientName,
+                    report_title: reportTitle,
+                    report_title_lower: reportTitle.toLowerCase(),
+                    practice_name: emailContext?.practiceName ?? "your practice",
+                    practitioner_name:
+                      emailContext?.practitionerName ?? "your practitioner",
+                  },
+                }}
+              />
+            </CardCorner>
+          ) : null}
         </CardHeader>
         <CardContent>
           <DetailList>

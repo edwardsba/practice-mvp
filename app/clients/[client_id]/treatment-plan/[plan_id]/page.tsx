@@ -2,7 +2,6 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { TreatmentPlanView } from "@/components/treatment-plan/treatment-plan-view"
-import { TreatmentPlanToolbar } from "@/components/treatment-plan/treatment-plan-toolbar"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
@@ -112,19 +111,6 @@ export default async function TreatmentPlanViewPage({
                   statusMap={PLAN_STATUS_CONFIG}
                 />
               }
-              action={
-                <TreatmentPlanToolbar
-                  treatmentPlanId={planId}
-                  clientEmail={client.email?.trim() || null}
-                  templateVariables={{
-                    client_first_name: client.firstName.trim() || "there",
-                    practice_name: emailContext?.practiceName ?? "your practice",
-                    practitioner_name:
-                      emailContext?.practitionerName ?? "your practitioner",
-                  }}
-                  autoOpenSend={openSend === "1"}
-                />
-              }
             />
 
       <TreatmentPlanView
@@ -137,6 +123,14 @@ export default async function TreatmentPlanViewPage({
             ? `/clients/${clientId}/treatment-plan/${planId}/edit`
             : undefined
         }
+        clientEmail={client.email?.trim() || null}
+        templateVariables={{
+          client_first_name: client.firstName.trim() || "there",
+          practice_name: emailContext?.practiceName ?? "your practice",
+          practitioner_name:
+            emailContext?.practitionerName ?? "your practitioner",
+        }}
+        autoOpenSend={openSend === "1"}
       />
 
       <Card className="mt-6">

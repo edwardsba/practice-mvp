@@ -3,6 +3,8 @@ import Link from "next/link"
 import { ReportDocument } from "@/components/report/report-document"
 import { AssessmentSummaryMethodologyNote } from "@/components/report/assessment-summary-methodology-note"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { DocumentMenu } from "@/components/shared/document-menu"
+import type { ReportEmailVariables } from "@/lib/email/report-templates"
 import {
   Card,
   CardContent,
@@ -38,6 +40,10 @@ export function SavedReportView({
   fundingApproval,
   reportingRequirement,
   versions,
+  defaultSendTo,
+  addressOptions,
+  templateVariables,
+  autoOpenSend = false,
 }: {
   clientId: string
   reportId: string
@@ -49,6 +55,10 @@ export function SavedReportView({
   fundingApproval: { approvalTypeName: string; startDate: string | null } | null
   reportingRequirement: { appointmentNumber: number; reportType: string } | null
   versions: ReportVersionSummary[]
+  defaultSendTo?: string
+  addressOptions?: { label: string; value: string }[]
+  templateVariables?: ReportEmailVariables
+  autoOpenSend?: boolean
 }) {
   const currentVersion = versions.find((v) => v.isCurrentVersion)
 
@@ -62,12 +72,59 @@ export function SavedReportView({
               <CardEditLink href={`/clients/${clientId}/reports/${reportId}/edit`}>
                 Continue editing
               </CardEditLink>
+              <DocumentMenu
+                label="Report menu"
+                downloadHref={`/api/reports/${reportId}/pdf`}
+              />
             </CardCorner>
           ) : isCurrentVersion ? (
             <CardCorner>
               <CardEditLink href={`/clients/${clientId}/reports/${reportId}/edit`} />
+              <DocumentMenu
+                label="Report menu"
+                downloadHref={`/api/reports/${reportId}/pdf`}
+                sendLabel={isFinalised ? "Send report" : undefined}
+                sendDisabledReason={
+                  isFinalised && !defaultSendTo ? "No recipient address on file" : null
+                }
+                send={
+                  isFinalised && defaultSendTo && templateVariables
+                    ? {
+                        kind: "report",
+                        reportId,
+                        defaultTo: defaultSendTo,
+                        addressOptions: addressOptions ?? [],
+                        templateVariables,
+                      }
+                    : undefined
+                }
+                autoOpenSend={autoOpenSend}
+              />
             </CardCorner>
-          ) : null}
+          ) : (
+            <CardCorner>
+              <DocumentMenu
+                label="Report menu"
+                downloadHref={`/api/reports/${reportId}/pdf`}
+                sendLabel={isFinalised ? "Send report" : undefined}
+                sendDisabledReason={
+                  isFinalised && !defaultSendTo ? "No recipient address on file" : null
+                }
+                send={
+                  isFinalised && defaultSendTo && templateVariables
+                    ? {
+                        kind: "report",
+                        reportId,
+                        defaultTo: defaultSendTo,
+                        addressOptions: addressOptions ?? [],
+                        templateVariables,
+                      }
+                    : undefined
+                }
+                autoOpenSend={autoOpenSend}
+              />
+            </CardCorner>
+          )}
         </CardHeader>
         <CardContent>
           <DetailList>

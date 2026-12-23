@@ -51,7 +51,9 @@
 | Record panel | `components/shared/record-panel/` | PN-2 | `lib/ui/record-panel-guard.selftest.ts` |
 | Send panel | `components/shared/send-email-panel/` | PN-7 | `lib/ui/send-panel-guard.selftest.ts` |
 | Confirm dialog | `ConfirmDialog` | PN-5 | `lib/ui/confirm-dialog.selftest.ts` |
-| Page headers | `ListPageHeader`, `EntityPageHeader` | PG-1 | — |
+| Page headers | `PageHeader` in `components/shared/page-header/` | PG-1 | `lib/ui/page-header-guard.selftest.ts` |
+| Card corner | `CardCorner` in `components/shared/card-corner/` | PG-7 | `lib/ui/page-header-guard.selftest.ts` |
+| Document menu | `DocumentMenu` in `components/shared/document-menu/` | PG-8 | `lib/ui/page-header-guard.selftest.ts` |
 | Back button | `BackButton` | PG-2, NV | `lib/navigation/page-registry-guard.selftest.ts` |
 | Buttons | `Button` | BT-1 | — |
 | Status colours | `lib/ui/status-colours.ts` | CL-1 | `lib/ui/status-colours-guard.selftest.ts` |
@@ -67,21 +69,30 @@
 
 ## 1. Pages (PG)
 
-Every signed-in page uses `AppShell` and one of two shared headers, with content in a single centred column.
+Every signed-in page uses `AppShell` and the shared `PageHeader`, with content in a single centred column. The page's type sets the header. Pages pass words, never a look.
 
 - **PG-1 Headers.**
 
-| Page type | Header | Example |
-| --- | --- | --- |
-| List or hub | `ListPageHeader`: page title, one primary action on the right | Clients, Funding, Settings lists |
-| One record | `EntityPageHeader`: small grey kicker (what it is), large name, one summary line, status badge and one action on the right | Client page, a report, an assessment result |
-| Create or edit | `EntityPageHeader` with the kicker "New …" or "Edit …" | New appointment type |
+| Page | Small grey words | Large title | Grey line |
+| --- | --- | --- | --- |
+| Overview, practice lists | none | the page's name | none |
+| Client lists | the list's name | the client | the count, where shown today |
+| Details, `document:read` | what it is | who or what it is | one summary line |
+| Edit page | "Edit …" | the name | as today |
+| New page, with a name to show (a client) | "New …" | the name | none |
+| New page, no name yet | none | "New …" | none |
 
-- **PG-2 Back.** `BackButton` sits above the header and follows section 13 (NV): it goes one step up the hierarchy and reads "← Back to …". Never a browser back.
+Small words are 14 px muted grey in sentence case. Never capitals, never letter-spaced. The status label sits at the top right, on the line with the small words, and always uses `StatusBadge` colours.
+
+Exceptions, with their reasons: the assessment header, the results header and the interview header stay as they are (AT, AT-23, IV), including Edit beside the title on results, because those templates have their own header rules. The calendar on a phone keeps its layout, with a title for screen readers only. Client forms and sign-in are outside this round.
+
+- **PG-2 Back.** `BackButton` sits above the header and follows section 13 (NV): it goes one step up the hierarchy and reads "← Back to …". Never a browser back. Its tap area is at least 44 px tall, and it sits close to the title. It takes no look from the page. Where it sits inside a sticky assessment bar, the bar sets the spacing.
 - **PG-3 Width.** The content column is `max-w-3xl`, centred. Wide tables and the calendar may go wider; nothing else does.
 - **PG-4 Sections.** A page is a stack of section cards (white, thin border, rounded, 16 px padding), 16 px apart. Each card has a short heading and, when relevant, a status pill on the right.
-- **PG-5 Actions.** One primary action per page, top right in the header. Actions for one section sit in that section's header or footer, never floating. Assessment forms are the exception: their Save, Submit or Complete is at the end of the form (FM-14).
+- **PG-5 Actions.** One main button per page. Below 640 px it has its own full-width line under the title, 44 px tall. From 640 px it sits at the top right. Sentence case. Actions for one section sit in that section's header or footer, never floating. Assessment forms are the exception: their Save, Submit or Complete is at the end of the form (FM-14).
 - **PG-6 Long forms** (Practitioner assessments, Client forms and the interview) use foldable sections with progress chips at the top (AT-6); sections are lettered (AT-10), except in the interview (IV). Practitioner assessments have one Submit for the whole form; the interview has one Confirm per section. A form with only one section has no chips and no foldable section (FM-15). **Progress chips** show where you are: the current section is dark; not started is grey; started with work left is amber; done is green. On a form split into pages, the current chip is the page you're on; on a one-page form it's the section you're looking at, and it follows as you scroll.
+- **PG-7 Edit in the card corner.** Edit never sits in the page header. It is a small outline "Edit" button in the top right corner of the card it changes, using `CardCorner`. The tap area is at least 44 px without making the card heading taller. The top of the page is kept for what the page is about. Exceptions: results keep Edit beside the title (AT-23); the session note keeps "Edit / Create new version", because tapping it creates the version straight away.
+- **PG-8 Document menu.** One shared `DocumentMenu`: the same ☰ button as the Client details Summary card, beside Edit in the same card corner. The accessible name says what it is, such as "Crisis plan menu". Send always opens the shared send panel. With no email on file, Send is disabled and the reason shows in the menu under it (BT-4). The top of the page is kept for what the page is about.
 
 ## 2. Text and spacing (TX)
 
@@ -382,33 +393,41 @@ Every page has a type, and its type decides which pages its back arrow may retur
 
 - **NV-1 Every page has a type.** A page that fits none of these is not built until Ben agrees a type (GU-5).
 
-| Type | What it is | Examples | Back arrow |
-| --- | --- | --- | --- |
-| Home | The dashboard | Home | None |
-| Main list | A practice-wide list, opened from the menu | Clients, Calendar, All appointments, Professionals, Appointment types | None |
-| Entity details | A person or organisation other records hang from | Client, Professional, Organisation | Yes |
-| Sub-list | One kind of record for one entity | The client's Appointments, Reports, Claims | Yes |
-| Section page | One part of an entity, too big for its details page | Background, Feedback over time | Yes |
-| Record details | One record or document | Appointment, Session note, Result, Report, Claim, Appointment type | Yes |
-| Record form | Any New or Edit page | Edit client, New appointment, Edit report type | Yes |
-| Guided form | A long, sectioned form on the shared form engine | Start assessment, New assessment, Background interview | Yes |
+| Type | Label | What it is | Examples | Back arrow |
+| --- | --- | --- | --- | --- |
+| Overview | `overview:home` | The dashboard | Home | None |
+| Overview | `overview:calendar` | The calendar | Calendar | None |
+| List | `list:practice-find` | A practice list you look through and tap | Clients, All appointments | None |
+| List | `list:practice-reference` | A practice list you read or change right there | Email variables, Professions, Claim types | None |
+| List | `list:client-find` | One client's list you look through and tap | The client's Appointments, Reports | Yes |
+| List | `list:client-reference` | One client's list you read or change right there | Claims, referrals and funding | Yes |
+| Details | `details:entity` | A person or organisation other records hang from | Client, Professional, Organisation | Yes |
+| Details | `details:section` | One part of an entity, too big for its details page | Background, Feedback over time | Yes |
+| Details | `details:record` | One record | Appointment, Claim, Appointment type | Yes |
+| Document | `document:read` | One document | Session note, Report, Treatment plan, Crisis plan | Yes |
+| Document | `document:write` | New or Edit for a document | New report, Edit crisis plan | Yes |
+| Assessment | `assessment:fill` | A guided assessment form | Start assessment, Background interview | Yes |
+| Assessment | `assessment:results` | Assessment results | Result | Yes |
+| Form | `form` | Any other New or Edit page | Edit client, New claim | Yes |
 
-Practice details and Practitioner profile are entity pages opened straight from the menu, so like Home and Main lists they have no back arrow. Login, client pages (CP) and redirect-only pages have no type and no back arrow.
+A list label answers two questions. What do you do with an item? On a Find list you look for one and tap it. On a Reference list you read or change it right there. Whose items are they? The whole practice's, or one client's. The second sets the header and back arrow. The first sets nothing yet.
+
+Practice details and Practitioner profile are entity pages opened straight from the menu, so like Overview and practice lists they have no back arrow. Login, client pages (CP) and redirect-only pages have no type and no back arrow. Client forms (`/q/…`) are the seventh type and stay outside the registry, because they have no back arrow.
 
 - **NV-2 Default and allowed parents.** Each type has one default parent, which always exists, plus the other types it may go back to. "Same client" means the parent belongs to the same client (or the same record family, for settings and contacts).
 
 | Type | Default parent | Also allowed |
 | --- | --- | --- |
-| Main list | — | — |
-| Entity details | Its Main list | Home, Calendar, any Record details that links to it, any Entity details that links to it (e.g. a professional's organisation, the professional who referred a client) |
-| Sub-list | Its Entity details | — |
-| Section page | The Entity details or Sub-list it belongs to | Record details for the same client |
-| Record details | Its Sub-list | Entity details, Section page and Record details for the same client; the matching Main list; Calendar; Home |
-| Record form (Edit) | The record it edits, or its Entity details when the record has no page of its own (e.g. an emergency contact) | — |
-| Record form (New) | The list it adds to | Any page allowed as a parent of the record it creates |
-| Guided form | Its Section page or Sub-list | Record details for the same client |
+| Overview, practice lists | — | — |
+| `details:entity` | Its practice list | Overview, any record or document that links to it, any `details:entity` that links to it (e.g. a professional's organisation, the professional who referred a client) |
+| Client lists | Its `details:entity` | — |
+| `details:section` | The `details:entity` or client list it belongs to | Record and document pages for the same client |
+| `details:record`, `document:read`, `assessment:results` | Its client list | `details:entity`, `details:section` and record or document pages for the same client; the matching practice list; Calendar; Home |
+| Form or `document:write` (Edit) | The record it edits, or its `details:entity` when the record has no page of its own (e.g. an emergency contact) | — |
+| Form or `document:write` (New) | The list it adds to | Any page allowed as a parent of the record it creates |
+| `assessment:fill` | Its `details:section` or client list | Record and document pages for the same client |
 
-Record forms and Guided forms are never a parent. Section 13B lists every page with its type and default parent.
+Forms, `document:write` and `assessment:fill` are never a parent. Section 13B lists every page with its type and default parent.
 
 - **NV-3 Each page remembers one parent.**
   1. When page A opens page B, B remembers A only if A's type is allowed for B (NV-2) and A belongs to the same client.
@@ -423,24 +442,24 @@ Record forms and Guided forms are never a parent. Section 13B lists every page w
 
 | Destination type | Label | Example |
 | --- | --- | --- |
-| Home | Back to home | ← Back to home |
-| Main list | Its menu name, lower case | ← Back to all appointments · ← Back to clients · ← Back to calendar |
-| Entity details | The entity's name | ← Back to Sasha Tumasovs · ← Back to Woollahra Medical |
-| Sub-list | Its list name | ← Back to appointments · ← Back to session notes |
-| Section page | Its page name | ← Back to background |
-| Record details (dated) | The record kind, then its date (DT-1) | ← Back to session note, 12 Nov 2026 |
-| Record details (undated) | The record kind, or the item's own name for settings | ← Back to treatment plan · ← Back to Standard session |
-| Record form | The form name | ← Back to edit appointment |
+| Overview | Back to home | ← Back to home |
+| Practice list or calendar | Its menu name, lower case | ← Back to all appointments · ← Back to clients · ← Back to calendar |
+| `details:entity` | The entity's name | ← Back to Sasha Tumasovs · ← Back to Woollahra Medical |
+| Client list | Its list name | ← Back to appointments · ← Back to session notes |
+| `details:section` | Its page name | ← Back to background |
+| Record or document (dated) | The record kind, then its date (DT-1) | ← Back to session note, 12 Nov 2026 |
+| Record or document (undated) | The record kind, or the item's own name for settings | ← Back to treatment plan · ← Back to Standard session |
+| Form or `document:write` | The form name | ← Back to edit appointment |
 
 - **NV-5 continued.**
-  - Never a bare "← Back". A Main list says "all …" where the menu does, so it can't be confused with the client's own list.
+  - Never a bare "← Back". A practice list says "all …" where the menu does, so it can't be confused with the client's own list.
   - Sentence case, Australian spelling (TX-5). Names longer than 32 characters are cut with "…".
   - While the page loads, show the default parent's label, never a blank or disabled button.
 - **NV-6 Look and place.** The back arrow is the shared `BackButton`, a ghost button above the header, on the left (PG-2, BT-1). Side panels have × instead (PN-2).
-- **NV-7 Links between pages.** A page may link to another page only if the destination allows the linking page's type as a parent (NV-2). A link that breaks this is a gap: raise it with Ben to add the type to NV-2, or remove the link. Links into a page with no back arrow (Home, Main lists, Practice details, Practitioner profile) are always allowed.
+- **NV-7 Links between pages.** A page may link to another page only if the destination allows the linking page's type as a parent (NV-2). A link that breaks this is a gap: raise it with Ben to add the type to NV-2, or remove the link. Links into a page with no back arrow (Overview, practice lists, Practice details, Practitioner profile) are always allowed.
 - **NV-8 Every page is registered.** Every `app/**/page.tsx` has one entry in the page registry, `lib/navigation/page-registry.ts`, giving its route, type, how to find its default parent from its data, and its label. The guard test `lib/navigation/page-registry-guard.selftest.ts` fails when a page has no entry, or when an entry's default parent breaks NV-2. Pages never pass their own back address or label.
 - **NV-9 Building or changing a page.** Cursor follows these steps every time:
-  1. Pick the page's type from NV-1. If none fits, stop and ask Ben.
+  1. Pick the page's label from NV-1. If none fits, stop and ask Ben. A list page answers both list questions: Find or Reference, and practice or client.
   2. Add or update its registry entry (NV-8): type, default parent, label.
   3. Put the shared `BackButton` above the header (unless the type has none), with no address or label passed in.
   4. Check every link into and out of the page against NV-2 and NV-7, and flag any that breaks them.
@@ -455,84 +474,84 @@ Every page, with its type and default parent. Pages marked † are known gaps (A
 
 | Page | Route | Type | Default parent |
 | --- | --- | --- | --- |
-| Home | `/dashboard` | Home | — |
-| Calendar | `/calendar` | Main list | — |
-| Clients | `/clients` | Main list | — |
-| All appointments | `/appointments` | Main list | — |
-| All session notes | `/session-notes` | Main list | — |
-| All reports | `/reports` | Main list | — |
-| All claims | `/funding/claims` | Main list | — |
-| All funding approvals | `/funding/approvals` | Main list | — |
-| Professionals | `/contacts/professionals` | Main list | — |
-| Organisations | `/contacts/organisations` | Main list | — |
-| Professions | `/settings/professions` | Main list | — |
-| Appointment types | `/settings/appointment-types` | Main list | — |
-| Email templates | `/settings/email-templates` | Main list | — |
-| Email variables | `/settings/email-variables` | Main list | — |
-| Report types | `/settings/report-types` | Main list | — |
-| Assessments (settings) | `/settings/assessments` | Main list | — |
-| Claim types | `/funding/claim-types` | Main list | — |
-| Funding approval types | `/funding/approval-types` | Main list | — |
-| Practice details | `/practice` | Entity details (menu) | — |
-| Practitioner profile | `/practitioner` | Entity details (menu) | — |
-| Client | `/clients/[client_id]` | Entity details | Clients |
-| Professional | `/contacts/professionals/[professional_id]` | Entity details | Professionals |
-| Organisation | `/contacts/organisations/[organisation_id]` | Entity details | Organisations |
-| Edit client | `/clients/[client_id]/edit` | Record form | Client |
-| Edit emergency contact | `/clients/[client_id]/emergency-contacts/[contact_id]/edit` | Record form | Client |
-| New professional | `/contacts/professionals/new` | Record form | Professionals |
-| Edit professional | `/contacts/professionals/[professional_id]/edit` | Record form | Professional |
-| New organisation | `/contacts/organisations/new` | Record form | Organisations |
-| Edit organisation | `/contacts/organisations/[organisation_id]/edit` | Record form | Organisation |
-| Edit practice details | `/practice/edit` | Record form | Practice details |
-| Edit practitioner profile | `/practitioner/edit` | Record form | Practitioner profile |
-| New membership | `/practitioner/memberships/new` | Record form | Practitioner profile |
-| Edit membership | `/practitioner/memberships/[membership_id]/edit` | Record form | Practitioner profile |
-| Appointments (client) | `/clients/[client_id]/appointments` | Sub-list | Client |
-| Session notes (client) | `/clients/[client_id]/session-notes` | Sub-list | Client |
-| Assessments (client) | `/clients/[client_id]/assessments` | Sub-list | Client |
-| Reports (client) | `/clients/[client_id]/reports` | Sub-list | Client |
-| Claims (client) | `/clients/[client_id]/claims` | Sub-list | Client |
-| Communications | `/clients/[client_id]/communications` | Sub-list | Client |
-| Background | `/clients/[client_id]/background` | Section page | Client |
-| Feedback over time | `/clients/[client_id]/assessments/feedback` | Section page | Assessments (client) |
-| Background interview | `/clients/[client_id]/background/interview` | Guided form | Background |
-| Start assessment | `/clients/[client_id]/assessments/start` | Guided form | Assessments (client) |
-| New assessment | `/clients/[client_id]/assessments/new/[assessment_code]` | Guided form | Assessments (client) |
-| Edit assessment | `/clients/[client_id]/assessments/edit/[instance_id]` | Guided form | Assessments (client) |
-| Appointment | `/appointments/[appointment_id]` | Record details | Appointments (client) |
-| Session note | `/session-notes/[session_note_id]` | Record details | Session notes (client) |
-| Result | `/clients/[client_id]/results/[result_id]` | Record details | Assessments (client) |
-| Report | `/clients/[client_id]/reports/[report_id]` | Record details | Reports (client) |
-| SAGE-SR report | `/clients/[client_id]/reports/sage-sr/[report_id]` | Record details | Reports (client) |
-| Treatment plan † | `/clients/[client_id]/treatment-plan/[plan_id]` | Record details | Client |
-| Crisis plan † | `/clients/[client_id]/crisis-plan/[plan_id]` | Record details | Client |
-| Claim | `/funding/claims/[claim_id]` | Record details | Claims (client) |
-| Funding approval † | `/funding/approvals/[approval_id]` | Record details | Claim |
-| Appointment type | `/settings/appointment-types/[type_id]` | Record details | Appointment types |
-| Report type | `/settings/report-types/[type_id]` | Record details | Report types |
-| Assessment (settings) | `/settings/assessments/[assessment_code]` | Record details | Assessments (settings) |
-| Funding approval type | `/funding/approval-types/[type_id]` | Record details | Funding approval types |
-| New appointment | `/appointments/new` | Record form | Appointments (client), or All appointments when opened without a client |
-| Edit appointment | `/appointments/[appointment_id]/edit` | Record form | Appointment |
-| New report | `/clients/[client_id]/reports/new` | Record form | Reports (client) |
-| Edit report | `/clients/[client_id]/reports/[report_id]/edit` | Record form | Report |
-| New treatment plan † | `/clients/[client_id]/treatment-plan/new` | Record form | Client |
-| Edit treatment plan | `/clients/[client_id]/treatment-plan/[plan_id]/edit` | Record form | Treatment plan |
-| New crisis plan † | `/clients/[client_id]/crisis-plan/new` | Record form | Client |
-| Edit crisis plan | `/clients/[client_id]/crisis-plan/[plan_id]/edit` | Record form | Crisis plan |
-| New claim | `/funding/claims/new` | Record form | Claims (client), or All claims when opened without a client |
-| Edit claim | `/funding/claims/[claim_id]/edit` | Record form | Claim |
-| New funding approval | `/funding/approvals/new` | Record form | Claim |
-| Edit funding approval | `/funding/approvals/[approval_id]/edit` | Record form | Funding approval |
-| New appointment type | `/settings/appointment-types/new` | Record form | Appointment types |
-| Edit appointment type | `/settings/appointment-types/[type_id]/edit` | Record form | Appointment type |
-| New report type | `/settings/report-types/new` | Record form | Report types |
-| Edit report type | `/settings/report-types/[type_id]/edit` | Record form | Report type |
-| New funding approval type | `/funding/approval-types/new` | Record form | Funding approval types |
-| Edit funding approval type | `/funding/approval-types/[type_id]/edit` | Record form | Funding approval type |
-| New email template | `/settings/email-templates/new` | Record form | Email templates |
-| Edit email template | `/settings/email-templates/[template_id]/edit` | Record form | Email templates |
+| Home | `/dashboard` | `overview:home` | — |
+| Calendar | `/calendar` | `overview:calendar` | — |
+| Clients | `/clients` | `list:practice-find` | — |
+| All appointments | `/appointments` | `list:practice-find` | — |
+| All session notes | `/session-notes` | `list:practice-find` | — |
+| All reports | `/reports` | `list:practice-find` | — |
+| All claims | `/funding/claims` | `list:practice-find` | — |
+| All funding approvals | `/funding/approvals` | `list:practice-find` | — |
+| Professionals | `/contacts/professionals` | `list:practice-find` | — |
+| Organisations | `/contacts/organisations` | `list:practice-find` | — |
+| Professions | `/settings/professions` | `list:practice-reference` | — |
+| Appointment types | `/settings/appointment-types` | `list:practice-find` | — |
+| Email templates | `/settings/email-templates` | `list:practice-find` | — |
+| Email variables | `/settings/email-variables` | `list:practice-reference` | — |
+| Report types | `/settings/report-types` | `list:practice-find` | — |
+| Assessments (settings) | `/settings/assessments` | `list:practice-find` | — |
+| Claim types | `/funding/claim-types` | `list:practice-reference` | — |
+| Funding approval types | `/funding/approval-types` | `list:practice-find` | — |
+| Practice details | `/practice` | `details:entity` (menu) | — |
+| Practitioner profile | `/practitioner` | `details:entity` (menu) | — |
+| Client | `/clients/[client_id]` | `details:entity` | Clients |
+| Professional | `/contacts/professionals/[professional_id]` | `details:entity` | Professionals |
+| Organisation | `/contacts/organisations/[organisation_id]` | `details:entity` | Organisations |
+| Edit client | `/clients/[client_id]/edit` | `form` | Client |
+| Edit emergency contact | `/clients/[client_id]/emergency-contacts/[contact_id]/edit` | `form` | Client |
+| New professional | `/contacts/professionals/new` | `form` | Professionals |
+| Edit professional | `/contacts/professionals/[professional_id]/edit` | `form` | Professional |
+| New organisation | `/contacts/organisations/new` | `form` | Organisations |
+| Edit organisation | `/contacts/organisations/[organisation_id]/edit` | `form` | Organisation |
+| Edit practice details | `/practice/edit` | `form` | Practice details |
+| Edit practitioner profile | `/practitioner/edit` | `form` | Practitioner profile |
+| New membership | `/practitioner/memberships/new` | `form` | Practitioner profile |
+| Edit membership | `/practitioner/memberships/[membership_id]/edit` | `form` | Practitioner profile |
+| Appointments (client) | `/clients/[client_id]/appointments` | `list:client-find` | Client |
+| Session notes (client) | `/clients/[client_id]/session-notes` | `list:client-find` | Client |
+| Assessments (client) | `/clients/[client_id]/assessments` | `list:client-find` | Client |
+| Reports (client) | `/clients/[client_id]/reports` | `list:client-find` | Client |
+| Claims (client) | `/clients/[client_id]/claims` | `list:client-reference` | Client |
+| Communications | `/clients/[client_id]/communications` | `list:client-find` | Client |
+| Background | `/clients/[client_id]/background` | `details:section` | Client |
+| Feedback over time | `/clients/[client_id]/assessments/feedback` | `details:section` | Assessments (client) |
+| Background interview | `/clients/[client_id]/background/interview` | `assessment:fill` | Background |
+| Start assessment | `/clients/[client_id]/assessments/start` | `assessment:fill` | Assessments (client) |
+| New assessment | `/clients/[client_id]/assessments/new/[assessment_code]` | `assessment:fill` | Assessments (client) |
+| Edit assessment | `/clients/[client_id]/assessments/edit/[instance_id]` | `assessment:fill` | Assessments (client) |
+| Appointment | `/appointments/[appointment_id]` | `details:record` | Appointments (client) |
+| Session note | `/session-notes/[session_note_id]` | `document:read` | Session notes (client) |
+| Result | `/clients/[client_id]/results/[result_id]` | `assessment:results` | Assessments (client) |
+| Report | `/clients/[client_id]/reports/[report_id]` | `document:read` | Reports (client) |
+| SAGE-SR report | `/clients/[client_id]/reports/sage-sr/[report_id]` | `document:read` | Reports (client) |
+| Treatment plan † | `/clients/[client_id]/treatment-plan/[plan_id]` | `document:read` | Client |
+| Crisis plan † | `/clients/[client_id]/crisis-plan/[plan_id]` | `document:read` | Client |
+| Claim | `/funding/claims/[claim_id]` | `details:record` | Claims (client) |
+| Funding approval † | `/funding/approvals/[approval_id]` | `details:record` | Claim |
+| Appointment type | `/settings/appointment-types/[type_id]` | `details:record` | Appointment types |
+| Report type | `/settings/report-types/[type_id]` | `details:record` | Report types |
+| Assessment (settings) | `/settings/assessments/[assessment_code]` | `details:record` | Assessments (settings) |
+| Funding approval type | `/funding/approval-types/[type_id]` | `details:record` | Funding approval types |
+| New appointment | `/appointments/new` | `form` | Appointments (client), or All appointments when opened without a client |
+| Edit appointment | `/appointments/[appointment_id]/edit` | `form` | Appointment |
+| New report | `/clients/[client_id]/reports/new` | `document:write` | Reports (client) |
+| Edit report | `/clients/[client_id]/reports/[report_id]/edit` | `document:write` | Report |
+| New treatment plan † | `/clients/[client_id]/treatment-plan/new` | `document:write` | Client |
+| Edit treatment plan | `/clients/[client_id]/treatment-plan/[plan_id]/edit` | `document:write` | Treatment plan |
+| New crisis plan † | `/clients/[client_id]/crisis-plan/new` | `document:write` | Client |
+| Edit crisis plan | `/clients/[client_id]/crisis-plan/[plan_id]/edit` | `document:write` | Crisis plan |
+| New claim | `/funding/claims/new` | `form` | Claims (client), or All claims when opened without a client |
+| Edit claim | `/funding/claims/[claim_id]/edit` | `form` | Claim |
+| New funding approval | `/funding/approvals/new` | `form` | Claim |
+| Edit funding approval | `/funding/approvals/[approval_id]/edit` | `form` | Funding approval |
+| New appointment type | `/settings/appointment-types/new` | `form` | Appointment types |
+| Edit appointment type | `/settings/appointment-types/[type_id]/edit` | `form` | Appointment type |
+| New report type | `/settings/report-types/new` | `form` | Report types |
+| Edit report type | `/settings/report-types/[type_id]/edit` | `form` | Report type |
+| New funding approval type | `/funding/approval-types/new` | `form` | Funding approval types |
+| Edit funding approval type | `/funding/approval-types/[type_id]/edit` | `form` | Funding approval type |
+| New email template | `/settings/email-templates/new` | `document:write` | Email templates |
+| Edit email template | `/settings/email-templates/[template_id]/edit` | `document:write` | Email templates |
 
 Outside the map: `/` and `/clients/[client_id]/intake-interview` (redirects; the second is to be retired), `/login`, `/q/[token]` (opens a client link (PV-11)), `/q` (client page, CP).
 
@@ -771,14 +790,14 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PH-1, BT-1 | Buttons | The default button is 32 px tall, below the 44 px touch target | Raise the default size |
 | AS-1 | Results page | Special layouts for PSF, SAGE-SR (3 reports), PHQ-9 and GAD-7 | Move each onto the shared results view with a summary box |
 | PN-4, PN-5 | Interview editors and relationship panels | Own "Discard changes?" and remove dialogs in the interview editors, relationship panels and trees | Switch to `ConfirmDialog` when those areas are next worked on (with Ben) |
-| PG-1 | Page headers | Dashboard, calendar, communications, three "new" settings pages, assessment new / edit pages | Add the shared headers |
+| PG-1 | Page headers | Assessment new / edit pages keep the assessment header | Left as the assessment exception |
 | DT-1 | Dates | Entry fields are done in CE.1a; files still format dates themselves (listed in the GD.1 round note) | Display helpers come in the dates round |
 | DT-4 | Messages | Login, signature upload and agreement PDF upload still show an error's own text, and have no fallback wording | Ben to choose the fallback wording |
 | PN-1 | Dialogs | 16 dialogs and 4 side panels, chosen without a rule | Review each against PN-1 |
 | AS-6 | Background self-report | Its 42 element keys have no prefix (`sex`, `partner`, `employer`) | Rename to `bsr_` keys in a clean-up round |
-| NV-2 | Treatment plan, crisis plan | Record details with no Sub-list above them; default parent is the client for now | To decide with Ben: a versions Sub-list, or allow one-current-record pages under an entity |
-| NV-2 | Funding approvals | Hang off a Claim (Record details), not a Sub-list; default parent is the claim for now | To decide with Ben: treat Claim as an entity, or allow a record to own records |
-| NV-1 | Professionals, organisations | Entity details with no Sub-lists, unlike Client | To decide with Ben (e.g. clients referred) |
+| NV-2 | Treatment plan, crisis plan | Documents with no client list above them; default parent is the client for now | To decide with Ben: a versions list, or allow one-current-record pages under an entity |
+| NV-2 | Funding approvals | Hang off a Claim (`details:record`), not a client list; default parent is the claim for now | To decide with Ben: treat Claim as an entity, or allow a record to own records |
+| NV-1 | Professionals, organisations | `details:entity` with no client lists, unlike Client | To decide with Ben (e.g. clients referred) |
 | NV-7 | Background interview | Has its own LRAMP button, but the interview is one assessment in a battery | Battery page, or the shared Start assessment process (AS-7), to decide with Ben |
 | NV-7 | Session note | "Schedule appointment" opens the Calendar | Show the next appointment on the note; book in a side panel (mockup first) |
 | PV-5 | Retention | No retention period set; no deletion of expired drafts or links | Ben to set the policy; then a clean-up job |
@@ -798,6 +817,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 24 Dec 2026 | NV-1, NV-2, 13B, PG-1, PG-2, PG-5, PG-7, PG-8, GU-9, NV-9 | Seven page types with labels; one page header; Edit in the card corner; one document menu | PH.1 |
 | 23 Dec 2026 | DT-4, GU-9, PV-2, FD-14, GU-10 | Our own error wording is kept; a caught error is only shown, logged, checked or thrown again; failures are logged with logError; DocumentTextField has an attention kind; remaining guard gaps are closed | GD.1.1 |
 | 23 Dec 2026 | DT-4, GU-9, GU-10, CL-1, FD-14 | Guards read code with shared tools; exceptions name one element; greys come from the colour file; typing in a document is DocumentTextField; an error on screen is wording we wrote | GD.1 |
 | 23 Dec 2026 | FM-10, GU-9, GU-10 | A choice saves everything or nothing; one shared save; a test runs the real Link and Undo | MD.1.5 |

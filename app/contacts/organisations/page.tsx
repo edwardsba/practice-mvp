@@ -22,14 +22,14 @@ export default async function OrganisationsPage() {
   return (
     <AppShell>
       <PageHeader
-              page="/contacts/organisations"
-              title="Professional organisations"
-              action={
-                <Button asChild>
-                  <Link href="/contacts/organisations/new">Add organisation</Link>
-                </Button>
-              }
-            />
+        page="/contacts/organisations"
+        title="Professional organisations"
+        action={
+          <Button asChild>
+            <Link href="/contacts/organisations/new">Add organisation</Link>
+          </Button>
+        }
+      />
 
       <div className="rounded-lg border">
         <Table>

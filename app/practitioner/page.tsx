@@ -54,14 +54,14 @@ export default async function PractitionerPage() {
   return (
     <AppShell>
       <PageHeader
-              page="/practitioner"
-              kicker="Profile"
-              title={formatPractitionerViewName(profile)}
-              summary={formatPractitionerRegistration(
-                profile.registrationBody,
-                profile.registrationNumber
-              )}
-            />
+        page="/practitioner"
+        kicker="Profile"
+        title={formatPractitionerViewName(profile)}
+        summary={formatPractitionerRegistration(
+          profile.registrationBody,
+          profile.registrationNumber
+        )}
+      />
 
       <Card className="mb-6">
         <CardHeader>

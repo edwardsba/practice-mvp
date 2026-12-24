@@ -181,3 +181,49 @@ Outside the registry, and left alone: `/`, `/login`, `/q`, `/q/[token]`, and the
 ## Privacy
 
 None. No new field, column or log entry. The baseline and this note use sample ids and stand-in words, not client names.
+
+## PH.1.1
+
+Branch still `test/ph1-headers`, from `5e6cf21feef9cf430210dd663f506f574f5b7cea`. That commit was still the head. Not merged to `main`. No migration. No database writes. The back-arrow record was not changed.
+
+### What changed
+- `MenuTriggerButton` passes on every property it is given. The menu's own ref sits on `DropdownMenuTrigger`. The ☰ menu opens again on plans, reports, session notes and the client page.
+- `lib/ui/guard-tools.ts` and `lib/ui/as-child-guard.selftest.ts` — the child of `asChild` must be a plain element, or a component that spreads the properties it is given.
+- `lib/testing/real-dom.tsx` and `components/shared/document-menu/document-menu.dom.selftest.tsx` — added as written, then the same test also taps a report with a chosen recipient, a session note's items, and checks that closing the send panel puts focus back on ☰. No check was loosened. No import or type change was needed.
+- `jsdom` is a dev dependency, for tests only. The existing test-database guard also fails if app code imports `jsdom` or `lib/testing/`.
+- `CardCorner`, `CardEditLink` and `CardEditButton` — Edit and ☰ are 28 px. The tap area stays 44 px and the two tap areas do not overlap. "Edit / Create new version" can wrap. Appointment Details Edit now uses the shared corner.
+- `ClientPanel` uses the shared corner controls and no longer passes its own button classes.
+- The disabled reason in the menu uses the same inset as the item above it.
+- `page-header-guard.selftest.ts` — Edit is looked for inside the header action; document Send and Download PDF are checked on every `document:read` page and the components it draws; the old-type and list-label examples run through the real check; a `className` or a plain `Button` inside `CardCorner` fails.
+- `PageHeader` treats the calendar by its label `overview:calendar`.
+- `AGENTS.md` — the header line now names `PageHeader`.
+- Page header blocks were lined up. No other change on those pages.
+- Design guide PG-7, PG-8, GU-9, GU-10 and the change log.
+
+### Completeness check
+Searched for `MenuTriggerButton`, `asChild`, `min-h-11` inside card corners, plain `Button` inside `CardCorner`, and `ListPageHeader`.
+
+- The menu button now spreads its properties. The new guard passed across `app/` and `components/`.
+- "New claim" stays the large title when a client is already chosen.
+- Practitioner membership Edit buttons stay on each membership, as in PH.1. They are not in `CardCorner`.
+
+### Choices
+- Client panel Open and Expand use shared corner controls, so the corner guard can reject a plain `Button` without changing those words.
+- The tap layer grows only above and below, so Edit and ☰ can sit 8 px apart without their 44 px areas overlapping.
+- A component imported from outside the repo, such as `Link`, is taken to pass properties on. A component in this repo must spread them.
+- `lib/testing/real-dom.tsx` stayed exactly as written. The user-message guard already leaves test helpers alone in the plain-error guard; it now also leaves `lib/testing/` and `*.selftest.tsx` alone, because that file reads a caught error's message to report a failed find. App code still cannot import it.
+
+### Checks
+- `npx tsc --noEmit` — pass.
+- `npm run test:guards` — pass, including the asChild guard and the menu tap test. The back-arrow baseline still matches all 78 routes.
+- `npm run build` — pass.
+- Every `*.selftest.ts` and `*.selftest.tsx` except `lib/reports/tom-example-db.selftest.ts` — 168 files, all pass.
+- `npx eslint .` — 23 errors, 68 warnings.
+- Phone-width check — not run. This environment has no database or sign-in.
+
+### Noticed
+- Some `data={{` lines inside a page header still indent their inner lines by four spaces, left from the earlier block. The attributes themselves line up.
+
+### Privacy
+None. The tap test uses sample ids and `sample@example.com`. No client record is read.
+

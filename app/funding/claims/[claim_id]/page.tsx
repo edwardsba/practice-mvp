@@ -80,12 +80,12 @@ export default async function ClaimDetailPage({
   return (
     <AppShell>
       <PageHeader
-              page="/funding/claims/[claim_id]"
-              data={{ clientId: claim.clientId, claimId }}
-              kicker="Claim"
-              title={`${claim.clientFirstName} ${claim.clientLastName}`}
-              summary={claim.claimTypeName}
-            />
+        page="/funding/claims/[claim_id]"
+        data={{ clientId: claim.clientId, claimId }}
+        kicker="Claim"
+        title={`${claim.clientFirstName} ${claim.clientLastName}`}
+        summary={claim.claimTypeName}
+      />
 
       <Card className="mb-6">
         <CardHeader>

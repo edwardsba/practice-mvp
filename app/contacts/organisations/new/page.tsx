@@ -15,9 +15,9 @@ export default async function NewOrganisationPage({
   return (
     <AppShell>
       <PageHeader
-              page="/contacts/organisations/new"
-              title="New organisation"
-            />
+        page="/contacts/organisations/new"
+        title="New organisation"
+      />
       <OrganisationForm
         action={saveProfessionalOrganisationAction.bind(
           null,

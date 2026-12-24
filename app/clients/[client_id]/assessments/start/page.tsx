@@ -169,11 +169,11 @@ export default async function StartAssessmentPage({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]/assessments/start"
-              data={{ clientId, clientName }}
-              kicker="Start assessment"
-              title={clientName}
-            />
+        page="/clients/[client_id]/assessments/start"
+        data={{ clientId, clientName }}
+        kicker="Start assessment"
+        title={clientName}
+      />
 
       <p className="mb-6 text-sm text-muted-foreground">
         {startAttachmentLine(todaysNote, today)}

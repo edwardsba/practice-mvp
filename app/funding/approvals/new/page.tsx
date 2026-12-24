@@ -112,15 +112,15 @@ export default async function NewFundingApprovalPage({
   return (
     <AppShell>
       <PageHeader
-              page="/funding/approvals/new"
-              data={{
-                  clientId: initialClientId,
-                  queryClientId: initialClientId,
-                  claimId: initialClaimId,
-                }}
-              identifyingSearchKeys={["claimId", "claim_id", "clientId", "client_id"]}
-              title={heading}
-            />
+        page="/funding/approvals/new"
+        data={{
+            clientId: initialClientId,
+            queryClientId: initialClientId,
+            claimId: initialClaimId,
+          }}
+        identifyingSearchKeys={["claimId", "claim_id", "clientId", "client_id"]}
+        title={heading}
+      />
 
       <FundingApprovalForm
         practiceId={context.practiceId}

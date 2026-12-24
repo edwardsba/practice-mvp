@@ -1,0 +1,99 @@
+/**
+ * A real page in memory, for selftests only (GU-10). It draws the app's own
+ * components and presses their buttons. No browser, network or sign-in.
+ * Import this file before anything else.
+ */
+
+import Module from "node:module"
+
+import { JSDOM } from "jsdom"
+import type { ReactNode } from "react"
+
+const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/" })
+const page = dom.window as unknown as Window & typeof globalThis
+
+class NoopObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+Object.assign(page, {
+  ResizeObserver: NoopObserver,
+  IntersectionObserver: NoopObserver,
+  matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+  PointerEvent: page.MouseEvent,
+})
+Object.assign(page.HTMLElement.prototype, {
+  scrollIntoView() {},
+  hasPointerCapture: () => false,
+  releasePointerCapture() {},
+})
+for (const name of Object.getOwnPropertyNames(page)) {
+  if (name in globalThis) continue
+  Object.defineProperty(globalThis, name, { configurable: true, get: () => (page as never)[name] })
+}
+for (const name of ["window", "self", "document", "Event", "CustomEvent", "MouseEvent", "KeyboardEvent", "EventTarget", "navigator"]) {
+  Object.defineProperty(globalThis, name, { configurable: true, value: name === "window" || name === "self" ? page : (page as never)[name] })
+}
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+
+type Load = (request: string, ...rest: unknown[]) => unknown
+const loader = Module as unknown as { _load: Load }
+const load = loader._load
+loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
+  if (request === "server-only") return {}
+  if (request === "next/navigation") {
+    return {
+      useRouter: () => ({ push() {}, refresh() {}, replace() {}, prefetch() {} }),
+      usePathname: () => "/",
+      useSearchParams: () => new URLSearchParams(),
+    }
+  }
+  return load.call(this, request, ...rest)
+}
+
+/** Draw something. Returns a function that takes it away again. */
+export async function show(node: ReactNode) {
+  const { act } = await import("react")
+  const { createRoot } = await import("react-dom/client")
+  const host = page.document.createElement("div")
+  page.document.body.append(host)
+  const root = createRoot(host)
+  await act(async () => root.render(node))
+  return async () => {
+    await act(async () => root.unmount())
+    host.remove()
+  }
+}
+
+/** The one thing on the page with this role and name. Fails if there isn't exactly one. */
+export function find(role: "button" | "link" | "menuitem" | "menu" | "dialog", name?: string) {
+  const tags = { button: "button,[role=button]", link: "a[href]:not([role])", menuitem: "[role=menuitem]", menu: "[role=menu]", dialog: "[role=dialog]" }
+  const found = [...page.document.querySelectorAll<HTMLElement>(tags[role])].filter(
+    (el) => name === undefined || (el.getAttribute("aria-label") ?? el.textContent?.trim()) === name
+  )
+  if (found.length !== 1) throw new Error(`Selftest: ${found.length} of ${role} "${name ?? ""}"`)
+  return found[0]
+}
+
+export function count(role: Parameters<typeof find>[0]) {
+  try {
+    find(role)
+    return 1
+  } catch (error) {
+    return Number(/(\d+) of/.exec((error as Error).message)?.[1] ?? 0)
+  }
+}
+
+/** Tap it the way a finger does. */
+export async function tap(element: HTMLElement) {
+  const { act } = await import("react")
+  await act(async () => {
+    for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {
+      element.dispatchEvent(new page.MouseEvent(type, { bubbles: true, cancelable: true, button: 0 }))
+    }
+  })
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  })
+}

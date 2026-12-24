@@ -31,11 +31,11 @@ export default async function EditOrganisationPage({
   return (
     <AppShell>
       <PageHeader
-              page="/contacts/organisations/[organisation_id]/edit"
-              data={{ organisationId, organisationName: organisation.organisationName }}
-              kicker="Edit organisation"
-              title={organisation.organisationName}
-            />
+        page="/contacts/organisations/[organisation_id]/edit"
+        data={{ organisationId, organisationName: organisation.organisationName }}
+        kicker="Edit organisation"
+        title={organisation.organisationName}
+      />
 
       <OrganisationForm
         action={saveProfessionalOrganisationAction.bind(

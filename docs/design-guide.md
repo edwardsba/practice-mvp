@@ -52,8 +52,10 @@
 | Send panel | `components/shared/send-email-panel/` | PN-7 | `lib/ui/send-panel-guard.selftest.ts` |
 | Confirm dialog | `ConfirmDialog` | PN-5 | `lib/ui/confirm-dialog.selftest.ts` |
 | Page headers | `PageHeader` in `components/shared/page-header/` | PG-1 | `lib/ui/page-header-guard.selftest.ts` |
-| Card corner | `CardCorner` in `components/shared/card-corner/` | PG-7 | `lib/ui/page-header-guard.selftest.ts` |
-| Document menu | `DocumentMenu` in `components/shared/document-menu/` | PG-8 | `lib/ui/page-header-guard.selftest.ts` |
+| Card corner | `CardCorner`, `CardEditLink` and `CardEditButton` in `components/shared/card-corner/` | PG-7 | `lib/ui/page-header-guard.selftest.ts` |
+| Document menu | `DocumentMenu` in `components/shared/document-menu/` | PG-8 | `lib/ui/page-header-guard.selftest.ts`, `components/shared/document-menu/document-menu.dom.selftest.tsx` |
+| asChild children | `checkAsChildSource` in `lib/ui/guard-tools.ts` | GU-10 | `lib/ui/as-child-guard.selftest.ts` |
+| A page in memory | `lib/testing/real-dom.tsx` | GU-10 | `components/shared/document-menu/document-menu.dom.selftest.tsx` |
 | Back button | `BackButton` | PG-2, NV | `lib/navigation/page-registry-guard.selftest.ts` |
 | Buttons | `Button` | BT-1 | — |
 | Status colours | `lib/ui/status-colours.ts` | CL-1 | `lib/ui/status-colours-guard.selftest.ts` |
@@ -65,7 +67,7 @@
 | Message for the practitioner | `messageForUser` in `lib/ui/user-message.ts` | DT-4, PV-2 | `lib/ui/user-message-guard.selftest.ts`, `lib/ui/user-message.db.selftest.ts` |
 | Log a failure | `logError` in `lib/log-error.ts` | PV-2 | `lib/log-error-guard.selftest.ts` |
 
-- **GU-10 Fix the shared part, never the page.** A fault found on one page is fixed in the shared component, so it can't happen anywhere else. Search the whole app for the same fault. Remove whatever let a page differ, and add a guard. A page never sets the look, width or layout of a shared part. An exception needs Ben's yes first, and is written here with its reason. An exception names one element, never a whole file. Guards read code with the shared tools in `lib/ui/guard-tools.ts`. Every guard is tested on the fault it was written for. It includes a broken example, and fails if that example gets through. A test runs the real code, never a copy of it.
+- **GU-10 Fix the shared part, never the page.** A fault found on one page is fixed in the shared component, so it can't happen anywhere else. Search the whole app for the same fault. Remove whatever let a page differ, and add a guard. A page never sets the look, width or layout of a shared part. An exception needs Ben's yes first, and is written here with its reason. An exception names one element, never a whole file. Guards read code with the shared tools in `lib/ui/guard-tools.ts`. Every guard is tested on the fault it was written for. It includes a broken example, and fails if that example gets through. A test runs the real code, never a copy of it. A shared part people tap has a test that taps it.
 
 ## 1. Pages (PG)
 
@@ -91,8 +93,8 @@ Exceptions, with their reasons: the assessment header, the results header and th
 - **PG-4 Sections.** A page is a stack of section cards (white, thin border, rounded, 16 px padding), 16 px apart. Each card has a short heading and, when relevant, a status pill on the right.
 - **PG-5 Actions.** One main button per page. Below 640 px it has its own full-width line under the title, 44 px tall. From 640 px it sits at the top right. Sentence case. Actions for one section sit in that section's header or footer, never floating. Assessment forms are the exception: their Save, Submit or Complete is at the end of the form (FM-14).
 - **PG-6 Long forms** (Practitioner assessments, Client forms and the interview) use foldable sections with progress chips at the top (AT-6); sections are lettered (AT-10), except in the interview (IV). Practitioner assessments have one Submit for the whole form; the interview has one Confirm per section. A form with only one section has no chips and no foldable section (FM-15). **Progress chips** show where you are: the current section is dark; not started is grey; started with work left is amber; done is green. On a form split into pages, the current chip is the page you're on; on a one-page form it's the section you're looking at, and it follows as you scroll.
-- **PG-7 Edit in the card corner.** Edit never sits in the page header. It is a small outline "Edit" button in the top right corner of the card it changes, using `CardCorner`. The tap area is at least 44 px without making the card heading taller. The top of the page is kept for what the page is about. Exceptions: results keep Edit beside the title (AT-23); the session note keeps "Edit / Create new version", because tapping it creates the version straight away.
-- **PG-8 Document menu.** One shared `DocumentMenu`: the same ☰ button as the Client details Summary card, beside Edit in the same card corner. The accessible name says what it is, such as "Crisis plan menu". Send always opens the shared send panel. With no email on file, Send is disabled and the reason shows in the menu under it (BT-4). The top of the page is kept for what the page is about.
+- **PG-7 Edit in the card corner.** Edit never sits in the page header. It is a small outline "Edit" button in the top right corner of the card it changes, using `CardCorner`, `CardEditLink` or `CardEditButton`. The visible button is 28 px tall, level with the middle of the card heading. The tap area is 44 px tall, from an invisible layer, and does not overlap the menu's tap area. The corner never changes the height of the card heading. "Edit / Create new version" may wrap. Only the shared corner sets this look. The top of the page is kept for what the page is about. Exceptions: results keep Edit beside the title (AT-23); the session note keeps "Edit / Create new version", because tapping it creates the version straight away.
+- **PG-8 Document menu.** One shared `DocumentMenu`: the same ☰ button as the Client details Summary card, beside Edit in the same card corner. The button is 28 px, with a 16 px icon, and a 44 px tap area. The accessible name says what it is, such as "Crisis plan menu". The child of the menu trigger passes on every property it is given. Send always opens the shared send panel. With no email on file, Send is disabled and the reason shows in the menu under it, lined up with the item above (BT-4). The top of the page is kept for what the page is about.
 
 ## 2. Text and spacing (TX)
 
@@ -817,6 +819,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 24 Dec 2026 | PG-7, PG-8, GU-9, GU-10 | The menu opens; Edit and ☰ are 28 px with a 44 px tap area; a test taps the menu | PH.1.1 |
 | 24 Dec 2026 | NV-1, NV-2, 13B, PG-1, PG-2, PG-5, PG-7, PG-8, GU-9, NV-9 | Seven page types with labels; one page header; Edit in the card corner; one document menu | PH.1 |
 | 23 Dec 2026 | DT-4, GU-9, PV-2, FD-14, GU-10 | Our own error wording is kept; a caught error is only shown, logged, checked or thrown again; failures are logged with logError; DocumentTextField has an attention kind; remaining guard gaps are closed | GD.1.1 |
 | 23 Dec 2026 | DT-4, GU-9, GU-10, CL-1, FD-14 | Guards read code with shared tools; exceptions name one element; greys come from the colour file; typing in a document is DocumentTextField; an error on screen is wording we wrote | GD.1 |

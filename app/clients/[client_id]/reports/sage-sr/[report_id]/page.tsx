@@ -103,18 +103,18 @@ export default async function SavedSageSrDiagnosticReportPage({
     <AppShell>
       <div className="no-print">
         <PageHeader
-                page="/clients/[client_id]/reports/sage-sr/[report_id]"
-                data={{ clientId, clientName, reportId }}
-                kicker="Report"
-                title={clientName}
-                summary={reportTitle}
-                badge={
-                    <StatusBadge
-                      status={report.reportStatus}
-                      statusMap={REPORT_STATUS_CONFIG}
-                    />
-                  }
+          page="/clients/[client_id]/reports/sage-sr/[report_id]"
+          data={{ clientId, clientName, reportId }}
+          kicker="Report"
+          title={clientName}
+          summary={reportTitle}
+          badge={
+              <StatusBadge
+                status={report.reportStatus}
+                statusMap={REPORT_STATUS_CONFIG}
               />
+            }
+        />
       </div>
 
       <Card className="no-print mb-6">

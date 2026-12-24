@@ -9,8 +9,7 @@ import {
   EmptyValue,
   ValueLink,
 } from "@/components/shared/details"
-import { Button } from "@/components/ui/button"
-import { CardCorner } from "@/components/shared/card-corner"
+import { CardCorner, CardEditButton } from "@/components/shared/card-corner"
 import { DocumentMenu } from "@/components/shared/document-menu"
 import {
   Card,
@@ -73,9 +72,7 @@ export function SessionNoteActions({
                 sessionNoteId
               )}
             >
-              <Button variant="outline" size="sm" type="submit" className="min-h-11">
-                Edit / Create new version
-              </Button>
+              <CardEditButton type="submit">Edit / Create new version</CardEditButton>
             </form>
             <DocumentMenu
               label="Session note menu"

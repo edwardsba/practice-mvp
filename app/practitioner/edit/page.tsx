@@ -21,10 +21,10 @@ export default async function EditPractitionerPage() {
   return (
     <AppShell>
       <PageHeader
-              page="/practitioner/edit"
-              kicker="Edit practitioner profile"
-              title={formatPractitionerViewName(profile)}
-            />
+        page="/practitioner/edit"
+        kicker="Edit practitioner profile"
+        title={formatPractitionerViewName(profile)}
+      />
 
       <PractitionerForm profile={profile} />
     </AppShell>

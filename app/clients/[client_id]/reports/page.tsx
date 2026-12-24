@@ -170,21 +170,21 @@ export default async function ClientReportsPage({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]/reports"
-              data={{ clientId, clientName }}
-              kicker="Reports"
-              title={clientName}
-              summary={`${reports.length} report${reports.length === 1 ? "" : "s"}`}
-              action={
-                <Button asChild>
-                  <Link
-                    href={`/clients/${clientId}/reports/new`}
-                  >
-                    Add report
-                  </Link>
-                </Button>
-              }
-            />
+        page="/clients/[client_id]/reports"
+        data={{ clientId, clientName }}
+        kicker="Reports"
+        title={clientName}
+        summary={`${reports.length} report${reports.length === 1 ? "" : "s"}`}
+        action={
+          <Button asChild>
+            <Link
+              href={`/clients/${clientId}/reports/new`}
+            >
+              Add report
+            </Link>
+          </Button>
+        }
+      />
 
       <div className="rounded-lg border">
         <Table>

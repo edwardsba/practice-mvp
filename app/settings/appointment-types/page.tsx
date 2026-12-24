@@ -27,16 +27,16 @@ export default async function AppointmentTypesPage() {
   return (
     <AppShell>
       <PageHeader
-              page="/settings/appointment-types"
-              title="Appointment types"
-              action={
-                <Button asChild>
-                  <Link href="/settings/appointment-types/new">
-                    Add appointment type
-                  </Link>
-                </Button>
-              }
-            />
+        page="/settings/appointment-types"
+        title="Appointment types"
+        action={
+          <Button asChild>
+            <Link href="/settings/appointment-types/new">
+              Add appointment type
+            </Link>
+          </Button>
+        }
+      />
 
       <div className="rounded-lg border">
         <Table>

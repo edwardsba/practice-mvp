@@ -68,16 +68,16 @@ export default async function EditFundingApprovalPage({
   return (
     <AppShell>
       <PageHeader
-              page="/funding/approvals/[approval_id]/edit"
-              data={{
-                  clientId: approval.clientId,
-                  approvalId,
-                  claimId: approval.claimId ?? undefined,
-                }}
-              kicker="Edit funding approval"
-              title={`${approval.clientFirstName} ${approval.clientLastName}`}
-              summary={approval.approvalTypeName ?? undefined}
-            />
+        page="/funding/approvals/[approval_id]/edit"
+        data={{
+            clientId: approval.clientId,
+            approvalId,
+            claimId: approval.claimId ?? undefined,
+          }}
+        kicker="Edit funding approval"
+        title={`${approval.clientFirstName} ${approval.clientLastName}`}
+        summary={approval.approvalTypeName ?? undefined}
+      />
 
       <FundingApprovalForm
         practiceId={context.practiceId}

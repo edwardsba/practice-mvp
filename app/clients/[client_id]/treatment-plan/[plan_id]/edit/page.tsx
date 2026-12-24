@@ -70,12 +70,12 @@ export default async function EditTreatmentPlanPage({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]/treatment-plan/[plan_id]/edit"
-              data={{ clientId, clientName, planId }}
-              kicker="Edit treatment plan"
-              title={clientName}
-              summary={`Version ${plan.versionNumber} · Saving creates version ${plan.versionNumber + 1} and archives prior versions.`}
-            />
+        page="/clients/[client_id]/treatment-plan/[plan_id]/edit"
+        data={{ clientId, clientName, planId }}
+        kicker="Edit treatment plan"
+        title={clientName}
+        summary={`Version ${plan.versionNumber} · Saving creates version ${plan.versionNumber + 1} and archives prior versions.`}
+      />
 
       <TreatmentPlanForm
         clientId={clientId}

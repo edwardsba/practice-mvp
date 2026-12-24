@@ -57,12 +57,12 @@ export default async function EditEmergencyContactPage({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]/emergency-contacts/[contact_id]/edit"
-              data={{ clientId, clientName, contactId }}
-              kicker="Edit emergency contact"
-              title={clientName}
-              summary={contact.name}
-            />
+        page="/clients/[client_id]/emergency-contacts/[contact_id]/edit"
+        data={{ clientId, clientName, contactId }}
+        kicker="Edit emergency contact"
+        title={clientName}
+        summary={contact.name}
+      />
 
       <Card className="max-w-xl">
         <CardHeader>

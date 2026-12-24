@@ -22,14 +22,14 @@ export default async function ReportTypesPage() {
   return (
     <AppShell>
       <PageHeader
-              page="/settings/report-types"
-              title="Report types"
-              action={
-                <Button asChild>
-                  <Link href="/settings/report-types/new">Add report type</Link>
-                </Button>
-              }
-            />
+        page="/settings/report-types"
+        title="Report types"
+        action={
+          <Button asChild>
+            <Link href="/settings/report-types/new">Add report type</Link>
+          </Button>
+        }
+      />
 
       <div className="rounded-lg border">
         <Table>

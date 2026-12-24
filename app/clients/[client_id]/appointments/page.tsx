@@ -68,25 +68,25 @@ export default async function ClientAppointmentsPage({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]/appointments"
-              data={{ clientId, clientName }}
-              kicker="Appointments"
-              title={clientName}
-              summary={`${appointments.length} appointment${appointments.length === 1 ? "" : "s"}`}
-              action={
-                <Button asChild>
-                  <Link
-                    href={newAppointmentPanelHref(
-                      `/clients/${clientId}/appointments`,
-                      undefined,
-                      { clientId }
-                    )}
-                  >
-                    Add appointment
-                  </Link>
-                </Button>
-              }
-            />
+        page="/clients/[client_id]/appointments"
+        data={{ clientId, clientName }}
+        kicker="Appointments"
+        title={clientName}
+        summary={`${appointments.length} appointment${appointments.length === 1 ? "" : "s"}`}
+        action={
+          <Button asChild>
+            <Link
+              href={newAppointmentPanelHref(
+                `/clients/${clientId}/appointments`,
+                undefined,
+                { clientId }
+              )}
+            >
+              Add appointment
+            </Link>
+          </Button>
+        }
+      />
 
       <div className="rounded-lg border">
         <Table>

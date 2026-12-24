@@ -28,12 +28,12 @@ export default async function ProfessionalDetailPage({
   return (
     <AppShell>
       <PageHeader
-              page="/contacts/professionals/[professional_id]"
-              data={{ professionalId, professionalName: displayName }}
-              kicker="Professional"
-              title={displayName}
-              summary={professional.professionName ?? "No profession set"}
-            />
+        page="/contacts/professionals/[professional_id]"
+        data={{ professionalId, professionalName: displayName }}
+        kicker="Professional"
+        title={displayName}
+        summary={professional.professionName ?? "No profession set"}
+      />
 
       <ProfessionalDetails
         data={data}

@@ -11,9 +11,9 @@ export default async function ClaimTypesPage() {
   return (
     <AppShell>
       <PageHeader
-              page="/funding/claim-types"
-              title="Claim types"
-            />
+        page="/funding/claim-types"
+        title="Claim types"
+      />
 
       <ClaimTypesManager
         practiceId={context.practiceId}

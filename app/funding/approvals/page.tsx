@@ -24,14 +24,14 @@ export default async function FundingApprovalsPage() {
   return (
     <AppShell>
       <PageHeader
-              page="/funding/approvals"
-              title="Funding approvals"
-              action={
-                <Button asChild>
-                  <Link href="/funding/approvals/new">Add funding approval</Link>
-                </Button>
-              }
-            />
+        page="/funding/approvals"
+        title="Funding approvals"
+        action={
+          <Button asChild>
+            <Link href="/funding/approvals/new">Add funding approval</Link>
+          </Button>
+        }
+      />
 
       <div className="rounded-lg border">
         <Table>

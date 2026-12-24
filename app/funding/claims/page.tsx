@@ -22,14 +22,14 @@ export default async function ClaimsPage() {
   return (
     <AppShell>
       <PageHeader
-              page="/funding/claims"
-              title="Claims"
-              action={
-                <Button asChild>
-                  <Link href="/funding/claims/new">Add claim</Link>
-                </Button>
-              }
-            />
+        page="/funding/claims"
+        title="Claims"
+        action={
+          <Button asChild>
+            <Link href="/funding/claims/new">Add claim</Link>
+          </Button>
+        }
+      />
 
       <div className="rounded-lg border">
         <Table>

@@ -13,9 +13,9 @@ export default async function NewMembershipPage() {
   return (
     <AppShell>
       <PageHeader
-              page="/practitioner/memberships/new"
-              title="New practice membership"
-            />
+        page="/practitioner/memberships/new"
+        title="New practice membership"
+      />
 
       <MembershipForm
         practices={practices}

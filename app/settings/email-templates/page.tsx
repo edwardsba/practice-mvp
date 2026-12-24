@@ -27,14 +27,14 @@ export default async function EmailTemplatesPage() {
   return (
     <AppShell>
       <PageHeader
-              page="/settings/email-templates"
-              title="Email templates"
-              action={
-                <Button asChild>
-                  <Link href="/settings/email-templates/new">Add template</Link>
-                </Button>
-              }
-            />
+        page="/settings/email-templates"
+        title="Email templates"
+        action={
+          <Button asChild>
+            <Link href="/settings/email-templates/new">Add template</Link>
+          </Button>
+        }
+      />
 
       <div className="rounded-lg border">
         <Table>

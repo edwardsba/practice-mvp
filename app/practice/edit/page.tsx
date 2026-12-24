@@ -20,10 +20,10 @@ export default async function EditPracticePage() {
   return (
     <AppShell>
       <PageHeader
-              page="/practice/edit"
-              kicker="Edit practice details"
-              title={practice.practiceName}
-            />
+        page="/practice/edit"
+        kicker="Edit practice details"
+        title={practice.practiceName}
+      />
 
       <PracticeForm practice={practice} />
     </AppShell>

@@ -73,18 +73,18 @@ export default async function CrisisPlanViewPage({
   return (
     <AppShell>
       <PageHeader
-                page="/clients/[client_id]/crisis-plan/[plan_id]"
-                data={{ clientId, clientName, planId }}
-                kicker="Crisis plan"
-                title={clientName}
-                summary={`Version ${plan.versionNumber} · ${formatDate(plan.createdAt)}`}
-                badge={
-                    <StatusBadge
-                      status={plan.isActive ? "active" : "inactive"}
-                      statusMap={PLAN_STATUS_CONFIG}
-                    />
-                  }
+        page="/clients/[client_id]/crisis-plan/[plan_id]"
+        data={{ clientId, clientName, planId }}
+        kicker="Crisis plan"
+        title={clientName}
+        summary={`Version ${plan.versionNumber} · ${formatDate(plan.createdAt)}`}
+        badge={
+            <StatusBadge
+              status={plan.isActive ? "active" : "inactive"}
+              statusMap={PLAN_STATUS_CONFIG}
             />
+          }
+      />
 
       <CrisisPlanView
         plan={plan}

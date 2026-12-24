@@ -25,11 +25,11 @@ export default async function ClientClaimsPage({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]/claims"
-              data={{ clientId, clientName: loaded.clientName }}
-              kicker="Claims, referrals and funding"
-              title={loaded.clientName}
-            />
+        page="/clients/[client_id]/claims"
+        data={{ clientId, clientName: loaded.clientName }}
+        kicker="Claims, referrals and funding"
+        title={loaded.clientName}
+      />
 
       <ClaimsFundingPage
         clientId={clientId}

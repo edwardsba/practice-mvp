@@ -41,12 +41,12 @@ export default async function EditCrisisPlanPage({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]/crisis-plan/[plan_id]/edit"
-              data={{ clientId, clientName, planId }}
-              kicker="Edit crisis plan"
-              title={clientName}
-              summary={`Version ${plan.versionNumber} · Saving creates version ${plan.versionNumber + 1} and archives prior versions.`}
-            />
+        page="/clients/[client_id]/crisis-plan/[plan_id]/edit"
+        data={{ clientId, clientName, planId }}
+        kicker="Edit crisis plan"
+        title={clientName}
+        summary={`Version ${plan.versionNumber} · Saving creates version ${plan.versionNumber + 1} and archives prior versions.`}
+      />
 
       <CrisisPlanForm
         clientId={clientId}

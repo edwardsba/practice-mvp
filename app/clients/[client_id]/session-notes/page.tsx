@@ -65,19 +65,19 @@ export default async function ClientSessionNotesPage({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]/session-notes"
-              data={{ clientId, clientName }}
-              kicker="Session notes"
-              title={clientName}
-              summary={`${notes.length} session note${notes.length === 1 ? "" : "s"}`}
-              action={
-                <form
-                  action={createDraftSessionNote.bind(null, clientId, null)}
-                >
-                  <Button type="submit">Add session note</Button>
-                </form>
-              }
-            />
+        page="/clients/[client_id]/session-notes"
+        data={{ clientId, clientName }}
+        kicker="Session notes"
+        title={clientName}
+        summary={`${notes.length} session note${notes.length === 1 ? "" : "s"}`}
+        action={
+          <form
+            action={createDraftSessionNote.bind(null, clientId, null)}
+          >
+            <Button type="submit">Add session note</Button>
+          </form>
+        }
+      />
 
       <div className="rounded-lg border">
         <Table>

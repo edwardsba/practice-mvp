@@ -11,9 +11,9 @@ export default async function ProfessionsSettingsPage() {
   return (
     <AppShell>
       <PageHeader
-              page="/settings/professions"
-              title="Professions"
-            />
+        page="/settings/professions"
+        title="Professions"
+      />
 
       <ProfessionsManager
         practiceId={context.practiceId}

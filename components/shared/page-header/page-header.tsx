@@ -40,7 +40,7 @@ export function PageHeader({
   const showBack = hasBackArrow(type, { menuEntity: entry.menuEntity })
   const plainTitle = isOverviewType(type) || isPracticeListType(type)
   const smallWords = plainTitle ? undefined : kicker
-  const calendar = page === "/calendar"
+  const calendar = type === "overview:calendar"
 
   return (
     <div className="mb-6">

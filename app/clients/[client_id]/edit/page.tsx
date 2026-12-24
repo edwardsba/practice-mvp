@@ -138,11 +138,11 @@ export default async function EditClientPage({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]/edit"
-              data={{ clientId, clientName }}
-              kicker="Edit client"
-              title={clientName}
-            />
+        page="/clients/[client_id]/edit"
+        data={{ clientId, clientName }}
+        kicker="Edit client"
+        title={clientName}
+      />
 
       <ScrollToOpenPanel panelId={openPanel} />
 

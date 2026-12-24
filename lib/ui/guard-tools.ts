@@ -1041,4 +1041,154 @@ export function checkToolGaps(rel: string, source: string): string[] {
   return [...new Set(hits)]
 }
 
+function repoFileForImport(fromRel: string, specifier: string): string | null {
+  let base: string
+  if (specifier.startsWith("@/")) base = specifier.slice(2)
+  else if (specifier.startsWith(".")) {
+    const dir = fromRel.split("/").slice(0, -1).join("/")
+    const joined = join(dir, specifier).replaceAll("\\", "/")
+    base = joined
+  } else return null
+  for (const ext of ["", ".tsx", ".ts", ".jsx", ".js"]) {
+    const candidate = `${base}${ext}`
+    try {
+      if (statSync(join(REPO_ROOT, candidate)).isFile()) return candidate
+    } catch {
+      // try the next extension
+    }
+  }
+  for (const ext of [".tsx", ".ts"]) {
+    const candidate = `${base}/index${ext}`
+    try {
+      if (statSync(join(REPO_ROOT, candidate)).isFile()) return candidate
+    } catch {
+      // try the next extension
+    }
+  }
+  return null
+}
+
+function functionSpreadsReceivedProps(sf: ts.SourceFile, name: string): boolean | null {
+  const found: { fn: ts.FunctionLikeDeclaration | null } = { fn: null }
+  const visitNode = (node: ts.Node) => {
+    if (found.fn) return
+    if (ts.isFunctionDeclaration(node) && node.name?.text === name) found.fn = node
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === name &&
+      node.initializer &&
+      (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))
+    ) {
+      found.fn = node.initializer
+    }
+    ts.forEachChild(node, visitNode)
+  }
+  visitNode(sf)
+  if (!found.fn) return null
+  const names = new Set<string>()
+  for (const param of found.fn.parameters) {
+    if (ts.isIdentifier(param.name)) names.add(param.name.text)
+    if (param.dotDotDotToken && ts.isIdentifier(param.name)) names.add(param.name.text)
+    if (ts.isObjectBindingPattern(param.name)) {
+      for (const element of param.name.elements) {
+        if (element.dotDotDotToken && ts.isIdentifier(element.name)) names.add(element.name.text)
+      }
+    }
+  }
+  if (names.size === 0) return false
+  let spreads = false
+  const visitBody = (node: ts.Node) => {
+    if (spreads) return
+    if (ts.isJsxSpreadAttribute(node) && ts.isIdentifier(node.expression) && names.has(node.expression.text)) {
+      spreads = true
+      return
+    }
+    ts.forEachChild(node, visitBody)
+  }
+  if (found.fn.body) visitBody(found.fn.body)
+  return spreads
+}
+
+function componentSpreadsProps(rel: string, source: string, exportName: string, seen = new Set<string>()): boolean {
+  const key = `${rel}:${exportName}`
+  if (seen.has(key)) return false
+  seen.add(key)
+  const parsed = parseSource(rel, source)
+  const direct = functionSpreadsReceivedProps(parsed.sf, exportName)
+  if (direct === true) return true
+  if (direct === false) return false
+  for (const binding of collectImports(parsed)) {
+    if (binding.imported !== exportName && binding.local !== exportName) continue
+    const next = repoFileForImport(rel, binding.specifier)
+    if (!next) return false
+    const nextSource = readFileSync(join(REPO_ROOT, next), "utf8")
+    const nextName = binding.imported === "default" ? "default" : binding.imported
+    if (componentSpreadsProps(next, nextSource, nextName, seen)) return true
+  }
+  for (const stmt of parsed.sf.statements) {
+    if (!ts.isExportDeclaration(stmt) || !stmt.moduleSpecifier || !ts.isStringLiteral(stmt.moduleSpecifier)) continue
+    if (!stmt.exportClause || !ts.isNamedExports(stmt.exportClause)) continue
+    for (const element of stmt.exportClause.elements) {
+      if (element.name.text !== exportName) continue
+      const next = repoFileForImport(rel, stmt.moduleSpecifier.text)
+      if (!next) return false
+      const sourceName = element.propertyName?.text ?? element.name.text
+      const nextSource = readFileSync(join(REPO_ROOT, next), "utf8")
+      if (componentSpreadsProps(next, nextSource, sourceName, seen)) return true
+    }
+  }
+  return false
+}
+
+/**
+ * The child of anything with asChild must be a plain element, or a component
+ * that spreads the properties it is given onto what it draws.
+ */
+export function checkAsChildSource(rel: string, source: string): string[] {
+  if (!/\.(ts|tsx)$/.test(rel) || rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) return []
+  const parsed = parseSource(rel, source)
+  const hits: string[] = []
+  const visitNode = (node: ts.Node) => {
+    if (ts.isJsxElement(node)) {
+      const opening = node.openingElement
+      const asChild = opening.attributes.properties.some(
+        (prop) => ts.isJsxAttribute(prop) && ts.isIdentifier(prop.name) && prop.name.text === "asChild"
+      )
+      if (asChild) {
+        const child = node.children.find(
+          (item) => ts.isJsxElement(item) || ts.isJsxSelfClosingElement(item)
+        )
+        if (child && (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child))) {
+          const tag = jsxTagName(
+            ts.isJsxElement(child) ? child.openingElement.tagName : child.tagName
+          )
+          const plain = /^[a-z]/.test(tag)
+          if (!plain) {
+            const local = tag.split(".")[0] ?? tag
+            const binding = collectImports(parsed).find((item) => item.local === local)
+            let spreads = false
+            if (!binding) {
+              spreads = componentSpreadsProps(rel, source, local)
+            } else {
+              const file = repoFileForImport(rel, binding.specifier)
+              if (!file) {
+                // A component from outside the repo, such as Link, is taken to pass props on.
+                spreads = true
+              } else {
+                const exported = binding.imported === "default" ? local : binding.imported
+                spreads = componentSpreadsProps(file, readFileSync(join(REPO_ROOT, file), "utf8"), exported)
+              }
+            }
+            if (!spreads) hits.push(`${rel}: asChild child does not pass on its properties`)
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visitNode)
+  }
+  visitNode(parsed.sf)
+  return hits
+}
+
 export { ts }

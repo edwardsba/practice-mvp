@@ -22,12 +22,12 @@ export default async function OrganisationDetailPage({
   return (
     <AppShell>
       <PageHeader
-              page="/contacts/organisations/[organisation_id]"
-              data={{ organisationId, organisationName: organisation.organisationName }}
-              kicker="Professional organisation"
-              title={organisation.organisationName}
-              summary={organisation.organisationType ?? "No organisation type set"}
-            />
+        page="/contacts/organisations/[organisation_id]"
+        data={{ organisationId, organisationName: organisation.organisationName }}
+        kicker="Professional organisation"
+        title={organisation.organisationName}
+        summary={organisation.organisationType ?? "No organisation type set"}
+      />
 
       <OrganisationDetails
         data={data}

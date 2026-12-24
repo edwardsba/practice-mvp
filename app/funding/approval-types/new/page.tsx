@@ -15,9 +15,9 @@ export default async function NewFundingApprovalTypePage() {
   return (
     <AppShell>
       <PageHeader
-              page="/funding/approval-types/new"
-              title="New funding approval type"
-            />
+        page="/funding/approval-types/new"
+        title="New funding approval type"
+      />
 
       <ApprovalTypeForm
         practiceId={context.practiceId}

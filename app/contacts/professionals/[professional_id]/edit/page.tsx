@@ -43,11 +43,11 @@ export default async function EditProfessionalPage({
   return (
     <AppShell>
       <PageHeader
-              page="/contacts/professionals/[professional_id]/edit"
-              data={{ professionalId, professionalName: displayName }}
-              kicker="Edit professional"
-              title={displayName}
-            />
+        page="/contacts/professionals/[professional_id]/edit"
+        data={{ professionalId, professionalName: displayName }}
+        kicker="Edit professional"
+        title={displayName}
+      />
 
       <ProfessionalForm
         action={saveProfessionalAction.bind(

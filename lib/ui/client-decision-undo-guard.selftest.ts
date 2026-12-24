@@ -150,13 +150,15 @@ export function checkUndoSource(rel: string, source: string): string[] {
   }
   if (
     !rel.endsWith(".selftest.ts") &&
+    !rel.endsWith(".selftest.tsx") &&
     !rel.startsWith("lib/testing/") &&
     (rel.startsWith("app/") || rel.startsWith("components/") || rel.startsWith("lib/"))
   ) {
     if (
       source.includes("@/lib/testing/") ||
       source.includes("lib/testing/") ||
-      source.includes("@electric-sql/pglite")
+      source.includes("@electric-sql/pglite") ||
+      source.includes("jsdom")
     ) {
       hits.push(`${rel}: app code imports the test database`)
     }
@@ -205,6 +207,10 @@ export function save(answers: unknown) {
 const brokenTestImport = `
 import { startTestDb } from "@/lib/testing/real-db"
 export const db = startTestDb
+`
+const brokenDomImport = `
+import { JSDOM } from "jsdom"
+export const page = JSDOM
 `
 const brokenSavedAlias = `
 import { setSavedClientDecision as z } from "@/lib/client-background/interview-answers"
@@ -269,6 +275,12 @@ assert.ok(
     hit.includes("test database")
   ),
   "app code importing the test database must be reported"
+)
+assert.ok(
+  checkUndoSource("components/broken-dom.ts", brokenDomImport).some((hit) =>
+    hit.includes("test database")
+  ),
+  "app code importing the page in memory must be reported"
 )
 assert.ok(
   checkUndoSource("lib/actions/broken-saved-alias.ts", brokenSavedAlias).some((hit) =>

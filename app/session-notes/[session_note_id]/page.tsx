@@ -78,22 +78,22 @@ export default async function SessionNoteViewPage({
   return (
     <AppShell>
       <PageHeader
-              page="/session-notes/[session_note_id]"
-              data={{
-                  clientId: note.clientId,
-                  sessionNoteId,
-                  sessionNoteDate: note.sessionDate,
-                }}
-              kicker="Session note"
-              title={clientName}
-              summary={formatSessionNoteDate(note.sessionDate)}
-              badge={
-                <StatusBadge
-                  status={isFinalised ? "finalised" : note.status}
-                  statusMap={SESSION_NOTE_STATUS_CONFIG}
-                />
-              }
-            />
+        page="/session-notes/[session_note_id]"
+        data={{
+            clientId: note.clientId,
+            sessionNoteId,
+            sessionNoteDate: note.sessionDate,
+          }}
+        kicker="Session note"
+        title={clientName}
+        summary={formatSessionNoteDate(note.sessionDate)}
+        badge={
+          <StatusBadge
+            status={isFinalised ? "finalised" : note.status}
+            statusMap={SESSION_NOTE_STATUS_CONFIG}
+          />
+        }
+      />
 
       <SessionNoteEditorPanel
         sessionNoteId={sessionNoteId}

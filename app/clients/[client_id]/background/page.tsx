@@ -192,18 +192,18 @@ export default async function ClientBackgroundRoute({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]/background"
-              data={{ clientId, clientName }}
-              kicker="Client background"
-              title={clientName}
-              summary="Intake details, background and history"
-              action={
-                <StartBackgroundInterviewButton
-                  clientId={clientId}
-                  inProgress={Boolean(inProgress)}
-                />
-              }
-            />
+        page="/clients/[client_id]/background"
+        data={{ clientId, clientName }}
+        kicker="Client background"
+        title={clientName}
+        summary="Intake details, background and history"
+        action={
+          <StartBackgroundInterviewButton
+            clientId={clientId}
+            inProgress={Boolean(inProgress)}
+          />
+        }
+      />
       <ClientBackgroundPage
         clientId={clientId}
         clientName={clientName}

@@ -30,11 +30,11 @@ export default async function PracticePage() {
   return (
     <AppShell>
       <PageHeader
-              page="/practice"
-              kicker="Practice"
-              title={practice.practiceName}
-              summary={practice.address?.trim() || practice.abn?.trim() || undefined}
-            />
+        page="/practice"
+        kicker="Practice"
+        title={practice.practiceName}
+        summary={practice.address?.trim() || practice.abn?.trim() || undefined}
+      />
 
       <Card>
         <CardHeader>

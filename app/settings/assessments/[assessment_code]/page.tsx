@@ -75,11 +75,11 @@ export default async function AssessmentDefinitionDetailPage({
   return (
     <AppShell>
       <PageHeader
-              page="/settings/assessments/[assessment_code]"
-              data={{ assessmentCode, assessmentName: nickname }}
-              kicker="Assessment definition"
-              title={nickname}
-            />
+        page="/settings/assessments/[assessment_code]"
+        data={{ assessmentCode, assessmentName: nickname }}
+        kicker="Assessment definition"
+        title={nickname}
+      />
 
       <Card className="mb-6">
         <CardHeader>

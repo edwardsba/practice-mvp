@@ -124,22 +124,22 @@ export default async function FundingApprovalDetailPage({
   return (
     <AppShell>
       <PageHeader
-              page="/funding/approvals/[approval_id]"
-              data={{
-                  clientId: approval.clientId,
-                  approvalId,
-                  claimId: approval.claimId ?? undefined,
-                }}
-              kicker="Funding approval"
-              title={`${approval.clientFirstName} ${approval.clientLastName}`}
-              summary={approval.approvalTypeName ?? undefined}
-              badge={
-                <StatusBadge
-                  status={approval.approvalStatus}
-                  statusMap={FUNDING_APPROVAL_STATUS_CONFIG}
-                />
-              }
-            />
+        page="/funding/approvals/[approval_id]"
+        data={{
+            clientId: approval.clientId,
+            approvalId,
+            claimId: approval.claimId ?? undefined,
+          }}
+        kicker="Funding approval"
+        title={`${approval.clientFirstName} ${approval.clientLastName}`}
+        summary={approval.approvalTypeName ?? undefined}
+        badge={
+          <StatusBadge
+            status={approval.approvalStatus}
+            statusMap={FUNDING_APPROVAL_STATUS_CONFIG}
+          />
+        }
+      />
 
       <Card className="mb-6">
         <CardHeader>

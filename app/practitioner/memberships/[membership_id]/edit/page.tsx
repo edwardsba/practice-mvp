@@ -24,12 +24,12 @@ export default async function EditMembershipPage({
   return (
     <AppShell>
       <PageHeader
-              page="/practitioner/memberships/[membership_id]/edit"
-              data={{ membershipId }}
-              kicker="Edit practice membership"
-              title={membership.practiceName}
-              summary={membership.role}
-            />
+        page="/practitioner/memberships/[membership_id]/edit"
+        data={{ membershipId }}
+        kicker="Edit practice membership"
+        title={membership.practiceName}
+        summary={membership.role}
+      />
 
       <MembershipForm
         practices={[]}

@@ -22,11 +22,11 @@ export default async function EditEmailTemplatePage({
   return (
     <AppShell>
       <PageHeader
-              page="/settings/email-templates/[template_id]/edit"
-              data={{ templateId }}
-              kicker="Edit email template"
-              title={template.name}
-            />
+        page="/settings/email-templates/[template_id]/edit"
+        data={{ templateId }}
+        kicker="Edit email template"
+        title={template.name}
+      />
 
       <EmailTemplateForm
         practiceId={context.practiceId}

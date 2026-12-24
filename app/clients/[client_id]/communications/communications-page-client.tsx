@@ -127,21 +127,21 @@ export function CommunicationsPageClient({
   return (
     <>
       <PageHeader
-              page="/clients/[client_id]/communications"
-              data={{ clientId, clientName }}
-              kicker="Communications"
-              title={clientName}
-              summary={`${communications.length} communication${communications.length === 1 ? "" : "s"}`}
-              action={
-                <Button
-                  type="button"
-                  onClick={() => setSendModalOpen(true)}
-                  disabled={!templateVariables}
-                >
-                  Send communication
-                </Button>
-              }
-            />
+        page="/clients/[client_id]/communications"
+        data={{ clientId, clientName }}
+        kicker="Communications"
+        title={clientName}
+        summary={`${communications.length} communication${communications.length === 1 ? "" : "s"}`}
+        action={
+          <Button
+            type="button"
+            onClick={() => setSendModalOpen(true)}
+            disabled={!templateVariables}
+          >
+            Send communication
+          </Button>
+        }
+      />
 
       <CommunicationPreferencesCard clientId={clientId} preferences={preferences} />
 

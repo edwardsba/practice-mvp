@@ -23,9 +23,9 @@ export default async function NewProfessionalPage({
   return (
     <AppShell>
       <PageHeader
-              page="/contacts/professionals/new"
-              title="New professional"
-            />
+        page="/contacts/professionals/new"
+        title="New professional"
+      />
 
       <ProfessionalForm
         action={saveProfessionalAction.bind(

@@ -23,9 +23,9 @@ export default async function EmailVariablesPage() {
   return (
     <AppShell>
       <PageHeader
-              page="/settings/email-variables"
-              title="Email variables"
-            />
+        page="/settings/email-variables"
+        title="Email variables"
+      />
 
       <Card>
         <CardHeader>

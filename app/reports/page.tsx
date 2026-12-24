@@ -23,9 +23,9 @@ export default async function AllReportsPage() {
   return (
     <AppShell>
       <PageHeader
-              page="/reports"
-              title="Reports"
-            />
+        page="/reports"
+        title="Reports"
+      />
 
       <div className="rounded-lg border">
         <Table>

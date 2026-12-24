@@ -51,11 +51,11 @@ export default async function NewTreatmentPlanPage({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]/treatment-plan/new"
-              data={{ clientId, clientName }}
-              kicker="New treatment plan"
-              title={clientName}
-            />
+        page="/clients/[client_id]/treatment-plan/new"
+        data={{ clientId, clientName }}
+        kicker="New treatment plan"
+        title={clientName}
+      />
 
       <TreatmentPlanForm
         clientId={clientId}

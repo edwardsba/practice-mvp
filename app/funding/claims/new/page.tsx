@@ -26,11 +26,11 @@ export default async function NewClaimPage({
   return (
     <AppShell>
       <PageHeader
-              page="/funding/claims/new"
-              data={{ clientId, queryClientId: clientId }}
-              identifyingSearchKeys={["client_id"]}
-              title="New claim"
-            />
+        page="/funding/claims/new"
+        data={{ clientId, queryClientId: clientId }}
+        identifyingSearchKeys={["client_id"]}
+        title="New claim"
+      />
 
       <ClaimForm
         clients={clients}

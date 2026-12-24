@@ -17,6 +17,7 @@ import {
   ValueLink,
 } from "@/components/shared/details"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
+import { CardCorner, CardEditButton } from "@/components/shared/card-corner"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -161,49 +162,49 @@ export function AppointmentDetails({
       ) : null}
 
       <PageHeader
-              page="/appointments/[appointment_id]"
-              data={{
-                clientId: appointment.clientId,
-                appointmentId,
-                appointmentDate: appointment.appointmentDate,
-              }}
-              kicker="Appointment"
-              title={clientName}
-              summary={formatAppointmentDateTime(
-                appointment.appointmentDate,
-                appointment.appointmentTime
+        page="/appointments/[appointment_id]"
+        data={{
+          clientId: appointment.clientId,
+          appointmentId,
+          appointmentDate: appointment.appointmentDate,
+        }}
+        kicker="Appointment"
+        title={clientName}
+        summary={formatAppointmentDateTime(
+          appointment.appointmentDate,
+          appointment.appointmentTime
+        )}
+        action={
+          linkedSessionNote ? (
+            <Button asChild variant="default">
+              <Link
+                href={`/session-notes/${linkedSessionNote.sessionNoteId}`}
+              >
+                View session note
+              </Link>
+            </Button>
+          ) : (
+            <form
+              action={createDraftSessionNote.bind(
+                null,
+                appointment.clientId,
+                appointmentId
               )}
-              action={
-                linkedSessionNote ? (
-                  <Button asChild variant="default">
-                    <Link
-                      href={`/session-notes/${linkedSessionNote.sessionNoteId}`}
-                    >
-                      View session note
-                    </Link>
-                  </Button>
-                ) : (
-                  <form
-                    action={createDraftSessionNote.bind(
-                      null,
-                      appointment.clientId,
-                      appointmentId
-                    )}
-                  >
-                    <Button type="submit" variant="default">
-                      Add session note
-                    </Button>
-                  </form>
-                )
-              }
-            />
+            >
+              <Button type="submit" variant="default">
+                Add session note
+              </Button>
+            </form>
+          )
+        }
+      />
 
       <Card className="mb-6">
-        <CardHeader className="flex flex-row items-center justify-between gap-3">
+        <CardHeader>
           <CardTitle>Details</CardTitle>
-          <Button type="button" variant="outline" size="sm" onClick={onEdit}>
-            Edit
-          </Button>
+          <CardCorner>
+            <CardEditButton onClick={onEdit} />
+          </CardCorner>
         </CardHeader>
         <CardContent>
           <DetailList>

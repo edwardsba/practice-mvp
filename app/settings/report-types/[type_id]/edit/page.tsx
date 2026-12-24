@@ -32,11 +32,11 @@ export default async function EditReportTypePage({
   return (
     <AppShell>
       <PageHeader
-              page="/settings/report-types/[type_id]/edit"
-              data={{ typeId, typeName: reportType.name }}
-              kicker="Edit report type"
-              title={reportType.name}
-            />
+        page="/settings/report-types/[type_id]/edit"
+        data={{ typeId, typeName: reportType.name }}
+        kicker="Edit report type"
+        title={reportType.name}
+      />
 
       <ReportTypeForm
         practiceId={context.practiceId}

@@ -163,7 +163,8 @@ function checkServiceErrorMessages(rel: string, parsed: ReturnType<typeof parseS
 
 export function checkUserMessageSource(rel: string, source: string): string[] {
   if (!/\.(ts|tsx)$/.test(rel)) return []
-  if (rel.endsWith(".selftest.ts")) return []
+  if (rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) return []
+  if (rel.startsWith("lib/testing/")) return []
   if (rel === "lib/ui/user-message.ts" || rel === "lib/log-error.ts") return []
   const parsed = parseSource(rel, source)
   const hits: string[] = []

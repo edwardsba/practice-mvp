@@ -19,14 +19,14 @@ export default async function ClientsPage() {
   return (
     <AppShell>
       <PageHeader
-              page="/clients"
-              title="Clients"
-              action={
-                <Button asChild>
-                  <Link href={newClientPanelHref()}>Add client</Link>
-                </Button>
-              }
-            />
+        page="/clients"
+        title="Clients"
+        action={
+          <Button asChild>
+            <Link href={newClientPanelHref()}>Add client</Link>
+          </Button>
+        }
+      />
       <ClientsTable clients={clients} />
       <Suspense fallback={null}>
         <ClientPanelHost practiceId={context.practiceId} />

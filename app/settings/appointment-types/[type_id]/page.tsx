@@ -44,12 +44,12 @@ export default async function AppointmentTypeDetailPage({
   return (
     <AppShell>
       <PageHeader
-                page="/settings/appointment-types/[type_id]"
-                data={{ typeId, typeName: type.nickname }}
-                kicker="Appointment type"
-                title={type.nickname}
-                summary={`${formatAppointmentDuration(type.durationMinutes)} · ${type.claimTypeName ?? "No claim type"}`}
-              />
+        page="/settings/appointment-types/[type_id]"
+        data={{ typeId, typeName: type.nickname }}
+        kicker="Appointment type"
+        title={type.nickname}
+        summary={`${formatAppointmentDuration(type.durationMinutes)} · ${type.claimTypeName ?? "No claim type"}`}
+      />
 
       <Card className="mb-6">
         <CardHeader>

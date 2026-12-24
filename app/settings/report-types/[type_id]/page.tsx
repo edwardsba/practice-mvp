@@ -30,12 +30,12 @@ export default async function ReportTypeDetailPage({
   return (
     <AppShell>
       <PageHeader
-              page="/settings/report-types/[type_id]"
-              data={{ typeId, typeName: reportType.name }}
-              kicker="Report type"
-              title={reportType.name}
-              summary={REPORT_TEMPLATE_LABELS[resolveTemplateKey(reportType.templateKey)]}
-            />
+        page="/settings/report-types/[type_id]"
+        data={{ typeId, typeName: reportType.name }}
+        kicker="Report type"
+        title={reportType.name}
+        summary={REPORT_TEMPLATE_LABELS[resolveTemplateKey(reportType.templateKey)]}
+      />
 
       <Card>
         <CardHeader>

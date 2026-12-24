@@ -37,12 +37,12 @@ export default async function FundingApprovalTypeDetailPage({
   return (
     <AppShell>
       <PageHeader
-              page="/funding/approval-types/[type_id]"
-              data={{ typeId, typeName: type.name }}
-              kicker="Funding approval type"
-              title={type.name}
-              summary={type.claimTypeName ?? "No claim type set"}
-            />
+        page="/funding/approval-types/[type_id]"
+        data={{ typeId, typeName: type.name }}
+        kicker="Funding approval type"
+        title={type.name}
+        summary={type.claimTypeName ?? "No claim type set"}
+      />
 
       <Card className="mb-6">
         <CardHeader>

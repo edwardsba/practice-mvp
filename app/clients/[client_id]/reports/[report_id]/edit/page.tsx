@@ -203,16 +203,16 @@ export default async function EditReportPage({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]/reports/[report_id]/edit"
-              data={{ clientId, clientName, reportId }}
-              kicker="Edit report"
-              title={clientName}
-              summary={
-                isFinalised
-                  ? "Saving creates a new version; the original stays on file."
-                  : undefined
-              }
-            />
+        page="/clients/[client_id]/reports/[report_id]/edit"
+        data={{ clientId, clientName, reportId }}
+        kicker="Edit report"
+        title={clientName}
+        summary={
+          isFinalised
+            ? "Saving creates a new version; the original stays on file."
+            : undefined
+        }
+      />
 
       <ReportForm
         clientId={clientId}

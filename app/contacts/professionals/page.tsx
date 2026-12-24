@@ -22,14 +22,14 @@ export default async function ProfessionalsPage() {
   return (
     <AppShell>
       <PageHeader
-              page="/contacts/professionals"
-              title="Professionals"
-              action={
-                <Button asChild>
-                  <Link href="/contacts/professionals/new">Add professional</Link>
-                </Button>
-              }
-            />
+        page="/contacts/professionals"
+        title="Professionals"
+        action={
+          <Button asChild>
+            <Link href="/contacts/professionals/new">Add professional</Link>
+          </Button>
+        }
+      />
 
       <div className="rounded-lg border">
         <Table>

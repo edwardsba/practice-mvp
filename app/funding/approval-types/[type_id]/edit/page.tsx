@@ -33,11 +33,11 @@ export default async function EditFundingApprovalTypePage({
   return (
     <AppShell>
       <PageHeader
-              page="/funding/approval-types/[type_id]/edit"
-              data={{ typeId, typeName: type.name }}
-              kicker="Edit funding approval type"
-              title={type.name}
-            />
+        page="/funding/approval-types/[type_id]/edit"
+        data={{ typeId, typeName: type.name }}
+        kicker="Edit funding approval type"
+        title={type.name}
+      />
 
       <ApprovalTypeForm
         practiceId={context.practiceId}

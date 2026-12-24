@@ -55,9 +55,9 @@ export default async function SessionNotesPage({
   return (
     <AppShell>
       <PageHeader
-              page="/session-notes"
-              title="Session notes"
-            />
+        page="/session-notes"
+        title="Session notes"
+      />
 
       <div className="mb-6">
         <SessionNotesFilter currentFilter={filter} clientId={clientId} />

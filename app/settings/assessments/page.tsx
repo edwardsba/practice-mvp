@@ -29,9 +29,9 @@ export default async function AssessmentDefinitionsPage() {
   return (
     <AppShell>
       <PageHeader
-              page="/settings/assessments"
-              title="Assessment definitions"
-            />
+        page="/settings/assessments"
+        title="Assessment definitions"
+      />
 
       <div className="rounded-lg border">
         <Table>

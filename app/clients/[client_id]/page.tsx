@@ -227,18 +227,18 @@ export default async function ClientDetailPage({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]"
-              data={{ clientId, clientName }}
-              kicker="Client details"
-              title={clientName}
-              summary={`Date of birth: ${formatDate(client.dateOfBirth)}`}
-              badge={
-                <StatusBadge
-                  status={client.clientStatus}
-                  statusMap={CLIENT_STATUS_CONFIG}
-                />
-              }
-            />
+        page="/clients/[client_id]"
+        data={{ clientId, clientName }}
+        kicker="Client details"
+        title={clientName}
+        summary={`Date of birth: ${formatDate(client.dateOfBirth)}`}
+        badge={
+          <StatusBadge
+            status={client.clientStatus}
+            statusMap={CLIENT_STATUS_CONFIG}
+          />
+        }
+      />
 
       <div className="mx-auto flex max-w-3xl flex-col gap-4">
         <ClientSummaryPanel

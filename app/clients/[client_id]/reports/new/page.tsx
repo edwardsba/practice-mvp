@@ -134,11 +134,11 @@ export default async function NewReportPage({
     <AppShell>
       <div className="no-print">
         <PageHeader
-                page="/clients/[client_id]/reports/new"
-                data={{ clientId, clientName }}
-                kicker="New report"
-                title={clientName}
-              />
+          page="/clients/[client_id]/reports/new"
+          data={{ clientId, clientName }}
+          kicker="New report"
+          title={clientName}
+        />
       </div>
 
       <ReportForm

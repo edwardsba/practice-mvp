@@ -37,11 +37,11 @@ export default async function EditAppointmentTypePage({
   return (
     <AppShell>
       <PageHeader
-              page="/settings/appointment-types/[type_id]/edit"
-              data={{ typeId, typeName: type.nickname }}
-              kicker="Edit appointment type"
-              title={type.nickname}
-            />
+        page="/settings/appointment-types/[type_id]/edit"
+        data={{ typeId, typeName: type.nickname }}
+        kicker="Edit appointment type"
+        title={type.nickname}
+      />
 
       <AppointmentTypeForm
         practiceId={context.practiceId}

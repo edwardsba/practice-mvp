@@ -191,18 +191,18 @@ export default async function SavedReportPage({
     <AppShell>
       <div className="no-print">
         <PageHeader
-                page="/clients/[client_id]/reports/[report_id]"
-                data={{ clientId, clientName, reportId }}
-                kicker="Report"
-                title={clientName}
-                summary={`${snapshot.reportTitle}${fundingApproval ? ` — ${fundingApproval.approvalTypeName}` : ""}`}
-                badge={
-                    <StatusBadge
-                      status={isFinalised ? "finalised" : "draft"}
-                      statusMap={REPORT_STATUS_CONFIG}
-                    />
-                  }
-            />
+          page="/clients/[client_id]/reports/[report_id]"
+          data={{ clientId, clientName, reportId }}
+          kicker="Report"
+          title={clientName}
+          summary={`${snapshot.reportTitle}${fundingApproval ? ` — ${fundingApproval.approvalTypeName}` : ""}`}
+          badge={
+              <StatusBadge
+                status={isFinalised ? "finalised" : "draft"}
+                statusMap={REPORT_STATUS_CONFIG}
+              />
+            }
+        />
       </div>
 
       <SavedReportView

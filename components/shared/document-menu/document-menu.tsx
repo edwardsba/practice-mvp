@@ -17,24 +17,24 @@ import type { CrisisPlanEmailVariables } from "@/lib/email/crisis-plan-templates
 import type { ReportEmailVariables } from "@/lib/email/report-templates"
 import type { TreatmentPlanEmailVariables } from "@/lib/email/treatment-plan-templates"
 
-/** Same hamburger as the Client details Summary card. */
+/** Same hamburger as the Client details Summary card. Passes on every tap property. */
 export function MenuTriggerButton({
   label,
-  buttonRef,
-}: {
-  label: string
-  buttonRef?: React.Ref<HTMLButtonElement>
-}) {
+  ...rest
+}: { label: string } & Omit<
+  React.ComponentProps<typeof Button>,
+  "children" | "className" | "variant" | "size"
+>) {
   return (
     <Button
-      ref={buttonRef}
+      {...rest}
       type="button"
       variant="outline"
-      size="icon"
-      className="size-11 shrink-0"
+      size="icon-sm"
+      className="relative size-7 shrink-0 after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']"
       aria-label={label}
     >
-      <Menu className="size-5" aria-hidden />
+      <Menu className="size-4" aria-hidden />
     </Button>
   )
 }
@@ -197,8 +197,8 @@ export function DocumentMenu({
   return (
     <>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-        <DropdownMenuTrigger asChild>
-          <MenuTriggerButton label={label} buttonRef={triggerRef} />
+        <DropdownMenuTrigger asChild ref={triggerRef}>
+          <MenuTriggerButton label={label} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-auto min-w-56">
           {showSend ? (
@@ -213,7 +213,7 @@ export function DocumentMenu({
                 {sendLabel}
               </DropdownMenuItem>
               {sendDisabledReason ? (
-                <p className="px-2 py-1 text-sm text-muted-foreground">{sendDisabledReason}</p>
+                <p className="px-1.5 py-1 text-sm text-muted-foreground">{sendDisabledReason}</p>
               ) : null}
             </>
           ) : null}

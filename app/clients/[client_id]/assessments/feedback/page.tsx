@@ -45,12 +45,12 @@ export default async function ClientFeedbackPage({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]/assessments/feedback"
-              data={{ clientId, clientName }}
-              kicker="Feedback"
-              title={clientName}
-              summary="Post-session feedback over time"
-            />
+        page="/clients/[client_id]/assessments/feedback"
+        data={{ clientId, clientName }}
+        kicker="Feedback"
+        title={clientName}
+        summary="Post-session feedback over time"
+      />
 
       <FeedbackOverTimeTable
         clientId={clientId}

@@ -34,12 +34,12 @@ export default async function EditClaimPage({
   return (
     <AppShell>
       <PageHeader
-              page="/funding/claims/[claim_id]/edit"
-              data={{ clientId: claim.clientId, claimId }}
-              kicker="Edit claim"
-              title={`${claim.clientFirstName} ${claim.clientLastName}`}
-              summary={claim.claimTypeName}
-            />
+        page="/funding/claims/[claim_id]/edit"
+        data={{ clientId: claim.clientId, claimId }}
+        kicker="Edit claim"
+        title={`${claim.clientFirstName} ${claim.clientLastName}`}
+        summary={claim.claimTypeName}
+      />
 
       <ClaimForm
         clients={clients}

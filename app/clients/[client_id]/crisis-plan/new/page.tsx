@@ -29,11 +29,11 @@ export default async function NewCrisisPlanPage({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]/crisis-plan/new"
-              data={{ clientId, clientName }}
-              kicker="New crisis plan"
-              title={clientName}
-            />
+        page="/clients/[client_id]/crisis-plan/new"
+        data={{ clientId, clientName }}
+        kicker="New crisis plan"
+        title={clientName}
+      />
 
       <CrisisPlanForm
         clientId={clientId}

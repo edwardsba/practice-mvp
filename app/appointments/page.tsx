@@ -55,16 +55,16 @@ export default async function AppointmentsPage({
   return (
     <AppShell>
       <PageHeader
-              page="/appointments"
-              title="Appointments"
-              action={
-                <Button asChild>
-                  <Link href={newAppointmentPanelHref("/appointments")}>
-                    Add appointment
-                  </Link>
-                </Button>
-              }
-            />
+        page="/appointments"
+        title="Appointments"
+        action={
+          <Button asChild>
+            <Link href={newAppointmentPanelHref("/appointments")}>
+              Add appointment
+            </Link>
+          </Button>
+        }
+      />
 
       <div className="mb-6 flex items-center justify-between gap-4">
         <AppointmentsFilter currentFilter={filter} />

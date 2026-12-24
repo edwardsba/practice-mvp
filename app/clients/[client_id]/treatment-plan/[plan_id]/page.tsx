@@ -99,18 +99,18 @@ export default async function TreatmentPlanViewPage({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]/treatment-plan/[plan_id]"
-              data={{ clientId, clientName, planId }}
-              kicker="Treatment plan"
-              title={clientName}
-              summary={`Version ${plan.versionNumber} · ${formatDate(plan.createdAt)}`}
-              badge={
-                <StatusBadge
-                  status={plan.isActive ? "active" : "superseded"}
-                  statusMap={PLAN_STATUS_CONFIG}
-                />
-              }
-            />
+        page="/clients/[client_id]/treatment-plan/[plan_id]"
+        data={{ clientId, clientName, planId }}
+        kicker="Treatment plan"
+        title={clientName}
+        summary={`Version ${plan.versionNumber} · ${formatDate(plan.createdAt)}`}
+        badge={
+          <StatusBadge
+            status={plan.isActive ? "active" : "superseded"}
+            statusMap={PLAN_STATUS_CONFIG}
+          />
+        }
+      />
 
       <TreatmentPlanView
         plan={plan}

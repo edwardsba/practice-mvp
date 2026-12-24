@@ -78,22 +78,22 @@ export default async function ClientAssessmentsPage({
   return (
     <AppShell>
       <PageHeader
-              page="/clients/[client_id]/assessments"
-              data={{ clientId, clientName }}
-              kicker="Assessments"
-              title={clientName}
-              summary={`${results.length} result${results.length === 1 ? "" : "s"}`}
-              action={
-                <AddAssessmentMenu
-                  clientId={clientId}
-                  clientEmail={clientEmail}
-                  practiceId={context.practiceId}
-                  practitionerProfileId={context.practitionerProfileId}
-                  templateVariables={templateVariables}
-                  defaultAssessments={defaultAssessments}
-                />
-              }
-            />
+        page="/clients/[client_id]/assessments"
+        data={{ clientId, clientName }}
+        kicker="Assessments"
+        title={clientName}
+        summary={`${results.length} result${results.length === 1 ? "" : "s"}`}
+        action={
+          <AddAssessmentMenu
+            clientId={clientId}
+            clientEmail={clientEmail}
+            practiceId={context.practiceId}
+            practitionerProfileId={context.practitionerProfileId}
+            templateVariables={templateVariables}
+            defaultAssessments={defaultAssessments}
+          />
+        }
+      />
 
       <AssessmentsTable clientId={clientId} results={results} />
     </AppShell>

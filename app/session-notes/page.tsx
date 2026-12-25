@@ -2,19 +2,18 @@ import { SessionNotesFilter } from "@/app/session-notes/session-notes-filter"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { AsqStatusBadge } from "@/components/session-notes/asq-status-badge"
-import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
-import { StatusBadge } from "@/components/ui/status-badge"
+import { ASQ_STATUS_CONFIG, PSQ_STATUS_CONFIG, SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
 import { formatClientNameLastFirst } from "@/lib/appointments/format"
 import { requirePractitionerContext } from "@/lib/auth"
-import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
 import {
   SESSION_NOTE_FILTER_VALUES,
   type SessionNoteFilter,
 } from "@/lib/session-notes/constants"
 import {
+  asqListStatus,
   formatSessionNoteDate,
   formatSessionNoteTime,
+  psqListStatus,
 } from "@/lib/session-notes/format"
 import { loadSessionNotesForPractice } from "@/lib/session-notes/load"
 
@@ -75,19 +74,15 @@ export default async function SessionNotesPage({
             ),
             date: formatSessionNoteDate(note.sessionDate),
             time: formatSessionNoteTime(note.sessionTime),
-            status: (
-              <StatusBadge
-                status={note.status}
-                statusMap={SESSION_NOTE_STATUS_CONFIG}
-              />
-            ),
-            psq: (
-              <PsqStatusBadge
-                sentAt={note.preSessionBatterySentAt}
-                psqBatteryStatus={note.psqBatteryStatus}
-              />
-            ),
-            asq: <AsqStatusBadge asqCompleted={note.asqCompleted} />,
+            status: { status: note.status, statusMap: SESSION_NOTE_STATUS_CONFIG },
+            psq: (() => {
+              const status = psqListStatus(note.preSessionBatterySentAt, note.psqBatteryStatus)
+              return status ? { status, statusMap: PSQ_STATUS_CONFIG } : null
+            })(),
+            asq: (() => {
+              const status = asqListStatus(note.asqCompleted)
+              return status ? { status, statusMap: ASQ_STATUS_CONFIG } : null
+            })(),
           },
         }))}
       />

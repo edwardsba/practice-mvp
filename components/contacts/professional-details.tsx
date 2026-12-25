@@ -18,6 +18,7 @@ import {
 } from "@/lib/contacts/format"
 import { formatDisplayDate } from "@/lib/funding/format"
 import { formatAustralianPhone } from "@/lib/format/phone"
+import type { PageRegistryKey } from "@/lib/navigation/page-registry"
 
 function shown(value: string | null | undefined) {
   const trimmed = value?.trim()
@@ -63,10 +64,12 @@ export type ProfessionalDetailsData = {
  */
 export function ProfessionalDetails({
   data,
+  page,
   showReferrals = true,
   editHref,
 }: {
   data: ProfessionalDetailsData
+  page: PageRegistryKey
   showReferrals?: boolean
   editHref?: string
 }) {
@@ -152,7 +155,7 @@ export function ProfessionalDetails({
           </CardHeader>
           <CardContent>
             <RecordList
-              page="/contacts/professionals/[professional_id]"
+              page={page}
               empty="No linked referrals yet."
               columns={[
                 { id: "date", label: "Date", part: "name" },

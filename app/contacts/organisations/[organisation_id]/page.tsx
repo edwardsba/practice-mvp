@@ -31,6 +31,7 @@ export default async function OrganisationDetailPage({
 
       <OrganisationDetails
         data={data}
+        page="/contacts/organisations/[organisation_id]"
         editHref={`/contacts/organisations/${organisationId}/edit`}
       />
     </AppShell>

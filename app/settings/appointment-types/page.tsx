@@ -2,23 +2,13 @@ import Link from "next/link"
 
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
-import { Badge } from "@/components/ui/badge"
+import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import {
-  formatAppointmentTypeStatus,
-  formatCurrency,
-} from "@/lib/appointment-types/format"
+import { formatCurrency } from "@/lib/appointment-types/format"
 import { getAppointmentTypes } from "@/lib/actions/appointment-types"
 import { formatAppointmentDuration } from "@/lib/appointments/format"
 import { requirePractitionerContext } from "@/lib/auth"
+import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
 
 export default async function AppointmentTypesPage() {
   const context = await requirePractitionerContext()
@@ -38,87 +28,35 @@ export default async function AppointmentTypesPage() {
         }
       />
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nickname</TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Claim Type</TableHead>
-              <TableHead>Item No.</TableHead>
-              <TableHead>Duration</TableHead>
-              <TableHead>Current Fee</TableHead>
-              <TableHead>Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {types.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={7}
-                  className="h-20 text-center text-muted-foreground"
-                >
-                  No appointment types yet.
-                </TableCell>
-              </TableRow>
-            ) : (
-              types.map((type) => {
-                const typeHref = `/settings/appointment-types/${type.appointmentTypeId}`
-
-                return (
-                  <TableRow
-                    key={type.appointmentTypeId}
-                    className="cursor-pointer hover:bg-muted/50"
-                  >
-                    <TableCell>
-                      <Link href={typeHref} className="block font-medium text-primary hover:underline">
-                        {type.nickname}
-                      </Link>
-                      {type.isNoShowType ? (
-                        <Badge variant="outline" className="mt-1 text-xs">
-                          No-show
-                        </Badge>
-                      ) : null}
-                    </TableCell>
-                    <TableCell>
-                      <Link href={typeHref} className="block">
-                        {type.name}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={typeHref} className="block">
-                        {type.claimTypeName ?? "—"}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={typeHref} className="block">
-                        {type.referenceNumber ?? "—"}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={typeHref} className="block">
-                        {formatAppointmentDuration(type.durationMinutes)}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={typeHref} className="block">
-                        {type.currentFee
-                          ? formatCurrency(type.currentFee.total)
-                          : "—"}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={typeHref} className="block">
-                        {formatAppointmentTypeStatus(type.status)}
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/settings/appointment-types"
+        empty="No appointment types yet."
+        columns={[
+          { id: "nickname", label: "Nickname", part: "name" },
+          { id: "name", label: "Name", part: "hidden" },
+          { id: "claim", label: "Claim Type", part: "hidden" },
+          { id: "item", label: "Item No.", part: "hidden" },
+          { id: "duration", label: "Duration", part: "fact" },
+          { id: "fee", label: "Current Fee", part: "fact" },
+          { id: "status", label: "Status", part: "status" },
+        ]}
+        items={types.map((type) => ({
+          key: type.appointmentTypeId,
+          href: `/settings/appointment-types/${type.appointmentTypeId}`,
+          cells: {
+            nickname: type.isNoShowType ? `${type.nickname} No-show` : type.nickname,
+            name: type.name,
+            claim: type.claimTypeName ?? "—",
+            item: type.referenceNumber ?? "—",
+            duration: formatAppointmentDuration(type.durationMinutes),
+            fee: type.currentFee ? formatCurrency(type.currentFee.total) : "—",
+            status: {
+              status: type.status === "inactive" ? "inactive" : "active",
+              statusMap: ACTIVE_STATUS_CONFIG,
+            },
+          },
+        }))}
+      />
     </AppShell>
   )
 }

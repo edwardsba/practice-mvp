@@ -12,15 +12,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
+import { psqListStatus } from "@/lib/session-notes/format"
+import { PSQ_STATUS_CONFIG } from "@/lib/status"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   DetailLine,
@@ -305,26 +298,17 @@ export default async function FundingApprovalDetailPage({
                 no: String(index + 1),
                 date: formatAppointmentDate(appointment.appointmentDate),
                 time: formatAppointmentTime(appointment.appointmentTime),
-                status: (
-                  <StatusBadge
-                    status={appointment.status}
-                    statusMap={APPOINTMENT_STATUS_CONFIG}
-                  />
-                ),
-                psq: (
-                  <PsqStatusBadge
-                    sentAt={appointment.preSessionBatterySentAt}
-                    psqBatteryStatus={appointment.psqBatteryStatus}
-                  />
-                ),
-                note: appointment.sessionNoteStatus ? (
-                  <StatusBadge
-                    status={appointment.sessionNoteStatus}
-                    statusMap={SESSION_NOTE_STATUS_CONFIG}
-                  />
-                ) : (
-                  "—"
-                ),
+                status: { status: appointment.status, statusMap: APPOINTMENT_STATUS_CONFIG },
+                psq: (() => {
+                  const status = psqListStatus(
+                    appointment.preSessionBatterySentAt,
+                    appointment.psqBatteryStatus
+                  )
+                  return status ? { status, statusMap: PSQ_STATUS_CONFIG } : null
+                })(),
+                note: appointment.sessionNoteStatus
+                  ? { status: appointment.sessionNoteStatus, statusMap: SESSION_NOTE_STATUS_CONFIG }
+                  : null,
               },
             }))}
           />
@@ -336,87 +320,55 @@ export default async function FundingApprovalDetailPage({
           <CardTitle>Reporting</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Session</TableHead>
-                  <TableHead>Report Type</TableHead>
-                  <TableHead>Requirement Status</TableHead>
-                  <TableHead>Report Status</TableHead>
-                  <TableHead>Linked Report</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {approval.typeReports.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="h-16 text-center text-muted-foreground"
-                    >
-                      No reporting requirements configured for this approval type.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  approval.typeReports.map((requirement) => {
-                    const requirementStatus = reportingRequirements.find(
-                      (row) =>
-                        row.appointmentNumber === requirement.appointmentNumber
-                    )
-                    const linked = approval.reportLinks.find(
-                      (link) =>
-                        link.appointmentNumber === requirement.appointmentNumber &&
-                        link.simpleReportId
-                    )
-                    return (
-                      <TableRow key={requirement.reportRequirementId}>
-                        <TableCell>{requirement.appointmentNumber}</TableCell>
-                        <TableCell>{requirement.reportType}</TableCell>
-                        <TableCell>
-                          {requirementStatus ? (
-                            <StatusBadge
-                              status={requirementStatus.status}
-                              statusMap={REPORTING_REQUIREMENT_STATUS_CONFIG}
-                            />
-                          ) : (
-                            "—"
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {linked?.reportStatus ? (
-                            <StatusBadge
-                              status={linked.reportStatus}
-                              statusMap={REPORT_STATUS_CONFIG}
-                            />
-                          ) : (
-                            <span className="text-sm text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {linked?.simpleReportId ? (
-                            <Link
-                              href={`/clients/${approval.clientId}/reports/${linked.simpleReportId}`}
-                              className="text-primary hover:underline"
-                            >
-                              View
-                            </Link>
-                          ) : (
-                            <Button variant="outline" size="sm" asChild>
-                              <Link
-                                href={`/clients/${approval.clientId}/reports/new?fundingApprovalId=${approval.fundingApprovalId}&reportRequirementId=${requirement.reportRequirementId}`}
-                              >
-                                Create report
-                              </Link>
-                            </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          <RecordList
+            page="/funding/approvals/[approval_id]"
+            empty="No reporting requirements configured for this approval type."
+            columns={[
+              { id: "session", label: "Session", part: "name" },
+              { id: "type", label: "Report Type", part: "fact" },
+              { id: "requirement", label: "Requirement Status", part: "status" },
+              { id: "report", label: "Report Status", part: "second-status" },
+              { id: "action", label: "Linked Report", part: "action" },
+            ]}
+            items={approval.typeReports.map((requirement) => {
+              const requirementStatus = reportingRequirements.find(
+                (row) => row.appointmentNumber === requirement.appointmentNumber
+              )
+              const linked = approval.reportLinks.find(
+                (link) =>
+                  link.appointmentNumber === requirement.appointmentNumber &&
+                  link.simpleReportId
+              )
+              return {
+                key: requirement.reportRequirementId,
+                href: linked?.simpleReportId
+                  ? `/clients/${approval.clientId}/reports/${linked.simpleReportId}`
+                  : undefined,
+                cells: {
+                  session: requirement.appointmentNumber,
+                  type: requirement.reportType,
+                  requirement: requirementStatus
+                    ? {
+                        status: requirementStatus.status,
+                        statusMap: REPORTING_REQUIREMENT_STATUS_CONFIG,
+                      }
+                    : null,
+                  report: linked?.reportStatus
+                    ? { status: linked.reportStatus, statusMap: REPORT_STATUS_CONFIG }
+                    : null,
+                  action: linked?.simpleReportId ? null : (
+                    <Button variant="outline" size="sm" asChild>
+                      <Link
+                        href={`/clients/${approval.clientId}/reports/new?fundingApprovalId=${approval.fundingApprovalId}&reportRequirementId=${requirement.reportRequirementId}`}
+                      >
+                        Create report
+                      </Link>
+                    </Button>
+                  ),
+                },
+              }
+            })}
+          />
         </CardContent>
       </Card>
     </AppShell>

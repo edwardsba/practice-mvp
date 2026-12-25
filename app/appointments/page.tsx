@@ -7,7 +7,6 @@ import { TestAutomationsButton } from "@/app/appointments/test-automations-butto
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
 import {
   APPOINTMENT_FILTER_VALUES,
@@ -90,20 +89,10 @@ export default async function AppointmentsPage({
             ),
             date: formatAppointmentDate(appointment.appointmentDate),
             time: formatAppointmentTime(appointment.appointmentTime),
-            status: (
-              <StatusBadge
-                status={appointment.status}
-                statusMap={APPOINTMENT_STATUS_CONFIG}
-              />
-            ),
-            note: appointment.sessionNoteStatus ? (
-              <StatusBadge
-                status={appointment.sessionNoteStatus}
-                statusMap={SESSION_NOTE_STATUS_CONFIG}
-              />
-            ) : (
-              "—"
-            ),
+            status: { status: appointment.status, statusMap: APPOINTMENT_STATUS_CONFIG },
+            note: appointment.sessionNoteStatus
+              ? { status: appointment.sessionNoteStatus, statusMap: SESSION_NOTE_STATUS_CONFIG }
+              : null,
             duration: formatAppointmentDuration(appointment.durationMinutes),
             location:
               appointment.mode === "online"

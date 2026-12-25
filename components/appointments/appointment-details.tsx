@@ -18,6 +18,7 @@ import {
 } from "@/components/shared/details"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { CardCorner, CardEditButton } from "@/components/shared/card-corner"
+import type { PageRegistryKey } from "@/lib/navigation/page-registry"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
 import {
@@ -73,11 +74,13 @@ function formatAppointmentDateTime(date: string, time: string): string {
 
 export function AppointmentDetails({
   details,
+  page,
   autoOpenPreSession,
   offerWelcome = false,
   onEdit,
 }: {
   details: AppointmentDetailsData
+  page: PageRegistryKey
   autoOpenPreSession: boolean
   offerWelcome?: boolean
   onEdit: () => void
@@ -251,7 +254,7 @@ export function AppointmentDetails({
             </p>
           ) : (
             <RecordList
-              page="/appointments/[appointment_id]"
+              page={page}
               empty="No appointment type selected."
               columns={[
                 { id: "name", label: "Name", part: "name" },
@@ -288,13 +291,13 @@ export function AppointmentDetails({
             </p>
           ) : (
             <RecordList
-              page="/appointments/[appointment_id]"
+              page={page}
               empty="No funding approval linked to this appointment."
               columns={[
                 { id: "claim", label: "Claim", part: "name" },
                 { id: "approval", label: "Approval", part: "fact" },
                 { id: "progress", label: "Progress", part: "fact" },
-                { id: "start", label: "Start", part: "fact" },
+                { id: "start", label: "Start", part: "fact", labelled: true },
               ]}
               items={[
                 {

@@ -5,6 +5,7 @@ import { TreatmentPlanView } from "@/components/treatment-plan/treatment-plan-vi
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { TREATMENT_PLAN_STATUS_CONFIG } from "@/lib/status"
 import { formatDate } from "@/lib/dates/format"
 import {
   Card,
@@ -29,10 +30,6 @@ import {
   loadProfessionalsByIds,
 } from "@/lib/medical-contacts/load"
 
-const PLAN_STATUS_CONFIG = {
-  active: { label: "Active", variant: "success" as const },
-  superseded: { label: "Superseded", variant: "muted" as const },
-}
 
 function formatVersionDate(value: Date) {
   return value.toLocaleDateString("en-AU", {
@@ -107,7 +104,7 @@ export default async function TreatmentPlanViewPage({
         badge={
           <StatusBadge
             status={plan.isActive ? "active" : "superseded"}
-            statusMap={PLAN_STATUS_CONFIG}
+            statusMap={TREATMENT_PLAN_STATUS_CONFIG}
           />
         }
       />

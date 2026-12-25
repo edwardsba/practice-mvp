@@ -3,7 +3,9 @@
 import Link from "next/link"
 
 import { Badge } from "@/components/ui/badge"
+import { StatusBadge } from "@/components/ui/status-badge"
 import type { QuickViewLine } from "@/lib/funding/claims-page"
+import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
 import { attentionStatusBadgeClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
@@ -102,9 +104,11 @@ export function ReferralFundingQuickView({
                       </span>
                     ) : null}
                   </div>
-                  <Badge variant="success" className="mt-0.5 shrink-0">
-                    Active
-                  </Badge>
+                  <StatusBadge
+                    status="active"
+                    statusMap={ACTIVE_STATUS_CONFIG}
+                    className="mt-0.5 shrink-0"
+                  />
                 </Link>
               </li>
             )
@@ -123,9 +127,11 @@ export function ReferralFundingQuickView({
                   <p className="text-sm font-semibold">{line.title}</p>
                   <p className="text-sm text-muted-foreground">{line.subtitle}</p>
                 </div>
-                <Badge variant="muted" className="mt-0.5 shrink-0">
-                  Inactive
-                </Badge>
+                <StatusBadge
+                  status="inactive"
+                  statusMap={ACTIVE_STATUS_CONFIG}
+                  className="mt-0.5 shrink-0"
+                />
               </Link>
             </li>
           )

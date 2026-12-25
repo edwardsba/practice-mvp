@@ -5,7 +5,6 @@ import { and, eq, ne } from "drizzle-orm"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
 import {
   clients,
@@ -200,12 +199,10 @@ export default async function ClientReportsPage({
             cells: {
               date: report.reportDate ? formatDisplayDate(report.reportDate) : "—",
               type: report.reportTypeLabel,
-              status: (
-                <StatusBadge
-                  status={report.reportStatus === "finalised" ? "finalised" : "draft"}
-                  statusMap={REPORT_STATUS_CONFIG}
-                />
-              ),
+              status: {
+                status: report.reportStatus === "finalised" ? "finalised" : "draft",
+                statusMap: REPORT_STATUS_CONFIG,
+              },
               funding: report.fundingApprovalLabel,
             },
           }

@@ -8,7 +8,6 @@ import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
-import { StatusBadge } from "@/components/ui/status-badge"
 import { clients } from "@/db/schema"
 import {
   APPOINTMENT_MODE_LABELS,
@@ -98,20 +97,10 @@ export default async function ClientAppointmentsPage({
           cells: {
             date: formatAppointmentDate(appointment.appointmentDate),
             time: formatAppointmentTime(appointment.appointmentTime),
-            status: (
-              <StatusBadge
-                status={appointment.status}
-                statusMap={APPOINTMENT_STATUS_CONFIG}
-              />
-            ),
-            note: appointment.sessionNoteStatus ? (
-              <StatusBadge
-                status={appointment.sessionNoteStatus}
-                statusMap={SESSION_NOTE_STATUS_CONFIG}
-              />
-            ) : (
-              "—"
-            ),
+            status: { status: appointment.status, statusMap: APPOINTMENT_STATUS_CONFIG },
+            note: appointment.sessionNoteStatus
+              ? { status: appointment.sessionNoteStatus, statusMap: SESSION_NOTE_STATUS_CONFIG }
+              : null,
             funding: appointment.approvalTypeName ?? "—",
             mode:
               appointment.mode in APPOINTMENT_MODE_LABELS

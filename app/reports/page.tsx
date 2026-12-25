@@ -1,7 +1,6 @@
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { StatusBadge } from "@/components/ui/status-badge"
 import { formatClientNameLastFirst } from "@/lib/appointments/format"
 import { requirePractitionerContext } from "@/lib/auth"
 import { formatDisplayDate } from "@/lib/funding/format"
@@ -44,12 +43,10 @@ export default async function AllReportsPage() {
               ),
               date: report.reportDate ? formatDisplayDate(report.reportDate) : "—",
               type: report.reportTypeLabel,
-              status: (
-                <StatusBadge
-                  status={report.reportStatus === "finalised" ? "finalised" : "draft"}
-                  statusMap={REPORT_STATUS_CONFIG}
-                />
-              ),
+              status: {
+                status: report.reportStatus === "finalised" ? "finalised" : "draft",
+                statusMap: REPORT_STATUS_CONFIG,
+              },
               funding: report.fundingApprovalLabel,
             },
           }

@@ -46,24 +46,26 @@ The client's claims page still uses its folding cards.
 - Assessment questions show the options line as an Options fact, because a card shows everything and the old table used a second row.
 - Communication preferences sit on the client's Communications page, whose label is `list:client-find`. `RecordList` therefore draws slim rows on a phone, not the larger cards used on Overview and Details pages.
 - Feedback over time marks a session with negative feedback as a `problem`. The shared list uses the red from `lib/ui/status-colours.ts`. Scores keep their labels on the card.
-- A client's session note PDF stays in the table. On a phone it is left out; the note's menu still has Download PDF.
+- A client's session note PDF is the action column. On a phone the Find list leaves it out; the note's menu still has Download PDF. The table shows Download.
 - SAGE-SR reports show "—" for funding approval on the list, and the SAGE-SR report page has no funding approval line. The list was still converted, because the hidden value is empty.
 
 ## 4. Left alone, for Ben
 
-| List | Why it was left |
+LT.1.1 moved the eight lists that this section had left as tables. The client's claims page is still the approved exception. Folding cards stay.
+
+| List | What LT.1.1 did |
 | --- | --- |
-| Appointment types | Status is plain Active / Inactive. No status map has those words for this list. Hidden details do show on the type page: Name, Claim type, Reference number. |
-| Email templates | Status is plain Active / Inactive, with no map. Has action button is not shown on the edit form for system templates. |
-| Assessment settings | Status is plain Active / Inactive, with no map. Code, questions, and who can complete it do show on the definition page. |
-| Client communications | Status is plain Sent / Failed, with no map. To and subject do show in the dialog the row opens. |
-| Claim page: appointments | Each row has two links: the appointment, and the approval. |
-| Claim page: reports | Status is the raw stored word. The row's link is View. |
-| Funding approval: reporting | Each row has View or Create report. The rest of the row opens nothing. |
-| Appointment type: fees | Status is plain Active / Inactive, with no map. End date shows Current when there is no end. |
+| Appointment types | RecordList. Nickname, with the word No-show after it. Duration and Current Fee. Active / Inactive from `ACTIVE_STATUS_CONFIG`. Name, Claim Type and Item No. stay hidden on a phone; the type page shows Name, Claim type and Reference number. |
+| Email templates | RecordList. Name, Subject, Has action button, status. Opens the edit form. |
+| Assessment definitions | RecordList. Name and Template. Code, Questions, Client completable and Practitioner completable stay hidden on a phone; the definition page shows them. |
+| Client communications | RecordList. Date, Type, Sent / Failed. To and Subject show in the dialog the row opens. The dialog uses `COMMUNICATION_STATUS_CONFIG`. |
+| Claim page: appointments | RecordList. Date, Time, Location, Approval as plain text, appointment status. The approval is no longer a second link. The same page lists the approvals, and each opens. |
+| Claim page: reports | RecordList. Date, Report, report status. The row opens the report. The PDF column, which only said View, is gone. |
+| Funding approval: reporting | RecordList. Session, Report Type, Requirement Status, Report Status. A linked report opens. With no report, the row opens nothing and the action is Create report. |
+| Appointment type: fees | RecordList. The table keeps Fee, Tax, Total, Start Date, End Date, Status. Start Date is the name. End Date shows Current when there is none. The row opens nothing. |
 | Client claims | The approved exception. Folding cards stay. |
 
-The record-list guard names those leftover tables, with the reason, so the guard can pass while they wait for Ben.
+The record-list guard no longer names leftover tables.
 
 ## 5. Lists converted
 
@@ -114,6 +116,61 @@ Sample wording only. No client names.
 - Appointment types still show the No-show label under the nickname, as a plain outline badge.
 - Client appointments still has an unused `returnTo`.
 - Reports list Draft was an outline badge before this round.
+
+## LT.1.1 — finish the one shared list
+
+Branch stayed `test/lt1-lists` at `fbcf6b65bae0ebc69e8ee10426afb8bba481df49`. Not merged to `main`. No migration. No database writes.
+
+### What changed
+
+- `components/shared/record-list/record-list.tsx` — a status cell is `{ status, statusMap }`. `RecordList` draws `StatusBadge`. No status is left out on a phone or a card, and stays "—" in the table. A fact that is Yes, No, a number, money, a progress count or a status gets its label once. A name that is only a number gets its label. `part: "action"` is a table column and the card button. A Find list leaves the action out on a phone. `phoneName` sets the phone name order. A fact is text, a number or a status.
+- `lib/session-notes/format.ts` — `psqListStatus` and `asqListStatus` turn "not sent" and "not done" into no status.
+- `lib/status/index.ts` — `ACTIVE_STATUS_CONFIG`, `COMMUNICATION_STATUS_CONFIG`, and the treatment and crisis plan maps. Status words live here.
+- The eight leftover lists now use `RecordList`. See section 4.
+- Score tables moved out of the results page and the session note page, into `components/assessments/answers/assessment-result-page.tsx` and `components/session-notes/btp-targets-table.tsx`. The look is unchanged. The results page re-exports that component.
+- `lib/ui/record-list-guard.selftest.ts` — catches a hand-built record list, a role table, a Table re-export, another page's address, a table on a page file, unread columns, a badge in a cell, and a status map or Active badge written on a page. `LIST_PAGE_EXCEPTIONS` keeps only the client's claims page.
+- Appointment, professional and organisation details take `page` from the page or the record panel, because those details open on more than one page.
+- Design guide LS-1, LS-6, CL-7, GU-9 and the change log.
+- `components/shared/record-list/record-list.dom.selftest.tsx` — empty status, labels, a number name, the action, and Create report.
+
+### Completeness check
+
+Searched for table imports, `PsqStatusBadge` and `AsqStatusBadge` in lists, `part: "hidden"`, leftover "left:" lines, status maps outside `lib/status`, and mapped lists of links.
+
+The eight lists are converted. Hidden details checked: appointment type Name, Claim type and Reference number; assessment Code, questions, Client completable and Practitioner completable; communication To and Subject. Each shows on what the row opens.
+
+Still not record lists, left as they are: menus, answers, family trees, document text, Start assessment, version history, and the client's claims folding cards.
+
+`components/clients/referral-funding-quick-view.tsx` is a repeated item that links to a claim or approval. It was not changed. Claude should say whether it becomes `RecordList`.
+
+### Choices and assumptions
+
+- The No-show word follows the nickname. A badge cannot sit in a list cell.
+- Fee table columns keep their old order. Start Date is the name.
+- A linked reporting row opens the report. The Linked Report column no longer says View. Create report is the action when there is no report.
+- Claim report status uses `REPORT_STATUS_CONFIG`, so the word is Draft or Finalised.
+- The results page file re-exports the results component, so the page file is not a table exception.
+- The record panel passes the record's own page address, so a list inside those details keeps the record's design when the panel opens from another page.
+
+### Anything unsure
+
+- Claude should check the No-show word beside the nickname, and the referral quick view.
+- Claim report Draft now uses the report status map.
+
+### Checks
+
+- `npx tsc --noEmit` — pass.
+- `npm run test:guards` — pass, including the record-list guard, the tap test, and the back-arrow baseline for all 78 pages.
+- `npm run build` — pass. The results route still builds from the re-exported page.
+- Every `*.selftest.ts` and `*.selftest.tsx` except `lib/reports/tom-example-db.selftest.ts` — 170 files, all pass.
+- `npx eslint .` — 23 errors, 67 warnings.
+- The client's claims page keeps its folding cards. The claim status pill still says Active or Inactive, with the same colours.
+- Phone-width check at 320, 375, 700 and 1200 px — not run. The app needs a database and a signed-in practitioner, and neither is available here. The screens were not opened.
+
+### Noticed outside the round
+
+- Appointment types still showed No-show as an outline badge before this round. A list cell cannot hold a badge.
+- Client appointments still has an unused `returnTo`.
 
 ## Privacy
 

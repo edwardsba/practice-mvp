@@ -124,8 +124,8 @@ export function FeedbackOverTimeTable({
         empty="No feedback recorded in this range."
         columns={[
           { id: "date", label: "Date", part: "name" },
-          { id: "positive", label: "Positive", part: "fact", labelled: true },
-          { id: "negative", label: "Negative", part: "fact", labelled: true },
+          { id: "positive", label: "Positive", part: "fact" },
+          { id: "negative", label: "Negative", part: "fact" },
         ]}
         items={sortedSessions.map((session) => ({
           key: session.assessmentResultId,

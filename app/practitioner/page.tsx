@@ -144,8 +144,8 @@ export default async function PractitionerPage() {
                   empty="No availability blocks configured."
                   columns={[
                     { id: "day", label: "Day", part: "name" },
-                    { id: "start", label: "Start time", part: "fact" },
-                    { id: "end", label: "End time", part: "fact" },
+                    { id: "start", label: "Start time", part: "fact", labelled: true },
+                    { id: "end", label: "End time", part: "fact", labelled: true },
                     { id: "mode", label: "Mode", part: "fact" },
                   ]}
                   items={membership.availabilityBlocks.map((block) => ({

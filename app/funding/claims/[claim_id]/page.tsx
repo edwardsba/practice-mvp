@@ -5,8 +5,11 @@ import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
-import { StatusBadge } from "@/components/ui/status-badge"
-import { FUNDING_APPROVAL_STATUS_CONFIG } from "@/lib/status"
+import {
+  APPOINTMENT_STATUS_CONFIG,
+  FUNDING_APPROVAL_STATUS_CONFIG,
+  REPORT_STATUS_CONFIG,
+} from "@/lib/status"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -14,18 +17,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { getClaimById } from "@/lib/actions/funding"
 import {
   formatAppointmentDate,
-  formatAppointmentStatus,
   formatAppointmentTime,
 } from "@/lib/appointments/format"
 import {
@@ -195,12 +189,10 @@ export default async function ClaimDetailPage({
                   approval.appointmentsAttended,
                   approval.appointmentsApproved
                 ),
-                status: (
-                  <StatusBadge
-                    status={approval.approvalStatus}
-                    statusMap={FUNDING_APPROVAL_STATUS_CONFIG}
-                  />
-                ),
+                status: {
+                  status: approval.approvalStatus,
+                  statusMap: FUNDING_APPROVAL_STATUS_CONFIG,
+                },
               },
             }))}
           />
@@ -212,64 +204,33 @@ export default async function ClaimDetailPage({
           <CardTitle>Appointments</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Time</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Approval</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {claim.linkedAppointments.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="h-16 text-center text-muted-foreground"
-                    >
-                      No appointments linked yet.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  claim.linkedAppointments.map((appointment) => (
-                    <TableRow key={appointment.appointmentId}>
-                      <TableCell>
-                        <Link
-                          href={`/appointments/${appointment.appointmentId}`}
-                          className="text-primary hover:underline"
-                        >
-                          {formatAppointmentDate(appointment.appointmentDate)}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        {formatAppointmentTime(appointment.appointmentTime)}
-                      </TableCell>
-                      <TableCell>{appointment.location?.trim() || "—"}</TableCell>
-                      <TableCell>
-                        {formatAppointmentStatus(appointment.status)}
-                      </TableCell>
-                      <TableCell>
-                        {appointment.fundingApprovalId ? (
-                          <Link
-                            href={`/funding/approvals/${appointment.fundingApprovalId}`}
-                            className="text-primary hover:underline"
-                          >
-                            {approvalNameById.get(appointment.fundingApprovalId) ??
-                              "View"}
-                          </Link>
-                        ) : (
-                          "—"
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          <RecordList
+            page="/funding/claims/[claim_id]"
+            empty="No appointments linked yet."
+            columns={[
+              { id: "date", label: "Date", part: "name" },
+              { id: "time", label: "Time", part: "name" },
+              { id: "location", label: "Location", part: "fact" },
+              { id: "status", label: "Status", part: "status" },
+              { id: "approval", label: "Approval", part: "fact" },
+            ]}
+            items={claim.linkedAppointments.map((appointment) => ({
+              key: appointment.appointmentId,
+              href: `/appointments/${appointment.appointmentId}`,
+              cells: {
+                date: formatAppointmentDate(appointment.appointmentDate),
+                time: formatAppointmentTime(appointment.appointmentTime),
+                location: appointment.location?.trim() || "—",
+                status: {
+                  status: appointment.status,
+                  statusMap: APPOINTMENT_STATUS_CONFIG,
+                },
+                approval: appointment.fundingApprovalId
+                  ? (approvalNameById.get(appointment.fundingApprovalId) ?? "—")
+                  : "—",
+              },
+            }))}
+          />
         </CardContent>
       </Card>
 
@@ -278,50 +239,27 @@ export default async function ClaimDetailPage({
           <CardTitle>Reporting</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Report</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>PDF</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {claim.reports.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={4}
-                      className="h-16 text-center text-muted-foreground"
-                    >
-                      No reports yet.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  claim.reports.map((report) => (
-                    <TableRow key={report.simpleReportId}>
-                      <TableCell>
-                        {formatDisplayDate(
-                          report.createdAt.toISOString().slice(0, 10)
-                        )}
-                      </TableCell>
-                      <TableCell>{formatReportType(report.reportTypeName)}</TableCell>
-                      <TableCell>{report.reportStatus}</TableCell>
-                      <TableCell>
-                        <Link
-                          href={`/clients/${claim.clientId}/reports/${report.simpleReportId}`}
-                          className="text-primary hover:underline"
-                        >
-                          View
-                        </Link>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          <RecordList
+            page="/funding/claims/[claim_id]"
+            empty="No reports yet."
+            columns={[
+              { id: "date", label: "Date", part: "name" },
+              { id: "report", label: "Report", part: "fact" },
+              { id: "status", label: "Status", part: "status" },
+            ]}
+            items={claim.reports.map((report) => ({
+              key: report.simpleReportId,
+              href: `/clients/${claim.clientId}/reports/${report.simpleReportId}`,
+              cells: {
+                date: formatDisplayDate(report.createdAt.toISOString().slice(0, 10)),
+                report: formatReportType(report.reportTypeName),
+                status: {
+                  status: report.reportStatus === "finalised" ? "finalised" : "draft",
+                  statusMap: REPORT_STATUS_CONFIG,
+                },
+              },
+            }))}
+          />
         </CardContent>
       </Card>
     </AppShell>

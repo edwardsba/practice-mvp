@@ -3,6 +3,8 @@ import { notFound } from "next/navigation"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
+import { StatusBadge } from "@/components/ui/status-badge"
+import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
 import {
   Card,
   CardContent,
@@ -25,10 +27,6 @@ import { requirePractitionerContext } from "@/lib/auth"
 
 function formatYesNo(value: boolean) {
   return value ? "Yes" : "No"
-}
-
-function formatStatus(isActive: boolean) {
-  return isActive ? "Active" : "Inactive"
 }
 
 function formatOptions(
@@ -90,7 +88,15 @@ export default async function AssessmentDefinitionDetailPage({
             <LongTextValue label="Instructions">
               {instructions ?? <EmptyValue />}
             </LongTextValue>
-            <DetailLine label="Status" value={formatStatus(definition.isActive)} />
+            <DetailLine
+              label="Status"
+              value={
+                <StatusBadge
+                  status={definition.isActive ? "active" : "inactive"}
+                  statusMap={ACTIVE_STATUS_CONFIG}
+                />
+              }
+            />
             <DetailLine
               label="Scoring enabled"
               value={formatYesNo(definition.scoringEnabled)}

@@ -10,9 +10,3 @@ export function formatCommunicationTemplateType(templateType: string) {
   if (templateType === WELCOME_TEMPLATE_KEY) return "Welcome email"
   return templateType
 }
-
-export function formatCommunicationStatus(status: string) {
-  if (status === "sent") return "Sent"
-  if (status === "failed") return "Failed"
-  return status
-}

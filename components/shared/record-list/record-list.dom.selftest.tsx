@@ -7,14 +7,13 @@ import { find, listView, show, tap } from "@/lib/testing/real-dom"
 import assert from "node:assert/strict"
 
 import { RecordList, type RecordListColumn, type RecordListItem } from "@/components/shared/record-list"
-import { StatusBadge } from "@/components/ui/status-badge"
 import { recordListDesign } from "@/lib/ui/record-list"
-import { CLIENT_STATUS_CONFIG } from "@/lib/status"
+import { CLIENT_STATUS_CONFIG, PSQ_STATUS_CONFIG } from "@/lib/status"
 
 const longName = "Samplelongnamethatmustwrapratherthanrunoffthesideofthephone"
 
 function status(value: string) {
-  return <StatusBadge status={value} statusMap={CLIENT_STATUS_CONFIG} />
+  return { status: value, statusMap: CLIENT_STATUS_CONFIG }
 }
 
 const findColumns: RecordListColumn[] = [
@@ -41,12 +40,12 @@ function findItem(overrides: Partial<RecordListItem> = {}): RecordListItem {
 }
 
 async function main() {
-  // Find list: slim rows on a phone, table from 640 px. Hidden email stays in the table.
   let close = await show(
     <RecordList
       page="/clients"
       empty="No clients yet."
       columns={findColumns}
+      phoneName={["last", "first"]}
       items={[findItem()]}
     />
   )
@@ -59,18 +58,15 @@ async function main() {
   assert.match(table.textContent ?? "", /Last name/)
   assert.match(table.textContent ?? "", /First name/)
   assert.match(table.textContent ?? "", /sample@example.com/)
-  assert.match(table.textContent ?? "", /—|Sample/)
   const slimLink = slim.querySelector("a[href='/clients/sample']")
   assert.ok(slimLink, "a slim row is a link")
   await tap(slimLink as HTMLElement)
   const nameLink = table.querySelector("[data-record-list-name]") as HTMLElement
   assert.ok(nameLink)
   assert.equal(table.querySelectorAll("a,button").length, 1, "only the name is a Tab stop")
-  const row = table.querySelector("tbody tr") as HTMLElement
-  await tap(row)
+  await tap(table.querySelector("tbody tr") as HTMLElement)
   await close()
 
-  // Empty find list.
   close = await show(
     <RecordList page="/clients" empty="No clients yet." columns={findColumns} items={[]} />
   )
@@ -78,7 +74,6 @@ async function main() {
   assert.match(listView("table").textContent ?? "", /No clients yet/)
   await close()
 
-  // Client find list uses the same slim / table design.
   close = await show(
     <RecordList
       page="/clients/[client_id]/appointments"
@@ -101,7 +96,6 @@ async function main() {
   assert.ok(listView("table"))
   await close()
 
-  // Reference list that opens nothing: no link, no button, no arrow.
   close = await show(
     <RecordList
       page="/settings/professions"
@@ -115,7 +109,6 @@ async function main() {
   assert.match(listView("table").textContent ?? "", /Psychologist/)
   await close()
 
-  // Claim types: tapping opens the edit form in place.
   let editing = false
   function ClaimTypes() {
     return (
@@ -152,7 +145,6 @@ async function main() {
   assert.match(listView("table").textContent ?? "", /Edit claim type/)
   await close()
 
-  // Nested list on a details page: cards on a phone, table from 640 px, every value.
   close = await show(
     <RecordList
       page="/appointments/[appointment_id]"
@@ -165,11 +157,12 @@ async function main() {
     />
   )
   assert.match(listView("cards").textContent ?? "", /Standard/)
-  assert.match(listView("cards").textContent ?? "", /\$120.00/)
+  assert.match(listView("cards").textContent ?? "", /Fee: \$120.00/)
+  assert.equal((listView("cards").textContent ?? "").split("Fee:").length - 1, 1)
   assert.match(listView("table").textContent ?? "", /Fee/)
+  assert.doesNotMatch(listView("table").textContent ?? "", /Fee:/)
   await close()
 
-  // Home: cards at every width.
   close = await show(
     <RecordList
       page="/dashboard"
@@ -183,17 +176,40 @@ async function main() {
         {
           key: "today",
           href: "/appointments/sample",
-          cells: { when: "2:30 pm, Sample", where: "Online", psq: status("active") },
+          cells: { when: "2:30 pm, Sample", where: "Online", psq: null },
         },
       ]}
     />
   )
   assert.ok(listView("cards"))
+  assert.doesNotMatch(listView("cards").textContent ?? "", /—/)
   assert.throws(() => listView("table"))
+  await close()
+
+  close = await show(
+    <RecordList
+      page="/dashboard"
+      empty="No appointments scheduled today."
+      columns={[
+        { id: "when", label: "Time", part: "name" },
+        { id: "psq", label: "PSQ", part: "status" },
+      ]}
+      items={[
+        {
+          key: "today",
+          href: "/appointments/sample",
+          cells: {
+            when: "2:30 pm, Sample",
+            psq: { status: "completed", statusMap: PSQ_STATUS_CONFIG },
+          },
+        },
+      ]}
+    />
+  )
+  assert.match(listView("cards").textContent ?? "", /Completed/)
   await tap(listView("cards").querySelector("a[href='/appointments/sample']") as HTMLElement)
   await close()
 
-  // A panel opens from a client find list.
   let panel = false
   close = await show(
     <RecordList
@@ -202,6 +218,7 @@ async function main() {
       columns={[
         { id: "date", label: "Date", part: "name" },
         { id: "type", label: "Type", part: "fact" },
+        { id: "status", label: "Status", part: "status" },
       ]}
       items={[
         {
@@ -209,11 +226,13 @@ async function main() {
           onOpen: () => {
             panel = true
           },
-          cells: { date: "12 Nov 2026", type: "Ad hoc" },
+          cells: { date: "12 Nov 2026", type: "Ad hoc", status: null },
         },
       ]}
     />
   )
+  assert.doesNotMatch(listView("slim").textContent ?? "", /—/)
+  assert.match(listView("table").textContent ?? "", /—/)
   await tap(listView("slim").querySelector("button") as HTMLElement)
   assert.equal(panel, true)
   panel = false
@@ -221,7 +240,6 @@ async function main() {
   assert.equal(panel, true)
   await close()
 
-  // A row action works and does not also open the row.
   let rowOpened = false
   let actioned = false
   close = await show(
@@ -230,7 +248,7 @@ async function main() {
       empty="No session notes yet."
       columns={[
         { id: "when", label: "Date", part: "name" },
-        { id: "pdf", label: "PDF", part: "hidden" },
+        { id: "pdf", label: "PDF", part: "action" },
       ]}
       items={[
         {
@@ -262,7 +280,53 @@ async function main() {
   assert.equal(rowOpened, false, "the download does not also open the row")
   await close()
 
-  // Long names wrap: the list itself has min-w-0.
+  close = await show(
+    <RecordList
+      page="/settings/assessments/[assessment_code]"
+      empty="No questions configured."
+      columns={[
+        { id: "no", label: "#", part: "name" },
+        { id: "required", label: "Required", part: "fact" },
+        { id: "count", label: "Questions", part: "fact" },
+      ]}
+      items={[{ key: "q", cells: { no: "1", required: "Yes", count: 3 } }]}
+    />
+  )
+  assert.match(listView("cards").textContent ?? "", /# 1/)
+  assert.match(listView("cards").textContent ?? "", /Required: Yes/)
+  assert.match(listView("cards").textContent ?? "", /Questions: 3/)
+  assert.doesNotMatch(listView("table").textContent ?? "", /Required:/)
+  await close()
+
+  close = await show(
+    <RecordList
+      page="/funding/approvals/[approval_id]"
+      empty="No reporting requirements configured for this approval type."
+      columns={[
+        { id: "session", label: "Session", part: "name" },
+        { id: "action", label: "Linked Report", part: "action" },
+      ]}
+      items={[
+        {
+          key: "open",
+          cells: {
+            session: 1,
+            action: <button type="button">Create report</button>,
+          },
+        },
+        {
+          key: "linked",
+          href: "/clients/sample/reports/sample",
+          cells: { session: 2, action: null },
+        },
+      ]}
+    />
+  )
+  assert.equal(listView("cards").querySelectorAll("button").length, 1)
+  assert.match(listView("cards").textContent ?? "", /Create report/)
+  assert.ok(listView("cards").querySelector("a[href='/clients/sample/reports/sample']"))
+  await close()
+
   close = await show(
     <RecordList
       page="/contacts/professionals"

@@ -2,23 +2,22 @@ import { notFound } from "next/navigation"
 import { and, eq } from "drizzle-orm"
 
 import { createDraftSessionNote } from "@/app/session-notes/actions"
-import { AsqStatusBadge } from "@/components/session-notes/asq-status-badge"
-import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
 import { SessionNotePdfDownloadLink } from "@/components/session-notes/session-note-pdf-download-link"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
-import { StatusBadge } from "@/components/ui/status-badge"
 import { clients } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import {
+  asqListStatus,
   formatSessionNoteDate,
   formatSessionNoteTime,
+  psqListStatus,
 } from "@/lib/session-notes/format"
 import { loadSessionNotesForPractice } from "@/lib/session-notes/load"
-import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
+import { ASQ_STATUS_CONFIG, PSQ_STATUS_CONFIG, SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
 
 export default async function ClientSessionNotesPage({
   params,
@@ -80,7 +79,7 @@ export default async function ClientSessionNotesPage({
           { id: "status", label: "Status", part: "status" },
           { id: "psq", label: "PSQ", part: "hidden" },
           { id: "asq", label: "ASQ", part: "hidden" },
-          { id: "pdf", label: "PDF", part: "hidden" },
+          { id: "pdf", label: "PDF", part: "action" },
         ]}
         items={notes.map((note) => ({
           key: note.sessionNoteId,
@@ -88,25 +87,19 @@ export default async function ClientSessionNotesPage({
           cells: {
             date: formatSessionNoteDate(note.sessionDate),
             time: formatSessionNoteTime(note.sessionTime),
-            status: (
-              <StatusBadge
-                status={note.status}
-                statusMap={SESSION_NOTE_STATUS_CONFIG}
-              />
-            ),
-            psq: (
-              <PsqStatusBadge
-                sentAt={note.preSessionBatterySentAt}
-                psqBatteryStatus={note.psqBatteryStatus}
-              />
-            ),
-            asq: <AsqStatusBadge asqCompleted={note.asqCompleted} />,
+            status: { status: note.status, statusMap: SESSION_NOTE_STATUS_CONFIG },
+            psq: (() => {
+              const status = psqListStatus(note.preSessionBatterySentAt, note.psqBatteryStatus)
+              return status ? { status, statusMap: PSQ_STATUS_CONFIG } : null
+            })(),
+            asq: (() => {
+              const status = asqListStatus(note.asqCompleted)
+              return status ? { status, statusMap: ASQ_STATUS_CONFIG } : null
+            })(),
             pdf:
               note.status === "finalised" && note.pdfStoragePath ? (
                 <SessionNotePdfDownloadLink sessionNoteId={note.sessionNoteId} />
-              ) : (
-                "—"
-              ),
+              ) : null,
           },
         }))}
       />

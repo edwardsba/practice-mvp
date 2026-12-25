@@ -83,3 +83,20 @@ export function deriveAsqStatus(
     asqCompleted ? { status: "submitted", submittedAt: new Date(0) } : null
   )
 }
+
+/** A list status, or no status when the questionnaire was not sent. */
+export function psqListStatus(
+  preSessionBatterySentAt: Date | null | undefined,
+  batteryStatus: string | null | undefined
+): "sent" | "completed" | null {
+  const status = derivePsqStatus(preSessionBatterySentAt, batteryStatus)
+  return status === "not_sent" ? null : status
+}
+
+/** A list status, or no status when the questionnaire is not done. */
+export function asqListStatus(
+  asqCompleted: boolean | null | undefined
+): "completed" | null {
+  const status = deriveAsqStatus(asqCompleted)
+  return status === "not_done" ? null : status
+}

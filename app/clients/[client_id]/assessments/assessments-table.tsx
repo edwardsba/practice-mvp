@@ -114,11 +114,9 @@ export function AssessmentsTable({
               type: result.assessmentName,
               score: formatScore(result),
               severity:
-                severity !== "—" && capitalise ? (
-                  <span className="capitalize">{severity}</span>
-                ) : (
-                  severity
-                ),
+                severity !== "—" && capitalise
+                  ? severity.charAt(0).toUpperCase() + severity.slice(1)
+                  : severity,
             },
           }
         })}

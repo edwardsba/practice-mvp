@@ -5,6 +5,7 @@ import { CrisisPlanView } from "@/components/crisis-plan/crisis-plan-view"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { CRISIS_PLAN_STATUS_CONFIG } from "@/lib/status"
 import { formatDate } from "@/lib/dates/format"
 import {
   Card,
@@ -21,10 +22,6 @@ import {
 } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
 
-const PLAN_STATUS_CONFIG = {
-  active: { label: "Active", variant: "success" as const },
-  inactive: { label: "Inactive", variant: "muted" as const },
-}
 
 function formatVersionDate(value: Date) {
   return value.toLocaleDateString("en-AU", {
@@ -81,7 +78,7 @@ export default async function CrisisPlanViewPage({
         badge={
             <StatusBadge
               status={plan.isActive ? "active" : "inactive"}
-              statusMap={PLAN_STATUS_CONFIG}
+              statusMap={CRISIS_PLAN_STATUS_CONFIG}
             />
           }
       />

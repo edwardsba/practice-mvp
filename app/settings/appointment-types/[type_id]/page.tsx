@@ -3,20 +3,14 @@ import { notFound } from "next/navigation"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { RecordList } from "@/components/shared/record-list"
+import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import {
   formatAppointmentTypeMode,
   formatAppointmentTypeStatus,
@@ -89,53 +83,32 @@ export default async function AppointmentTypeDetailPage({
           <CardTitle>Fee details</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Fee</TableHead>
-                  <TableHead>Tax</TableHead>
-                  <TableHead>Total</TableHead>
-                  <TableHead>Start Date</TableHead>
-                  <TableHead>End Date</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {type.fees.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={6}
-                      className="h-16 text-center text-muted-foreground"
-                    >
-                      No fee rows configured.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  type.fees.map((fee) => (
-                    <TableRow key={fee.feeId}>
-                      <TableCell>{formatCurrency(fee.fee)}</TableCell>
-                      <TableCell>{formatCurrency(fee.tax)}</TableCell>
-                      <TableCell>{formatCurrency(fee.total)}</TableCell>
-                      <TableCell>{formatDisplayDate(fee.startDate)}</TableCell>
-                      <TableCell>
-                        {fee.endDate ? (
-                          formatDisplayDate(fee.endDate)
-                        ) : (
-                          <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
-                            Current
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {formatAppointmentTypeStatus(fee.status)}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          <RecordList
+            page="/settings/appointment-types/[type_id]"
+            empty="No fee rows configured."
+            columns={[
+              { id: "fee", label: "Fee", part: "fact" },
+              { id: "tax", label: "Tax", part: "fact" },
+              { id: "total", label: "Total", part: "fact" },
+              { id: "start", label: "Start Date", part: "name" },
+              { id: "end", label: "End Date", part: "fact", labelled: true },
+              { id: "status", label: "Status", part: "status" },
+            ]}
+            items={type.fees.map((fee) => ({
+              key: fee.feeId,
+              cells: {
+                start: formatDisplayDate(fee.startDate),
+                fee: formatCurrency(fee.fee),
+                tax: formatCurrency(fee.tax),
+                total: formatCurrency(fee.total),
+                end: fee.endDate ? formatDisplayDate(fee.endDate) : "Current",
+                status: {
+                  status: fee.status === "inactive" ? "inactive" : "active",
+                  statusMap: ACTIVE_STATUS_CONFIG,
+                },
+              },
+            }))}
+          />
         </CardContent>
       </Card>
     </AppShell>

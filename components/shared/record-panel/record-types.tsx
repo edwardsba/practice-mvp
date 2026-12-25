@@ -427,6 +427,7 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
     renderDetails: (loaded) => (
       <ProfessionalDetails
         data={loaded as ProfessionalLoaded}
+        page="/contacts/professionals/[professional_id]"
         showReferrals={false}
       />
     ),
@@ -447,6 +448,7 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
     renderDetails: (loaded) => (
       <OrganisationDetails
         data={loaded as OrganisationLoaded}
+        page="/contacts/organisations/[organisation_id]"
         showLinkedProfessionals={false}
       />
     ),
@@ -473,6 +475,7 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
         <AppointmentDetails
           key={data.appointment.appointmentId}
           details={data}
+          page="/appointments/[appointment_id]"
           autoOpenPreSession={Boolean(options?.detailsFlags?.promptPreSession)}
           offerWelcome={Boolean(options?.detailsFlags?.offerWelcome)}
           onEdit={() => options?.onEdit?.()}

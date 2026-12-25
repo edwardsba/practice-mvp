@@ -9,6 +9,7 @@ import {
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { formatProfessionalName } from "@/lib/contacts/format"
 import { formatAustralianPhone } from "@/lib/format/phone"
+import type { PageRegistryKey } from "@/lib/navigation/page-registry"
 
 function shown(value: string | null | undefined) {
   const trimmed = value?.trim()
@@ -43,10 +44,12 @@ export type OrganisationDetailsData = {
  */
 export function OrganisationDetails({
   data,
+  page,
   showLinkedProfessionals = true,
   editHref,
 }: {
   data: OrganisationDetailsData
+  page: PageRegistryKey
   showLinkedProfessionals?: boolean
   editHref?: string
 }) {
@@ -103,7 +106,7 @@ export function OrganisationDetails({
           </CardHeader>
           <CardContent>
             <RecordList
-              page="/contacts/organisations/[organisation_id]"
+              page={page}
               empty="No linked professionals."
               columns={[
                 { id: "name", label: "Name", part: "name" },

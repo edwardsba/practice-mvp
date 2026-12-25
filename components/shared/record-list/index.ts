@@ -3,4 +3,6 @@ export {
   type RecordListColumn,
   type RecordListItem,
   type RecordListPart,
+  type RecordListStatus,
+  type RecordListValue,
 } from "@/components/shared/record-list/record-list"

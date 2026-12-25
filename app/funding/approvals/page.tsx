@@ -3,7 +3,6 @@ import Link from "next/link"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
 import { getFundingApprovals } from "@/lib/actions/funding"
 import { formatApprovalProgress, formatDisplayDate } from "@/lib/funding/format"
@@ -35,7 +34,7 @@ export default async function FundingApprovalsPage() {
           { id: "start", label: "Start date", part: "hidden" },
           { id: "end", label: "End date", part: "hidden" },
           { id: "reporting", label: "Reporting", part: "second-status" },
-          { id: "progress", label: "Progress", part: "fact", labelled: true },
+          { id: "progress", label: "Progress", part: "fact" },
         ]}
         items={approvals.map((approval) => ({
           key: approval.fundingApprovalId,
@@ -45,14 +44,12 @@ export default async function FundingApprovalsPage() {
             type: approval.approvalTypeName ?? "—",
             start: formatDisplayDate(approval.startDate),
             end: formatDisplayDate(approval.endDate),
-            reporting: approval.reportingOverallStatus ? (
-              <StatusBadge
-                status={approval.reportingOverallStatus}
-                statusMap={REPORTING_OVERALL_STATUS_CONFIG}
-              />
-            ) : (
-              "—"
-            ),
+            reporting: approval.reportingOverallStatus
+              ? {
+                  status: approval.reportingOverallStatus,
+                  statusMap: REPORTING_OVERALL_STATUS_CONFIG,
+                }
+              : null,
             progress: formatApprovalProgress(
               approval.appointmentsAttended,
               approval.appointmentsApproved

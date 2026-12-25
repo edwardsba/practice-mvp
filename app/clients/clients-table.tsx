@@ -4,7 +4,6 @@ import { useMemo, useState } from "react"
 
 import { RecordList } from "@/components/shared/record-list"
 import { SearchField } from "@/components/shared/fields"
-import { StatusBadge } from "@/components/ui/status-badge"
 import { CLIENT_STATUS_CONFIG } from "@/lib/status"
 import { formatAppointmentDate, formatAppointmentTime } from "@/lib/appointments/format"
 import { formatClientDisplayName } from "@/lib/clients/display-name"
@@ -82,15 +81,14 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
             : "No clients match your search."
         }
         columns={COLUMNS}
+        phoneName={["last", "first"]}
         items={filtered.map((client) => ({
           key: client.clientId,
           href: `/clients/${client.clientId}`,
           cells: {
             first: client.firstName,
             last: client.lastName,
-            status: (
-              <StatusBadge status={client.clientStatus} statusMap={CLIENT_STATUS_CONFIG} />
-            ),
+            status: { status: client.clientStatus, statusMap: CLIENT_STATUS_CONFIG },
             next: client.nextAppointmentDate
               ? formatAppointmentDate(client.nextAppointmentDate)
               : "—",

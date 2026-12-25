@@ -2,15 +2,8 @@ import Link from "next/link"
 
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
+import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { getClaims } from "@/lib/actions/funding"
 import { formatDisplayDate } from "@/lib/funding/format"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -31,62 +24,26 @@ export default async function ClaimsPage() {
         }
       />
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Client</TableHead>
-              <TableHead>Claim type</TableHead>
-              <TableHead>Start date</TableHead>
-              <TableHead>End date</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {claims.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={4}
-                  className="h-20 text-center text-muted-foreground"
-                >
-                  No claims yet.
-                </TableCell>
-              </TableRow>
-            ) : (
-              claims.map((claim) => {
-                const claimHref = `/funding/claims/${claim.claimId}`
-
-                return (
-                  <TableRow
-                    key={claim.claimId}
-                    className="cursor-pointer hover:bg-muted/50"
-                  >
-                    <TableCell>
-                      <Link href={claimHref} className="block font-medium text-primary hover:underline">
-                        {claim.clientLastName}, {claim.clientFirstName}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={claimHref} className="block">
-                        {claim.claimTypeName}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={claimHref} className="block">
-                        {formatDisplayDate(claim.startDate)}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={claimHref} className="block">
-                        {formatDisplayDate(claim.endDate)}
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/funding/claims"
+        empty="No claims yet."
+        columns={[
+          { id: "client", label: "Client", part: "name" },
+          { id: "type", label: "Claim type", part: "fact" },
+          { id: "start", label: "Start date", part: "fact" },
+          { id: "end", label: "End date", part: "hidden" },
+        ]}
+        items={claims.map((claim) => ({
+          key: claim.claimId,
+          href: `/funding/claims/${claim.claimId}`,
+          cells: {
+            client: `${claim.clientLastName}, ${claim.clientFirstName}`,
+            type: claim.claimTypeName,
+            start: formatDisplayDate(claim.startDate),
+            end: formatDisplayDate(claim.endDate),
+          },
+        }))}
+      />
     </AppShell>
   )
 }

@@ -4,16 +4,9 @@ import { and, eq, ne } from "drizzle-orm"
 
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
-import { Badge } from "@/components/ui/badge"
+import { RecordList } from "@/components/shared/record-list"
+import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import {
   clients,
   fundingApprovals,
@@ -27,6 +20,7 @@ import { db } from "@/lib/db"
 import { formatDisplayDate } from "@/lib/funding/format"
 import { formatReportType } from "@/lib/reports/snapshot"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
+import { REPORT_STATUS_CONFIG } from "@/lib/status"
 
 /**
  * One row of the merged reports list, regardless of which table it actually comes
@@ -186,81 +180,37 @@ export default async function ClientReportsPage({
         }
       />
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Report date</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Funding Approval</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {reports.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={4}
-                  className="h-20 text-center text-muted-foreground"
-                >
-                  No reports yet.
-                </TableCell>
-              </TableRow>
-            ) : (
-              reports.map((report) => {
-                const reportPath =
-                  report.kind === "sage_sr"
-                    ? `/clients/${clientId}/reports/sage-sr/${report.id}`
-                    : `/clients/${clientId}/reports/${report.id}`
-                const reportHref = `${reportPath}`
-
-                return (
-                  <TableRow
-                    key={`${report.kind}-${report.id}`}
-                    className="cursor-pointer hover:bg-muted/50"
-                  >
-                    <TableCell>
-                      <Link
-                        href={reportHref}
-                        className="block font-medium text-primary hover:underline"
-                      >
-                        {report.reportDate
-                          ? formatDisplayDate(report.reportDate)
-                          : "—"}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={reportHref} className="block hover:underline">
-                        {report.reportTypeLabel}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={reportHref} className="block">
-                        <Badge
-                          variant={
-                            report.reportStatus === "finalised"
-                              ? "success"
-                              : "outline"
-                          }
-                        >
-                          {report.reportStatus === "finalised"
-                            ? "Finalised"
-                            : "Draft"}
-                        </Badge>
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={reportHref} className="block text-sm">
-                        {report.fundingApprovalLabel}
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/clients/[client_id]/reports"
+        empty="No reports yet."
+        columns={[
+          { id: "date", label: "Report date", part: "name" },
+          { id: "type", label: "Type", part: "fact" },
+          { id: "status", label: "Status", part: "status" },
+          { id: "funding", label: "Funding Approval", part: "hidden" },
+        ]}
+        items={reports.map((report) => {
+          const reportPath =
+            report.kind === "sage_sr"
+              ? `/clients/${clientId}/reports/sage-sr/${report.id}`
+              : `/clients/${clientId}/reports/${report.id}`
+          return {
+            key: `${report.kind}-${report.id}`,
+            href: reportPath,
+            cells: {
+              date: report.reportDate ? formatDisplayDate(report.reportDate) : "—",
+              type: report.reportTypeLabel,
+              status: (
+                <StatusBadge
+                  status={report.reportStatus === "finalised" ? "finalised" : "draft"}
+                  statusMap={REPORT_STATUS_CONFIG}
+                />
+              ),
+              funding: report.fundingApprovalLabel,
+            },
+          }
+        })}
+      />
     </AppShell>
   )
 }

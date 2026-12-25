@@ -1,18 +1,9 @@
 "use client"
 
-import Link from "next/link"
 import { useMemo, useState } from "react"
 
 import { SelectField } from "@/components/shared/fields"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { cn } from "@/lib/utils"
+import { RecordList } from "@/components/shared/record-list"
 
 const FILTER_OPTIONS = [
   { value: "all", label: "All" },
@@ -102,70 +93,36 @@ export function AssessmentsTable({
         </SelectField>
       </div>
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Assessment Type</TableHead>
-              <TableHead>Score</TableHead>
-              <TableHead>Severity / Risk</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredResults.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={4}
-                  className="h-20 text-center text-muted-foreground"
-                >
-                  No assessment results recorded yet.
-                </TableCell>
-              </TableRow>
-            ) : (
-              filteredResults.map((result) => {
-                const resultHref = `/clients/${clientId}/results/${result.assessmentResultId}`
-                return (
-                  <TableRow
-                    key={result.assessmentResultId}
-                    className="cursor-pointer hover:bg-muted/50"
-                  >
-                    <TableCell>
-                      <Link
-                        href={resultHref}
-                        className="block font-medium text-primary hover:underline"
-                      >
-                        {formatDate(result.assessmentDate)}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={resultHref} className="block hover:underline">
-                        {result.assessmentName}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={resultHref} className="block hover:underline">
-                        {formatScore(result)}
-                      </Link>
-                    </TableCell>
-                    <TableCell
-                      className={cn(
-                        result.assessmentCode !== "ASQ" &&
-                          result.assessmentCode !== "PSF" &&
-                          "capitalize"
-                      )}
-                    >
-                      <Link href={resultHref} className="block hover:underline">
-                        {formatSeverityOrRisk(result)}
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/clients/[client_id]/assessments"
+        empty="No assessment results recorded yet."
+        columns={[
+          { id: "date", label: "Date", part: "name" },
+          { id: "type", label: "Assessment Type", part: "fact" },
+          { id: "score", label: "Score", part: "fact", labelled: true },
+          { id: "severity", label: "Severity / Risk", part: "fact" },
+        ]}
+        items={filteredResults.map((result) => {
+          const severity = formatSeverityOrRisk(result)
+          const capitalise =
+            result.assessmentCode !== "ASQ" && result.assessmentCode !== "PSF"
+          return {
+            key: result.assessmentResultId,
+            href: `/clients/${clientId}/results/${result.assessmentResultId}`,
+            cells: {
+              date: formatDate(result.assessmentDate),
+              type: result.assessmentName,
+              score: formatScore(result),
+              severity:
+                severity !== "—" && capitalise ? (
+                  <span className="capitalize">{severity}</span>
+                ) : (
+                  severity
+                ),
+            },
+          }
+        })}
+      />
     </div>
   )
 }

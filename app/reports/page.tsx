@@ -1,20 +1,12 @@
-import Link from "next/link"
-
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
-import { Badge } from "@/components/ui/badge"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import { RecordList } from "@/components/shared/record-list"
+import { StatusBadge } from "@/components/ui/status-badge"
 import { formatClientNameLastFirst } from "@/lib/appointments/format"
 import { requirePractitionerContext } from "@/lib/auth"
 import { formatDisplayDate } from "@/lib/funding/format"
 import { loadReportsForPractice } from "@/lib/reports/load"
+import { REPORT_STATUS_CONFIG } from "@/lib/status"
 
 export default async function AllReportsPage() {
   const context = await requirePractitionerContext()
@@ -27,87 +19,42 @@ export default async function AllReportsPage() {
         title="Reports"
       />
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Client</TableHead>
-              <TableHead>Report date</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Funding Approval</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {reports.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={5}
-                  className="h-20 text-center text-muted-foreground"
-                >
-                  No reports yet.
-                </TableCell>
-              </TableRow>
-            ) : (
-              reports.map((report) => {
-                const clientName = formatClientNameLastFirst(
-                  report.clientFirstName,
-                  report.clientLastName
-                )
-                const href =
-                  report.kind === "sage_sr"
-                    ? `/clients/${report.clientId}/reports/sage-sr/${report.id}`
-                    : `/clients/${report.clientId}/reports/${report.id}`
-
-                return (
-                  <TableRow
-                    key={`${report.kind}-${report.id}`}
-                    className="cursor-pointer hover:bg-muted/50"
-                  >
-                    <TableCell>
-                      <Link href={href} className="block font-medium">
-                        {clientName}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={href} className="block text-sm">
-                        {report.reportDate
-                          ? formatDisplayDate(report.reportDate)
-                          : "—"}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={href} className="block">
-                        {report.reportTypeLabel}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={href} className="block">
-                        <Badge
-                          variant={
-                            report.reportStatus === "finalised"
-                              ? "success"
-                              : "outline"
-                          }
-                        >
-                          {report.reportStatus === "finalised"
-                            ? "Finalised"
-                            : "Draft"}
-                        </Badge>
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={href} className="block text-sm">
-                        {report.fundingApprovalLabel}
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/reports"
+        empty="No reports yet."
+        columns={[
+          { id: "client", label: "Client", part: "name" },
+          { id: "date", label: "Report date", part: "fact" },
+          { id: "type", label: "Type", part: "fact" },
+          { id: "status", label: "Status", part: "status" },
+          { id: "funding", label: "Funding Approval", part: "hidden" },
+        ]}
+        items={reports.map((report) => {
+          const href =
+            report.kind === "sage_sr"
+              ? `/clients/${report.clientId}/reports/sage-sr/${report.id}`
+              : `/clients/${report.clientId}/reports/${report.id}`
+          return {
+            key: `${report.kind}-${report.id}`,
+            href,
+            cells: {
+              client: formatClientNameLastFirst(
+                report.clientFirstName,
+                report.clientLastName
+              ),
+              date: report.reportDate ? formatDisplayDate(report.reportDate) : "—",
+              type: report.reportTypeLabel,
+              status: (
+                <StatusBadge
+                  status={report.reportStatus === "finalised" ? "finalised" : "draft"}
+                  statusMap={REPORT_STATUS_CONFIG}
+                />
+              ),
+              funding: report.fundingApprovalLabel,
+            },
+          }
+        })}
+      />
     </AppShell>
   )
 }

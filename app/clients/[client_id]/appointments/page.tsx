@@ -6,16 +6,9 @@ import { and, eq } from "drizzle-orm"
 import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
+import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
 import { StatusBadge } from "@/components/ui/status-badge"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { clients } from "@/db/schema"
 import {
   APPOINTMENT_MODE_LABELS,
@@ -88,89 +81,45 @@ export default async function ClientAppointmentsPage({
         }
       />
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Time</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Session note</TableHead>
-              <TableHead>Funding approval</TableHead>
-              <TableHead>Mode</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {appointments.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={6}
-                  className="h-20 text-center text-muted-foreground"
-                >
-                  No appointments scheduled.
-                </TableCell>
-              </TableRow>
+      <RecordList
+        page="/clients/[client_id]/appointments"
+        empty="No appointments scheduled."
+        columns={[
+          { id: "date", label: "Date", part: "name" },
+          { id: "time", label: "Time", part: "name" },
+          { id: "status", label: "Status", part: "status" },
+          { id: "note", label: "Session note", part: "second-status" },
+          { id: "funding", label: "Funding approval", part: "hidden" },
+          { id: "mode", label: "Mode", part: "fact" },
+        ]}
+        items={appointments.map((appointment) => ({
+          key: appointment.appointmentId,
+          href: `/appointments/${appointment.appointmentId}`,
+          cells: {
+            date: formatAppointmentDate(appointment.appointmentDate),
+            time: formatAppointmentTime(appointment.appointmentTime),
+            status: (
+              <StatusBadge
+                status={appointment.status}
+                statusMap={APPOINTMENT_STATUS_CONFIG}
+              />
+            ),
+            note: appointment.sessionNoteStatus ? (
+              <StatusBadge
+                status={appointment.sessionNoteStatus}
+                statusMap={SESSION_NOTE_STATUS_CONFIG}
+              />
             ) : (
-              appointments.map((appointment) => {
-                const appointmentHref = 
-                  `/appointments/${appointment.appointmentId}`
-                return (
-                  <TableRow
-                    key={appointment.appointmentId}
-                    className="cursor-pointer hover:bg-muted/50"
-                  >
-                    <TableCell>
-                      <Link
-                        href={appointmentHref}
-                        className="block font-medium text-primary hover:underline"
-                      >
-                        {formatAppointmentDate(appointment.appointmentDate)}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={appointmentHref} className="block">
-                        {formatAppointmentTime(appointment.appointmentTime)}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={appointmentHref} className="block">
-                        <StatusBadge
-                          status={appointment.status}
-                          statusMap={APPOINTMENT_STATUS_CONFIG}
-                        />
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={appointmentHref} className="block">
-                        {appointment.sessionNoteStatus ? (
-                          <StatusBadge
-                            status={appointment.sessionNoteStatus}
-                            statusMap={SESSION_NOTE_STATUS_CONFIG}
-                          />
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={appointmentHref} className="block">
-                        {appointment.approvalTypeName ?? "—"}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={appointmentHref} className="block">
-                        {appointment.mode in APPOINTMENT_MODE_LABELS
-                          ? APPOINTMENT_MODE_LABELS[appointment.mode as AppointmentMode]
-                          : appointment.mode}
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+              "—"
+            ),
+            funding: appointment.approvalTypeName ?? "—",
+            mode:
+              appointment.mode in APPOINTMENT_MODE_LABELS
+                ? APPOINTMENT_MODE_LABELS[appointment.mode as AppointmentMode]
+                : appointment.mode,
+          },
+        }))}
+      />
       <Suspense fallback={null}>
         <AppointmentPanelHost practiceId={context.practiceId} />
       </Suspense>

@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { notFound } from "next/navigation"
 import { and, eq } from "drizzle-orm"
 
@@ -8,16 +7,9 @@ import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
 import { SessionNotePdfDownloadLink } from "@/components/session-notes/session-note-pdf-download-link"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
+import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
 import { StatusBadge } from "@/components/ui/status-badge"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { clients } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
@@ -79,87 +71,45 @@ export default async function ClientSessionNotesPage({
         }
       />
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Time</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>PSQ</TableHead>
-              <TableHead>ASQ</TableHead>
-              <TableHead>PDF</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {notes.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={6}
-                  className="h-20 text-center text-muted-foreground"
-                >
-                  No session notes yet.
-                </TableCell>
-              </TableRow>
-            ) : (
-              notes.map((note) => {
-                const noteHref = 
-                  `/session-notes/${note.sessionNoteId}`
-                return (
-                  <TableRow
-                    key={note.sessionNoteId}
-                    className="cursor-pointer hover:bg-muted/50"
-                  >
-                    <TableCell>
-                      <Link
-                        href={noteHref}
-                        className="block font-medium text-primary hover:underline"
-                      >
-                        {formatSessionNoteDate(note.sessionDate)}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={noteHref} className="block hover:underline">
-                        {formatSessionNoteTime(note.sessionTime)}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={noteHref} className="block">
-                        <StatusBadge
-                          status={note.status}
-                          statusMap={SESSION_NOTE_STATUS_CONFIG}
-                        />
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={noteHref} className="block">
-                        <PsqStatusBadge
-                          sentAt={note.preSessionBatterySentAt}
-                          psqBatteryStatus={note.psqBatteryStatus}
-                        />
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={noteHref} className="block">
-                        <AsqStatusBadge asqCompleted={note.asqCompleted} />
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      {note.status === "finalised" && note.pdfStoragePath ? (
-                        <SessionNotePdfDownloadLink
-                          sessionNoteId={note.sessionNoteId}
-                        />
-                      ) : (
-                        <span className="text-sm text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/clients/[client_id]/session-notes"
+        empty="No session notes yet."
+        columns={[
+          { id: "date", label: "Date", part: "name" },
+          { id: "time", label: "Time", part: "name" },
+          { id: "status", label: "Status", part: "status" },
+          { id: "psq", label: "PSQ", part: "hidden" },
+          { id: "asq", label: "ASQ", part: "hidden" },
+          { id: "pdf", label: "PDF", part: "hidden" },
+        ]}
+        items={notes.map((note) => ({
+          key: note.sessionNoteId,
+          href: `/session-notes/${note.sessionNoteId}`,
+          cells: {
+            date: formatSessionNoteDate(note.sessionDate),
+            time: formatSessionNoteTime(note.sessionTime),
+            status: (
+              <StatusBadge
+                status={note.status}
+                statusMap={SESSION_NOTE_STATUS_CONFIG}
+              />
+            ),
+            psq: (
+              <PsqStatusBadge
+                sentAt={note.preSessionBatterySentAt}
+                psqBatteryStatus={note.psqBatteryStatus}
+              />
+            ),
+            asq: <AsqStatusBadge asqCompleted={note.asqCompleted} />,
+            pdf:
+              note.status === "finalised" && note.pdfStoragePath ? (
+                <SessionNotePdfDownloadLink sessionNoteId={note.sessionNoteId} />
+              ) : (
+                "—"
+              ),
+          },
+        }))}
+      />
     </AppShell>
   )
 }

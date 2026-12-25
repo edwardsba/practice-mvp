@@ -2,8 +2,7 @@ import { Fragment } from "react"
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import {
   Card,
   CardContent,
@@ -75,15 +74,11 @@ export default async function AssessmentDefinitionDetailPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/settings/assessments/[assessment_code]"
-          data={{ assessmentCode, assessmentName: nickname }}
-        />
-      </div>
-      <EntityPageHeader
+      <PageHeader
+        page="/settings/assessments/[assessment_code]"
+        data={{ assessmentCode, assessmentName: nickname }}
         kicker="Assessment definition"
-        name={nickname}
+        title={nickname}
       />
 
       <Card className="mb-6">

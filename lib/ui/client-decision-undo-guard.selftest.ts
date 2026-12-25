@@ -99,6 +99,40 @@ export function checkUndoSource(rel: string, source: string): string[] {
     rel !== "lib/client-background/interview-answers.ts" &&
     !rel.endsWith(".selftest.ts")
   ) {
+    const handwritten = (node: ts.Node) => {
+      if (ts.isPropertyAssignment(node)) {
+        const name =
+          ts.isIdentifier(node.name) || ts.isStringLiteral(node.name) ? node.name.text : null
+        if (name === "clientDecisions" && ts.isObjectLiteralExpression(node.initializer)) {
+          for (const prop of node.initializer.properties) {
+            if (!ts.isPropertyAssignment(prop)) continue
+            const computed = ts.isComputedPropertyName(prop.name)
+            const value = prop.initializer
+            const writesChoice =
+              ts.isObjectLiteralExpression(value) &&
+              value.properties.some((inner) => {
+                if (ts.isShorthandPropertyAssignment(inner)) return inner.name.text === "choice"
+                if (!ts.isPropertyAssignment(inner)) return false
+                return (
+                  (ts.isIdentifier(inner.name) && inner.name.text === "choice") ||
+                  (ts.isStringLiteral(inner.name) && inner.name.text === "choice")
+                )
+              })
+            if (computed && writesChoice) {
+              hits.push(`${rel}: client decision written by hand`)
+            }
+          }
+        }
+      }
+      ts.forEachChild(node, handwritten)
+    }
+    handwritten(sf)
+  }
+  if (
+    rel !== SHARED_SAVE &&
+    rel !== "lib/client-background/interview-answers.ts" &&
+    !rel.endsWith(".selftest.ts")
+  ) {
     const storesDecision = (node: ts.Node) => {
       if (ts.isCallExpression(node) && callUsesExport(node, savedNames, "setSavedClientDecision")) {
         hits.push(`${rel}: stores a client decision outside the shared save`)
@@ -116,13 +150,15 @@ export function checkUndoSource(rel: string, source: string): string[] {
   }
   if (
     !rel.endsWith(".selftest.ts") &&
+    !rel.endsWith(".selftest.tsx") &&
     !rel.startsWith("lib/testing/") &&
     (rel.startsWith("app/") || rel.startsWith("components/") || rel.startsWith("lib/"))
   ) {
     if (
       source.includes("@/lib/testing/") ||
       source.includes("lib/testing/") ||
-      source.includes("@electric-sql/pglite")
+      source.includes("@electric-sql/pglite") ||
+      source.includes("jsdom")
     ) {
       hits.push(`${rel}: app code imports the test database`)
     }
@@ -172,6 +208,10 @@ const brokenTestImport = `
 import { startTestDb } from "@/lib/testing/real-db"
 export const db = startTestDb
 `
+const brokenDomImport = `
+import { JSDOM } from "jsdom"
+export const page = JSDOM
+`
 const brokenSavedAlias = `
 import { setSavedClientDecision as z } from "@/lib/client-background/interview-answers"
 export function save(answers: unknown) {
@@ -185,6 +225,14 @@ const brokenStar = `
 import * as answers from "@/lib/client-background/interview-answers"
 export function save(value: unknown) {
   return answers.setClientDecision(value as never, "intake.x.gp", "kept", "now")
+}
+`
+const brokenHandwritten = `
+export function save(answers: { clientDecisions: Record<string, unknown> }, key: string, choice: string) {
+  return {
+    ...answers,
+    clientDecisions: { ...answers.clientDecisions, [key]: { choice } },
+  }
 }
 `
 const correct = `
@@ -229,6 +277,12 @@ assert.ok(
   "app code importing the test database must be reported"
 )
 assert.ok(
+  checkUndoSource("components/broken-dom.ts", brokenDomImport).some((hit) =>
+    hit.includes("test database")
+  ),
+  "app code importing the page in memory must be reported"
+)
+assert.ok(
   checkUndoSource("lib/actions/broken-saved-alias.ts", brokenSavedAlias).some((hit) =>
     hit.includes("outside the shared save")
   ),
@@ -240,8 +294,15 @@ assert.ok(
   ),
   "setClientDecision through import * as must be reported"
 )
+assert.ok(
+  checkUndoSource("lib/actions/broken-handwritten.ts", brokenHandwritten).some((hit) =>
+    hit.includes("written by hand")
+  ),
+  "a client decision written by hand must be reported"
+)
 console.log("broken setSavedClientDecision alias:", checkUndoSource("lib/actions/broken-saved-alias.ts", brokenSavedAlias).join(" | "))
 console.log("broken import * setClientDecision:", checkUndoSource("lib/actions/broken-star.ts", brokenStar).join(" | "))
+console.log("broken handwritten client decision:", checkUndoSource("lib/actions/broken-handwritten.ts", brokenHandwritten).join(" | "))
 assert.deepEqual(checkUndoSource("components/ok.tsx", correct), [])
 
 const offenders: string[] = []

@@ -1,6 +1,5 @@
 import { AppShell } from "@/components/app-shell"
-import { RecordPageVisit } from "@/components/ui/back-button"
-import { ListPageHeader } from "@/components/ui/list-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { ProfessionsManager } from "@/components/contacts/professions-manager"
 import { getProfessions } from "@/lib/actions/contacts"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -11,8 +10,10 @@ export default async function ProfessionsSettingsPage() {
 
   return (
     <AppShell>
-      <RecordPageVisit page="/settings/professions" />
-      <ListPageHeader heading="Professions" />
+      <PageHeader
+        page="/settings/professions"
+        title="Professions"
+      />
 
       <ProfessionsManager
         practiceId={context.practiceId}

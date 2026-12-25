@@ -1,13 +1,9 @@
 import { and, eq } from "drizzle-orm"
-import Link from "next/link"
 import { notFound } from "next/navigation"
 
-import { ReportActionsToolbar } from "@/components/report/report-actions-toolbar"
 import { SavedReportView } from "@/app/clients/[client_id]/reports/[report_id]/saved-report-view"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { Button } from "@/components/ui/button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   clients,
@@ -193,63 +189,26 @@ export default async function SavedReportPage({
 
   return (
     <AppShell>
-      <div className="mb-6 no-print">
-        <BackButton
+      <div className="no-print">
+        <PageHeader
           page="/clients/[client_id]/reports/[report_id]"
           data={{ clientId, clientName, reportId }}
-        />
-      </div>
-      <div className="no-print">
-        <EntityPageHeader
           kicker="Report"
-          name={clientName}
-          subheading={`${snapshot.reportTitle}${fundingApproval ? ` — ${fundingApproval.approvalTypeName}` : ""}`}
+          title={clientName}
+          summary={`${snapshot.reportTitle}${fundingApproval ? ` — ${fundingApproval.approvalTypeName}` : ""}`}
           badge={
-            <StatusBadge
-              status={isFinalised ? "finalised" : "draft"}
-              statusMap={REPORT_STATUS_CONFIG}
-            />
-          }
-          subheadingAction={
-            !isFinalised ? (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={`/clients/${clientId}/reports/${reportId}/edit`}>
-                  Continue editing
-                </Link>
-              </Button>
-            ) : isFinalised && report.isCurrentVersion ? (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={`/clients/${clientId}/reports/${reportId}/edit`}>
-                  Edit / Create new version
-                </Link>
-              </Button>
-            ) : undefined
-          }
-          actionRow={
-            <ReportActionsToolbar
-              reportId={reportId}
-              isFinalised={isFinalised}
-              defaultSendTo={defaultSendTo}
-              addressOptions={addressOptions}
-              autoOpenSend={openSend === "1"}
-              templateVariables={{
-                recipient_name:
-                  report.recipientType === "referrer"
-                    ? snapshot.recipient?.name || "Colleague"
-                    : client.firstName.trim() || "there",
-                client_name: `${client.firstName} ${client.lastName}`,
-                report_title: snapshot.reportTitle,
-                report_title_lower: snapshot.reportTitle.toLowerCase(),
-                practice_name: emailContext?.practiceName ?? "your practice",
-                practitioner_name: emailContext?.practitionerName ?? "your practitioner",
-              }}
-            />
-          }
+              <StatusBadge
+                status={isFinalised ? "finalised" : "draft"}
+                statusMap={REPORT_STATUS_CONFIG}
+              />
+            }
         />
       </div>
 
       <SavedReportView
         clientId={clientId}
+        reportId={reportId}
+        isFinalised={isFinalised}
         versionNumber={report.versionNumber}
         isCurrentVersion={report.isCurrentVersion}
         snapshot={displaySnapshot}
@@ -257,6 +216,20 @@ export default async function SavedReportPage({
         fundingApproval={fundingApproval}
         reportingRequirement={reportingRequirement}
         versions={versions}
+        defaultSendTo={defaultSendTo}
+        addressOptions={addressOptions}
+        autoOpenSend={openSend === "1"}
+        templateVariables={{
+          recipient_name:
+            report.recipientType === "referrer"
+              ? snapshot.recipient?.name || "Colleague"
+              : client.firstName.trim() || "there",
+          client_name: `${client.firstName} ${client.lastName}`,
+          report_title: snapshot.reportTitle,
+          report_title_lower: snapshot.reportTitle.toLowerCase(),
+          practice_name: emailContext?.practiceName ?? "your practice",
+          practitioner_name: emailContext?.practitionerName ?? "your practitioner",
+        }}
       />
     </AppShell>
   )

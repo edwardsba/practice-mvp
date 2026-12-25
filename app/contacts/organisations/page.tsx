@@ -1,9 +1,8 @@
 import Link from "next/link"
-import { RecordPageVisit } from "@/components/ui/back-button"
 
 import { AppShell } from "@/components/app-shell"
+import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
-import { ListPageHeader } from "@/components/ui/list-page-header"
 import {
   Table,
   TableBody,
@@ -22,12 +21,12 @@ export default async function OrganisationsPage() {
 
   return (
     <AppShell>
-      <RecordPageVisit page="/contacts/organisations" />
-      <ListPageHeader
-        heading="Professional organisations"
+      <PageHeader
+        page="/contacts/organisations"
+        title="Professional organisations"
         action={
           <Button asChild>
-            <Link href="/contacts/organisations/new">Add Organisation</Link>
+            <Link href="/contacts/organisations/new">Add organisation</Link>
           </Button>
         }
       />

@@ -1,10 +1,7 @@
-import Link from "next/link"
-import { RecordPageVisit } from "@/components/ui/back-button"
-
 import { getPractice } from "@/app/practice/actions"
 import { AppShell } from "@/components/app-shell"
-import { Button } from "@/components/ui/button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
+import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import {
   Card,
   CardContent,
@@ -24,8 +21,7 @@ export default async function PracticePage() {
   if (!practice) {
     return (
       <AppShell>
-      <RecordPageVisit page="/practice" />
-        <h1 className="mb-6 text-2xl font-semibold tracking-tight">Practice</h1>
+        <PageHeader page="/practice" title="Practice" />
         <p className="text-muted-foreground">Practice record not found.</p>
       </AppShell>
     )
@@ -33,20 +29,19 @@ export default async function PracticePage() {
 
   return (
     <AppShell>
-      <EntityPageHeader
+      <PageHeader
+        page="/practice"
         kicker="Practice"
-        name={practice.practiceName}
-        subheading={practice.address?.trim() || practice.abn?.trim() || undefined}
-        subheadingAction={
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/practice/edit">Edit</Link>
-          </Button>
-        }
+        title={practice.practiceName}
+        summary={practice.address?.trim() || practice.abn?.trim() || undefined}
       />
 
       <Card>
         <CardHeader>
           <CardTitle>Practice details</CardTitle>
+          <CardCorner>
+            <CardEditLink href="/practice/edit" />
+          </CardCorner>
         </CardHeader>
         <CardContent>
           <DetailList>

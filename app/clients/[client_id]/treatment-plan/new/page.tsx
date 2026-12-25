@@ -2,8 +2,7 @@ import { notFound } from "next/navigation"
 
 import { TreatmentPlanForm } from "@/components/treatment-plan/treatment-plan-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { verifyClientInPractice } from "@/lib/treatment-plans/load"
 import { loadActiveCrisisPlanSummary } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -51,16 +50,11 @@ export default async function NewTreatmentPlanPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/treatment-plan/new"
-          data={{ clientId, clientName }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Treatment plan"
-        name={clientName}
-        subheading="New treatment plan"
+      <PageHeader
+        page="/clients/[client_id]/treatment-plan/new"
+        data={{ clientId, clientName }}
+        kicker="New treatment plan"
+        title={clientName}
       />
 
       <TreatmentPlanForm

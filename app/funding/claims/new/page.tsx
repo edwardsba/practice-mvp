@@ -1,8 +1,7 @@
 import { getActiveClients } from "@/app/clients/actions"
 import { ClaimForm } from "@/components/funding/claim-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { ListPageHeader } from "@/components/ui/list-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { getClaimTypes } from "@/lib/actions/funding"
 import { getProfessionalOrganisations } from "@/lib/actions/contacts"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -26,14 +25,12 @@ export default async function NewClaimPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/funding/claims/new"
-          data={{ clientId, queryClientId: clientId }}
-          identifyingSearchKeys={["client_id"]}
-        />
-      </div>
-      <ListPageHeader heading="Add claim" />
+      <PageHeader
+        page="/funding/claims/new"
+        data={{ clientId, queryClientId: clientId }}
+        identifyingSearchKeys={["client_id"]}
+        title="New claim"
+      />
 
       <ClaimForm
         clients={clients}

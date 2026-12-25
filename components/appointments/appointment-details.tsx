@@ -1,5 +1,7 @@
 "use client"
 
+import { PageHeader } from "@/components/shared/page-header"
+
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -15,6 +17,7 @@ import {
   ValueLink,
 } from "@/components/shared/details"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
+import { CardCorner, CardEditButton } from "@/components/shared/card-corner"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -22,7 +25,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import {
   Table,
   TableBody,
@@ -159,10 +161,16 @@ export function AppointmentDetails({
         </div>
       ) : null}
 
-      <EntityPageHeader
+      <PageHeader
+        page="/appointments/[appointment_id]"
+        data={{
+          clientId: appointment.clientId,
+          appointmentId,
+          appointmentDate: appointment.appointmentDate,
+        }}
         kicker="Appointment"
-        name={clientName}
-        subheading={formatAppointmentDateTime(
+        title={clientName}
+        summary={formatAppointmentDateTime(
           appointment.appointmentDate,
           appointment.appointmentTime
         )}
@@ -172,7 +180,7 @@ export function AppointmentDetails({
               <Link
                 href={`/session-notes/${linkedSessionNote.sessionNoteId}`}
               >
-                View Session Note
+                View session note
               </Link>
             </Button>
           ) : (
@@ -184,7 +192,7 @@ export function AppointmentDetails({
               )}
             >
               <Button type="submit" variant="default">
-                Create Session Note
+                Add session note
               </Button>
             </form>
           )
@@ -192,11 +200,11 @@ export function AppointmentDetails({
       />
 
       <Card className="mb-6">
-        <CardHeader className="flex flex-row items-center justify-between gap-3">
+        <CardHeader>
           <CardTitle>Details</CardTitle>
-          <Button type="button" variant="outline" size="sm" onClick={onEdit}>
-            Edit
-          </Button>
+          <CardCorner>
+            <CardEditButton onClick={onEdit} />
+          </CardCorner>
         </CardHeader>
         <CardContent>
           <DetailList>

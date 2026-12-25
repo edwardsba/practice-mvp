@@ -139,6 +139,33 @@ export function F() { return <p style={s} /> }
 const brokenConfirmAlias = `export function ask() { const ask = window.confirm; return ask }`
 const brokenDialog = `export function F() { return <dialog /> }`
 const brokenRadix = `import { Dialog } from "@radix-ui/react-dialog"`
+const brokenAsAny = `
+import { TextField } from "@/components/shared/fields"
+const F = TextField as any
+export function Field() { return <F /> }
+`
+const brokenDetailAs = `
+import { DetailLine } from "@/components/shared/details"
+const L = DetailLine as any
+export function Line() { return <L label="x" value="y" /> }
+`
+const brokenInputAs = `
+const I = "input" as const
+export function Field() { return <I /> }
+`
+const brokenSatisfies = `
+import { TextField } from "@/components/shared/fields"
+const F = TextField satisfies typeof TextField
+export function Field() { return <F /> }
+`
+const brokenBrackets = `
+import { TextField } from "@/components/shared/fields"
+const F = (TextField)
+export function Field() { return <F /> }
+`
+const brokenJoinedClass = `export function F({ p }: { p: boolean }) { return <p className={\`text-\${p ? "gray" : "slate"}-500\`} /> }`
+const brokenConcatClass = `import { cn } from "@/lib/utils"
+export function F({ c }: { c: string }) { return <p className={cn("text-" + c + "-500")} /> }`
 
 assert.ok(checkToolGaps("components/broken.tsx", brokenRename).some((hit) => hit.includes("renamed")))
 assert.ok(checkToolGaps("components/broken.tsx", brokenRawName).some((hit) => hit.includes("raw element")))
@@ -151,6 +178,13 @@ assert.ok(checkToolGaps("components/broken.tsx", brokenStyleConst).some((hit) =>
 assert.ok(checkToolGaps("components/broken.tsx", brokenConfirmAlias).some((hit) => hit.includes("confirm")))
 assert.ok(checkToolGaps("components/broken.tsx", brokenDialog).some((hit) => hit.includes("dialog")))
 assert.ok(checkToolGaps("components/broken.tsx", brokenRadix).some((hit) => hit.includes("@radix-ui")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenAsAny).some((hit) => hit.includes("renamed")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenDetailAs).some((hit) => hit.includes("renamed")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenInputAs).some((hit) => hit.includes("raw element")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenSatisfies).some((hit) => hit.includes("renamed")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenBrackets).some((hit) => hit.includes("renamed")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenJoinedClass).some((hit) => hit.includes("built while running")))
+assert.ok(checkToolGaps("components/broken.tsx", brokenConcatClass).some((hit) => hit.includes("built while running")))
 assert.deepEqual(
   checkToolGaps(
     "components/ok.tsx",
@@ -170,6 +204,13 @@ console.log("broken style const:", checkToolGaps("components/broken.tsx", broken
 console.log("broken confirm alias:", checkToolGaps("components/broken.tsx", brokenConfirmAlias).join(" | "))
 console.log("broken dialog:", checkToolGaps("components/broken.tsx", brokenDialog).join(" | "))
 console.log("broken radix import:", checkToolGaps("components/broken.tsx", brokenRadix).join(" | "))
+console.log("broken TextField as any:", checkToolGaps("components/broken.tsx", brokenAsAny).join(" | "))
+console.log("broken DetailLine as any:", checkToolGaps("components/broken.tsx", brokenDetailAs).join(" | "))
+console.log("broken input as const:", checkToolGaps("components/broken.tsx", brokenInputAs).join(" | "))
+console.log("broken satisfies:", checkToolGaps("components/broken.tsx", brokenSatisfies).join(" | "))
+console.log("broken brackets:", checkToolGaps("components/broken.tsx", brokenBrackets).join(" | "))
+console.log("broken joined class:", checkToolGaps("components/broken.tsx", brokenJoinedClass).join(" | "))
+console.log("broken concat class:", checkToolGaps("components/broken.tsx", brokenConcatClass).join(" | "))
 
 const gapOffenders: string[] = []
 for (const rel of walkRepoFiles(["app", "components", "lib"])) {

@@ -1,6 +1,5 @@
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { ListPageHeader } from "@/components/ui/list-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { OrganisationForm } from "@/components/contacts/organisation-form"
 import { saveProfessionalOrganisationAction } from "@/lib/actions/contacts"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -15,12 +14,10 @@ export default async function NewOrganisationPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/contacts/organisations/new"
-        />
-      </div>
-      <ListPageHeader heading="Add organisation" />
+      <PageHeader
+        page="/contacts/organisations/new"
+        title="New organisation"
+      />
       <OrganisationForm
         action={saveProfessionalOrganisationAction.bind(
           null,

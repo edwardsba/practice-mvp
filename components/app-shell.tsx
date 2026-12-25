@@ -5,11 +5,9 @@ import { cn } from "@/lib/utils"
 
 export function AppShell({
   children,
-  title,
   className,
 }: {
   children: React.ReactNode
-  title?: string
   className?: string
 }) {
   return (
@@ -26,9 +24,6 @@ export function AppShell({
         </div>
       </header>
       <main className={cn("mx-auto max-w-6xl px-4 py-8", className)}>
-        {title ? (
-          <h1 className="mb-6 text-2xl font-semibold tracking-tight">{title}</h1>
-        ) : null}
         {children}
       </main>
     </div>

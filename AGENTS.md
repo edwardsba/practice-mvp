@@ -124,7 +124,7 @@ Shared mutations that span multiple routes may live under `lib/actions/`.
 ## UI conventions
 
 - Pages are Server Components by default; `"use client"` only at interactive boundaries.
-- Shell/headers: `AppShell`, `ListPageHeader`, `EntityPageHeader`.
+- Shell/headers: `AppShell`, `PageHeader`.
 - Use existing `components/ui` primitives and `cn()` from `lib/utils.ts`; do not introduce a parallel UI kit.
 - Await params then alias: `const { client_id: clientId } = await params`.
 - Tiptap: set `immediatelyRender: false` to avoid SSR/CSR mismatches.

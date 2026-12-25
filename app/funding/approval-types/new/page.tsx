@@ -1,7 +1,6 @@
 import { ApprovalTypeForm } from "@/components/funding/approval-type-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { ListPageHeader } from "@/components/ui/list-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { getClaimTypes } from "@/lib/actions/funding"
 import { getReportTypes } from "@/lib/actions/report-types"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -15,12 +14,10 @@ export default async function NewFundingApprovalTypePage() {
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/funding/approval-types/new"
-        />
-      </div>
-      <ListPageHeader heading="Add funding approval type" />
+      <PageHeader
+        page="/funding/approval-types/new"
+        title="New funding approval type"
+      />
 
       <ApprovalTypeForm
         practiceId={context.practiceId}

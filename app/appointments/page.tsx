@@ -5,10 +5,9 @@ import { AppointmentsFilter } from "@/app/appointments/appointments-filter"
 import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { TestAutomationsButton } from "@/app/appointments/test-automations-button"
 import { AppShell } from "@/components/app-shell"
-import { RecordPageVisit } from "@/components/ui/back-button"
+import { PageHeader } from "@/components/shared/page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
-import { ListPageHeader } from "@/components/ui/list-page-header"
 import {
   Table,
   TableBody,
@@ -55,13 +54,13 @@ export default async function AppointmentsPage({
 
   return (
     <AppShell>
-      <RecordPageVisit page="/appointments" />
-      <ListPageHeader
-        heading="Appointments"
+      <PageHeader
+        page="/appointments"
+        title="Appointments"
         action={
           <Button asChild>
             <Link href={newAppointmentPanelHref("/appointments")}>
-              Add Appointment
+              Add appointment
             </Link>
           </Button>
         }

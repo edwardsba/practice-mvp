@@ -2,8 +2,7 @@ import { notFound } from "next/navigation"
 
 import { EmailTemplateForm } from "@/components/email-templates/email-template-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { getEmailTemplateById } from "@/lib/actions/email-templates"
 import { requirePractitionerContext } from "@/lib/auth"
 
@@ -22,13 +21,12 @@ export default async function EditEmailTemplatePage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/settings/email-templates/[template_id]/edit"
-          data={{ templateId }}
-        />
-      </div>
-      <EntityPageHeader kicker="Email template edit" name={template.name} />
+      <PageHeader
+        page="/settings/email-templates/[template_id]/edit"
+        data={{ templateId }}
+        kicker="Edit email template"
+        title={template.name}
+      />
 
       <EmailTemplateForm
         practiceId={context.practiceId}

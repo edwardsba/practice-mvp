@@ -1,0 +1,1887 @@
+{
+  "/dashboard": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "home",
+    "mayGoBackTo": [],
+    "sampleHref": "/dashboard",
+    "defaultParentKey": null
+  },
+  "/calendar": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "calendar",
+    "mayGoBackTo": [],
+    "sampleHref": "/calendar",
+    "defaultParentKey": null
+  },
+  "/clients": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "clients",
+    "mayGoBackTo": [],
+    "sampleHref": "/clients",
+    "defaultParentKey": null
+  },
+  "/appointments": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "all appointments",
+    "mayGoBackTo": [],
+    "sampleHref": "/appointments",
+    "defaultParentKey": null
+  },
+  "/session-notes": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "all session notes",
+    "mayGoBackTo": [],
+    "sampleHref": "/session-notes",
+    "defaultParentKey": null
+  },
+  "/reports": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "all reports",
+    "mayGoBackTo": [],
+    "sampleHref": "/reports",
+    "defaultParentKey": null
+  },
+  "/funding/claims": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "all claims",
+    "mayGoBackTo": [],
+    "sampleHref": "/funding/claims",
+    "defaultParentKey": null
+  },
+  "/funding/approvals": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "all funding approvals",
+    "mayGoBackTo": [],
+    "sampleHref": "/funding/approvals",
+    "defaultParentKey": null
+  },
+  "/contacts/professionals": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "professionals",
+    "mayGoBackTo": [],
+    "sampleHref": "/contacts/professionals",
+    "defaultParentKey": null
+  },
+  "/contacts/organisations": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "organisations",
+    "mayGoBackTo": [],
+    "sampleHref": "/contacts/organisations",
+    "defaultParentKey": null
+  },
+  "/settings/professions": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "professions",
+    "mayGoBackTo": [],
+    "sampleHref": "/settings/professions",
+    "defaultParentKey": null
+  },
+  "/settings/appointment-types": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "appointment types",
+    "mayGoBackTo": [],
+    "sampleHref": "/settings/appointment-types",
+    "defaultParentKey": null
+  },
+  "/settings/email-templates": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "email templates",
+    "mayGoBackTo": [],
+    "sampleHref": "/settings/email-templates",
+    "defaultParentKey": null
+  },
+  "/settings/email-variables": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "email variables",
+    "mayGoBackTo": [],
+    "sampleHref": "/settings/email-variables",
+    "defaultParentKey": null
+  },
+  "/settings/report-types": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "report types",
+    "mayGoBackTo": [],
+    "sampleHref": "/settings/report-types",
+    "defaultParentKey": null
+  },
+  "/settings/assessments": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "assessments",
+    "mayGoBackTo": [],
+    "sampleHref": "/settings/assessments",
+    "defaultParentKey": null
+  },
+  "/funding/claim-types": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "claim types",
+    "mayGoBackTo": [],
+    "sampleHref": "/funding/claim-types",
+    "defaultParentKey": null
+  },
+  "/funding/approval-types": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "funding approval types",
+    "mayGoBackTo": [],
+    "sampleHref": "/funding/approval-types",
+    "defaultParentKey": null
+  },
+  "/practice": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "practice details",
+    "mayGoBackTo": [],
+    "sampleHref": "/practice",
+    "defaultParentKey": null
+  },
+  "/practitioner": {
+    "hasBackArrow": false,
+    "defaultParent": null,
+    "ownLabel": "practitioner profile",
+    "mayGoBackTo": [],
+    "sampleHref": "/practitioner",
+    "defaultParentKey": null
+  },
+  "/clients/[client_id]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients",
+      "label": "← Back to clients"
+    },
+    "ownLabel": "Sample Client",
+    "mayGoBackTo": [
+      "/appointments",
+      "/appointments/[appointment_id]",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/contacts/organisations",
+      "/contacts/organisations/[organisation_id]",
+      "/contacts/professionals",
+      "/contacts/professionals/[professional_id]",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/approvals/[approval_id]",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/funding/claims/[claim_id]",
+      "/practice",
+      "/practitioner",
+      "/reports",
+      "/session-notes",
+      "/session-notes/[session_note_id]",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/clients/sample-client",
+    "defaultParentKey": "/clients"
+  },
+  "/contacts/professionals/[professional_id]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/contacts/professionals",
+      "label": "← Back to professionals"
+    },
+    "ownLabel": "Sample Professional",
+    "mayGoBackTo": [
+      "/appointments",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/contacts/organisations",
+      "/contacts/organisations/[organisation_id]",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/practice",
+      "/practitioner",
+      "/reports",
+      "/session-notes",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/contacts/professionals/sample-professional",
+    "defaultParentKey": "/contacts/professionals"
+  },
+  "/contacts/organisations/[organisation_id]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/contacts/organisations",
+      "label": "← Back to organisations"
+    },
+    "ownLabel": "Sample Organisation",
+    "mayGoBackTo": [
+      "/appointments",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/contacts/professionals/[professional_id]",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/practice",
+      "/practitioner",
+      "/reports",
+      "/session-notes",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/contacts/organisations/sample-organisation",
+    "defaultParentKey": "/contacts/organisations"
+  },
+  "/clients/[client_id]/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client",
+      "label": "← Back to Sample Client"
+    },
+    "ownLabel": "edit client",
+    "mayGoBackTo": [
+      "/appointments/[appointment_id]",
+      "/clients/[client_id]",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/funding/approvals/[approval_id]",
+      "/funding/claims/[claim_id]",
+      "/session-notes/[session_note_id]"
+    ],
+    "sampleHref": "/clients/sample-client/edit",
+    "defaultParentKey": "/clients/[client_id]"
+  },
+  "/clients/[client_id]/emergency-contacts/[contact_id]/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client",
+      "label": "← Back to Sample Client"
+    },
+    "ownLabel": "edit emergency contact",
+    "mayGoBackTo": [
+      "/appointments/[appointment_id]",
+      "/clients/[client_id]",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/funding/approvals/[approval_id]",
+      "/funding/claims/[claim_id]",
+      "/session-notes/[session_note_id]"
+    ],
+    "sampleHref": "/clients/sample-client/emergency-contacts/sample-contact/edit",
+    "defaultParentKey": "/clients/[client_id]"
+  },
+  "/contacts/professionals/new": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/contacts/professionals",
+      "label": "← Back to professionals"
+    },
+    "ownLabel": "new professional",
+    "mayGoBackTo": [
+      "/appointments",
+      "/calendar",
+      "/clients",
+      "/contacts/organisations",
+      "/contacts/organisations/[organisation_id]",
+      "/contacts/professionals",
+      "/contacts/professionals/[professional_id]",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/reports",
+      "/session-notes",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/contacts/professionals/new",
+    "defaultParentKey": "/contacts/professionals"
+  },
+  "/contacts/professionals/[professional_id]/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/contacts/professionals/sample-professional",
+      "label": "← Back to Sample Professional"
+    },
+    "ownLabel": "edit professional",
+    "mayGoBackTo": [
+      "/contacts/organisations/[organisation_id]",
+      "/contacts/professionals/[professional_id]"
+    ],
+    "sampleHref": "/contacts/professionals/sample-professional/edit",
+    "defaultParentKey": "/contacts/professionals/[professional_id]"
+  },
+  "/contacts/organisations/new": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/contacts/organisations",
+      "label": "← Back to organisations"
+    },
+    "ownLabel": "new organisation",
+    "mayGoBackTo": [
+      "/appointments",
+      "/calendar",
+      "/clients",
+      "/contacts/organisations",
+      "/contacts/organisations/[organisation_id]",
+      "/contacts/professionals",
+      "/contacts/professionals/[professional_id]",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/reports",
+      "/session-notes",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/contacts/organisations/new",
+    "defaultParentKey": "/contacts/organisations"
+  },
+  "/contacts/organisations/[organisation_id]/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/contacts/organisations/sample-organisation",
+      "label": "← Back to Sample Organisation"
+    },
+    "ownLabel": "edit organisation",
+    "mayGoBackTo": [
+      "/contacts/organisations/[organisation_id]",
+      "/contacts/professionals/[professional_id]"
+    ],
+    "sampleHref": "/contacts/organisations/sample-organisation/edit",
+    "defaultParentKey": "/contacts/organisations/[organisation_id]"
+  },
+  "/practice/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/practice",
+      "label": "← Back to practice details"
+    },
+    "ownLabel": "edit practice details",
+    "mayGoBackTo": [
+      "/practice"
+    ],
+    "sampleHref": "/practice/edit",
+    "defaultParentKey": "/practice"
+  },
+  "/practitioner/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/practitioner",
+      "label": "← Back to practitioner profile"
+    },
+    "ownLabel": "edit practitioner profile",
+    "mayGoBackTo": [
+      "/practitioner"
+    ],
+    "sampleHref": "/practitioner/edit",
+    "defaultParentKey": "/practitioner"
+  },
+  "/practitioner/memberships/new": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/practitioner",
+      "label": "← Back to practitioner profile"
+    },
+    "ownLabel": "new membership",
+    "mayGoBackTo": [
+      "/appointments",
+      "/calendar",
+      "/clients",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/practitioner",
+      "/reports",
+      "/session-notes",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/practitioner/memberships/new",
+    "defaultParentKey": "/practitioner"
+  },
+  "/practitioner/memberships/[membership_id]/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/practitioner",
+      "label": "← Back to practitioner profile"
+    },
+    "ownLabel": "edit membership",
+    "mayGoBackTo": [
+      "/practitioner"
+    ],
+    "sampleHref": "/practitioner/memberships/sample-membership/edit",
+    "defaultParentKey": "/practitioner"
+  },
+  "/clients/[client_id]/appointments": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client",
+      "label": "← Back to Sample Client"
+    },
+    "ownLabel": "appointments",
+    "mayGoBackTo": [
+      "/clients/[client_id]"
+    ],
+    "sampleHref": "/clients/sample-client/appointments",
+    "defaultParentKey": "/clients/[client_id]"
+  },
+  "/clients/[client_id]/session-notes": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client",
+      "label": "← Back to Sample Client"
+    },
+    "ownLabel": "session notes",
+    "mayGoBackTo": [
+      "/clients/[client_id]"
+    ],
+    "sampleHref": "/clients/sample-client/session-notes",
+    "defaultParentKey": "/clients/[client_id]"
+  },
+  "/clients/[client_id]/assessments": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client",
+      "label": "← Back to Sample Client"
+    },
+    "ownLabel": "assessments",
+    "mayGoBackTo": [
+      "/clients/[client_id]"
+    ],
+    "sampleHref": "/clients/sample-client/assessments",
+    "defaultParentKey": "/clients/[client_id]"
+  },
+  "/clients/[client_id]/reports": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client",
+      "label": "← Back to Sample Client"
+    },
+    "ownLabel": "reports",
+    "mayGoBackTo": [
+      "/clients/[client_id]"
+    ],
+    "sampleHref": "/clients/sample-client/reports",
+    "defaultParentKey": "/clients/[client_id]"
+  },
+  "/clients/[client_id]/claims": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client",
+      "label": "← Back to Sample Client"
+    },
+    "ownLabel": "claims",
+    "mayGoBackTo": [
+      "/clients/[client_id]"
+    ],
+    "sampleHref": "/clients/sample-client/claims",
+    "defaultParentKey": "/clients/[client_id]"
+  },
+  "/clients/[client_id]/communications": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client",
+      "label": "← Back to Sample Client"
+    },
+    "ownLabel": "communications",
+    "mayGoBackTo": [
+      "/clients/[client_id]"
+    ],
+    "sampleHref": "/clients/sample-client/communications",
+    "defaultParentKey": "/clients/[client_id]"
+  },
+  "/clients/[client_id]/background": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client",
+      "label": "← Back to Sample Client"
+    },
+    "ownLabel": "background",
+    "mayGoBackTo": [
+      "/appointments/[appointment_id]",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/funding/approvals/[approval_id]",
+      "/funding/claims/[claim_id]",
+      "/session-notes/[session_note_id]"
+    ],
+    "sampleHref": "/clients/sample-client/background",
+    "defaultParentKey": "/clients/[client_id]"
+  },
+  "/clients/[client_id]/assessments/feedback": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/assessments",
+      "label": "← Back to assessments"
+    },
+    "ownLabel": "feedback over time",
+    "mayGoBackTo": [
+      "/appointments/[appointment_id]",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/funding/approvals/[approval_id]",
+      "/funding/claims/[claim_id]",
+      "/session-notes/[session_note_id]"
+    ],
+    "sampleHref": "/clients/sample-client/assessments/feedback",
+    "defaultParentKey": "/clients/[client_id]/assessments"
+  },
+  "/clients/[client_id]/background/interview": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/background",
+      "label": "← Back to background"
+    },
+    "ownLabel": "background interview",
+    "mayGoBackTo": [
+      "/appointments/[appointment_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/funding/approvals/[approval_id]",
+      "/funding/claims/[claim_id]",
+      "/session-notes/[session_note_id]"
+    ],
+    "sampleHref": "/clients/sample-client/background/interview",
+    "defaultParentKey": "/clients/[client_id]/background"
+  },
+  "/clients/[client_id]/assessments/start": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/assessments",
+      "label": "← Back to assessments"
+    },
+    "ownLabel": "start assessment",
+    "mayGoBackTo": [
+      "/appointments/[appointment_id]",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/funding/approvals/[approval_id]",
+      "/funding/claims/[claim_id]",
+      "/session-notes/[session_note_id]"
+    ],
+    "sampleHref": "/clients/sample-client/assessments/start",
+    "defaultParentKey": "/clients/[client_id]/assessments"
+  },
+  "/clients/[client_id]/assessments/new/[assessment_code]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/assessments",
+      "label": "← Back to assessments"
+    },
+    "ownLabel": "new assessment",
+    "mayGoBackTo": [
+      "/appointments/[appointment_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/funding/approvals/[approval_id]",
+      "/funding/claims/[claim_id]",
+      "/session-notes/[session_note_id]"
+    ],
+    "sampleHref": "/clients/sample-client/assessments/new/sample-assessment",
+    "defaultParentKey": "/clients/[client_id]/assessments"
+  },
+  "/clients/[client_id]/assessments/edit/[instance_id]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/assessments",
+      "label": "← Back to assessments"
+    },
+    "ownLabel": "edit assessment",
+    "mayGoBackTo": [
+      "/appointments/[appointment_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/funding/approvals/[approval_id]",
+      "/funding/claims/[claim_id]",
+      "/session-notes/[session_note_id]"
+    ],
+    "sampleHref": "/clients/sample-client/assessments/edit/sample-instance",
+    "defaultParentKey": "/clients/[client_id]/assessments"
+  },
+  "/appointments/[appointment_id]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/appointments",
+      "label": "← Back to appointments"
+    },
+    "ownLabel": "appointment, 12 Nov 2026",
+    "mayGoBackTo": [
+      "/appointments",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/approvals/[approval_id]",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/funding/claims/[claim_id]",
+      "/reports",
+      "/session-notes",
+      "/session-notes/[session_note_id]",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/appointments/sample-appointment",
+    "defaultParentKey": "/clients/[client_id]/appointments"
+  },
+  "/session-notes/[session_note_id]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/session-notes",
+      "label": "← Back to session notes"
+    },
+    "ownLabel": "session note, 12 Nov 2026",
+    "mayGoBackTo": [
+      "/appointments",
+      "/appointments/[appointment_id]",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/approvals/[approval_id]",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/funding/claims/[claim_id]",
+      "/reports",
+      "/session-notes",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/session-notes/sample-note",
+    "defaultParentKey": "/clients/[client_id]/session-notes"
+  },
+  "/clients/[client_id]/results/[result_id]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/assessments",
+      "label": "← Back to assessments"
+    },
+    "ownLabel": "result, 12 Nov 2026",
+    "mayGoBackTo": [
+      "/appointments",
+      "/appointments/[appointment_id]",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/approvals/[approval_id]",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/funding/claims/[claim_id]",
+      "/reports",
+      "/session-notes",
+      "/session-notes/[session_note_id]",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/clients/sample-client/results/sample-result",
+    "defaultParentKey": "/clients/[client_id]/assessments"
+  },
+  "/clients/[client_id]/reports/[report_id]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/reports",
+      "label": "← Back to reports"
+    },
+    "ownLabel": "report, 12 Nov 2026",
+    "mayGoBackTo": [
+      "/appointments",
+      "/appointments/[appointment_id]",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/approvals/[approval_id]",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/funding/claims/[claim_id]",
+      "/reports",
+      "/session-notes",
+      "/session-notes/[session_note_id]",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/clients/sample-client/reports/sample-report",
+    "defaultParentKey": "/clients/[client_id]/reports"
+  },
+  "/clients/[client_id]/reports/sage-sr/[report_id]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/reports",
+      "label": "← Back to reports"
+    },
+    "ownLabel": "report, 12 Nov 2026",
+    "mayGoBackTo": [
+      "/appointments",
+      "/appointments/[appointment_id]",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/approvals/[approval_id]",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/funding/claims/[claim_id]",
+      "/reports",
+      "/session-notes",
+      "/session-notes/[session_note_id]",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/clients/sample-client/reports/sage-sr/sample-report",
+    "defaultParentKey": "/clients/[client_id]/reports"
+  },
+  "/clients/[client_id]/treatment-plan/[plan_id]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client",
+      "label": "← Back to Sample Client"
+    },
+    "ownLabel": "treatment plan",
+    "mayGoBackTo": [
+      "/appointments",
+      "/appointments/[appointment_id]",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/approvals/[approval_id]",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/funding/claims/[claim_id]",
+      "/reports",
+      "/session-notes",
+      "/session-notes/[session_note_id]",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/clients/sample-client/treatment-plan/sample-plan",
+    "defaultParentKey": "/clients/[client_id]"
+  },
+  "/clients/[client_id]/crisis-plan/[plan_id]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client",
+      "label": "← Back to Sample Client"
+    },
+    "ownLabel": "crisis plan",
+    "mayGoBackTo": [
+      "/appointments",
+      "/appointments/[appointment_id]",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/approvals/[approval_id]",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/funding/claims/[claim_id]",
+      "/reports",
+      "/session-notes",
+      "/session-notes/[session_note_id]",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/clients/sample-client/crisis-plan/sample-plan",
+    "defaultParentKey": "/clients/[client_id]"
+  },
+  "/funding/claims/[claim_id]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/claims",
+      "label": "← Back to claims"
+    },
+    "ownLabel": "claim",
+    "mayGoBackTo": [
+      "/appointments",
+      "/appointments/[appointment_id]",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/approvals/[approval_id]",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/reports",
+      "/session-notes",
+      "/session-notes/[session_note_id]",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/funding/claims/sample-claim",
+    "defaultParentKey": "/clients/[client_id]/claims"
+  },
+  "/funding/approvals/[approval_id]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/funding/claims/sample-claim",
+      "label": "← Back to claim"
+    },
+    "ownLabel": "funding approval",
+    "mayGoBackTo": [
+      "/appointments",
+      "/appointments/[appointment_id]",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/funding/claims/[claim_id]",
+      "/reports",
+      "/session-notes",
+      "/session-notes/[session_note_id]",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/funding/approvals/sample-approval",
+    "defaultParentKey": "/funding/claims/[claim_id]"
+  },
+  "/settings/appointment-types/[type_id]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/settings/appointment-types",
+      "label": "← Back to appointment types"
+    },
+    "ownLabel": "Sample type",
+    "mayGoBackTo": [
+      "/appointments",
+      "/calendar",
+      "/clients",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/reports",
+      "/session-notes",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/assessments/[assessment_code]",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types",
+      "/settings/report-types/[type_id]"
+    ],
+    "sampleHref": "/settings/appointment-types/sample-type",
+    "defaultParentKey": "/settings/appointment-types"
+  },
+  "/settings/report-types/[type_id]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/settings/report-types",
+      "label": "← Back to report types"
+    },
+    "ownLabel": "Sample type",
+    "mayGoBackTo": [
+      "/appointments",
+      "/calendar",
+      "/clients",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/reports",
+      "/session-notes",
+      "/settings/appointment-types",
+      "/settings/appointment-types/[type_id]",
+      "/settings/assessments",
+      "/settings/assessments/[assessment_code]",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/settings/report-types/sample-type",
+    "defaultParentKey": "/settings/report-types"
+  },
+  "/settings/assessments/[assessment_code]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/settings/assessments",
+      "label": "← Back to assessments"
+    },
+    "ownLabel": "Sample assessment",
+    "mayGoBackTo": [
+      "/appointments",
+      "/calendar",
+      "/clients",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/reports",
+      "/session-notes",
+      "/settings/appointment-types",
+      "/settings/appointment-types/[type_id]",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types",
+      "/settings/report-types/[type_id]"
+    ],
+    "sampleHref": "/settings/assessments/sample-assessment",
+    "defaultParentKey": "/settings/assessments"
+  },
+  "/funding/approval-types/[type_id]": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/funding/approval-types",
+      "label": "← Back to funding approval types"
+    },
+    "ownLabel": "Sample type",
+    "mayGoBackTo": [
+      "/appointments",
+      "/calendar",
+      "/clients",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/reports",
+      "/session-notes",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/funding/approval-types/sample-type",
+    "defaultParentKey": "/funding/approval-types"
+  },
+  "/appointments/new": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/appointments",
+      "label": "← Back to appointments"
+    },
+    "ownLabel": "new appointment",
+    "mayGoBackTo": [
+      "/appointments",
+      "/appointments/[appointment_id]",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/approvals/[approval_id]",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/funding/claims/[claim_id]",
+      "/reports",
+      "/session-notes",
+      "/session-notes/[session_note_id]",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/appointments/new",
+    "defaultParentKey": "/clients/[client_id]/appointments"
+  },
+  "/appointments/[appointment_id]/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/appointments/sample-appointment",
+      "label": "← Back to appointment, 12 Nov 2026"
+    },
+    "ownLabel": "edit appointment",
+    "mayGoBackTo": [
+      "/appointments/[appointment_id]",
+      "/clients/[client_id]",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/funding/approvals/[approval_id]",
+      "/funding/claims/[claim_id]",
+      "/session-notes/[session_note_id]"
+    ],
+    "sampleHref": "/appointments/sample-appointment/edit",
+    "defaultParentKey": "/appointments/[appointment_id]"
+  },
+  "/clients/[client_id]/reports/new": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/reports",
+      "label": "← Back to reports"
+    },
+    "ownLabel": "new report",
+    "mayGoBackTo": [
+      "/appointments",
+      "/appointments/[appointment_id]",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/approvals/[approval_id]",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/funding/claims/[claim_id]",
+      "/reports",
+      "/session-notes",
+      "/session-notes/[session_note_id]",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/clients/sample-client/reports/new",
+    "defaultParentKey": "/clients/[client_id]/reports"
+  },
+  "/clients/[client_id]/reports/[report_id]/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/reports/sample-report",
+      "label": "← Back to report, 12 Nov 2026"
+    },
+    "ownLabel": "edit report",
+    "mayGoBackTo": [
+      "/appointments/[appointment_id]",
+      "/clients/[client_id]",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/funding/approvals/[approval_id]",
+      "/funding/claims/[claim_id]",
+      "/session-notes/[session_note_id]"
+    ],
+    "sampleHref": "/clients/sample-client/reports/sample-report/edit",
+    "defaultParentKey": "/clients/[client_id]/reports/[report_id]"
+  },
+  "/clients/[client_id]/treatment-plan/new": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client",
+      "label": "← Back to Sample Client"
+    },
+    "ownLabel": "new treatment plan",
+    "mayGoBackTo": [
+      "/appointments",
+      "/appointments/[appointment_id]",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/approvals/[approval_id]",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/funding/claims/[claim_id]",
+      "/reports",
+      "/session-notes",
+      "/session-notes/[session_note_id]",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/clients/sample-client/treatment-plan/new",
+    "defaultParentKey": "/clients/[client_id]"
+  },
+  "/clients/[client_id]/treatment-plan/[plan_id]/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/treatment-plan/sample-plan",
+      "label": "← Back to treatment plan"
+    },
+    "ownLabel": "edit treatment plan",
+    "mayGoBackTo": [
+      "/appointments/[appointment_id]",
+      "/clients/[client_id]",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/funding/approvals/[approval_id]",
+      "/funding/claims/[claim_id]",
+      "/session-notes/[session_note_id]"
+    ],
+    "sampleHref": "/clients/sample-client/treatment-plan/sample-plan/edit",
+    "defaultParentKey": "/clients/[client_id]/treatment-plan/[plan_id]"
+  },
+  "/clients/[client_id]/crisis-plan/new": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client",
+      "label": "← Back to Sample Client"
+    },
+    "ownLabel": "new crisis plan",
+    "mayGoBackTo": [
+      "/appointments",
+      "/appointments/[appointment_id]",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/approvals/[approval_id]",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/funding/claims/[claim_id]",
+      "/reports",
+      "/session-notes",
+      "/session-notes/[session_note_id]",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/clients/sample-client/crisis-plan/new",
+    "defaultParentKey": "/clients/[client_id]"
+  },
+  "/clients/[client_id]/crisis-plan/[plan_id]/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/crisis-plan/sample-plan",
+      "label": "← Back to crisis plan"
+    },
+    "ownLabel": "edit crisis plan",
+    "mayGoBackTo": [
+      "/appointments/[appointment_id]",
+      "/clients/[client_id]",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/funding/approvals/[approval_id]",
+      "/funding/claims/[claim_id]",
+      "/session-notes/[session_note_id]"
+    ],
+    "sampleHref": "/clients/sample-client/crisis-plan/sample-plan/edit",
+    "defaultParentKey": "/clients/[client_id]/crisis-plan/[plan_id]"
+  },
+  "/funding/claims/new": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/clients/sample-client/claims",
+      "label": "← Back to claims"
+    },
+    "ownLabel": "new claim",
+    "mayGoBackTo": [
+      "/appointments",
+      "/appointments/[appointment_id]",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/approvals/[approval_id]",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/funding/claims/[claim_id]",
+      "/reports",
+      "/session-notes",
+      "/session-notes/[session_note_id]",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/funding/claims/new",
+    "defaultParentKey": "/clients/[client_id]/claims"
+  },
+  "/funding/claims/[claim_id]/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/funding/claims/sample-claim",
+      "label": "← Back to claim"
+    },
+    "ownLabel": "edit claim",
+    "mayGoBackTo": [
+      "/appointments/[appointment_id]",
+      "/clients/[client_id]",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/funding/approvals/[approval_id]",
+      "/funding/claims/[claim_id]",
+      "/session-notes/[session_note_id]"
+    ],
+    "sampleHref": "/funding/claims/sample-claim/edit",
+    "defaultParentKey": "/funding/claims/[claim_id]"
+  },
+  "/funding/approvals/new": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/funding/claims/sample-claim",
+      "label": "← Back to claim"
+    },
+    "ownLabel": "new funding approval",
+    "mayGoBackTo": [
+      "/appointments",
+      "/appointments/[appointment_id]",
+      "/calendar",
+      "/clients",
+      "/clients/[client_id]",
+      "/clients/[client_id]/appointments",
+      "/clients/[client_id]/assessments",
+      "/clients/[client_id]/assessments/feedback",
+      "/clients/[client_id]/background",
+      "/clients/[client_id]/claims",
+      "/clients/[client_id]/communications",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/session-notes",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/approvals/[approval_id]",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/funding/claims/[claim_id]",
+      "/reports",
+      "/session-notes",
+      "/session-notes/[session_note_id]",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/funding/approvals/new",
+    "defaultParentKey": "/funding/claims/[claim_id]"
+  },
+  "/funding/approvals/[approval_id]/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/funding/approvals/sample-approval",
+      "label": "← Back to funding approval"
+    },
+    "ownLabel": "edit funding approval",
+    "mayGoBackTo": [
+      "/appointments/[appointment_id]",
+      "/clients/[client_id]",
+      "/clients/[client_id]/crisis-plan/[plan_id]",
+      "/clients/[client_id]/reports/[report_id]",
+      "/clients/[client_id]/reports/sage-sr/[report_id]",
+      "/clients/[client_id]/results/[result_id]",
+      "/clients/[client_id]/treatment-plan/[plan_id]",
+      "/funding/approvals/[approval_id]",
+      "/funding/claims/[claim_id]",
+      "/session-notes/[session_note_id]"
+    ],
+    "sampleHref": "/funding/approvals/sample-approval/edit",
+    "defaultParentKey": "/funding/approvals/[approval_id]"
+  },
+  "/settings/appointment-types/new": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/settings/appointment-types",
+      "label": "← Back to appointment types"
+    },
+    "ownLabel": "new appointment type",
+    "mayGoBackTo": [
+      "/appointments",
+      "/calendar",
+      "/clients",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/reports",
+      "/session-notes",
+      "/settings/appointment-types",
+      "/settings/appointment-types/[type_id]",
+      "/settings/assessments",
+      "/settings/assessments/[assessment_code]",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types",
+      "/settings/report-types/[type_id]"
+    ],
+    "sampleHref": "/settings/appointment-types/new",
+    "defaultParentKey": "/settings/appointment-types"
+  },
+  "/settings/appointment-types/[type_id]/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/settings/appointment-types/sample-type",
+      "label": "← Back to Sample type"
+    },
+    "ownLabel": "edit appointment type",
+    "mayGoBackTo": [
+      "/settings/appointment-types/[type_id]",
+      "/settings/assessments/[assessment_code]",
+      "/settings/report-types/[type_id]"
+    ],
+    "sampleHref": "/settings/appointment-types/sample-type/edit",
+    "defaultParentKey": "/settings/appointment-types/[type_id]"
+  },
+  "/settings/report-types/new": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/settings/report-types",
+      "label": "← Back to report types"
+    },
+    "ownLabel": "new report type",
+    "mayGoBackTo": [
+      "/appointments",
+      "/calendar",
+      "/clients",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/reports",
+      "/session-notes",
+      "/settings/appointment-types",
+      "/settings/appointment-types/[type_id]",
+      "/settings/assessments",
+      "/settings/assessments/[assessment_code]",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types",
+      "/settings/report-types/[type_id]"
+    ],
+    "sampleHref": "/settings/report-types/new",
+    "defaultParentKey": "/settings/report-types"
+  },
+  "/settings/report-types/[type_id]/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/settings/report-types/sample-type",
+      "label": "← Back to Sample type"
+    },
+    "ownLabel": "edit report type",
+    "mayGoBackTo": [
+      "/settings/appointment-types/[type_id]",
+      "/settings/assessments/[assessment_code]",
+      "/settings/report-types/[type_id]"
+    ],
+    "sampleHref": "/settings/report-types/sample-type/edit",
+    "defaultParentKey": "/settings/report-types/[type_id]"
+  },
+  "/funding/approval-types/new": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/funding/approval-types",
+      "label": "← Back to funding approval types"
+    },
+    "ownLabel": "new funding approval type",
+    "mayGoBackTo": [
+      "/appointments",
+      "/calendar",
+      "/clients",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approval-types/[type_id]",
+      "/funding/approvals",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/reports",
+      "/session-notes",
+      "/settings/appointment-types",
+      "/settings/assessments",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types"
+    ],
+    "sampleHref": "/funding/approval-types/new",
+    "defaultParentKey": "/funding/approval-types"
+  },
+  "/funding/approval-types/[type_id]/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/funding/approval-types/sample-type",
+      "label": "← Back to Sample type"
+    },
+    "ownLabel": "edit funding approval type",
+    "mayGoBackTo": [
+      "/funding/approval-types/[type_id]"
+    ],
+    "sampleHref": "/funding/approval-types/sample-type/edit",
+    "defaultParentKey": "/funding/approval-types/[type_id]"
+  },
+  "/settings/email-templates/new": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/settings/email-templates",
+      "label": "← Back to email templates"
+    },
+    "ownLabel": "new email template",
+    "mayGoBackTo": [
+      "/appointments",
+      "/calendar",
+      "/clients",
+      "/contacts/organisations",
+      "/contacts/professionals",
+      "/dashboard",
+      "/funding/approval-types",
+      "/funding/approvals",
+      "/funding/claim-types",
+      "/funding/claims",
+      "/reports",
+      "/session-notes",
+      "/settings/appointment-types",
+      "/settings/appointment-types/[type_id]",
+      "/settings/assessments",
+      "/settings/assessments/[assessment_code]",
+      "/settings/email-templates",
+      "/settings/email-variables",
+      "/settings/professions",
+      "/settings/report-types",
+      "/settings/report-types/[type_id]"
+    ],
+    "sampleHref": "/settings/email-templates/new",
+    "defaultParentKey": "/settings/email-templates"
+  },
+  "/settings/email-templates/[template_id]/edit": {
+    "hasBackArrow": true,
+    "defaultParent": {
+      "href": "/settings/email-templates",
+      "label": "← Back to email templates"
+    },
+    "ownLabel": "edit email template",
+    "mayGoBackTo": [
+      "/settings/appointment-types/[type_id]",
+      "/settings/assessments/[assessment_code]",
+      "/settings/report-types/[type_id]"
+    ],
+    "sampleHref": "/settings/email-templates/sample-template/edit",
+    "defaultParentKey": "/settings/email-templates"
+  }
+}

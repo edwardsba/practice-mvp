@@ -1,9 +1,8 @@
 import Link from "next/link"
 
 import { AppShell } from "@/components/app-shell"
-import { RecordPageVisit } from "@/components/ui/back-button"
+import { PageHeader } from "@/components/shared/page-header"
 import { Badge } from "@/components/ui/badge"
-import { ListPageHeader } from "@/components/ui/list-page-header"
 import {
   Table,
   TableBody,
@@ -23,8 +22,10 @@ export default async function AllReportsPage() {
 
   return (
     <AppShell>
-      <RecordPageVisit page="/reports" />
-      <ListPageHeader heading="Reports" />
+      <PageHeader
+        page="/reports"
+        title="Reports"
+      />
 
       <div className="rounded-lg border">
         <Table>

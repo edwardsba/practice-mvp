@@ -4,8 +4,7 @@ import { and, eq } from "drizzle-orm"
 import { AssessmentsTable } from "@/app/clients/[client_id]/assessments/assessments-table"
 import { AddAssessmentMenu } from "@/components/assessments/add-assessment-menu"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { clients } from "@/db/schema"
 import { buildSendAssessmentChips } from "@/lib/assessments/battery-defaults"
 import { loadAssessmentResultsForClient } from "@/lib/assessments/load-results"
@@ -78,16 +77,12 @@ export default async function ClientAssessmentsPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/assessments"
-          data={{ clientId, clientName }}
-        />
-      </div>
-      <EntityPageHeader
+      <PageHeader
+        page="/clients/[client_id]/assessments"
+        data={{ clientId, clientName }}
         kicker="Assessments"
-        name={clientName}
-        subheading={`${results.length} result${results.length === 1 ? "" : "s"}`}
+        title={clientName}
+        summary={`${results.length} result${results.length === 1 ? "" : "s"}`}
         action={
           <AddAssessmentMenu
             clientId={clientId}

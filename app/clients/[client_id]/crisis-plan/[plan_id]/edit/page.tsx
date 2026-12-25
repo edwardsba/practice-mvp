@@ -4,10 +4,8 @@ import { notFound } from "next/navigation"
 import { deleteCrisisPlan } from "@/app/clients/[client_id]/crisis-plan/actions"
 import { CrisisPlanForm } from "@/components/crisis-plan/crisis-plan-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
+import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
-import { Badge } from "@/components/ui/badge"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import {
   loadCrisisPlanForPractice,
   loadEmergencyContacts,
@@ -42,17 +40,12 @@ export default async function EditCrisisPlanPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/crisis-plan/[plan_id]/edit"
-          data={{ clientId, clientName, planId }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Crisis plan edit"
-        name={clientName}
-        subheading={`Saving creates version ${plan.versionNumber + 1} and archives prior versions.`}
-        badge={<Badge variant="secondary">Version {plan.versionNumber}</Badge>}
+      <PageHeader
+        page="/clients/[client_id]/crisis-plan/[plan_id]/edit"
+        data={{ clientId, clientName, planId }}
+        kicker="Edit crisis plan"
+        title={clientName}
+        summary={`Version ${plan.versionNumber} · Saving creates version ${plan.versionNumber + 1} and archives prior versions.`}
       />
 
       <CrisisPlanForm

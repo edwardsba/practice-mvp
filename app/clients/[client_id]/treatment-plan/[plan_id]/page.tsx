@@ -2,12 +2,10 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { TreatmentPlanView } from "@/components/treatment-plan/treatment-plan-view"
-import { TreatmentPlanToolbar } from "@/components/treatment-plan/treatment-plan-toolbar"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
+import { StatusBadge } from "@/components/ui/status-badge"
+import { formatDate } from "@/lib/dates/format"
 import {
   Card,
   CardContent,
@@ -30,6 +28,11 @@ import {
   loadMedicationSupervisionForClient,
   loadProfessionalsByIds,
 } from "@/lib/medical-contacts/load"
+
+const PLAN_STATUS_CONFIG = {
+  active: { label: "Active", variant: "success" as const },
+  superseded: { label: "Superseded", variant: "muted" as const },
+}
 
 function formatVersionDate(value: Date) {
   return value.toLocaleDateString("en-AU", {
@@ -95,46 +98,16 @@ export default async function TreatmentPlanViewPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/treatment-plan/[plan_id]"
-          data={{ clientId, clientName, planId }}
-        />
-      </div>
-      <EntityPageHeader
+      <PageHeader
+        page="/clients/[client_id]/treatment-plan/[plan_id]"
+        data={{ clientId, clientName, planId }}
         kicker="Treatment plan"
-        name={clientName}
-        subheading={`v${plan.versionNumber} - Created ${plan.createdAt.toLocaleDateString(
-          "en-AU",
-          { day: "numeric", month: "long", year: "numeric" }
-        )}`}
+        title={clientName}
+        summary={`Version ${plan.versionNumber} · ${formatDate(plan.createdAt)}`}
         badge={
-          <Badge variant={plan.isActive ? "default" : "outline"}>
-            {plan.isActive ? "Current version" : "Superseded"}
-          </Badge>
-        }
-        subheadingAction={
-          plan.isActive ? (
-            <Button variant="outline" asChild>
-              <Link
-                href={`/clients/${clientId}/treatment-plan/${planId}/edit`}
-              >
-                Edit / Create new version
-              </Link>
-            </Button>
-          ) : undefined
-        }
-        actionRow={
-          <TreatmentPlanToolbar
-            treatmentPlanId={planId}
-            clientEmail={client.email?.trim() || null}
-            templateVariables={{
-              client_first_name: client.firstName.trim() || "there",
-              practice_name: emailContext?.practiceName ?? "your practice",
-              practitioner_name:
-                emailContext?.practitionerName ?? "your practitioner",
-            }}
-            autoOpenSend={openSend === "1"}
+          <StatusBadge
+            status={plan.isActive ? "active" : "superseded"}
+            statusMap={PLAN_STATUS_CONFIG}
           />
         }
       />
@@ -144,6 +117,19 @@ export default async function TreatmentPlanViewPage({
         clientId={clientId}
         crisisPlanSummary={crisisPlanSummary}
         medicationSupervisedLine={medicationSupervisedLine}
+        editHref={
+          plan.isActive
+            ? `/clients/${clientId}/treatment-plan/${planId}/edit`
+            : undefined
+        }
+        clientEmail={client.email?.trim() || null}
+        templateVariables={{
+          client_first_name: client.firstName.trim() || "there",
+          practice_name: emailContext?.practiceName ?? "your practice",
+          practitioner_name:
+            emailContext?.practitionerName ?? "your practitioner",
+        }}
+        autoOpenSend={openSend === "1"}
       />
 
       <Card className="mt-6">

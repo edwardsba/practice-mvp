@@ -1,6 +1,6 @@
 import { EmailTemplateForm } from "@/components/email-templates/email-template-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
+import { PageHeader } from "@/components/shared/page-header"
 import { requirePractitionerContext } from "@/lib/auth"
 
 export default async function NewEmailTemplatePage() {
@@ -8,14 +8,7 @@ export default async function NewEmailTemplatePage() {
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/settings/email-templates/new"
-        />
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Add email template
-        </h1>
-      </div>
+      <PageHeader page="/settings/email-templates/new" title="New email template" />
 
       <EmailTemplateForm
         practiceId={context.practiceId}

@@ -2,8 +2,7 @@ import { notFound } from "next/navigation"
 
 import { ApprovalTypeForm } from "@/components/funding/approval-type-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { getClaimTypes, getFundingApprovalTypeById, deleteFundingApprovalType, getFundingApprovalTypeDeleteStatus } from "@/lib/actions/funding"
 import { getReportTypes } from "@/lib/actions/report-types"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -33,13 +32,12 @@ export default async function EditFundingApprovalTypePage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/funding/approval-types/[type_id]/edit"
-          data={{ typeId, typeName: type.name }}
-        />
-      </div>
-      <EntityPageHeader kicker="Funding approval type edit" name={type.name} />
+      <PageHeader
+        page="/funding/approval-types/[type_id]/edit"
+        data={{ typeId, typeName: type.name }}
+        kicker="Edit funding approval type"
+        title={type.name}
+      />
 
       <ApprovalTypeForm
         practiceId={context.practiceId}

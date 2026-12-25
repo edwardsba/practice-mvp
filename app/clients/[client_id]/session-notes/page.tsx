@@ -7,9 +7,8 @@ import { AsqStatusBadge } from "@/components/session-notes/asq-status-badge"
 import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
 import { SessionNotePdfDownloadLink } from "@/components/session-notes/session-note-pdf-download-link"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
+import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   Table,
@@ -65,21 +64,17 @@ export default async function ClientSessionNotesPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/session-notes"
-          data={{ clientId, clientName }}
-        />
-      </div>
-      <EntityPageHeader
+      <PageHeader
+        page="/clients/[client_id]/session-notes"
+        data={{ clientId, clientName }}
         kicker="Session notes"
-        name={clientName}
-        subheading={`${notes.length} session note${notes.length === 1 ? "" : "s"}`}
+        title={clientName}
+        summary={`${notes.length} session note${notes.length === 1 ? "" : "s"}`}
         action={
           <form
             action={createDraftSessionNote.bind(null, clientId, null)}
           >
-            <Button type="submit">New Session Note</Button>
+            <Button type="submit">Add session note</Button>
           </form>
         }
       />

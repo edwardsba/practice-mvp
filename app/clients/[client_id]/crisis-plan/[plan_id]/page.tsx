@@ -1,13 +1,11 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
-import { CrisisPlanToolbar } from "@/components/crisis-plan/crisis-plan-toolbar"
 import { CrisisPlanView } from "@/components/crisis-plan/crisis-plan-view"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
+import { StatusBadge } from "@/components/ui/status-badge"
+import { formatDate } from "@/lib/dates/format"
 import {
   Card,
   CardContent,
@@ -22,6 +20,11 @@ import {
   verifyClientInPractice,
 } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
+
+const PLAN_STATUS_CONFIG = {
+  active: { label: "Active", variant: "success" as const },
+  inactive: { label: "Inactive", variant: "muted" as const },
+}
 
 function formatVersionDate(value: Date) {
   return value.toLocaleDateString("en-AU", {
@@ -69,46 +72,38 @@ export default async function CrisisPlanViewPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/crisis-plan/[plan_id]"
-          data={{ clientId, clientName, planId }}
-        />
-        <EntityPageHeader
-          kicker="Crisis plan"
-          name={clientName}
-          subheading={`v${plan.versionNumber} - Created ${formatVersionDate(plan.createdAt)}`}
-          badge={
-            <Badge variant={plan.isActive ? "default" : "secondary"}>
-              {plan.isActive ? "Active" : "Inactive"}
-            </Badge>
-          }
-          subheadingAction={
-            plan.isActive ? (
-              <Button variant="outline" asChild>
-                <Link href={`/clients/${clientId}/crisis-plan/${planId}/edit`}>
-                  Edit / Create new version
-                </Link>
-              </Button>
-            ) : undefined
-          }
-          actionRow={
-            <CrisisPlanToolbar
-              crisisPlanId={planId}
-              clientEmail={client.email?.trim() || null}
-              templateVariables={{
-                client_first_name: client.firstName.trim() || "there",
-                practice_name: emailContext?.practiceName ?? "your practice",
-                practitioner_name:
-                  emailContext?.practitionerName ?? "your practitioner",
-              }}
-              autoOpenSend={openSend === "1"}
+      <PageHeader
+        page="/clients/[client_id]/crisis-plan/[plan_id]"
+        data={{ clientId, clientName, planId }}
+        kicker="Crisis plan"
+        title={clientName}
+        summary={`Version ${plan.versionNumber} · ${formatDate(plan.createdAt)}`}
+        badge={
+            <StatusBadge
+              status={plan.isActive ? "active" : "inactive"}
+              statusMap={PLAN_STATUS_CONFIG}
             />
           }
-        />
-      </div>
+      />
 
-      <CrisisPlanView plan={plan} contacts={contacts} clientName={clientName} />
+      <CrisisPlanView
+        plan={plan}
+        contacts={contacts}
+        clientName={clientName}
+        editHref={
+          plan.isActive
+            ? `/clients/${clientId}/crisis-plan/${planId}/edit`
+            : undefined
+        }
+        clientEmail={client.email?.trim() || null}
+        templateVariables={{
+          client_first_name: client.firstName.trim() || "there",
+          practice_name: emailContext?.practiceName ?? "your practice",
+          practitioner_name:
+            emailContext?.practitionerName ?? "your practitioner",
+        }}
+        autoOpenSend={openSend === "1"}
+      />
 
       <Card className="mt-6">
         <CardHeader>

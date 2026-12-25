@@ -9,7 +9,8 @@ import {
   EmptyValue,
   ValueLink,
 } from "@/components/shared/details"
-import { Button } from "@/components/ui/button"
+import { CardCorner, CardEditButton } from "@/components/shared/card-corner"
+import { DocumentMenu } from "@/components/shared/document-menu"
 import {
   Card,
   CardContent,
@@ -26,7 +27,6 @@ export function SessionNoteActions({
   clientId,
   clientName,
   isFinalised,
-  pdfStoragePath,
   appointmentId,
   sessionDate,
   sessionTime,
@@ -64,6 +64,25 @@ export function SessionNoteActions({
     <Card className="no-print">
       <CardHeader>
         <CardTitle>Status</CardTitle>
+        {isFinalised ? (
+          <CardCorner>
+            <form
+              action={createNewSessionNoteVersionAction.bind(
+                null,
+                sessionNoteId
+              )}
+            >
+              <CardEditButton type="submit">Edit / Create new version</CardEditButton>
+            </form>
+            <DocumentMenu
+              label="Session note menu"
+              downloadHref={`/api/session-notes/${sessionNoteId}/pdf`}
+              previousHref={
+                previousVersionId ? `/session-notes/${previousVersionId}` : undefined
+              }
+            />
+          </CardCorner>
+        ) : null}
       </CardHeader>
       <CardContent>
         <DetailList>
@@ -75,32 +94,6 @@ export function SessionNoteActions({
             <DetailLine
               label="Session note"
               value={`Version ${versionNumber}`}
-              action={
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Button variant="outline" size="sm" asChild>
-                      <a href={`/api/session-notes/${sessionNoteId}/pdf`} download>
-                        Download PDF
-                      </a>
-                    </Button>
-                    <form
-                      action={createNewSessionNoteVersionAction.bind(
-                        null,
-                        sessionNoteId
-                      )}
-                    >
-                      <Button variant="outline" size="sm" type="submit">
-                        Edit / Create new version
-                      </Button>
-                    </form>
-                  </div>
-                  {previousVersionId ? (
-                    <ValueLink href={`/session-notes/${previousVersionId}`}>
-                      View previous version
-                    </ValueLink>
-                  ) : null}
-                </div>
-              }
             />
           ) : null}
           <DetailLine

@@ -2,8 +2,7 @@ import { notFound } from "next/navigation"
 
 import { ReportTypeForm } from "@/components/settings/report-type-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import {
   deleteReportType,
@@ -32,13 +31,12 @@ export default async function EditReportTypePage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/settings/report-types/[type_id]/edit"
-          data={{ typeId, typeName: reportType.name }}
-        />
-      </div>
-      <EntityPageHeader kicker="Report type edit" name={reportType.name} />
+      <PageHeader
+        page="/settings/report-types/[type_id]/edit"
+        data={{ typeId, typeName: reportType.name }}
+        kicker="Edit report type"
+        title={reportType.name}
+      />
 
       <ReportTypeForm
         practiceId={context.practiceId}

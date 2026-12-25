@@ -26,8 +26,7 @@ import {
 import { ClientStatusControl } from "@/components/clients/client-status-control"
 import { ReferralFundingQuickView } from "@/components/clients/referral-funding-quick-view"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { clients } from "@/db/schema"
 import { buildSendAssessmentChips } from "@/lib/assessments/battery-defaults"
@@ -227,16 +226,12 @@ export default async function ClientDetailPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]"
-          data={{ clientId, clientName }}
-        />
-      </div>
-      <EntityPageHeader
+      <PageHeader
+        page="/clients/[client_id]"
+        data={{ clientId, clientName }}
         kicker="Client details"
-        name={clientName}
-        subheading={`Date of birth: ${formatDate(client.dateOfBirth)}`}
+        title={clientName}
+        summary={`Date of birth: ${formatDate(client.dateOfBirth)}`}
         badge={
           <StatusBadge
             status={client.clientStatus}

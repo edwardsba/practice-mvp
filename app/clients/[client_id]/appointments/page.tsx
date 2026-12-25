@@ -5,9 +5,8 @@ import { and, eq } from "drizzle-orm"
 
 import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
+import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   Table,
@@ -68,16 +67,12 @@ export default async function ClientAppointmentsPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/appointments"
-          data={{ clientId, clientName }}
-        />
-      </div>
-      <EntityPageHeader
+      <PageHeader
+        page="/clients/[client_id]/appointments"
+        data={{ clientId, clientName }}
         kicker="Appointments"
-        name={clientName}
-        subheading={`${appointments.length} appointment${appointments.length === 1 ? "" : "s"}`}
+        title={clientName}
+        summary={`${appointments.length} appointment${appointments.length === 1 ? "" : "s"}`}
         action={
           <Button asChild>
             <Link
@@ -87,7 +82,7 @@ export default async function ClientAppointmentsPage({
                 { clientId }
               )}
             >
-              Add Appointment
+              Add appointment
             </Link>
           </Button>
         }

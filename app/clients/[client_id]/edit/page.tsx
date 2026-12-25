@@ -15,8 +15,7 @@ import { RelationshipTreeSection } from "@/components/client-background/relation
 import { EmergencyContactsSection } from "@/components/emergency-contacts/emergency-contacts-section"
 import { MedicalContactsSection } from "@/components/medical-contacts/medical-contacts-section"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { clients } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -138,13 +137,12 @@ export default async function EditClientPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/edit"
-          data={{ clientId, clientName }}
-        />
-      </div>
-      <EntityPageHeader kicker="Edit details" name={clientName} />
+      <PageHeader
+        page="/clients/[client_id]/edit"
+        data={{ clientId, clientName }}
+        kicker="Edit client"
+        title={clientName}
+      />
 
       <ScrollToOpenPanel panelId={openPanel} />
 

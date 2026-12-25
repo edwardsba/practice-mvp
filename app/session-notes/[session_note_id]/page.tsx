@@ -16,8 +16,7 @@ import { SessionNoteActions } from "@/components/session-notes/session-note-acti
 import { SessionNoteDocument } from "@/components/session-notes/session-note-document"
 import { SessionNoteEditorPanel } from "@/components/session-notes/session-note-editor-panel"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
@@ -78,20 +77,16 @@ export default async function SessionNoteViewPage({
 
   return (
     <AppShell>
-      <div className="mb-6 no-print">
-        <BackButton
-          page="/session-notes/[session_note_id]"
-          data={{
+      <PageHeader
+        page="/session-notes/[session_note_id]"
+        data={{
             clientId: note.clientId,
             sessionNoteId,
             sessionNoteDate: note.sessionDate,
           }}
-        />
-      </div>
-      <EntityPageHeader
         kicker="Session note"
-        name={clientName}
-        subheading={formatSessionNoteDate(note.sessionDate)}
+        title={clientName}
+        summary={formatSessionNoteDate(note.sessionDate)}
         badge={
           <StatusBadge
             status={isFinalised ? "finalised" : note.status}

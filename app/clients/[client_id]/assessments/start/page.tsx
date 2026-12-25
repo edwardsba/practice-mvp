@@ -6,8 +6,7 @@ import {
   type StartAssessmentListItem,
 } from "@/app/clients/[client_id]/assessments/start/start-assessment-list"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import {
   assessmentDefinitions,
   assessmentElements,
@@ -169,13 +168,12 @@ export default async function StartAssessmentPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/assessments/start"
-          data={{ clientId, clientName }}
-        />
-      </div>
-      <EntityPageHeader kicker="Assessments" name="Start assessment" />
+      <PageHeader
+        page="/clients/[client_id]/assessments/start"
+        data={{ clientId, clientName }}
+        kicker="Start assessment"
+        title={clientName}
+      />
 
       <p className="mb-6 text-sm text-muted-foreground">
         {startAttachmentLine(todaysNote, today)}
@@ -189,7 +187,6 @@ export default async function StartAssessmentPage({
         initialPreselect={initialPreselect}
       />
 
-      <p className="mt-6 text-sm text-muted-foreground">{clientName}</p>
     </AppShell>
   )
 }

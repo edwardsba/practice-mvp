@@ -3,8 +3,7 @@ import { and, eq } from "drizzle-orm"
 
 import { EmergencyContactEditForm } from "@/app/clients/[client_id]/emergency-contacts/[contact_id]/edit/emergency-contact-edit-form"
 import { AppShell } from "@/components/app-shell"
-import { BackButton } from "@/components/ui/back-button"
-import { EntityPageHeader } from "@/components/ui/entity-page-header"
+import { PageHeader } from "@/components/shared/page-header"
 import {
   Card,
   CardContent,
@@ -57,16 +56,12 @@ export default async function EditEmergencyContactPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <BackButton
-          page="/clients/[client_id]/emergency-contacts/[contact_id]/edit"
-          data={{ clientId, clientName, contactId }}
-        />
-      </div>
-      <EntityPageHeader
-        kicker="Emergency contact edit"
-        name={clientName}
-        subheading={contact.name}
+      <PageHeader
+        page="/clients/[client_id]/emergency-contacts/[contact_id]/edit"
+        data={{ clientId, clientName, contactId }}
+        kicker="Edit emergency contact"
+        title={clientName}
+        summary={contact.name}
       />
 
       <Card className="max-w-xl">

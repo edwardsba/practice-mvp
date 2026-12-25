@@ -1,10 +1,9 @@
 import Link from "next/link"
 
 import { AppShell } from "@/components/app-shell"
-import { RecordPageVisit } from "@/components/ui/back-button"
+import { PageHeader } from "@/components/shared/page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
-import { ListPageHeader } from "@/components/ui/list-page-header"
 import {
   Table,
   TableBody,
@@ -24,12 +23,12 @@ export default async function FundingApprovalsPage() {
 
   return (
     <AppShell>
-      <RecordPageVisit page="/funding/approvals" />
-      <ListPageHeader
-        heading="Funding approvals"
+      <PageHeader
+        page="/funding/approvals"
+        title="Funding approvals"
         action={
           <Button asChild>
-            <Link href="/funding/approvals/new">Add Funding Approval</Link>
+            <Link href="/funding/approvals/new">Add funding approval</Link>
           </Button>
         }
       />

@@ -16,9 +16,14 @@ import {
 import {
   isAllowedLink,
   isAlwaysAllowedLinkDestination,
+  isFormType,
   parentRuleFor,
   type PageType,
 } from "@/lib/navigation/page-types"
+import {
+  readBackArrowBaseline,
+  snapshotBackArrows,
+} from "@/lib/navigation/back-arrows-snapshot"
 
 const REPO_ROOT = join(import.meta.dirname, "../..")
 
@@ -122,8 +127,10 @@ function findAppPages(): { rel: string; route: string }[] {
     const parent = entry.defaultParent(sampleData)
     if (!parent) {
       assert.ok(
-        entry.type === "home" ||
-          entry.type === "main-list" ||
+        entry.type === "overview:home" ||
+          entry.type === "overview:calendar" ||
+          entry.type === "list:practice-find" ||
+          entry.type === "list:practice-reference" ||
           entry.menuEntity === true,
         `${entry.route}: missing default parent but type ${entry.type} requires one`
       )
@@ -145,7 +152,7 @@ function findAppPages(): { rel: string; route: string }[] {
 
     const allowed =
       rule.defaultParentTypes.includes(parentType) ||
-      // New record-form may default to a list / entity / record the created item hangs from.
+      // New form may default to a list / entity / record the created item hangs from.
       (entry.formMode === "new" && rule.alsoAllowed.includes(parentType))
 
     if (!allowed) {
@@ -170,39 +177,39 @@ function findAppPages(): { rel: string; route: string }[] {
 
 // --- 3b: NV-7 links into pages with no back arrow are always allowed ---
 {
-  assert.equal(isAlwaysAllowedLinkDestination("home"), true)
-  assert.equal(isAlwaysAllowedLinkDestination("main-list"), true)
+  assert.equal(isAlwaysAllowedLinkDestination("overview:home"), true)
+  assert.equal(isAlwaysAllowedLinkDestination("list:practice-find"), true)
   assert.equal(
-    isAlwaysAllowedLinkDestination("entity", { menuEntity: true }),
+    isAlwaysAllowedLinkDestination("details:entity", { menuEntity: true }),
     true
   )
-  assert.equal(isAlwaysAllowedLinkDestination("entity"), false)
-  assert.equal(isAlwaysAllowedLinkDestination("record"), false)
+  assert.equal(isAlwaysAllowedLinkDestination("details:entity"), false)
+  assert.equal(isAlwaysAllowedLinkDestination("details:record"), false)
 
-  // Any source type may link into Home / Main list / menu entity.
+  // Any source type may link into Overview / practice lists / menu entity.
   for (const source of [
-    "entity",
-    "record",
-    "section",
-    "sub-list",
-    "record-form",
-    "guided-form",
+    "details:entity",
+    "details:record",
+    "details:section",
+    "list:client-find",
+    "form",
+    "assessment:fill",
   ] as const) {
-    assert.equal(isAllowedLink("home", source), true, `link ${source}→home`)
+    assert.equal(isAllowedLink("overview:home", source), true, `link ${source}→overview:home`)
     assert.equal(
-      isAllowedLink("main-list", source),
+      isAllowedLink("list:practice-find", source),
       true,
-      `link ${source}→main-list`
+      `link ${source}→list:practice-find`
     )
     assert.equal(
-      isAllowedLink("entity", source, { menuEntity: true }),
+      isAllowedLink("details:entity", source, { menuEntity: true }),
       true,
       `link ${source}→menu entity`
     )
   }
 
   // Entity→entity still allowed as a parent (NV-2), so as a link too.
-  assert.equal(isAllowedLink("entity", "entity"), true)
+  assert.equal(isAllowedLink("details:entity", "details:entity"), true)
 }
 
 // --- 3c: Edit emergency contact defaults to Client (NV-2 Edit / entity) ---
@@ -218,8 +225,42 @@ function findAppPages(): { rel: string; route: string }[] {
     clientName: "Ada Client",
   })
   assert.equal(parent?.href, "/clients/client-a")
-  const rule = parentRuleFor("record-form", { formMode: "edit" })
-  assert.ok(rule.defaultParentTypes.includes("entity"))
+  const rule = parentRuleFor("form", { formMode: "edit" })
+  assert.ok(rule.defaultParentTypes.includes("details:entity"))
+}
+
+// --- baseline: all 78 routes match the snapshot taken before the labels changed ---
+{
+  const baseline = readBackArrowBaseline()
+  const live = snapshotBackArrows()
+  assert.equal(Object.keys(baseline).length, 78, "baseline must hold 78 routes")
+  assert.equal(Object.keys(live).length, 78, "live registry must hold 78 routes")
+  for (const route of Object.keys(baseline)) {
+    assert.deepEqual(
+      live[route],
+      baseline[route],
+      `${route}: back arrow no longer matches the baseline`
+    )
+  }
+  const brokenBaseline = { ...baseline["/dashboard"]!, hasBackArrow: true }
+  assert.notDeepEqual(brokenBaseline, live["/dashboard"])
+  console.log("broken baseline mismatch: /dashboard hasBackArrow flipped")
+}
+
+// --- old type names must not remain as page types ---
+{
+  const oldNames = ["home", "main-list", "entity", "sub-list", "section", "record", "record-form", "guided-form"]
+  for (const entry of listRegistryEntries()) {
+    assert.equal(
+      oldNames.includes(entry.type as string),
+      false,
+      `${entry.route}: old page type ${entry.type}`
+    )
+  }
+  const brokenOld = `type: "main-list"`
+  assert.ok(/type: "(home|main-list|entity|sub-list|section|record|record-form|guided-form)"/.test(brokenOld))
+  console.log("broken old page type:", brokenOld)
+  void isFormType
 }
 
 {

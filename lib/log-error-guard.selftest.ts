@@ -11,7 +11,7 @@ import { REPO_ROOT, parseSource, ts, visit, walkRepoFiles } from "@/lib/ui/guard
 
 export function checkLogSource(rel: string, source: string): string[] {
   if (!/\.(ts|tsx)$/.test(rel)) return []
-  if (rel.endsWith(".selftest.ts")) return []
+  if (rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) return []
   if (rel.startsWith("lib/testing/")) return []
   if (rel === "lib/log-error.ts") return []
   const parsed = parseSource(rel, source)
@@ -49,6 +49,7 @@ assert.ok(checkLogSource("lib/broken.ts", broken).length > 0)
 assert.ok(checkLogSource("lib/broken-warn.ts", brokenWarn).length > 0)
 assert.deepEqual(checkLogSource("lib/ok.ts", correct), [])
 assert.deepEqual(checkLogSource("lib/example.selftest.ts", broken), [])
+assert.deepEqual(checkLogSource("components/example.selftest.tsx", broken), [])
 console.log("broken console.error:", checkLogSource("lib/broken.ts", broken).join(" | "))
 console.log("broken console.warn:", checkLogSource("lib/broken-warn.ts", brokenWarn).join(" | "))
 

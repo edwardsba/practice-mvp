@@ -3,20 +3,13 @@ import { notFound } from "next/navigation"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { RecordList } from "@/components/shared/record-list"
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { getFundingApprovalTypeById } from "@/lib/actions/funding"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -83,35 +76,21 @@ export default async function FundingApprovalTypeDetailPage({
           <CardTitle>Reporting requirements</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Appointment no.</TableHead>
-                  <TableHead>Report type</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {type.reports.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={2}
-                      className="h-16 text-center text-muted-foreground"
-                    >
-                      No reporting requirements configured.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  type.reports.map((report) => (
-                    <TableRow key={report.reportRequirementId}>
-                      <TableCell>{report.appointmentNumber}</TableCell>
-                      <TableCell>{report.reportType}</TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          <RecordList
+            page="/funding/approval-types/[type_id]"
+            empty="No reporting requirements configured."
+            columns={[
+              { id: "no", label: "Appointment no.", part: "name" },
+              { id: "type", label: "Report type", part: "fact" },
+            ]}
+            items={type.reports.map((report) => ({
+              key: report.reportRequirementId,
+              cells: {
+                no: String(report.appointmentNumber),
+                type: report.reportType,
+              },
+            }))}
+          />
         </CardContent>
       </Card>
     </AppShell>

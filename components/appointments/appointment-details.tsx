@@ -18,6 +18,7 @@ import {
 } from "@/components/shared/details"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { CardCorner, CardEditButton } from "@/components/shared/card-corner"
+import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -25,14 +26,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { formatCurrency } from "@/lib/appointment-types/format"
 import {
   APPOINTMENT_MODE_LABELS,
@@ -257,38 +250,29 @@ export function AppointmentDetails({
               No appointment type selected.
             </p>
           ) : (
-            <div className="rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Item</TableHead>
-                    <TableHead>Fee</TableHead>
-                    <TableHead>Tax</TableHead>
-                    <TableHead>Total</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableRow>
-                    <TableCell>
-                      {appointment.appointmentTypeNickname ?? "—"}
-                    </TableCell>
-                    <TableCell>
-                      {appointment.appointmentTypeReferenceNumber?.trim() || "—"}
-                    </TableCell>
-                    <TableCell>
-                      {formatCurrency(appointment.appointmentTypeFee)}
-                    </TableCell>
-                    <TableCell>
-                      {formatCurrency(appointment.appointmentTypeTax)}
-                    </TableCell>
-                    <TableCell>
-                      {formatCurrency(appointment.appointmentTypeTotal)}
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </div>
+            <RecordList
+              page="/appointments/[appointment_id]"
+              empty="No appointment type selected."
+              columns={[
+                { id: "name", label: "Name", part: "name" },
+                { id: "item", label: "Item", part: "fact" },
+                { id: "fee", label: "Fee", part: "fact" },
+                { id: "tax", label: "Tax", part: "fact" },
+                { id: "total", label: "Total", part: "fact" },
+              ]}
+              items={[
+                {
+                  key: "fees",
+                  cells: {
+                    name: appointment.appointmentTypeNickname ?? "—",
+                    item: appointment.appointmentTypeReferenceNumber?.trim() || "—",
+                    fee: formatCurrency(appointment.appointmentTypeFee),
+                    tax: formatCurrency(appointment.appointmentTypeTax),
+                    total: formatCurrency(appointment.appointmentTypeTotal),
+                  },
+                },
+              ]}
+            />
           )}
         </CardContent>
       </Card>
@@ -303,33 +287,30 @@ export function AppointmentDetails({
               No funding approval linked to this appointment.
             </p>
           ) : (
-            <div className="rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Claim</TableHead>
-                    <TableHead>Approval</TableHead>
-                    <TableHead>Progress</TableHead>
-                    <TableHead>Start</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableRow>
-                    <TableCell>{appointment.claimTypeName ?? "—"}</TableCell>
-                    <TableCell>{appointment.approvalTypeName ?? "—"}</TableCell>
-                    <TableCell>
-                      {formatApprovalProgress(
-                        appointment.appointmentsAttended ?? 0,
-                        appointment.appointmentsApproved
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {formatDisplayDate(appointment.fundingApprovalStartDate)}
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </div>
+            <RecordList
+              page="/appointments/[appointment_id]"
+              empty="No funding approval linked to this appointment."
+              columns={[
+                { id: "claim", label: "Claim", part: "name" },
+                { id: "approval", label: "Approval", part: "fact" },
+                { id: "progress", label: "Progress", part: "fact" },
+                { id: "start", label: "Start", part: "fact" },
+              ]}
+              items={[
+                {
+                  key: "claim",
+                  cells: {
+                    claim: appointment.claimTypeName ?? "—",
+                    approval: appointment.approvalTypeName ?? "—",
+                    progress: formatApprovalProgress(
+                      appointment.appointmentsAttended ?? 0,
+                      appointment.appointmentsApproved
+                    ),
+                    start: formatDisplayDate(appointment.fundingApprovalStartDate),
+                  },
+                },
+              ]}
+            />
           )}
         </CardContent>
       </Card>

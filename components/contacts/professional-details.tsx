@@ -1,20 +1,11 @@
-import Link from "next/link"
-
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { RecordList } from "@/components/shared/record-list"
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import {
   DetailLine,
   DetailList,
@@ -160,66 +151,28 @@ export function ProfessionalDetails({
             <CardTitle>Referrals</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Client</TableHead>
-                    <TableHead>Approval type</TableHead>
-                    <TableHead>Claim type</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {referrals.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={4}
-                        className="h-20 text-center text-muted-foreground"
-                      >
-                        No linked referrals yet.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    referrals.map((referral) => {
-                      const clientHref = `/clients/${referral.clientId}`
-                      return (
-                        <TableRow
-                          key={referral.fundingApprovalId}
-                          className="cursor-pointer hover:bg-muted/50"
-                        >
-                          <TableCell>
-                            <Link href={clientHref} className="block">
-                              {referral.dateStart
-                                ? formatDisplayDate(referral.dateStart)
-                                : "—"}
-                            </Link>
-                          </TableCell>
-                          <TableCell>
-                            <Link
-                              href={clientHref}
-                              className="block font-medium text-primary hover:underline"
-                            >
-                              {referral.clientLastName}, {referral.clientFirstName}
-                            </Link>
-                          </TableCell>
-                          <TableCell>
-                            <Link href={clientHref} className="block">
-                              {referral.approvalTypeName ?? "—"}
-                            </Link>
-                          </TableCell>
-                          <TableCell>
-                            <Link href={clientHref} className="block">
-                              {referral.claimType ?? "—"}
-                            </Link>
-                          </TableCell>
-                        </TableRow>
-                      )
-                    })
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+            <RecordList
+              page="/contacts/professionals/[professional_id]"
+              empty="No linked referrals yet."
+              columns={[
+                { id: "date", label: "Date", part: "name" },
+                { id: "client", label: "Client", part: "fact" },
+                { id: "approval", label: "Approval type", part: "fact" },
+                { id: "claim", label: "Claim type", part: "fact" },
+              ]}
+              items={referrals.map((referral) => ({
+                key: referral.fundingApprovalId,
+                href: `/clients/${referral.clientId}`,
+                cells: {
+                  date: referral.dateStart
+                    ? formatDisplayDate(referral.dateStart)
+                    : "—",
+                  client: `${referral.clientLastName}, ${referral.clientFirstName}`,
+                  approval: referral.approvalTypeName ?? "—",
+                  claim: referral.claimType ?? "—",
+                },
+              }))}
+            />
           </CardContent>
         </Card>
       ) : null}

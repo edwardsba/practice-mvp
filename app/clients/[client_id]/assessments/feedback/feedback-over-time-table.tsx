@@ -1,23 +1,14 @@
 "use client"
 
-import Link from "next/link"
 import { useMemo, useState } from "react"
 
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { DateRangeField } from "@/components/shared/date-fields"
+import { RecordList } from "@/components/shared/record-list"
 import type {
   CompletedAppointment,
   PsfFeedbackSession,
 } from "@/lib/assessments/load-psf-feedback"
 import { calculatePsfFeedbackTrend } from "@/lib/assessments/psf"
-import { cn } from "@/lib/utils"
 
 function formatDate(value: string) {
   const date = new Date(`${value}T00:00:00`)
@@ -128,67 +119,25 @@ export function FeedbackOverTimeTable({
         </div>
       </div>
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Positive</TableHead>
-              <TableHead>Negative</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sortedSessions.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={3}
-                  className="h-20 text-center text-muted-foreground"
-                >
-                  No feedback recorded in this range.
-                </TableCell>
-              </TableRow>
-            ) : (
-              sortedSessions.map((session) => {
-                const resultHref = `/clients/${clientId}/results/${session.assessmentResultId}`
-                return (
-                  <TableRow
-                    key={session.assessmentResultId}
-                    className={cn(
-                      "cursor-pointer hover:bg-muted/50",
-                      session.negativeFeedback > 0 && "bg-destructive/10"
-                    )}
-                  >
-                    <TableCell>
-                      <Link
-                        href={resultHref}
-                        className="block font-medium text-primary hover:underline"
-                      >
-                        {formatDate(session.date)}
-                      </Link>
-                    </TableCell>
-                    <TableCell className="tabular-nums">
-                      <Link href={resultHref} className="block hover:underline">
-                        {session.positiveFeedback}/10
-                      </Link>
-                    </TableCell>
-                    <TableCell
-                      className={cn(
-                        "tabular-nums",
-                        session.negativeFeedback > 0 &&
-                          "font-medium text-destructive"
-                      )}
-                    >
-                      <Link href={resultHref} className="block hover:underline">
-                        {session.negativeFeedback}/10
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/clients/[client_id]/assessments/feedback"
+        empty="No feedback recorded in this range."
+        columns={[
+          { id: "date", label: "Date", part: "name" },
+          { id: "positive", label: "Positive", part: "fact", labelled: true },
+          { id: "negative", label: "Negative", part: "fact", labelled: true },
+        ]}
+        items={sortedSessions.map((session) => ({
+          key: session.assessmentResultId,
+          href: `/clients/${clientId}/results/${session.assessmentResultId}`,
+          problem: session.negativeFeedback > 0,
+          cells: {
+            date: formatDate(session.date),
+            positive: `${session.positiveFeedback}/10`,
+            negative: `${session.negativeFeedback}/10`,
+          },
+        }))}
+      />
     </div>
   )
 }

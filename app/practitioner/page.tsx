@@ -4,6 +4,7 @@ import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -11,14 +12,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import {
   DetailLine,
   DetailList,
@@ -146,40 +139,25 @@ export default async function PractitionerPage() {
                   </Button>
                 </div>
 
-                {membership.availabilityBlocks.length > 0 ? (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Day</TableHead>
-                        <TableHead>Start time</TableHead>
-                        <TableHead>End time</TableHead>
-                        <TableHead>Mode</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {membership.availabilityBlocks.map((block) => (
-                        <TableRow key={block.blockId}>
-                          <TableCell>
-                            {formatDayOfWeek(block.dayOfWeek)}
-                          </TableCell>
-                          <TableCell>
-                            {formatTimeForDisplay(block.startTime)}
-                          </TableCell>
-                          <TableCell>
-                            {formatTimeForDisplay(block.endTime)}
-                          </TableCell>
-                          <TableCell>
-                            {formatAvailabilityMode(block.mode)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No availability blocks configured.
-                  </p>
-                )}
+                <RecordList
+                  page="/practitioner"
+                  empty="No availability blocks configured."
+                  columns={[
+                    { id: "day", label: "Day", part: "name" },
+                    { id: "start", label: "Start time", part: "fact" },
+                    { id: "end", label: "End time", part: "fact" },
+                    { id: "mode", label: "Mode", part: "fact" },
+                  ]}
+                  items={membership.availabilityBlocks.map((block) => ({
+                    key: block.blockId,
+                    cells: {
+                      day: formatDayOfWeek(block.dayOfWeek),
+                      start: formatTimeForDisplay(block.startTime),
+                      end: formatTimeForDisplay(block.endTime),
+                      mode: formatAvailabilityMode(block.mode),
+                    },
+                  }))}
+                />
               </div>
             ))
           )}

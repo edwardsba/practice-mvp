@@ -104,15 +104,21 @@ function factText(
   return parts.join(" · ")
 }
 
-function cardFacts(columns: readonly RecordListColumn[], item: RecordListItem): string[] {
-  const facts: string[] = []
+function cardFacts(columns: readonly RecordListColumn[], item: RecordListItem): ReactNode[] {
+  const facts: ReactNode[] = []
   for (const column of columns) {
     if (column.part !== "fact" && column.part !== "hidden") continue
     const value = item.cells[column.id]
     if (isEmpty(value)) continue
-    const text = textOf(value)
-    if (!text) continue
-    facts.push(column.labelled ? `${column.label}: ${text}` : text)
+    if (column.labelled) {
+      facts.push(
+        <span key={column.id}>
+          {column.label}: {value}
+        </span>
+      )
+    } else {
+      facts.push(value)
+    }
   }
   return facts
 }

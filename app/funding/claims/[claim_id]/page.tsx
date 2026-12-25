@@ -4,6 +4,9 @@ import { notFound } from "next/navigation"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { RecordList } from "@/components/shared/record-list"
+import { StatusBadge } from "@/components/ui/status-badge"
+import { FUNDING_APPROVAL_STATUS_CONFIG } from "@/lib/status"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -26,7 +29,6 @@ import {
   formatAppointmentTime,
 } from "@/lib/appointments/format"
 import {
-  APPROVAL_STATUS_LABELS,
   formatApprovalProgress,
   formatDisplayDate,
   formatMedicareExpiry,
@@ -174,55 +176,34 @@ export default async function ClaimDetailPage({
           </Button>
         </CardHeader>
         <CardContent>
-          <div className="rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Start date</TableHead>
-                  <TableHead>Approval type</TableHead>
-                  <TableHead>Sessions</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {claim.fundingApprovals.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={4}
-                      className="h-16 text-center text-muted-foreground"
-                    >
-                      No funding approvals linked to this claim.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  claim.fundingApprovals.map((approval) => (
-                    <TableRow key={approval.fundingApprovalId}>
-                      <TableCell>
-                        <Link
-                          href={`/funding/approvals/${approval.fundingApprovalId}`}
-                          className="text-primary hover:underline"
-                        >
-                          {formatDisplayDate(approval.startDate)}
-                        </Link>
-                      </TableCell>
-                      <TableCell>{approval.approvalTypeName ?? "—"}</TableCell>
-                      <TableCell>
-                        {formatApprovalProgress(
-                          approval.appointmentsAttended,
-                          approval.appointmentsApproved
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {APPROVAL_STATUS_LABELS[
-                          approval.approvalStatus as keyof typeof APPROVAL_STATUS_LABELS
-                        ] ?? approval.approvalStatus}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          <RecordList
+            page="/funding/claims/[claim_id]"
+            empty="No funding approvals linked to this claim."
+            columns={[
+              { id: "start", label: "Start date", part: "name" },
+              { id: "type", label: "Approval type", part: "fact" },
+              { id: "sessions", label: "Sessions", part: "fact" },
+              { id: "status", label: "Status", part: "status" },
+            ]}
+            items={claim.fundingApprovals.map((approval) => ({
+              key: approval.fundingApprovalId,
+              href: `/funding/approvals/${approval.fundingApprovalId}`,
+              cells: {
+                start: formatDisplayDate(approval.startDate),
+                type: approval.approvalTypeName ?? "—",
+                sessions: formatApprovalProgress(
+                  approval.appointmentsAttended,
+                  approval.appointmentsApproved
+                ),
+                status: (
+                  <StatusBadge
+                    status={approval.approvalStatus}
+                    statusMap={FUNDING_APPROVAL_STATUS_CONFIG}
+                  />
+                ),
+              },
+            }))}
+          />
         </CardContent>
       </Card>
 

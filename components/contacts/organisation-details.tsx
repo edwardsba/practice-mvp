@@ -1,20 +1,11 @@
-import Link from "next/link"
-
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { RecordList } from "@/components/shared/record-list"
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { formatProfessionalName } from "@/lib/contacts/format"
 import { formatAustralianPhone } from "@/lib/format/phone"
@@ -111,52 +102,30 @@ export function OrganisationDetails({
             <CardTitle>Linked professionals</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Email</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {linkedProfessionals.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={3}
-                        className="h-20 text-center text-muted-foreground"
-                      >
-                        No linked professionals.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    linkedProfessionals.map((professional) => (
-                      <TableRow key={professional.professionalId}>
-                        <TableCell>
-                          <Link
-                            href={`/contacts/professionals/${professional.professionalId}`}
-                            className="font-medium text-primary hover:underline"
-                          >
-                            {formatProfessionalName(
-                              professional.title,
-                              professional.firstName,
-                              professional.lastName
-                            )}
-                          </Link>
-                        </TableCell>
-                        <TableCell>
-                          {professional.directPhone?.trim()
-                            ? formatAustralianPhone(professional.directPhone)
-                            : "—"}
-                        </TableCell>
-                        <TableCell>{professional.directEmail ?? "—"}</TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+            <RecordList
+              page="/contacts/organisations/[organisation_id]"
+              empty="No linked professionals."
+              columns={[
+                { id: "name", label: "Name", part: "name" },
+                { id: "phone", label: "Phone", part: "fact" },
+                { id: "email", label: "Email", part: "fact" },
+              ]}
+              items={linkedProfessionals.map((professional) => ({
+                key: professional.professionalId,
+                href: `/contacts/professionals/${professional.professionalId}`,
+                cells: {
+                  name: formatProfessionalName(
+                    professional.title,
+                    professional.firstName,
+                    professional.lastName
+                  ),
+                  phone: professional.directPhone?.trim()
+                    ? formatAustralianPhone(professional.directPhone)
+                    : "—",
+                  email: professional.directEmail ?? "—",
+                },
+              }))}
+            />
           </CardContent>
         </Card>
       ) : null}

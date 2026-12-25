@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -286,103 +287,47 @@ export default async function FundingApprovalDetailPage({
           <CardTitle>Appointments</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>No.</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Time</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>PSQ</TableHead>
-                  <TableHead>Session Note</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {approval.linkedAppointments.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={6}
-                      className="h-16 text-center text-muted-foreground"
-                    >
-                      No linked appointments.
-                    </TableCell>
-                  </TableRow>
+          <RecordList
+            page="/funding/approvals/[approval_id]"
+            empty="No linked appointments."
+            columns={[
+              { id: "no", label: "No.", part: "name" },
+              { id: "date", label: "Date", part: "fact" },
+              { id: "time", label: "Time", part: "fact" },
+              { id: "status", label: "Status", part: "status" },
+              { id: "psq", label: "PSQ", part: "fact" },
+              { id: "note", label: "Session Note", part: "second-status" },
+            ]}
+            items={approval.linkedAppointments.map((appointment, index) => ({
+              key: appointment.appointmentId,
+              href: `/appointments/${appointment.appointmentId}`,
+              cells: {
+                no: String(index + 1),
+                date: formatAppointmentDate(appointment.appointmentDate),
+                time: formatAppointmentTime(appointment.appointmentTime),
+                status: (
+                  <StatusBadge
+                    status={appointment.status}
+                    statusMap={APPOINTMENT_STATUS_CONFIG}
+                  />
+                ),
+                psq: (
+                  <PsqStatusBadge
+                    sentAt={appointment.preSessionBatterySentAt}
+                    psqBatteryStatus={appointment.psqBatteryStatus}
+                  />
+                ),
+                note: appointment.sessionNoteStatus ? (
+                  <StatusBadge
+                    status={appointment.sessionNoteStatus}
+                    statusMap={SESSION_NOTE_STATUS_CONFIG}
+                  />
                 ) : (
-                  approval.linkedAppointments.map((appointment, index) => (
-                    <TableRow
-                      key={appointment.appointmentId}
-                      className="cursor-pointer hover:bg-muted/50"
-                    >
-                      <TableCell>
-                        <Link
-                          href={`/appointments/${appointment.appointmentId}`}
-                          className="block"
-                        >
-                          {index + 1}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link
-                          href={`/appointments/${appointment.appointmentId}`}
-                          className="block"
-                        >
-                          {formatAppointmentDate(appointment.appointmentDate)}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link
-                          href={`/appointments/${appointment.appointmentId}`}
-                          className="block"
-                        >
-                          {formatAppointmentTime(appointment.appointmentTime)}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link
-                          href={`/appointments/${appointment.appointmentId}`}
-                          className="block"
-                        >
-                          <StatusBadge
-                            status={appointment.status}
-                            statusMap={APPOINTMENT_STATUS_CONFIG}
-                          />
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link
-                          href={`/appointments/${appointment.appointmentId}`}
-                          className="block"
-                        >
-                          <PsqStatusBadge
-                            sentAt={appointment.preSessionBatterySentAt}
-                            psqBatteryStatus={appointment.psqBatteryStatus}
-                          />
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link
-                          href={`/appointments/${appointment.appointmentId}`}
-                          className="block"
-                        >
-                          {appointment.sessionNoteStatus ? (
-                            <StatusBadge
-                              status={appointment.sessionNoteStatus}
-                              statusMap={SESSION_NOTE_STATUS_CONFIG}
-                            />
-                          ) : (
-                            <span className="text-sm text-muted-foreground">
-                              —
-                            </span>
-                          )}
-                        </Link>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+                  "—"
+                ),
+              },
+            }))}
+          />
         </CardContent>
       </Card>
 

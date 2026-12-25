@@ -11,8 +11,28 @@ import { cn } from "@/lib/utils"
 const cardClass =
   "flex min-h-11 w-full items-center gap-2 rounded-md border border-border px-3 py-2 text-left"
 
-function factsLine(facts: readonly (string | null | undefined)[] | undefined): string {
-  return (facts ?? []).map((fact) => fact?.trim() ?? "").filter(Boolean).join(" · ")
+function factText(fact: ReactNode): string {
+  if (typeof fact === "string") return fact.trim()
+  if (typeof fact === "number") return String(fact)
+  return ""
+}
+
+function factsLine(facts: readonly ReactNode[] | undefined): ReactNode {
+  const kept = (facts ?? []).filter((fact) => {
+    if (fact == null || fact === false || fact === "") return false
+    if (typeof fact === "string") return fact.trim() !== ""
+    return true
+  })
+  if (kept.length === 0) return null
+  if (kept.every((fact) => typeof fact === "string" || typeof fact === "number")) {
+    return kept.map((fact) => factText(fact)).filter(Boolean).join(" · ")
+  }
+  return kept.map((fact, index) => (
+    <span key={index}>
+      {index > 0 ? " · " : null}
+      {fact}
+    </span>
+  ))
 }
 
 function hasName(name: ReactNode): boolean {
@@ -42,7 +62,7 @@ export function RecordCard({
   /** What this person is to the client. Shown above the name, 12 px, muted. */
   role?: string
   name?: ReactNode
-  facts?: readonly (string | null | undefined)[]
+  facts?: readonly ReactNode[]
   status?: ReactNode
   secondStatus?: ReactNode
   secondStatusLabel?: string

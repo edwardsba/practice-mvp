@@ -1,22 +1,14 @@
-import { Fragment } from "react"
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
+import { RecordList } from "@/components/shared/record-list"
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import {
   DetailLine,
   DetailList,
@@ -123,49 +115,27 @@ export default async function AssessmentDefinitionDetailPage({
           <CardTitle>Questions</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12">#</TableHead>
-                  <TableHead>Question</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Required</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {definition.elements.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={4}
-                      className="h-20 text-center text-muted-foreground"
-                    >
-                      No questions configured.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  definition.elements.map((element) => (
-                    <Fragment key={element.assessmentElementId}>
-                      <TableRow>
-                        <TableCell>{element.displayOrder}</TableCell>
-                        <TableCell>{element.questionText}</TableCell>
-                        <TableCell>{element.elementType}</TableCell>
-                        <TableCell>{formatYesNo(element.isRequired)}</TableCell>
-                      </TableRow>
-                      <TableRow>
-                        <TableCell
-                          colSpan={4}
-                          className="border-t-0 pt-0 text-sm text-muted-foreground"
-                        >
-                          {formatOptions(element.options)}
-                        </TableCell>
-                      </TableRow>
-                    </Fragment>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          <RecordList
+            page="/settings/assessments/[assessment_code]"
+            empty="No questions configured."
+            columns={[
+              { id: "no", label: "#", part: "name" },
+              { id: "question", label: "Question", part: "fact" },
+              { id: "type", label: "Type", part: "fact" },
+              { id: "required", label: "Required", part: "fact" },
+              { id: "options", label: "Options", part: "fact" },
+            ]}
+            items={definition.elements.map((element) => ({
+              key: element.assessmentElementId,
+              cells: {
+                no: String(element.displayOrder),
+                question: element.questionText,
+                type: element.elementType,
+                required: formatYesNo(element.isRequired),
+                options: formatOptions(element.options),
+              },
+            }))}
+          />
         </CardContent>
       </Card>
     </AppShell>

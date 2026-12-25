@@ -78,6 +78,13 @@ const SHARED_PART_NAMES = new Set([
   "ClientAnswerLine",
   "InterviewSectionRowsList",
   "BackButton",
+  "PageHeader",
+  "CardCorner",
+  "CardEditLink",
+  "CardEditButton",
+  "CardCornerLink",
+  "CardCornerButton",
+  "RecordList",
 ])
 
 function scriptKind(fileName: string): ts.ScriptKind {
@@ -539,6 +546,37 @@ function classNamesFromAttr(value: AttrValue): { classNames: string[]; unknown: 
   return { classNames: value.value.split(/\s+/).filter(Boolean), unknown: false }
 }
 
+function classNameFromSpreads(
+  opening: ts.JsxOpeningLikeElement,
+  parsed: ParsedSource,
+  consts: Map<string, ts.Expression>
+): { classNames: string[]; unknown: boolean } | null {
+  for (const prop of opening.attributes.properties) {
+    if (!ts.isJsxSpreadAttribute(prop)) continue
+    const expr = unwrapExpression(prop.expression)
+    let current: ts.Expression = expr
+    if (ts.isIdentifier(current)) {
+      const init = consts.get(current.text)
+      if (!init) return { classNames: [], unknown: true }
+      current = unwrapExpression(init)
+    }
+    if (!ts.isObjectLiteralExpression(current)) return { classNames: [], unknown: true }
+    for (const item of current.properties) {
+      if (ts.isSpreadAssignment(item)) continue
+      if (!ts.isPropertyAssignment(item) && !ts.isShorthandPropertyAssignment(item)) continue
+      const name = ts.isShorthandPropertyAssignment(item)
+        ? item.name.text
+        : propertyName(item.name)
+      if (name !== "className") continue
+      if (ts.isShorthandPropertyAssignment(item)) {
+        return classNamesFromExpression(item.name, parsed, consts)
+      }
+      return classNamesFromExpression(item.initializer, parsed, consts)
+    }
+  }
+  return null
+}
+
 function classNamesFromExpression(
   expr: ts.Expression,
   parsed: ParsedSource,
@@ -590,6 +628,10 @@ export function collectJsxElements(parsed: ParsedSource): JsxElementInfo[] {
       classProp.initializer.expression
     ) {
       classes = classNamesFromExpression(classProp.initializer.expression, parsed, consts)
+    } else if (classAttr.status !== "absent") {
+      // className arrived by spread, e.g. {...{ className: "h-11" }} or {...props}.
+      const spreadClass = classNameFromSpreads(opening, parsed, consts)
+      if (spreadClass) classes = spreadClass
     }
     const resolved = realName.includes(".") ? realName.split(".").pop()! : realName
     const info: JsxElementInfo = {
@@ -684,6 +726,15 @@ function styleSetsWidth(
 
 export function attribute(element: JsxElementInfo, name: string): AttrValue {
   return element.attributes.get(name) ?? { status: "absent" }
+}
+
+/** True when a look class is passed, including by spread (`{...{ className: "h-11" }}`). */
+export function elementHasClassName(element: JsxElementInfo): boolean {
+  return (
+    attribute(element, "className").status !== "absent" ||
+    element.classNames.length > 0 ||
+    element.classNameUnknown
+  )
 }
 
 export function collectClassNames(parsed: ParsedSource): { values: string[]; unknown: boolean } {

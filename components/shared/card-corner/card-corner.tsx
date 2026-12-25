@@ -14,7 +14,7 @@ const cornerControlClass =
  */
 export function CardCorner({ children }: { children: ReactNode }) {
   return (
-    <CardAction className="flex h-4 min-w-0 items-center gap-2">{children}</CardAction>
+    <CardAction className="flex min-h-0 min-w-0 items-center gap-2 self-center">{children}</CardAction>
   )
 }
 

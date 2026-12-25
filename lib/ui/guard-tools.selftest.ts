@@ -15,6 +15,7 @@ import {
   collectImports,
   collectJsxElements,
   collectTexts,
+  elementHasClassName,
   parseSource,
   resolveImportedName,
   walkRepoFiles,
@@ -57,6 +58,27 @@ const fieldClass = attribute(field!, "className")
 assert.equal(fieldClass.status, "known")
 assert.equal(fieldClass.status === "known" ? fieldClass.value : "", "w-1/2")
 console.log("ok — className passed by spread is read")
+
+const cornerSpread = parseSource(
+  "example.tsx",
+  `
+import { CardEditLink } from "@/components/shared/card-corner"
+export function Corner() {
+  return <CardEditLink {...{ className: "h-11" }} href="/x" />
+}
+`
+)
+assert.equal(elementHasClassName(collectJsxElements(cornerSpread)[0]!), true)
+console.log("ok — className passed by spread onto CardEditLink is read")
+
+const cornerSpreadBroken = `
+import { CardEditLink } from "@/components/shared/card-corner"
+export function Corner() {
+  return <CardEditLink {...{ className: "h-11" }} href="/x" />
+}
+`
+assert.equal(elementHasClassName(collectJsxElements(parseSource("broken.tsx", cornerSpreadBroken))[0]!), true)
+console.log("broken spread className:", "className passed by spread onto CardEditLink")
 
 const unknownSpread = parseSource(
   "example.tsx",

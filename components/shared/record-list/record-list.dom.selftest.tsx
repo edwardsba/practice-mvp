@@ -8,7 +8,7 @@ import assert from "node:assert/strict"
 
 import { RecordList, type RecordListColumn, type RecordListItem } from "@/components/shared/record-list"
 import { recordListDesign } from "@/lib/ui/record-list"
-import { CLIENT_STATUS_CONFIG, PSQ_STATUS_CONFIG } from "@/lib/status"
+import { CLIENT_STATUS_CONFIG, PSQ_STATUS_CONFIG, SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
 
 const longName = "Samplelongnamethatmustwrapratherthanrunoffthesideofthephone"
 
@@ -336,6 +336,67 @@ async function main() {
     />
   )
   assert.match(listView("slim").innerHTML, /overflow-wrap:anywhere|break-words/)
+  await close()
+
+  close = await show(
+    <RecordList
+      page="/funding/approvals/[approval_id]"
+      empty="No linked appointments."
+      columns={[
+        { id: "no", label: "No.", part: "name" },
+        { id: "date", label: "Date", part: "fact" },
+        { id: "time", label: "Time", part: "fact" },
+        { id: "status", label: "Status", part: "status" },
+        { id: "psq", label: "PSQ", part: "second-status" },
+        { id: "note", label: "Session Note", part: "second-status" },
+      ]}
+      items={[
+        {
+          key: "both",
+          href: "/appointments/sample",
+          cells: {
+            no: "1",
+            date: "12 Nov 2026",
+            time: "9:00 am",
+            status: status("active"),
+            psq: { status: "completed", statusMap: PSQ_STATUS_CONFIG },
+            note: { status: "finalised", statusMap: SESSION_NOTE_STATUS_CONFIG },
+          },
+        },
+        {
+          key: "empty",
+          href: "/appointments/other",
+          cells: {
+            no: "2",
+            date: "13 Nov 2026",
+            time: "10:00 am",
+            status: status("active"),
+            psq: null,
+            note: null,
+          },
+        },
+      ]}
+    />
+  )
+  const cards = listView("cards")
+  const factLines = [...cards.querySelectorAll(".text-muted-foreground")]
+  assert.ok(factLines.length > 0)
+  for (const line of factLines) {
+    assert.doesNotMatch(line.textContent ?? "", /Completed|Finalised|PSQ|Session Note/)
+    assert.equal(line.querySelector("[data-slot], .inline-flex"), null)
+  }
+  assert.equal((cards.textContent ?? "").split("PSQ").length - 1, 1)
+  assert.equal((cards.textContent ?? "").split("Session Note").length - 1, 1)
+  assert.match(cards.textContent ?? "", /PSQ/)
+  assert.match(cards.textContent ?? "", /Completed/)
+  assert.match(cards.textContent ?? "", /Session Note/)
+  assert.match(cards.textContent ?? "", /Finalised/)
+  const statusLines = [...cards.querySelectorAll("span.mt-1.flex")]
+  assert.equal(statusLines.length, 2)
+  assert.match(statusLines[0]?.textContent ?? "", /PSQ/)
+  assert.match(statusLines[0]?.textContent ?? "", /Completed/)
+  assert.match(statusLines[1]?.textContent ?? "", /Session Note/)
+  assert.match(statusLines[1]?.textContent ?? "", /Finalised/)
   await close()
 
   assert.equal(recordListDesign("list:client-reference"), null)

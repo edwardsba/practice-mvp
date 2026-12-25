@@ -13,7 +13,6 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { psqListStatus } from "@/lib/session-notes/format"
-import { PSQ_STATUS_CONFIG } from "@/lib/status"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   DetailLine,
@@ -288,7 +287,7 @@ export default async function FundingApprovalDetailPage({
               { id: "date", label: "Date", part: "fact" },
               { id: "time", label: "Time", part: "fact" },
               { id: "status", label: "Status", part: "status" },
-              { id: "psq", label: "PSQ", part: "fact" },
+              { id: "psq", label: "PSQ", part: "second-status" },
               { id: "note", label: "Session Note", part: "second-status" },
             ]}
             items={approval.linkedAppointments.map((appointment, index) => ({
@@ -299,13 +298,10 @@ export default async function FundingApprovalDetailPage({
                 date: formatAppointmentDate(appointment.appointmentDate),
                 time: formatAppointmentTime(appointment.appointmentTime),
                 status: { status: appointment.status, statusMap: APPOINTMENT_STATUS_CONFIG },
-                psq: (() => {
-                  const status = psqListStatus(
-                    appointment.preSessionBatterySentAt,
-                    appointment.psqBatteryStatus
-                  )
-                  return status ? { status, statusMap: PSQ_STATUS_CONFIG } : null
-                })(),
+                psq: psqListStatus(
+                  appointment.preSessionBatterySentAt,
+                  appointment.psqBatteryStatus
+                ),
                 note: appointment.sessionNoteStatus
                   ? { status: appointment.sessionNoteStatus, statusMap: SESSION_NOTE_STATUS_CONFIG }
                   : null,

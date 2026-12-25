@@ -46,7 +46,7 @@
 | Typing in a document | `DocumentTextField` in `components/shared/fields/document-text-field.tsx` | FD-14 | `lib/ui/fields-guard.selftest.ts` |
 | Date tools | `components/shared/date-fields/` | DT-8 | `lib/ui/date-fields-guard.selftest.ts` |
 | Details | `components/shared/details/` | DP | `lib/ui/details-guard.selftest.ts` |
-| Lists | `RecordList` in `components/shared/record-list/` | LS-1, LS-5, LS-6 | `lib/ui/record-list-guard.selftest.ts`, `components/shared/record-list/record-list.dom.selftest.tsx` |
+| Lists | `RecordList` in `components/shared/record-list/`, with `RecordStatusLine` for each extra status | LS-1, LS-5, LS-6 | `lib/ui/record-list-guard.selftest.ts`, `components/shared/record-list/record-list.dom.selftest.tsx` |
 | Status words | `lib/status/index.ts` | CL-7 | `lib/ui/record-list-guard.selftest.ts` |
 | Treating professionals | `components/medical-contacts/treating-professionals.tsx` | DT-6 | `lib/ui/details-guard.selftest.ts` |
 | Emergency contacts | `components/emergency-contacts/emergency-contacts.tsx` | DP-6 | `lib/ui/details-guard.selftest.ts` |
@@ -237,7 +237,7 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
 
 Pick the shape by what the reader does with it. Record lists use `RecordList`. The page's label sets the design. A page never chooses, and the number of items never matters.
 
-- **LS-1 Shapes.** A record list is `RecordList`. The page passes plain values. A status cell is the status and its map from `lib/status`; `RecordList` draws the badge. With no status, the cell is empty. An action is a column, `part: "action"`: the table shows that column, and a card shows it as the card's own button. Tapping it does not open the row. A Find list leaves the action out on a phone. The phone name's order is the column ids in `phoneName`, so changing a heading does not change it.
+- **LS-1 Shapes.** A record list is `RecordList`. The page passes plain values. A status cell is the status and its map from `lib/status`; `RecordList` draws the badge. With no status, the cell is empty. A fact, a name and a hidden column are not a status, except a hidden column on a Find list, which only the table shows. Each extra status is `second-status`. An action is a column, `part: "action"`: the table shows that column, and a card shows it as the card's own button. Tapping it does not open the row. A Find list leaves the action out on a phone. The phone name's order is the column ids in `phoneName`, so changing a heading does not change it.
 
 | Shape | When | Look |
 | --- | --- | --- |
@@ -260,8 +260,8 @@ Home's Today's appointments are cards at every width, because that list was neve
 - **LS-3 Info pages** show every field, empty or not, in groups divided by a thin line, with Connected links last. Each field is a detail line (DP-1). Connected people are record cards (DP-6).
 - **LS-4 Results tables** show the question on the left and the answer on the right, in form order, using the shared detail line (DP-1, DP-7).
 - **LS-5 Find and Reference lists.** A list label answers two questions. What do you do with an item? On a Find list you look for one and tap it. On a Reference list you read or change it right there. Whose items are they? The practice's, or one client's. Find lists are slim rows on a phone and a table from 640 px. Practice Reference lists are larger cards on a phone and a table from 640 px. The client's claims page keeps its folding cards.
-- **LS-6 Phone parts.** A slim row shows the name in bold, then the facts on one grey line joined with " · ", then the status on the right. A second status has its own line, with its label in front, and is only for lists Home sends you to. A hidden detail is left out on a phone and must show on the page or panel the item opens. A card shows everything. An empty value, including no status, is left out on a phone and stays "—" in the table.
-  - On a slim row or a card, a fact has its label in front when it is Yes or No, a number, an amount of money, a progress count, or a status. A name that is only a number has its label in front. `labelled` is only for text and a date that is not the item's own date. The page passes the plain value. The list adds the label once.
+- **LS-6 Phone parts.** A slim row shows the name in bold, then the facts on one grey line joined with " · ", then the status on the right. A status is never part of the facts line. Each extra status has its own line, with its label in front. The label and its status stay together on one line. Only a label too long for the whole card may wrap. A hidden detail is left out on a phone and must show on the page or panel the item opens. A card shows everything. An empty value, including no status, is left out on a phone and stays "—" in the table. An empty extra status leaves no line.
+  - On a slim row or a card, a fact has its label in front when it is Yes or No, a number, an amount of money, or a progress count. A name that is only a number has its label in front. `labelled` is only for text and a date that is not the item's own date. The page passes the plain value. The list adds the label once.
 
 ## 7. Colours and status (CL)
 
@@ -835,6 +835,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 26 Dec 2026 | LS-1, LS-6, GU-9 | A status is never part of the facts line; each extra status has its own line with its label | LT.1.2 |
 | 26 Dec 2026 | LS-1, LS-6, CL-7, GU-9 | Status cells are values; labels on Yes, No, numbers, money, progress and status; the eight leftover lists use RecordList; status words come from lib/status | LT.1.1 |
 | 26 Dec 2026 | LS-1, LS-5, LS-6, NV-1, GU-9, DP-6, DP-8 | One shared list; the page label sets slim rows, cards or a table; the client's claims page keeps its folding cards | LT.1 |
 | 24 Dec 2026 | PG-7, PG-8, GU-9, GU-10 | The menu opens; Edit and ☰ are 28 px with a 44 px tap area; a test taps the menu | PH.1.1 |

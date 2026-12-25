@@ -5,7 +5,6 @@ import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { psqListStatus } from "@/lib/session-notes/format"
-import { PSQ_STATUS_CONFIG } from "@/lib/status"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   formatAppointmentTime,
@@ -83,10 +82,7 @@ export default async function DashboardPage() {
                           appt.practiceAddress,
                           appt.practiceName
                         ),
-                  psq: (() => {
-                    const status = psqListStatus(appt.preSessionBatterySentAt, appt.psqBatteryStatus)
-                    return status ? { status, statusMap: PSQ_STATUS_CONFIG } : null
-                  })(),
+                  psq: psqListStatus(appt.preSessionBatterySentAt, appt.psqBatteryStatus),
                 },
               }))}
             />

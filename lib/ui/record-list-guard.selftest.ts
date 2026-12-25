@@ -26,7 +26,7 @@ import {
 const TABLE_EXCEPTIONS: Record<string, string> = {
   "components/ui/table.tsx": "the shared table primitive RecordList draws",
   "components/shared/record-list/record-list.tsx": "RecordList itself",
-  "components/assessments/answers/assessment-result-page.tsx": "assessment score tables",
+  "components/assessments/answers/assessment-result-score-tables.tsx": "assessment score tables",
   "components/session-notes/ongoing-assessments-table.tsx": "session note ongoing assessment scores",
   "components/session-notes/risk-assessment-table.tsx": "session note risk scores",
   "components/session-notes/btp-targets-table.tsx": "session note BTP scores",
@@ -40,6 +40,45 @@ const TABLE_EXCEPTIONS: Record<string, string> = {
 }
 
 const LIST_PAGE_EXCEPTIONS = new Set(["app/clients/[client_id]/claims/page.tsx"])
+/** Hand-built record lists that stay, each with its reason. */
+const HAND_BUILT_EXCEPTIONS: Record<string, string> = {
+  "components/clients/referral-funding-quick-view.tsx": "decided with cards and sections",
+  "components/funding/claims-funding-page.tsx": "the client's claims page keeps its folding cards",
+}
+const BADGE_STATUS_WORDS = new Set([
+  "Active",
+  "Inactive",
+  "Scheduled",
+  "Confirmed",
+  "Attended",
+  "No-show",
+  "Cancelled",
+  "Expired",
+  "Exhausted",
+  "Draft",
+  "Finalised",
+  "On hold",
+  "Discharged",
+  "Sent",
+  "Completed",
+  "Failed",
+  "Superseded",
+  "Overdue",
+  "Not due yet",
+  "All complete",
+  "In progress",
+  "Agreement needed",
+  "Accepted",
+  "Reliable",
+  "Some risk",
+  "High risk",
+  "New client",
+])
+const BADGE_STATUS_FILES = new Set([
+  "components/ui/status-badge.tsx",
+  "components/ui/status-transition-control.tsx",
+  "components/ui/badge.tsx",
+])
 const LOOK = ["className", "style", "size", "variant"]
 const BADGES = new Set(["StatusBadge", "PsqStatusBadge", "AsqStatusBadge", "Badge", "MseStatusBadge"])
 
@@ -66,7 +105,11 @@ function repoFileForImport(fromRel: string, specifier: string): string | null {
   return null
 }
 
+const pagesDrawingCache = new Map<string, string[]>()
+
 function pagesDrawing(rel: string, files: Map<string, string>): string[] {
+  const cached = pagesDrawingCache.get(rel)
+  if (cached) return cached
   const routes: string[] = []
   for (const entry of listRegistryEntries()) {
     const page = `app${entry.route}/page.tsx`
@@ -95,6 +138,7 @@ function pagesDrawing(rel: string, files: Map<string, string>): string[] {
       }
     }
   }
+  pagesDrawingCache.set(rel, routes)
   return routes
 }
 
@@ -192,7 +236,10 @@ function findConst(sf: ts.SourceFile, name: string): ts.Expression | null {
 function reexportedTable(rel: string, source: string): boolean {
   const parsed = parseSource(rel, source)
   for (const stmt of parsed.sf.statements) {
-    if (!ts.isExportDeclaration(stmt) || !stmt.exportClause || !ts.isNamedExports(stmt.exportClause)) continue
+    if (!ts.isExportDeclaration(stmt)) continue
+    const spec = stmt.moduleSpecifier && ts.isStringLiteral(stmt.moduleSpecifier) ? stmt.moduleSpecifier.text : ""
+    if (spec === "@/components/ui/table" || spec.endsWith("/components/ui/table")) return true
+    if (!stmt.exportClause || !ts.isNamedExports(stmt.exportClause)) continue
     for (const element of stmt.exportClause.elements) {
       const exported = element.propertyName?.text ?? element.name.text
       if (exported === "Table" || element.name.text === "Table") return true
@@ -200,6 +247,165 @@ function reexportedTable(rel: string, source: string): boolean {
   }
   void rel
   return false
+}
+
+function pageDefaultExport(rel: string, files?: Map<string, string>): boolean {
+  if (!files) return false
+  for (const [page, source] of files) {
+    if (!/^app\/.*\/page\.tsx$/.test(page)) continue
+    const match = source.match(/export \{ default \} from "([^"]+)"/)
+    if (!match) continue
+    if (repoFileForImport(page, match[1]!) === rel) return true
+  }
+  return false
+}
+
+function writesStatusMap(parsed: ReturnType<typeof parseSource>): boolean {
+  let found = false
+  const visit = (node: ts.Node) => {
+    if (found) return
+    if (ts.isObjectLiteralExpression(node)) {
+      const statusValues = node.properties.filter((prop) => {
+        if (!ts.isPropertyAssignment(prop) || !ts.isObjectLiteralExpression(prop.initializer)) return false
+        const keys = prop.initializer.properties.flatMap((inner) =>
+          ts.isPropertyAssignment(inner) && ts.isIdentifier(inner.name) ? [inner.name.text] : []
+        )
+        return keys.includes("label") && keys.includes("variant")
+      })
+      if (statusValues.length > 0) found = true
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(parsed.sf)
+  return found
+}
+
+function badgeShowsStatusWord(rel: string, parsed: ReturnType<typeof parseSource>): boolean {
+  if (BADGE_STATUS_FILES.has(rel)) return false
+  const consts = new Map<string, string>()
+  const collect = (node: ts.Node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && ts.isStringLiteral(node.initializer)) {
+      consts.set(node.name.text, node.initializer.text)
+    }
+    ts.forEachChild(node, collect)
+  }
+  collect(parsed.sf)
+  let found = false
+  const visit = (node: ts.Node) => {
+    if (found) return
+    if (ts.isJsxElement(node) && node.openingElement.tagName.getText().split(".").pop() === "Badge") {
+      for (const child of node.children) {
+        if (ts.isJsxText(child) && BADGE_STATUS_WORDS.has(child.text.trim())) found = true
+        if (ts.isJsxExpression(child) && child.expression) {
+          const text = child.expression.getText()
+          if ([...BADGE_STATUS_WORDS].some((word) => text.includes(`"${word}"`) || text.includes(`'${word}'`))) found = true
+            if (ts.isIdentifier(child.expression)) {
+              const value = consts.get(child.expression.text)
+              if (value && BADGE_STATUS_WORDS.has(value)) found = true
+            }
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(parsed.sf)
+  return found
+}
+
+function listCellForced(parsed: ReturnType<typeof parseSource>): boolean {
+  let found = false
+  const visitItems = (node: ts.Node) => {
+    if (found) return
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      if (node.tagName.getText().split(".").pop() === "RecordList") {
+        for (const prop of node.attributes.properties) {
+          if (!ts.isJsxAttribute(prop) || !ts.isIdentifier(prop.name) || prop.name.text !== "items") continue
+          const init = prop.initializer
+          if (!init || !ts.isJsxExpression(init) || !init.expression) continue
+          const walk = (inner: ts.Node) => {
+            if (found) return
+            if (ts.isAsExpression(inner) && (inner.type.getText() === "any" || inner.type.getText() === "never")) found = true
+            if (ts.isSpreadAssignment(inner) || ts.isSpreadElement(inner)) found = true
+            ts.forEachChild(inner, walk)
+          }
+          walk(init.expression)
+        }
+      }
+    }
+    ts.forEachChild(node, visitItems)
+  }
+  visitItems(parsed.sf)
+  return found
+}
+
+function cardGivesStatusToPlainColumn(rel: string, source: string, files?: Map<string, string>): boolean {
+  if (!source.includes("<RecordList")) return false
+  const parsed = parseSource(rel, source)
+  const columns = columnParts(rel, source)
+  if (columns.unread) return false
+  let card = false
+  const route = routeForFile(rel)
+  const routes = route ? [route] : files ? pagesDrawing(rel, files) : []
+  for (const item of routes) {
+    const entry = listRegistryEntries().find((row) => row.route === item)
+    const design = entry ? recordListDesign(entry.type) : null
+    if (design?.phone === "cards") card = true
+  }
+  if (!card && !source.includes('page="/funding/approvals/')) return false
+  const plain = new Set<string>()
+  const visitColumns = (node: ts.Node) => {
+    if (ts.isObjectLiteralExpression(node)) {
+      let id = ""
+      let part = ""
+      for (const prop of node.properties) {
+        if (!ts.isPropertyAssignment(prop) || !ts.isIdentifier(prop.name)) continue
+        const init = ts.isAsExpression(prop.initializer) ? prop.initializer.expression : prop.initializer
+        if (!ts.isStringLiteral(init)) continue
+        if (prop.name.text === "id") id = init.text
+        if (prop.name.text === "part") part = init.text
+      }
+      if (id && (part === "fact" || part === "name" || part === "hidden")) plain.add(id)
+    }
+    ts.forEachChild(node, visitColumns)
+  }
+  visitColumns(parsed.sf)
+  let found = false
+  const visitItems = (node: ts.Node) => {
+    if (found) return
+    if (ts.isPropertyAssignment(node)) {
+      const key = ts.isIdentifier(node.name) || ts.isStringLiteral(node.name) ? node.name.text : ""
+      if (plain.has(key) && node.initializer.getText().includes("statusMap")) found = true
+    }
+    ts.forEachChild(node, visitItems)
+  }
+  visitItems(parsed.sf)
+  return found
+}
+
+function handBuiltRecordList(rel: string, source: string): boolean {
+  if (HAND_BUILT_EXCEPTIONS[rel]) return false
+  if (source.includes("<RecordList")) return false
+  const parsed = parseSource(rel, source)
+  let found = false
+  const visit = (node: ts.Node) => {
+    if (found) return
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === "map"
+    ) {
+      const body = node.arguments[0]?.getText() ?? ""
+      if (
+        (/<Link\b/.test(body) || /<a\b/.test(body)) &&
+        /\/(clients|appointments|funding|session-notes|contacts)\//.test(body)
+      ) {
+        found = true
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(parsed.sf)
+  return found
 }
 
 export function checkRecordListSource(
@@ -223,6 +429,9 @@ export function checkRecordListSource(
         binding.imported === "Table"
     ) ||
     reexportedTable(rel, source)
+  if (TABLE_EXCEPTIONS[rel] && ((rel.startsWith("app/") && rel.endsWith("/page.tsx")) || pageDefaultExport(rel, files))) {
+    hits.push(`${rel}: a table exception is a page`)
+  }
   if (usesTable && !TABLE_EXCEPTIONS[rel]) {
     hits.push(`${rel}: table outside RecordList`)
   }
@@ -248,8 +457,17 @@ export function checkRecordListSource(
     hits.push(`${rel}: a second list copies RecordList`)
   }
 
-  if (recordListDrawsBadge(parsed)) {
+  if (recordListDrawsBadge(parsed) || listCellForced(parsed)) {
     hits.push(`${rel}: a list cell contains a badge`)
+  }
+  if (cardGivesStatusToPlainColumn(rel, source, files)) {
+    hits.push(`${rel}: a card fact, name or hidden column is given a status`)
+  }
+  if ((rel.startsWith("app/") || rel.startsWith("components/")) && writesStatusMap(parsed)) {
+    hits.push(`${rel}: status map written outside lib/status`)
+  }
+  if ((rel.startsWith("app/") || rel.startsWith("components/")) && badgeShowsStatusWord(rel, parsed)) {
+    hits.push(`${rel}: a Badge shows a status word`)
   }
 
   for (const element of elements) {
@@ -291,7 +509,7 @@ export function checkRecordListSource(
     }
   }
 
-  // A hand-built record list on a list page: a repeated item that links to a record.
+  // A hand-built record list: a repeated item that links to a record.
   // Version lists, menus, trees and forms are not record lists.
   const listRoute = routeForFile(rel)
   const listEntry = listRoute
@@ -301,11 +519,12 @@ export function checkRecordListSource(
     listEntry &&
     isListType(listEntry.type) &&
     listEntry.route !== "/clients/[client_id]/claims" &&
-    /\.map\(/.test(source) &&
-    !source.includes("<RecordList")
+    handBuiltRecordList(rel, source)
   ) {
-    const recordLink = elements.some((element) => element.realName === "Link" || element.realName === "a")
-    if (recordLink) hits.push(`${rel}: a record list is built by hand`)
+    hits.push(`${rel}: a record list is built by hand`)
+  }
+  if (rel.startsWith("components/") && handBuiltRecordList(rel, source)) {
+    hits.push(`${rel}: a record list is built by hand`)
   }
 
   return hits
@@ -324,8 +543,12 @@ const brokenReexport = `export { Table as Grid } from "@/components/ui/table"`
 const brokenBadge = `export function Page() { return <RecordList page="/clients" columns={[{ id: "s", label: "Status", part: "status" }]} items={[{ key: "1", cells: { s: <StatusBadge status="active" statusMap={{}} /> } }]} empty="x" /> }`
 const brokenUnread = `const columns = makeColumns()\nexport function Page() { return <RecordList page="/clients" columns={columns} items={[]} empty="x" /> }`
 const brokenOtherPage = `export function ClientsTable() { return <RecordList page="/appointments" columns={[]} items={[]} empty="x" /> }`
-const brokenOwnMap = `const CLAIM_STATUS_CONFIG = { active: { label: "Active", variant: "success" } }`
-const brokenOwnBadge = `export function Pill() { return <Badge variant="success">Active</Badge> }`
+const brokenOwnMap = `const tones = { active: { label: "Active", variant: "success" } }\nexport function Pill() { return null }`
+const brokenOwnBadge = `export function Pill() { const word = "Active"; return <Badge variant="success">{word}</Badge> }`
+const brokenStar = `export * from "@/components/ui/table"`
+const brokenCast = `export function Page() { return <RecordList page="/clients" columns={[{ id: "n", label: "Name", part: "name" }]} items={[{ key: "1", cells: { n: (<span>A</span>) as never } }]} empty="x" /> }`
+const brokenHandComponent = `import Link from "next/link"\nexport function Rows({ rows }) { return <ul>{rows.map((row) => <li key={row.id}><Link href={"/clients/" + row.id}>{row.name}</Link></li>)}</ul> }`
+const brokenCardStatus = `export function Page() { return <RecordList page="/funding/approvals/[approval_id]" columns={[{ id: "no", label: "No.", part: "name" }, { id: "psq", label: "PSQ", part: "fact" }]} items={[{ key: "1", href: "/appointments/sample", cells: { no: "1", psq: { status: "completed", statusMap: {} } } }]} empty="x" /> }`
 const correct = `export function Page() { return <RecordList page="/clients" items={[]} columns={[]} empty="No clients yet." /> }`
 
 assert.ok(checkRecordListSource("app/clients/page.tsx", brokenTable).some((hit) => hit.includes("table")))
@@ -363,8 +586,28 @@ assert.ok(
   ).some((hit) => hit.includes("table"))
 )
 assert.deepEqual(checkRecordListSource("app/clients/page.tsx", correct), [])
-assert.ok(/const \w*STATUS\w*CONFIG\s*=/.test(brokenOwnMap))
-assert.ok(/<Badge\b[^>]*>\s*(Active|Inactive)\s*</.test(brokenOwnBadge))
+assert.ok(checkRecordListSource("components/funding/claim-pill.tsx", brokenOwnMap).some((hit) => hit.includes("status map")))
+assert.ok(checkRecordListSource("components/funding/claim-pill.tsx", brokenOwnBadge).some((hit) => hit.includes("Badge")))
+assert.ok(checkRecordListSource("components/grid.tsx", brokenStar).some((hit) => hit.includes("table")))
+assert.ok(checkRecordListSource("app/clients/page.tsx", brokenCast).some((hit) => hit.includes("badge")))
+assert.ok(checkRecordListSource("components/rows.tsx", brokenHandComponent).some((hit) => hit.includes("by hand")))
+assert.ok(
+  checkRecordListSource("app/funding/approvals/[approval_id]/page.tsx", brokenCardStatus).some((hit) =>
+    hit.includes("given a status")
+  )
+)
+assert.ok(
+  checkRecordListSource(
+    "components/session-notes/btp-targets-table.tsx",
+    "export default function TableView() { return null }",
+    new Map([
+      [
+        "app/session-notes/[session_note_id]/page.tsx",
+        `export { default } from "@/components/session-notes/btp-targets-table"`,
+      ],
+    ])
+  ).some((hit) => hit.includes("page"))
+)
 console.log("broken table outside RecordList:", checkRecordListSource("app/clients/page.tsx", brokenTable).join(" | "))
 console.log("broken hand-built record list:", checkRecordListSource("app/clients/page.tsx", brokenHand).join(" | "))
 console.log("broken role table:", checkRecordListSource("app/clients/page.tsx", brokenRole).join(" | "))
@@ -422,20 +665,6 @@ for (const entry of listRegistryEntries()) {
     }
   }
   if (!draws) offenders.push(`${rel}: list page does not use RecordList`)
-}
-
-for (const [rel, source] of files) {
-  if (!rel.startsWith("app/") && !rel.startsWith("components/")) continue
-  if (rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) continue
-  if (/const \w*STATUS\w*CONFIG\s*=/.test(source) || /statusMap=\{\{/.test(source)) {
-    offenders.push(`${rel}: status map written outside lib/status`)
-  }
-  if (/<Badge\b[^>]*>\s*(Active|Inactive)\s*</.test(source)) {
-    offenders.push(`${rel}: Active or Inactive shown as its own badge`)
-  }
-  if (rel !== "components/ui/status-badge.tsx" && /<Badge\b[^>]*>\s*\{[^}]*Active/.test(source)) {
-    offenders.push(`${rel}: Active or Inactive shown as its own badge`)
-  }
 }
 
 assert.deepEqual(offenders, [], `Record list guard failed:\n${offenders.map((row) => `  - ${row}`).join("\n")}`)

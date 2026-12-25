@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ChevronRight } from "lucide-react"
 
-import { RecordCard, RecordCardList } from "@/components/shared/details"
+import { RecordCard, RecordCardList, RecordStatusLine } from "@/components/shared/details"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   Table,
@@ -46,13 +46,20 @@ export type RecordListStatus = {
   statusMap: Record<string, StatusConfig>
 }
 
-/** A fact or name is plain text, a number, or a status. An action is the row's own control. */
-export type RecordListValue = string | number | RecordListStatus | null | undefined
+/** A fact or name is plain text or a number. A status column takes a status, or nothing. */
+export type RecordListFact = string | number | null | undefined
+export type RecordListValue = RecordListFact | RecordListStatus
+
+type CellFor<Part extends RecordListPart> = Part extends "action"
+  ? ReactNode
+  : Part extends "status" | "second-status"
+    ? RecordListStatus | null | undefined
+    : Part extends "hidden"
+      ? RecordListValue
+      : RecordListFact
 
 type RecordListCells<Columns extends readonly RecordListColumn[]> = {
-  [Column in Columns[number] as Column["id"]]: Column["part"] extends "action"
-    ? ReactNode
-    : RecordListValue
+  [Column in Columns[number] as Column["id"]]: CellFor<Column["part"]>
 }
 
 export type RecordListItem<Columns extends readonly RecordListColumn[] = readonly RecordListColumn[]> = {
@@ -102,7 +109,6 @@ function plainText(value: unknown): string {
 }
 
 function needsFactLabel(value: unknown): boolean {
-  if (isStatus(value)) return true
   const text = plainText(value).trim()
   if (text === "Yes" || text === "No") return true
   if (/^-?\d+(\.\d+)?$/.test(text)) return true
@@ -172,20 +178,12 @@ function factPieces(
     if (column.part !== "fact" && !(includeHidden && column.part === "hidden")) continue
     const value = item.cells[column.id]
     if (isEmpty(value)) continue
+    if (isStatus(value)) continue
     const drawn = drawValue(value)
     if (drawn == null) continue
     const auto = column.labelled || needsFactLabel(value)
-    if (auto && !isStatus(value)) {
-      pieces.push(withLabel(column.label, plainText(value)))
-    } else if (auto && isStatus(value)) {
-      pieces.push(
-        <span key={column.id}>
-          {column.label}: {drawn}
-        </span>
-      )
-    } else {
-      pieces.push(drawn)
-    }
+    if (auto) pieces.push(withLabel(column.label, plainText(value)))
+    else pieces.push(drawn)
   }
   return pieces
 }
@@ -199,6 +197,22 @@ function factLine(pieces: ReactNode[]): ReactNode {
       {piece}
     </span>
   ))
+}
+
+function extraStatusLines(
+  columns: readonly RecordListColumn[],
+  item: DrawnItem
+): { label: string; status: ReactNode }[] {
+  const lines: { label: string; status: ReactNode }[] = []
+  for (const column of columns) {
+    if (column.part !== "second-status") continue
+    const value = item.cells[column.id]
+    if (isEmpty(value)) continue
+    const drawn = drawValue(value)
+    if (drawn == null) continue
+    lines.push({ label: column.label, status: drawn })
+  }
+  return lines
 }
 
 function actionNode(columns: readonly RecordListColumn[], item: DrawnItem): ReactNode {
@@ -221,9 +235,8 @@ function SlimRow({
   const name = phoneNameNode(columns, item, phoneName)
   const facts = factLine(factPieces(columns, item, false))
   const status = columns.find((column) => column.part === "status")
-  const second = columns.find((column) => column.part === "second-status")
   const statusValue = status ? item.cells[status.id] : null
-  const secondValue = second ? item.cells[second.id] : null
+  const extras = extraStatusLines(columns, item)
   const canOpen = opens(item)
   const body = (
     <>
@@ -232,11 +245,9 @@ function SlimRow({
         {facts ? (
           <span className={cn("mt-0.5 block text-sm text-muted-foreground", wrap)}>{facts}</span>
         ) : null}
-        {second && !isEmpty(secondValue) ? (
-          <span className={cn("mt-0.5 block text-sm", wrap)}>
-            {second.label} {drawValue(secondValue)}
-          </span>
-        ) : null}
+        {extras.map((line) => (
+          <RecordStatusLine key={line.label} label={line.label} status={line.status} />
+        ))}
       </span>
       {status && !isEmpty(statusValue) ? <span className="shrink-0">{drawValue(statusValue)}</span> : null}
       {canOpen ? (
@@ -441,9 +452,7 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
         {drawn.map((item) => {
           if (item.replace) return <div key={item.key}>{item.replace}</div>
           const status = columns.find((column) => column.part === "status")
-          const second = columns.find((column) => column.part === "second-status")
           const statusValue = status ? item.cells[status.id] : null
-          const secondValue = second ? item.cells[second.id] : null
           const facts = factPieces(columns, item, true)
           return (
             <RecordCard
@@ -451,8 +460,7 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
               name={phoneNameNode(columns, item, phoneName)}
               facts={facts}
               status={!isEmpty(statusValue) ? drawValue(statusValue) : null}
-              secondStatus={!isEmpty(secondValue) ? drawValue(secondValue) : null}
-              secondStatusLabel={second?.label}
+              secondStatuses={extraStatusLines(columns, item)}
               problem={item.problem}
               href={item.href}
               onOpen={item.onOpen}

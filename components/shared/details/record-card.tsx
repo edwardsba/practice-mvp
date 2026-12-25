@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 
 import { EmptyValue } from "@/components/shared/details/empty-value"
+import { RecordStatusLine } from "@/components/shared/details/record-status-line"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
@@ -43,15 +44,14 @@ function hasName(name: ReactNode): boolean {
  * A person or contact (DP-6): optional role, name, key facts on one muted line,
  * and an arrow when the card opens something. An action sits beside the card,
  * never inside it. A screen reader reads role, name, then details.
- * A status sits under the facts. A second status is its own line, with its label.
+ * A status sits under the facts. Each extra status is its own line, with its label.
  */
 export function RecordCard({
   role,
   name,
   facts,
   status,
-  secondStatus,
-  secondStatusLabel,
+  secondStatuses,
   problem,
   href,
   onOpen,
@@ -64,8 +64,8 @@ export function RecordCard({
   name?: ReactNode
   facts?: readonly ReactNode[]
   status?: ReactNode
-  secondStatus?: ReactNode
-  secondStatusLabel?: string
+  /** Extra statuses, each on its own line with its label. */
+  secondStatuses?: readonly { label: string; status: ReactNode }[]
   /** A problem state. The card uses the shared problem colour. */
   problem?: boolean
   href?: string
@@ -112,12 +112,9 @@ export function RecordCard({
           </span>
         ) : null}
         {status ? <span className="mt-1 block">{status}</span> : null}
-        {secondStatus ? (
-          <span className="mt-1 block text-sm break-words [overflow-wrap:anywhere]">
-            {secondStatusLabel ? `${secondStatusLabel} ` : null}
-            {secondStatus}
-          </span>
-        ) : null}
+        {(secondStatuses ?? []).map((line) => (
+          <RecordStatusLine key={line.label} label={line.label} status={line.status} />
+        ))}
       </span>
       {opens ? (
         <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />

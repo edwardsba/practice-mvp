@@ -2,7 +2,7 @@ import { SessionNotesFilter } from "@/app/session-notes/session-notes-filter"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { ASQ_STATUS_CONFIG, PSQ_STATUS_CONFIG, SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
+import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
 import { formatClientNameLastFirst } from "@/lib/appointments/format"
 import { requirePractitionerContext } from "@/lib/auth"
 import {
@@ -75,14 +75,8 @@ export default async function SessionNotesPage({
             date: formatSessionNoteDate(note.sessionDate),
             time: formatSessionNoteTime(note.sessionTime),
             status: { status: note.status, statusMap: SESSION_NOTE_STATUS_CONFIG },
-            psq: (() => {
-              const status = psqListStatus(note.preSessionBatterySentAt, note.psqBatteryStatus)
-              return status ? { status, statusMap: PSQ_STATUS_CONFIG } : null
-            })(),
-            asq: (() => {
-              const status = asqListStatus(note.asqCompleted)
-              return status ? { status, statusMap: ASQ_STATUS_CONFIG } : null
-            })(),
+            psq: psqListStatus(note.preSessionBatterySentAt, note.psqBatteryStatus),
+            asq: asqListStatus(note.asqCompleted),
           },
         }))}
       />

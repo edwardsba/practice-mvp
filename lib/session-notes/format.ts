@@ -7,6 +7,7 @@ import {
   SESSION_NOTE_STATUS_LABELS,
   type SessionNoteStatus,
 } from "@/lib/session-notes/constants"
+import { ASQ_STATUS_CONFIG, PSQ_STATUS_CONFIG, type StatusConfig } from "@/lib/status"
 
 export function formatSessionNoteDate(value: string | Date | null): string {
   return formatAppointmentDate(value)
@@ -84,19 +85,24 @@ export function deriveAsqStatus(
   )
 }
 
-/** A list status, or no status when the questionnaire was not sent. */
+type ListStatusCell = {
+  status: string
+  statusMap: Record<string, StatusConfig>
+}
+
+/** A list status cell, or nothing when the questionnaire was not sent. */
 export function psqListStatus(
   preSessionBatterySentAt: Date | null | undefined,
   batteryStatus: string | null | undefined
-): "sent" | "completed" | null {
+): ListStatusCell | null {
   const status = derivePsqStatus(preSessionBatterySentAt, batteryStatus)
-  return status === "not_sent" ? null : status
+  return status === "not_sent" ? null : { status, statusMap: PSQ_STATUS_CONFIG }
 }
 
-/** A list status, or no status when the questionnaire is not done. */
+/** A list status cell, or nothing when the questionnaire is not done. */
 export function asqListStatus(
   asqCompleted: boolean | null | undefined
-): "completed" | null {
+): ListStatusCell | null {
   const status = deriveAsqStatus(asqCompleted)
-  return status === "not_done" ? null : status
+  return status === "not_done" ? null : { status, statusMap: ASQ_STATUS_CONFIG }
 }

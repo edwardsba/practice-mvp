@@ -112,8 +112,7 @@ const statusCard = html(
     name: "Sample",
     facts: ["Face to face"],
     status: "Draft",
-    secondStatus: "Finalised",
-    secondStatusLabel: "Session note",
+    secondStatuses: [{ label: "Session note", status: "Finalised" }],
     href: "/appointments/sample",
   })
 )

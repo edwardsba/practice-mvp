@@ -17,7 +17,7 @@ import {
   psqListStatus,
 } from "@/lib/session-notes/format"
 import { loadSessionNotesForPractice } from "@/lib/session-notes/load"
-import { ASQ_STATUS_CONFIG, PSQ_STATUS_CONFIG, SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
+import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
 
 export default async function ClientSessionNotesPage({
   params,
@@ -88,14 +88,8 @@ export default async function ClientSessionNotesPage({
             date: formatSessionNoteDate(note.sessionDate),
             time: formatSessionNoteTime(note.sessionTime),
             status: { status: note.status, statusMap: SESSION_NOTE_STATUS_CONFIG },
-            psq: (() => {
-              const status = psqListStatus(note.preSessionBatterySentAt, note.psqBatteryStatus)
-              return status ? { status, statusMap: PSQ_STATUS_CONFIG } : null
-            })(),
-            asq: (() => {
-              const status = asqListStatus(note.asqCompleted)
-              return status ? { status, statusMap: ASQ_STATUS_CONFIG } : null
-            })(),
+            psq: psqListStatus(note.preSessionBatterySentAt, note.psqBatteryStatus),
+            asq: asqListStatus(note.asqCompleted),
             pdf:
               note.status === "finalised" && note.pdfStoragePath ? (
                 <SessionNotePdfDownloadLink sessionNoteId={note.sessionNoteId} />

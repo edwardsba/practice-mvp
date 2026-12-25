@@ -172,6 +172,54 @@ Still not record lists, left as they are: menus, answers, family trees, document
 - Appointment types still showed No-show as an outline badge before this round. A list cell cannot hold a badge.
 - Client appointments still has an unused `returnTo`.
 
+## LT.1.2 — a status always sits beside its own label
+
+Branch stayed `test/lt1-lists` at `b986287169d5431d4ecc7b4fa4c2c630f18f8472`. Not merged to `main`. No migration. No database writes.
+
+### What changed
+
+- `components/shared/record-list/record-list.tsx` — a fact is text or a number. A status or second-status column takes a status, or nothing. Each second-status column draws its own line, in column order, after the main status. A status is not drawn in the facts line.
+- `components/shared/details/record-status-line.tsx` — the shared line used by the slim row and the card. The label and the status stay together.
+- `components/shared/details/record-card.tsx` — takes a list of extra status lines.
+- `app/funding/approvals/[approval_id]/page.tsx` — PSQ is a second status. It was the only list that passed a status as a fact.
+- `lib/session-notes/format.ts` — `psqListStatus` and `asqListStatus` return the whole cell, or nothing.
+- The results page is back in `app/clients/[client_id]/results/[result_id]/page.tsx`. Only the score tables moved, into `components/assessments/answers/assessment-result-score-tables.tsx`.
+- `lib/ui/record-list-guard.selftest.ts` — catches a status on a card fact, a hand-built record list in a component, `export *` from the table, a status map under any name, a Badge status word including through a variable, and a drawn cell forced with `as never`, `as any` or a spread. A table exception cannot be a page or the default export of one.
+- `components/clients/referral-funding-quick-view.tsx` stays. Reason: decided with cards and sections.
+- Design guide LS-1, LS-6, GU-9 and the change log.
+- The tap test checks that a status is not in the facts line, that two extra statuses each have their own labelled line, and that an empty one leaves none.
+
+### Completeness check
+
+Searched every list for a status passed as a fact, name or card column. Only the funding approval appointments list did that, and PSQ is now a second status. Hidden PSQ and ASQ on the session note Find lists stay hidden, because only the table shows them.
+
+Searched components for a repeated item that links to a record. `referral-funding-quick-view.tsx` is one. It was left, and named with its reason. The client's claims folding cards stay, as the approved exception.
+
+### Choices and assumptions
+
+- The record panel and the appointment details keep the same extra status lines, because they use the shared list.
+- Score tables that shared the same item-and-response table use one component, so the look stays the same.
+- Reporting status maps stay in `lib/funding/reporting-status.ts`. The new map check covers pages and components.
+
+### Anything unsure
+
+- Ben should confirm the referral quick view stays as cards and sections.
+- The results page was compared by keeping the same table markup. The screens were not opened here.
+
+### Checks
+
+- `npx tsc --noEmit` — pass.
+- `npm run test:guards` — pass, including the back-arrow baseline for all 78 pages.
+- `npm run build` — pass.
+- Every `*.selftest.ts` and `*.selftest.tsx` except `lib/reports/tom-example-db.selftest.ts` — 170 files, all pass.
+- `npx eslint .` — 23 errors, 67 warnings.
+- The back-arrow baseline for all 78 pages did not change.
+- Phone-width check — not run. The app needs a database and a signed-in practitioner.
+
+### Noticed outside the round
+
+- Client appointments still has an unused `returnTo`.
+
 ## Privacy
 
 None. No new field, column or log entry. Tests and this note use sample ids and stand-in words. No client names.

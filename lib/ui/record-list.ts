@@ -4,6 +4,7 @@
  */
 
 import type { PageType } from "@/lib/navigation/page-types"
+import { InternalError } from "@/lib/ui/user-message"
 
 export type RecordListPhoneDesign = "slim" | "cards"
 export type RecordListWideDesign = "table" | "cards"
@@ -40,7 +41,7 @@ export function recordListDesign(type: PageType): RecordListDesign | null {
 export function recordListDesignOrThrow(type: PageType, page: string): RecordListDesign {
   const design = recordListDesign(type)
   if (!design) {
-    throw new Error(`RecordList cannot draw ${page} (${type})`)
+    throw new InternalError(`RecordList cannot draw ${page} (${type})`)
   }
   return design
 }

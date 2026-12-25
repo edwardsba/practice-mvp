@@ -42,7 +42,6 @@ function findItem(overrides: Partial<RecordListItem> = {}): RecordListItem {
 
 async function main() {
   // Find list: slim rows on a phone, table from 640 px. Hidden email stays in the table.
-  let opened = ""
   let close = await show(
     <RecordList
       page="/clients"
@@ -282,7 +281,6 @@ async function main() {
   assert.deepEqual(recordListDesign("overview:home"), { phone: "cards", wide: "cards" })
   assert.deepEqual(recordListDesign("details:record"), { phone: "cards", wide: "table" })
 
-  void opened
   console.log("record-list.dom.selftest.tsx: ok")
 }
 

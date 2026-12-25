@@ -19,6 +19,7 @@ import {
   type PageRegistryKey,
 } from "@/lib/navigation/page-registry"
 import { recordListDesignOrThrow } from "@/lib/ui/record-list"
+import { InternalError } from "@/lib/ui/user-message"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
@@ -311,17 +312,17 @@ export function RecordList({
 }) {
   const entry = getPageEntry(page)
   if (!entry) {
-    throw new Error("RecordList needs a registered page")
+    throw new InternalError("RecordList needs a registered page")
   }
   const design = recordListDesignOrThrow(entry.type, page)
 
   if (process.env.NODE_ENV !== "production") {
     const opensSomething = items.some((item) => opens(item) || Boolean(item.replace) || Boolean(item.onOpen))
     if (columns.some((column) => column.part === "hidden") && items.length > 0 && !opensSomething) {
-      throw new Error("RecordList can hide a detail only when the item opens something")
+      throw new InternalError("RecordList can hide a detail only when the item opens something")
     }
     if (design.phone === "cards" && columns.some((column) => column.part === "hidden")) {
-      throw new Error("A card shows everything")
+      throw new InternalError("A card shows everything")
     }
   }
 

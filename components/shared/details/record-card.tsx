@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 
 import { EmptyValue } from "@/components/shared/details/empty-value"
+import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 const cardClass =
@@ -22,11 +23,16 @@ function hasName(name: ReactNode): boolean {
  * A person or contact (DP-6): optional role, name, key facts on one muted line,
  * and an arrow when the card opens something. An action sits beside the card,
  * never inside it. A screen reader reads role, name, then details.
+ * A status sits under the facts. A second status is its own line, with its label.
  */
 export function RecordCard({
   role,
   name,
   facts,
+  status,
+  secondStatus,
+  secondStatusLabel,
+  problem,
   href,
   onOpen,
   action,
@@ -37,6 +43,11 @@ export function RecordCard({
   role?: string
   name?: ReactNode
   facts?: readonly (string | null | undefined)[]
+  status?: ReactNode
+  secondStatus?: ReactNode
+  secondStatusLabel?: string
+  /** A problem state. The card uses the shared problem colour. */
+  problem?: boolean
   href?: string
   onOpen?: () => void
   action?: ReactNode
@@ -59,7 +70,8 @@ export function RecordCard({
           <span
             className={cn(
               "block text-sm font-semibold break-words [overflow-wrap:anywhere]",
-              roleText && "mt-0.5"
+              roleText && "mt-0.5",
+              problem && statusColours.problem.text
             )}
           >
             {name}
@@ -70,8 +82,20 @@ export function RecordCard({
           </span>
         ) : null}
         {line ? (
-          <span className="mt-0.5 block text-sm text-muted-foreground break-words [overflow-wrap:anywhere]">
+          <span
+            className={cn(
+              "mt-0.5 block text-sm text-muted-foreground break-words [overflow-wrap:anywhere]",
+              problem && statusColours.problem.text
+            )}
+          >
             {line}
+          </span>
+        ) : null}
+        {status ? <span className="mt-1 block">{status}</span> : null}
+        {secondStatus ? (
+          <span className="mt-1 block text-sm break-words [overflow-wrap:anywhere]">
+            {secondStatusLabel ? `${secondStatusLabel} ` : null}
+            {secondStatus}
           </span>
         ) : null}
       </span>
@@ -81,12 +105,14 @@ export function RecordCard({
     </>
   )
 
+  const look = cn(
+    cardClass,
+    problem && statusColours.problem.soft,
+    "hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  )
+
   const card = href ? (
-    <Link
-      href={href}
-      aria-label={ariaLabel}
-      className={cn(cardClass, "hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}
-    >
+    <Link href={href} aria-label={ariaLabel} className={look}>
       {body}
     </Link>
   ) : onOpen ? (
@@ -95,12 +121,12 @@ export function RecordCard({
       type="button"
       aria-label={ariaLabel}
       onClick={onOpen}
-      className={cn(cardClass, "hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}
+      className={look}
     >
       {body}
     </button>
   ) : (
-    <div className={cardClass}>{body}</div>
+    <div className={cn(cardClass, problem && statusColours.problem.soft)}>{body}</div>
   )
 
   if (!action) return card
@@ -108,7 +134,13 @@ export function RecordCard({
   return (
     <div className="flex items-start gap-2">
       <div className="min-w-0 flex-1">{card}</div>
-      <div className="shrink-0">{action}</div>
+      <div
+        className="shrink-0"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
+      >
+        {action}
+      </div>
     </div>
   )
 }

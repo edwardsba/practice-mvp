@@ -107,6 +107,21 @@ const noRole = html(createElement(RecordCard, { name: "Sam Lee", facts: ["Siblin
 assert.doesNotMatch(noRole, /text-xs font-normal text-muted-foreground/)
 console.log("ok — a card with no role has no role line")
 
+const statusCard = html(
+  createElement(RecordCard, {
+    name: "Sample",
+    facts: ["Face to face"],
+    status: "Draft",
+    secondStatus: "Finalised",
+    secondStatusLabel: "Session note",
+    href: "/appointments/sample",
+  })
+)
+assert.match(statusCard, /Draft/)
+assert.match(statusCard, /Session note/)
+assert.match(statusCard, /Finalised/)
+console.log("ok — a card can show a status under the facts")
+
 const cardList = html(
   createElement(
     RecordCardList,

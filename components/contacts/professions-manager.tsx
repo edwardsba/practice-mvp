@@ -7,15 +7,8 @@ import {
   type ContactsFormState,
 } from "@/lib/actions/contacts"
 import { TextField } from "@/components/shared/fields"
+import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 
 export function ProfessionsManager({
   practiceId,
@@ -52,30 +45,15 @@ export function ProfessionsManager({
         </p>
       ) : null}
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Profession</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {professions.length === 0 ? (
-              <TableRow>
-                <TableCell className="h-20 text-center text-muted-foreground">
-                  No professions yet.
-                </TableCell>
-              </TableRow>
-            ) : (
-              professions.map((profession) => (
-                <TableRow key={profession.professionId}>
-                  <TableCell>{profession.professionName}</TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/settings/professions"
+        empty="No professions yet."
+        columns={[{ id: "name", label: "Profession", part: "name" }]}
+        items={professions.map((profession) => ({
+          key: profession.professionId,
+          cells: { name: profession.professionName },
+        }))}
+      />
     </div>
   )
 }

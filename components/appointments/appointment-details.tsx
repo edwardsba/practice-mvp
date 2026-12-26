@@ -3,7 +3,6 @@
 import { PageHeader } from "@/components/shared/page-header"
 
 import { useState } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 
 import { PreSessionBatteryStatus } from "@/app/appointments/[appointment_id]/pre-session-battery-status"
@@ -20,7 +19,7 @@ import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-
 import { CardEditButton } from "@/components/shared/card-corner"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import { formatCurrency } from "@/lib/appointment-types/format"
 import {
@@ -128,24 +127,20 @@ export function AppointmentDetails({
             First appointment for {appointment.clientFirstName}. Send welcome
             email?
           </p>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 w-full sm:w-auto"
-              onClick={() => setPromptHidden(true)}
-            >
-              Not now
-            </Button>
-            <Button
-              type="button"
-              className="min-h-11 w-full sm:w-auto"
-              disabled={Boolean(blockedReason)}
-              onClick={openWelcomeSend}
-            >
+          <ButtonRow
+        main={
+          <Button kind="main" type="button" disabled={Boolean(blockedReason)} onClick={openWelcomeSend}>
               Send welcome email
             </Button>
-          </div>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" type="button" onClick={() => setPromptHidden(true)}>
+              Not now
+            </Button>
+          </>
+        }
+      />
           {blockedReason ? (
             <p className="text-sm text-muted-foreground">{blockedReason}</p>
           ) : null}
@@ -167,11 +162,7 @@ export function AppointmentDetails({
         )}
         action={
           linkedSessionNote ? (
-            <Button asChild variant="default">
-              <Link href={`/session-notes/${linkedSessionNote.sessionNoteId}`}>
-                View session note
-              </Link>
-            </Button>
+            <Button kind="main" href={`/session-notes/${linkedSessionNote.sessionNoteId}`}>View session note</Button>
           ) : (
             <form
               action={createDraftSessionNote.bind(
@@ -180,7 +171,7 @@ export function AppointmentDetails({
                 appointmentId,
               )}
             >
-              <Button type="submit" variant="default">
+              <Button kind="main" type="submit">
                 Add session note
               </Button>
             </form>
@@ -368,13 +359,7 @@ export function AppointmentDetails({
                 action={
                   current.welcomeEmailSentAt ? undefined : (
                     <div className="space-y-1">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={Boolean(blockedReason)}
-                        onClick={openWelcomeSend}
-                      >
+                      <Button kind="secondary" type="button" disabled={Boolean(blockedReason)} onClick={openWelcomeSend}>
                         Send welcome email
                       </Button>
                       {blockedReason ? (

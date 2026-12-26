@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 
 import { FlexibleDateField, FlexibleRangeField } from "@/components/shared/date-fields"
 import { SingleChoiceField, TextField, TickField } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { AddButton, Button } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   addAnotherListButtonLabel,
@@ -939,13 +939,14 @@ export function ListEntryInput({
                     })}
                   </p>
                   {!disabled ? (
-                    <button
+                    <Button
+                      kind="delete"
                       type="button"
-                      className="text-sm text-muted-foreground underline-offset-4 hover:text-destructive hover:underline"
+                      aria-label={`Remove ${listCardTitle("person", person, config, index, { seedTitle, omitNumber: omitCardNumber })}`}
                       onClick={() => requestRemoveCard(index)}
                     >
                       Remove
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
                 {showSeedHint ? (
@@ -978,13 +979,14 @@ export function ListEntryInput({
                   })}
                 </p>
                 {!disabled ? (
-                  <button
+                  <Button
+                    kind="delete"
                     type="button"
-                    className="text-sm text-muted-foreground underline-offset-4 hover:text-destructive hover:underline"
+                    aria-label={`Remove ${listCardTitle("history", history, config, index, { omitNumber: omitCardNumber })}`}
                     onClick={() => requestRemoveCard(index)}
                   >
                     Remove
-                  </button>
+                  </Button>
                 ) : null}
               </div>
               {renderHistoryFields(history, (next) => updateCard(index, next), index)}
@@ -994,14 +996,9 @@ export function ListEntryInput({
 
         {!disabled && allowAdd ? (
           <div className="space-y-1">
-            <button
-              type="button"
-              disabled={addBlocked}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-dashed px-3 text-sm disabled:opacity-50"
-              onClick={startAdd}
-            >
+            <AddButton disabled={addBlocked} onClick={startAdd}>
               {addButtonText}
-            </button>
+            </AddButton>
             {addBlocked ? (
               <button
                 type="button"
@@ -1045,18 +1042,14 @@ export function ListEntryInput({
                   : `Entry ${personNumber}`}
             </p>
             {!disabled ? (
-              <button
-                type="button"
-                className="text-sm text-muted-foreground hover:text-destructive"
-                onClick={removeOpen}
-              >
+              <Button kind="delete" type="button" onClick={removeOpen}>
                 Remove
-              </button>
+              </Button>
             ) : null}
           </div>
           {mode === "person" ? renderPersonFields() : renderHistoryFields(draft as HistoryListEntry, setDraft)}
           {!disabled ? (
-            <Button type="button" className="min-h-11 w-full" onClick={commitOpen}>
+            <Button kind="main" type="button" onClick={commitOpen}>
               Done
             </Button>
           ) : null}
@@ -1064,13 +1057,7 @@ export function ListEntryInput({
       ) : null}
 
       {!disabled && allowAdd && openIndex == null ? (
-        <button
-          type="button"
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-dashed px-3 text-sm"
-          onClick={startAdd}
-        >
-          {addButtonText}
-        </button>
+        <AddButton onClick={startAdd}>{addButtonText}</AddButton>
       ) : null}
     </div>
   )

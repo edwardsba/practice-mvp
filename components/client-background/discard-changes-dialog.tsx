@@ -1,10 +1,10 @@
 "use client"
 
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -36,22 +36,18 @@ export function DiscardChangesDialog({
             You have unsaved changes. Discard them, or keep editing.
           </DialogDescription>
         </DialogHeader>
-        <DialogFooter className="gap-2 sm:justify-end">
-          <button
-            type="button"
-            className="inline-flex min-h-10 items-center rounded-md border px-3 text-sm"
-            onClick={onKeepEditing}
-          >
-            Keep editing
-          </button>
-          <button
-            type="button"
-            className="inline-flex min-h-10 items-center rounded-md bg-destructive px-3 text-sm text-destructive-foreground"
-            onClick={onDiscard}
-          >
-            Discard
-          </button>
-        </DialogFooter>
+        <ButtonRow
+          main={
+            <Button kind="delete" type="button" onClick={onDiscard}>
+              Discard
+            </Button>
+          }
+          secondary={
+            <Button kind="secondary" type="button" onClick={onKeepEditing}>
+              Keep editing
+            </Button>
+          }
+        />
       </DialogContent>
     </Dialog>
   )

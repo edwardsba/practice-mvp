@@ -6,7 +6,7 @@ import Link from "next/link"
 import { Menu } from "lucide-react"
 
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
-import { Button } from "@/components/ui/button"
+import { cardCornerIconLook } from "@/lib/ui/button-look"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,21 +21,16 @@ import type { TreatmentPlanEmailVariables } from "@/lib/email/treatment-plan-tem
 export function MenuTriggerButton({
   label,
   ...rest
-}: { label: string } & Omit<
-  React.ComponentProps<typeof Button>,
-  "children" | "className" | "variant" | "size"
->) {
+}: { label: string } & Omit<React.ComponentProps<"button">, "children" | "className">) {
   return (
-    <Button
+    <button
       {...rest}
       type="button"
-      variant="outline"
-      size="icon-sm"
-      className="relative size-7 shrink-0 after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']"
+      className={cardCornerIconLook}
       aria-label={label}
     >
       <Menu className="size-4" aria-hidden />
-    </Button>
+    </button>
   )
 }
 

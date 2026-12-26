@@ -1,10 +1,9 @@
-import Link from "next/link"
 
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 import { getEmailTemplates } from "@/lib/actions/email-templates"
 import { requirePractitionerContext } from "@/lib/auth"
 import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
@@ -25,9 +24,7 @@ export default async function EmailTemplatesPage() {
           page="/settings/email-templates"
           title="Email templates"
           action={
-            <Button asChild>
-              <Link href="/settings/email-templates/new">Add template</Link>
-            </Button>
+            <Button kind="main" href="/settings/email-templates/new">+ Add template</Button>
           }
         />
 

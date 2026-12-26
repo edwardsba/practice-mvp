@@ -19,7 +19,7 @@ import {
 } from "@/components/crisis-plan/form-fields"
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
 import { DateField } from "@/components/shared/date-fields"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import {
   BECOMING_UNWELL_OPTIONS,
@@ -244,18 +244,21 @@ export function CrisisPlanForm({
           </p>
         ) : null}
 
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={previewPending}>
+        <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={previewPending}>
             {previewPending ? "Generating preview…" : "Finalise"}
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => router.push(cancelHref)}
+        }
+        secondary={
+          <>
+          <Button kind="secondary" type="button" onClick={() => router.push(cancelHref)}
           >
             Cancel
           </Button>
-        </div>
+          </>
+        }
+      />
       </form>
 
       {showPreviewModal ? (

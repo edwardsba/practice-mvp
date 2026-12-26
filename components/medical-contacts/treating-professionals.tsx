@@ -1,7 +1,6 @@
 "use client"
 
-import { PlusCircle } from "lucide-react"
-
+import { AddButton } from "@/components/shared/buttons"
 import { RecordCard, RecordCardList } from "@/components/shared/details"
 import { formatAustralianPhone } from "@/lib/format/phone"
 import type { MedicationSupervisionRecord } from "@/lib/client-background/types"
@@ -147,7 +146,7 @@ export function TreatingProfessionals({
   onOpenContact,
   onOpenMissing,
   onAdd,
-  addLabel = "Add treating professional",
+  addLabel = "+ Add treating professional",
 }: {
   contacts: readonly TreatingProfessional[]
   medication: MedicationSupervisionRecord | null | undefined
@@ -185,14 +184,7 @@ export function TreatingProfessionals({
       </RecordCardList>
       {onAdd ? (
         <div className="pt-2">
-          <button
-            type="button"
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-            onClick={onAdd}
-          >
-            <PlusCircle className="size-4" aria-hidden />
-            {addLabel}
-          </button>
+          <AddButton onClick={onAdd}>{addLabel}</AddButton>
         </div>
       ) : null}
     </div>

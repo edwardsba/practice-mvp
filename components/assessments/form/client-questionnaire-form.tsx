@@ -5,7 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import { AssessmentHeader } from "@/components/assessments/form/assessment-header"
 import { AssessmentInstructions } from "@/components/assessments/form/assessment-instructions"
-import { FormActions } from "@/components/assessments/form/form-actions"
+import { SubmitErrorLine } from "@/components/assessments/form/submit-error-line"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import {
   QuestionPanel,
   QuestionnaireNote,
@@ -358,11 +359,20 @@ export function ClientQuestionnaireForm({
       </div>
 
       <div className="mt-8 space-y-3 border-t pt-4">
-        <FormActions
-          errorMessage={countLine}
-          primaryLabel={primaryLabel}
+        <ButtonRow
           pending={loading}
-          onPrimary={() => void handleSubmit()}
+          error={<SubmitErrorLine message={countLine} />}
+          main={
+            <Button
+              kind="main"
+              type="button"
+              pending={loading}
+              pendingWords="Submitting…"
+              onClick={() => void handleSubmit()}
+            >
+              {primaryLabel}
+            </Button>
+          }
         />
       </div>
     </div>

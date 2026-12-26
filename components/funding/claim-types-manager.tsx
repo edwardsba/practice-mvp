@@ -5,7 +5,7 @@ import { useActionState, useEffect, useState } from "react"
 import { upsertClaimType, type FundingFormState } from "@/lib/actions/funding"
 import { TextField } from "@/components/shared/fields"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 
 export function ClaimTypesManager({
   practiceId,
@@ -63,8 +63,8 @@ function AddClaimTypeForm({ practiceId }: { practiceId: string }) {
         required
         placeholder="e.g. Medicare"
         action={
-          <Button type="submit" disabled={pending}>
-            {pending ? "Adding…" : "Add claim type"}
+          <Button kind="main" type="submit" disabled={pending}>
+            {pending ? "Adding…" : "+ Add claim type"}
           </Button>
         }
       />
@@ -112,14 +112,20 @@ function EditClaimTypeForm({
         defaultValue={defaultName}
         required
         action={
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" size="sm" disabled={pending}>
+          <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
               Save
             </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={onDone}>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" type="button" onClick={onDone}>
               Cancel
             </Button>
-          </div>
+          </>
+        }
+      />
         }
       />
     </form>

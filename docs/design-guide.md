@@ -64,7 +64,9 @@
 | asChild children | `checkAsChildSource` in `lib/ui/guard-tools.ts` | GU-10 | `lib/ui/as-child-guard.selftest.ts` |
 | A page in memory | `lib/testing/real-dom.tsx` | GU-10 | `components/shared/document-menu/document-menu.dom.selftest.tsx` |
 | Back button | `BackButton` | PG-2, NV | `lib/navigation/page-registry-guard.selftest.ts` |
-| Buttons | `Button` | BT-1 | — |
+| Buttons | `Button`, `ButtonRow`, `AddButton` and `IconButton` in `components/shared/buttons/` | BT-1, BT-8 | `lib/ui/button-guard.selftest.ts` (fails by default), `components/shared/buttons/buttons.dom.selftest.tsx` |
+| Button looks | `lib/ui/button-look.ts` | BT-1 | `lib/ui/button-guard.selftest.ts` (fails by default) |
+| Button words | `lib/ui/button-words.ts` | BT-10 | `lib/ui/button-guard.selftest.ts` (fails by default) |
 | Status colours | `lib/ui/status-colours.ts` | CL-1 | `lib/ui/status-colours-guard.selftest.ts` |
 | Assessment form parts | `components/assessments/form/` | AT | assessment guards in `npm run test:guards` |
 | Client answer line | `ClientAnswerLine` in `components/client-background/client-answer-line.tsx` | IV-3 | `lib/ui/client-answer-line-guard.selftest.ts` |
@@ -96,6 +98,8 @@ Small words are 14 px muted grey in sentence case. Never capitals, never letter-
 
 Exceptions, with their reasons: the assessment header, the results header and the interview header stay as they are (AT, AT-23, IV), including Edit beside the title on results, because those templates have their own header rules. The calendar on a phone keeps its layout, with a title for screen readers only. Client forms and sign-in are outside this round.
 
+A page's one main action stays in the header and stays the main kind (BT-1). `PageHeader` draws it at 44 px: full width on a phone, natural width from 640 px. It takes one action.
+
 - **PG-2 Back.** `BackButton` sits above the header and follows section 13 (NV): it goes one step up the hierarchy and reads "← Back to …". Never a browser back. Its tap area is at least 44 px tall, and it sits close to the title. It takes no look from the page. Where it sits inside a sticky assessment bar, the bar sets the spacing. A client's name in the back label is the screen name (TX-6).
 - **PG-3 Width.** Every signed-in page puts its header and content in one `PageBody`. The page passes its route and nothing about look. `PageBody` is the page's one column. The width comes from the page label, in `lib/ui/page-width.ts`:
 
@@ -109,7 +113,7 @@ Exceptions, with their reasons: the assessment header, the results header and th
 - **PG-5 Actions.** One main button per page. Below 640 px it has its own full-width line under the title, 44 px tall. From 640 px it sits at the top right. Sentence case. Actions for one section sit in that section's header or footer, never floating. Assessment forms are the exception: their Save, Submit or Complete is at the end of the form (FM-14).
 - **PG-6 Long forms** (Practitioner assessments, Client forms and the interview) use foldable sections (PG-9) with progress chips at the top (AT-6); sections are lettered (AT-10), except in the interview (IV). Practitioner assessments have one Submit for the whole form; the interview has one Confirm per section. A form with only one section has no chips and no foldable section (FM-15). **Progress chips** show where you are: the current section is dark; not started is grey; started with work left is amber; done is green. On a form split into pages, the current chip is the page you're on; on a one-page form it's the section you're looking at, and it follows as you scroll.
 - **PG-7 Edit in the card corner.** Edit never sits in the page header. It is a small outline "Edit" button in the top right corner of the card it changes. `SectionCard` draws `CardCorner` itself. The page passes only the controls: `CardEditLink`, `CardEditButton`, `CardCornerLink`, `CardCornerButton`, `DocumentMenu`, or the client menu. Pages do not import `CardCorner`. The visible button is 28 px tall, level with the middle of the card heading. The tap area is 44 px tall, from an invisible layer, and does not overlap the menu's tap area. The corner never changes the height of the card heading. "Edit / Create new version" may wrap. Only the shared corner sets this look. The top of the page is kept for what the page is about. Exceptions: results keep Edit beside the title (AT-23); the session note keeps "Edit / Create new version", because tapping it creates the version straight away. That control is a form in the corner, and submitting it still creates the version straight away.
-- **PG-8 Document menu.** One shared `DocumentMenu`: the same ☰ button as the Client details Summary card, beside Edit in the same card corner. The button is 28 px, with a 16 px icon, and a 44 px tap area. The accessible name says what it is, such as "Crisis plan menu". The child of the menu trigger passes on every property it is given. Send always opens the shared send panel. With no email on file, Send is disabled and the reason shows in the menu under it, lined up with the item above (BT-4). The top of the page is kept for what the page is about.
+- **PG-8 Document menu.** One shared `DocumentMenu`: the same ☰ button as the Client details Summary card, beside Edit in the same card corner. The button is 28 px, with a 16 px icon, and a 44 px tap area. Its look comes from `lib/ui/button-look.ts`. The accessible name says what it is, such as "Crisis plan menu". The child of the menu trigger passes on every property it is given. Send always opens the shared send panel. With no email on file, Send is disabled and the reason shows in the menu under it, lined up with the item above (BT-4). The top of the page is kept for what the page is about.
 - **PG-9 Folding cards.** A folding card is `FoldingCard`: the same card, with the Background page's arrow. The whole heading is the button, at least 44 px tall. The body stays in the page when closed, and is only hidden, including from the keyboard and screen readers. When closed, it can show a short summary. The page's label decides whether cards may fold. A page never chooses.
 
 | Page label | Folding |
@@ -146,26 +150,28 @@ One font (Geist), five sizes, and muted grey for anything secondary.
 
 A button does something; a link goes somewhere.
 
-- **BT-1 Variants.** Use the shared `Button` (`components/ui/button.tsx`) with one of these variants.
+- **BT-1 One height, four kinds.** Every button is 44 px high. The card corner keeps its 28 px button with a 44 px tap area (PG-7). Use the shared `Button` in `components/shared/buttons/`. It takes `kind="main" | "secondary" | "delete" | "add"`, with no default. Looks live only in `lib/ui/button-look.ts`. `components/ui/button.tsx` is private to the shared parts.
 
-| Variant | Use for | Where |
+| Kind | Use for | Where |
 | --- | --- | --- |
-| Primary (`default`, dark) | The one main action: Save, Confirm section, Send, Next | Right-most in a footer; header action |
-| Outline | Secondary actions: Cancel, Back, Edit, Keep | Left of the primary |
-| Ghost | Quiet actions in lists and headers: the Back button, icon buttons | Inline |
-| Destructive | Remove, Delete, Cancel appointment | Far left of a footer, away from Save |
-| Client purple | Only "Use client's" (`clientUseButtonClass`) | On a purple Client: line |
+| Main (dark) | The one main action: Save, Confirm section, Send, Next | On top on a phone; far right from 640 px; header action |
+| Secondary (outline) | Cancel, Back, and other actions that are not the main one | After the main button |
+| Delete (red) | Remove, Delete | Away from Save |
+| Add (dashed) | "+ Add …" under a list | Full width, straight below the list |
 
-- **BT-2 One primary per area.** Two dark buttons side by side is a mistake.
-- **BT-3 Footer order:** Remove (left) · Cancel · Save (right). On phones, buttons stack instead (BT-8).
+- **BT-2 One main per area.** Two main buttons in one row, card, header, panel or dialog is a mistake.
+- **BT-3 Footer order:** main, then secondary, then remove. Delete stays away from Save.
 - **BT-4 Disabled** buttons say why underneath, in muted text, e.g. "Decide 1 possible match first."
-- **BT-5 Links** are blue, underlined on hover, and only for navigation or opening something. Blue is never a status colour. A saved value that goes to another page is `ValueLink` (DP-3).
+- **BT-5 Links** are blue, underlined on hover, and only for going somewhere, or opening something to look at or edit. Blue words never add, save or remove. Blue is never a status colour. A saved value that goes to another page is `ValueLink` (DP-3).
 - **BT-6 A value as a link.** A saved value that opens its editor is `ValueButton` (DP-3). There are no separate "Edit" links next to values.
-- **BT-7 Add buttons:** ⊕ in a circle on tree lines; a dashed "+ Add …" button below lists in forms.
-- **BT-8 Button layout by screen width.** The same layout as `ConfirmDialog` (PN-5).
-  - **Under 640 px wide** (phones): the primary button (Save, Submit, Next) is full width, with Cancel or Back full width underneath.
-  - **640 px and wider** (tablets in either orientation, computers): side by side at the right, in BT-3 order.
+- **BT-7 Add buttons:** ⊕ in a circle on tree lines; `AddButton`, a dashed "+ Add …", full width, straight below a list.
+- **BT-8 Button layout by screen width.** `ButtonRow` is the only way to lay out buttons. The same layout as `ConfirmDialog` (PN-5), changing at 640 px.
+  - **Under 640 px wide** (phones): full width, stacked. Main on top, then secondary, then remove at the bottom, with a clear gap above it.
+  - **640 px and wider:** remove at the far left, then secondary, then main at the far right.
+  - Long words wrap inside the button. Nothing scrolls sideways.
 - **BT-9 One shared Delete.** Every record a person can delete goes through `deleteRecord`. The rules in `lib/delete/delete-rules.ts` say what the record is called, how it is found, what blocks it, how it is removed, and its audit event. Each "used by" entry carries its own count. A kind with nothing to block it says so, with the reason. `whyBlocked` and `deleteRecord` only walk the rule. When a client id is given, a record belonging to someone else is not found, and nothing is touched. After a record is removed, the delete returns success or throws, so the transaction is undone. `EntityDeleteSection` greys out Delete and shows the reason. If the check cannot run, it shows "Cannot delete: the check could not be completed. Try again." A check that fails blocks the delete. Deleting a draft session note that replaced a finalised note brings that finalised note back, with its assessments. A professional is counted only against clients who are not deleted. Treatment plans and crisis plans are never blocked: they are living documents, and emailing one blocks nothing. A count of 1 reads in the singular. When Delete asks again, the dialog warning comes from the rule. The refusal when that confirmation is missing has its own wording in the shared wording file.
+- **BT-10 Button words.** One file, `lib/ui/button-words.ts`, holds the shared words. Sentence case (TX-5). Save is **Save** (while saving: Saving…). Save Draft is **Save draft**. Review and Finalise is **Review and finalise**. An add is **+ Add** and the thing's name. Remove is **Remove**; the accessible name says what. Delete on a record stays as DL.1 left it. Finalise, Submit, Send, Complete, Confirm section, Create report, Import, Export, Download PDF and Sign in stay, because they say what is about to happen. A thing has one name everywhere.
+- **BT-11 What is not a button in this sense.** These keep their own look, named beside `button-look.ts`: the purple client answer buttons; ⊕ and the choices on the trees; Yes and No and every answer row; the calendar's controls and the appointments drawn on it; tappable rows and cards; progress chips; the app menu, dropdown menus and the back button; appointments-list filters, the letter editor toolbar, and email-template variable chips.
 
 
 ## 4. Fields and forms (FM)
@@ -245,7 +251,7 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
     2. Add opens the form. Tapping an item opens its details; Edit opens the form.
     3. Choosing a record shows a search and "+ Add new …". From a choosing step the form replaces the search in the same panel; from inside another form the new record opens in a second panel on top. Never a third.
     4. Save shows the saved details. Closing them returns you to where you started, with the new record chosen if you were choosing. A section form's details are the page itself, so its Save returns to the page with the section highlighted (FM-13).
-    5. ×, Back, tapping outside or Escape leaves without saving; with changes, "Discard changes?" comes first (PN-5). Leaving a second panel returns to the first with nothing chosen.
+    5. ×, Back, tapping outside or Escape leaves without saving; with changes, "Discard changes?" comes first (PN-5). Leaving a second panel returns to the first with nothing chosen. The footer is a `ButtonRow` (BT-8). A phone that shows only Save at the bottom, because Back is at the top, stays that way.
     6. Nothing saves until Save (FM-8).
 - **PN-3** Retired 19 Dec 2026, now part of PN-2.
 - **PN-4 No browser pop-ups.** Never `window.confirm` or `window.alert`. They can't be styled, and they break on phones.
@@ -253,7 +259,7 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
     - **Ask only when something would be lost:** typed information, a saved record, or something sent. Never for an empty item, and never for something easily undone.
     - **Title:** the action as a question ("Remove Mia?", "Delete this appointment?", "Discard changes?").
     - **One sentence:** what happens; add "This can't be undone." only when true. First name or initials only (PV-2).
-    - **Buttons:** Cancel and the action, labelled with the title's verb, in the destructive style. On phones both are full width, with the action first; from `md` up, Cancel is on the left and the action on the right.
+    - **Buttons:** Cancel and the action, labelled with the title's verb, in the delete kind. Layout follows BT-8 and changes at 640 px, not 768.
     - **Highest-risk deletes** (e.g. a client) also ask the user to type DELETE.
 - **PN-6** Retired 19 Dec 2026, now part of PN-2.
 - **PN-7 One send panel.** Every email or communication is sent from the shared send panel (`components/shared/send-email-panel/`), a side panel over the page you're on. Each kind of email (communication, treatment plan, report, crisis plan, pre-session questionnaire) is one entry in its registry. Send closes it and returns you to the page; with changes, leaving asks "Discard changes?" (PN-5). Opened from inside a record panel, it is the second panel. A guard stops screens building their own.
@@ -684,7 +690,7 @@ Each part is built once as a shared component and used by every template that li
   - **On the form** only the number shows ("3.", "3.1"), because the section heading shows the letter. **On results pages and in reports** the full reference shows ("C3.1").
   - **Display only.** Numbers are worked out from question order and never stored. Answers stay linked by question key, so reordering or adding questions never changes saved answers.
 - **AT-12 Required mark.** A required question shows a red * after its text. Optional questions have no mark. A sub-question is required only while it is shown. Which questions are required is set per assessment; on client forms, only what is clinically necessary (CP-3). On a single tick box, the * sits at the end of its label.
-- **AT-13 Buttons.** At the end of the form, never floating (FM-14), laid out by screen width (BT-8). One primary button per form (BT-2). Labels: Submit (send the form), Cancel (practitioner: leave without saving), Back and Next (between pages of a split Client form).
+- **AT-13 Buttons.** At the end of the form, never floating (FM-14), in a `ButtonRow` (BT-8). One main button per form (BT-2). Labels: Submit (send the form), Cancel (practitioner: leave without saving), Back and Next (between pages of a split Client form).
 
 ### 15C. The templates, part by part
 
@@ -831,7 +837,6 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | Rule | Area | Gap | Planned fix |
 | --- | --- | --- | --- |
 | PN-1, PN-2 | Forms and panels | Contacts, funding, appointments, settings, client details, practice and practitioner forms are still full pages; the panels on the guard's allow-list (trees, Background sections, assessment details, funding Sheet) don't use the shared process yet | Move area by area (panels rollout) |
-| PH-1, BT-1 | Buttons | The default button is 32 px tall, below the 44 px touch target | Raise the default size |
 | AS-1 | Results page | Special layouts for PSF, SAGE-SR (3 reports), PHQ-9 and GAD-7 | Move each onto the shared results view with a summary box |
 | PN-4, PN-5 | Interview editors and relationship panels | Own "Discard changes?" and remove dialogs in the interview editors, relationship panels and trees | Switch to `ConfirmDialog` when those areas are next worked on (with Ben) |
 | PG-1 | Page headers | Assessment new / edit pages keep the assessment header | Left as the assessment exception |
@@ -863,6 +868,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 26 Dec 2026 | BT-1 to BT-8, BT-10, PG-1, PG-8, PN-2, PN-5, AT-13, GU-9 | One button height, four kinds, one button row, and shared button words | BT.1 |
 | 26 Dec 2026 | PG-3, PG-4, GU-9, GU-10 | Long wording stays inside every card; PageBody spaces parts that arrive together from one component | CS.1.3 |
 | 26 Dec 2026 | PG-7, TX-4 | SectionCard draws the corner; pages pass only the controls; space inside a card is 16 px | CS.1.2 |
 | 26 Dec 2026 | PG-3, PG-4, GU-9 | PageBody sets the column and the stack; cards and groups space their own contents | CS.1.1 |

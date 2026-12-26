@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useActionState, useEffect, useState } from "react"
 
 import {
@@ -9,7 +8,7 @@ import {
 } from "@/app/practitioner/actions"
 import { TimeField } from "@/components/shared/date-fields"
 import { FileField, LongTextField, SingleChoiceField, TextField } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard } from "@/components/shared/section-card"
 import { formatTimeForInput } from "@/lib/dates/time"
 import { doneSuccessMessageClass } from "@/lib/ui/status-colours"
@@ -252,14 +251,18 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
           {state.success ? (
             <p className={doneSuccessMessageClass}>Profile saved.</p>
           ) : null}
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save changes"}
+          <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
+              {pending ? "Saving…" : "Save"}
             </Button>
-            <Button type="button" variant="outline" asChild>
-              <Link href="/practitioner">Cancel</Link>
-            </Button>
-          </div>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" href="/practitioner">Cancel</Button>
+          </>
+        }
+      />
         </form>
 </SectionCard>
   )

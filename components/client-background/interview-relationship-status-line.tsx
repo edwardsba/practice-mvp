@@ -3,7 +3,7 @@
 import { ChevronRight } from "lucide-react"
 
 import { ClientAnswerBox } from "@/components/client-background/client-answer-line"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 import type {
   RelationshipComparisonLineModel,
   StatusLineModel,
@@ -73,7 +73,7 @@ export function InterviewRelationshipLine({
       <div className="flex min-h-12 w-full flex-wrap items-center justify-between gap-2 px-3 py-2.5">
         {body}
         {actionLabel && onAction ? (
-          <Button type="button" variant="outline" className="min-h-10" disabled={busy} onClick={onAction}>
+          <Button kind="secondary" type="button" disabled={busy} onClick={onAction}>
             {actionLabel}
           </Button>
         ) : null}

@@ -1,12 +1,8 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 
-import { Button } from "@/components/ui/button"
 import { CardAction } from "@/components/ui/card"
-
-/** 28 px look, 44 px tap area. The shared corner is the only place that sets this. */
-const cornerControlClass =
-  "relative after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']"
+import { cardCornerLook } from "@/lib/ui/button-look"
 
 /**
  * Top-right corner of the card an Edit or menu belongs to (PG-7).
@@ -28,9 +24,9 @@ export function CardEditLink({
   children?: ReactNode
 }) {
   return (
-    <Button asChild variant="outline" size="sm" className={`${cornerControlClass} h-auto min-h-7 min-w-0 max-w-full shrink whitespace-normal`}>
-      <Link href={href}>{children}</Link>
-    </Button>
+    <Link href={href} className={cardCornerLook}>
+      {children}
+    </Link>
   )
 }
 
@@ -44,15 +40,9 @@ export function CardEditButton({
   onClick?: () => void
 }) {
   return (
-    <Button
-      type={type}
-      variant="outline"
-      size="sm"
-      className={`${cornerControlClass} h-auto min-h-7 min-w-0 max-w-full shrink whitespace-normal`}
-      onClick={onClick}
-    >
+    <button type={type} className={cardCornerLook} onClick={onClick}>
       {children}
-    </Button>
+    </button>
   )
 }
 
@@ -65,9 +55,9 @@ export function CardCornerLink({
   children: ReactNode
 }) {
   return (
-    <Button asChild variant="outline" size="sm" className={cornerControlClass}>
-      <Link href={href}>{children}</Link>
-    </Button>
+    <Link href={href} className={cardCornerLook}>
+      {children}
+    </Link>
   )
 }
 
@@ -82,15 +72,13 @@ export function CardCornerButton({
   expanded?: boolean
 }) {
   return (
-    <Button
+    <button
       type="button"
-      variant="outline"
-      size="sm"
-      className={cornerControlClass}
+      className={cardCornerLook}
       aria-expanded={expanded}
       onClick={onClick}
     >
       {children}
-    </Button>
+    </button>
   )
 }

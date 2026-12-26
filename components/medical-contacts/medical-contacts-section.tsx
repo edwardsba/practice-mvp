@@ -13,11 +13,10 @@ import {
 import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { FormCheckboxField } from "@/components/treatment-plan/form-fields"
-import { Button } from "@/components/ui/button"
+import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -86,13 +85,7 @@ export function MedicalContactsSection({
           + Add medical contact
         </span>
       ) : (
-        <button
-          type="button"
-          className="px-1 text-sm text-primary underline-offset-2 hover:underline"
-          onClick={() => setAddOpen(true)}
-        >
-          + Add medical contact
-        </button>
+        <AddButton onClick={() => setAddOpen(true)}>+ Add medical contact</AddButton>
       )}
       {addDisabled && professionals.length > 0 ? (
         <p className="text-xs text-muted-foreground">
@@ -231,18 +224,19 @@ function MedicalContactDialog({
             ) : (
               <span />
             )}
-            <DialogFooter className="sm:justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={pending}>
-                {pending ? "Saving…" : "Save"}
-              </Button>
-            </DialogFooter>
+            <ButtonRow
+              pending={pending}
+              main={
+                <Button kind="main" type="submit" pending={pending} pendingWords="Saving…">
+                  Save
+                </Button>
+              }
+              secondary={
+                <Button kind="secondary" type="button" onClick={() => onOpenChange(false)}>
+                  Cancel
+                </Button>
+              }
+            />
           </div>
         </form>
       </DialogContent>

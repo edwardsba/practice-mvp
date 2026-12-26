@@ -11,11 +11,10 @@ import {
 } from "@/app/clients/[client_id]/emergency-contacts/actions"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { TextField } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -112,18 +111,19 @@ export function EmergencyContactDialog({
             ) : (
               <span />
             )}
-            <DialogFooter className="sm:justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={pending}>
-                {pending ? "Saving…" : "Save"}
-              </Button>
-            </DialogFooter>
+            <ButtonRow
+              pending={pending}
+              main={
+                <Button kind="main" type="submit" pending={pending} pendingWords="Saving…">
+                  Save
+                </Button>
+              }
+              secondary={
+                <Button kind="secondary" type="button" onClick={() => onOpenChange(false)}>
+                  Cancel
+                </Button>
+              }
+            />
           </div>
         </form>
       </DialogContent>

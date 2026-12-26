@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react"
 import Link from "next/link"
 import { Plus } from "lucide-react"
 
@@ -16,7 +16,7 @@ import {
   SectionCards,
 } from "@/components/shared/section-card"
 import { StatusBadge } from "@/components/ui/status-badge"
-import { Button } from "@/components/ui/button"
+import { buttonLook } from "@/lib/ui/button-look"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -437,6 +437,14 @@ function ClaimCard({
   )
 }
 
+function AddMenuButton({ children, ...rest }: ComponentProps<"button">) {
+  return (
+    <button type="button" className={buttonLook("add")} {...rest}>
+      {children}
+    </button>
+  )
+}
+
 export function ClaimsFundingPage({
   clientId,
   model,
@@ -478,10 +486,10 @@ export function ClaimsFundingPage({
       <div className="flex justify-end">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" className="min-h-11 gap-1.5">
+            <AddMenuButton>
               <Plus className="size-4" aria-hidden />
-              Add
-            </Button>
+              + Add
+            </AddMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem asChild>

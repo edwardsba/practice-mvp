@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation"
 import { useState } from "react"
 import { ChevronDownIcon, MenuIcon, XIcon } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
+import { appMenuButtonLook, iconButtonLook } from "@/lib/ui/button-look"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -95,14 +95,9 @@ function NavLinkButton({ href, label }: NavLink) {
   const active = isLinkActive(pathname, href)
 
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      asChild
-      className={activeNavClass(active)}
-    >
-      <Link href={href}>{label}</Link>
-    </Button>
+    <Link href={href} className={cn(appMenuButtonLook, activeNavClass(active))}>
+      {label}
+    </Link>
   )
 }
 
@@ -113,14 +108,13 @@ function NavDropdownMenu({ menu }: { menu: NavDropdown }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className={cn("gap-1", activeNavClass(active))}
+        <button
+          type="button"
+          className={cn(appMenuButtonLook, "gap-1", activeNavClass(active))}
         >
           {menu.label}
           <ChevronDownIcon className="size-3.5 opacity-70" />
-        </Button>
+        </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         {menu.items.map((item) => (
@@ -151,15 +145,15 @@ function MobileNav() {
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <Button
-        variant="ghost"
-        size="icon-sm"
+      <button
+        type="button"
+        className={iconButtonLook}
         aria-expanded={open}
         aria-label={open ? "Close menu" : "Open menu"}
         onClick={() => setOpen((current) => !current)}
       >
         {open ? <XIcon /> : <MenuIcon />}
-      </Button>
+      </button>
       <SheetContent
         side="right"
         showCloseButton={false}
@@ -231,14 +225,12 @@ export function AppNav() {
       </nav>
 
       <div className="hidden items-center md:flex">
-        <Button
-          variant="ghost"
-          size="sm"
-          asChild
-          className={activeNavClass(profileActive)}
+        <Link
+          href={profileLink.href}
+          className={cn(appMenuButtonLook, activeNavClass(profileActive))}
         >
-          <Link href={profileLink.href}>{profileLink.label}</Link>
-        </Button>
+          {profileLink.label}
+        </Link>
       </div>
 
       <div className="ml-auto md:hidden">

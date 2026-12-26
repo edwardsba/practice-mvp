@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useActionState } from "react"
 
 import {
@@ -8,7 +7,7 @@ import {
   type PracticeFormState,
 } from "@/app/practice/actions"
 import { TextField } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard } from "@/components/shared/section-card"
 import { doneSuccessMessageClass } from "@/lib/ui/status-colours"
 
@@ -106,14 +105,18 @@ export function PracticeForm({ practice }: { practice: Practice }) {
           {state.success ? (
             <p className={doneSuccessMessageClass}>Practice details saved.</p>
           ) : null}
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save changes"}
+          <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
+              {pending ? "Saving…" : "Save"}
             </Button>
-            <Button type="button" variant="outline" asChild>
-              <Link href="/practice">Cancel</Link>
-            </Button>
-          </div>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" href="/practice">Cancel</Button>
+          </>
+        }
+      />
         </form>
 </SectionCard>
   )

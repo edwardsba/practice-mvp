@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import {
   useActionState,
   useCallback,
@@ -52,7 +51,7 @@ import { ReportDocument } from "@/components/report/report-document"
 import { SageSrDiagnosticReportContentView } from "@/components/report/sage-sr-diagnostic-report-content-view"
 import { AsqStatusBadge } from "@/components/session-notes/asq-status-badge"
 import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import type { getReportTypes } from "@/lib/actions/report-types"
 import type { getClientFundingApprovalsForReport } from "@/lib/actions/funding"
@@ -1101,17 +1100,18 @@ export function ReportForm({
             </p>
           ) : null}
 
-          <div className="no-print flex flex-wrap gap-3">
-            <Button type="button" variant="outline" asChild>
-              <Link href={resolvedCancelHref}>Cancel</Link>
+          <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={sageSavePending || !reportTypeId || !sageCoreInstanceId}>
+              {sageSavePending ? "Saving…" : "Save draft"}
             </Button>
-            <Button
-              type="submit"
-              disabled={sageSavePending || !reportTypeId || !sageCoreInstanceId}
-            >
-              {sageSavePending ? "Saving…" : "Save Draft"}
-            </Button>
-          </div>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" href={resolvedCancelHref}>Cancel</Button>
+          </>
+        }
+      />
         </form>
       ) : isReferralAck ? (
         <form action={boundSaveAction} className="space-y-4">
@@ -1148,26 +1148,23 @@ export function ReportForm({
             </p>
           ) : null}
 
-          <div className="no-print flex flex-wrap gap-3">
-            <Button type="button" variant="outline" asChild>
-              <Link href={resolvedCancelHref}>Cancel</Link>
-            </Button>
-            <Button
-              type="submit"
-              variant="outline"
-              disabled={savePending || !reportTypeId || !fundingApprovalId}
-            >
-              {savePending ? "Saving…" : "Save Draft"}
-            </Button>
-            <Button
-              type="submit"
-              formAction={previewFormAction}
-              onClick={() => setPreviewDismissed(false)}
+          <ButtonRow
+        main={
+          <Button kind="main" type="submit" formAction={previewFormAction} onClick={() => setPreviewDismissed(false)}
               disabled={previewPending || !reportTypeId || !fundingApprovalId}
             >
-              {previewPending ? "Generating preview…" : "Review and Finalise"}
+              {previewPending ? "Generating preview…" : "Review and finalise"}
             </Button>
-          </div>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" href={resolvedCancelHref}>Cancel</Button>
+<Button kind="secondary" type="submit" disabled={savePending || !reportTypeId || !fundingApprovalId}>
+              {savePending ? "Saving…" : "Save draft"}
+            </Button>
+          </>
+        }
+      />
         </form>
       ) : (
         <form action={boundSaveAction} className="space-y-4">
@@ -1225,26 +1222,23 @@ export function ReportForm({
             </p>
           ) : null}
 
-          <div className="no-print flex flex-wrap gap-3">
-            <Button type="button" variant="outline" asChild>
-              <Link href={resolvedCancelHref}>Cancel</Link>
-            </Button>
-            <Button
-              type="submit"
-              variant="outline"
-              disabled={savePending || !reportTypeId || !scheduleReady}
-            >
-              {savePending ? "Saving…" : "Save Draft"}
-            </Button>
-            <Button
-              type="submit"
-              formAction={previewFormAction}
-              onClick={() => setPreviewDismissed(false)}
+          <ButtonRow
+        main={
+          <Button kind="main" type="submit" formAction={previewFormAction} onClick={() => setPreviewDismissed(false)}
               disabled={previewPending || !reportTypeId || !scheduleReady}
             >
-              {previewPending ? "Generating preview…" : "Review and Finalise"}
+              {previewPending ? "Generating preview…" : "Review and finalise"}
             </Button>
-          </div>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" href={resolvedCancelHref}>Cancel</Button>
+<Button kind="secondary" type="submit" disabled={savePending || !reportTypeId || !scheduleReady}>
+              {savePending ? "Saving…" : "Save draft"}
+            </Button>
+          </>
+        }
+      />
         </form>
       )}
 

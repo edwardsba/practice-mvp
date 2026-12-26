@@ -1,6 +1,7 @@
 "use client"
 
 import { PdfViewer } from "@/components/documents/pdf-viewer"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 
 function HiddenFields({ fields }: { fields?: Record<string, string> }) {
   if (!fields) return null
@@ -56,50 +57,59 @@ export function DocumentPreviewModal({
           <h2 className="text-lg font-semibold">{title}</h2>
           <p className="text-sm text-muted-foreground">{description}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <form action={saveFormAction}>
-            <HiddenFields fields={hiddenFields} />
-            <button
-              type="submit"
-              disabled={anyPending}
-              className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50"
+        <ButtonRow
+          pending={anyPending}
+          main={
+            <form action={saveFormAction}>
+              <HiddenFields fields={hiddenFields} />
+              <Button
+                kind="main"
+                type="submit"
+                pending={savePending}
+                pendingWords="Saving…"
+              >
+                {saveLabel}
+              </Button>
+            </form>
+          }
+          secondary={[
+            saveAndDownloadFormAction ? (
+              <form key="download" action={saveAndDownloadFormAction}>
+                <HiddenFields fields={hiddenFields} />
+                <Button
+                  kind="secondary"
+                  type="submit"
+                  pending={Boolean(saveAndDownloadPending)}
+                  pendingWords="Saving…"
+                >
+                  {saveAndDownloadLabel}
+                </Button>
+              </form>
+            ) : null,
+            saveAndSendFormAction ? (
+              <form key="send" action={saveAndSendFormAction}>
+                <HiddenFields fields={hiddenFields} />
+                <Button
+                  kind="secondary"
+                  type="submit"
+                  pending={Boolean(saveAndSendPending)}
+                  pendingWords="Saving…"
+                >
+                  {saveAndSendLabel}
+                </Button>
+              </form>
+            ) : null,
+            <Button
+              key="cancel"
+              kind="secondary"
+              type="button"
+              disabled={cancelDisabled}
+              onClick={onCancel}
             >
-              {savePending ? "Saving…" : saveLabel}
-            </button>
-          </form>
-          {saveAndDownloadFormAction ? (
-            <form action={saveAndDownloadFormAction}>
-              <HiddenFields fields={hiddenFields} />
-              <button
-                type="submit"
-                disabled={anyPending}
-                className="inline-flex h-9 items-center justify-center rounded-md border bg-secondary px-4 text-sm font-medium text-secondary-foreground shadow-sm hover:bg-secondary/80 disabled:pointer-events-none disabled:opacity-50"
-              >
-                {saveAndDownloadPending ? "Saving…" : saveAndDownloadLabel}
-              </button>
-            </form>
-          ) : null}
-          {saveAndSendFormAction ? (
-            <form action={saveAndSendFormAction}>
-              <HiddenFields fields={hiddenFields} />
-              <button
-                type="submit"
-                disabled={anyPending}
-                className="inline-flex h-9 items-center justify-center rounded-md border bg-secondary px-4 text-sm font-medium text-secondary-foreground shadow-sm hover:bg-secondary/80 disabled:pointer-events-none disabled:opacity-50"
-              >
-                {saveAndSendPending ? "Saving…" : saveAndSendLabel}
-              </button>
-            </form>
-          ) : null}
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={anyPending || cancelDisabled}
-            className="inline-flex h-9 items-center justify-center rounded-md border bg-background px-4 text-sm font-medium shadow-sm hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
-          >
-            Cancel
-          </button>
-        </div>
+              Cancel
+            </Button>,
+          ]}
+        />
       </div>
       <div className="min-h-0 flex-1 overflow-hidden p-4">
         <PdfViewer pdfBase64={pdfBase64} title={title} />

@@ -2,8 +2,8 @@
 
 import { useState } from "react"
 
+import { Button } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
-import { Button } from "@/components/ui/button"
 
 export function DeleteConfirmationButton({
   onDelete,
@@ -47,13 +47,14 @@ export function DeleteConfirmationButton({
       ) : null}
 
       <Button
+        kind="delete"
         type="button"
-        variant="destructive"
-        size="sm"
-        disabled={isBlocked || loading}
+        disabled={isBlocked}
+        pending={loading}
+        pendingWords="Deleting…"
         onClick={() => setOpen(true)}
       >
-        {loading ? "Deleting…" : `Delete ${entityName}`}
+        {`Delete ${entityName}`}
       </Button>
 
       <ConfirmDialog

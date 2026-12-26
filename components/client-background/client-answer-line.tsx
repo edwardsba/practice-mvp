@@ -3,7 +3,7 @@
 import type { ReactNode } from "react"
 import { Check, X } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
+import { clientAnswerButtonLook } from "@/lib/ui/button-look"
 import {
   clientAnswerColour,
   clientAnswerStateFromCompare,
@@ -111,16 +111,15 @@ export function ClientAnswerKeepButton({
   onClick: () => void
 }) {
   return (
-    <Button
+    <button
       type="button"
-      variant="outline"
-      className="min-h-11 shrink-0 px-3"
+      className={clientAnswerButtonLook}
       disabled={disabled}
       aria-label={ariaLabel}
       onClick={onClick}
     >
       Keep
-    </Button>
+    </button>
   )
 }
 
@@ -221,14 +220,13 @@ export function ClientAnswerUndoButton({
   onClick: () => void
 }) {
   return (
-    <Button
+    <button
       type="button"
-      variant="outline"
-      className="min-h-11 shrink-0 px-3"
+      className={clientAnswerButtonLook}
       disabled={disabled}
       onClick={onClick}
     >
       Undo
-    </Button>
+    </button>
   )
 }

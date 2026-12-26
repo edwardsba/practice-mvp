@@ -7,7 +7,7 @@ import {
   ControlledContactDetailsFields,
   type ContactDetailsClient,
 } from "@/components/clients/contact-details-form"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { findClientsWithSameContact } from "@/lib/actions/appointments"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
@@ -208,10 +208,7 @@ export function ClientRecordForm({
           }}
         />
         {showAll ? null : (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setShowAll(true)}
+          <Button kind="secondary" type="button" onClick={() => setShowAll(true)}
           >
             Show all details
           </Button>
@@ -221,14 +218,20 @@ export function ClientRecordForm({
             {state.error}
           </p>
         ) : null}
-        <div className="flex gap-3">
-          <Button type="submit" disabled={busy}>
-            {busy ? "Saving…" : "Save client"}
+        <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={busy}>
+            {busy ? "Saving…" : "Save"}
           </Button>
-          <Button type="button" variant="outline" onClick={onCancel}>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" type="button" onClick={onCancel}>
             Cancel
           </Button>
-        </div>
+          </>
+        }
+      />
       </form>
       <ConfirmDialog
         open={warningOpen}

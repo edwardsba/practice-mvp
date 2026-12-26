@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 
+import { Button } from "@/components/shared/buttons"
 import type { ContextStripLine } from "@/lib/client-background/form-context"
 import { cn } from "@/lib/utils"
 
@@ -32,13 +33,9 @@ export function ContextStrip({
           return (
             <div key={`${line.key}-${index}`} className="space-y-1">
               {editor}
-              <button
-                type="button"
-                className="text-xs text-primary underline-offset-2 hover:underline"
-                onClick={() => setEditing(null)}
-              >
+              <Button kind="secondary" type="button" onClick={() => setEditing(null)}>
                 Done
-              </button>
+              </Button>
             </div>
           )
         }

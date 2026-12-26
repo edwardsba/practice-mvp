@@ -8,13 +8,13 @@ import {
   updateBlockMemberAction,
 } from "@/app/clients/[client_id]/background/actions"
 import {
-  AddButton,
   SingleChoiceField,
   SaveRow,
   TextField,
   TickField,
   YesNoDetail,
 } from "@/components/shared/fields"
+import { AddButton } from "@/components/shared/buttons"
 import {
   ClientAnswerLine,
   FieldClientAnswer,
@@ -30,7 +30,7 @@ import {
 } from "@/components/shared/details"
 import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 import {
   dependantTickFromDependency,
   dependencyAfterDependantTick,
@@ -136,12 +136,7 @@ export function DemographicsSection({
     <div className="space-y-4">
       <div className="flex justify-end">
         {editing ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={pending}
-            onClick={() => {
+          <Button kind="secondary" type="button" disabled={pending} onClick={() => {
               setDraft(saved)
               setError(null)
               setEditing(false)
@@ -150,11 +145,7 @@ export function DemographicsSection({
             Cancel
           </Button>
         ) : (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
+          <Button kind="secondary" type="button" onClick={() => {
               setDraft(saved)
               setError(null)
               setEditing(true)
@@ -266,12 +257,7 @@ export function LivingSituationSection({
     <div className="space-y-4" id="check-living">
       <div className="flex justify-end">
         {editing ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={pending}
-            onClick={() => {
+          <Button kind="secondary" type="button" disabled={pending} onClick={() => {
               setDraft(saved)
               setError(null)
               setEditing(false)
@@ -280,11 +266,7 @@ export function LivingSituationSection({
             Cancel
           </Button>
         ) : (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
+          <Button kind="secondary" type="button" onClick={() => {
               setDraft(saved)
               setError(null)
               setEditing(true)
@@ -487,13 +469,7 @@ function DemographicsReadOnly({
               Ethnicity and religion
             </h4>
             {onEditEthnicity ? (
-              <Button
-                ref={ethnicityButtonRef}
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onEditEthnicity}
-              >
+              <Button kind="secondary" ref={ethnicityButtonRef} type="button" onClick={onEditEthnicity}>
                 Edit
               </Button>
             ) : null}
@@ -1095,9 +1071,10 @@ export function LivingFieldsEditor({
                     onChange({ ...value, othersInHome })
                   }}
                 />
-                <button
+                <Button
+                  kind="delete"
                   type="button"
-                  className="min-h-10 text-sm text-destructive underline"
+                  aria-label="Remove person"
                   onClick={() => {
                     const othersInHome = (value.othersInHome ?? []).filter(
                       (item) => item.id !== row.id,
@@ -1106,11 +1083,10 @@ export function LivingFieldsEditor({
                   }}
                 >
                   Remove
-                </button>
+                </Button>
               </CardGroup>
             ))}
             <AddButton
-              label="Add someone"
               onClick={() =>
                 apply({
                   ...value,
@@ -1120,7 +1096,9 @@ export function LivingFieldsEditor({
                   ],
                 })
               }
-            />
+            >
+              + Add person
+            </AddButton>
           </div>
         </div>
       ) : null}
@@ -1435,11 +1413,7 @@ export function OccupationFieldsEditor({
               onStartChange={(started) => updateJob(job.id, { started })}
               onEndChange={(ended) => updateJob(job.id, { ended })}
             />
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
+            <Button kind="delete" type="button" aria-label={`Remove job ${index + 1}`} onClick={() => {
                 onChange({
                   ...value,
                   previousJobs: value.previousJobs.filter(
@@ -1449,12 +1423,11 @@ export function OccupationFieldsEditor({
                 onCommit?.()
               }}
             >
-              Remove job {index + 1}
+              Remove
             </Button>
           </CardGroup>
         ))}
         <AddButton
-          label="+ Add job"
           onClick={() => {
             onChange({
               ...value,
@@ -1471,7 +1444,9 @@ export function OccupationFieldsEditor({
             })
             onCommit?.()
           }}
-        />
+        >
+          + Add job
+        </AddButton>
       </div>
       <SingleChoiceField
         id="financial_concerns"

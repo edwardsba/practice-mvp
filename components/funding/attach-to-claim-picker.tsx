@@ -10,7 +10,7 @@ import {
 } from "@/lib/actions/funding"
 import { SingleChoiceField } from "@/components/shared/fields"
 import { CardGroup } from "@/components/shared/section-card"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 
 export type AttachClaimOption = {
   claimId: string
@@ -66,10 +66,10 @@ export function AttachToClaimPicker({
           href={`/funding/claims/new?client_id=${clientId}`}
           className="font-medium text-primary hover:underline"
         >
-          + New claim
+          + Add claim
         </Link>
         <div>
-          <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+          <Button kind="secondary" type="button" onClick={onCancel}>
             Cancel
           </Button>
         </div>
@@ -100,14 +100,20 @@ export function AttachToClaimPicker({
           {state.error}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button type="submit" size="sm" disabled={!selectedClaimId || pending}>
+      <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={!selectedClaimId || pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
-      </div>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" type="button" onClick={onCancel}>
+          Cancel
+        </Button>
+          </>
+        }
+      />
     </form>
     </CardGroup>
   )

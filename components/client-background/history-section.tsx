@@ -14,7 +14,7 @@ import {
   EmptyValue,
   LongTextValue,
 } from "@/components/shared/details"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 import { CardGroup } from "@/components/shared/section-card"
 import { resolvedAbout } from "@/lib/client-background/interview-history"
 import {
@@ -107,13 +107,7 @@ export function HistoryPanel({
   return (
     <div className="min-w-0 space-y-4">
       {hideBack ? null : (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="min-h-11 lg:hidden"
-          onClick={onBack}
-        >
+        <Button kind="secondary" type="button" onClick={onBack}>
           {backLabel}
         </Button>
       )}
@@ -121,13 +115,7 @@ export function HistoryPanel({
         <div className="flex items-start justify-between gap-3">
           <p className="font-medium">{entryListLabel(draft)}</p>
           {editing ? null : (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="min-h-11"
-              onClick={onEdit}
-            >
+            <Button kind="secondary" type="button" onClick={onEdit}>
               Edit
             </Button>
           )}
@@ -150,25 +138,11 @@ export function HistoryPanel({
               onSave={onSave}
               extra={
                 <>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="min-h-11"
-                    disabled={pending}
-                    onClick={onCancel}
-                  >
+                  <Button kind="secondary" type="button" disabled={pending} onClick={onCancel}>
                     Cancel
                   </Button>
                   {isNew ? null : (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="min-h-11"
-                      disabled={pending}
-                      onClick={onRemove}
-                    >
+                    <Button kind="delete" type="button" disabled={pending} aria-label="Remove entry" onClick={onRemove}>
                       Remove
                     </Button>
                   )}

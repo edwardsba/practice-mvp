@@ -3,6 +3,7 @@
 import type { ReactNode } from "react"
 
 import { PanelGroup } from "@/components/client-background/relationship-panel-shared"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import {
   DetailLine,
   DetailList,
@@ -77,15 +78,15 @@ export function SidePanelInfoFooter({
   extra?: ReactNode
 }) {
   return (
-    <footer className="flex flex-wrap items-center justify-end gap-2 p-4">
-      {extra}
-      <button
-        type="button"
-        className="inline-flex min-h-10 items-center rounded-md bg-primary px-3 text-sm text-primary-foreground"
-        onClick={onEdit}
-      >
-        Edit
-      </button>
+    <footer className="p-4">
+      <ButtonRow
+        main={
+          <Button kind="main" type="button" onClick={onEdit}>
+            Edit
+          </Button>
+        }
+        secondary={extra}
+      />
     </footer>
   )
 }

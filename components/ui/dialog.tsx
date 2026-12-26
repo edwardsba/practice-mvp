@@ -4,6 +4,7 @@ import * as React from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { XIcon } from "lucide-react"
 
+import { overlayCloseLook } from "@/lib/ui/button-look"
 import { dialogScrimClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
@@ -64,9 +65,8 @@ function DialogContent({
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute top-4 right-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none">
+        <DialogPrimitive.Close className={`${overlayCloseLook} top-2 right-2`} aria-label="Close">
           <XIcon className="size-4" />
-          <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
     </DialogPortal>

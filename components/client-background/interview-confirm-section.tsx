@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { acceptClientChangesButtonLabel } from "@/lib/client-background/interview-client-fields"
 import { confirmWithWarningsTitle } from "@/lib/client-background/interview-warnings"
@@ -46,33 +46,36 @@ export function InterviewConfirmSection({
 
   return (
     <div className="space-y-2 border-t pt-4">
-      {showNothingToRecord && hasUnansweredQuestions && !accepting ? (
-        <button
-          type="button"
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-dashed px-3 text-sm"
-          disabled={confirming}
-          onClick={onNothingToRecord}
-        >
-          Nothing to record
-        </button>
-      ) : null}
-      <Button
-        type="button"
-        className="min-h-11 w-full"
-        disabled={confirming}
-        onClick={handleClick}
-      >
-        {confirming
-          ? "Confirming…"
-          : accepting
-            ? acceptClientChangesButtonLabel(waitingClientChanges)
-            : "Confirm section"}
-      </Button>
-      {error ? (
-        <p className="text-center text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
+      <ButtonRow
+        pending={confirming}
+        error={
+          error ? (
+            <p className="text-center text-sm text-destructive" role="alert">
+              {error}
+            </p>
+          ) : null
+        }
+        main={
+          <Button
+            kind="main"
+            type="button"
+            pending={confirming}
+            pendingWords="Confirming…"
+            onClick={handleClick}
+          >
+            {accepting
+              ? acceptClientChangesButtonLabel(waitingClientChanges)
+              : "Confirm section"}
+          </Button>
+        }
+        secondary={
+          showNothingToRecord && hasUnansweredQuestions && !accepting ? (
+            <Button kind="secondary" type="button" onClick={onNothingToRecord}>
+              Nothing to record
+            </Button>
+          ) : undefined
+        }
+      />
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}

@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { XIcon } from "lucide-react"
@@ -15,7 +14,7 @@ import {
   SingleChoiceField,
   TextField,
 } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { AddButton, Button, ButtonRow, IconButton } from "@/components/shared/buttons"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
 
@@ -146,10 +145,7 @@ export function ApprovalTypeForm({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <Label>Reporting requirements</Label>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
+              <AddButton
                 onClick={() =>
                   setReports((current) => [
                     ...current,
@@ -157,8 +153,8 @@ export function ApprovalTypeForm({
                   ])
                 }
               >
-                Add reporting requirement
-              </Button>
+                + Add reporting requirement
+              </AddButton>
             </div>
             {reports.map((report, index) => (
               <CardGroup key={index}>
@@ -208,11 +204,8 @@ export function ApprovalTypeForm({
                   }))}
                 />
                 <div className="flex items-end">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Remove reporting requirement"
+                  <IconButton
+                    name="Remove reporting requirement"
                     onClick={() =>
                       setReports((current) =>
                         current.filter((_, rowIndex) => rowIndex !== index)
@@ -220,7 +213,7 @@ export function ApprovalTypeForm({
                     }
                   >
                     <XIcon />
-                  </Button>
+                  </IconButton>
                 </div>
               </div>
               </CardGroup>
@@ -233,14 +226,18 @@ export function ApprovalTypeForm({
             </p>
           ) : null}
 
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={pending}>
+          <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
               {pending ? "Saving…" : "Save"}
             </Button>
-            <Button type="button" variant="outline" asChild>
-              <Link href={cancelHref}>Cancel</Link>
-            </Button>
-          </div>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" href={cancelHref}>Cancel</Button>
+          </>
+        }
+      />
         </form>
 </SectionCard>
   )

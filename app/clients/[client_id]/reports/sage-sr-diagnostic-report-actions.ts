@@ -23,7 +23,7 @@ import { resolveSageSrDiagnosticReportContent } from "@/lib/reports/generate-sag
  * This report type writes to sage_sr_diagnostic_reports instead, per the confirmed
  * "own table, own renderer" design (db/schema/19-sage-sr-diagnostic-reports.ts).
  *
- * Save Draft creates the row (generated + edited content). Save as PDF on the
+ * Save draft creates the row (generated + edited content). Save as PDF on the
  * draft view finalises and locks it. PDF bytes are generated lazily on first
  * download or send, matching simple_reports.
  */

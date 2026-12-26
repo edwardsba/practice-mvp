@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 
 export function SessionNotePdfDownloadLink({
   sessionNoteId,
@@ -6,10 +6,8 @@ export function SessionNotePdfDownloadLink({
   sessionNoteId: string
 }) {
   return (
-    <Button variant="link" size="sm" className="h-auto p-0 text-sm" asChild>
-      <a href={`/api/session-notes/${sessionNoteId}/pdf`} download>
-        Download
-      </a>
+    <Button kind="secondary" href={`/api/session-notes/${sessionNoteId}/pdf`} download>
+      Download PDF
     </Button>
   )
 }

@@ -10,7 +10,7 @@ import type { ReactNode, RefObject } from "react"
 
 import { MultiChoiceField, SelectField } from "@/components/shared/fields"
 import { pickInitialCommunicationTemplate } from "@/components/shared/send-email-panel/initial-template"
-import { Button } from "@/components/ui/button"
+import { emailChipLook } from "@/lib/ui/button-look"
 import { getAppointmentEmailTemplateVariables } from "@/lib/actions/appointments"
 import {
   getEmailTemplateById,
@@ -1168,15 +1168,14 @@ export function SendKindExtraControls({
           <p className="text-sm font-medium">Insert variable</p>
           <div className="flex flex-wrap gap-2">
             {EMAIL_TEMPLATE_VARIABLE_CHIPS.map((chip) => (
-              <Button
+              <button
                 key={chip.variable}
                 type="button"
-                variant="outline"
-                size="sm"
+                className={emailChipLook}
                 onClick={() => insertVariable(chip.variable)}
               >
                 {chip.label}
-              </Button>
+              </button>
             ))}
           </div>
         </div>

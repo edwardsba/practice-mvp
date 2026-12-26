@@ -1,10 +1,9 @@
-import Link from "next/link"
 
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 import { getFundingApprovalTypes } from "@/lib/actions/funding"
 import { requirePractitionerContext } from "@/lib/auth"
 
@@ -19,11 +18,7 @@ export default async function FundingApprovalTypesPage() {
           page="/funding/approval-types"
           title="Funding approval types"
           action={
-            <Button asChild>
-              <Link href="/funding/approval-types/new">
-                Add funding approval type
-              </Link>
-            </Button>
+            <Button kind="main" href="/funding/approval-types/new">+ Add funding approval type</Button>
           }
         />
 

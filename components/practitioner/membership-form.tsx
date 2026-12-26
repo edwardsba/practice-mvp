@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { XIcon } from "lucide-react"
@@ -20,7 +19,7 @@ import {
   TextField,
 } from "@/components/shared/fields"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
-import { Button } from "@/components/ui/button"
+import { AddButton, Button, ButtonRow, IconButton } from "@/components/shared/buttons"
 import {
   CardGroup,
   SectionCard,
@@ -156,18 +155,21 @@ export function MembershipForm({
                 {createState.error}
               </p>
             ) : null}
-            <div className="flex flex-wrap gap-3">
-              <Button type="submit" disabled={createPending}>
+            <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={createPending}>
                 {createPending ? "Creating…" : "Create practice"}
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setShowCreatePractice(false)}
+        }
+        secondary={
+          <>
+          <Button kind="secondary" type="button" onClick={() => setShowCreatePractice(false)}
               >
                 Cancel
               </Button>
-            </div>
+          </>
+        }
+      />
           </form>
         </SectionCard>
       ) : null}
@@ -209,11 +211,7 @@ export function MembershipForm({
                       showCreatePractice || practiceOptions.length === 0
                     }
                     action={
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
+                      <Button kind="secondary" type="button" onClick={() =>
                           setShowCreatePractice((current) => !current)
                         }
                       >
@@ -260,16 +258,13 @@ export function MembershipForm({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <Label>Availability blocks</Label>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
+              <AddButton
                 onClick={() =>
                   setBlocks((current) => [...current, emptyBlock()])
                 }
               >
-                Add availability block
-              </Button>
+                + Add availability block
+              </AddButton>
             </div>
 
             {blocks.length === 0 ? (
@@ -335,15 +330,9 @@ export function MembershipForm({
                         }))}
                       />
                       <div className="flex min-w-0 items-end">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="Remove availability block"
-                          onClick={() => removeBlock(index)}
-                        >
+                        <IconButton name="Remove availability block" onClick={() => removeBlock(index)}>
                           <XIcon />
-                        </Button>
+                        </IconButton>
                       </div>
                     </div>
                   </CardGroup>
@@ -358,14 +347,18 @@ export function MembershipForm({
             </p>
           ) : null}
 
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save membership"}
+          <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
+              {pending ? "Saving…" : "Save"}
             </Button>
-            <Button type="button" variant="outline" asChild>
-              <Link href="/practitioner">Cancel</Link>
-            </Button>
-          </div>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" href="/practitioner">Cancel</Button>
+          </>
+        }
+      />
         </form>
       </SectionCard>
 

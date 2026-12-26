@@ -11,6 +11,7 @@ import {
   updateBlockMemberAction,
   updateRelationshipBlockAction,
 } from "@/app/clients/[client_id]/background/actions"
+import { Button } from "@/components/shared/buttons"
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
 import {
   TreeAddControl,
@@ -1285,13 +1286,9 @@ function PersonPanel({
               <SidePanelInfoFooter
                 onEdit={onEdit}
                 extra={
-                  <button
-                    type="button"
-                    className="inline-flex min-h-10 items-center rounded-md border px-3 text-sm"
-                    onClick={onStartMove}
-                  >
+                  <Button kind="secondary" type="button" onClick={onStartMove}>
                     Move to…
-                  </button>
+                  </Button>
                 }
               />
             </div>

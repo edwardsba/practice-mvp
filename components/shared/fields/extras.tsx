@@ -1,11 +1,10 @@
 "use client"
 
-import { type MouseEvent, type ReactNode } from "react"
+import { type ReactNode } from "react"
 
 import { LongTextField } from "@/components/shared/fields/long-text-field"
 import { SingleChoiceField } from "@/components/shared/fields/single-choice-field"
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 
 export function YesNoDetail({
   id,
@@ -47,31 +46,6 @@ export function YesNoDetail({
   )
 }
 
-export function AddButton({
-  label,
-  onClick,
-  disabled,
-  className,
-}: {
-  label: string
-  onClick: (event: MouseEvent<HTMLButtonElement>) => void
-  disabled?: boolean
-  className?: string
-}) {
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      disabled={disabled}
-      className={cn("min-h-11 self-start", className)}
-      onClick={onClick}
-    >
-      {label}
-    </Button>
-  )
-}
-
 export function SaveRow({
   pending,
   error,
@@ -84,19 +58,15 @@ export function SaveRow({
   extra?: ReactNode
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 pt-2">
-      <button
-        type="button"
-        className={cn(
-          "inline-flex min-h-11 items-center rounded-lg bg-primary px-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/80 disabled:opacity-50"
-        )}
-        disabled={pending}
-        onClick={onSave}
-      >
-        {pending ? "Saving…" : "Save"}
-      </button>
-      {extra}
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
-    </div>
+    <ButtonRow
+      pending={pending}
+      error={error ? <p className="text-sm text-destructive">{error}</p> : null}
+      main={
+        <Button kind="main" type="button" pending={pending} pendingWords="Saving…" onClick={onSave}>
+          Save
+        </Button>
+      }
+      secondary={extra}
+    />
   )
 }

@@ -22,7 +22,7 @@ import {
   SelectField,
   SingleChoiceField,
 } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import { getAppointmentTypesForDropdown } from "@/lib/actions/appointment-types"
 import {
@@ -328,13 +328,9 @@ export function AppointmentForm({
               onChange={setSelectedClientId}
               action={
                 onCreateRelated ? (
-                  <button
-                    type="button"
-                    className="inline-flex min-h-11 items-center text-sm font-medium text-primary"
-                    onClick={onCreateRelated}
-                  >
-                    + Add new client
-                  </button>
+                  <Button kind="add" type="button" onClick={onCreateRelated}>
+                    + Add client
+                  </Button>
                 ) : undefined
               }
             >
@@ -449,14 +445,20 @@ export function AppointmentForm({
           </SectionCard>
         </SectionCards>
 
-        <div className="flex gap-3">
-          <Button type="submit" disabled={pending}>
+        <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
             {pending ? "Saving…" : submitLabel}
           </Button>
-          <Button type="button" variant="outline" onClick={onCancel}>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" type="button" onClick={onCancel}>
             Cancel
           </Button>
-        </div>
+          </>
+        }
+      />
       </form>
 
       {appointmentId && deleteAction ? (

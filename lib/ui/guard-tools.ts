@@ -93,6 +93,10 @@ const SHARED_PART_NAMES = new Set([
   "CardGroup",
   "FundingFoldingCard",
   "PageBody",
+  "Button",
+  "ButtonRow",
+  "AddButton",
+  "IconButton",
 ])
 
 function scriptKind(fileName: string): ts.ScriptKind {

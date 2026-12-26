@@ -66,6 +66,22 @@ export function checkCardWordingSource(rel: string, source: string): string[] {
     if (source.includes("Not asked") && !source.includes('shrink-0 text-xs text-muted-foreground">Not asked')) {
       hits.push(`${rel}: Not asked stays visible`)
     }
+    if (
+      rel.endsWith("card-group.tsx") &&
+      element.realName === "div" &&
+      source.includes("{action}") &&
+      nearby.includes("{action}") &&
+      !readable.includes("shrink-0")
+    ) {
+      hits.push(`${rel}: a group's action stays visible`)
+    }
+  }
+  if (
+    rel.endsWith("card-group.tsx") &&
+    source.includes("{action}") &&
+    !source.includes('className="shrink-0">{action}')
+  ) {
+    hits.push(`${rel}: a group's action stays visible`)
   }
   return [...new Set(hits)]
 }
@@ -82,6 +98,21 @@ caught(
   "may shrink",
 )
 caught(`export function Fold() { return <ChevronDown className="size-4" /> }`, "stays visible")
+{
+  const hits = checkCardWordingSource(
+    "components/shared/section-card/card-group.tsx",
+    `export function CardGroup({ action }: { action?: unknown }) { return <div>{action ? <div>{action}</div> : null}</div> }`,
+  )
+  assert.ok(hits.some((hit) => hit.includes("stays visible")), `action wrapper: ${hits.join(" | ")}`)
+  console.log("broken group action without shrink-0:", hits.join(" | "))
+}
+{
+  const current = readFileSync(join(REPO_ROOT, "components/shared/section-card/card-group.tsx"), "utf8")
+  const stripped = current.replace('className="shrink-0">{action}', ">{action}")
+  const hits = checkCardWordingSource("components/shared/section-card/card-group.tsx", stripped)
+  assert.ok(hits.some((hit) => hit.includes("stays visible")), `shrink-0 gap: ${hits.join(" | ")}`)
+  console.log("broken shrink-0 on a group's action:", hits.join(" | "))
+}
 
 const failures: string[] = []
 for (const rel of walkRepoFiles(["components/shared/section-card"])) {

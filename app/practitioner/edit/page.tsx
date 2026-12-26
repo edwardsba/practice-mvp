@@ -1,4 +1,3 @@
-import Link from "next/link"
 
 import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { PractitionerForm } from "@/app/practitioner/practitioner-form"

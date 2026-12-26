@@ -1,11 +1,11 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useState, type ComponentProps } from "react"
 
 import { ImportSageSrDialog } from "@/app/clients/[client_id]/assessments/import-sage-sr-dialog"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
-import { Button } from "@/components/ui/button"
+import { buttonLook } from "@/lib/ui/button-look"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +16,17 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
 import type { QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
+
+function HeaderAddButton({
+  children,
+  ...rest
+}: ComponentProps<"button">) {
+  return (
+    <button type="button" className={buttonLook("main")} {...rest}>
+      {children}
+    </button>
+  )
+}
 
 export function AddAssessmentMenu({
   clientId,
@@ -43,9 +54,7 @@ export function AddAssessmentMenu({
     <div className="flex flex-col items-end gap-1">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" className="min-h-11">
-            + Add assessment
-          </Button>
+          <HeaderAddButton>+ Add assessment</HeaderAddButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-80">
           <DropdownMenuLabel>Add assessment</DropdownMenuLabel>

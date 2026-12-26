@@ -1,4 +1,3 @@
-import Link from "next/link"
 
 import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { AppShell } from "@/components/app-shell"
@@ -6,7 +5,7 @@ import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import {
   DetailLine,
@@ -114,13 +113,7 @@ export default async function PractitionerPage() {
                   </ValueLink>
                 }
                 action={
-                  <Button variant="outline" size="sm" asChild>
-                    <Link
-                      href={`/practitioner/memberships/${membership.membershipId}/edit`}
-                    >
-                      Edit
-                    </Link>
-                  </Button>
+                  <Button kind="secondary" href={`/practitioner/memberships/${membership.membershipId}/edit`}>Edit</Button>
                 }
               >
                 <div>
@@ -167,9 +160,7 @@ export default async function PractitionerPage() {
               </CardGroup>
             ))
           )}
-          <Button variant="outline" asChild>
-            <Link href="/practitioner/memberships/new">Add practice</Link>
-          </Button>
+          <Button kind="add" href="/practitioner/memberships/new">+ Add practice</Button>
         </SectionCard>
       </PageBody>
     </AppShell>

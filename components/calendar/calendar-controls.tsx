@@ -1,7 +1,6 @@
 import Link from "next/link"
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
 import {
   buildCalendarUrl,
   formatCalendarPeriodLabel,
@@ -10,6 +9,15 @@ import {
   type CalendarView,
 } from "@/lib/calendar/dates"
 import { todayDateString } from "@/lib/appointments/format"
+import {
+  calendarControlActiveLook,
+  calendarControlLook,
+  calendarIconLook,
+  calendarPlusLook,
+  calendarViewActiveLook,
+  calendarViewIdleLook,
+  calendarViewLook,
+} from "@/lib/ui/button-look"
 import { cn } from "@/lib/utils"
 
 const VIEW_LABELS: Record<CalendarView, string> = {
@@ -40,27 +48,23 @@ export function CalendarControls({
         <div className="flex items-center justify-between gap-2">
           <p className="min-w-0 truncate text-sm font-medium">{periodLabel}</p>
           <div className="flex shrink-0 items-center gap-1">
-            <Button variant="outline" size="icon-sm" asChild>
-              <Link
-                href={buildCalendarUrl(view, previousDate, "week", clientId)}
-                aria-label="Previous period"
-              >
-                <ChevronLeft />
-              </Link>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <Link href={buildCalendarUrl(view, today, "week", clientId)}>
-                Today
-              </Link>
-            </Button>
-            <Button variant="outline" size="icon-sm" asChild>
-              <Link
-                href={buildCalendarUrl(view, nextDate, "week", clientId)}
-                aria-label="Next period"
-              >
-                <ChevronRight />
-              </Link>
-            </Button>
+            <Link
+              href={buildCalendarUrl(view, previousDate, "week", clientId)}
+              aria-label="Previous period"
+              className={calendarIconLook}
+            >
+              <ChevronLeft />
+            </Link>
+            <Link href={buildCalendarUrl(view, today, "week", clientId)} className={calendarControlLook}>
+              Today
+            </Link>
+            <Link
+              href={buildCalendarUrl(view, nextDate, "week", clientId)}
+              aria-label="Next period"
+              className={calendarIconLook}
+            >
+              <ChevronRight />
+            </Link>
           </div>
         </div>
 
@@ -73,10 +77,8 @@ export function CalendarControls({
                   key={option}
                   href={buildCalendarUrl(option, anchorDate, "week", clientId)}
                   className={cn(
-                    "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                    isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground"
+                    calendarViewLook,
+                    isActive ? calendarViewActiveLook : calendarViewIdleLook,
                   )}
                 >
                   {VIEW_LABELS[option]}
@@ -84,17 +86,16 @@ export function CalendarControls({
               )
             })}
           </div>
-          <Button size="icon-sm" asChild>
-            <Link
-              href={newAppointmentUrl(anchorDate, undefined, clientId, {
-                view,
-                date: anchorDate,
-              })}
-              aria-label="New appointment"
-            >
-              <Plus />
-            </Link>
-          </Button>
+          <Link
+            href={newAppointmentUrl(anchorDate, undefined, clientId, {
+              view,
+              date: anchorDate,
+            })}
+            aria-label="New appointment"
+            className={calendarPlusLook}
+          >
+            <Plus />
+          </Link>
         </div>
       </div>
 
@@ -104,39 +105,27 @@ export function CalendarControls({
             {VIEW_OPTIONS.map((option) => {
               const isActive = view === option
               return (
-                <Button
+                <Link
                   key={option}
-                  variant={isActive ? "default" : "outline"}
-                  size="sm"
-                  asChild
-                  className={cn(!isActive && "bg-background")}
+                  href={buildCalendarUrl(option, anchorDate, "week", clientId)}
+                  className={isActive ? calendarControlActiveLook : calendarControlLook}
                 >
-                  <Link
-                    href={buildCalendarUrl(option, anchorDate, "week", clientId)}
-                  >
-                    {VIEW_LABELS[option]}
-                  </Link>
-                </Button>
+                  {VIEW_LABELS[option]}
+                </Link>
               )
             })}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" asChild>
-              <Link href={buildCalendarUrl(view, previousDate, "week", clientId)}>
-                Previous
-              </Link>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <Link href={buildCalendarUrl(view, today, "week", clientId)}>
-                Today
-              </Link>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <Link href={buildCalendarUrl(view, nextDate, "week", clientId)}>
-                Next
-              </Link>
-            </Button>
+            <Link href={buildCalendarUrl(view, previousDate, "week", clientId)} className={calendarControlLook}>
+              Previous
+            </Link>
+            <Link href={buildCalendarUrl(view, today, "week", clientId)} className={calendarControlLook}>
+              Today
+            </Link>
+            <Link href={buildCalendarUrl(view, nextDate, "week", clientId)} className={calendarControlLook}>
+              Next
+            </Link>
           </div>
         </div>
 

@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useRef, useState } from "react"
 
@@ -15,7 +14,7 @@ import {
   type ProfessionalFormDraft,
 } from "@/lib/contacts/professional-form-draft"
 import { SelectField, TextField } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
 import { CardCornerButton } from "@/components/shared/card-corner"
 import {
   CardGroup,
@@ -329,7 +328,7 @@ export function ProfessionalForm({
           title="Organisations"
           corner={
             <CardCornerButton onClick={handleCreateOrganisationClick}>
-              Create Organisation
+              Create organisation
             </CardCornerButton>
           }
         >
@@ -382,11 +381,7 @@ export function ProfessionalForm({
                   />
                 </div>
                 <div className="flex justify-end">
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => removeLink(index)}
+                  <Button kind="delete" type="button" onClick={() => removeLink(index)}
                   >
                     Remove
                   </Button>
@@ -394,14 +389,7 @@ export function ProfessionalForm({
               </CardGroup>
             ))}
             <div className="flex justify-start">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={addLink}
-              >
-                Add Linked Organisation
-              </Button>
+              <AddButton onClick={addLink}>+ Add organisation</AddButton>
             </div>
           </div>
         </SectionCard>
@@ -413,20 +401,21 @@ export function ProfessionalForm({
         </p>
       ) : null}
 
-      <div className="flex gap-3">
-        <Button type="submit" disabled={pending}>
+      <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
           {pending ? "Saving…" : submitLabel}
         </Button>
-        {onCancel ? (
-          <Button type="button" variant="outline" onClick={onCancel}>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" type="button" onClick={onCancel}>
             Cancel
           </Button>
-        ) : cancelHref ? (
-          <Button type="button" variant="outline" asChild>
-            <Link href={cancelHref}>Cancel</Link>
-          </Button>
-        ) : null}
-      </div>
+<Button kind="secondary" href={cancelHref}>Cancel</Button>
+          </>
+        }
+      />
     </form>
   )
 }

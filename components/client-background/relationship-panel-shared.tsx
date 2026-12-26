@@ -11,6 +11,7 @@ import {
   TickField,
 } from "@/components/shared/fields"
 import { EmptyValue } from "@/components/shared/details"
+import { Button, ButtonRow, IconButton } from "@/components/shared/buttons"
 import { SidePanel } from "@/components/shared/side-panel"
 import {
   childTypesForBlock,
@@ -209,14 +210,9 @@ export function PanelHeader({
         {subtitle ? <p className="mt-0.5 text-sm text-muted-foreground break-words">{subtitle}</p> : null}
       </div>
       {onClose ? (
-        <button
-          type="button"
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-md hover:bg-muted"
-          aria-label="Close"
-          onClick={onClose}
-        >
+        <IconButton name="Close" onClick={onClose}>
           <X className="size-4" />
-        </button>
+        </IconButton>
       ) : null}
     </header>
   )
@@ -689,21 +685,28 @@ export function MoveStep({
         ) : null}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </div>
-      <footer className="flex items-center justify-end gap-2 border-t p-4">
-        <button type="button" className="inline-flex min-h-10 items-center rounded-md border px-3 text-sm" disabled={saving} onClick={onCancel}>
-          Cancel
-        </button>
-        <button
-          type="button"
-          className="inline-flex min-h-10 items-center rounded-md bg-primary px-3 text-sm text-primary-foreground disabled:opacity-60"
-          disabled={saving || !ready || chosenRole === ""}
-          onClick={() => {
-            if (chosenRole === "") return
-            void onMove(blockId, chosenRole, chosenType)
-          }}
-        >
-          Move
-        </button>
+      <footer className="border-t p-4">
+        <ButtonRow
+          pending={saving}
+          main={
+            <Button
+              kind="main"
+              type="button"
+              disabled={!ready || chosenRole === ""}
+              onClick={() => {
+                if (chosenRole === "") return
+                void onMove(blockId, chosenRole, chosenType)
+              }}
+            >
+              Move
+            </Button>
+          }
+          secondary={
+            <Button kind="secondary" type="button" onClick={onCancel}>
+              Cancel
+            </Button>
+          }
+        />
       </footer>
     </>
   )

@@ -5,8 +5,12 @@ import { EditorContent, useEditor } from "@tiptap/react"
 import StarterKit from "@tiptap/starter-kit"
 import { useEffect } from "react"
 
-import { Button } from "@/components/ui/button"
 import type { LetterBodyDoc } from "@/lib/reports/letter-body-types"
+import {
+  letterToolbarActiveLook,
+  letterToolbarButtonLook,
+  letterToolbarIdleLook,
+} from "@/lib/ui/button-look"
 import { cn } from "@/lib/utils"
 
 const NumberedHeading = Heading.extend({
@@ -120,46 +124,53 @@ export function LetterBodyEditor({
       <style>{NUMBERED_PARAGRAPH_STYLES}</style>
       {editable ? (
         <div className="no-print flex flex-wrap gap-2">
-          <Button
+          <button
             type="button"
-            size="sm"
-            variant={editor.isActive("bold") ? "default" : "outline"}
+            className={cn(
+              letterToolbarButtonLook,
+              editor.isActive("bold") ? letterToolbarActiveLook : letterToolbarIdleLook,
+            )}
             onClick={() => editor.chain().focus().toggleBold().run()}
           >
             Bold
-          </Button>
-          <Button
+          </button>
+          <button
             type="button"
-            size="sm"
-            variant={
-              editor.isActive("heading", { level: 2 }) ? "default" : "outline"
-            }
+            className={cn(
+              letterToolbarButtonLook,
+              editor.isActive("heading", { level: 2 })
+                ? letterToolbarActiveLook
+                : letterToolbarIdleLook,
+            )}
             onClick={() =>
               editor.chain().focus().toggleHeading({ level: 2 }).run()
             }
           >
             Heading
-          </Button>
-          <Button
+          </button>
+          <button
             type="button"
-            size="sm"
-            variant={editor.isActive("bulletList") ? "default" : "outline"}
+            className={cn(
+              letterToolbarButtonLook,
+              editor.isActive("bulletList") ? letterToolbarActiveLook : letterToolbarIdleLook,
+            )}
             onClick={() => editor.chain().focus().toggleBulletList().run()}
           >
             Bullet list
-          </Button>
-          <Button
+          </button>
+          <button
             type="button"
-            size="sm"
-            variant={
-              editor.isActive("orderedList") || (editor.isActive("heading", { level: 2 }) && headingNumbered)
-                ? "default"
-                : "outline"
-            }
+            className={cn(
+              letterToolbarButtonLook,
+              editor.isActive("orderedList") ||
+                (editor.isActive("heading", { level: 2 }) && headingNumbered)
+                ? letterToolbarActiveLook
+                : letterToolbarIdleLook,
+            )}
             onClick={toggleNumberedParagraphs}
           >
             Numbered paragraphs
-          </Button>
+          </button>
         </div>
       ) : null}
       <EditorContent editor={editor} />

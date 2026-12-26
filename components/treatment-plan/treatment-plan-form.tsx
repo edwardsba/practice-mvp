@@ -25,7 +25,7 @@ import {
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import { LongTextField, TextField } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
 import {
@@ -336,18 +336,21 @@ export function TreatmentPlanForm({
           </p>
         ) : null}
 
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={previewPending}>
+        <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={previewPending}>
             {previewPending ? "Generating preview…" : "Finalise"}
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => router.push(cancelHref)}
+        }
+        secondary={
+          <>
+          <Button kind="secondary" type="button" onClick={() => router.push(cancelHref)}
           >
             Cancel
           </Button>
-        </div>
+          </>
+        }
+      />
       </form>
 
       {showPreviewModal ? (

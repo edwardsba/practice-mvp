@@ -4,7 +4,7 @@ import { useState, useTransition } from "react"
 
 import { updateSessionNoteDateTime } from "@/app/session-notes/actions"
 import { DateTimeField } from "@/components/shared/date-fields"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { formatDateForInput } from "@/lib/appointments/format"
 import { formatTimeForInput } from "@/lib/dates/time"
 import {
@@ -48,11 +48,7 @@ export function SessionDateTimeEditor({
     return (
       <div className="flex items-center gap-2">
         <p className="text-sm text-muted-foreground">{display}</p>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => {
+        <Button kind="secondary" type="button" onClick={() => {
             setDate(formatDateForInput(currentDate))
             setTime(currentTime ? formatTimeForInput(currentTime) : "")
             setError(null)
@@ -76,12 +72,9 @@ export function SessionDateTimeEditor({
         onDateChange={setDate}
         onTimeChange={setTime}
       />
-      <div className="flex gap-2">
-        <Button
-          type="button"
-          size="sm"
-          disabled={pending}
-          onClick={() => {
+      <ButtonRow
+        main={
+          <Button kind="main" type="button" disabled={pending} onClick={() => {
             setError(null)
             startTransition(async () => {
               const result = await updateSessionNoteDateTime(
@@ -101,10 +94,15 @@ export function SessionDateTimeEditor({
         >
           {pending ? "Saving…" : "Save"}
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={() => setEditing(false)}>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" type="button" onClick={() => setEditing(false)}>
           Cancel
         </Button>
-      </div>
+          </>
+        }
+      />
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </div>
   )

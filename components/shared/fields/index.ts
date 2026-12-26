@@ -27,9 +27,9 @@ export {
 } from "@/components/shared/fields/select-class"
 export {
   YesNoDetail,
-  AddButton,
   SaveRow,
 } from "@/components/shared/fields/extras"
+export { AddButton } from "@/components/shared/buttons"
 
 /** @deprecated Use LongTextField. */
 export { LongTextField as TextAreaField } from "@/components/shared/fields/long-text-field"

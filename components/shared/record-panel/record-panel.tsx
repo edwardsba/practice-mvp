@@ -28,6 +28,7 @@ import {
   recordTypeEntry,
   type RecordTypeId,
 } from "@/components/shared/record-panel/record-types"
+import { AddButton } from "@/components/shared/buttons"
 import { SidePanel } from "@/components/shared/side-panel"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { SearchField } from "@/components/shared/fields"
@@ -436,14 +437,12 @@ export function RecordPanel(props: RecordPanelProps) {
                   </li>
                 ))}
               </ul>
-              <button
-                type="button"
-                className="inline-flex min-h-11 items-center text-sm font-medium text-primary"
+              <AddButton
                 disabled={state.pendingChosenId != null}
                 onClick={() => startAdd()}
               >
                 {entry.addNewLabel}
-              </button>
+              </AddButton>
               {shownError ? (
                 <p className="text-sm text-destructive" role="alert">
                   {shownError}

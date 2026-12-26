@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 
 export function PreSessionBatteryStatus({
@@ -23,11 +23,7 @@ export function PreSessionBatteryStatus({
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => {
+        <Button kind="secondary" type="button" onClick={() => {
             setMessage(null)
             setModalOpen(true)
           }}

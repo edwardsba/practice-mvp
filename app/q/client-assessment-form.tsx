@@ -8,7 +8,8 @@ import { ClientThankYou } from "@/components/assessments/client-thank-you"
 import { AssessmentFormCore } from "@/components/assessments/form/assessment-form-core"
 import { AssessmentHeader } from "@/components/assessments/form/assessment-header"
 import { AssessmentInstructions } from "@/components/assessments/form/assessment-instructions"
-import { FormActions } from "@/components/assessments/form/form-actions"
+import { SubmitErrorLine } from "@/components/assessments/form/submit-error-line"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import type { ClientFormAgreement } from "@/lib/assessments/load-client-form"
 import type { BatteryNavContext } from "@/lib/assessments/battery-nav"
@@ -714,33 +715,66 @@ export function ClientAssessmentForm({
 
       <div className="mt-6 border-t pt-4">
         {isOnePage ? (
-          <FormActions
-            errorMessage={loading ? null : countLine}
-            primaryLabel={primaryLabel}
-            primaryPendingLabel="Submitting…"
+          <ButtonRow
             pending={loading}
-            onPrimary={() => void handleSend()}
+            error={<SubmitErrorLine message={loading ? null : countLine} />}
+            main={
+              <Button
+                kind="main"
+                type="button"
+                pending={loading}
+                pendingWords="Submitting…"
+                onClick={() => void handleSend()}
+              >
+                {primaryLabel}
+              </Button>
+            }
           />
         ) : isLast ? (
-          <FormActions
-            errorMessage={loading ? null : countLine}
-            primaryLabel={primaryLabel}
-            primaryPendingLabel="Submitting…"
+          <ButtonRow
             pending={loading}
-            onPrimary={() => void handleSend()}
-            secondaryLabel="Back"
-            onSecondary={isFirst ? undefined : handleBack}
-            secondaryDisabled={loading || isFirst}
+            error={<SubmitErrorLine message={loading ? null : countLine} />}
+            main={
+              <Button
+                kind="main"
+                type="button"
+                pending={loading}
+                pendingWords="Submitting…"
+                onClick={() => void handleSend()}
+              >
+                {primaryLabel}
+              </Button>
+            }
+            secondary={
+              <Button
+                kind="secondary"
+                type="button"
+                disabled={isFirst}
+                onClick={handleBack}
+              >
+                Back
+              </Button>
+            }
           />
         ) : (
-          <FormActions
-            errorMessage={loading ? null : countLine}
-            primaryLabel="Next"
+          <ButtonRow
             pending={loading}
-            onPrimary={handleNext}
-            secondaryLabel="Back"
-            onSecondary={isFirst ? undefined : handleBack}
-            secondaryDisabled={loading || isFirst}
+            error={<SubmitErrorLine message={loading ? null : countLine} />}
+            main={
+              <Button kind="main" type="button" onClick={handleNext}>
+                Next
+              </Button>
+            }
+            secondary={
+              <Button
+                kind="secondary"
+                type="button"
+                disabled={isFirst}
+                onClick={handleBack}
+              >
+                Back
+              </Button>
+            }
           />
         )}
         {agreement ? (

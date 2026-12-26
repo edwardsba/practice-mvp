@@ -1,6 +1,6 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 
 function formatExpiry(iso: string) {
   const date = new Date(iso)
@@ -51,7 +51,7 @@ export function QuestionnaireLinkPanel({
       >
         Expires: {formatExpiry(expiresAt)}
       </p>
-      <Button type="button" variant="outline" size="sm" onClick={onCopy}>
+      <Button kind="secondary" type="button" onClick={onCopy}>
         {copied ? "Copied" : "Copy link"}
       </Button>
     </div>

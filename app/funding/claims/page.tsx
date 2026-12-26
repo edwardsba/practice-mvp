@@ -1,10 +1,9 @@
-import Link from "next/link"
 
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 import { getClaims } from "@/lib/actions/funding"
 import { formatDisplayDate } from "@/lib/funding/format"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -21,9 +20,7 @@ export default async function ClaimsPage() {
           page="/funding/claims"
           title="Claims"
           action={
-            <Button asChild>
-              <Link href="/funding/claims/new">Add claim</Link>
-            </Button>
+            <Button kind="main" href="/funding/claims/new">+ Add claim</Button>
           }
         />
 

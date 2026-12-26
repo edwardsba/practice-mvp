@@ -12,6 +12,7 @@ import {
   isOverviewType,
   isPracticeListType,
 } from "@/lib/navigation/page-types"
+import { pageHeaderActionLook } from "@/lib/ui/button-look"
 
 /**
  * One page header (PG-1). The page's type sets the layout.
@@ -111,13 +112,7 @@ export function PageHeader({
           ) : null}
         </div>
         {action ? (
-          <div
-            className={
-              calendar
-                ? "hidden w-full sm:block sm:w-auto sm:shrink-0"
-                : "w-full sm:w-auto sm:shrink-0 [&_a]:min-h-11 [&_button]:min-h-11 sm:[&_a]:min-h-8 sm:[&_button]:min-h-8 [&>*]:w-full sm:[&>*]:w-auto"
-            }
-          >
+          <div className={calendar ? "hidden w-full sm:block sm:w-auto sm:shrink-0" : pageHeaderActionLook}>
             {action}
           </div>
         ) : null}

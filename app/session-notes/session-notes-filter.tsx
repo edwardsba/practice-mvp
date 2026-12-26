@@ -3,11 +3,15 @@
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 
-import { Button } from "@/components/ui/button"
 import {
   SESSION_NOTE_FILTER_VALUES,
   type SessionNoteFilter,
 } from "@/lib/session-notes/constants"
+import {
+  filterButtonActiveLook,
+  filterButtonIdleLook,
+  filterButtonLook,
+} from "@/lib/ui/button-look"
 import { cn } from "@/lib/utils"
 
 const FILTER_LABELS: Record<SessionNoteFilter, string> = {
@@ -45,15 +49,16 @@ export function SessionNotesFilter({
       {SESSION_NOTE_FILTER_VALUES.map((filter) => {
         const isActive = currentFilter === filter
         return (
-          <Button
+          <Link
             key={filter}
-            variant={isActive ? "default" : "outline"}
-            size="sm"
-            asChild
-            className={cn(!isActive && "bg-background")}
+            href={buildHref(filter)}
+            className={cn(
+              filterButtonLook,
+              isActive ? filterButtonActiveLook : filterButtonIdleLook,
+            )}
           >
-            <Link href={buildHref(filter)}>{FILTER_LABELS[filter]}</Link>
-          </Button>
+            {FILTER_LABELS[filter]}
+          </Link>
         )
       })}
     </div>

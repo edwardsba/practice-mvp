@@ -1,7 +1,6 @@
 "use client"
 
 import type { ReactNode } from "react"
-import Link from "next/link"
 import { startTransition, useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 
@@ -17,7 +16,7 @@ import {
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
 import { SessionNotesEditor } from "@/components/session-notes/session-notes-editor"
 import { SectionCards } from "@/components/shared/section-card"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 
 const initialFinaliseState: FinaliseSessionNoteState = {}
 const initialFinaliseAndDownloadState: FinaliseSessionNoteAndDownloadState = {}
@@ -144,25 +143,35 @@ export function SessionNoteEditorPanel({
       </div>
 
       {!isFinalised ? (
-        <div className="no-print mt-6 flex flex-wrap items-center gap-3">
-          <Button type="button" variant="outline" asChild>
-            <Link href={cancelHref}>Cancel</Link>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={savingNotes || previewPending}
-            onClick={handleSaveDraft}
-          >
-            {savingNotes ? "Saving…" : "Save Draft"}
-          </Button>
-          <Button
-            type="button"
-            disabled={previewPending || savingNotes}
-            onClick={handleReviewAndFinalise}
-          >
-            {previewPending ? "Generating preview…" : "Review and Finalise"}
-          </Button>
+        <div className="no-print mt-6 space-y-2">
+          <ButtonRow
+            pending={savingNotes || previewPending}
+            main={
+              <Button
+                kind="main"
+                type="button"
+                pending={previewPending}
+                pendingWords="Generating preview…"
+                onClick={handleReviewAndFinalise}
+              >
+                Review and finalise
+              </Button>
+            }
+            secondary={
+              <>
+                <Button kind="secondary" href={cancelHref}>Cancel</Button>
+                <Button
+                  kind="secondary"
+                  type="button"
+                  pending={savingNotes}
+                  pendingWords="Saving…"
+                  onClick={handleSaveDraft}
+                >
+                  Save draft
+                </Button>
+              </>
+            }
+          />
           {savedAt && !saveError ? (
             <span className="text-sm text-muted-foreground">
               Notes saved at{" "}

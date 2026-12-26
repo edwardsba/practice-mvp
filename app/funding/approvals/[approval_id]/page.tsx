@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
@@ -6,7 +5,7 @@ import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 import { SectionCard } from "@/components/shared/section-card"
 import { psqListStatus } from "@/lib/session-notes/format"
 import { StatusBadge } from "@/components/ui/status-badge"
@@ -353,13 +352,7 @@ export default async function FundingApprovalDetailPage({
                       }
                     : null,
                   action: linked?.simpleReportId ? null : (
-                    <Button variant="outline" size="sm" asChild>
-                      <Link
-                        href={`/clients/${approval.clientId}/reports/new?fundingApprovalId=${approval.fundingApprovalId}&reportRequirementId=${requirement.reportRequirementId}`}
-                      >
-                        Create report
-                      </Link>
-                    </Button>
+                    <Button kind="secondary" href={`/clients/${approval.clientId}/reports/new?fundingApprovalId=${approval.fundingApprovalId}&reportRequirementId=${requirement.reportRequirementId}`}>Create report</Button>
                   ),
                 },
               }

@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useActionState, useEffect, useRef, useState } from "react"
 
 import type {
@@ -8,7 +7,7 @@ import type {
   SavedOrganisationSummary,
 } from "@/lib/actions/contacts"
 import { TextField } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 type OrganisationInitialValues = {
   organisationName: string
@@ -213,25 +212,21 @@ export function OrganisationForm({
         </SectionCard>
       </SectionCards>
 
-      <div className="flex gap-3">
-        <Button type="submit" disabled={pending} className="min-h-11">
+      <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
           {pending ? "Saving…" : submitLabel}
         </Button>
-        {onCancel ? (
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            onClick={onCancel}
-          >
+        }
+        secondary={
+          <>
+          <Button kind="secondary" type="button" onClick={onCancel}>
             Cancel
           </Button>
-        ) : cancelHref ? (
-          <Button type="button" variant="outline" className="min-h-11" asChild>
-            <Link href={cancelHref}>Cancel</Link>
-          </Button>
-        ) : null}
-      </div>
+<Button kind="secondary" href={cancelHref}>Cancel</Button>
+          </>
+        }
+      />
     </form>
   )
 }

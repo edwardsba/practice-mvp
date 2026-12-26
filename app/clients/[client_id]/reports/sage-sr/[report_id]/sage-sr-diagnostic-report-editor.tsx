@@ -1,10 +1,9 @@
 "use client"
 
-import Link from "next/link"
 import { useActionState, useState, type ReactNode } from "react"
 
 import { DocumentTextField } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import {
   finaliseSageDiagnosticReportAction,
   type FinaliseSageDiagnosticReportState,
@@ -257,14 +256,18 @@ export function SageSrDiagnosticReportEditor({
         </p>
       ) : null}
 
-      <div className="no-print flex flex-wrap gap-3">
-        <Button type="button" variant="outline" asChild>
-          <Link href={cancelHref}>Cancel</Link>
-        </Button>
-        <Button type="submit" disabled={pending}>
+      <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save as PDF"}
         </Button>
-      </div>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" href={cancelHref}>Cancel</Button>
+          </>
+        }
+      />
     </form>
   )
 }

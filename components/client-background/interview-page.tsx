@@ -46,13 +46,12 @@ import type { ContactDetailsClient } from "@/components/clients/contact-details-
 import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
 import { SectionProgressChips } from "@/components/shared/section-progress-chips"
 import { BackButton } from "@/components/ui/back-button"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -1371,7 +1370,7 @@ export function InterviewPage({
           <p className="text-sm text-muted-foreground">
             {confirmedCount} of {INTERVIEW_SECTIONS.length} sections confirmed
           </p>
-          <Button type="button" className="min-h-11" onClick={beginComplete}>
+          <Button kind="main" type="button" onClick={beginComplete}>
             Complete
           </Button>
         </div>
@@ -1454,18 +1453,20 @@ export function InterviewPage({
               Complete again.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter>
-            <button
-              type="button"
-              className="inline-flex min-h-11 items-center rounded-md border px-3 text-sm"
-              onClick={() => {
-                setNotFinishedOpen(false)
-                openSections(notFinishedSections)
-              }}
-            >
-              Go back
-            </button>
-          </DialogFooter>
+          <ButtonRow
+            main={
+              <Button
+                kind="secondary"
+                type="button"
+                onClick={() => {
+                  setNotFinishedOpen(false)
+                  openSections(notFinishedSections)
+                }}
+              >
+                Go back
+              </Button>
+            }
+          />
         </DialogContent>
       </Dialog>
 
@@ -1501,25 +1502,25 @@ export function InterviewPage({
           {completeError ? (
             <p className="text-sm text-destructive">{completeError}</p>
           ) : null}
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              disabled={completing}
-              onClick={() => setWorthCheckingOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              className="min-h-11"
-              disabled={completing}
-              onClick={() => void finishComplete()}
-            >
-              {completing ? "Completing…" : "Complete"}
-            </Button>
-          </DialogFooter>
+          <ButtonRow
+            pending={completing}
+            main={
+              <Button
+                kind="main"
+                type="button"
+                pending={completing}
+                pendingWords="Completing…"
+                onClick={() => void finishComplete()}
+              >
+                Complete
+              </Button>
+            }
+            secondary={
+              <Button kind="secondary" type="button" onClick={() => setWorthCheckingOpen(false)}>
+                Cancel
+              </Button>
+            }
+          />
         </DialogContent>
       </Dialog>
     </div>

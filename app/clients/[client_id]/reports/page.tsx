@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { notFound } from "next/navigation"
 import { and, eq, ne } from "drizzle-orm"
 
@@ -6,7 +5,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 import {
   clients,
   fundingApprovals,
@@ -174,9 +173,7 @@ export default async function ClientReportsPage({
           title={clientName}
           summary={`${reports.length} report${reports.length === 1 ? "" : "s"}`}
           action={
-            <Button asChild>
-              <Link href={`/clients/${clientId}/reports/new`}>Add report</Link>
-            </Button>
+            <Button kind="main" href={`/clients/${clientId}/reports/new`}>+ Add report</Button>
           }
         />
 

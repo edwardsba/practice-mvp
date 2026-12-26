@@ -13,7 +13,7 @@ import {
   TextField,
   TickField,
 } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 import type { EditDetailsPanelId } from "@/lib/clients/edit-details-panels"
 import { formatDateForInput } from "@/lib/dates/practice-time"
 
@@ -304,7 +304,7 @@ export function ContactDetailsForm({
       ) : null}
 
       {hideSubmit ? null : (
-        <Button type="submit" disabled={pending}>
+        <Button kind="main" type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
       )}

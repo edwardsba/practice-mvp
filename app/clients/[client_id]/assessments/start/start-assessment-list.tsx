@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 
 import { startBackgroundInterviewAction } from "@/app/clients/[client_id]/background/actions"
 import { StartAssessmentRow } from "@/app/clients/[client_id]/assessments/start/start-assessment-row"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 import {
   BACKGROUND_INTERVIEW_START_CODE,
   startActionButtonLabel,
@@ -193,11 +193,7 @@ export function StartAssessmentList({
                 {error}
               </p>
             ) : null}
-            <Button
-              type="button"
-              className="min-h-12 w-full sm:w-auto sm:min-w-56"
-              disabled={pending}
-              onClick={() => void launchRow(selectedRow)}
+            <Button kind="main" type="button" disabled={pending} onClick={() => void launchRow(selectedRow)}
             >
               {buttonLabel}
             </Button>

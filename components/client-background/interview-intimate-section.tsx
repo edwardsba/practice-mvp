@@ -19,7 +19,7 @@ import {
   type PersonDraft,
 } from "@/components/client-background/relationship-panel-shared"
 import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import {
   blockHeadingNeedsStatusAttention,
@@ -595,7 +595,7 @@ function YellowPrompt({
       )}
     >
       <p className="min-w-0 flex-1 text-sm font-medium">{label}</p>
-      <Button type="button" variant="outline" className="min-h-10" onClick={onAction}>
+      <Button kind="secondary" type="button" onClick={onAction}>
         {actionLabel}
       </Button>
     </div>
@@ -754,7 +754,7 @@ function AddToBlockPanel({
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </div>
       <div className="border-t p-4">
-        <Button type="button" variant="outline" className="min-h-11 w-full" onClick={onCancel}>
+        <Button kind="secondary" type="button" onClick={onCancel}>
           Cancel
         </Button>
       </div>

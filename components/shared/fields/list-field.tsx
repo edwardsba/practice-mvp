@@ -1,7 +1,7 @@
 "use client"
 
+import { AddButton, Button } from "@/components/shared/buttons"
 import { TextField } from "@/components/shared/fields/text-field"
-import { Button } from "@/components/ui/button"
 
 /**
  * List you add to: a text box with Remove beside each, and "+ Add another" underneath.
@@ -61,25 +61,19 @@ export function ListField({
             />
           </div>
           <Button
+            kind="delete"
             type="button"
-            variant="outline"
-            className="min-h-11 shrink-0"
             disabled={disabled}
+            aria-label={`Remove ${label} ${index + 1}`}
             onClick={() => removeAt(index)}
           >
             Remove
           </Button>
         </div>
       ))}
-      <Button
-        type="button"
-        variant="outline"
-        className="min-h-11"
-        disabled={disabled}
-        onClick={() => onChange([...rows, ""])}
-      >
+      <AddButton disabled={disabled} onClick={() => onChange([...rows, ""])}>
         {addLabel}
-      </Button>
+      </AddButton>
     </div>
   )
 }

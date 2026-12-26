@@ -3,7 +3,7 @@
 import { useState } from "react"
 
 import { LongTextField } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 import { CardCornerButton } from "@/components/shared/card-corner"
 import { SectionCard } from "@/components/shared/section-card"
 
@@ -56,7 +56,7 @@ export function SessionNotesEditor({
         <div className="no-print fixed inset-0 z-50 flex flex-col gap-3 bg-background p-4 sm:p-8">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-medium">Practitioner notes</p>
-            <Button type="button" onClick={() => setExpanded(false)}>
+            <Button kind="main" type="button" onClick={() => setExpanded(false)}>
               Done
             </Button>
           </div>

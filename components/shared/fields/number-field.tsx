@@ -3,10 +3,8 @@
 import { type ReactNode } from "react"
 
 import { Field } from "@/components/shared/fields/field"
-import { mobileControlClassName } from "@/components/shared/fields/select-class"
 import { Input } from "@/components/ui/input"
 import { stepAllowsDecimals } from "@/lib/ui/field-choice"
-import { cn } from "@/lib/utils"
 
 export function NumberField({
   id,
@@ -76,7 +74,7 @@ export function NumberField({
           min={min}
           max={max}
           step={step}
-          className={cn(mobileControlClassName, error && "border-destructive")}
+          aria-invalid={error ? true : undefined}
         />
       )}
     </Field>

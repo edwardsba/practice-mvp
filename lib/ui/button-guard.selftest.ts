@@ -392,7 +392,7 @@ const EXCEPTIONS: {
 const LOOK_TOKENS =
   /\b(?:h-\d|h-\[|min-h-\d|min-h-\[|size-\d|rounded-|bg-primary|bg-secondary|bg-destructive|bg-background|border-border|border-dashed|border-input|text-primary-foreground|px-\d)/
 
-const ACTION_BUTTONS = new Set(["Button", "AddButton", "IconButton", "button"])
+const ACTION_BUTTONS = new Set(["Button", "AddButton", "IconButton", "RemoveEntry", "button"])
 const ROW_PARTS = new Set([
   "ButtonRow",
   "SaveRow",
@@ -608,6 +608,19 @@ function buttonsTogether(
     return buttonsTogether(parsed, node.right, functions, seen, elements, rel)
   }
   if (ts.isCallExpression(node)) {
+    const callee = node.expression
+    const mapped =
+      ts.isPropertyAccessExpression(callee) && (callee.name.text === "map" || callee.name.text === "flatMap")
+    if (mapped) {
+      let each = 0
+      for (const arg of node.arguments) each += buttonsTogether(parsed, arg, functions, seen, elements, rel)
+      if (each < 1) return 0
+      const list = callee.expression
+      const known =
+        ts.isArrayLiteralExpression(list) ? list.elements.length : null
+      if (known != null && known <= 1) return each
+      return Math.max(each, 2)
+    }
     let total = 0
     for (const arg of node.arguments) total += buttonsTogether(parsed, arg, functions, seen, elements, rel)
     return total
@@ -1138,7 +1151,7 @@ export function checkButtonSource(rel: string, source: string): string[] {
     }
   })
 
-  if (rel.startsWith("lib/ui/") && rel !== LOOK_FILE) {
+  if (rel.startsWith("lib/ui/") && rel !== LOOK_FILE && rel !== "lib/ui/field-look.ts") {
     for (const text of collectTexts(parsed)) {
       if (looksLikeButtonString(text)) hits.push(`${rel}: button look written outside button-look.ts`)
     }
@@ -1200,6 +1213,30 @@ export function checkButtonSource(rel: string, source: string): string[] {
       const name = attribute(element, "name")
       if (name.status !== "known" || !name.value.trim()) {
         hits.push(`${rel}: icon with no accessible name`)
+      } else if (/^(?:Remove|Delete)\b/.test(name.value)) {
+        hits.push(`${rel}: IconButton used to remove or delete`)
+      }
+    }
+
+    if (element.realName === "Button" && !isShared(rel)) {
+      const words = element.opening ? wordsOf(parsed, element.opening) : { status: "unknown" as const, values: [] }
+      const removeWords = words.status === "known" && words.values.some((text) => text === "Remove")
+      if (removeWords) {
+        let parent = element.parent
+        let footer = false
+        while (parent) {
+          if (parent.realName === "ButtonRow" || parent.realName === "SidePanelFooter") footer = true
+          parent = parent.parent
+        }
+        const owners = enclosingComponents(element.opening)
+        if (
+          !footer &&
+          !owners.includes("SidePanelFooter") &&
+          !owners.includes("ConfirmDialog") &&
+          !owners.includes("ButtonRow")
+        ) {
+          hits.push(`${rel}: Remove drawn beside or inside an entry`)
+        }
       }
     }
 
@@ -1345,6 +1382,12 @@ caught(`export function Page() { return <button type="button">Go</button> }`, "h
 caught(`import { buttonLook } from "@/lib/ui/button-look"; export function Page() { return <button className={buttonLook("main")}>Save</button> }`, "buttonLook")
 caught(`export function Page() { return <ButtonRow main={<Button kind="main">Save</Button>} secondary={<><Button kind="secondary">Cancel</Button><Button kind="secondary">Cancel</Button></>} /> }`, "same words")
 caught(`export function Page() { return <div className="flex"><AddButton>+ Add person</AddButton><span>Note</span></div> }`, "beside")
+caught(
+  `export function Page() { return <div className="flex">{["a","b"].map(x => <Button key={x} kind="secondary">Go</Button>)}</div> }`,
+  "ButtonRow",
+)
+caught(`export function Page() { return <IconButton name="Remove fee row"><span>×</span></IconButton> }`, "remove or delete")
+caught(`export function Page() { return <div><Button kind="delete">Remove</Button></div> }`, "Remove drawn")
 
 assert.deepEqual(lookConflicts(buttonBaseLook, buttonKindLook.secondary), [])
 assert.deepEqual(lookConflicts(buttonBaseLook, buttonKindLook.add), [])

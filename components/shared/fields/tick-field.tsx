@@ -4,6 +4,7 @@ import { type ReactNode } from "react"
 
 import { Field } from "@/components/shared/fields/field"
 import { TickBox } from "@/components/shared/fields/tick-box"
+import { fieldAnswerTextLook, fieldErrorLook, fieldTickRowLook } from "@/lib/ui/field-look"
 import { cn } from "@/lib/utils"
 
 /**
@@ -68,10 +69,7 @@ export function TickField({
       {(control) => (
         <label
           htmlFor={id}
-          className={cn(
-            "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-input px-3 py-3 transition-colors hover:bg-muted/60 has-[:checked]:border-primary has-[:checked]:bg-primary/5",
-            showInvalid && "border-destructive"
-          )}
+          className={cn(fieldTickRowLook, showInvalid && fieldErrorLook)}
         >
           <TickBox
             id={control.id}
@@ -85,7 +83,7 @@ export function TickField({
             aria-describedby={control["aria-describedby"]}
             aria-invalid={control["aria-invalid"]}
           />
-          <span className="text-base leading-snug lg:text-sm">
+          <span className={fieldAnswerTextLook}>
             {text}
             {!showHeading && requiredMark ? (
               <span className="ml-1 text-destructive" aria-hidden>

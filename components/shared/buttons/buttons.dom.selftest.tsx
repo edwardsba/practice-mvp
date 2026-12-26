@@ -26,6 +26,8 @@ async function noopAction() {
 }
 
 async function main() {
+  // Enter in the text box: jsdom does not submit. The test asks the form to submit itself.
+  console.log("Enter test: the form submits itself; Enter was not proved")
   let submitted = 0
   let close = await show(
     <form

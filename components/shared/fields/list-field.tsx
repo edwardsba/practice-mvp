@@ -1,6 +1,6 @@
 "use client"
 
-import { AddButton, Button } from "@/components/shared/buttons"
+import { AddButton, RemoveEntry } from "@/components/shared/buttons"
 import { TextField } from "@/components/shared/fields/text-field"
 
 /**
@@ -60,15 +60,11 @@ export function ListField({
               onChange={(next) => updateAt(index, next)}
             />
           </div>
-          <Button
-            kind="delete"
-            type="button"
+          <RemoveEntry
+            entry={`${label} ${index + 1}`}
             disabled={disabled}
-            aria-label={`Remove ${label} ${index + 1}`}
             onClick={() => removeAt(index)}
-          >
-            Remove
-          </Button>
+          />
         </div>
       ))}
       <AddButton disabled={disabled} onClick={() => onChange([...rows, ""])}>

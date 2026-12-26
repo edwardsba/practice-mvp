@@ -17,6 +17,4 @@ export {
   ListField,
   YesNoDetail,
   SaveRow,
-  selectClassName,
-  mobileControlClassName,
 } from "@/components/shared/fields"

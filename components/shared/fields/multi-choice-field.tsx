@@ -5,6 +5,13 @@ import { type ReactNode } from "react"
 import { Field } from "@/components/shared/fields/field"
 import { type RadioOption } from "@/components/shared/fields/radio-option-list"
 import { TickBox } from "@/components/shared/fields/tick-box"
+import {
+  fieldAnswerRowLook,
+  fieldAnswerRowPlainLook,
+  fieldAnswerRowSelectedLook,
+  fieldAnswerTextLook,
+  fieldErrorLook,
+} from "@/lib/ui/field-look"
 import { cn } from "@/lib/utils"
 
 /**
@@ -84,19 +91,20 @@ export function MultiChoiceField({
                 key={option.value || option.label}
                 htmlFor={optionId}
                 className={cn(
-                  "flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 transition-colors",
-                  checked ? "border-primary bg-primary/5" : "border-input hover:bg-muted/60",
-                  showInvalid && "border-destructive"
+                  fieldAnswerRowLook,
+                  checked ? fieldAnswerRowSelectedLook : fieldAnswerRowPlainLook,
+                  showInvalid && fieldErrorLook
                 )}
               >
-                <TickBox
-                  id={optionId}
-                  checked={checked}
-                  disabled={disabled}
-                  onChange={() => onChange(nextValues(option.value))}
-                  className="mt-0.5"
-                />
-                <span className="text-base leading-snug lg:text-sm">{option.label}</span>
+                <span className="mt-0.5">
+                  <TickBox
+                    id={optionId}
+                    checked={checked}
+                    disabled={disabled}
+                    onChange={() => onChange(nextValues(option.value))}
+                  />
+                </span>
+                <span className={fieldAnswerTextLook}>{option.label}</span>
               </label>
             )
           })}

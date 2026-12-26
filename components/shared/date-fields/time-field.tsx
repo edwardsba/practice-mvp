@@ -1,11 +1,8 @@
 "use client"
 
+import { Dropdown } from "@/components/shared/fields/dropdown"
 import { Label } from "@/components/ui/label"
 import { formatTimeForInput, timeOptionsForValue } from "@/lib/dates/time"
-import { cn } from "@/lib/utils"
-
-export const timeSelectClassName =
-  "flex min-h-11 w-full min-w-0 max-w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 lg:text-sm dark:bg-input/30"
 
 export function TimeField({
   id,
@@ -55,17 +52,17 @@ export function TimeField({
           ) : null}
         </Label>
       )}
-      <select
+      <Dropdown
         id={id}
         name={name}
         required={required}
         disabled={disabled}
         value={value !== undefined ? formatTimeForInput(value) : undefined}
         defaultValue={value === undefined ? formatTimeForInput(defaultValue ?? "") : undefined}
-        aria-label={hideLabel ? label : undefined}
-        aria-invalid={error ? true : undefined}
-        className={cn(timeSelectClassName, error && "border-destructive")}
-        onChange={(event) => onChange?.(event.target.value)}
+        ariaLabel={hideLabel ? label : undefined}
+        invalid={Boolean(error)}
+        empty={!current}
+        onChange={onChange}
       >
         {allowEmpty || !required ? (
           <option value="">{emptyLabel}</option>
@@ -79,7 +76,7 @@ export function TimeField({
             {option.label}
           </option>
         ))}
-      </select>
+      </Dropdown>
       {error ? (
         <p className="text-sm text-destructive" role="alert">
           {error}

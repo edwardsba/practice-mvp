@@ -2,13 +2,10 @@
 
 import type { FocusEvent } from "react"
 
+import { Dropdown } from "@/components/shared/fields/dropdown"
 import { daysInMonth, MONTH_LABELS } from "@/lib/dates/partial-date"
-import { cn } from "@/lib/utils"
 
 export { daysInMonth }
-
-export const dateSelectClassName =
-  "flex min-h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 lg:text-sm dark:bg-input/30"
 
 /** Years from `through` back `span` years, newest first. A saved year outside that range is kept. */
 export function yearChoices(selected: number | null, through: number, span = 130): number[] {
@@ -41,7 +38,6 @@ export function YearMonthDaySelects({
   disabled,
   invalid,
   dayLabel = "padded",
-  selectClassName = "w-0 min-w-0 flex-1 basis-0",
   showDay = true,
   order = "year-month-day",
   monthRequiresYear = true,
@@ -63,7 +59,6 @@ export function YearMonthDaySelects({
   disabled?: boolean
   invalid?: boolean
   dayLabel?: "padded" | "plain"
-  selectClassName?: string
   /** Month-and-year fields leave the Day select out. */
   showDay?: boolean
   order?: "year-month-day" | "month-year"
@@ -74,84 +69,68 @@ export function YearMonthDaySelects({
   onDayChange?: (day: number | null) => void
   onBlur?: (event: FocusEvent<HTMLSelectElement>) => void
 }) {
-  const tone = invalid ? "border-destructive" : ""
   const yearSelect = (
-    <select
-      id={`${id}-year`}
-      aria-label={yearAriaLabel}
-      aria-invalid={invalid || undefined}
-      disabled={disabled}
-      className={cn(
-        dateSelectClassName,
-        selectClassName,
-        tone,
-        year == null ? "text-muted-foreground" : "text-foreground"
-      )}
-      value={year == null ? "" : String(year)}
-      onChange={(event) => onYearChange(event.target.value === "" ? null : Number(event.target.value))}
-      onBlur={onBlur}
-    >
-      <option value="" className="text-foreground">
-        Year
-      </option>
-      {years.map((choice) => (
-        <option key={choice} value={choice} className="text-foreground">
-          {choice}
-        </option>
-      ))}
-    </select>
+    <div className="min-w-0 flex-1">
+      <Dropdown
+        id={`${id}-year`}
+        ariaLabel={yearAriaLabel}
+        invalid={invalid}
+        disabled={disabled}
+        empty={year == null}
+        value={year == null ? "" : String(year)}
+        onChange={(next) => onYearChange(next === "" ? null : Number(next))}
+        onBlur={onBlur}
+      >
+        <option value="">Year</option>
+        {years.map((choice) => (
+          <option key={choice} value={choice}>
+            {choice}
+          </option>
+        ))}
+      </Dropdown>
+    </div>
   )
   const monthSelect = (
-    <select
-      id={`${id}-month`}
-      aria-label={monthAriaLabel}
-      aria-invalid={invalid || undefined}
-      disabled={disabled || (monthRequiresYear && year == null)}
-      className={cn(
-        dateSelectClassName,
-        selectClassName,
-        tone,
-        month == null ? "text-muted-foreground" : "text-foreground"
-      )}
-      value={month == null ? "" : String(month)}
-      onChange={(event) => onMonthChange(event.target.value === "" ? null : Number(event.target.value))}
-      onBlur={onBlur}
-    >
-      <option value="" className="text-foreground">
-        Month
-      </option>
-      {months.map((choice) => (
-        <option key={choice.value} value={choice.value} className="text-foreground">
-          {choice.label}
-        </option>
-      ))}
-    </select>
+    <div className="min-w-0 flex-1">
+      <Dropdown
+        id={`${id}-month`}
+        ariaLabel={monthAriaLabel}
+        invalid={invalid}
+        disabled={disabled || (monthRequiresYear && year == null)}
+        empty={month == null}
+        value={month == null ? "" : String(month)}
+        onChange={(next) => onMonthChange(next === "" ? null : Number(next))}
+        onBlur={onBlur}
+      >
+        <option value="">Month</option>
+        {months.map((choice) => (
+          <option key={choice.value} value={choice.value}>
+            {choice.label}
+          </option>
+        ))}
+      </Dropdown>
+    </div>
   )
   const daySelect = showDay ? (
-    <select
-      id={`${id}-day`}
-      aria-label={dayAriaLabel}
-      aria-invalid={invalid || undefined}
-      disabled={disabled || year == null || month == null}
-      className={cn(
-        dateSelectClassName,
-        selectClassName,
-        tone,
-        day == null ? "text-muted-foreground" : "text-foreground"
-      )}
-      value={day == null ? "" : String(day)}
-      onChange={(event) => onDayChange?.(event.target.value === "" ? null : Number(event.target.value))}
-      onBlur={onBlur}
-    >
-      <option value="" className="text-foreground">
-        Day
-      </option>
-      {days.map((choice) => (
-        <option key={choice} value={choice} className="text-foreground">
-          {dayLabel === "padded" ? String(choice).padStart(2, "0") : String(choice)}
-        </option>
-      ))}
-    </select>
+    <div className="min-w-0 flex-1">
+      <Dropdown
+        id={`${id}-day`}
+        ariaLabel={dayAriaLabel}
+        invalid={invalid}
+        disabled={disabled || year == null || month == null}
+        empty={day == null}
+        value={day == null ? "" : String(day)}
+        onChange={(next) => onDayChange?.(next === "" ? null : Number(next))}
+        onBlur={onBlur}
+      >
+        <option value="">Day</option>
+        {days.map((choice) => (
+          <option key={choice} value={choice}>
+            {dayLabel === "padded" ? String(choice).padStart(2, "0") : String(choice)}
+          </option>
+        ))}
+      </Dropdown>
+    </div>
   ) : null
 
   return (

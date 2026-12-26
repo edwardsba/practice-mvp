@@ -41,7 +41,7 @@ import {
   treeLayer3TitleClassName,
 } from "@/components/client-background/tree-levels"
 import { SidePanel } from "@/components/shared/side-panel"
-import { Button } from "@/components/shared/buttons"
+import { RemoveEntry } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   BIOLOGICAL_PARENTS_STATUS_OPTIONS,
@@ -777,10 +777,7 @@ function ArrangementEditPanel({
           <div className="space-y-5 pb-4">
             <BlockFields block={draft} locked={false} onChange={setDraft} />
             <div className="border-t pt-4">
-              <Button kind="delete" type="button" disabled={saving} onClick={() => setConfirmRemove(true)}
-              >
-                Remove
-              </Button>
+              <RemoveEntry entry={title} disabled={saving} onClick={() => setConfirmRemove(true)} />
             </div>
             {error ? (
               <p className="text-sm text-destructive" role="alert">

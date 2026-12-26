@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 
 import { FlexibleDateField, FlexibleRangeField } from "@/components/shared/date-fields"
 import { SingleChoiceField, TextField, TickField } from "@/components/shared/fields"
-import { AddButton, Button } from "@/components/shared/buttons"
+import { AddButton, Button, RemoveEntry } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   addAnotherListButtonLabel,
@@ -931,24 +931,12 @@ export function ListEntryInput({
                   error && "border-destructive"
                 )}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold">
-                    {listCardTitle("person", person, config, index, {
-                      seedTitle,
-                      omitNumber: omitCardNumber,
-                    })}
-                  </p>
-                  {!disabled ? (
-                    <Button
-                      kind="delete"
-                      type="button"
-                      aria-label={`Remove ${listCardTitle("person", person, config, index, { seedTitle, omitNumber: omitCardNumber })}`}
-                      onClick={() => requestRemoveCard(index)}
-                    >
-                      Remove
-                    </Button>
-                  ) : null}
-                </div>
+                <p className="text-sm font-semibold">
+                  {listCardTitle("person", person, config, index, {
+                    seedTitle,
+                    omitNumber: omitCardNumber,
+                  })}
+                </p>
                 {showSeedHint ? (
                   <p className="text-xs text-muted-foreground">
                     {CONDITION_PREFILL_HINT}
@@ -960,6 +948,15 @@ export function ListEntryInput({
                   `${id}-card-${index}`,
                   { cardIndex: index }
                 )}
+                {!disabled ? (
+                  <RemoveEntry
+                    entry={listCardTitle("person", person, config, index, {
+                      seedTitle,
+                      omitNumber: omitCardNumber,
+                    })}
+                    onClick={() => requestRemoveCard(index)}
+                  />
+                ) : null}
               </div>
             )
           }
@@ -972,24 +969,20 @@ export function ListEntryInput({
                 error && "border-destructive"
               )}
             >
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-semibold">
-                  {listCardTitle("history", history, config, index, {
+              <p className="text-sm font-semibold">
+                {listCardTitle("history", history, config, index, {
+                  omitNumber: omitCardNumber,
+                })}
+              </p>
+              {renderHistoryFields(history, (next) => updateCard(index, next), index)}
+              {!disabled ? (
+                <RemoveEntry
+                  entry={listCardTitle("history", history, config, index, {
                     omitNumber: omitCardNumber,
                   })}
-                </p>
-                {!disabled ? (
-                  <Button
-                    kind="delete"
-                    type="button"
-                    aria-label={`Remove ${listCardTitle("history", history, config, index, { omitNumber: omitCardNumber })}`}
-                    onClick={() => requestRemoveCard(index)}
-                  >
-                    Remove
-                  </Button>
-                ) : null}
-              </div>
-              {renderHistoryFields(history, (next) => updateCard(index, next), index)}
+                  onClick={() => requestRemoveCard(index)}
+                />
+              ) : null}
             </div>
           )
         })}
@@ -1031,23 +1024,24 @@ export function ListEntryInput({
             error && "border-destructive"
           )}
         >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-medium">
-              {maxItems === 1 && values.length <= 1
-                ? mode === "person"
-                  ? "Person"
-                  : "Entry"
-                : mode === "person"
-                  ? `Person ${personNumber}`
-                  : `Entry ${personNumber}`}
-            </p>
-            {!disabled ? (
-              <Button kind="delete" type="button" onClick={removeOpen}>
-                Remove
-              </Button>
-            ) : null}
-          </div>
+          <p className="text-sm font-medium">
+            {maxItems === 1 && values.length <= 1
+              ? mode === "person"
+                ? "Person"
+                : "Entry"
+              : mode === "person"
+                ? `Person ${personNumber}`
+                : `Entry ${personNumber}`}
+          </p>
           {mode === "person" ? renderPersonFields() : renderHistoryFields(draft as HistoryListEntry, setDraft)}
+          {!disabled ? (
+            <div>
+              <RemoveEntry
+                entry={mode === "person" ? `person ${personNumber}` : `entry ${personNumber}`}
+                onClick={removeOpen}
+              />
+            </div>
+          ) : null}
           {!disabled ? (
             <Button kind="main" type="button" onClick={commitOpen}>
               Done

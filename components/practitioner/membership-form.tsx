@@ -2,8 +2,6 @@
 
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { XIcon } from "lucide-react"
-
 import { createPracticeInline } from "@/app/practice/actions"
 import {
   upsertMembership,
@@ -19,7 +17,7 @@ import {
   TextField,
 } from "@/components/shared/fields"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
-import { AddButton, Button, ButtonRow, IconButton } from "@/components/shared/buttons"
+import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
 import {
   CardGroup,
   SectionCard,
@@ -266,7 +264,7 @@ export function MembershipForm({
               <div className="space-y-3">
                 {blocks.map((block, index) => (
                   <CardGroup key={index}>
-                    <div className="grid min-w-0 gap-3 sm:grid-cols-[1.2fr_1fr_1fr_1fr_auto]">
+                    <div className="grid min-w-0 gap-3 sm:grid-cols-[1.2fr_1fr_1fr_1fr]">
                       <SelectField
                         id={`availability_day_${index}`}
                         label="Day"
@@ -320,12 +318,8 @@ export function MembershipForm({
                           label: AVAILABILITY_MODE_LABELS[mode],
                         }))}
                       />
-                      <div className="flex min-w-0 items-end">
-                        <IconButton name="Remove availability block" onClick={() => removeBlock(index)}>
-                          <XIcon />
-                        </IconButton>
-                      </div>
                     </div>
+                    <RemoveEntry entry="availability block" onClick={() => removeBlock(index)} />
                   </CardGroup>
                 ))}
               </div>

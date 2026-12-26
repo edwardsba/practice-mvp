@@ -103,7 +103,6 @@ export function MonthYearField({
         showDay={false}
         order="month-year"
         monthRequiresYear={false}
-        selectClassName="min-w-0 flex-1"
         onYearChange={(nextYear) => emit(month, nextYear)}
         onMonthChange={(nextMonth) => emit(nextMonth, year)}
       />

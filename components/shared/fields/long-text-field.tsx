@@ -3,9 +3,7 @@
 import { forwardRef, type ForwardedRef, type ReactNode } from "react"
 
 import { Field } from "@/components/shared/fields/field"
-import { mobileControlClassName } from "@/components/shared/fields/select-class"
 import { Textarea } from "@/components/ui/textarea"
-import { cn } from "@/lib/utils"
 
 /** Session notes only. Inline has no border; expanded keeps one. */
 export type LongTextFullHeight = "inline" | "expanded"
@@ -65,12 +63,6 @@ ref: ForwardedRef<HTMLTextAreaElement>) {
       : fullHeight === "expanded"
         ? "flex min-h-0 flex-1 flex-col"
         : undefined
-  const controlClassName =
-    fullHeight === "inline"
-      ? "h-full min-h-[280px] resize-none border-0 p-0 shadow-none focus-visible:ring-0"
-      : fullHeight === "expanded"
-        ? "min-h-0 flex-1 resize-none text-base"
-        : undefined
   return (
     <Field
       id={id}
@@ -100,12 +92,8 @@ ref: ForwardedRef<HTMLTextAreaElement>) {
           required={required}
           rows={rows}
           maxLength={maxLength}
-          className={cn(
-            mobileControlClassName,
-            "min-h-24",
-            showInvalid && "border-destructive focus-visible:ring-destructive/40",
-            controlClassName
-          )}
+          aria-invalid={showInvalid || undefined}
+          fullHeight={fullHeight}
         />
       )}
     </Field>

@@ -2,8 +2,6 @@
 
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { XIcon } from "lucide-react"
-
 import {
   upsertFundingApprovalType,
   type FundingFormState,
@@ -14,7 +12,7 @@ import {
   SingleChoiceField,
   TextField,
 } from "@/components/shared/fields"
-import { AddButton, Button, ButtonRow, IconButton } from "@/components/shared/buttons"
+import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
 
@@ -146,7 +144,7 @@ export function ApprovalTypeForm({
             <Label>Reporting requirements</Label>
             {reports.map((report, index) => (
               <CardGroup key={index}>
-              <div className="grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
+              <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
                 <NumberField
                   id={`report_appointment_${index}`}
                   label="Appointment no."
@@ -191,19 +189,13 @@ export function ApprovalTypeForm({
                     label: rt.name,
                   }))}
                 />
-                <div className="flex items-end">
-                  <IconButton
-                    name="Remove reporting requirement"
-                    onClick={() =>
-                      setReports((current) =>
-                        current.filter((_, rowIndex) => rowIndex !== index)
-                      )
-                    }
-                  >
-                    <XIcon />
-                  </IconButton>
-                </div>
               </div>
+              <RemoveEntry
+                entry="reporting requirement"
+                onClick={() =>
+                  setReports((current) => current.filter((_, rowIndex) => rowIndex !== index))
+                }
+              />
               </CardGroup>
             ))}
             <AddButton

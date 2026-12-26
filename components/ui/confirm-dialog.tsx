@@ -10,8 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { TextField } from "@/components/shared/fields/text-field"
 import { messageForUser } from "@/lib/ui/user-message"
 
 /** Standard "Discard changes?" wording (PN-5). */
@@ -129,18 +128,14 @@ export function ConfirmDialog({
         ) : null}
 
         {requireText ? (
-          <div className="space-y-2">
-            <Label htmlFor="confirm_dialog_require_text">
-              Type {requireText} to confirm
-            </Label>
-            <Input
-              id="confirm_dialog_require_text"
-              value={typed}
-              onChange={(event) => setTyped(event.target.value)}
-              autoComplete="off"
-              disabled={pending}
-            />
-          </div>
+          <TextField
+            id="confirm_dialog_require_text"
+            label={`Type ${requireText} to confirm`}
+            value={typed}
+            onChange={setTyped}
+            disabled={pending}
+            autoComplete="off"
+          />
         ) : null}
 
         {error ? (

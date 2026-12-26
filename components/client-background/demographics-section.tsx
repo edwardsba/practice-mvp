@@ -14,7 +14,7 @@ import {
   TickField,
   YesNoDetail,
 } from "@/components/shared/fields"
-import { AddButton } from "@/components/shared/buttons"
+import { AddButton, RemoveEntry } from "@/components/shared/buttons"
 import {
   ClientAnswerLine,
   FieldClientAnswer,
@@ -1071,19 +1071,15 @@ export function LivingFieldsEditor({
                     onChange({ ...value, othersInHome })
                   }}
                 />
-                <Button
-                  kind="delete"
-                  type="button"
-                  aria-label="Remove person"
+                <RemoveEntry
+                  entry="person"
                   onClick={() => {
                     const othersInHome = (value.othersInHome ?? []).filter(
                       (item) => item.id !== row.id,
                     )
                     apply({ ...value, othersInHome })
                   }}
-                >
-                  Remove
-                </Button>
+                />
               </CardGroup>
             ))}
             <AddButton
@@ -1413,7 +1409,9 @@ export function OccupationFieldsEditor({
               onStartChange={(started) => updateJob(job.id, { started })}
               onEndChange={(ended) => updateJob(job.id, { ended })}
             />
-            <Button kind="delete" type="button" aria-label={`Remove job ${index + 1}`} onClick={() => {
+            <RemoveEntry
+              entry={`job ${index + 1}`}
+              onClick={() => {
                 onChange({
                   ...value,
                   previousJobs: value.previousJobs.filter(
@@ -1422,9 +1420,7 @@ export function OccupationFieldsEditor({
                 })
                 onCommit?.()
               }}
-            >
-              Remove
-            </Button>
+            />
           </CardGroup>
         ))}
         <AddButton

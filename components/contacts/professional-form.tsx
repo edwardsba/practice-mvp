@@ -14,7 +14,7 @@ import {
   type ProfessionalFormDraft,
 } from "@/lib/contacts/professional-form-draft"
 import { SelectField, TextField } from "@/components/shared/fields"
-import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
+import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
 import { CardCornerButton } from "@/components/shared/card-corner"
 import {
   CardGroup,
@@ -378,12 +378,7 @@ export function ProfessionalForm({
                     onChange={(next) => updateLink(index, "directEmail", next)}
                   />
                 </div>
-                <div className="flex justify-end">
-                  <Button kind="delete" type="button" onClick={() => removeLink(index)}
-                  >
-                    Remove
-                  </Button>
-                </div>
+                <RemoveEntry entry="organisation" onClick={() => removeLink(index)} />
               </CardGroup>
             ))}
             <AddButton onClick={addLink}>+ Add organisation</AddButton>

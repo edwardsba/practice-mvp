@@ -3,9 +3,7 @@
 import { type ReactNode } from "react"
 
 import { Field } from "@/components/shared/fields/field"
-import { mobileControlClassName } from "@/components/shared/fields/select-class"
 import { Input } from "@/components/ui/input"
-import { cn } from "@/lib/utils"
 
 export function TextField({
   id,
@@ -90,7 +88,7 @@ export function TextField({
           autoFocus={autoFocus}
           maxLength={maxLength}
           aria-label={hideLabel ? label : undefined}
-          className={cn(mobileControlClassName, showInvalid && "border-destructive")}
+          aria-invalid={showInvalid || undefined}
         />
       )}
     </Field>

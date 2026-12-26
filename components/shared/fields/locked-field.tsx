@@ -3,8 +3,7 @@
 import { type ReactNode } from "react"
 
 import { Field } from "@/components/shared/fields/field"
-import { lockedControlClassName } from "@/components/shared/fields/select-class"
-import { cn } from "@/lib/utils"
+import { fieldBoxLook } from "@/lib/ui/field-look"
 
 /**
  * Locked field (FD-9): the text box with a light grey fill and readable dark grey text.
@@ -38,7 +37,7 @@ export function LockedField({
           name={name}
           readOnly
           {...(controlled ? { value } : { defaultValue })}
-          className={cn(lockedControlClassName)}
+          className={fieldBoxLook({ locked: true })}
         />
       )}
     </Field>

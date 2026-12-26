@@ -1,8 +1,8 @@
 "use client"
 
+import { Dropdown } from "@/components/shared/fields/dropdown"
 import {
   allMonthChoices,
-  dateSelectClassName,
   daysInMonthChoices,
   YearMonthDaySelects,
 } from "@/components/shared/date-fields/year-month-day-selects"
@@ -15,7 +15,6 @@ import {
   type PartialDate,
 } from "@/lib/dates/partial-date"
 import { todayDateString } from "@/lib/dates/practice-time"
-import { cn } from "@/lib/utils"
 
 function clearDayIfImpossible(
   year: number | null,
@@ -110,25 +109,17 @@ export function FlexibleDateField({
     return hint?.trim() || null
   })()
 
-  const selectTone = (empty: boolean) =>
-    cn(
-      dateSelectClassName,
-      "w-full min-w-0",
-      showInvalid && "border-destructive",
-      empty ? "text-muted-foreground" : "text-foreground"
-    )
-
   const monthSelect = (
-    <select
+    <Dropdown
       id={`${id}-month`}
-      aria-label={`${dateLabel} month`}
-      aria-invalid={showInvalid || undefined}
-      className={selectTone(parsed.month == null)}
+      ariaLabel={`${dateLabel} month`}
+      invalid={showInvalid}
       disabled={disabled || parsed.year == null}
+      empty={parsed.month == null}
       value={parsed.month == null ? "" : String(parsed.month)}
-      onChange={(event) => {
+      onChange={(next) => {
         if (parsed.year == null) return
-        const month = event.target.value === "" ? null : Number(event.target.value)
+        const month = next === "" ? null : Number(next)
         commit({
           year: parsed.year,
           month,
@@ -136,63 +127,57 @@ export function FlexibleDateField({
         })
       }}
     >
-      <option value="" className="text-foreground">
-        Month
-      </option>
+      <option value="">Month</option>
       {allMonthChoices().map((choice) => (
-        <option key={choice.label} value={choice.value} className="text-foreground">
+        <option key={choice.label} value={choice.value}>
           {choice.label}
         </option>
       ))}
-    </select>
+    </Dropdown>
   )
 
   const daySelect = (
-    <select
+    <Dropdown
       id={`${id}-day`}
-      aria-label={`${dateLabel} day`}
-      aria-invalid={showInvalid || undefined}
-      className={selectTone(parsed.day == null)}
+      ariaLabel={`${dateLabel} day`}
+      invalid={showInvalid}
       disabled={disabled || parsed.year == null || parsed.month == null}
+      empty={parsed.day == null}
       value={parsed.day == null ? "" : String(parsed.day)}
-      onChange={(event) => {
+      onChange={(next) => {
         if (parsed.year == null || parsed.month == null) return
-        const day = event.target.value === "" ? null : Number(event.target.value)
+        const day = next === "" ? null : Number(next)
         commit({ year: parsed.year, month: parsed.month, day })
       }}
     >
-      <option value="" className="text-foreground">
-        Day
-      </option>
+      <option value="">Day</option>
       {days.map((day) => (
-        <option key={day} value={day} className="text-foreground">
+        <option key={day} value={day}>
           {String(day).padStart(2, "0")}
         </option>
       ))}
-    </select>
+    </Dropdown>
   )
 
   const yearSelect = (
-    <select
+    <Dropdown
       id={`${id}-year`}
-      aria-label={`${dateLabel} year`}
-      aria-invalid={showInvalid || undefined}
+      ariaLabel={`${dateLabel} year`}
+      invalid={showInvalid}
       disabled={disabled}
-      className={selectTone(parsed.year == null)}
+      empty={parsed.year == null}
       value={parsed.year == null ? "" : String(parsed.year)}
-      onChange={(event) => {
-        pickYear(event.target.value === "" ? null : Number(event.target.value))
+      onChange={(next) => {
+        pickYear(next === "" ? null : Number(next))
       }}
     >
-      <option value="" className="text-foreground">
-        Year
-      </option>
+      <option value="">Year</option>
       {rows.map((row) => (
-        <option key={row.year} value={row.year} className="text-foreground">
+        <option key={row.year} value={row.year}>
           {row.yearLabel}
         </option>
       ))}
-    </select>
+    </Dropdown>
   )
 
   return (
@@ -228,31 +213,27 @@ export function FlexibleDateField({
         />
       ) : (
         <div className="grid min-w-0 grid-cols-2 gap-2">
-          <div className={cn("min-w-0", !ageAvailable && "col-span-2")}>{yearSelect}</div>
+          <div className={!ageAvailable ? "col-span-2 min-w-0" : "min-w-0"}>{yearSelect}</div>
           {ageAvailable ? (
             <div className="min-w-0">
-              <select
+              <Dropdown
                 id={`${id}-age`}
-                aria-label={
-                  mode === "person" ? `${dateLabel} age now` : `${dateLabel} client's age`
-                }
-                aria-invalid={showInvalid || undefined}
+                ariaLabel={mode === "person" ? `${dateLabel} age now` : `${dateLabel} client's age`}
+                invalid={showInvalid}
                 disabled={disabled}
-                className={selectTone(parsed.year == null && !legacyAge.trim())}
+                empty={parsed.year == null && !legacyAge.trim()}
                 value={parsed.year == null ? "" : String(parsed.year)}
-                onChange={(event) => {
-                  pickYear(event.target.value === "" ? null : Number(event.target.value))
+                onChange={(next) => {
+                  pickYear(next === "" ? null : Number(next))
                 }}
               >
-                <option value="" className="text-foreground">
-                  Age
-                </option>
+                <option value="">Age</option>
                 {rows.map((row) => (
-                  <option key={row.year} value={row.year} className="text-foreground">
+                  <option key={row.year} value={row.year}>
                     {ageOptionLabel(row.ageLabel)}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
           ) : null}
           <div className="min-w-0">{monthSelect}</div>

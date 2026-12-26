@@ -1,7 +1,6 @@
 "use client"
 
-import { tickBoxClassName } from "@/components/shared/fields/select-class"
-import { cn } from "@/lib/utils"
+import { fieldTickBoxLook } from "@/lib/ui/field-look"
 
 /** The one square tick box. Used in tick rows and in the report appointments table. */
 export function TickBox({
@@ -16,7 +15,6 @@ export function TickBox({
   "aria-label": ariaLabel,
   "aria-describedby": ariaDescribedBy,
   "aria-invalid": ariaInvalid,
-  className,
 }: {
   id?: string
   name?: string
@@ -29,7 +27,6 @@ export function TickBox({
   "aria-label"?: string
   "aria-describedby"?: string
   "aria-invalid"?: boolean
-  className?: string
 }) {
   const controlled = checked !== undefined
   return (
@@ -49,7 +46,7 @@ export function TickBox({
             defaultChecked,
             onChange: onChange ? (event) => onChange(event.target.checked) : undefined,
           })}
-      className={cn(tickBoxClassName, className)}
+      className={fieldTickBoxLook}
     />
   )
 }

@@ -14,7 +14,7 @@ import {
   EmptyValue,
   LongTextValue,
 } from "@/components/shared/details"
-import { Button } from "@/components/shared/buttons"
+import { Button, RemoveEntry } from "@/components/shared/buttons"
 import { CardGroup } from "@/components/shared/section-card"
 import { resolvedAbout } from "@/lib/client-background/interview-history"
 import {
@@ -132,21 +132,15 @@ export function HistoryPanel({
               professionals={professionals}
               onChange={onChange}
             />
+            {isNew ? null : <RemoveEntry entry="entry" disabled={pending} onClick={onRemove} />}
             <SaveRow
               pending={pending}
               error={error}
               onSave={onSave}
               extra={
-                <>
-                  <Button kind="secondary" type="button" disabled={pending} onClick={onCancel}>
-                    Cancel
-                  </Button>
-                  {isNew ? null : (
-                    <Button kind="delete" type="button" disabled={pending} aria-label="Remove entry" onClick={onRemove}>
-                      Remove
-                    </Button>
-                  )}
-                </>
+                <Button kind="secondary" type="button" disabled={pending} onClick={onCancel}>
+                  Cancel
+                </Button>
               }
             />
           </>

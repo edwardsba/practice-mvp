@@ -1,6 +1,14 @@
 "use client"
 
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import {
+  fieldAnswerRowDisabledLook,
+  fieldAnswerRowLook,
+  fieldAnswerRowPlainLook,
+  fieldAnswerRowSelectedLook,
+  fieldAnswerTextLook,
+  fieldErrorLook,
+} from "@/lib/ui/field-look"
 import { cn } from "@/lib/utils"
 
 export type RadioOption = {
@@ -92,10 +100,10 @@ export function RadioOptionList({
             key={option.value || option.label}
             htmlFor={optionId}
             className={cn(
-              "flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 transition-colors",
-              option.disabled && "cursor-not-allowed",
-              isSelected ? "border-primary bg-primary/5" : "border-input hover:bg-muted/60",
-              invalid && "border-destructive"
+              fieldAnswerRowLook,
+              option.disabled && fieldAnswerRowDisabledLook,
+              isSelected ? fieldAnswerRowSelectedLook : fieldAnswerRowPlainLook,
+              invalid && fieldErrorLook
             )}
             onClickCapture={(event) => {
               // Inside a form, Radix clicks its hidden radio when the value changes.
@@ -111,13 +119,10 @@ export function RadioOptionList({
               }
             }}
           >
-            <RadioGroupItem
-              id={optionId}
-              value={option.value}
-              disabled={option.disabled}
-              className="mt-0.5 border-muted-foreground"
-            />
-            <span className="text-base leading-snug lg:text-sm">{option.label}</span>
+            <span className="mt-0.5">
+              <RadioGroupItem id={optionId} value={option.value} disabled={option.disabled} />
+            </span>
+            <span className={fieldAnswerTextLook}>{option.label}</span>
           </label>
         )
       })}

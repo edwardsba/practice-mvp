@@ -1,8 +1,6 @@
 "use client"
 
 import { useActionState, useMemo, useState } from "react"
-import { XIcon } from "lucide-react"
-
 import {
   upsertAppointmentType,
   type AppointmentTypeFormState,
@@ -16,7 +14,7 @@ import {
   TextField,
   TickField,
 } from "@/components/shared/fields"
-import { AddButton, Button, ButtonRow, IconButton } from "@/components/shared/buttons"
+import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
 
@@ -269,15 +267,11 @@ export function AppointmentTypeForm({
                     />
                   </div>
 
-                  <div className="flex justify-end">
-                    <IconButton
-                      name="Remove fee row"
-                      disabled={feeRows.length <= 1}
-                      onClick={() => removeFeeRow(index)}
-                    >
-                      <XIcon className="size-4" />
-                    </IconButton>
-                  </div>
+                  <RemoveEntry
+                    entry="fee row"
+                    disabled={feeRows.length <= 1}
+                    onClick={() => removeFeeRow(index)}
+                  />
                 </CardGroup>
               ))}
             </div>

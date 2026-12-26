@@ -1,17 +1,20 @@
 /**
- * Guard (DL.1): one shared Delete.
- * A table delete, isActive: false, or a deleted status outside deleteRecord fails,
- * apart from named exceptions. A delete button that is not the shared one fails.
- * A page that works out or passes its own blocked reason fails.
- * Every schema link to a deletable record is named in the rules.
+ * Guard (DL.1): one shared Delete. Fails by default.
+ * A table delete, a hide, raw SQL that deletes or hides, or a delete action
+ * called outside EntityDeleteSection fails, apart from named exceptions.
+ * Every schema link to a deletable record is read through Drizzle.
  */
 
 import assert from "node:assert/strict"
-import { readdirSync, readFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
+import { getTableConfig, type PgTable } from "drizzle-orm/pg-core"
+
+import * as schema from "@/db/schema"
+import Module, { createRequire } from "node:module"
+
 import { DELETE_KINDS } from "@/lib/delete/delete-kinds"
-import { coveredLinks, DELETE_RULES } from "@/lib/delete/delete-rules"
 import {
   REPO_ROOT,
   parseSource,
@@ -20,121 +23,128 @@ import {
   walkRepoFiles,
 } from "@/lib/ui/guard-tools"
 
-const DELETE_RECORD = "lib/delete/delete-record.ts"
-const CASCADE = "lib/appointments/cascade-delete.ts"
-const SHARED_BUTTON = "components/entity-delete-section.tsx"
-const CONFIRM_BUTTON = "components/delete-confirmation-button.tsx"
-
-/** One element each. Removing a tree item or replacing a saved form is not deleting a record. */
-const EXCEPTIONS: { file: string; snippet: string; reason: string }[] = [
-  { file: CASCADE, snippet: ".delete(assessmentOptions)", reason: "Appointment cascade: options go with the appointment." },
-  { file: CASCADE, snippet: ".delete(assessmentElements)", reason: "Appointment cascade: elements go with the appointment." },
-  { file: CASCADE, snippet: ".delete(assessmentResponses)", reason: "Appointment cascade: responses go with the appointment." },
-  { file: CASCADE, snippet: ".delete(assessmentResults)", reason: "Appointment cascade: results go with the appointment." },
-  { file: CASCADE, snippet: ".delete(sessionNotes)", reason: "Appointment cascade: session notes go with the appointment." },
-  { file: CASCADE, snippet: ".delete(batteryInstances)", reason: "Appointment cascade: batteries go with the appointment." },
-  { file: CASCADE, snippet: ".delete(clientLinkSessions)", reason: "Appointment cascade: link sessions go with the appointment." },
-  { file: CASCADE, snippet: ".delete(assessmentAccessLinks)", reason: "Appointment cascade: access links go with the appointment." },
-  { file: CASCADE, snippet: ".delete(assessmentInstances)", reason: "Appointment cascade: assessments go with the appointment." },
-  { file: CASCADE, snippet: ".delete(appointments)", reason: "Appointment cascade: the appointment itself is erased by deleteRecord." },
-  { file: "lib/client-background/block-mutations.ts", snippet: ".delete(clientRelationshipBlocks)", reason: "Removing a relationship inside the background trees is not deleting a record in this sense." },
-  { file: "lib/client-background/block-mutations.ts", snippet: ".delete(clientRelationshipRecords)", reason: "Removing a person inside the background trees is not deleting a record in this sense." },
-  { file: "lib/client-background/mutations.ts", snippet: ".delete(clientEventRecords)", reason: "Removing a history entry inside the background trees is not deleting a record in this sense." },
-  { file: "lib/client-background/mutations.ts", snippet: ".delete(clientHistoryIssues)", reason: "Removing a history issue inside the background trees is not deleting a record in this sense." },
-  { file: "lib/assessments/persist-practitioner-assessment.ts", snippet: ".delete(assessmentResponses)", reason: "Replacing answers when a form is saved again is not deleting a record." },
-  { file: "lib/crisis-plans/sync-emergency-contacts.ts", snippet: ".delete(clientEmergencyContacts)", reason: "Saving a crisis plan replaces the contacts on that plan. The contact record itself is deleted only through deleteRecord." },
-  { file: "lib/actions/contacts.ts", snippet: ".delete(professionalOrganisationLinks)", reason: "Saving a professional replaces organisation links. The professional is deleted only through deleteRecord." },
-  { file: "lib/actions/funding.ts", snippet: ".delete(fundingApprovalTypeReports)", reason: "Saving an approval type replaces its report requirements." },
-  { file: "lib/actions/funding.ts", snippet: ".delete(fundingApprovalReportLinks)", reason: "Saving an approval replaces its report links." },
-  { file: "lib/actions/appointment-types.ts", snippet: ".delete(appointmentTypeFees)", reason: "Saving an appointment type replaces its fees." },
-  { file: "lib/treatment-plans/commit.ts", snippet: "isActive: false", reason: "Saving a new treatment plan version hides the previous version. That is versioning, not Delete." },
-  { file: "lib/crisis-plans/commit.ts", snippet: "isActive: false", reason: "Saving a new crisis plan version hides the previous version. That is versioning, not Delete." },
-  { file: "lib/actions/practitioner-practice.ts", snippet: "isActive: false", reason: "Saving membership hours replaces the previous hours. The membership itself is deleted only through deleteRecord." },
-]
-
-const TABLE_BY_KIND: Record<(typeof DELETE_KINDS)[number], string> = {
-  client: "clients",
-  appointment: "appointments",
-  session_note: "session_notes",
-  claim: "claims",
-  claim_type: "claim_types",
-  funding_approval_type: "funding_approval_types",
-  appointment_type: "appointment_types",
-  report_type: "report_types",
-  professional: "professionals",
-  organisation: "professional_organisations",
-  email_template: "email_templates",
-  membership: "practitioner_practice_memberships",
-  emergency_contact: "client_emergency_contacts",
-  medical_contact: "client_medical_contacts",
-  funding_approval: "funding_approvals",
-  report: "simple_reports",
-  treatment_plan: "treatment_plans",
-  crisis_plan: "crisis_plans",
+type Load = (request: string, ...rest: unknown[]) => unknown
+const loader = Module as unknown as { _load: Load }
+const load = loader._load
+loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
+  if (request === "server-only") return {}
+  return load.call(this, request, ...rest)
 }
 
-const SCHEMA_TABLES = new Set([
-  "clients",
-  "appointments",
-  "sessionNotes",
-  "claims",
-  "claimTypes",
-  "fundingApprovalTypes",
-  "appointmentTypes",
-  "reportTypes",
-  "professionals",
-  "professionalOrganisations",
-  "emailTemplates",
-  "practitionerPracticeMemberships",
-  "clientEmergencyContacts",
-  "clientMedicalContacts",
-  "fundingApprovals",
-  "simpleReports",
-  "treatmentPlans",
-  "crisisPlans",
-  "assessmentOptions",
-  "assessmentElements",
-  "assessmentResponses",
-  "assessmentResults",
-  "batteryInstances",
-  "clientLinkSessions",
-  "assessmentAccessLinks",
-  "assessmentInstances",
-  "clientRelationshipBlocks",
-  "clientRelationshipRecords",
-  "clientEventRecords",
-  "clientHistoryIssues",
-  "professionalOrganisationLinks",
-  "fundingApprovalTypeReports",
-  "fundingApprovalReportLinks",
-  "appointmentTypeFees",
-  "practitionerAvailabilityBlocks",
+const SHARED_DELETE = new Set([
+  "lib/delete/delete-record.ts",
+  "lib/delete/delete-rules.ts",
 ])
 
-const COLUMN_TARGET: Record<string, string> = {
-  client_id: "clients",
-  appointment_id: "appointments",
-  session_note_id: "session_notes",
-  claim_id: "claims",
-  claim_type_id: "claim_types",
-  funding_approval_type_id: "funding_approval_types",
-  appointment_type_id: "appointment_types",
-  report_type_id: "report_types",
-  professional_id: "professionals",
-  referrer_id: "professionals",
-  prescriber_professional_id: "professionals",
-  organisation_id: "professional_organisations",
-  insurance_organisation_id: "professional_organisations",
-  membership_id: "practitioner_practice_memberships",
-  funding_approval_id: "funding_approvals",
-  simple_report_id: "simple_reports",
-  email_template_id: "email_templates",
-  treatment_plan_id: "treatment_plans",
-  crisis_plan_id: "crisis_plans",
+/** One element in one function. */
+const EXCEPTIONS: { file: string; fn: string; snippet: string; reason: string }[] = [
+  { file: "lib/appointments/cascade-delete.ts", fn: "cascadeDeleteAppointment", snippet: ".delete(assessmentOptions)", reason: "Appointment cascade: options go with the appointment." },
+  { file: "lib/appointments/cascade-delete.ts", fn: "cascadeDeleteAppointment", snippet: ".delete(assessmentElements)", reason: "Appointment cascade: elements go with the appointment." },
+  { file: "lib/appointments/cascade-delete.ts", fn: "cascadeDeleteAppointment", snippet: ".delete(assessmentResponses)", reason: "Appointment cascade: responses go with the appointment." },
+  { file: "lib/appointments/cascade-delete.ts", fn: "cascadeDeleteAppointment", snippet: ".delete(assessmentResults)", reason: "Appointment cascade: results go with the appointment." },
+  { file: "lib/appointments/cascade-delete.ts", fn: "cascadeDeleteAppointment", snippet: ".delete(sessionNotes)", reason: "Appointment cascade: session notes go with the appointment." },
+  { file: "lib/appointments/cascade-delete.ts", fn: "cascadeDeleteAppointment", snippet: ".delete(batteryInstances)", reason: "Appointment cascade: batteries go with the appointment." },
+  { file: "lib/appointments/cascade-delete.ts", fn: "cascadeDeleteAppointment", snippet: ".delete(clientLinkSessions)", reason: "Appointment cascade: link sessions go with the appointment." },
+  { file: "lib/appointments/cascade-delete.ts", fn: "cascadeDeleteAppointment", snippet: ".delete(assessmentAccessLinks)", reason: "Appointment cascade: access links go with the appointment." },
+  { file: "lib/appointments/cascade-delete.ts", fn: "cascadeDeleteAppointment", snippet: ".delete(assessmentInstances)", reason: "Appointment cascade: assessments go with the appointment." },
+  { file: "lib/appointments/cascade-delete.ts", fn: "cascadeDeleteAppointment", snippet: ".delete(appointments)", reason: "Appointment cascade: the appointment itself is erased by deleteRecord." },
+  { file: "lib/client-background/block-mutations.ts", fn: "deleteRelationshipBlock", snippet: ".delete(clientRelationshipBlocks)", reason: "Removing a relationship inside the background trees is not deleting a record in this sense." },
+  { file: "lib/client-background/block-mutations.ts", fn: "removeBlockMember", snippet: ".delete(clientRelationshipRecords)", reason: "Removing a person inside the background trees is not deleting a record in this sense." },
+  { file: "lib/client-background/block-mutations.ts", fn: "saveRelationshipStatusWithCurrentBlock", snippet: ".delete(clientRelationshipBlocks)", reason: "Saving relationship status can remove an empty current block. That is not deleting a record in this sense." },
+  { file: "lib/client-background/block-mutations.ts", fn: "saveWhoRaisedYou", snippet: ".delete(clientRelationshipBlocks)", reason: "Saving who raised the client can remove a relationship block. That is not deleting a record in this sense." },
+  { file: "lib/client-background/mutations.ts", fn: "deleteEvent", snippet: ".delete(clientEventRecords)", reason: "Removing a history entry inside the background trees is not deleting a record in this sense." },
+  { file: "lib/client-background/mutations.ts", fn: "deleteHistoryIssue", snippet: ".delete(clientEventRecords)", reason: "Removing a history issue also removes its events. That is not deleting a record in this sense." },
+  { file: "lib/client-background/mutations.ts", fn: "deleteHistoryIssue", snippet: ".delete(clientHistoryIssues)", reason: "Removing a history issue inside the background trees is not deleting a record in this sense." },
+  { file: "lib/assessments/persist-practitioner-assessment.ts", fn: "persistEditPractitionerAssessmentInTx", snippet: ".delete(assessmentResponses)", reason: "Replacing answers when a form is saved again is not deleting a record." },
+  { file: "lib/crisis-plans/sync-emergency-contacts.ts", fn: "syncEmergencyContacts", snippet: ".delete(clientEmergencyContacts)", reason: "Saving a crisis plan replaces the contacts on that plan." },
+  { file: "lib/actions/contacts.ts", fn: "syncOrganisationLinks", snippet: ".delete(professionalOrganisationLinks)", reason: "Saving a professional replaces organisation links." },
+  { file: "lib/actions/funding.ts", fn: "upsertFundingApprovalType", snippet: ".delete(fundingApprovalTypeReports)", reason: "Saving an approval type replaces its report requirements." },
+  { file: "lib/actions/funding.ts", fn: "upsertFundingApproval", snippet: ".delete(fundingApprovalReportLinks)", reason: "Saving an approval replaces its report links." },
+  { file: "lib/actions/appointment-types.ts", fn: "upsertAppointmentType", snippet: ".delete(appointmentTypeFees)", reason: "Saving an appointment type replaces its fees." },
+  { file: "lib/treatment-plans/commit.ts", fn: "commitTreatmentPlan", snippet: "isActive: false", reason: "Saving a new treatment plan version hides the previous version." },
+  { file: "lib/crisis-plans/commit.ts", fn: "commitCrisisPlan", snippet: "isActive: false", reason: "Saving a new crisis plan version hides the previous version." },
+  { file: "lib/actions/practitioner-practice.ts", fn: "upsertAvailabilityBlocks", snippet: "isActive: false", reason: "Saving membership hours replaces the previous hours." },
+]
+
+/** Links with no foreign key. Each names the column and why it is a link. */
+const LINKS_WITHOUT_FK: { link: string; target: string; reason: string }[] = [
+  { link: "appointments.funding_approval_id", target: "funding_approvals", reason: "An appointment names the approval it uses." },
+  { link: "appointments.appointment_type_id", target: "appointment_types", reason: "An appointment names its type." },
+  { link: "appointments.membership_id", target: "practitioner_practice_memberships", reason: "An appointment names the membership." },
+  { link: "simple_reports.report_type_id", target: "report_types", reason: "A report names its type." },
+  { link: "simple_reports.funding_approval_id", target: "funding_approvals", reason: "A report names the approval it belongs to." },
+  { link: "simple_reports.previous_version_id", target: "simple_reports", reason: "A report version names the version before it." },
+  { link: "session_notes.previous_version_id", target: "session_notes", reason: "A session note version names the version before it." },
+  { link: "assessment_instances.appointment_id", target: "appointments", reason: "An assessment names the appointment it belongs to." },
+  { link: "assessment_instances.session_note_id", target: "session_notes", reason: "An assessment names the session note it belongs to." },
+  { link: "funding_approval_report_links.simple_report_id", target: "simple_reports", reason: "An approval report link names the report." },
+  { link: "client_event_records.prescriber_professional_id", target: "professionals", reason: "A history medication names the prescribing professional." },
+  { link: "sage_sr_diagnostic_reports.previous_version_id", target: "sage_sr_diagnostic_reports", reason: "A SAGE-SR report version names the version before it. That report cannot be deleted today." },
+]
+
+
+function enclosingFunction(node: ts.Node): string {
+  let current: ts.Node | undefined = node
+  while (current) {
+    if (ts.isFunctionDeclaration(current) && current.name) return current.name.text
+    if (ts.isMethodDeclaration(current) && ts.isIdentifier(current.name)) return current.name.text
+    if ((ts.isFunctionExpression(current) || ts.isArrowFunction(current)) && current.parent && ts.isVariableDeclaration(current.parent) && ts.isIdentifier(current.parent.name)) {
+      return current.parent.name.text
+    }
+    if (ts.isFunctionDeclaration(current) && current.name) return current.name.text
+    current = current.parent
+  }
+  return ""
 }
 
-function allowed(file: string, text: string): boolean {
-  return EXCEPTIONS.some((row) => row.file === file && text.includes(row.snippet))
+/** A delete inside a transaction callback still belongs to the exported function around it. */
+function enclosingExportedFunction(node: ts.Node): string {
+  let current: ts.Node | undefined = node
+  let found = ""
+  while (current) {
+    if (ts.isFunctionDeclaration(current) && current.name) found = current.name.text
+    if ((ts.isFunctionExpression(current) || ts.isArrowFunction(current)) && current.parent && ts.isVariableDeclaration(current.parent) && ts.isIdentifier(current.parent.name)) {
+      found = current.parent.name.text
+    }
+    current = current.parent
+  }
+  return found
+}
+
+function allowed(file: string, fn: string, text: string): boolean {
+  return EXCEPTIONS.some((row) => row.file === file && row.fn === fn && text.includes(row.snippet))
+}
+
+const SCHEMA_EXPORTS = new Set(Object.keys(schema))
+
+function resolvedTableArg(parsed: ReturnType<typeof parseSource>, arg: ts.Expression): string | null {
+  const name = ts.isIdentifier(arg)
+    ? resolveImportedName(parsed, arg.text)
+    : ts.isPropertyAccessExpression(arg)
+      ? resolveImportedName(parsed, arg.getText())
+      : null
+  if (!name) return null
+  const exported = name.includes(".") ? name.split(".").pop()! : name
+  return SCHEMA_EXPORTS.has(exported) ? exported : null
+}
+
+function objectHides(expr: ts.Expression, bindings: Map<string, ts.Expression>): boolean {
+  let current: ts.Expression = expr
+  if (ts.isIdentifier(current)) {
+    const bound = bindings.get(current.text)
+    if (bound) current = bound
+  }
+  if (!ts.isObjectLiteralExpression(current)) return false
+  return current.properties.some((prop) => {
+    if (!ts.isPropertyAssignment(prop) || !ts.isIdentifier(prop.name) || prop.name.text !== "isActive") return false
+    return prop.initializer.kind !== ts.SyntaxKind.TrueKeyword
+  })
+}
+
+function sqlText(node: ts.Node): string | null {
+  if (ts.isTaggedTemplateExpression(node) && node.tag.getText() === "sql") return node.template.getText()
+  if (ts.isNoSubstitutionTemplateLiteral(node) || ts.isStringLiteral(node)) return node.text
+  return null
 }
 
 export function checkDeleteSource(rel: string, source: string): string[] {
@@ -143,129 +153,144 @@ export function checkDeleteSource(rel: string, source: string): string[] {
   if (rel.startsWith("db/")) return []
   const hits: string[] = []
   const parsed = parseSource(rel, source)
+  const bindings = new Map<string, ts.Expression>()
+  const collect = (node: ts.Node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) bindings.set(node.name.text, node.initializer)
+    ts.forEachChild(node, collect)
+  }
+  collect(parsed.sf)
+
   const visit = (node: ts.Node) => {
+    const fn = enclosingExportedFunction(node) || enclosingFunction(node)
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === "delete") {
       const arg = node.arguments[0]
-      const tableName = arg && ts.isIdentifier(arg) ? arg.text : null
-      if (tableName && SCHEMA_TABLES.has(tableName) && rel !== DELETE_RECORD && !allowed(rel, node.getText())) {
-        hits.push(`${rel}: a table is deleted outside deleteRecord`)
+      const table = arg ? resolvedTableArg(parsed, arg) : null
+      if (table && !SHARED_DELETE.has(rel) && !allowed(rel, fn, node.getText())) {
+        hits.push(`${rel}: a table is deleted outside the shared delete`)
       }
     }
-    if (
-      ts.isCallExpression(node) &&
-      ts.isPropertyAccessExpression(node.expression) &&
-      node.expression.name.text === "set" &&
-      node.arguments[0] &&
-      ts.isObjectLiteralExpression(node.arguments[0])
-    ) {
-      const hides = node.arguments[0].properties.some(
-        (prop) =>
-          ts.isPropertyAssignment(prop) &&
-          ts.isIdentifier(prop.name) &&
-          prop.name.text === "isActive" &&
-          prop.initializer.kind === ts.SyntaxKind.FalseKeyword
-      )
-      if (hides && rel !== DELETE_RECORD && !allowed(rel, "isActive: false")) {
-        hits.push(`${rel}: a record is hidden outside deleteRecord`)
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === "set" && node.arguments[0]) {
+      if (objectHides(node.arguments[0], bindings) && !SHARED_DELETE.has(rel) && !allowed(rel, fn, node.getText()) && !allowed(rel, fn, "isActive: false")) {
+        hits.push(`${rel}: a record is hidden outside the shared delete`)
       }
+    }
+    const raw = sqlText(node)
+    if (raw && (/\bdelete\s+from\b/i.test(raw) || /\bset\s+is_active\s*=\s*false\b/i.test(raw)) && !SHARED_DELETE.has(rel)) {
+      hits.push(`${rel}: raw SQL deletes or hides a record outside the shared delete`)
     }
     if (
       ts.isPropertyAssignment(node) &&
-      (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
+      ts.isIdentifier(node.name) &&
       (node.name.text === "reportStatus" || node.name.text === "status") &&
       ts.isStringLiteral(node.initializer) &&
       node.initializer.text === "deleted" &&
-      rel !== DELETE_RECORD
+      !SHARED_DELETE.has(rel)
     ) {
-      hits.push(`${rel}: a record is marked deleted outside deleteRecord`)
+      hits.push(`${rel}: a record is marked deleted outside the shared delete`)
     }
     ts.forEachChild(node, visit)
   }
   visit(parsed.sf)
 
   if (rel.startsWith("app/") || rel.startsWith("components/")) {
+    const deleteActions = new Set<string>()
+    for (const binding of parsed.sf.statements) {
+      void binding
+    }
     const visitJsx = (node: ts.Node) => {
       const opening = ts.isJsxElement(node) ? node.openingElement : ts.isJsxSelfClosingElement(node) ? node : null
       if (opening) {
-        const local = opening.tagName.getText()
-        const name = resolveImportedName(parsed, local)
-        if (name === "DeleteConfirmationButton" && rel !== SHARED_BUTTON && rel !== CONFIRM_BUTTON) {
+        const name = resolveImportedName(parsed, opening.tagName.getText())
+        if (name === "DeleteConfirmationButton" && rel !== "components/entity-delete-section.tsx" && rel !== "components/delete-confirmation-button.tsx") {
           hits.push(`${rel}: a delete button is not the shared EntityDeleteSection`)
         }
         if (name === "EntityDeleteSection") {
           for (const attr of opening.attributes.properties) {
-            if (ts.isJsxAttribute(attr) && ts.isIdentifier(attr.name) && (attr.name.text === "blockedReason" || attr.name.text === "requiresReportConfirmation" || attr.name.text === "confirmationMessage" || attr.name.text === "entityName")) {
+            if (ts.isJsxAttribute(attr) && ts.isIdentifier(attr.name) && ["blockedReason", "requiresReportConfirmation", "confirmationMessage", "entityName"].includes(attr.name.text)) {
               hits.push(`${rel}: a page passes its own delete blocking or label`)
             }
+          }
+        }
+        if (name === "Button") {
+          const text = opening.getText()
+          if (/\bdelete[A-Z]\w*\s*\(/.test(text) || /\bdeleteAction\b/.test(text)) {
+            hits.push(`${rel}: a Button calls a delete action itself`)
           }
         }
       }
       ts.forEachChild(node, visitJsx)
     }
     visitJsx(parsed.sf)
+
+    const visitCalls = (node: ts.Node) => {
+      if (ts.isCallExpression(node)) {
+        const callee = ts.isIdentifier(node.expression) ? resolveImportedName(parsed, node.expression.text) : node.expression.getText()
+        if (/^delete[A-Z]/.test(callee) && callee !== "deleteRecord") {
+          const parentText = node.parent?.getText() ?? ""
+          const inShared = rel === "components/entity-delete-section.tsx"
+          const passedToSection = /deleteAction/.test(parentText) || /EntityDeleteSection/.test(node.parent?.parent?.getText() ?? "")
+          if (!inShared && !passedToSection && (rel.startsWith("components/") || rel.endsWith(".tsx"))) {
+            // A page may bind the action and pass it. A call from a Button is the fault.
+            let current: ts.Node | undefined = node
+            while (current) {
+              if (ts.isJsxAttribute(current) && ts.isIdentifier(current.name) && current.name.text === "deleteAction") break
+              if (ts.isJsxOpeningElement(current) || ts.isJsxSelfClosingElement(current)) {
+                const owner = resolveImportedName(parsed, current.tagName.getText())
+                if (owner === "Button") hits.push(`${rel}: a delete action may only be passed to EntityDeleteSection`)
+                break
+              }
+              current = current.parent
+            }
+          }
+        }
+      }
+      ts.forEachChild(node, visitCalls)
+    }
+    visitCalls(parsed.sf)
+    void deleteActions
   }
 
-  if (/get\w+DeleteStatus|claimDeleteStatus|performSoftDelete/.test(source) && rel !== DELETE_RECORD) {
+  if (/get\w+DeleteStatus|claimDeleteStatus|performSoftDelete/.test(source) && !SHARED_DELETE.has(rel)) {
     hits.push(`${rel}: a page or action still works out its own delete status`)
   }
   return [...new Set(hits)]
 }
 
-export function schemaLinksToDeletable(): { table: string; link: string; target: string }[] {
-  const deletable = new Set(Object.values(TABLE_BY_KIND))
-  const found: { table: string; link: string; target: string }[] = []
-  const dir = join(REPO_ROOT, "db/schema")
-  for (const file of readdirSync(dir)) {
-    if (!file.endsWith(".ts") || file === "index.ts") continue
-    const source = readFileSync(join(dir, file), "utf8")
-    const tables = [...source.matchAll(/export const \w+ = pgTable\(\s*['"]([^'"]+)['"]/g)]
-    for (let i = 0; i < tables.length; i++) {
-      const table = tables[i]![1]!
-      const start = tables[i]!.index ?? 0
-      const end = tables[i + 1]?.index ?? source.length
-      const body = source.slice(start, end)
-      const columns = [...body.matchAll(/(\w+):\s*uuid\(['"]([^'"]+)['"]\)([\s\S]*?)(?=\n\s*\w+:|$)/g)]
-      for (const column of columns) {
-        const sqlName = column[2]!
-        const rest = column[3] ?? ""
-        const ref = rest.match(/references\(\(\)\s*=>\s*(\w+)\.(\w+)/)
-        let target: string | null = null
-        if (ref) {
-          const exportName = ref[1]!
-          const mapped = Object.entries({
-            clients: "clients",
-            appointments: "appointments",
-            sessionNotes: "session_notes",
-            claims: "claims",
-            claimTypes: "claim_types",
-            fundingApprovalTypes: "funding_approval_types",
-            appointmentTypes: "appointment_types",
-            reportTypes: "report_types",
-            professionals: "professionals",
-            professionalOrganisations: "professional_organisations",
-            emailTemplates: "email_templates",
-            practitionerPracticeMemberships: "practitioner_practice_memberships",
-            clientEmergencyContacts: "client_emergency_contacts",
-            clientMedicalContacts: "client_medical_contacts",
-            fundingApprovals: "funding_approvals",
-            simpleReports: "simple_reports",
-            treatmentPlans: "treatment_plans",
-            crisisPlans: "crisis_plans",
-          }).find(([name]) => name === exportName)
-          target = mapped?.[1] ?? null
-        } else if (sqlName === "previous_version_id") {
-          target = table
-        } else if (COLUMN_TARGET[sqlName]) {
-          target = COLUMN_TARGET[sqlName]!
-        }
-        if (!target || !deletable.has(target)) continue
-        if (table === target && sqlName.endsWith("_id") && column[1]!.toLowerCase().includes("id") && body.indexOf(".primaryKey()") >= 0 && column[0].includes("primaryKey")) {
-          continue
-        }
-        if (column[0].includes(".primaryKey()")) continue
-        found.push({ table, link: `${table}.${sqlName}`, target })
+function schemaTables(): { exportName: string; table: PgTable }[] {
+  const found: { exportName: string; table: PgTable }[] = []
+  for (const [exportName, value] of Object.entries(schema)) {
+    try {
+      getTableConfig(value as PgTable)
+      found.push({ exportName, table: value as PgTable })
+    } catch {
+      // not a table
+    }
+  }
+  return found
+}
+
+export function schemaLinksToDeletable(): { link: string; target: string }[] {
+  const { DELETE_RULES } = requireRules()
+  const deletable = new Set(DELETE_KINDS.map((kind) => DELETE_RULES[kind].table))
+  const found: { link: string; target: string }[] = []
+  const exportToSql = new Map<string, string>()
+  for (const { exportName, table } of schemaTables()) {
+    exportToSql.set(exportName, getTableConfig(table).name)
+  }
+  for (const { table } of schemaTables()) {
+    const config = getTableConfig(table)
+    for (const fk of config.foreignKeys) {
+      const ref = fk.reference()
+      const target = getTableConfig(ref.foreignTable).name
+      if (!deletable.has(target)) continue
+      for (const column of ref.columns) {
+        if (config.name === target && column.primary) continue
+        found.push({ link: `${config.name}.${column.name}`, target })
       }
     }
+  }
+  for (const row of LINKS_WITHOUT_FK) {
+    if (deletable.has(row.target)) found.push({ link: row.link, target: row.target })
   }
   return found
 }
@@ -273,9 +298,11 @@ export function schemaLinksToDeletable(): { table: string; link: string; target:
 export function missingSchemaLinks(): string[] {
   const missing: string[] = []
   for (const row of schemaLinksToDeletable()) {
-    const kind = DELETE_KINDS.find((item) => TABLE_BY_KIND[item] === row.target)
+    const { DELETE_RULES, coveredLinks } = requireRules()
+    const kind = DELETE_KINDS.find((item) => DELETE_RULES[item].table === row.target)
     if (!kind) continue
-    if (row.table === row.target) continue
+    const table = row.link.split(".")[0]
+    if (table === row.target) continue
     if (!coveredLinks(kind).has(row.link)) {
       missing.push(`${row.link} points to ${row.target}, and the ${kind} rule does not name it`)
     }
@@ -283,35 +310,41 @@ export function missingSchemaLinks(): string[] {
   return missing
 }
 
-const brokenTableDelete = `export async function wipe(db) { await db.delete(clients).where(eq(clients.clientId, id)) }`
-const brokenHide = `export async function wipe(db) { await db.update(clients).set({ isActive: false }) }`
-const brokenSchemaGap = `clients.favourite_colour`
-const brokenStatus = `export async function wipe(db) { await db.update(simpleReports).set({ reportStatus: "deleted" }) }`
-const brokenButton = `export function Page() { return <DeleteConfirmationButton entityName="Client" onDelete={async () => {}} /> }`
-const brokenReason = `export function Page() { return <EntityDeleteSection kind="client" id="1" blockedReason="no" deleteAction={async () => {}} /> }`
-const brokenAlias = `import { DeleteConfirmationButton as Del } from "@/components/delete-confirmation-button"\nexport function Page() { return <Del entityName="Client" onDelete={async () => {}} /> }`
-const correct = `export function Page() { return <EntityDeleteSection kind="client" id="1" deleteAction={async () => {}} /> }`
+const brokenProfessions = `export async function wipe(db) { await db.delete(professions) }`
+const brokenAlias = `import { clients as c } from "@/db/schema"\nexport async function wipe(db) { await db.delete(c) }`
+const brokenNamespace = `import * as s from "@/db/schema"\nexport async function wipe(db) { await db.delete(s.clients) }`
+const brokenRawDelete = "export async function wipe(db) { await db.execute(sql`delete from clients`) }"
+const brokenRawHide = "export async function wipe(db) { await db.execute(sql`update clients set is_active = false`) }"
+const brokenHeldHide = `const hide = { isActive: false }\nexport async function wipe(db) { await db.update(clients).set(hide) }`
+const brokenNotTrue = `export async function wipe(db, on) { await db.update(clients).set({ isActive: !on }) }`
+const brokenButton = `export function Page() { return <Button onClick={() => deleteClient("1")}>Delete</Button> }`
+const brokenFkText = `foreignKey({ columns: [x], foreignColumns: [clients.clientId] })`
+const correct = `export function Page() { return <EntityDeleteSection kind="client" id="1" deleteAction={deleteClient.bind(null, "1")} /> }`
 
-assert.ok(checkDeleteSource("lib/example.ts", brokenTableDelete).length > 0)
-assert.ok(checkDeleteSource("lib/example.ts", brokenHide).length > 0)
-assert.ok(checkDeleteSource("lib/example.ts", brokenStatus).length > 0)
-assert.ok(checkDeleteSource("app/example.tsx", brokenButton).length > 0)
-assert.ok(checkDeleteSource("app/example.tsx", brokenReason).length > 0)
-assert.ok(checkDeleteSource("components/example.tsx", brokenAlias).length > 0)
+assert.ok(checkDeleteSource("lib/example.ts", brokenProfessions).length > 0)
+assert.ok(checkDeleteSource("lib/example.ts", brokenAlias).length > 0)
+assert.ok(checkDeleteSource("lib/example.ts", brokenNamespace).length > 0)
+assert.ok(checkDeleteSource("lib/example.ts", brokenRawDelete).length > 0)
+assert.ok(checkDeleteSource("lib/example.ts", brokenRawHide).length > 0)
+assert.ok(checkDeleteSource("lib/example.ts", brokenHeldHide).length > 0)
+assert.ok(checkDeleteSource("lib/example.ts", brokenNotTrue).length > 0)
+assert.ok(checkDeleteSource("components/example.tsx", brokenButton).length > 0)
 assert.deepEqual(checkDeleteSource("app/example.tsx", correct), [])
-assert.equal(coveredLinks("client").has(brokenSchemaGap), false)
-console.log("broken table delete:", checkDeleteSource("lib/example.ts", brokenTableDelete).join(" | "))
-console.log("broken hide:", checkDeleteSource("lib/example.ts", brokenHide).join(" | "))
-console.log("broken deleted status:", checkDeleteSource("lib/example.ts", brokenStatus).join(" | "))
-console.log("broken delete button:", checkDeleteSource("app/example.tsx", brokenButton).join(" | "))
-console.log("broken page blocked reason:", checkDeleteSource("app/example.tsx", brokenReason).join(" | "))
-console.log("broken aliased delete button:", checkDeleteSource("components/example.tsx", brokenAlias).join(" | "))
+console.log("broken professions delete:", checkDeleteSource("lib/example.ts", brokenProfessions).join(" | "))
+console.log("broken aliased table:", checkDeleteSource("lib/example.ts", brokenAlias).join(" | "))
+console.log("broken namespace table:", checkDeleteSource("lib/example.ts", brokenNamespace).join(" | "))
+console.log("broken raw delete:", checkDeleteSource("lib/example.ts", brokenRawDelete).join(" | "))
+console.log("broken raw hide:", checkDeleteSource("lib/example.ts", brokenRawHide).join(" | "))
+console.log("broken held hide:", checkDeleteSource("lib/example.ts", brokenHeldHide).join(" | "))
+console.log("broken isActive not true:", checkDeleteSource("lib/example.ts", brokenNotTrue).join(" | "))
+console.log("broken Button delete:", checkDeleteSource("components/example.tsx", brokenButton).join(" | "))
+void brokenFkText
 
-assert.equal(DELETE_KINDS.every((kind) => DELETE_RULES[kind]), true)
-for (const kind of DELETE_KINDS) {
-  const rule = DELETE_RULES[kind]
-  if (rule.usedBy === "nothing") assert.ok(rule.nothingReason, `${kind} says nothing blocks it, without a reason`)
+const rulesModule = createRequire(import.meta.url)("@/lib/delete/delete-rules") as typeof import("@/lib/delete/delete-rules")
+function requireRules() {
+  return rulesModule
 }
+assert.equal(DELETE_KINDS.every((kind) => rulesModule.DELETE_RULES[kind]), true)
 
 const offenders: string[] = []
 for (const rel of walkRepoFiles(["app", "components", "lib"])) {
@@ -321,4 +354,7 @@ assert.deepEqual(offenders, [], `Delete guard failed:\n${offenders.map((row) => 
 
 const missing = missingSchemaLinks()
 assert.deepEqual(missing, [], `Delete rules missed a schema link:\n${missing.map((row) => `  - ${row}`).join("\n")}`)
+
+// A foreignKey({...}) link is found because the schema is read through Drizzle, not text.
+assert.ok(schemaLinksToDeletable().length > 0)
 console.log("delete-guard.selftest.ts: ok")

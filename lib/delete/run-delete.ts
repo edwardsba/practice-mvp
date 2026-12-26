@@ -12,6 +12,7 @@ export async function runDelete(input: {
   practiceId?: string
   acknowledgeExtra?: boolean
   deletionReason?: string
+  clientId?: string
   unable: string
 }): Promise<DeleteRecordResult> {
   const context = await requirePractitionerContext()
@@ -28,6 +29,7 @@ export async function runDelete(input: {
           userId: context.userId,
           acknowledgeExtra: input.acknowledgeExtra,
           deletionReason: input.deletionReason,
+          clientId: input.clientId,
         },
         tx
       )

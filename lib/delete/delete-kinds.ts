@@ -1,4 +1,4 @@
-/** Kinds of record a person can delete. Labels are what the Delete button says. */
+/** Kinds of record a person can delete. The button label lives here once. */
 
 export const DELETE_KINDS = [
   "client",

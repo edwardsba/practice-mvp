@@ -310,14 +310,12 @@ export async function deleteMedicalContact(input: {
         id: input.medicalContactId,
         practiceId: input.practiceId,
         userId: input.userId,
+        clientId: input.clientId,
       },
       tx
     )
     if (result.blockedReason) return { error: result.blockedReason }
     if (!result.success) return { error: result.error ?? "Medical contact not found." }
-    if (result.clientId && result.clientId !== input.clientId) {
-      return { error: "Medical contact not found." }
-    }
     return {}
   }
   if (input.executor && input.executor !== db) {

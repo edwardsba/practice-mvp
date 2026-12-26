@@ -119,3 +119,46 @@ SAGE-SR diagnostic reports have no Delete today. Professions have `isActive` and
 - `deleteSimpleReport` could hide a finalised report. That path is gone. Finalised reports are blocked.
 - Report type delete used to write no audit event.
 - Count functions used to return 0 when the query failed, so a failed check let the delete go ahead. That is closed.
+
+# Round DL.1.1 — the rules do the checking
+
+Continued on `test/dl1-delete` at `6742f0138c5b6271df9b6706d8de192a815d0429`. The branch had not moved. Pushed only. No pull request. Not merged. No migration. No database writes.
+
+## What changed
+
+- `deleteRecord` and `whyBlocked` take an optional `clientId`. Finding and locking use it. `deleteEmergencyContact` and `deleteMedicalContact` pass it and no longer compare afterwards.
+- After a record is removed, `deleteRecord` returns success. A failure at that point throws, so the transaction is undone.
+- `lib/delete/delete-rules.ts` now carries find, count, remove, asks-again and not-found wording. `delete-record.ts` only walks the rule.
+- The medical contact rule has two entries: current medication, and medication in History, each with the wording it already had.
+- The Delete button label lives once, in `DELETE_KIND_LABELS`. The rules read that list.
+- A professional linked only to a deleted client can be deleted. Medical contacts and History prescribers count only clients who are not deleted.
+- Deleting a draft session note with a previous version makes that previous version current again, moves its MSE and ASQ back, and the audit event names the version that came back. `repointAssessmentInstancesToNewVersion` works both ways.
+- If the check cannot run, `EntityDeleteSection` shows the greyed button with "Cannot delete: the check could not be completed. Try again."
+- The delete guard fails by default.
+
+## Counts that could include a deleted client
+
+| Count | What I found |
+| --- | --- |
+| Professional linked to a client, from medical contacts | Counted a deleted client. Now counts only clients who are not deleted. |
+| Professional linked to a client, from a History prescriber | Same. Now counts only clients who are not deleted. |
+| Professional as referrer on an active Medicare approval | An approval stays with its client. Client delete is already blocked while an approval is active, so a deleted client should not still hold an active approval. Left as it is. |
+| Organisation claims | Client delete is already blocked while a claim is active. Left as it is. |
+| Claim type, funding approval type, appointment type, funding approval | These count the child record's own active or not-cancelled state. Client delete is blocked while those records are active. Left as it is. |
+| Client delete counts | These count that client's own records. A deleted client is not found. |
+| Medical contact medication checks | These read that one client's background and History. They do not count other clients. |
+
+## Checks
+
+- `npx tsc --noEmit` — pass.
+- `npm run test:guards` — pass.
+- `npm run build` — pass.
+- Every `*.selftest.ts` and `*.selftest.tsx` except `lib/reports/tom-example-db.selftest.ts` — 175 files, all pass.
+- `npx eslint .` — 23 errors, 65 warnings.
+- The Delete button still takes `kind` and `id` and sits where it did.
+- Phone width was not checked here. The app needs a database and a signed-in practitioner.
+
+## Unsure
+
+- A claim with an active appointment linked through an active approval is blocked first by the approval wording. The appointment wording is still on the rule. Claude should confirm that order is what Ben wants.
+- No form writes `isActive` from an Active / Inactive choice. Appointment types use `status` instead. The guard names no such `isActive` choice.

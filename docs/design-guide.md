@@ -70,7 +70,7 @@
 | Save a client decision | `saveClientDecision` in `lib/client-background/save-client-decision.ts` | FM-10 | `lib/ui/client-decision-undo-guard.selftest.ts`, `lib/client-background/client-decision-undo.db.selftest.ts` |
 | Message for the practitioner | `messageForUser` in `lib/ui/user-message.ts` | DT-4, PV-2 | `lib/ui/user-message-guard.selftest.ts`, `lib/ui/user-message.db.selftest.ts` |
 | Log a failure | `logError` in `lib/log-error.ts` | PV-2 | `lib/log-error-guard.selftest.ts` |
-| Delete | `deleteRecord` in `lib/delete/delete-record.ts`, rules in `lib/delete/delete-rules.ts`, button `EntityDeleteSection` | BT-9 | `lib/ui/delete-guard.selftest.ts`, `lib/delete/delete-record.db.selftest.ts` |
+| Delete | `deleteRecord` in `lib/delete/delete-record.ts`, rules in `lib/delete/delete-rules.ts`, button `EntityDeleteSection` | BT-9 | `lib/ui/delete-guard.selftest.ts` (fails by default), `lib/delete/delete-record.db.selftest.ts` |
 
 - **GU-10 Fix the shared part, never the page.** A fault found on one page is fixed in the shared component, so it can't happen anywhere else. Search the whole app for the same fault. Remove whatever let a page differ, and add a guard. A page never sets the look, width or layout of a shared part. An exception needs Ben's yes first, and is written here with its reason. An exception names one element, never a whole file. Guards read code with the shared tools in `lib/ui/guard-tools.ts`. Every guard is tested on the fault it was written for. It includes a broken example, and fails if that example gets through. A test runs the real code, never a copy of it. A shared part people tap has a test that taps it.
 
@@ -144,7 +144,7 @@ A button does something; a link goes somewhere.
 - **BT-8 Button layout by screen width.** The same layout as `ConfirmDialog` (PN-5).
   - **Under 640 px wide** (phones): the primary button (Save, Submit, Next) is full width, with Cancel or Back full width underneath.
   - **640 px and wider** (tablets in either orientation, computers): side by side at the right, in BT-3 order.
-- **BT-9 One shared Delete.** Every record a person can delete goes through `deleteRecord`. The rules in `lib/delete/delete-rules.ts` say what the record is called, what blocks it, how it is removed, and its audit event. A kind with nothing to block it says so, with the reason. `whyBlocked` reads the same rules, and the shared `EntityDeleteSection` greys out Delete and shows the reason. `deleteRecord` always checks again. A check that fails blocks the delete. Treatment plans and crisis plans are never blocked: they are living documents, and emailing one blocks nothing. A count of 1 reads in the singular.
+- **BT-9 One shared Delete.** Every record a person can delete goes through `deleteRecord`. The rules in `lib/delete/delete-rules.ts` say what the record is called, how it is found, what blocks it, how it is removed, and its audit event. Each "used by" entry carries its own count. A kind with nothing to block it says so, with the reason. `whyBlocked` and `deleteRecord` only walk the rule. When a client id is given, a record belonging to someone else is not found, and nothing is touched. After a record is removed, the delete returns success or throws, so the transaction is undone. `EntityDeleteSection` greys out Delete and shows the reason. If the check cannot run, it shows "Cannot delete: the check could not be completed. Try again." A check that fails blocks the delete. Deleting a draft session note that replaced a finalised note brings that finalised note back, with its assessments. A professional is counted only against clients who are not deleted. Treatment plans and crisis plans are never blocked: they are living documents, and emailing one blocks nothing. A count of 1 reads in the singular.
 
 
 ## 4. Fields and forms (FM)
@@ -840,6 +840,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 26 Dec 2026 | BT-9, GU-9 | The delete rules do the checking; a wrong client id does not delete; a draft session note brings the finalised note back; the delete guard fails by default | DL.1.1 |
 | 26 Dec 2026 | BT-9, GU-9 | One shared Delete; what blocks each kind; treatment plans and crisis plans are never blocked | DL.1 |
 | 26 Dec 2026 | TX-6, LS-6, GU-9 | The name and chip guards fail by default; a date and a time in a list name join with a comma; PDF file names keep surname then first initial | NM.1.1 |
 | 26 Dec 2026 | TX-6, LS-1, LS-6, DP-6, PG-1, PG-2, CL-7, GU-9 | One rule for client names; a status chip sits beside the name of the thing it describes | NM.1 |

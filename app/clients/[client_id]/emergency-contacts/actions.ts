@@ -153,14 +153,12 @@ export async function deleteEmergencyContact(
   const result = await runDelete({
     kind: "emergency_contact",
     id: contactId,
+    clientId,
     unable: "Unable to delete emergency contact.",
   })
   if (result.blockedReason) return { error: result.blockedReason }
   if (!result.success) {
     return { error: result.error ?? "Emergency contact not found." }
-  }
-  if (result.clientId && result.clientId !== clientId) {
-    return { error: "Emergency contact not found." }
   }
 
   revalidatePath(`/clients/${clientId}`)

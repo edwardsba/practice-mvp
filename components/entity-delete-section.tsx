@@ -7,6 +7,7 @@ import { throwDeleteFailure } from "@/lib/delete/throw-delete-failure"
 import { DELETE_KIND_LABELS, type DeleteKind } from "@/lib/delete/delete-kinds"
 import { whyBlockedForUi } from "@/lib/delete/why-blocked-action"
 import type { WhyBlockedResult } from "@/lib/delete/delete-types"
+import { CHECK_FAILED } from "@/lib/delete/delete-wording"
 
 type DeleteResult = {
   error?: string
@@ -31,9 +32,14 @@ export function EntityDeleteSection({
 
   useEffect(() => {
     let cancelled = false
-    void whyBlockedForUi(kind, id).then((next) => {
-      if (!cancelled) setStatus(next)
-    })
+    void whyBlockedForUi(kind, id).then(
+      (next) => {
+        if (!cancelled) setStatus(next)
+      },
+      () => {
+        if (!cancelled) setStatus({ blockedReason: CHECK_FAILED, nameOnScreen: DELETE_KIND_LABELS[kind] })
+      }
+    )
     return () => {
       cancelled = true
     }
@@ -43,7 +49,7 @@ export function EntityDeleteSection({
 
   return (
     <DeleteConfirmationButton
-      entityName={DELETE_KIND_LABELS[kind]}
+      entityName={status.nameOnScreen ?? DELETE_KIND_LABELS[kind]}
       blockedReason={status.blockedReason}
       dangerouslyRequireConfirmation={status.extraConfirm}
       confirmationMessage={status.confirmationMessage}

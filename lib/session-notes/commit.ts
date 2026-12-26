@@ -72,8 +72,8 @@ export async function createSessionNoteVersion({
     newSessionNoteId = inserted.sessionNoteId
 
     await repointAssessmentInstancesToNewVersion({
-      previousVersionId,
-      newSessionNoteId: inserted.sessionNoteId,
+      fromSessionNoteId: previousVersionId,
+      toSessionNoteId: inserted.sessionNoteId,
       client: tx,
     })
 
@@ -91,25 +91,23 @@ export async function createSessionNoteVersion({
 }
 
 /**
- * Repoints any MSE/ASQ assessment_instances rows that were recorded
- * against the previous version onto the new version. Called from inside
- * createSessionNoteVersion's own transaction (pass `client: tx`); the
- * plain `db` default is only for any one-off/manual use outside that
- * flow.
+ * Moves MSE/ASQ assessment_instances from one session note version to another.
+ * Creating a version moves them onto the draft. Deleting that draft moves them
+ * back, including any assessment started on the draft itself.
  */
 export async function repointAssessmentInstancesToNewVersion({
-  previousVersionId,
-  newSessionNoteId,
+  fromSessionNoteId,
+  toSessionNoteId,
   client = db,
 }: {
-  previousVersionId: string
-  newSessionNoteId: string
+  fromSessionNoteId: string
+  toSessionNoteId: string
   client?: DbClient | DbTransaction
 }): Promise<void> {
   await client
     .update(assessmentInstances)
-    .set({ sessionNoteId: newSessionNoteId, updatedAt: new Date() })
-    .where(eq(assessmentInstances.sessionNoteId, previousVersionId))
+    .set({ sessionNoteId: toSessionNoteId, updatedAt: new Date() })
+    .where(eq(assessmentInstances.sessionNoteId, fromSessionNoteId))
 }
 
 async function getVersionNumber(sessionNoteId: string): Promise<number> {

@@ -22,7 +22,7 @@ import {
   SelectField,
   SingleChoiceField,
 } from "@/components/shared/fields"
-import { Button, ButtonRow } from "@/components/shared/buttons"
+import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import { getAppointmentTypesForDropdown } from "@/lib/actions/appointment-types"
 import {
@@ -91,7 +91,6 @@ export function AppointmentForm({
   practiceMemberships,
   timeIntervalMinutes,
   initialValues,
-  submitLabel,
   appointmentId,
   onSaved,
   onCancel,
@@ -110,7 +109,6 @@ export function AppointmentForm({
   practiceMemberships: PracticeMembership[]
   timeIntervalMinutes: number
   initialValues?: AppointmentInitialValues
-  submitLabel: string
   appointmentId?: string
   onSaved?: (saved: {
     appointmentId: string
@@ -328,9 +326,7 @@ export function AppointmentForm({
               onChange={setSelectedClientId}
               action={
                 onCreateRelated ? (
-                  <Button kind="add" type="button" onClick={onCreateRelated}>
-                    + Add client
-                  </Button>
+                  <AddButton onClick={onCreateRelated}>+ Add client</AddButton>
                 ) : undefined
               }
             >
@@ -448,7 +444,7 @@ export function AppointmentForm({
         <ButtonRow
         main={
           <Button kind="main" type="submit" disabled={pending}>
-            {pending ? "Saving…" : submitLabel}
+            {pending ? "Saving…" : "Save"}
           </Button>
         }
         secondary={

@@ -746,14 +746,16 @@ export function ClientAssessmentForm({
               </Button>
             }
             secondary={
-              <Button
-                kind="secondary"
-                type="button"
-                disabled={isFirst}
-                onClick={handleBack}
-              >
-                Back
-              </Button>
+              isFirst ? undefined : (
+                <Button
+                  kind="secondary"
+                  type="button"
+                  disabled={loading}
+                  onClick={handleBack}
+                >
+                  Back
+                </Button>
+              )
             }
           />
         ) : (
@@ -766,14 +768,16 @@ export function ClientAssessmentForm({
               </Button>
             }
             secondary={
-              <Button
-                kind="secondary"
-                type="button"
-                disabled={isFirst}
-                onClick={handleBack}
-              >
-                Back
-              </Button>
+              isFirst ? undefined : (
+                <Button
+                  kind="secondary"
+                  type="button"
+                  disabled={loading}
+                  onClick={handleBack}
+                >
+                  Back
+                </Button>
+              )
             }
           />
         )}

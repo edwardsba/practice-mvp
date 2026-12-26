@@ -44,6 +44,8 @@ export type JsxElementInfo = {
   classNameUnknown: boolean
   /** A wrapper that sets width or maxWidth in style, including through a named object. */
   styleNarrows: boolean
+  /** The opening tag, so a guard can read this element's own children. */
+  opening: ts.JsxOpeningLikeElement | null
 }
 
 export type ResolvedString =
@@ -698,7 +700,18 @@ function classNamesFromExpression(
   consts: Map<string, ts.Expression>,
 ): { classNames: string[]; unknown: boolean } {
   const resolved = resolveAllStaticStrings(expr, parsed, consts)
-  if (resolved.status === "unknown") return { classNames: [], unknown: true }
+  if (resolved.status === "unknown") {
+    const known: string[] = []
+    const call = unwrapExpression(expr)
+    if (ts.isCallExpression(call)) {
+      for (const arg of call.arguments) {
+        if (ts.isStringLiteral(arg) || ts.isNoSubstitutionTemplateLiteral(arg)) {
+          known.push(...arg.text.split(/\s+/).filter(Boolean))
+        }
+      }
+    }
+    return { classNames: known, unknown: true }
+  }
   const classNames: string[] = []
   for (const value of resolved.values) {
     classNames.push(...value.split(/\s+/).filter(Boolean))
@@ -781,6 +794,7 @@ export function collectJsxElements(parsed: ParsedSource): JsxElementInfo[] {
         parsed,
         consts,
       ),
+      opening,
     }
     info.spreadOnSharedPart =
       info.unknownSpread && SHARED_PART_NAMES.has(info.realName)
@@ -839,6 +853,7 @@ export function collectJsxElements(parsed: ParsedSource): JsxElementInfo[] {
             classNames: [],
             classNameUnknown: false,
             styleNarrows: false,
+            opening: null,
           })
         }
       }

@@ -26,7 +26,6 @@ type OrganisationInitialValues = {
 export function OrganisationForm({
   action,
   initialValues,
-  submitLabel,
   cancelHref,
   onSaved,
   onCancel,
@@ -37,7 +36,6 @@ export function OrganisationForm({
     formData: FormData,
   ) => Promise<ContactsFormState>
   initialValues?: OrganisationInitialValues
-  submitLabel: string
   cancelHref?: string
   onSaved?: (organisation: SavedOrganisationSummary) => void
   onCancel?: () => void
@@ -215,16 +213,19 @@ export function OrganisationForm({
       <ButtonRow
         main={
           <Button kind="main" type="submit" disabled={pending}>
-          {pending ? "Saving…" : submitLabel}
+          {pending ? "Saving…" : "Save"}
         </Button>
         }
         secondary={
-          <>
-          <Button kind="secondary" type="button" onClick={onCancel}>
-            Cancel
-          </Button>
-<Button kind="secondary" href={cancelHref}>Cancel</Button>
-          </>
+          onCancel ? (
+            <Button kind="secondary" type="button" onClick={onCancel}>
+              Cancel
+            </Button>
+          ) : cancelHref ? (
+            <Button kind="secondary" href={cancelHref}>
+              Cancel
+            </Button>
+          ) : undefined
         }
       />
     </form>

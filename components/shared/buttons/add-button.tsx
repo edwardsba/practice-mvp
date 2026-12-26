@@ -13,6 +13,7 @@ export function AddButton({
   pending,
   pendingWords,
   type = "button",
+  href,
 }: {
   children: ReactNode
   onClick?: (event: MouseEvent<HTMLButtonElement | HTMLAnchorElement>) => void
@@ -20,6 +21,7 @@ export function AddButton({
   pending?: boolean
   pendingWords?: string
   type?: "button" | "submit"
+  href?: string
 }) {
   return (
     <div className={addButtonWrapLook}>
@@ -30,6 +32,7 @@ export function AddButton({
         pending={pending}
         pendingWords={pendingWords}
         onClick={onClick}
+        href={href}
       >
         {children}
       </Button>

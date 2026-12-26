@@ -6,17 +6,24 @@
 
 export const BUTTON_HEIGHT_PX = 44
 
-/** Shared 44 px control. Long words wrap inside the button. */
+/**
+ * Shared 44 px control. Height, padding, corners and wrapping live here.
+ * Width, border colour and fill belong to the kind, or to the row that
+ * places the button. The base and a kind never set the same thing.
+ */
 export const buttonBaseLook =
-  "inline-flex min-h-11 w-full max-w-full min-w-0 items-center justify-center gap-1.5 rounded-lg border border-transparent px-3 py-2 text-center text-sm font-medium break-all whitespace-normal transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:w-auto [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+  "inline-flex min-h-11 max-w-full min-w-0 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-center text-sm font-medium break-words [overflow-wrap:anywhere] whitespace-normal transition-all outline-none select-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+
+/** Words sit in a box that may shrink, so one long word wraps inside the padding. */
+export const buttonLabelLook = "min-w-0"
 
 export const buttonKindLook = {
-  main: "bg-primary text-primary-foreground hover:bg-primary/80",
+  main: "w-auto border-transparent bg-primary text-primary-foreground hover:bg-primary/80 focus-visible:border-ring focus-visible:ring-ring/50",
   secondary:
-    "border-border bg-background hover:bg-muted hover:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+    "w-auto border-border bg-background hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
   delete:
-    "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30",
-  add: "w-full border-dashed border-border bg-background hover:bg-muted hover:text-foreground",
+    "w-auto border-transparent bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30",
+  add: "w-full border-dashed border-border bg-background hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-ring/50",
 } as const
 
 export type ButtonKind = keyof typeof buttonKindLook

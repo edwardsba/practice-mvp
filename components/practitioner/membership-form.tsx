@@ -256,16 +256,7 @@ export function MembershipForm({
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label>Availability blocks</Label>
-              <AddButton
-                onClick={() =>
-                  setBlocks((current) => [...current, emptyBlock()])
-                }
-              >
-                + Add availability block
-              </AddButton>
-            </div>
+            <Label>Availability blocks</Label>
 
             {blocks.length === 0 ? (
               <p className="text-sm text-muted-foreground">
@@ -339,6 +330,13 @@ export function MembershipForm({
                 ))}
               </div>
             )}
+            <AddButton
+              onClick={() =>
+                setBlocks((current) => [...current, emptyBlock()])
+              }
+            >
+              + Add availability block
+            </AddButton>
           </div>
 
           {state.error ? (

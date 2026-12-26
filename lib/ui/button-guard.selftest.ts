@@ -12,18 +12,24 @@ import {
   ADD_WORD_EXCEPTIONS,
   SAVE_PHRASES,
 } from "@/lib/ui/button-words"
+import { buttonBaseLook, buttonKindLook } from "@/lib/ui/button-look"
 import {
   REPO_ROOT,
   attribute,
   collectImports,
   collectJsxElements,
-  collectJsxVisibleText,
+  collectTexts,
   parseSource,
+  resolveAllStaticStrings,
   ts,
+  unwrapExpression,
   visit,
   walkRepoFiles,
   type JsxElementInfo,
+  type ParsedSource,
 } from "@/lib/ui/guard-tools"
+
+let repoSources: Map<string, string> | null = null
 
 const SHARED_PREFIXES = [
   "components/shared/buttons/",
@@ -137,13 +143,13 @@ const EXCEPTIONS: {
   },
   {
     path: "components/shared/record-list/record-list.tsx",
-    component: "RecordList",
+    component: "SlimRow",
     classes: "rowClass",
     reason: "Tappable record list row (BT-11).",
   },
   {
     path: "components/shared/record-list/record-list.tsx",
-    component: "RecordList",
+    component: "TableView",
     classes: "text-left font-semibold",
     reason: "Record list name button (BT-11).",
   },
@@ -263,7 +269,7 @@ const EXCEPTIONS: {
   },
   {
     path: "app/clients/[client_id]/client-summary-menu.tsx",
-    component: "ClientSummaryMenu",
+    component: "ClientSummaryPanel",
     classes: "w-full cursor-default text-left",
     reason: "Dropdown menu item (BT-11).",
   },
@@ -305,13 +311,13 @@ const EXCEPTIONS: {
   },
   {
     path: "components/client-background/interview-intimate-section.tsx",
-    component: "AddPersonChooser",
+    component: "AddToBlockPanel",
     classes: "flex min-h-12 w-full items-center justify-between rounded-md border px-3 text-sm font-medium",
     reason: "Tappable chooser row. Left for Ben.",
   },
   {
     path: "components/client-background/interview-relationship-status-line.tsx",
-    component: "InterviewRelationshipStatusLine",
+    component: "InterviewRelationshipLine",
     classes: "flex min-h-12 w-full items-center gap-3 px-3 py-2.5 text-left",
     reason: "Tappable relationship status row (BT-11).",
   },
@@ -335,7 +341,7 @@ const EXCEPTIONS: {
   },
   {
     path: "components/funding/claims-funding-page.tsx",
-    component: "ClaimsFundingPage",
+    component: "ApprovalCardBody",
     classes: "text-sm font-medium text-primary hover:underline",
     reason: "Attach to a claim › opens the picker (BT-5).",
   },
@@ -386,36 +392,693 @@ const EXCEPTIONS: {
 const LOOK_TOKENS =
   /\b(?:h-\d|h-\[|min-h-\d|min-h-\[|size-\d|rounded-|bg-primary|bg-secondary|bg-destructive|bg-background|border-border|border-dashed|border-input|text-primary-foreground|px-\d)/
 
-const BUTTON_PARTS = new Set(["Button", "AddButton", "IconButton", "ButtonRow"])
+const ACTION_BUTTONS = new Set(["Button", "AddButton", "IconButton", "button"])
+const ROW_PARTS = new Set([
+  "ButtonRow",
+  "SaveRow",
+  "PageHeader",
+  "ConfirmDialog",
+  "SidePanel",
+  "SidePanelFooter",
+])
 
 function isShared(rel: string): boolean {
   return SHARED_PREFIXES.some((prefix) => rel === prefix || rel.startsWith(prefix))
 }
 
-function enclosingComponent(source: string, index: number): string {
-  const before = source.slice(0, index)
-  const matches = [...before.matchAll(/(?:export\s+)?(?:async\s+)?function\s+([A-Z][A-Za-z0-9]*)/g)]
-  return matches.at(-1)?.[1] ?? ""
+function lookOwners(rel: string): boolean {
+  return (
+    isShared(rel) ||
+    rel.startsWith("components/shared/card-corner/") ||
+    rel.startsWith("components/shared/document-menu/") ||
+    rel === "components/ui/back-button.tsx" ||
+    rel === "components/ui/dialog.tsx" ||
+    rel === "components/ui/sheet.tsx"
+  )
 }
 
-function exceptionMatch(
-  rel: string,
-  component: string,
-  haystack: string,
-): (typeof EXCEPTIONS)[number] | undefined {
-  return EXCEPTIONS.find(
+function enclosingComponents(node: ts.Node | null): string[] {
+  const names: string[] = []
+  let current = node
+  while (current) {
+    if (ts.isFunctionDeclaration(current) && current.name) names.push(current.name.text)
+    if (
+      (ts.isFunctionExpression(current) || ts.isArrowFunction(current)) &&
+      current.parent &&
+      ts.isVariableDeclaration(current.parent) &&
+      ts.isIdentifier(current.parent.name)
+    ) {
+      names.push(current.parent.name.text)
+    }
+    current = current.parent
+  }
+  return names
+}
+
+function enclosingComponent(node: ts.Node | null): string {
+  return enclosingComponents(node)[0] ?? ""
+}
+
+function elementLookText(element: JsxElementInfo): string {
+  const attr = element.opening?.attributes.properties
+    .map((prop) => prop.getText())
+    .join(" ") ?? ""
+  return `${element.classNames.join(" ")} ${attr}`
+}
+
+function exceptionFor(rel: string, element: JsxElementInfo): (typeof EXCEPTIONS)[number] | undefined {
+  const components = enclosingComponents(element.opening)
+  const hay = elementLookText(element)
+  return EXCEPTIONS.filter(
     (item) =>
       item.path === rel &&
-      haystack.includes(item.classes),
-  )
+      components.includes(item.component) &&
+      hay.includes(item.classes),
+  ).sort((a, b) => b.classes.length - a.classes.length)[0]
 }
 
 function looksLikeButton(element: JsxElementInfo): boolean {
   const classes = element.classNames.join(" ")
   if (element.realName === "Link" || element.realName === "a") {
-    return /(?:^|\s)bg-primary/.test(classes) || (/(?:^|\s)rounded-/.test(classes) && /(?:^|\s)(?:border|bg-)/.test(classes) && /(?:^|\s)(?:px-|inline-flex|flex)/.test(classes))
+    return (
+      /(?:^|\s)bg-primary/.test(classes) ||
+      (/(?:^|\s)rounded-/.test(classes) &&
+        /(?:^|\s)(?:border|bg-)/.test(classes) &&
+        /(?:^|\s)(?:px-|inline-flex|flex)/.test(classes))
+    )
   }
   return LOOK_TOKENS.test(classes)
+}
+
+function lookFamily(token: string): string {
+  const bare = token.replace(/^(?:sm:|md:|lg:|dark:|hover:|focus-visible:|disabled:)+/, "")
+  const prefix = token.slice(0, token.length - bare.length)
+  if (/^w-/.test(bare)) return `${prefix}width`
+  if (/^min-w-/.test(bare)) return `${prefix}min-width`
+  if (/^max-w-/.test(bare)) return `${prefix}max-width`
+  if (/^(?:h-|min-h-|max-h-|size-)/.test(bare)) return `${prefix}height`
+  if (/^border(?:-[trblxy])?(?:-\d+)?$/.test(bare) || bare === "border-0") return `${prefix}border-width`
+  if (/^border-(?:solid|dashed|dotted|double|hidden|none)$/.test(bare)) return `${prefix}border-style`
+  if (/^border-/.test(bare)) return `${prefix}border-colour`
+  if (/^bg-/.test(bare)) return `${prefix}fill`
+  if (/^text-(?:xs|sm|base|lg|xl|\d|\[)/.test(bare)) return `${prefix}text-size`
+  if (/^text-(?:left|center|right)$/.test(bare)) return `${prefix}text-align`
+  if (/^text-/.test(bare)) return `${prefix}text-colour`
+  if (/^(?:p|px|py|pt|pb|pl|pr)-/.test(bare)) return `${prefix}padding`
+  if (/^rounded/.test(bare)) return `${prefix}corners`
+  if (/^ring(?:-\d+)?$/.test(bare)) return `${prefix}ring-width`
+  if (/^ring-/.test(bare)) return `${prefix}ring-colour`
+  if (/^break-/.test(bare) || bare.startsWith("[overflow-wrap:")) return `${prefix}wrap`
+  return `${prefix}${bare}`
+}
+
+export function lookConflicts(base: string, kind: string): string[] {
+  const baseFamilies = new Set(base.split(/\s+/).filter(Boolean).map(lookFamily))
+  const hits: string[] = []
+  for (const token of kind.split(/\s+/).filter(Boolean)) {
+    const family = lookFamily(token)
+    if (baseFamilies.has(family)) hits.push(family)
+  }
+  return hits
+}
+
+function localFunctions(parsed: ParsedSource): Map<string, ts.ConciseBody | ts.Block> {
+  const found = new Map<string, ts.ConciseBody | ts.Block>()
+  visit(parsed.sf, (node) => {
+    if (ts.isFunctionDeclaration(node) && node.name && node.body) {
+      found.set(node.name.text, node.body)
+    }
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer &&
+      (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))
+    ) {
+      found.set(node.name.text, node.initializer.body)
+    }
+  })
+  return found
+}
+
+function jsxOf(node: ts.Node): ts.Node[] {
+  const out: ts.Node[] = []
+  const walk = (current: ts.Node) => {
+    if (ts.isJsxElement(current) || ts.isJsxSelfClosingElement(current) || ts.isJsxFragment(current)) {
+      out.push(current)
+      return
+    }
+    ts.forEachChild(current, walk)
+  }
+  walk(node)
+  return out
+}
+
+function openingOf(node: ts.Node): ts.JsxOpeningLikeElement | null {
+  if (ts.isJsxElement(node)) return node.openingElement
+  if (ts.isJsxSelfClosingElement(node)) return node
+  return null
+}
+
+function tagOf(parsed: ParsedSource, node: ts.Node): string {
+  const opening = openingOf(node)
+  if (!opening) return ""
+  const local = opening.tagName.getText()
+  return local.includes(".") ? local.split(".").pop()! : local
+}
+
+function returnedJsx(body: ts.ConciseBody | ts.Block): ts.Node[] {
+  if (!ts.isBlock(body)) return jsxOf(body)
+  const found: ts.Node[] = []
+  const walk = (node: ts.Node) => {
+    if (ts.isReturnStatement(node) && node.expression) found.push(...jsxOf(node.expression))
+    else ts.forEachChild(node, walk)
+  }
+  walk(body)
+  return found
+}
+
+/** Buttons shown together under this node. A choice counts the larger branch. A row holds its own buttons. */
+function buttonsTogether(
+  parsed: ParsedSource,
+  node: ts.Node,
+  functions: Map<string, ts.ConciseBody | ts.Block>,
+  seen: Set<string>,
+  elements: JsxElementInfo[],
+  rel: string,
+): number {
+  if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
+    const tag = tagOf(parsed, node)
+    if (ROW_PARTS.has(tag)) return 0
+    if (ACTION_BUTTONS.has(tag) || tag === "Button") {
+      const info = elements.find((element) => element.opening === openingOf(node))
+      if (info && exceptionFor(rel, info)) return 0
+      return 1
+    }
+    if (functions.has(tag) && !seen.has(tag)) {
+      seen.add(tag)
+      const total = returnedJsx(functions.get(tag)!).reduce(
+        (sum, child) => sum + buttonsTogether(parsed, child, functions, seen, elements, rel),
+        0,
+      )
+      seen.delete(tag)
+      return total
+    }
+    // A nested card is checked on its own. Only buttons drawn straight in this element count here.
+    return 0
+  }
+  if (ts.isJsxFragment(node)) {
+    return node.children.reduce(
+      (sum, child) => sum + buttonsTogether(parsed, child, functions, seen, elements, rel),
+      0,
+    )
+  }
+  if (ts.isJsxExpression(node) && node.expression) {
+    return buttonsTogether(parsed, node.expression, functions, seen, elements, rel)
+  }
+  if (ts.isParenthesizedExpression(node)) {
+    return buttonsTogether(parsed, node.expression, functions, seen, elements, rel)
+  }
+  if (ts.isConditionalExpression(node)) {
+    return Math.max(
+      buttonsTogether(parsed, node.whenTrue, functions, seen, elements, rel),
+      buttonsTogether(parsed, node.whenFalse, functions, seen, elements, rel),
+    )
+  }
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) {
+    return buttonsTogether(parsed, node.right, functions, seen, elements, rel)
+  }
+  if (ts.isCallExpression(node)) {
+    let total = 0
+    for (const arg of node.arguments) total += buttonsTogether(parsed, arg, functions, seen, elements, rel)
+    return total
+  }
+  if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+    return returnedJsx(node.body).reduce(
+      (sum, child) => sum + buttonsTogether(parsed, child, functions, seen, elements, rel),
+      0,
+    )
+  }
+  let total = 0
+  ts.forEachChild(node, (child) => {
+    total += buttonsTogether(parsed, child, functions, seen, elements, rel)
+  })
+  return total
+}
+
+function modulePath(fromRel: string, specifier: string): string | null {
+  if (specifier.startsWith("@/")) return specifier.slice(2)
+  if (!specifier.startsWith(".")) return null
+  const base = fromRel.split("/").slice(0, -1)
+  for (const part of specifier.split("/")) {
+    if (part === "." || part === "") continue
+    if (part === "..") base.pop()
+    else base.push(part)
+  }
+  return base.join("/")
+}
+
+function exportedSource(rel: string): { rel: string; source: string } | null {
+  if (!repoSources) return null
+  for (const ext of ["", ".ts", ".tsx"]) {
+    const source = repoSources.get(rel + ext)
+    if (source) return { rel: rel + ext, source }
+  }
+  return null
+}
+
+function defaultProp(parsed: ParsedSource, component: string, prop: string): ts.Expression | null {
+  let found: ts.Expression | null = null
+  visit(parsed.sf, (node) => {
+    const named =
+      (ts.isFunctionDeclaration(node) && node.name?.text === component) ||
+      (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === component)
+    if (!named) return
+    const fn = ts.isFunctionDeclaration(node) ? node : ts.isVariableDeclaration(node) && node.initializer && (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer)) ? node.initializer : null
+    if (!fn) return
+    for (const param of fn.parameters) {
+      if (!ts.isObjectBindingPattern(param.name)) continue
+      for (const element of param.name.elements) {
+        if (ts.isIdentifier(element.name) && element.name.text === prop && element.initializer) found = element.initializer
+        if (element.propertyName && ts.isIdentifier(element.propertyName) && element.propertyName.text === prop && element.initializer) {
+          found = element.initializer
+        }
+      }
+    }
+  })
+  return found
+}
+
+function propertyStrings(prop: string): string[] {
+  if (!repoSources) return []
+  const values: string[] = []
+  for (const [rel, source] of repoSources) {
+    if (!/\.(ts|tsx)$/.test(rel) || rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) continue
+    const other = parseSource(rel, source)
+    visit(other.sf, (node) => {
+      if (!ts.isPropertyAssignment(node) || node.name.getText() !== prop) return
+      const read = resolveAllStaticStrings(node.initializer, other)
+      if (read.status === "known") values.push(...read.values)
+    })
+  }
+  return [...new Set(values)]
+}
+
+function wordLiterals(node: ts.Node, parsed: ParsedSource, seen: Set<string>): string[] {
+  const found: string[] = []
+  const walk = (current: ts.Node) => {
+    if (ts.isStringLiteral(current) || ts.isNoSubstitutionTemplateLiteral(current)) found.push(current.text)
+    if (ts.isTemplateHead(current) || ts.isTemplateMiddle(current) || ts.isTemplateTail(current)) found.push(current.text)
+    if (ts.isIdentifier(current) && !seen.has(`${parsed.rel}:${current.text}`)) {
+      seen.add(`${parsed.rel}:${current.text}`)
+      let init: ts.Expression | null = null
+      visit(parsed.sf, (item) => {
+        if (ts.isVariableDeclaration(item) && ts.isIdentifier(item.name) && item.name.text === current.text && item.initializer) {
+          init = item.initializer
+        }
+      })
+      if (init) walk(init)
+    }
+    ts.forEachChild(current, walk)
+  }
+  walk(node)
+  return found
+}
+
+function resolveWordValues(
+  expr: ts.Expression,
+  parsed: ParsedSource,
+  seen = new Set<string>(),
+): { status: "known"; values: string[] } | { status: "unknown" } {
+  const direct = resolveAllStaticStrings(expr, parsed)
+  if (direct.status === "known") return direct
+  const inner = unwrapExpression(expr)
+  if (
+    inner.kind === ts.SyntaxKind.UndefinedKeyword ||
+    inner.kind === ts.SyntaxKind.NullKeyword ||
+    (ts.isIdentifier(inner) && inner.text === "undefined")
+  ) {
+    return { status: "known", values: [""] }
+  }
+  if (
+    ts.isBinaryExpression(inner) &&
+    (inner.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken ||
+      inner.operatorToken.kind === ts.SyntaxKind.BarBarToken)
+  ) {
+    const left = resolveWordValues(inner.left, parsed, seen)
+    const right = resolveWordValues(inner.right, parsed, seen)
+    if (left.status === "known" && right.status === "known") {
+      return { status: "known", values: [...new Set([...left.values, ...right.values])] }
+    }
+    if (right.status === "known") return right
+    return left
+  }
+  if (ts.isConditionalExpression(inner)) {
+    const yes = resolveWordValues(inner.whenTrue, parsed, seen)
+    const no = resolveWordValues(inner.whenFalse, parsed, seen)
+    if (yes.status === "unknown" || no.status === "unknown") return { status: "unknown" }
+    return { status: "known", values: [...new Set([...yes.values, ...no.values])] }
+  }
+  if (ts.isPropertyAccessExpression(inner)) {
+    const objectName = ts.isIdentifier(inner.expression) ? inner.expression.text : ""
+    const prop = inner.name.text
+    if (!objectName) return { status: "unknown" }
+    const fromProps = propertyStrings(prop)
+    if (fromProps.length > 0) return { status: "known", values: fromProps }
+    const binding = collectImports(parsed).find((item) => item.local === objectName)
+    const file = binding ? exportedSource(modulePath(parsed.rel, binding.specifier) ?? "") : { rel: parsed.rel, source: parsed.source }
+    if (!file) return { status: "unknown" }
+    const target = binding ? parseSource(file.rel, file.source) : parsed
+    let found: ts.Expression | null = null
+    visit(target.sf, (node) => {
+      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === (binding?.imported ?? objectName) && node.initializer) {
+        found = node.initializer
+      }
+    })
+    const objectLiteral = found as ts.Expression | null
+    if (!objectLiteral || !ts.isObjectLiteralExpression(objectLiteral)) return { status: "unknown" }
+    for (const member of objectLiteral.properties) {
+      if (ts.isPropertyAssignment(member) && member.name.getText() === prop) {
+        return resolveWordValues(member.initializer, target, seen)
+      }
+    }
+    return { status: "unknown" }
+  }
+  if (ts.isTemplateExpression(inner)) {
+    let values = [inner.head.text]
+    for (const span of inner.templateSpans) {
+      const part = resolveWordValues(span.expression, parsed, seen)
+      if (part.status === "unknown") return { status: "unknown" }
+      const next: string[] = []
+      for (const left of values) for (const right of part.values) next.push(left + right + span.literal.text)
+      values = next
+    }
+    return { status: "known", values }
+  }
+  if (ts.isIdentifier(inner)) {
+    const key = `${parsed.rel}:${enclosingComponent(inner)}:${inner.text}`
+    if (seen.has(key)) return { status: "unknown" }
+    seen.add(key)
+    const localInit = (() => {
+      let found: ts.Expression | null = null
+      visit(parsed.sf, (node) => {
+        if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === inner.text && node.initializer) {
+          found = node.initializer
+        }
+      })
+      return found
+    })()
+    if (localInit) return resolveWordValues(localInit, parsed, seen)
+    const binding = collectImports(parsed).find((item) => item.local === inner.text)
+    if (binding) {
+      const path = modulePath(parsed.rel, binding.specifier)
+      const file = path ? exportedSource(path) : null
+      if (!file) return { status: "unknown" }
+      const imported = parseSource(file.rel, file.source)
+      let found: ts.Expression | null = null
+      visit(imported.sf, (node) => {
+        if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === binding.imported && node.initializer) {
+          found = node.initializer
+        }
+      })
+      if (!found) return { status: "unknown" }
+      return resolveWordValues(found, imported, seen)
+    }
+    if (!repoSources) return { status: "unknown" }
+    const component = enclosingComponent(inner)
+    const values: string[] = []
+    let saw = false
+    for (const [rel, source] of repoSources) {
+      if (!/\.(ts|tsx)$/.test(rel) || rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) continue
+      const other = parseSource(rel, source)
+      for (const element of collectJsxElements(other)) {
+        if (element.realName !== component || !element.opening) continue
+        if (inner.text === "children" && ts.isJsxElement(element.opening.parent)) {
+          saw = true
+          const read = wordsOf(other, element.opening)
+          if (read.status === "unknown") return { status: "unknown" }
+          values.push(...read.values)
+          continue
+        }
+        const passed = attrExpression(element.opening, inner.text)
+        if (!passed) {
+          const fallback = defaultProp(parsed, component, inner.text)
+          if (!fallback) continue
+          saw = true
+          const read = resolveWordValues(fallback, parsed, seen)
+          if (read.status === "unknown") return { status: "unknown" }
+          values.push(...read.values)
+          continue
+        }
+        saw = true
+        const read = resolveWordValues(passed, other, seen)
+        if (read.status === "unknown") {
+          const literals = wordLiterals(passed, other, new Set())
+          if (literals.length === 0) {
+            return { status: "unknown" }
+          }
+          values.push(...literals)
+        } else values.push(...read.values)
+      }
+    }
+    if (!saw) {
+      const fallback = defaultProp(parsed, component, inner.text)
+      if (fallback) return resolveWordValues(fallback, parsed, seen)
+      return { status: "unknown" }
+    }
+    if (values.length === 0) return { status: "unknown" }
+    return { status: "known", values: [...new Set(values)] }
+  }
+  if (ts.isCallExpression(inner)) {
+    const callee = inner.expression
+    const name = ts.isIdentifier(callee) ? callee.text : ""
+    if (!name) return { status: "unknown" }
+    const binding = collectImports(parsed).find((item) => item.local === name)
+    const local = !binding
+    const file = binding
+      ? exportedSource(modulePath(parsed.rel, binding.specifier) ?? "")
+      : { rel: parsed.rel, source: parsed.source }
+    if (!file) return { status: "unknown" }
+    const target = local ? parsed : parseSource(file.rel, file.source)
+    const values: string[] = []
+    let found = false
+    visit(target.sf, (node) => {
+      const match =
+        (ts.isFunctionDeclaration(node) && node.name?.text === (binding?.imported ?? name) && node.body) ||
+        (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === (binding?.imported ?? name))
+      if (!match) return
+      found = true
+      visit(node, (innerNode) => {
+        if (ts.isReturnStatement(innerNode) && innerNode.expression) {
+          const read = resolveWordValues(innerNode.expression, target, seen)
+          if (read.status === "known") values.push(...read.values)
+        }
+      })
+    })
+    if (!found || values.length === 0) return { status: "unknown" }
+    return { status: "known", values: [...new Set(values)] }
+  }
+  return { status: "unknown" }
+}
+
+function wordsOf(
+  parsed: ParsedSource,
+  opening: ts.JsxOpeningLikeElement,
+): { status: "known"; values: string[] } | { status: "unknown" } {
+  const parent = opening.parent
+  if (!ts.isJsxElement(parent)) return { status: "known", values: [""] }
+  return wordsIn(parsed, parent.children)
+}
+
+function wordsIn(
+  parsed: ParsedSource,
+  children: readonly ts.JsxChild[],
+): { status: "known"; values: string[] } | { status: "unknown" } {
+  const values = [""]
+  const add = (piece: string[]): void => {
+    const next: string[] = []
+    for (const left of values) for (const right of piece) next.push(`${left}${right}`)
+    values.length = 0
+    values.push(...next)
+  }
+  for (const child of children) {
+    if (ts.isJsxText(child)) {
+      add([child.text])
+      continue
+    }
+    if (ts.isJsxExpression(child)) {
+      if (!child.expression) continue
+      const resolved = resolveWordValues(child.expression, parsed)
+      if (resolved.status === "unknown") {
+        const literals = wordLiterals(child.expression, parsed, new Set())
+        if (literals.length === 0) return { status: "unknown" }
+        add(literals)
+      } else add(resolved.values)
+      continue
+    }
+    if (ts.isJsxSelfClosingElement(child)) continue
+    if (ts.isJsxElement(child) || ts.isJsxFragment(child)) {
+      const nested = wordsIn(parsed, child.children)
+      if (nested.status === "unknown") return { status: "unknown" }
+      add(nested.values)
+    }
+  }
+  return { status: "known", values: values.map((value) => value.replace(/\s+/g, " ").trim()) }
+}
+
+function attrExpression(opening: ts.JsxOpeningLikeElement, name: string): ts.Expression | null {
+  for (const prop of opening.attributes.properties) {
+    if (!ts.isJsxAttribute(prop) || !ts.isIdentifier(prop.name) || prop.name.text !== name) continue
+    if (!prop.initializer) return null
+    if (ts.isStringLiteral(prop.initializer)) return prop.initializer
+    if (ts.isJsxExpression(prop.initializer)) return prop.initializer.expression ?? null
+  }
+  return null
+}
+
+function mainsIn(
+  parsed: ParsedSource,
+  node: ts.Node,
+  functions: Map<string, ts.ConciseBody | ts.Block>,
+  seen: Set<string>,
+  elements: JsxElementInfo[],
+): number {
+  if (ts.isConditionalExpression(node)) {
+    return Math.max(
+      mainsIn(parsed, node.whenTrue, functions, seen, elements),
+      mainsIn(parsed, node.whenFalse, functions, seen, elements),
+    )
+  }
+  if (ts.isParenthesizedExpression(node)) {
+    return mainsIn(parsed, node.expression, functions, seen, elements)
+  }
+  if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
+    const tag = tagOf(parsed, node)
+    if (tag === "Button") {
+      const info = elements.find((element) => element.opening === openingOf(node))
+      const kind = info ? attribute(info, "kind") : { status: "unknown" as const }
+      return kind.status === "known" && kind.value === "main" ? 1 : 0
+    }
+    if (functions.has(tag) && !seen.has(tag)) {
+      seen.add(tag)
+      const total = returnedJsx(functions.get(tag)!).reduce(
+        (sum, child) => sum + mainsIn(parsed, child, functions, seen, elements),
+        0,
+      )
+      seen.delete(tag)
+      return total
+    }
+  }
+  let total = 0
+  ts.forEachChild(node, (child) => {
+    total += mainsIn(parsed, child, functions, seen, elements)
+  })
+  return total
+}
+
+/** Word lists that can appear together. A choice contributes each branch on its own. */
+function secondaryWordGroups(
+  parsed: ParsedSource,
+  node: ts.Node,
+  functions: Map<string, ts.ConciseBody | ts.Block>,
+  seen: Set<string>,
+): string[][] | null {
+  if (ts.isParenthesizedExpression(node) || ts.isJsxExpression(node)) {
+    const inner = ts.isJsxExpression(node) ? node.expression : node.expression
+    if (!inner) return [[]]
+    return secondaryWordGroups(parsed, inner, functions, seen)
+  }
+  if (ts.isConditionalExpression(node)) {
+    const yes = secondaryWordGroups(parsed, node.whenTrue, functions, seen)
+    const no = secondaryWordGroups(parsed, node.whenFalse, functions, seen)
+    if (!yes || !no) return null
+    return [...yes, ...no]
+  }
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) {
+    return secondaryWordGroups(parsed, node.right, functions, seen)
+  }
+  if (node.kind === ts.SyntaxKind.NullKeyword || node.kind === ts.SyntaxKind.UndefinedKeyword || node.kind === ts.SyntaxKind.FalseKeyword) {
+    return [[]]
+  }
+  if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
+    const tag = tagOf(parsed, node)
+    if (tag === "Button" || tag === "AddButton") {
+      const opening = openingOf(node)
+      if (!opening) return null
+      const read = wordsOf(parsed, opening)
+      if (read.status === "unknown") return null
+      return [[...new Set(read.values.filter(Boolean))].slice(0, 1)]
+    }
+    if (functions.has(tag) && !seen.has(tag)) {
+      seen.add(tag)
+      const groups = returnedJsx(functions.get(tag)!).flatMap(
+        (child) => secondaryWordGroups(parsed, child, functions, seen) ?? [["?"]],
+      )
+      seen.delete(tag)
+      if (groups.some((group) => group.includes("?"))) return null
+      return groups
+    }
+    if (ts.isJsxElement(node)) {
+      const groups: string[][] = [[]]
+      for (const child of node.children) {
+        const part = secondaryWordGroups(parsed, child, functions, seen)
+        if (!part) return null
+        const next: string[][] = []
+        for (const left of groups) for (const right of part) next.push([...left, ...right])
+        groups.length = 0
+        groups.push(...next)
+      }
+      return groups
+    }
+    return [[]]
+  }
+  if (ts.isJsxFragment(node)) {
+    const groups: string[][] = [[]]
+    for (const child of node.children) {
+      const part = secondaryWordGroups(parsed, child, functions, seen)
+      if (!part) return null
+      const next: string[][] = []
+      for (const left of groups) for (const right of part) next.push([...left, ...right])
+      groups.length = 0
+      groups.push(...next)
+    }
+    return groups
+  }
+  if (ts.isJsxText(node)) return [[]]
+  const groups: string[][] = [[]]
+  let failed = false
+  ts.forEachChild(node, (child) => {
+    if (failed) return
+    const part = secondaryWordGroups(parsed, child, functions, seen)
+    if (!part) {
+      failed = true
+      return
+    }
+    const next: string[][] = []
+    for (const left of groups) for (const right of part) next.push([...left, ...right])
+    groups.length = 0
+    groups.push(...next)
+  })
+  return failed ? null : groups
+}
+
+function wrapperSetsLook(element: JsxElementInfo): boolean {
+  return element.classNames.some(
+    (token) =>
+      /^(?:w-(?!full$|auto$|fit$)|max-w-(?:\d+$|\[)|min-w-(?!0$))/.test(token) ||
+      token.includes("[&>button]") ||
+      token.includes("[&_button]") ||
+      token.includes("[button]"),
+  )
+}
+
+function looksLikeButtonString(text: string): boolean {
+  const tokens = text.split(/\s+/)
+  const height = tokens.some((token) => token === "min-h-11" || token === "h-11")
+  const shape = tokens.some((token) => token === "inline-flex" || token.startsWith("rounded-lg"))
+  const look = tokens.some((token) =>
+    token === "border" || token === "bg-primary" || token === "border-border" || token === "border-dashed",
+  )
+  return height && shape && look
 }
 
 export function checkButtonSource(rel: string, source: string): string[] {
@@ -423,12 +1086,21 @@ export function checkButtonSource(rel: string, source: string): string[] {
   if (rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) return []
   const hits: string[] = []
   const parsed = parseSource(rel, source)
+  const elements = collectJsxElements(parsed)
+  const functions = localFunctions(parsed)
+
+  for (const [kind, look] of Object.entries(buttonKindLook)) {
+    const conflicts = lookConflicts(buttonBaseLook, look)
+    if (conflicts.length && rel === LOOK_FILE) {
+      hits.push(`${rel}: base and ${kind} both set ${conflicts.join(", ")}`)
+    }
+  }
 
   for (const binding of collectImports(parsed)) {
     if (
       binding.specifier === "@/components/ui/button" ||
       binding.specifier.endsWith("/components/ui/button") ||
-      binding.specifier === "./button" && rel.startsWith("components/ui/")
+      (binding.specifier === "./button" && rel.startsWith("components/ui/"))
     ) {
       if (!isShared(rel) && rel !== "components/ui/button.tsx") {
         hits.push(`${rel}: components/ui/button imported outside the shared parts`)
@@ -441,8 +1113,8 @@ export function checkButtonSource(rel: string, source: string): string[] {
       const callee = node.expression
       if (callee.kind === ts.SyntaxKind.ImportKeyword) {
         const arg = node.arguments[0]
-        if (arg && ts.isStringLiteral(arg) && arg.text.includes("components/ui/button")) {
-          if (!isShared(rel)) hits.push(`${rel}: components/ui/button imported outside the shared parts`)
+        if (arg && ts.isStringLiteral(arg) && arg.text.includes("components/ui/button") && !isShared(rel)) {
+          hits.push(`${rel}: components/ui/button imported outside the shared parts`)
         }
       }
       const isCreate =
@@ -466,60 +1138,61 @@ export function checkButtonSource(rel: string, source: string): string[] {
     }
   })
 
-  if (rel !== LOOK_FILE && !rel.endsWith("button-guard.selftest.ts")) {
-    for (const element of collectJsxElements(parsed)) {
-      const tag = element.realName
-      if (!["button", "Button"].includes(tag) && !BUTTON_PARTS.has(tag)) continue
-      if (rel === LOOK_FILE) continue
-      if (isShared(rel) || rel.startsWith("components/shared/card-corner/") || rel.startsWith("components/shared/document-menu/") || rel === "components/ui/back-button.tsx" || rel === "components/ui/dialog.tsx" || rel === "components/ui/sheet.tsx") {
-        continue
-      }
-      const classes = element.classNames.join(" ")
-      const component = enclosingComponent(source, source.indexOf(`<${element.localName}`))
-      const hay = `${classes} ${source}`
-      if (LOOK_TOKENS.test(classes) && !exceptionMatch(rel, component, hay) && !source.includes("@/lib/ui/button-look")) {
-        // part 4 files import looks from button-look; class tokens in the look names are fine
-        if (!/Look|Class|rowClass|rowClasses|chip/.test(classes) && LOOK_TOKENS.test(classes)) {
-          hits.push(`${rel}: button look written outside button-look.ts`)
-        }
-      }
+  if (rel.startsWith("lib/ui/") && rel !== LOOK_FILE) {
+    for (const text of collectTexts(parsed)) {
+      if (looksLikeButtonString(text)) hits.push(`${rel}: button look written outside button-look.ts`)
     }
   }
 
-  const elements = collectJsxElements(parsed)
   for (const element of elements) {
     const role = attribute(element, "role")
+    const type = attribute(element, "type")
+    const isSubmitInput =
+      element.realName === "input" && type.status === "known" && type.value === "submit"
     const isRawButton =
-      element.realName === "button" ||
-      (role.status === "known" && role.value === "button")
+      element.realName === "button" || (role.status === "known" && role.value === "button")
     const isButtonLink =
       (element.realName === "a" || element.realName === "Link") && looksLikeButton(element)
-    if ((isRawButton || isButtonLink) && !isShared(rel)) {
-      const component = enclosingComponent(source, Math.max(0, source.indexOf(`<${element.localName}`)))
-      const hay = `${element.classNames.join(" ")} ${source}`
-      if (!exceptionMatch(rel, component, hay) && !EXCEPTIONS.some((item) => item.path === rel && hay.includes(item.classes))) {
-        hits.push(`${rel}: hand-made button`)
+    if ((isRawButton || isButtonLink || isSubmitInput) && !isShared(rel)) {
+      if (!exceptionFor(rel, element)) hits.push(`${rel}: hand-made button`)
+      const lookText = elementLookText(element)
+      if (
+        lookText.includes("buttonLook") &&
+        !lookOwners(rel) &&
+        !exceptionFor(rel, element)
+      ) {
+        hits.push(`${rel}: buttonLook used outside the shared parts`)
       }
     }
 
-    if (BUTTON_PARTS.has(element.realName) && !isShared(rel)) {
+    if (
+      (element.realName === "button" || element.realName === "Button") &&
+      !lookOwners(rel) &&
+      rel !== LOOK_FILE
+    ) {
+      if (element.classNameUnknown && !exceptionFor(rel, element)) {
+        hits.push(`${rel}: kind the guard can't read`)
+      }
+      if (LOOK_TOKENS.test(element.classNames.join(" ")) && !exceptionFor(rel, element)) {
+        hits.push(`${rel}: button look written outside button-look.ts`)
+      }
+    }
+
+    if (["Button", "AddButton", "IconButton"].includes(element.realName) && !isShared(rel)) {
       for (const banned of ["className", "style", "size", "variant", "width", "height"]) {
-        if (element.attributes.has(banned) || (banned === "className" && element.classNames.length)) {
-          if (element.attributes.has(banned)) hits.push(`${rel}: look passed to ${element.realName}`)
-        }
+        if (element.attributes.has(banned)) hits.push(`${rel}: look passed to ${element.realName}`)
       }
       if (element.unknownSpread || element.spreadOnSharedPart) {
         hits.push(`${rel}: spread passed to ${element.realName}`)
       }
       const parent = element.parent
-      if (
-        parent &&
-        parent.realName !== "ButtonRow" &&
-        (parent.classNames.some((c) => /^(?:w-(?!full|auto|fit|min|max)|w-\[)/.test(c)) ||
-          parent.styleNarrows ||
-          parent.attributes.has("style"))
-      ) {
-        hits.push(`${rel}: wrapper sets a shared button's width or look`)
+      if (parent && parent.realName !== "ButtonRow") {
+        if (parent.classNameUnknown && parent.classNames.length === 0) {
+          hits.push(`${rel}: kind the guard can't read`)
+        }
+        if (wrapperSetsLook(parent) || parent.styleNarrows || parent.attributes.has("style")) {
+          hits.push(`${rel}: wrapper sets a shared button's width or look`)
+        }
       }
     }
 
@@ -533,77 +1206,100 @@ export function checkButtonSource(rel: string, source: string): string[] {
     if (element.realName === "Button") {
       const kind = attribute(element, "kind")
       if (kind.status !== "known") hits.push(`${rel}: kind the guard can't read`)
-      const words = collectJsxVisibleText({ ...parsed, sf: parsed.sf }).join(" ")
-      void words
+      if (kind.status === "known" && kind.value === "add" && !isShared(rel)) {
+        hits.push(`${rel}: Add on the wrong kind`)
+      }
+    }
+
+    if (element.realName === "Button" || element.realName === "AddButton") {
+      if (!element.opening) {
+        hits.push(`${rel}: kind the guard can't read`)
+      } else {
+        const words = wordsOf(parsed, element.opening)
+        if (words.status === "unknown") hits.push(`${rel}: words the guard can't read`)
+        else {
+          const kind = element.realName === "AddButton" ? "add" : attribute(element, "kind").status === "known"
+            ? (attribute(element, "kind") as { status: "known"; value: string }).value
+            : ""
+          for (const text of words.values) {
+            const headerAdd = kind === "main" && /^(?:\+\s*)?Add\b/.test(text)
+            if (/^(?:\+\s*)?(?:Add|New|Create)\b/.test(text) && kind !== "add" && !headerAdd) {
+              if (!ADD_WORD_EXCEPTIONS.some((phrase) => text === phrase)) {
+                hits.push(`${rel}: Add words on a button that is not the add kind ${text}`)
+              }
+            }
+            if (
+              /^Save\b/.test(text) &&
+              text !== "Saving…" &&
+              !(SAVE_PHRASES as readonly string[]).includes(text)
+            ) {
+              hits.push(`${rel}: Save with other words`)
+            }
+          }
+        }
+      }
+    }
+
+    if (element.realName === "AddButton" && element.parent) {
+      const parent = element.parent
+      const row =
+        parent.classNames.includes("flex") &&
+        !parent.classNames.includes("flex-col") &&
+        !parent.classNames.some((token) => token.startsWith("sm:flex-col"))
+      const siblings = elements.filter(
+        (child) => child.parent === parent && child !== element && child.realName !== "AddButton",
+      )
+      if (row && siblings.length > 0) hits.push(`${rel}: Add button beside something else`)
+      if (!row && siblings.some((child) => ACTION_BUTTONS.has(child.realName) && !exceptionFor(rel, child))) {
+        // stacked with another action is still two buttons; the two-button rule covers it
+      }
     }
   }
 
-  // Two or more buttons in one element that isn't a ButtonRow.
+  const seenGroups = new Set<ts.Node>()
   for (const element of elements) {
-    if (element.realName === "ButtonRow") continue
-    const kids = elements.filter((child) => child.parent === element)
-    const buttons = kids.filter(
-      (child) =>
-        child.realName === "Button" ||
-        child.realName === "AddButton" ||
-        child.realName === "IconButton" ||
-        child.realName === "button",
+    if (!element.opening) continue
+    if (ROW_PARTS.has(element.realName) || isShared(rel)) continue
+    const node = element.opening.parent
+    if (!ts.isJsxElement(node) || seenGroups.has(node)) continue
+    seenGroups.add(node)
+    const count = node.children.reduce(
+      (sum, child) => sum + buttonsTogether(parsed, child, functions, new Set(), elements, rel),
+      0,
     )
-    const parentText = element.parent ? "" : ""
-    void parentText
-    if (
-      buttons.length >= 2 &&
-      !isShared(rel) &&
-      !EXCEPTIONS.some((item) => item.path === rel) &&
-      !source.slice(element ? 0 : 0).includes("editing ?")
-    ) {
-      const component = enclosingComponent(source, 0)
-      void component
+    if (!ACTION_BUTTONS.has(element.realName) && count >= 2) {
       hits.push(`${rel}: two or more buttons outside a ButtonRow`)
     }
   }
 
-  // Two main buttons in one ButtonRow / header / card.
-  const rowStarts = [...source.matchAll(/<ButtonRow\b/g)]
-  for (const match of rowStarts) {
-    const slice = source.slice(match.index ?? 0, (match.index ?? 0) + 1200)
-    const end = slice.indexOf("/>")
-    const body = end >= 0 ? slice.slice(0, end) : slice
-    const mains = body.match(/kind="main"/g) ?? []
-    if (mains.length >= 2) hits.push(`${rel}: two main buttons in one area`)
-  }
   for (const element of elements) {
-    if (!["PageHeader", "SectionCard", "SidePanel"].includes(element.realName)) continue
-    const mains = elements.filter((child) => {
-      let parent = child.parent
-      let inside = false
-      while (parent) {
-        if (parent === element) inside = true
-        parent = parent.parent
-      }
-      if (!inside) return false
-      if (child.realName !== "Button") return false
-      const kind = attribute(child, "kind")
-      return kind.status === "known" && kind.value === "main"
-    })
-    if (mains.length >= 2) hits.push(`${rel}: two main buttons in one area`)
-  }
-
-  // Words
-  for (const element of elements) {
-    if (element.realName !== "Button" && element.realName !== "AddButton") continue
-    const start = source.indexOf(`<${element.localName}`)
-    const slice = source.slice(start, start + 400)
-    const text = slice.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
-    const kind = attribute(element, "kind")
-    if (/^(Add|New|Create)\b/.test(text) && kind.status === "known" && kind.value !== "add") {
-      if (!ADD_WORD_EXCEPTIONS.some((phrase) => text.includes(phrase))) {
-        hits.push(`${rel}: Add words on a button that is not the add kind`)
+    if (element.realName !== "ButtonRow" || !element.opening) continue
+    let mains = 0
+    for (const slot of ["main", "secondary", "remove"]) {
+      const expr = attrExpression(element.opening, slot)
+      if (!expr) continue
+      mains += mainsIn(parsed, expr, functions, new Set(), elements)
+    }
+    if (mains >= 2) hits.push(`${rel}: two main buttons in one area`)
+    const secondary = attrExpression(element.opening, "secondary")
+    if (secondary) {
+      const groups = secondaryWordGroups(parsed, secondary, functions, new Set())
+      if (groups == null) hits.push(`${rel}: words the guard can't read`)
+      else if (groups.some((words) => new Set(words).size !== words.length)) {
+        hits.push(`${rel}: two secondary buttons with the same words`)
       }
     }
-    const savePhrase = text.match(/Save(?:\s+[A-Za-z]+)+/)
-    if (savePhrase && !SAVE_PHRASES.includes(savePhrase[0] as (typeof SAVE_PHRASES)[number])) {
-      hits.push(`${rel}: Save with other words`)
+  }
+
+  for (const element of elements) {
+    if (!["PageHeader", "SectionCard", "SidePanel"].includes(element.realName) || !element.opening) continue
+    const parentNode = element.opening.parent
+    const root =
+      ts.isJsxElement(parentNode) && parentNode.openingElement === element.opening
+        ? parentNode
+        : element.opening
+    if (mainsIn(parsed, root, functions, new Set(), elements) >= 2) {
+      hits.push(`${rel}: two main buttons in one area`)
     }
   }
 
@@ -630,13 +1326,32 @@ caught(`import { createElement } from "react"; export function Page() { return c
 caught(`export function Page() { return <div role="button">Go</div> }`, "hand-made")
 caught(`export function Page() { return <div className="w-1/2"><Button kind="main">Save</Button></div> }`, "wrapper")
 caught(`export function Page() { return <div><Button kind="main">Save</Button><Button kind="secondary">Cancel</Button></div> }`, "ButtonRow")
-caught(`function Pair() { return <div><Button kind="main">Save</Button><Button kind="secondary">Cancel</Button></div> } export function Page() { return <Pair /> }`, "ButtonRow")
+caught(`function Pair() { return <><Button kind="main">Save</Button><Button kind="secondary">Cancel</Button></> } export function Page() { return <div><Pair /></div> }`, "ButtonRow")
+caught(`function MainBit() { return <Button kind="main">Save</Button> } function OtherBit() { return <Button kind="secondary">Cancel</Button> } export function Page() { return <div><MainBit /><OtherBit /></div> }`, "ButtonRow")
 caught(`export function Page() { return <ButtonRow main={<Button kind="main">Save</Button>} secondary={<Button kind="main">Also</Button>} /> }`, "two main")
 caught(`export function Page() { return <button className="text-primary">+ Add person</button> }`, "hand-made")
 caught(`export function Page() { return <Button kind="main">Save changes</Button> }`, "Save with other")
 caught(`export function Page() { return <Button kind="main">New client</Button> }`, "Add words")
 caught(`export function Page() { return <IconButton name=""><span>×</span></IconButton> }`, "accessible name")
 caught(`export function Page() { return <Button kind={kind}>Save</Button> }`, "can't read")
+caught(`export function Page() { return <input type="submit" className="rounded border" /> }`, "hand-made")
+caught(`export function Page() { return <div className="max-w-40"><Button kind="main">Save</Button></div> }`, "wrapper")
+caught(`export function Page() { return <div className="[&>button]:h-8"><Button kind="main">Save</Button></div> }`, "wrapper")
+caught(`export function Page() { const L = "Save person"; return <Button kind="main">{L}</Button> }`, "Save with other")
+caught(`export function Page() { return <Button kind="secondary">+ Add client</Button> }`, "Add")
+caught(`export const look = "inline-flex min-h-11 rounded-lg border bg-primary px-3"`, "look written", "lib/ui/other-look.ts")
+caught(`export function Page() { return <button type="button">Go</button> }`, "hand-made", "components/shared/broken.tsx")
+caught(`export function Page() { return <button type="button">Go</button> }`, "hand-made", "components/calendar/broken.tsx")
+caught(`import { buttonLook } from "@/lib/ui/button-look"; export function Page() { return <button className={buttonLook("main")}>Save</button> }`, "buttonLook")
+caught(`export function Page() { return <ButtonRow main={<Button kind="main">Save</Button>} secondary={<><Button kind="secondary">Cancel</Button><Button kind="secondary">Cancel</Button></>} /> }`, "same words")
+caught(`export function Page() { return <div className="flex"><AddButton>+ Add person</AddButton><span>Note</span></div> }`, "beside")
+
+assert.deepEqual(lookConflicts(buttonBaseLook, buttonKindLook.secondary), [])
+assert.deepEqual(lookConflicts(buttonBaseLook, buttonKindLook.add), [])
+assert.deepEqual(lookConflicts(buttonBaseLook, buttonKindLook.main), [])
+assert.deepEqual(lookConflicts(buttonBaseLook, buttonKindLook.delete), [])
+assert.ok(lookConflicts("border-transparent w-full", "border-border").includes("border-colour"))
+console.log("base and kind set different things: ok")
 
 assert.deepEqual(
   checkButtonSource(
@@ -647,14 +1362,21 @@ assert.deepEqual(
 )
 console.log("correct ButtonRow: ok")
 
+repoSources = new Map()
+for (const rel of walkRepoFiles(["app", "components", "lib"])) {
+  repoSources.set(rel, readFileSync(join(REPO_ROOT, rel), "utf8"))
+}
 const used = new Set<string>()
 const failures: string[] = []
 for (const rel of walkRepoFiles(["app", "components", "lib"])) {
-  const source = readFileSync(join(REPO_ROOT, rel), "utf8")
+  const source = repoSources.get(rel) ?? readFileSync(join(REPO_ROOT, rel), "utf8")
   const hits = checkButtonSource(rel, source)
   failures.push(...hits)
-  for (const item of EXCEPTIONS) {
-    if (item.path === rel && source.includes(item.classes)) used.add(`${item.path}|${item.component}|${item.classes}`)
+  if (!/\.(ts|tsx)$/.test(rel) || rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) continue
+  const parsed = parseSource(rel, source)
+  for (const element of collectJsxElements(parsed)) {
+    const match = exceptionFor(rel, element)
+    if (match) used.add(`${match.path}|${match.component}|${match.classes}`)
   }
 }
 for (const item of EXCEPTIONS) {

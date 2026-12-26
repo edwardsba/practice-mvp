@@ -11,7 +11,7 @@ import {
 import Link from "next/link"
 
 import { useButtonRowPending } from "@/components/shared/buttons/button-row-context"
-import { buttonLook, type ButtonKind } from "@/lib/ui/button-look"
+import { buttonLabelLook, buttonLook, type ButtonKind } from "@/lib/ui/button-look"
 
 type SharedButtonProps = {
   kind: ButtonKind
@@ -75,7 +75,7 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, SharedBu
             }}
             {...rest}
           >
-            {label}
+            <span className={buttonLabelLook}>{label}</span>
           </a>
         )
       }
@@ -95,7 +95,7 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, SharedBu
           }}
           {...rest}
         >
-          {label}
+          <span className={buttonLabelLook}>{label}</span>
         </Link>
       )
     }
@@ -110,7 +110,7 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, SharedBu
         onClick={onClick as ButtonHTMLAttributes<HTMLButtonElement>["onClick"]}
         {...rest}
       >
-        {label}
+        <span className={buttonLabelLook}>{label}</span>
       </button>
     )
   },

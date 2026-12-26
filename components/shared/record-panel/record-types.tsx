@@ -214,7 +214,6 @@ function ProfessionalRecordForm({
       professions={context.professions}
       organisations={context.organisations}
       initialValues={initialValues}
-      submitLabel="Save professional"
       organisationHelpText={values.organisationHelpText}
       onCreateRelated={onCreateRelated}
       onCreateOrganisation={onCreateRelated}
@@ -271,7 +270,6 @@ function OrganisationRecordForm({
     <OrganisationForm
       action={action}
       initialValues={initialValues}
-      submitLabel="Save organisation"
       onDirtyChange={onDirtyChange}
       onCancel={onCancel}
       onSaved={(organisation: SavedOrganisationSummary) => {
@@ -359,7 +357,6 @@ function AppointmentRecordForm({
       practiceMemberships={context.practiceMemberships}
       timeIntervalMinutes={context.timeIntervalMinutes}
       initialValues={initialValues}
-      submitLabel="Save appointment"
       appointmentId={recordId ?? undefined}
       onCreateRelated={onCreateRelated}
       relatedChoice={relatedChoice}

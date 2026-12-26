@@ -77,7 +77,7 @@
 | Log a failure | `logError` in `lib/log-error.ts` | PV-2 | `lib/log-error-guard.selftest.ts` |
 | Delete | `deleteRecord` in `lib/delete/delete-record.ts`, rules in `lib/delete/delete-rules.ts`, button `EntityDeleteSection` | BT-9 | `lib/ui/delete-guard.selftest.ts` (fails by default), `lib/delete/delete-record.db.selftest.ts` |
 
-- **GU-10 Fix the shared part, never the page.** A fault found on one page is fixed in the shared component, so it can't happen anywhere else. Search the whole app for the same fault. Remove whatever let a page differ, and add a guard. A page never sets the look, width or layout of a shared part. An exception needs Ben's yes first, and is written here with its reason. An exception names one element, never a whole file. Guards read code with the shared tools in `lib/ui/guard-tools.ts`. Every guard is tested on the fault it was written for. It includes a broken example, and fails if that example gets through. A test runs the real code, never a copy of it. A shared part people tap has a test that taps it. A shared part is drawn with long wording, at 320 and 375 px, before its round is done.
+- **GU-10 Fix the shared part, never the page.** A fault found on one page is fixed in the shared component, so it can't happen anywhere else. Search the whole app for the same fault. Remove whatever let a page differ, and add a guard. A page never sets the look, width or layout of a shared part. An exception needs Ben's yes first, and is written here with its reason. An exception names one element, never a whole file. Guards read code with the shared tools in `lib/ui/guard-tools.ts`. Every guard is tested on the fault it was written for. It includes a broken example, and fails if that example gets through. A test runs the real code, never a copy of it. A shared part people tap has a test that taps it. A shared part is drawn with long wording, at 320 and 375 px, before its round is done. Look at a screenshot of every shared part, not only its measurements.
 
 ## 1. Pages (PG)
 
@@ -150,7 +150,7 @@ One font (Geist), five sizes, and muted grey for anything secondary.
 
 A button does something; a link goes somewhere.
 
-- **BT-1 One height, four kinds.** Every button is 44 px high. The card corner keeps its 28 px button with a 44 px tap area (PG-7). Use the shared `Button` in `components/shared/buttons/`. It takes `kind="main" | "secondary" | "delete" | "add"`, with no default. Looks live only in `lib/ui/button-look.ts`. `components/ui/button.tsx` is private to the shared parts.
+- **BT-1 One height, four kinds.** Every button is 44 px high. The card corner keeps its 28 px button with a 44 px tap area (PG-7). Use the shared `Button` in `components/shared/buttons/`. It takes `kind="main" | "secondary" | "delete" | "add"`, with no default. Looks live only in `lib/ui/button-look.ts`. The shared look and a kind never set the same thing: the outline colour belongs to the kind, so secondary and add keep a visible border. A button on its own is as wide as its words. `components/ui/button.tsx` is private to the shared parts.
 
 | Kind | Use for | Where |
 | --- | --- | --- |
@@ -164,11 +164,11 @@ A button does something; a link goes somewhere.
 - **BT-4 Disabled** buttons say why underneath, in muted text, e.g. "Decide 1 possible match first."
 - **BT-5 Links** are blue, underlined on hover, and only for going somewhere, or opening something to look at or edit. Blue words never add, save or remove. Blue is never a status colour. A saved value that goes to another page is `ValueLink` (DP-3).
 - **BT-6 A value as a link.** A saved value that opens its editor is `ValueButton` (DP-3). There are no separate "Edit" links next to values.
-- **BT-7 Add buttons:** ⊕ in a circle on tree lines; `AddButton`, a dashed "+ Add …", full width, straight below a list.
+- **BT-7 Add buttons:** ⊕ in a circle on tree lines; `AddButton`, a dashed "+ Add …", full width at every size, straight below a list. An `AddButton` is never beside something else in a row. A bare add button in a page or form is an `AddButton`.
 - **BT-8 Button layout by screen width.** `ButtonRow` is the only way to lay out buttons. The same layout as `ConfirmDialog` (PN-5), changing at 640 px.
   - **Under 640 px wide** (phones): full width, stacked. Main on top, then secondary, then remove at the bottom, with a clear gap above it.
   - **640 px and wider:** remove at the far left, then secondary, then main at the far right.
-  - Long words wrap inside the button. Nothing scrolls sideways.
+  - Long words wrap inside the button. Ordinary words do not break in the middle. Nothing scrolls sideways. A button is full width on a phone only when `ButtonRow`, `AddButton` or `PageHeader` gives it that width. Remove beside a list entry stays at its natural width, and the text box keeps the room.
 - **BT-9 One shared Delete.** Every record a person can delete goes through `deleteRecord`. The rules in `lib/delete/delete-rules.ts` say what the record is called, how it is found, what blocks it, how it is removed, and its audit event. Each "used by" entry carries its own count. A kind with nothing to block it says so, with the reason. `whyBlocked` and `deleteRecord` only walk the rule. When a client id is given, a record belonging to someone else is not found, and nothing is touched. After a record is removed, the delete returns success or throws, so the transaction is undone. `EntityDeleteSection` greys out Delete and shows the reason. If the check cannot run, it shows "Cannot delete: the check could not be completed. Try again." A check that fails blocks the delete. Deleting a draft session note that replaced a finalised note brings that finalised note back, with its assessments. A professional is counted only against clients who are not deleted. Treatment plans and crisis plans are never blocked: they are living documents, and emailing one blocks nothing. A count of 1 reads in the singular. When Delete asks again, the dialog warning comes from the rule. The refusal when that confirmation is missing has its own wording in the shared wording file.
 - **BT-10 Button words.** One file, `lib/ui/button-words.ts`, holds the shared words. Sentence case (TX-5). Save is **Save** (while saving: Saving…). Save Draft is **Save draft**. Review and Finalise is **Review and finalise**. An add is **+ Add** and the thing's name. Remove is **Remove**; the accessible name says what. Delete on a record stays as DL.1 left it. Finalise, Submit, Send, Complete, Confirm section, Create report, Import, Export, Download PDF and Sign in stay, because they say what is about to happen. A thing has one name everywhere.
 - **BT-11 What is not a button in this sense.** These keep their own look, named beside `button-look.ts`: the purple client answer buttons; ⊕ and the choices on the trees; Yes and No and every answer row; the calendar's controls and the appointments drawn on it; tappable rows and cards; progress chips; the app menu, dropdown menus and the back button; appointments-list filters, the letter editor toolbar, and email-template variable chips.
@@ -868,6 +868,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 26 Dec 2026 | BT-1, BT-7, BT-8, GU-10 | Button outlines are visible; Add stays full width; a button is only full width when its row, Add or header gives it that width; look at a screenshot of every shared part | BT.1.1 |
 | 26 Dec 2026 | BT-1 to BT-8, BT-10, PG-1, PG-8, PN-2, PN-5, AT-13, GU-9 | One button height, four kinds, one button row, and shared button words | BT.1 |
 | 26 Dec 2026 | PG-3, PG-4, GU-9, GU-10 | Long wording stays inside every card; PageBody spaces parts that arrive together from one component | CS.1.3 |
 | 26 Dec 2026 | PG-7, TX-4 | SectionCard draws the corner; pages pass only the controls; space inside a card is 16 px | CS.1.2 |

@@ -38,7 +38,6 @@ export default async function NewProfessionalPage({
           )}
           professions={professions}
           organisations={organisations}
-          submitLabel="Save professional"
           cancelHref={returnTo ?? "/contacts/professionals"}
         />
       </PageBody>

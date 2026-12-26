@@ -55,7 +55,6 @@ export function ProfessionalForm({
   professions,
   organisations,
   initialValues,
-  submitLabel,
   cancelHref,
   onSaved,
   onCancel,
@@ -73,7 +72,6 @@ export function ProfessionalForm({
   professions: ProfessionOption[]
   organisations: OrganisationOption[]
   initialValues?: ProfessionalInitialValues
-  submitLabel: string
   cancelHref?: string
   onSaved?: (professional: {
     professionalId: string
@@ -388,9 +386,7 @@ export function ProfessionalForm({
                 </div>
               </CardGroup>
             ))}
-            <div className="flex justify-start">
-              <AddButton onClick={addLink}>+ Add organisation</AddButton>
-            </div>
+            <AddButton onClick={addLink}>+ Add organisation</AddButton>
           </div>
         </SectionCard>
       </SectionCards>
@@ -404,16 +400,19 @@ export function ProfessionalForm({
       <ButtonRow
         main={
           <Button kind="main" type="submit" disabled={pending}>
-          {pending ? "Saving…" : submitLabel}
+          {pending ? "Saving…" : "Save"}
         </Button>
         }
         secondary={
-          <>
-          <Button kind="secondary" type="button" onClick={onCancel}>
-            Cancel
-          </Button>
-<Button kind="secondary" href={cancelHref}>Cancel</Button>
-          </>
+          onCancel ? (
+            <Button kind="secondary" type="button" onClick={onCancel}>
+              Cancel
+            </Button>
+          ) : cancelHref ? (
+            <Button kind="secondary" href={cancelHref}>
+              Cancel
+            </Button>
+          ) : undefined
         }
       />
     </form>

@@ -210,10 +210,7 @@ export function AppointmentTypeForm({
           />
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-4">
-              <Label>Fee details</Label>
-              <AddButton onClick={addFeeRow}>+ Add fee row</AddButton>
-            </div>
+            <Label>Fee details</Label>
 
             <div className="space-y-4">
               {feeRows.map((row, index) => (
@@ -284,6 +281,7 @@ export function AppointmentTypeForm({
                 </CardGroup>
               ))}
             </div>
+            <AddButton onClick={addFeeRow}>+ Add fee row</AddButton>
           </div>
 
           {state.error ? (

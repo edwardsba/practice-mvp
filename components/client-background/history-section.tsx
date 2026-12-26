@@ -67,7 +67,7 @@ export function HistoryPanel({
   onEdit,
   onCancel,
   onBack,
-  backLabel,
+  backLabel = "Back",
   hideBack = false,
   isNew = false,
   onChange,

@@ -30,6 +30,7 @@ export const SAVE_PHRASES = [
   "Save and download",
   "Save and send",
   "Save as PDF",
+  "Save anyway",
 ] as const
 
 /** Add / New / Create phrases that are not the add kind. */

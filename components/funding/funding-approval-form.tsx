@@ -44,7 +44,7 @@ import {
   type RelationshipToClient,
 } from "@/lib/client-background/types"
 import { personRoleLabel } from "@/lib/client-background/tree"
-import { Button, ButtonRow } from "@/components/shared/buttons"
+import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import {
@@ -579,7 +579,8 @@ export function FundingApprovalForm({
             value={claimId}
             onChange={onClaimChange}
             action={
-              <Button kind="add" type="button" onClick={() => {
+              <AddButton
+                onClick={() => {
                   saveCurrentDraft()
                   const returnToUrl = currentUrl
                   const claimUrl = `/funding/claims/new?${clientId ? `client_id=${clientId}&` : ""}returnTo=${encodeURIComponent(returnToUrl)}`
@@ -587,7 +588,7 @@ export function FundingApprovalForm({
                 }}
               >
                 + Add claim
-              </Button>
+              </AddButton>
             }
           >
             <option value="" disabled={!isReferral}>
@@ -674,10 +675,9 @@ export function FundingApprovalForm({
               }
             })}
             action={
-              <Button kind="add" type="button" onClick={() => setAddingProfessional(true)}
-              >
+              <AddButton onClick={() => setAddingProfessional(true)}>
                 + Add professional
-              </Button>
+              </AddButton>
             }
           />
         </div>
@@ -723,10 +723,9 @@ export function FundingApprovalForm({
                   }}
                   action={
                     !addingPerson ? (
-                      <Button kind="add" type="button" onClick={() => setAddingPerson(true)}
-                      >
+                      <AddButton onClick={() => setAddingPerson(true)}>
                         + Add person
-                      </Button>
+                      </AddButton>
                     ) : undefined
                   }
                 >
@@ -943,12 +942,15 @@ export function FundingApprovalForm({
           </Button>
         }
         secondary={
-          <>
-          <Button kind="secondary" type="button" onClick={() => onCancel?.()}>
+          embedded ? (
+            <Button kind="secondary" type="button" onClick={() => onCancel?.()}>
               Cancel
             </Button>
-<Button kind="secondary" href={cancelHref ?? "/funding/approvals"}>Cancel</Button>
-          </>
+          ) : (
+            <Button kind="secondary" href={cancelHref ?? "/funding/approvals"}>
+              Cancel
+            </Button>
+          )
         }
       />
       )}
@@ -969,7 +971,6 @@ export function FundingApprovalForm({
                 )}
                 professions={professions}
                 organisations={organisations}
-                submitLabel="Save professional"
                 onSaved={(professional) => {
                   setReferrerOptions((current) => {
                     if (

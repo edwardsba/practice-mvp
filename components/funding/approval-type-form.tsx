@@ -143,19 +143,7 @@ export function ApprovalTypeForm({
           />
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label>Reporting requirements</Label>
-              <AddButton
-                onClick={() =>
-                  setReports((current) => [
-                    ...current,
-                    { appointmentNumber: 1, reportType: "", reportTypeId: null },
-                  ])
-                }
-              >
-                + Add reporting requirement
-              </AddButton>
-            </div>
+            <Label>Reporting requirements</Label>
             {reports.map((report, index) => (
               <CardGroup key={index}>
               <div className="grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
@@ -218,6 +206,16 @@ export function ApprovalTypeForm({
               </div>
               </CardGroup>
             ))}
+            <AddButton
+              onClick={() =>
+                setReports((current) => [
+                  ...current,
+                  { appointmentNumber: 1, reportType: "", reportTypeId: null },
+                ])
+              }
+            >
+              + Add reporting requirement
+            </AddButton>
           </div>
 
           {state.error ? (

@@ -8,7 +8,7 @@ import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/shared/buttons"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { SectionCard } from "@/components/shared/section-card"
 import {
   PsfQuestionsTable,
@@ -744,11 +744,7 @@ export default async function AssessmentResultDetailPage({
             assessmentDate={result.assessmentDate}
             template={result.template}
             completedBy={completedBy}
-            actions={
-              sharedEditHref ? (
-                <Button kind="secondary" href={sharedEditHref}>Edit</Button>
-              ) : null
-            }
+            corner={sharedEditHref ? <CardEditLink href={sharedEditHref} /> : null}
           />
         </>
 

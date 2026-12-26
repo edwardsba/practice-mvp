@@ -15,6 +15,7 @@ import {
   LongTextValue,
 } from "@/components/shared/details"
 import { Button, RemoveEntry } from "@/components/shared/buttons"
+import { CardEditButton } from "@/components/shared/card-corner"
 import { CardGroup } from "@/components/shared/section-card"
 import { resolvedAbout } from "@/lib/client-background/interview-history"
 import {
@@ -111,15 +112,10 @@ export function HistoryPanel({
           {backLabel}
         </Button>
       )}
-      <CardGroup>
-        <div className="flex items-start justify-between gap-3">
-          <p className="font-medium">{entryListLabel(draft)}</p>
-          {editing ? null : (
-            <Button kind="secondary" type="button" onClick={onEdit}>
-              Edit
-            </Button>
-          )}
-        </div>
+      <CardGroup
+        title={entryListLabel(draft)}
+        corner={editing ? undefined : <CardEditButton onClick={onEdit} />}
+      >
         {editing ? (
           <>
             <EventEditor

@@ -21,6 +21,7 @@ import {
 } from "@/components/client-background/client-answer-line"
 import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
 import { FlexibleRangeField } from "@/components/shared/date-fields"
+import { CardEditButton, CardCornerButton } from "@/components/shared/card-corner"
 import { CardGroup } from "@/components/shared/section-card"
 import {
   AnswerList,
@@ -30,7 +31,6 @@ import {
 } from "@/components/shared/details"
 import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
-import { Button } from "@/components/shared/buttons"
 import {
   dependantTickFromDependency,
   dependencyAfterDependantTick,
@@ -134,27 +134,31 @@ export function DemographicsSection({
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        {editing ? (
-          <Button kind="secondary" type="button" disabled={pending} onClick={() => {
-              setDraft(saved)
-              setError(null)
-              setEditing(false)
-            }}
-          >
-            Cancel
-          </Button>
-        ) : (
-          <Button kind="secondary" type="button" onClick={() => {
-              setDraft(saved)
-              setError(null)
-              setEditing(true)
-            }}
-          >
-            Edit
-          </Button>
-        )}
-      </div>
+      <CardGroup
+        title="Demographics"
+        corner={
+          editing ? (
+            <CardCornerButton
+              disabled={pending}
+              onClick={() => {
+                setDraft(saved)
+                setError(null)
+                setEditing(false)
+              }}
+            >
+              Cancel
+            </CardCornerButton>
+          ) : (
+            <CardEditButton
+              onClick={() => {
+                setDraft(saved)
+                setError(null)
+                setEditing(true)
+              }}
+            />
+          )
+        }
+      />
       {editing ? (
         <form
           className="min-w-0 space-y-6"
@@ -255,27 +259,31 @@ export function LivingSituationSection({
 
   return (
     <div className="space-y-4" id="check-living">
-      <div className="flex justify-end">
-        {editing ? (
-          <Button kind="secondary" type="button" disabled={pending} onClick={() => {
-              setDraft(saved)
-              setError(null)
-              setEditing(false)
-            }}
-          >
-            Cancel
-          </Button>
-        ) : (
-          <Button kind="secondary" type="button" onClick={() => {
-              setDraft(saved)
-              setError(null)
-              setEditing(true)
-            }}
-          >
-            Edit
-          </Button>
-        )}
-      </div>
+      <CardGroup
+        title="Living situation"
+        corner={
+          editing ? (
+            <CardCornerButton
+              disabled={pending}
+              onClick={() => {
+                setDraft(saved)
+                setError(null)
+                setEditing(false)
+              }}
+            >
+              Cancel
+            </CardCornerButton>
+          ) : (
+            <CardEditButton
+              onClick={() => {
+                setDraft(saved)
+                setError(null)
+                setEditing(true)
+              }}
+            />
+          )
+        }
+      />
       {editing ? (
         <form
           className="min-w-0 space-y-6"
@@ -460,20 +468,18 @@ function DemographicsReadOnly({
 
         <div
           className={cn(
-            "space-y-3 border-t pt-4 transition-colors duration-300",
+            "transition-colors duration-300",
             ethnicityHighlightClass && cn("p-3", ethnicityHighlightClass),
           )}
         >
-          <div className="flex items-center justify-between gap-2">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Ethnicity and religion
-            </h4>
-            {onEditEthnicity ? (
-              <Button kind="secondary" ref={ethnicityButtonRef} type="button" onClick={onEditEthnicity}>
-                Edit
-              </Button>
-            ) : null}
-          </div>
+          <CardGroup
+            title="Ethnicity and religion"
+            corner={
+              onEditEthnicity ? (
+                <CardEditButton buttonRef={ethnicityButtonRef} onClick={onEditEthnicity} />
+              ) : undefined
+            }
+          >
           <DetailList>
             <DetailLine
               label="Born in Australia?"
@@ -520,6 +526,7 @@ function DemographicsReadOnly({
               value={religionText.trim() ? religionText : <EmptyValue />}
             />
           </DetailList>
+          </CardGroup>
         </div>
       </Subsection>
       <Subsection title="Education" divided>

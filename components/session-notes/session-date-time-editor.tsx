@@ -5,6 +5,8 @@ import { useState, useTransition } from "react"
 import { updateSessionNoteDateTime } from "@/app/session-notes/actions"
 import { DateTimeField } from "@/components/shared/date-fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { CardEditButton } from "@/components/shared/card-corner"
+import { CardGroup } from "@/components/shared/section-card"
 import { formatDateForInput } from "@/lib/appointments/format"
 import { formatTimeForInput } from "@/lib/dates/time"
 import {
@@ -46,18 +48,19 @@ export function SessionDateTimeEditor({
 
   if (!editing) {
     return (
-      <div className="flex items-center gap-2">
-        <p className="text-sm text-muted-foreground">{display}</p>
-        <Button kind="secondary" type="button" onClick={() => {
-            setDate(formatDateForInput(currentDate))
-            setTime(currentTime ? formatTimeForInput(currentTime) : "")
-            setError(null)
-            setEditing(true)
-          }}
-        >
-          Edit
-        </Button>
-      </div>
+      <CardGroup
+        title={display}
+        corner={
+          <CardEditButton
+            onClick={() => {
+              setDate(formatDateForInput(currentDate))
+              setTime(currentTime ? formatTimeForInput(currentTime) : "")
+              setError(null)
+              setEditing(true)
+            }}
+          />
+        }
+      />
     )
   }
 

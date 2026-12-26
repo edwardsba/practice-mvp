@@ -3,7 +3,7 @@ import Link from "next/link"
 import { AnswerSections } from "@/components/assessments/answers/answer-sections"
 import { ResultHeader } from "@/components/assessments/answers/result-header"
 import { ResultSummaryBox } from "@/components/assessments/answers/result-summary-box"
-import { Button } from "@/components/shared/buttons"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { buildAnswerSections } from "@/lib/assessments/answer-rows"
 import type { FormAnswers, FormElement } from "@/lib/assessments/form-rules"
 import { buildPractitionerEditHref } from "@/lib/assessments/practitioner-routes"
@@ -83,11 +83,7 @@ export function SharedPractitionerResultView({
         assessmentDate={assessmentDate}
         template={template}
         completedBy={completedBy}
-        actions={
-          canEdit ? (
-            <Button kind="secondary" href={editHref}>Edit</Button>
-          ) : null
-        }
+        corner={canEdit ? <CardEditLink href={editHref} /> : null}
         belowCard={
           <>
             {sessionNoteId ? (

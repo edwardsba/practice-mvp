@@ -18,6 +18,7 @@ import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { SectionCard } from "@/components/shared/section-card"
 import {
   buildPractitionerEditHref,
@@ -117,7 +118,19 @@ export default async function SessionNoteViewPage({
                 previousVersionId={note.previousVersionId ?? null}
               />
 
-              <SectionCard title="Mental status examination">
+              <SectionCard
+                title="Mental status examination"
+                corner={
+                  viewContext.mseInstance ? (
+                    <CardEditLink
+                      href={buildPractitionerEditHref({
+                        clientId: note.clientId,
+                        instanceId: viewContext.mseInstance.assessmentInstanceId,
+                      })}
+                    />
+                  ) : undefined
+                }
+              >
                 {viewContext.mseInstance ? (
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-3">
@@ -130,16 +143,6 @@ export default async function SessionNoteViewPage({
                           View MSE
                         </Link>
                       ) : null}
-                      <Link
-                        href={buildPractitionerEditHref({
-                          clientId: note.clientId,
-                          instanceId:
-                            viewContext.mseInstance.assessmentInstanceId,
-                        })}
-                        className="text-sm font-medium text-primary hover:underline"
-                      >
-                        Edit
-                      </Link>
                     </div>
                     {viewContext.mseInstance.sentence ? (
                       <p className="text-sm leading-relaxed">
@@ -161,7 +164,19 @@ export default async function SessionNoteViewPage({
                 )}
               </SectionCard>
 
-              <SectionCard title="LRAMP">
+              <SectionCard
+                title="LRAMP"
+                corner={
+                  viewContext.lrampInstance ? (
+                    <CardEditLink
+                      href={buildPractitionerEditHref({
+                        clientId: note.clientId,
+                        instanceId: viewContext.lrampInstance.assessmentInstanceId,
+                      })}
+                    />
+                  ) : undefined
+                }
+              >
                 {viewContext.lrampInstance ? (
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-3">
@@ -187,16 +202,6 @@ export default async function SessionNoteViewPage({
                           View
                         </Link>
                       ) : null}
-                      <Link
-                        href={buildPractitionerEditHref({
-                          clientId: note.clientId,
-                          instanceId:
-                            viewContext.lrampInstance.assessmentInstanceId,
-                        })}
-                        className="text-sm font-medium text-primary hover:underline"
-                      >
-                        Edit
-                      </Link>
                     </div>
                     {viewContext.lrampInstance.summaryLine ? (
                       <p className="text-sm leading-relaxed">

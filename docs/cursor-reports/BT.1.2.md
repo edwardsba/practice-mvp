@@ -1,4 +1,4 @@
-# Round BT.1.2 — one look for every field, one Remove for every entry
+# Round BT.1.2 — one look for every field, one Remove for every entry, one Edit
 
 Branch `test/bt1-buttons` from `5fb855a2a81abe1b467b6320b747b87291b07490`. `main` is still `51027697ac7a883142cf7ab5dd587ee9f20d5038`. Pushed only. No pull request. Not merged. No migration. No database writes.
 
@@ -128,6 +128,51 @@ The overlap count found only the radio circle and tick inside their own answer r
 
 WebKit drew the date box without Chromium's calendar icon. An empty fee end date showed `12/26/2026` in WebKit and `mm/dd/yyyy` in Chromium. That is the browser's date box, not a stored value.
 
+## Part 2. One Edit
+
+### What changed
+- `CardGroup` now takes `corner` and draws `CardCorner`, the same way `SectionCard` does. `action` is gone.
+- Demographics, living situation, ethnicity, each practice membership, and a history entry use that corner Edit. While demographics or living situation is being edited, the corner shows Cancel as `CardCornerButton`. What Edit and Cancel do is unchanged.
+- The results header keeps Edit beside the title, and that Edit is now `CardEditLink`.
+- On a session note, the blue Edit on the Mental status examination card and on the LRAMP card moved to the card corner. View MSE and View stay blue where they were. Each of those cards holds only that assessment.
+- `SessionDateTimeEditor` is not used on any page. Its Edit is now the corner Edit, so the guard has no ordinary Edit button left.
+- The side panel footer Edit stays the main 44 px button.
+
+### Every Edit
+| Where | Look |
+| --- | --- |
+| Card corners across the app (`CardEditLink`, `CardEditButton`, including "Edit / Create new version") | small corner Edit, 28 px, 44 px tap area |
+| Practice membership, beside the practice name | small corner Edit |
+| Demographics, above the saved details | small corner Edit; Cancel while editing |
+| Living situation, above the saved details | small corner Edit; Cancel while editing |
+| Ethnicity and religion | small corner Edit |
+| History entry, beside the entry name | small corner Edit |
+| Result title, shared results and the other results header | small corner Edit |
+| Mental status examination card | small corner Edit |
+| LRAMP card | small corner Edit |
+| Session date and time editor, unused | small corner Edit |
+| Side panel info footer | main button, 44 px |
+| Blue Edit on an assessment list entry | blue words, unchanged (BT-5) |
+| Blue Change on a form | blue words, unchanged (BT-5) |
+
+### Guard
+`button-guard.selftest.ts` fails on an ordinary `Button` whose words are Edit, except the main Edit in `SidePanelInfoFooter`. It fails when a corner holds anything other than a corner control, a status badge, the document menu, or the client menu, including through a condition or a form. It fails when a corner control is drawn outside a `corner`.
+
+| Plant | Result |
+| --- | --- |
+| `<Button kind="secondary">Edit</Button>` in `app/practitioner/page.tsx` | caught |
+| the same through a constant | caught |
+| the same returned by a component | caught |
+| that button as a `CardGroup` corner | caught |
+| `<CardEditLink>` in a card's body | caught |
+
+Each plant was put back.
+
+### Look
+Temporary page `app/q/fdtest`, deleted afterwards. A card with its own Edit held two groups, each with an Edit, and a group whose heading was 60 characters. Also a result header with Edit, and the two background sections. Looked at 320, 375 and 1200 px.
+
+Every corner Edit was 28 px high, with a 44 px tap area. Inside the card, the card Edit and the group Edits lined up on the card's right edge. The result Edit and the two section Edits lined up on the page column's right edge, which sits further right because those are not inside the card padding. No two tap areas overlapped. The long heading wrapped beside its Edit. The panel footer Edit stayed 44 px, full width on the phone and natural width at 1200 px.
+
 ## 7. Checks
 
 - `npx tsc --noEmit`: pass
@@ -136,6 +181,7 @@ WebKit drew the date box without Chromium's calendar icon. An empty fee end date
 - Every `*.selftest.ts` and `*.selftest.tsx` except `lib/reports/tom-example-db.selftest.ts`: 181 ran, 0 failed
 - `npx eslint .`: 23 errors, 57 warnings
 - Phone width: looked at 320 and 375 px screenshots of the temporary page, in Chromium and WebKit
+- Part 2 checks, run again after the Edit change: `tsc`, `test:guards`, `build`, 181 selftests, and eslint at 23 errors and 57 warnings, all passed
 
 ## 8. Choices
 

@@ -5,7 +5,7 @@ import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
-import { AddButton, Button } from "@/components/shared/buttons"
+import { AddButton } from "@/components/shared/buttons"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import {
   DetailLine,
@@ -112,8 +112,8 @@ export default async function PractitionerPage() {
                     {membership.practiceName}
                   </ValueLink>
                 }
-                action={
-                  <Button kind="secondary" href={`/practitioner/memberships/${membership.membershipId}/edit`}>Edit</Button>
+                corner={
+                  <CardEditLink href={`/practitioner/memberships/${membership.membershipId}/edit`} />
                 }
               >
                 <div>

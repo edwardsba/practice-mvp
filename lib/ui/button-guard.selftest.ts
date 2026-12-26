@@ -1241,6 +1241,19 @@ export function checkButtonSource(rel: string, source: string): string[] {
     }
 
     if (element.realName === "Button") {
+      const words = element.opening ? wordsOf(parsed, element.opening) : { status: "unknown" as const, values: [] }
+      if (words.status === "known" && words.values.some((text) => text === "Edit")) {
+        const kind = attribute(element, "kind")
+        const owners = enclosingComponents(element.opening)
+        const panelFooter =
+          kind.status === "known" &&
+          kind.value === "main" &&
+          owners.includes("SidePanelInfoFooter")
+        if (!panelFooter) hits.push(`${rel}: Edit drawn as an ordinary button`)
+      }
+    }
+
+    if (element.realName === "Button") {
       const kind = attribute(element, "kind")
       if (kind.status !== "known") hits.push(`${rel}: kind the guard can't read`)
       if (kind.status === "known" && kind.value === "add" && !isShared(rel)) {
@@ -1340,7 +1353,153 @@ export function checkButtonSource(rel: string, source: string): string[] {
     }
   }
 
+  const cornerControls = new Set([
+    "CardEditLink",
+    "CardEditButton",
+    "CardCornerLink",
+    "CardCornerButton",
+    "StatusBadge",
+    "DocumentMenu",
+    "ClientMenu",
+  ])
+  for (const element of elements) {
+    if (!["SectionCard", "CardGroup", "ResultHeader", "FoldingCard", "FundingFoldingCard"].includes(element.realName)) {
+      continue
+    }
+    if (!element.opening) continue
+    const expr = attrExpression(element.opening, "corner")
+    if (!expr) continue
+    const names = cornerNames(parsed, expr, functions, new Set())
+    if (names == null) hits.push(`${rel}: corner the guard can't read`)
+    else if (names.some((name) => !cornerControls.has(name))) {
+      hits.push(`${rel}: corner holds something that is not a corner control`)
+    }
+  }
+
+  if (rel !== "components/shared/card-corner/card-corner.tsx") {
+    for (const element of elements) {
+      if (!["CardEditLink", "CardEditButton", "CardCornerLink", "CardCornerButton"].includes(element.realName)) {
+        continue
+      }
+      if (!insideCornerAttribute(element)) hits.push(`${rel}: corner control drawn outside a corner`)
+    }
+  }
+
   return [...new Set(hits)]
+}
+
+function insideCornerAttribute(element: JsxElementInfo): boolean {
+  let node: ts.Node | undefined = element.opening ?? undefined
+  while (node) {
+    const parent: ts.Node | undefined = node.parent
+    if (
+      parent &&
+      ts.isJsxExpression(parent) &&
+      parent.parent &&
+      ts.isJsxAttribute(parent.parent) &&
+      ts.isIdentifier(parent.parent.name) &&
+      parent.parent.name.text === "corner"
+    ) {
+      return true
+    }
+    if (parent && (ts.isJsxElement(parent) || ts.isJsxSelfClosingElement(parent) || ts.isJsxOpeningElement(parent))) {
+      const opening = ts.isJsxElement(parent) ? parent.openingElement : ts.isJsxOpeningElement(parent) ? parent : parent
+      const tag = opening.tagName.getText()
+      if (tag === "CardCorner" || tag.endsWith(".CardCorner")) return true
+    }
+    node = parent
+  }
+  return false
+}
+
+function cornerNames(
+  parsed: ParsedSource,
+  node: ts.Node,
+  functions: Map<string, ts.ConciseBody | ts.Block>,
+  seen: Set<string>,
+): string[] | null {
+  if (ts.isJsxExpression(node)) {
+    if (!node.expression) return []
+    return cornerNames(parsed, node.expression, functions, seen)
+  }
+  if (ts.isJsxText(node)) return node.text.trim() ? null : []
+  const expr = ts.isExpression(node) ? unwrapExpression(node) : node
+  if (ts.isJsxElement(expr) || ts.isJsxSelfClosingElement(expr)) {
+    const opening = ts.isJsxElement(expr) ? expr.openingElement : expr
+    const local = opening.tagName.getText()
+    const name = local.includes(".") ? local.split(".").pop()! : local
+    if (name === "form" && ts.isJsxElement(expr)) {
+      const names: string[] = []
+      for (const child of expr.children) {
+        const part = cornerNames(parsed, child, functions, seen)
+        if (!part) return null
+        names.push(...part)
+      }
+      return names
+    }
+    if (
+      ![
+        "CardEditLink",
+        "CardEditButton",
+        "CardCornerLink",
+        "CardCornerButton",
+        "StatusBadge",
+        "DocumentMenu",
+        "ClientMenu",
+      ].includes(name) &&
+      functions.has(name) &&
+      !seen.has(name)
+    ) {
+      seen.add(name)
+      const names: string[] = []
+      for (const child of returnedJsx(functions.get(name)!)) {
+        const part = cornerNames(parsed, child, functions, seen)
+        if (!part) return null
+        names.push(...part)
+      }
+      seen.delete(name)
+      return names
+    }
+    return [name]
+  }
+  if (ts.isJsxFragment(expr)) {
+    const names: string[] = []
+    for (const child of expr.children) {
+      if (ts.isJsxText(child) && !child.text.trim()) continue
+      const part = cornerNames(parsed, child, functions, seen)
+      if (!part) return null
+      names.push(...part)
+    }
+    return names
+  }
+  if (ts.isParenthesizedExpression(expr)) return cornerNames(parsed, expr.expression, functions, seen)
+  if (ts.isConditionalExpression(expr)) {
+    const left = cornerNames(parsed, expr.whenTrue, functions, seen)
+    const right = cornerNames(parsed, expr.whenFalse, functions, seen)
+    if (!left || !right) return null
+    return [...left, ...right]
+  }
+  if (ts.isBinaryExpression(expr) && expr.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) {
+    return cornerNames(parsed, expr.right, functions, seen)
+  }
+  if (expr.kind === ts.SyntaxKind.NullKeyword || expr.kind === ts.SyntaxKind.FalseKeyword) return []
+  if (ts.isIdentifier(expr)) {
+    if (expr.text === "undefined") return []
+    const init = constInitializer(parsed, expr.text)
+    if (!init) return null
+    return cornerNames(parsed, init, functions, seen)
+  }
+  return null
+}
+
+function constInitializer(parsed: ParsedSource, name: string): ts.Expression | null {
+  let found: ts.Expression | null = null
+  visit(parsed.sf, (node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === name && node.initializer) {
+      found = node.initializer
+    }
+  })
+  return found
 }
 
 function caught(source: string, needle: string, rel = "app/broken/page.tsx") {
@@ -1388,6 +1547,17 @@ caught(
 )
 caught(`export function Page() { return <IconButton name="Remove fee row"><span>×</span></IconButton> }`, "remove or delete")
 caught(`export function Page() { return <div><Button kind="delete">Remove</Button></div> }`, "Remove drawn")
+caught(`export function Page() { return <Button kind="secondary">Edit</Button> }`, "Edit drawn")
+caught(`const edit = <Button kind="secondary">Edit</Button>; export function Page() { return edit }`, "Edit drawn")
+caught(`function EditButton() { return <Button kind="secondary">Edit</Button> } export function Page() { return <EditButton /> }`, "Edit drawn")
+caught(
+  `import { CardGroup } from "@/components/shared/section-card"; export function Page() { return <CardGroup title="Practice" corner={<Button kind="secondary">Edit</Button>} /> }`,
+  "corner holds",
+)
+caught(
+  `import { SectionCard } from "@/components/shared/section-card"; import { CardEditLink } from "@/components/shared/card-corner"; export function Page() { return <SectionCard title="Details"><CardEditLink href="/x" /></SectionCard> }`,
+  "outside a corner",
+)
 
 assert.deepEqual(lookConflicts(buttonBaseLook, buttonKindLook.secondary), [])
 assert.deepEqual(lookConflicts(buttonBaseLook, buttonKindLook.add), [])

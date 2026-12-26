@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ReactNode, Ref } from "react"
 import Link from "next/link"
 
 import { CardAction } from "@/components/ui/card"
@@ -33,14 +33,18 @@ export function CardEditLink({
 export function CardEditButton({
   children = "Edit",
   type = "button",
+  disabled,
   onClick,
+  buttonRef,
 }: {
   children?: ReactNode
   type?: "button" | "submit"
+  disabled?: boolean
   onClick?: () => void
+  buttonRef?: Ref<HTMLButtonElement>
 }) {
   return (
-    <button type={type} className={cardCornerLook} onClick={onClick}>
+    <button ref={buttonRef} type={type} className={cardCornerLook} disabled={disabled} onClick={onClick}>
       {children}
     </button>
   )
@@ -66,16 +70,19 @@ export function CardCornerButton({
   children,
   onClick,
   expanded,
+  disabled,
 }: {
   children: ReactNode
   onClick: () => void
   expanded?: boolean
+  disabled?: boolean
 }) {
   return (
     <button
       type="button"
       className={cardCornerLook}
       aria-expanded={expanded}
+      disabled={disabled}
       onClick={onClick}
     >
       {children}

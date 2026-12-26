@@ -37,7 +37,7 @@ import { toEvent } from "@/lib/client-background/map"
 import { sanitizeMedicationSupervision } from "@/lib/client-background/medication"
 import { DELETE_KIND_LABELS, DELETE_KINDS, type DeleteKind } from "@/lib/delete/delete-kinds"
 import type { DeleteTx, FindInput, FoundRecord } from "@/lib/delete/delete-tx"
-import { counted, usesCount } from "@/lib/delete/delete-wording"
+import { APPOINTMENT_ATTACHED_CONFIRM, CLIENT_REPORTS_CONFIRM, counted, usesCount } from "@/lib/delete/delete-wording"
 import { PROTECTED_TEMPLATE_KEYS } from "@/lib/email/templates"
 import { APPROVAL_STATUSES } from "@/lib/funding/format"
 import {
@@ -58,7 +58,10 @@ export type UsedByCheck = {
 
 export type AsksAgain = {
   needed: (tx: DeleteTx, record: FoundRecord) => Promise<boolean>
+  /** The warning shown in the Delete dialog. */
   wording: (tx: DeleteTx, record: FoundRecord) => Promise<string>
+  /** The refusal when Delete is asked without that confirmation. */
+  refusal: string
   hasReports?: boolean
 }
 
@@ -149,7 +152,8 @@ export const DELETE_RULES: Record<DeleteKind, DeleteRule> = {
     ],
     asksAgain: {
       needed: async (tx, record) => (await total(tx.select({ total: count() }).from(simpleReports).where(and(eq(simpleReports.clientId, record.id), eq(simpleReports.practiceId, record.practiceId), ne(simpleReports.reportStatus, "deleted"))))) > 0,
-      wording: async () => "Extra confirmation required: this client has reports on file.",
+      wording: async () => 'This client has reports on file. You must type the word "DELETE" below to confirm you understand this action cannot be undone.',
+      refusal: CLIENT_REPORTS_CONFIRM,
       hasReports: true,
     },
     notBlocking: clientNotBlocking,
@@ -185,6 +189,7 @@ export const DELETE_RULES: Record<DeleteKind, DeleteRule> = {
         }
         return `This appointment has ${parts.join(" and ")} attached. Deleting it will permanently remove all of it as well. You must type the word "DELETE" below to confirm you understand this action cannot be undone.`
       },
+      refusal: APPOINTMENT_ATTACHED_CONFIRM,
     },
     notBlocking: [
       { link: "session_notes.appointment_id", reason: "Session notes go with the appointment after the extra confirmation. They do not block." },

@@ -94,7 +94,7 @@ export async function deleteRecord(
   if (walked.status.extraConfirm && !input.acknowledgeExtra) {
     return {
       hasReports: walked.status.hasReports,
-      blockedReason: walked.status.confirmationMessage ?? walked.status.blockedReason,
+      blockedReason: rule.asksAgain?.refusal ?? walked.status.blockedReason,
       clientId: walked.found.clientId,
     }
   }

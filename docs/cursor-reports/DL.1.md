@@ -162,3 +162,30 @@ Continued on `test/dl1-delete` at `6742f0138c5b6271df9b6706d8de192a815d0429`. Th
 
 - A claim with an active appointment linked through an active approval is blocked first by the approval wording. The appointment wording is still on the rule. Claude should confirm that order is what Ben wants.
 - No form writes `isActive` from an Active / Inactive choice. Appointment types use `status` instead. The guard names no such `isActive` choice.
+
+# Round DL.1.2 — one lost sentence, and two gaps in the check
+
+Continued on `test/dl1-delete` at `b29a8efabc57031fb8652c90c60c9e5e173fbf24`. The branch had not moved. Pushed only. No pull request. Not merged. No migration. No database writes.
+
+## What changed
+
+- The client rule's asks-again warning is again: This client has reports on file. You must type the word "DELETE" below to confirm you understand this action cannot be undone.
+- `DeleteConfirmationButton` no longer holds a copy of that sentence. Extra confirmation requires `confirmationMessage`.
+- The refusal when Delete is asked without that confirmation stays "Extra confirmation required: this client has reports on file." in `lib/delete/delete-wording.ts`. An appointment asked without confirmation uses the matching refusal already in that file.
+- `delete-record.db.selftest.ts` checks the exact client and appointment asks-again warnings, and the client refusal.
+- The delete guard fails a delete action used anywhere in a page or component except as `EntityDeleteSection`'s `deleteAction`, or inside the function passed as that action. Background tree deletes are named, each with a reason: they are not the shared Delete.
+- The delete guard fails a status of "deleted" held in a constant.
+- The email template form now calls `deleteEmailTemplate` inside the function passed as `deleteAction`. It used to call it from `handleDelete`.
+
+## Checks
+
+- `npx tsc --noEmit` — pass.
+- `npm run test:guards` — pass.
+- `npm run build` — pass.
+- Every `*.selftest.ts` and `*.selftest.tsx` except `lib/reports/tom-example-db.selftest.ts` — 175 files, all pass.
+- `npx eslint .` — 23 errors, 65 warnings.
+- Phone width was not checked here. The app needs a database and a signed-in practitioner.
+
+## Choices
+
+- The placement check reads `.tsx` files in `app/` and `components/`. Server action files define the delete actions and call the shared delete. Background tree deletes are listed because they are not passed to `EntityDeleteSection`.

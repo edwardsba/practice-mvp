@@ -47,18 +47,31 @@ export function EntityDeleteSection({
 
   if (!status) return null
 
+  const entityName = status.nameOnScreen ?? DELETE_KIND_LABELS[kind]
+  const onDelete = async () => {
+    const result = await deleteAction(
+      status.extraConfirm ? { acknowledgeReports: true } : undefined
+    )
+    throwDeleteFailure(result)
+  }
+
+  if (status.extraConfirm) {
+    return (
+      <DeleteConfirmationButton
+        entityName={entityName}
+        blockedReason={status.confirmationMessage ? status.blockedReason : CHECK_FAILED}
+        dangerouslyRequireConfirmation
+        confirmationMessage={status.confirmationMessage ?? CHECK_FAILED}
+        onDelete={onDelete}
+      />
+    )
+  }
+
   return (
     <DeleteConfirmationButton
-      entityName={status.nameOnScreen ?? DELETE_KIND_LABELS[kind]}
+      entityName={entityName}
       blockedReason={status.blockedReason}
-      dangerouslyRequireConfirmation={status.extraConfirm}
-      confirmationMessage={status.confirmationMessage}
-      onDelete={async () => {
-        const result = await deleteAction(
-          status.extraConfirm ? { acknowledgeReports: true } : undefined
-        )
-        throwDeleteFailure(result)
-      }}
+      onDelete={onDelete}
     />
   )
 }

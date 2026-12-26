@@ -521,10 +521,51 @@ async function main() {
   assert.equal(finalStill?.isCurrentVersion, true)
   assert.equal(finalStill?.reportStatus, "finalised")
 
+  const [reportClientAsk] = await db.insert(s.clients).values({ practiceId, firstName: "Test", lastName: "Test" }).returning()
+  await db.insert(s.simpleReports).values({
+    practiceId,
+    clientId: reportClientAsk!.clientId,
+    practitionerProfileId: profile!.practitionerProfileId,
+    dateRangeStart: "2026-12-01",
+    dateRangeEnd: "2026-12-26",
+    reportStatus: "draft",
+  })
+  const reportsAsk = await blocked("client", reportClientAsk!.clientId)
+  assert.equal(reportsAsk.extraConfirm, true)
+  assert.equal(reportsAsk.confirmationMessage, 'This client has reports on file. You must type the word "DELETE" below to confirm you understand this action cannot be undone.')
+  const reportsRefused = await run("client", reportClientAsk!.clientId, false)
+  assert.equal(reportsRefused.blockedReason, "Extra confirmation required: this client has reports on file.")
+  const [stillReportClient] = await db.select().from(s.clients).where(eq(s.clients.clientId, reportClientAsk!.clientId))
+  assert.equal(stillReportClient?.isActive, true)
+
+  const [askApptClient] = await db.insert(s.clients).values({ practiceId, firstName: "Test", lastName: "Test" }).returning()
+  const [askAppt] = await db.insert(s.appointments).values({
+    practiceId,
+    clientId: askApptClient!.clientId,
+    practitionerProfileId: profile!.practitionerProfileId,
+    appointmentDate: "2026-12-28",
+    appointmentTime: "11:00",
+    durationMinutes: 50,
+  }).returning()
+  await db.insert(s.sessionNotes).values({
+    practiceId,
+    clientId: askApptClient!.clientId,
+    practitionerProfileId: profile!.practitionerProfileId,
+    appointmentId: askAppt!.appointmentId,
+    sessionDate: "2026-12-28",
+    status: "draft",
+  })
+  const apptAsk = await blocked("appointment", askAppt!.appointmentId)
+  assert.equal(apptAsk.extraConfirm, true)
+  assert.equal(apptAsk.confirmationMessage, 'This appointment has 1 session note attached. Deleting it will permanently remove all of it as well. You must type the word "DELETE" below to confirm you understand this action cannot be undone.')
+
   const { DELETE_RULES } = await import("@/lib/delete/delete-rules")
   const { DELETE_KINDS } = await import("@/lib/delete/delete-kinds")
   for (const kind of DELETE_KINDS) {
     const rule = DELETE_RULES[kind]
+    if (rule.asksAgain) {
+      assert.ok(rule.asksAgain.refusal.length > 0, `${kind} asks again without a refusal`)
+    }
     if (rule.usedBy === "nothing") continue
     for (const check of rule.usedBy) {
       assert.equal(testedChecks.has(`${kind}:${check.id}`), true, `${kind} ${check.id} has no blocking case`)

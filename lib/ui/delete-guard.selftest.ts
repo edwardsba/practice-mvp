@@ -17,6 +17,7 @@ import Module, { createRequire } from "node:module"
 import { DELETE_KINDS } from "@/lib/delete/delete-kinds"
 import {
   REPO_ROOT,
+  collectImports,
   parseSource,
   resolveImportedName,
   ts,
@@ -141,10 +142,89 @@ function objectHides(expr: ts.Expression, bindings: Map<string, ts.Expression>):
   })
 }
 
+function statusText(expr: ts.Expression, bindings: Map<string, ts.Expression>): string | null {
+  let current = expr
+  if (ts.isIdentifier(current)) {
+    const bound = bindings.get(current.text)
+    if (bound) current = bound
+  }
+  if (ts.isAsExpression(current) || ts.isSatisfiesExpression(current) || ts.isParenthesizedExpression(current)) {
+    return statusText(current.expression, bindings)
+  }
+  if (ts.isStringLiteral(current) || ts.isNoSubstitutionTemplateLiteral(current)) return current.text
+  return null
+}
+
 function sqlText(node: ts.Node): string | null {
   if (ts.isTaggedTemplateExpression(node) && node.tag.getText() === "sql") return node.template.getText()
   if (ts.isNoSubstitutionTemplateLiteral(node) || ts.isStringLiteral(node)) return node.text
   return null
+}
+
+/** Tree deletes are not the shared Delete. Each is named with its reason. */
+const TREE_DELETES: Record<string, string> = {
+  deleteEventAction: "Removing a history event is not the shared Delete.",
+  deleteHistoryIssueAction: "Removing a history issue is not the shared Delete.",
+  deleteRelationshipBlockAction: "Removing a relationship block is not the shared Delete.",
+}
+
+function isRecordDeleteName(name: string): boolean {
+  return /^delete[A-Z]/.test(name) && !(name in TREE_DELETES) && name !== "deleteRecord" && name !== "deleteAction"
+}
+
+function allowedDeleteRegions(parsed: ReturnType<typeof parseSource>, bindings: Map<string, ts.Expression>): ts.Node[] {
+  const regions: ts.Node[] = []
+  const visit = (node: ts.Node) => {
+    const opening = ts.isJsxElement(node) ? node.openingElement : ts.isJsxSelfClosingElement(node) ? node : null
+    if (opening && resolveImportedName(parsed, opening.tagName.getText()) === "EntityDeleteSection") {
+      for (const attr of opening.attributes.properties) {
+        if (!ts.isJsxAttribute(attr) || !ts.isIdentifier(attr.name) || attr.name.text !== "deleteAction" || !attr.initializer) continue
+        const expr = ts.isJsxExpression(attr.initializer) ? attr.initializer.expression : undefined
+        if (!expr) continue
+        regions.push(expr)
+        if (ts.isIdentifier(expr)) {
+          const bound = bindings.get(expr.text)
+          if (bound) regions.push(bound)
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(parsed.sf)
+  return regions
+}
+
+function inside(node: ts.Node, regions: ts.Node[]): boolean {
+  return regions.some((region) => node.pos >= region.pos && node.end <= region.end)
+}
+
+function misplacedDeleteActions(rel: string, parsed: ReturnType<typeof parseSource>, bindings: Map<string, ts.Expression>): string[] {
+  const hits: string[] = []
+  const regions = allowedDeleteRegions(parsed, bindings)
+  const imported = new Set(
+    collectImports(parsed)
+      .filter((binding) => binding.kind === "named" && isRecordDeleteName(binding.imported))
+      .map((binding) => binding.local)
+  )
+  const namespaces = new Set(collectImports(parsed).filter((binding) => binding.kind === "namespace").map((binding) => binding.local))
+  const visit = (node: ts.Node) => {
+    if (ts.isImportDeclaration(node)) return
+    if (ts.isIdentifier(node) && imported.has(node.text) && !inside(node, regions)) {
+      hits.push(`${rel}: a delete action may only be passed to EntityDeleteSection`)
+    }
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      namespaces.has(node.expression.text) &&
+      isRecordDeleteName(node.name.text) &&
+      !inside(node, regions)
+    ) {
+      hits.push(`${rel}: a delete action may only be passed to EntityDeleteSection`)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(parsed.sf)
+  return hits
 }
 
 export function checkDeleteSource(rel: string, source: string): string[] {
@@ -182,8 +262,7 @@ export function checkDeleteSource(rel: string, source: string): string[] {
       ts.isPropertyAssignment(node) &&
       ts.isIdentifier(node.name) &&
       (node.name.text === "reportStatus" || node.name.text === "status") &&
-      ts.isStringLiteral(node.initializer) &&
-      node.initializer.text === "deleted" &&
+      statusText(node.initializer, bindings) === "deleted" &&
       !SHARED_DELETE.has(rel)
     ) {
       hits.push(`${rel}: a record is marked deleted outside the shared delete`)
@@ -193,10 +272,6 @@ export function checkDeleteSource(rel: string, source: string): string[] {
   visit(parsed.sf)
 
   if (rel.startsWith("app/") || rel.startsWith("components/")) {
-    const deleteActions = new Set<string>()
-    for (const binding of parsed.sf.statements) {
-      void binding
-    }
     const visitJsx = (node: ts.Node) => {
       const opening = ts.isJsxElement(node) ? node.openingElement : ts.isJsxSelfClosingElement(node) ? node : null
       if (opening) {
@@ -211,43 +286,14 @@ export function checkDeleteSource(rel: string, source: string): string[] {
             }
           }
         }
-        if (name === "Button") {
-          const text = opening.getText()
-          if (/\bdelete[A-Z]\w*\s*\(/.test(text) || /\bdeleteAction\b/.test(text)) {
-            hits.push(`${rel}: a Button calls a delete action itself`)
-          }
-        }
       }
       ts.forEachChild(node, visitJsx)
     }
     visitJsx(parsed.sf)
 
-    const visitCalls = (node: ts.Node) => {
-      if (ts.isCallExpression(node)) {
-        const callee = ts.isIdentifier(node.expression) ? resolveImportedName(parsed, node.expression.text) : node.expression.getText()
-        if (/^delete[A-Z]/.test(callee) && callee !== "deleteRecord") {
-          const parentText = node.parent?.getText() ?? ""
-          const inShared = rel === "components/entity-delete-section.tsx"
-          const passedToSection = /deleteAction/.test(parentText) || /EntityDeleteSection/.test(node.parent?.parent?.getText() ?? "")
-          if (!inShared && !passedToSection && (rel.startsWith("components/") || rel.endsWith(".tsx"))) {
-            // A page may bind the action and pass it. A call from a Button is the fault.
-            let current: ts.Node | undefined = node
-            while (current) {
-              if (ts.isJsxAttribute(current) && ts.isIdentifier(current.name) && current.name.text === "deleteAction") break
-              if (ts.isJsxOpeningElement(current) || ts.isJsxSelfClosingElement(current)) {
-                const owner = resolveImportedName(parsed, current.tagName.getText())
-                if (owner === "Button") hits.push(`${rel}: a delete action may only be passed to EntityDeleteSection`)
-                break
-              }
-              current = current.parent
-            }
-          }
-        }
-      }
-      ts.forEachChild(node, visitCalls)
+    if (rel.endsWith(".tsx") && rel !== "components/entity-delete-section.tsx") {
+      hits.push(...misplacedDeleteActions(rel, parsed, bindings))
     }
-    visitCalls(parsed.sf)
-    void deleteActions
   }
 
   if (/get\w+DeleteStatus|claimDeleteStatus|performSoftDelete/.test(source) && !SHARED_DELETE.has(rel)) {
@@ -317,7 +363,9 @@ const brokenRawDelete = "export async function wipe(db) { await db.execute(sql`d
 const brokenRawHide = "export async function wipe(db) { await db.execute(sql`update clients set is_active = false`) }"
 const brokenHeldHide = `const hide = { isActive: false }\nexport async function wipe(db) { await db.update(clients).set(hide) }`
 const brokenNotTrue = `export async function wipe(db, on) { await db.update(clients).set({ isActive: !on }) }`
-const brokenButton = `export function Page() { return <Button onClick={() => deleteClient("1")}>Delete</Button> }`
+const brokenButton = `import { deleteClient } from "@/app/clients/actions"\nexport function Page() { return <Button onClick={() => deleteClient("1")}>Delete</Button> }`
+const brokenIndirect = `import { deleteClient } from "@/app/clients/actions"\nexport function Page({ id }: { id: string }) { const go = async () => { await deleteClient(id) }; return <button onClick={go}>Delete</button> }`
+const brokenHeldStatus = `const s = "deleted"\nexport async function wipe(db) { await db.update(simpleReports).set({ reportStatus: s }) }`
 const brokenFkText = `foreignKey({ columns: [x], foreignColumns: [clients.clientId] })`
 const correct = `export function Page() { return <EntityDeleteSection kind="client" id="1" deleteAction={deleteClient.bind(null, "1")} /> }`
 
@@ -329,6 +377,8 @@ assert.ok(checkDeleteSource("lib/example.ts", brokenRawHide).length > 0)
 assert.ok(checkDeleteSource("lib/example.ts", brokenHeldHide).length > 0)
 assert.ok(checkDeleteSource("lib/example.ts", brokenNotTrue).length > 0)
 assert.ok(checkDeleteSource("components/example.tsx", brokenButton).length > 0)
+assert.ok(checkDeleteSource("components/example.tsx", brokenIndirect).length > 0)
+assert.ok(checkDeleteSource("lib/example.ts", brokenHeldStatus).length > 0)
 assert.deepEqual(checkDeleteSource("app/example.tsx", correct), [])
 console.log("broken professions delete:", checkDeleteSource("lib/example.ts", brokenProfessions).join(" | "))
 console.log("broken aliased table:", checkDeleteSource("lib/example.ts", brokenAlias).join(" | "))
@@ -338,6 +388,8 @@ console.log("broken raw hide:", checkDeleteSource("lib/example.ts", brokenRawHid
 console.log("broken held hide:", checkDeleteSource("lib/example.ts", brokenHeldHide).join(" | "))
 console.log("broken isActive not true:", checkDeleteSource("lib/example.ts", brokenNotTrue).join(" | "))
 console.log("broken Button delete:", checkDeleteSource("components/example.tsx", brokenButton).join(" | "))
+console.log("broken indirect delete:", checkDeleteSource("components/example.tsx", brokenIndirect).join(" | "))
+console.log("broken held deleted status:", checkDeleteSource("lib/example.ts", brokenHeldStatus).join(" | "))
 void brokenFkText
 
 const rulesModule = createRequire(import.meta.url)("@/lib/delete/delete-rules") as typeof import("@/lib/delete/delete-rules")

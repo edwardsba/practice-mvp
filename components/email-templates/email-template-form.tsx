@@ -146,22 +146,6 @@ export function EmailTemplateForm({
     })
   }
 
-  async function handleDelete() {
-    if (!initialValues?.emailTemplateId || isProtectedTemplate) return
-
-    setDeleteError(null)
-
-    const result = await deleteEmailTemplate(
-      practiceId,
-      initialValues.emailTemplateId
-    )
-
-    if (result?.error) {
-      setDeleteError(result.error)
-      throw new UserMessage(result.error)
-    }
-  }
-
   return (
     <Card>
       <CardHeader>
@@ -318,7 +302,16 @@ export function EmailTemplateForm({
             kind="email_template"
             id={initialValues.emailTemplateId}
             deleteAction={async () => {
-              await handleDelete()
+              if (!initialValues?.emailTemplateId || isProtectedTemplate) return
+              setDeleteError(null)
+              const result = await deleteEmailTemplate(
+                practiceId,
+                initialValues.emailTemplateId
+              )
+              if (result?.error) {
+                setDeleteError(result.error)
+                throw new UserMessage(result.error)
+              }
             }}
           />
         ) : null}

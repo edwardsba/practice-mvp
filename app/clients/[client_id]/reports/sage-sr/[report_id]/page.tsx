@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { SageSrDiagnosticReportContentView } from "@/components/report/sage-sr-diagnostic-report-content-view"
 import { CardCorner } from "@/components/shared/card-corner"
 import { DocumentMenu } from "@/components/shared/document-menu"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { clients, sageSrDiagnosticReports } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -118,10 +118,8 @@ export default async function SavedSageSrDiagnosticReportPage({
         />
       </div>
 
-      <Card className="no-print mb-6">
-        <CardHeader>
-          <CardTitle>Status</CardTitle>
-          {isFinalised ? (
+      <SectionCard title="Status" screenOnly>
+{isFinalised ? (
             <CardCorner>
               <DocumentMenu
                 label="Report menu"
@@ -146,9 +144,7 @@ export default async function SavedSageSrDiagnosticReportPage({
               />
             </CardCorner>
           ) : null}
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+<DetailList>
             <DetailLine
               label="Report date"
               value={
@@ -164,8 +160,7 @@ export default async function SavedSageSrDiagnosticReportPage({
               value={`Version ${report.versionNumber}${report.isCurrentVersion ? " · Current" : " · Superseded"}`}
             />
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
       {isFinalised ? (
         <div id="report-print-area" className="report-print-area">

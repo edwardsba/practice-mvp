@@ -4,12 +4,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { getFundingApprovalTypeById } from "@/lib/actions/funding"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -37,15 +32,10 @@ export default async function FundingApprovalTypeDetailPage({
         summary={type.claimTypeName ?? "No claim type set"}
       />
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Details</CardTitle>
-          <CardCorner>
+      <SectionCard title="Details" corner={<CardCorner>
             <CardEditLink href={`/funding/approval-types/${typeId}/edit`} />
-          </CardCorner>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+          </CardCorner>}>
+<DetailList>
             <DetailLine label="Approval type name" value={type.name} />
             <DetailLine
               label="Claim type"
@@ -68,15 +58,10 @@ export default async function FundingApprovalTypeDetailPage({
               }
             />
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Reporting requirements</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <RecordList
+      <SectionCard title="Reporting requirements">
+<RecordList
             page="/funding/approval-types/[type_id]"
             empty="No reporting requirements configured."
             columns={[
@@ -91,8 +76,7 @@ export default async function FundingApprovalTypeDetailPage({
               },
             }))}
           />
-        </CardContent>
-      </Card>
+</SectionCard>
     </AppShell>
   )
 }

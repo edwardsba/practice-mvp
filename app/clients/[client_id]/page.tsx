@@ -6,7 +6,8 @@ import { ClientSummaryPanel } from "@/app/clients/[client_id]/client-summary-men
 import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { ClientAgreementCard } from "@/components/clients/client-agreement-card"
 import { ClientContactDetailsCard } from "@/components/clients/client-contact-details-card"
-import { ClientPanel } from "@/components/clients/client-panel"
+import { CardCorner, CardCornerLink, CardEditLink } from "@/components/shared/card-corner"
+import { SectionCard } from "@/components/shared/section-card"
 import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
 import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
 import {
@@ -318,10 +319,13 @@ export default async function ClientDetailPage({
           />
         ) : null}
 
-        <ClientPanel
+        <SectionCard
           title="Emergency details"
-          control="edit"
-          openHref={buildEditDetailsHref(clientId, "emergency")}
+          corner={
+            <CardCorner>
+              <CardEditLink href={buildEditDetailsHref(clientId, "emergency")} />
+            </CardCorner>
+          }
         >
           <DetailStack>
             {emergencyContacts.length === 0 ? (
@@ -388,24 +392,29 @@ export default async function ClientDetailPage({
             />
             </DetailList>
           </DetailStack>
-        </ClientPanel>
+        </SectionCard>
 
-        <ClientPanel
+        <SectionCard
           title="Referrals and funding"
-          control="open"
-          openHref={`/clients/${clientId}/claims`}
-          openLabel="Open ›"
+          corner={
+            <CardCorner>
+              <CardCornerLink href={`/clients/${clientId}/claims`}>Open ›</CardCornerLink>
+            </CardCorner>
+          }
         >
           <ReferralFundingQuickView
             clientId={clientId}
             lines={referralQuickViewLines}
           />
-        </ClientPanel>
+        </SectionCard>
 
-        <ClientPanel
+        <SectionCard
           title="Background and history"
-          control="open"
-          openHref={`/clients/${clientId}/background`}
+          corner={
+            <CardCorner>
+              <CardCornerLink href={`/clients/${clientId}/background`}>Open ›</CardCornerLink>
+            </CardCorner>
+          }
         >
           <DetailList>
             {(
@@ -431,13 +440,17 @@ export default async function ClientDetailPage({
               />
             ))}
           </DetailList>
-        </ClientPanel>
+        </SectionCard>
 
-        <ClientPanel
+        <SectionCard
           title="Diagnosis and treatment plan"
-          control="open"
-          openHref={treatmentPlanHref}
-          openLabel={activeTreatmentPlan ? "Open ›" : "Create ›"}
+          corner={
+            <CardCorner>
+              <CardCornerLink href={treatmentPlanHref}>
+                {activeTreatmentPlan ? "Open ›" : "Create ›"}
+              </CardCornerLink>
+            </CardCorner>
+          }
         >
           <DetailList>
             <DetailLine
@@ -473,13 +486,18 @@ export default async function ClientDetailPage({
               <DetailLine label="Treatment plan" value={<EmptyValue />} />
             )}
           </DetailList>
-        </ClientPanel>
+        </SectionCard>
 
         {/* Progress panel is a holding area for now; full Progress design comes later. */}
-        <ClientPanel
+        <SectionCard
           title="Progress"
-          control="open"
-          openHref={`/clients/${clientId}/assessments/feedback`}
+          corner={
+            <CardCorner>
+              <CardCornerLink href={`/clients/${clientId}/assessments/feedback`}>
+                Open ›
+              </CardCornerLink>
+            </CardCorner>
+          }
         >
           <DetailList>
             <DetailLine
@@ -509,7 +527,7 @@ export default async function ClientDetailPage({
           <p className="mt-3 text-xs text-muted-foreground">
             Holding area for now. The full Progress design comes later.
           </p>
-        </ClientPanel>
+        </SectionCard>
       </div>
       <Suspense fallback={null}>
         <AppointmentPanelHost practiceId={context.practiceId} />

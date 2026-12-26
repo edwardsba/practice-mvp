@@ -2,12 +2,7 @@ import { getPractice } from "@/app/practice/actions"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 
 function shown(value: string | null | undefined) {
@@ -36,15 +31,10 @@ export default async function PracticePage() {
         summary={practice.address?.trim() || practice.abn?.trim() || undefined}
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Practice details</CardTitle>
-          <CardCorner>
+      <SectionCard title="Practice details" corner={<CardCorner>
             <CardEditLink href="/practice/edit" />
-          </CardCorner>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+          </CardCorner>}>
+<DetailList>
             <DetailLine label="Practice name" value={shown(practice.practiceName)} />
             <DetailLine label="Location nickname" value={shown(practice.locationNickname)} />
             <DetailLine label="Timezone" value={shown(practice.timezone)} />
@@ -55,8 +45,7 @@ export default async function PracticePage() {
             <DetailLine label="Website" value={shown(practice.website)} />
             <DetailLine label="Address" value={shown(practice.address)} />
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
     </AppShell>
   )
 }

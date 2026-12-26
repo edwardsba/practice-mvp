@@ -9,12 +9,7 @@ import {
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { DocumentMenu } from "@/components/shared/document-menu"
 import type { TreatmentPlanEmailVariables } from "@/lib/email/treatment-plan-templates"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   ONGOING_ASSESSMENT_OPTIONS,
   SUPPORT_SERVICES_OPTIONS,
@@ -111,10 +106,7 @@ export function TreatmentPlanView({
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Meta details</CardTitle>
-          <CardCorner>
+      <SectionCard title="Meta details" corner={<CardCorner>
             {editHref ? <CardEditLink href={editHref} /> : null}
             <DocumentMenu
               label="Treatment plan menu"
@@ -133,90 +125,57 @@ export function TreatmentPlanView({
               }
               autoOpenSend={autoOpenSend}
             />
-          </CardCorner>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+          </CardCorner>}>
+<DetailList>
             <DetailLine label="Start date" value={shownDate(plan.startDate)} />
             <DetailLine label="End date" value={shownDate(plan.endDate)} />
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Diagnosis</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+      <SectionCard title="Diagnosis">
+<DetailList>
             <LongTextValue>{plan.diagnosis}</LongTextValue>
             <DetailLine
               label="Report date"
               value={shownDate(plan.diagnosisReportDate)}
             />
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Therapeutic Target and Goals</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <DetailList>
+      <SectionCard title="Therapeutic Target and Goals">
+<DetailList>
             <LongTextValue label="Therapeutic target">
               {plan.therapeuticTarget}
             </LongTextValue>
-          </DetailList>
-          <div id="smart-goals" className="scroll-mt-24">
+          </DetailList><div id="smart-goals" className="scroll-mt-24">
             <p className="text-sm text-muted-foreground">SMART Goals</p>
             <div className="mt-2">
               <ViewList items={smartGoalItems} />
             </div>
           </div>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Treatment modalities</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ViewMultiSection
+      <SectionCard title="Treatment modalities">
+<ViewMultiSection
             options={TREATMENT_MODALITY_OPTIONS}
             section={plan.treatmentModalitiesJson ?? emptyMulti}
           />
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Treatment Model</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {treatmentModelLabel ? (
+      <SectionCard title="Treatment Model">
+{treatmentModelLabel ? (
             <p className="text-sm font-medium">{treatmentModelLabel}</p>
           ) : (
             <EmptyValue />
           )}
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Ongoing assessment tools</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ViewList items={ongoingLabels} />
-        </CardContent>
-      </Card>
+      <SectionCard title="Ongoing assessment tools">
+<ViewList items={ongoingLabels} />
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Risk</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <DetailList>
+      <SectionCard title="Risk">
+<DetailList>
             <DetailLine
               label="Suicide attempt history (lifetime)"
               value={
@@ -253,15 +212,10 @@ export function TreatmentPlanView({
               }
             />
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Other Support Services</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {SUPPORT_SERVICES_OPTIONS.filter((option) =>
+      <SectionCard title="Other Support Services">
+{SUPPORT_SERVICES_OPTIONS.filter((option) =>
             supportServicesSection.selected.includes(option.key)
           ).map((option) => (
             <div key={option.key}>
@@ -272,26 +226,18 @@ export function TreatmentPlanView({
                 </div>
               ) : null}
             </div>
-          ))}
-          {SUPPORT_SERVICES_OPTIONS.every(
+          ))}{SUPPORT_SERVICES_OPTIONS.every(
             (option) => !supportServicesSection.selected.includes(option.key)
           ) && supportServicesSection.other.length === 0 ? (
             <EmptyValue list />
-          ) : null}
-          {supportServicesSection.other.length > 0 ? (
+          ) : null}{supportServicesSection.other.length > 0 ? (
             <ViewList items={supportServicesSection.other} />
           ) : null}
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Treatment Summary</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <AnswerList items={[...TREATMENT_SUMMARY_ITEMS]} />
-        </CardContent>
-      </Card>
+      <SectionCard title="Treatment Summary">
+<AnswerList items={[...TREATMENT_SUMMARY_ITEMS]} />
+</SectionCard>
     </div>
   )
 }

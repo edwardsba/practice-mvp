@@ -20,12 +20,7 @@ import {
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
 import { DateField } from "@/components/shared/date-fields"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   BECOMING_UNWELL_OPTIONS,
   CRISIS_RESPONSE_OPTIONS,
@@ -141,12 +136,8 @@ export function CrisisPlanForm({
           value={JSON.stringify(emergencyContacts)}
         />
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Crisis plan details</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <DateField
+        <SectionCard title="Crisis plan details">
+<DateField
               id="date_of_plan"
               name="date_of_plan"
               label="Date of plan"
@@ -155,41 +146,26 @@ export function CrisisPlanForm({
                 formatDateForInput(plan?.dateOfPlan ?? null) || todayDateInput()
               }
             />
-          </CardContent>
-        </Card>
+</SectionCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Emergency contacts</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <EmergencyContactsFormFields
+        <SectionCard title="Emergency contacts">
+<EmergencyContactsFormFields
               initialContacts={initialContacts}
               onChange={setEmergencyContacts}
             />
-          </CardContent>
-        </Card>
+</SectionCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Emergency numbers</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <MultiSelectSectionFields
+        <SectionCard title="Emergency numbers">
+<MultiSelectSectionFields
               prefix="en"
               options={EMERGENCY_NUMBERS_OPTIONS}
               value={plan?.emergencyNumbersJson ?? emptyMulti}
               includeOther={false}
             />
-          </CardContent>
-        </Card>
+</SectionCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Doing well / Staying well</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-6 lg:grid-cols-2">
-            <div>
+        <SectionCard title="Doing well / Staying well">
+<div>
               <h3 className="mb-3 text-sm font-semibold">
                 Signs that I am doing well
               </h3>
@@ -198,8 +174,7 @@ export function CrisisPlanForm({
                 options={DOING_WELL_OPTIONS}
                 value={plan?.doingWellJson ?? emptyMulti}
               />
-            </div>
-            <div>
+            </div><div>
               <h3 className="mb-3 text-sm font-semibold">
                 Things I need to do to stay well
               </h3>
@@ -209,15 +184,10 @@ export function CrisisPlanForm({
                 value={plan?.stayWellJson ?? emptyMulti}
               />
             </div>
-          </CardContent>
-        </Card>
+</SectionCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Becoming unwell / Getting better</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-6 lg:grid-cols-2">
-            <div>
+        <SectionCard title="Becoming unwell / Getting better">
+<div>
               <h3 className="mb-3 text-sm font-semibold">
                 Signs that I am becoming unwell
               </h3>
@@ -226,8 +196,7 @@ export function CrisisPlanForm({
                 options={BECOMING_UNWELL_OPTIONS}
                 value={plan?.becomingUnwellJson ?? emptyMulti}
               />
-            </div>
-            <div>
+            </div><div>
               <h3 className="mb-3 text-sm font-semibold">
                 Things I need to do to get better
               </h3>
@@ -237,15 +206,10 @@ export function CrisisPlanForm({
                 value={plan?.getBetterJson ?? emptyMulti}
               />
             </div>
-          </CardContent>
-        </Card>
+</SectionCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Unwell / Crisis response</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-6 lg:grid-cols-2">
-            <div>
+        <SectionCard title="Unwell / Crisis response">
+<div>
               <h3 className="mb-3 text-sm font-semibold">
                 Signs that I am unwell or in crisis
               </h3>
@@ -254,8 +218,7 @@ export function CrisisPlanForm({
                 options={UNWELL_OPTIONS}
                 value={plan?.unwellJson ?? emptyMulti}
               />
-            </div>
-            <div>
+            </div><div>
               <h3 className="mb-3 text-sm font-semibold">
                 Things to do when I am unwell — Crisis response
               </h3>
@@ -265,8 +228,7 @@ export function CrisisPlanForm({
                 value={plan?.crisisResponseJson ?? emptyMulti}
               />
             </div>
-          </CardContent>
-        </Card>
+</SectionCard>
 
         {previewState.error ? (
           <p className="text-sm text-destructive" role="alert">

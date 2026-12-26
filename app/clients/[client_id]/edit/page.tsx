@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm"
 import { ContactDetailsForm } from "@/components/clients/contact-details-form"
 import { ScrollToOpenPanel } from "@/app/clients/[client_id]/edit/scroll-to-open-panel"
 import { deleteClient } from "@/app/clients/actions"
-import { ClientPanel } from "@/components/clients/client-panel"
+import { ClientEditExpandCard } from "@/components/clients/client-edit-expand-card"
 import { ClientStatusControl } from "@/components/clients/client-status-control"
 import {
   DemographicsSection,
@@ -142,10 +142,9 @@ export default async function EditClientPage({
       <ScrollToOpenPanel panelId={openPanel} />
 
       <div className="mx-auto flex max-w-3xl flex-col gap-4">
-        <ClientPanel
+        <ClientEditExpandCard
           id={editDetailsPanelElementId("details")}
           title="Details"
-          control="expand"
           defaultExpanded={openPanel === "details"}
           expandedContent={
             <div className="space-y-8">
@@ -174,12 +173,11 @@ export default async function EditClientPage({
           <p className="text-sm text-muted-foreground">
             Account status · Contact information
           </p>
-        </ClientPanel>
+        </ClientEditExpandCard>
 
-        <ClientPanel
+        <ClientEditExpandCard
           id={editDetailsPanelElementId("demographics")}
           title="Demographics"
-          control="expand"
           defaultExpanded={openPanel === "demographics"}
           expandedContent={
             <div className="space-y-6">
@@ -199,12 +197,11 @@ export default async function EditClientPage({
           <p className="text-sm text-muted-foreground">
             Demographics · Living situation
           </p>
-        </ClientPanel>
+        </ClientEditExpandCard>
 
-        <ClientPanel
+        <ClientEditExpandCard
           id={editDetailsPanelElementId("relationships")}
           title="Relationships"
-          control="expand"
           defaultExpanded={openPanel === "relationships"}
           expandedContent={
             <RelationshipTreeSection
@@ -223,12 +220,11 @@ export default async function EditClientPage({
             Intimate relationships and children · Primary caregivers and
             siblings
           </p>
-        </ClientPanel>
+        </ClientEditExpandCard>
 
-        <ClientPanel
+        <ClientEditExpandCard
           id={editDetailsPanelElementId("history")}
           title="History"
-          control="expand"
           defaultExpanded={openPanel === "history"}
           expandedContent={
             <HistoryTreeSection
@@ -249,12 +245,11 @@ export default async function EditClientPage({
           <p className="text-sm text-muted-foreground">
             Client history · Significant other history
           </p>
-        </ClientPanel>
+        </ClientEditExpandCard>
 
-        <ClientPanel
+        <ClientEditExpandCard
           id={editDetailsPanelElementId("emergency")}
           title="Emergency"
-          control="expand"
           defaultExpanded={openPanel === "emergency"}
           expandedContent={
             <div className="space-y-6">
@@ -282,12 +277,11 @@ export default async function EditClientPage({
           <p className="text-sm text-muted-foreground">
             Emergency contacts · Medical contacts
           </p>
-        </ClientPanel>
+        </ClientEditExpandCard>
 
-        <ClientPanel
+        <ClientEditExpandCard
           id={editDetailsPanelElementId("communication")}
           title="Communication preferences"
-          control="expand"
           defaultExpanded={openPanel === "communication"}
           expandedContent={
             <ContactDetailsForm
@@ -301,7 +295,7 @@ export default async function EditClientPage({
           }
         >
           <p className="text-sm text-muted-foreground">{communicationSummary}</p>
-        </ClientPanel>
+        </ClientEditExpandCard>
 
         <EntityDeleteSection
           kind="client"

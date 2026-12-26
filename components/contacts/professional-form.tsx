@@ -16,13 +16,8 @@ import {
 } from "@/lib/contacts/professional-form-draft"
 import { SelectField, TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-
+import { CardCorner, CardCornerButton } from "@/components/shared/card-corner"
+import { CardGroup, SectionCard } from "@/components/shared/section-card"
 type OrganisationOption = {
   organisationId: string
   organisationName: string
@@ -285,12 +280,8 @@ export function ProfessionalForm({
       />
       {onSaved ? <input type="hidden" name="stay_on_page" value="1" /> : null}
 
-      <Card className="max-w-2xl">
-        <CardHeader>
-          <CardTitle>Professional details</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-3">
+      <SectionCard title="Professional details">
+<div className="grid gap-4 sm:grid-cols-3">
             <TextField
               id="title"
               name="title"
@@ -314,8 +305,7 @@ export function ProfessionalForm({
               value={lastName}
               onChange={setLastName}
             />
-          </div>
-          <SelectField
+          </div><SelectField
             id="profession_id"
             name="profession_id"
             label="Profession"
@@ -324,27 +314,21 @@ export function ProfessionalForm({
             value={professionId}
             onChange={setProfessionId}
           />
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card className="max-w-4xl">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Organisations</CardTitle>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleCreateOrganisationClick}
-          >
-            Create Organisation
-          </Button>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <SectionCard
+        title="Organisations"
+        corner={
+          <CardCorner>
+            <CardCornerButton onClick={handleCreateOrganisationClick}>
+              Create Organisation
+            </CardCornerButton>
+          </CardCorner>
+        }
+      >
+        <div className="space-y-4">
           {links.map((link, index) => (
-            <div
-              key={link.linkId ?? `new-${index}`}
-              className="rounded-lg border p-4 space-y-3"
-            >
+            <CardGroup key={link.linkId ?? `new-${index}`}>
               <SelectField
                 id={`organisation_${index}`}
                 label="Organisation"
@@ -396,15 +380,15 @@ export function ProfessionalForm({
                   Remove
                 </Button>
               </div>
-            </div>
+            </CardGroup>
           ))}
           <div className="flex justify-start">
             <Button type="button" variant="outline" size="sm" onClick={addLink}>
               Add Linked Organisation
             </Button>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </SectionCard>
 
       {state.error ? (
         <p className="text-sm text-destructive" role="alert">

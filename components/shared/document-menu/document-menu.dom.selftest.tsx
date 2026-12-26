@@ -7,10 +7,14 @@ import { count, find, show, tap } from "@/lib/testing/real-dom"
 import assert from "node:assert/strict"
 
 import { CardCorner } from "@/components/shared/card-corner"
-import { DocumentMenu } from "@/components/shared/document-menu"
-import { ClientPanel } from "@/components/clients/client-panel"
-import { Card, CardHeader, CardTitle } from "@/components/ui/card"
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { DocumentMenu, MenuTriggerButton } from "@/components/shared/document-menu"
+import { SectionCard } from "@/components/shared/section-card"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 const variables = { client_first_name: "Sample", practice_name: "Sample", practitioner_name: "Sample" }
 const send = {
@@ -22,12 +26,9 @@ const send = {
 
 function inCard(menu: React.ReactNode) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Details</CardTitle>
-        <CardCorner>{menu}</CardCorner>
-      </CardHeader>
-    </Card>
+    <SectionCard title="Details" corner={<CardCorner>{menu}</CardCorner>}>
+      Body
+    </SectionCard>
   )
 }
 
@@ -70,9 +71,23 @@ async function main() {
 
   // The Client menu uses the same button.
   close = await show(
-    <ClientPanel title="Summary" control="menu" menuContent={<DropdownMenuItem>Send email</DropdownMenuItem>}>
+    <SectionCard
+      title="Summary"
+      corner={
+        <CardCorner>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <MenuTriggerButton label="Client menu" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem>Send email</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </CardCorner>
+      }
+    >
       Body
-    </ClientPanel>
+    </SectionCard>
   )
   await tap(find("button", "Client menu"))
   assert.ok(find("menuitem", "Send email"))

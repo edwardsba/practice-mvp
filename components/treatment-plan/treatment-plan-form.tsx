@@ -26,12 +26,7 @@ import { DocumentPreviewModal } from "@/components/documents/document-preview-mo
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import { LongTextField, TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
 import {
   DEFAULT_NEW_PLAN_MODALITY_KEYS,
@@ -197,12 +192,8 @@ export function TreatmentPlanForm({
         onSubmit={() => setPreviewDismissed(false)}
         className="space-y-6"
       >
-        <Card>
-          <CardHeader>
-            <CardTitle>Meta details</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <DateRangeField
+        <SectionCard title="Meta details">
+<DateRangeField
               id="treatment_plan"
               startName="start_date"
               endName="end_date"
@@ -214,15 +205,10 @@ export function TreatmentPlanForm({
               }
               defaultEnd={formatDateForInput(plan?.endDate ?? null)}
             />
-          </CardContent>
-        </Card>
+</SectionCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Diagnosis</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
+        <SectionCard title="Diagnosis">
+<div className="sm:col-span-2">
               <LongTextField
                 id="diagnosis"
                 name="diagnosis"
@@ -232,8 +218,7 @@ export function TreatmentPlanForm({
                 rows={3}
                 hint="Entered manually for now. Once the diagnostic assessment feature is built, this will be autofilled from the client's finalised diagnosis."
               />
-            </div>
-            <DateField
+            </div><DateField
               id="diagnosis_report_date"
               name="diagnosis_report_date"
               label="Report date"
@@ -241,68 +226,42 @@ export function TreatmentPlanForm({
                 plan?.diagnosisReportDate ?? null
               )}
             />
-          </CardContent>
-        </Card>
+</SectionCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Therapeutic Target and Goals</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <TextField
+        <SectionCard title="Therapeutic Target and Goals">
+<TextField
               id="therapeutic_target"
               name="therapeutic_target"
               label="Therapeutic target"
               defaultValue={plan?.therapeuticTarget ?? ""}
               placeholder="e.g. Reduce alcohol use"
-            />
-            <div className="space-y-2">
+            /><div className="space-y-2">
               <SmartGoalsFields initialItems={smartGoalItems} />
             </div>
-          </CardContent>
-        </Card>
+</SectionCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Treatment modalities</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <MultiSelectSectionFields
+        <SectionCard title="Treatment modalities">
+<MultiSelectSectionFields
               prefix="modality"
               options={TREATMENT_MODALITY_OPTIONS}
               value={treatmentModalitiesValue}
             />
-          </CardContent>
-        </Card>
+</SectionCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Treatment Model</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <SingleSelectSectionFields
+        <SectionCard title="Treatment Model">
+<SingleSelectSectionFields
               name="treatment_model"
               options={TREATMENT_MODEL_OPTIONS}
               value={treatmentModelValue}
             />
-          </CardContent>
-        </Card>
+</SectionCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Ongoing assessment tools</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <OngoingAssessmentsFields value={ongoing} />
-          </CardContent>
-        </Card>
+        <SectionCard title="Ongoing assessment tools">
+<OngoingAssessmentsFields value={ongoing} />
+</SectionCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Risk</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="space-y-2">
+        <SectionCard title="Risk">
+<div className="space-y-2">
               <Label>Suicide attempt history (lifetime)</Label>
               <p className="text-xs text-muted-foreground">
                 This is an ongoing, cumulative record. Add a new entry any time a
@@ -313,8 +272,7 @@ export function TreatmentPlanForm({
                 initialItems={suicideAttemptItems}
                 clientDateOfBirth={clientDateOfBirth}
               />
-            </div>
-            <div className="space-y-2">
+            </div><div className="space-y-2">
               <Label>Medication supervision</Label>
               <input
                 type="hidden"
@@ -333,42 +291,30 @@ export function TreatmentPlanForm({
               >
                 Change in Background
               </Link>
-            </div>
-            <div className="space-y-2">
+            </div><div className="space-y-2">
               <Label>Crisis plan</Label>
               <CrisisPlanSummaryLine
                 clientId={clientId}
                 crisisPlanSummary={crisisPlanSummary}
               />
             </div>
-          </CardContent>
-        </Card>
+</SectionCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Other Support Services</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <SupportServicesFields
+        <SectionCard title="Other Support Services">
+<SupportServicesFields
               prefix="support"
               options={SUPPORT_SERVICES_OPTIONS}
               value={supportServicesValue}
             />
-          </CardContent>
-        </Card>
+</SectionCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Treatment Summary</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="list-inside list-disc space-y-1 text-sm">
+        <SectionCard title="Treatment Summary">
+<ul className="list-inside list-disc space-y-1 text-sm">
               {TREATMENT_SUMMARY_ITEMS.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
-          </CardContent>
-        </Card>
+</SectionCard>
 
         {previewState.error ? (
           <p className="text-sm text-destructive" role="alert">

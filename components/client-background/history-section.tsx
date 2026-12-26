@@ -24,7 +24,7 @@ import {
   LongTextValue,
 } from "@/components/shared/details"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import {
   Dialog,
   DialogContent,
@@ -342,12 +342,8 @@ function InterviewOrderList({
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">{backgroundInterviewSourceLine(interviewSource)}</p>
       {HISTORY_QUESTION_GROUPS.map((group) => (
-        <Card key={group.title}>
-          <CardHeader>
-            <CardTitle>{group.title}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {group.keys.map((key) => {
+        <SectionCard key={group.title} title={<>{group.title}</>}>
+{group.keys.map((key) => {
               const question = HISTORY_QUESTIONS[key]
               const matched = eventsForQuestion(entries, key, dateOfBirth)
               const listed = question.eventType && isTreatmentEvent(question.eventType)
@@ -398,8 +394,7 @@ function InterviewOrderList({
                 </div>
               )
             })}
-          </CardContent>
-        </Card>
+</SectionCard>
       ))}
     </div>
   )
@@ -503,9 +498,11 @@ export function HistoryPanel({
 }) {
   if (!draft) {
     return (
-      <div className="flex min-h-48 items-center justify-center rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-        Select an entry from the list, or add a new one
-      </div>
+      <CardGroup>
+        <p className="text-center text-sm text-muted-foreground">
+          Select an entry from the list, or add a new one
+        </p>
+      </CardGroup>
     )
   }
 
@@ -516,7 +513,7 @@ export function HistoryPanel({
           {backLabel}
         </Button>
       )}
-      <div className="min-w-0 space-y-4 rounded-md border p-4">
+      <CardGroup>
       <div className="flex items-start justify-between gap-3">
         <p className="font-medium">{entryListLabel(draft)}</p>
         {editing ? null : (
@@ -558,7 +555,7 @@ export function HistoryPanel({
       ) : (
         <EventReadOnly draft={draft} dateOfBirth={dateOfBirth} relationships={relationships} />
       )}
-      </div>
+      </CardGroup>
     </div>
   )
 }

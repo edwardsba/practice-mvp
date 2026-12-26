@@ -16,12 +16,7 @@ import { TimeField } from "@/components/shared/date-fields"
 import { LockedField, SelectField, SingleChoiceField, TextField } from "@/components/shared/fields"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
 import {
   DAY_OF_WEEK_NAMES,
@@ -134,12 +129,8 @@ export function MembershipForm({
   return (
     <div className="space-y-6">
       {showCreatePractice && !isEditing ? (
-        <Card className="border-dashed">
-          <CardHeader>
-            <CardTitle className="text-base">Create new practice</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form action={createAction} className="space-y-4">
+        <SectionCard title="Create new practice">
+<form action={createAction} className="space-y-4">
               <TextField
                 id="inline_practice_name"
                 name="practice_name"
@@ -170,18 +161,11 @@ export function MembershipForm({
                 </Button>
               </div>
             </form>
-          </CardContent>
-        </Card>
+</SectionCard>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {isEditing ? "Edit practice membership" : "Add practice membership"}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form action={formAction} className="space-y-6">
+      <SectionCard title={<>{isEditing ? "Edit practice membership" : "Add practice membership"}</>}>
+<form action={formAction} className="space-y-6">
             <input
               type="hidden"
               name="availability_blocks"
@@ -275,10 +259,8 @@ export function MembershipForm({
               ) : (
                 <div className="space-y-3">
                   {blocks.map((block, index) => (
-                    <div
-                      key={index}
-                      className="grid min-w-0 gap-3 rounded-lg border p-3 sm:grid-cols-[1.2fr_1fr_1fr_1fr_auto]"
-                    >
+                    <CardGroup key={index}>
+                    <div className="grid min-w-0 gap-3 sm:grid-cols-[1.2fr_1fr_1fr_1fr_auto]">
                       <SelectField
                         id={`availability_day_${index}`}
                         label="Day"
@@ -344,6 +326,7 @@ export function MembershipForm({
                         </Button>
                       </div>
                     </div>
+                    </CardGroup>
                   ))}
                 </div>
               )}
@@ -364,8 +347,7 @@ export function MembershipForm({
               </Button>
             </div>
           </form>
-        </CardContent>
-      </Card>
+</SectionCard>
 
       {isEditing && initialValues?.membershipId ? (
         <EntityDeleteSection

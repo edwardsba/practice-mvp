@@ -4,12 +4,7 @@ import { and, eq } from "drizzle-orm"
 import { EmergencyContactEditForm } from "@/app/clients/[client_id]/emergency-contacts/[contact_id]/edit/emergency-contact-edit-form"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { clients } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { loadEmergencyContactById } from "@/lib/crisis-plans/load"
@@ -65,17 +60,12 @@ export default async function EditEmergencyContactPage({
         summary={contact.name}
       />
 
-      <Card className="max-w-xl">
-        <CardHeader>
-          <CardTitle>Contact details</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <EmergencyContactEditForm
+      <SectionCard title="Contact details">
+<EmergencyContactEditForm
             clientId={clientId}
             contact={contact}
           />
-        </CardContent>
-      </Card>
+</SectionCard>
     </AppShell>
   )
 }

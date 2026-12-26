@@ -1,9 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { ChevronDown } from "lucide-react"
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { FoldingCard, SectionCard } from "@/components/shared/section-card"
 import { STRESSORS_ASSESSMENT_CODE } from "@/lib/assessments/definitions/stressors"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
 import {
@@ -11,7 +10,6 @@ import {
   stressorsYesItems,
 } from "@/lib/assessments/stressors-summary"
 import type { BackgroundViewMode } from "@/lib/client-background/background-page-model"
-import { cn } from "@/lib/utils"
 
 export type LatestStressorsSummary = {
   assessmentResultId: string
@@ -101,44 +99,22 @@ export function CurrentStressorsSection({
 
   if (mode === "interview") {
     return (
-      <Card id="check-stressors" className="scroll-mt-24">
-        <CardHeader>
-          <CardTitle className="text-base">Current stressors</CardTitle>
-        </CardHeader>
-        <CardContent className="min-w-0">{body}</CardContent>
-      </Card>
+      <SectionCard id="check-stressors" title="Current stressors">
+        {body}
+      </SectionCard>
     )
   }
 
   return (
-    <Card id="check-stressors" className="scroll-mt-24">
-      <CardHeader>
-        <button
-          type="button"
-          className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 text-left"
-          aria-expanded={open}
-          onClick={onToggle}
-        >
-          <CardTitle className="min-w-0 flex-1 text-base">
-            Current stressors
-          </CardTitle>
-          {!open && foldedSummary ? (
-            <span className="max-w-[45%] truncate text-xs font-normal text-muted-foreground">
-              {foldedSummary}
-            </span>
-          ) : null}
-          <ChevronDown
-            className={cn(
-              "size-4 shrink-0 text-muted-foreground transition-transform",
-              open && "rotate-180"
-            )}
-            aria-hidden
-          />
-        </button>
-      </CardHeader>
-      <CardContent className={cn("min-w-0", !open && "hidden")}>
-        {body}
-      </CardContent>
-    </Card>
+    <FoldingCard
+      page="/clients/[client_id]/background"
+      id="check-stressors"
+      title="Current stressors"
+      summary={foldedSummary}
+      open={open}
+      onOpenChange={() => onToggle?.()}
+    >
+      {body}
+    </FoldingCard>
   )
 }

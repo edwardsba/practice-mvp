@@ -16,10 +16,7 @@ import {
   SingleChoiceField,
 } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { getAppointmentTypesForDropdown } from "@/lib/actions/appointment-types"
 import {
   APPOINTMENT_DURATIONS,
@@ -316,9 +313,8 @@ export function AppointmentForm({
   return (
     <>
       <form action={formAction} className="space-y-6">
-        <Card className="max-w-xl">
-          <CardContent className="space-y-4 pt-6">
-            <SelectField
+        <SectionCard>
+<SelectField
               id="client_id"
               label="Client"
               name="client_id"
@@ -345,9 +341,7 @@ export function AppointmentForm({
                   {clientLabel(client)}
                 </option>
               ))}
-            </SelectField>
-
-            <DateTimeField
+            </SelectField><DateTimeField
               id="appointment"
               date={selectedDate}
               time={selectedTime}
@@ -367,16 +361,12 @@ export function AppointmentForm({
                 }
                 setSelectedTime(next)
               }}
-            />
-
-            <FundingApprovalSelect
+            /><FundingApprovalSelect
               key={selectedClientId}
               clientId={selectedClientId}
               defaultValue={initialValues?.fundingApprovalId}
               onSelectionChange={handleFundingApprovalChange}
-            />
-
-            <SelectField
+            /><SelectField
               id="appointment_type_id"
               label="Appointment type"
               name="appointment_type_id"
@@ -392,9 +382,7 @@ export function AppointmentForm({
                 value: option.appointmentTypeId,
                 label: option.nickname,
               }))}
-            />
-
-            <div className="grid gap-4 sm:grid-cols-2">
+            /><div className="grid gap-4 sm:grid-cols-2">
               <SingleChoiceField
                 id="duration_minutes"
                 label="Duration"
@@ -421,9 +409,7 @@ export function AppointmentForm({
                   label: APPOINTMENT_MODE_LABELS[modeOption],
                 }))}
               />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
+            </div><div className="grid gap-4 sm:grid-cols-2">
               <SelectField
                 id="membership_id"
                 label="Location"
@@ -436,24 +422,19 @@ export function AppointmentForm({
                   label: membership.practiceName,
                 }))}
               />
-            </div>
-
-            <LongTextField
+            </div><LongTextField
               id="notes"
               label="Notes"
               name="notes"
               rows={4}
               value={notes}
               onChange={setNotes}
-            />
-
-            {state.error ? (
+            />{state.error ? (
               <p className="text-sm text-destructive" role="alert">
                 {state.error}
               </p>
             ) : null}
-          </CardContent>
-        </Card>
+</SectionCard>
 
         <div className="flex gap-3">
           <Button type="submit" disabled={pending}>

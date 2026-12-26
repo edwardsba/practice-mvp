@@ -17,12 +17,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { StatusBadge } from "@/components/ui/status-badge"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   buildPractitionerEditHref,
   buildPractitionerStartHref,
@@ -107,12 +102,8 @@ export default async function SessionNoteViewPage({
               previousVersionId={note.previousVersionId ?? null}
             />
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Mental status examination</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {viewContext.mseInstance ? (
+            <SectionCard title="Mental status examination">
+{viewContext.mseInstance ? (
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-3">
                       <MseStatusBadge instance={viewContext.mseInstance} />
@@ -153,15 +144,10 @@ export default async function SessionNoteViewPage({
                     Administer MSE
                   </Link>
                 )}
-              </CardContent>
-            </Card>
+</SectionCard>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>LRAMP</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {viewContext.lrampInstance ? (
+            <SectionCard title="LRAMP">
+{viewContext.lrampInstance ? (
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-3">
                       <p className="text-sm text-muted-foreground">
@@ -216,32 +202,22 @@ export default async function SessionNoteViewPage({
                     </Link>
                   </div>
                 )}
-              </CardContent>
-            </Card>
+</SectionCard>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between gap-3">
-                <CardTitle>Mood Assessment</CardTitle>
-                {!isFinalised &&
+            <SectionCard title="Mood Assessment">
+{!isFinalised &&
                 note.appointmentId &&
                 viewContext.assessments.some((a) => !a.assessmentResultId) ? (
                   <ResendBatteryButton appointmentId={note.appointmentId} />
                 ) : null}
-              </CardHeader>
-              <CardContent>
-                <OngoingAssessmentsTable
+<OngoingAssessmentsTable
                   assessments={viewContext.assessments}
                   clientId={note.clientId}
                 />
-              </CardContent>
-            </Card>
+</SectionCard>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Risk assessment</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <RiskAssessmentTable
+            <SectionCard title="Risk assessment">
+<RiskAssessmentTable
                   rows={[
                     {
                       code: "ASQ",
@@ -258,8 +234,7 @@ export default async function SessionNoteViewPage({
                     } satisfies RiskAssessmentRow,
                   ]}
                   clientId={note.clientId}
-                />
-                <div>
+                /><div>
                   <p className="mb-1 text-sm font-medium">Crisis plan</p>
                   {viewContext.crisisPlan ? (
                     <Link
@@ -273,15 +248,10 @@ export default async function SessionNoteViewPage({
                     <p className="text-sm text-muted-foreground">No active crisis plan.</p>
                   )}
                 </div>
-              </CardContent>
-            </Card>
+</SectionCard>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Treatment Plan Progress</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {viewContext.treatmentPlan ? (
+            <SectionCard title="Treatment Plan Progress">
+{viewContext.treatmentPlan ? (
                   <Link
                     href={`/clients/${note.clientId}/treatment-plan/${viewContext.treatmentPlan.treatmentPlanId}`}
                     className="mb-3 block text-sm font-medium text-primary hover:underline"
@@ -293,21 +263,18 @@ export default async function SessionNoteViewPage({
                   <p className="mb-3 text-sm text-muted-foreground">
                     No treatment plan
                   </p>
-                )}
-                {viewContext.treatmentPlan?.therapeuticTarget ? (
+                )}{viewContext.treatmentPlan?.therapeuticTarget ? (
                   <p className="mb-3 text-sm">
                     <span className="font-medium">Therapeutic target: </span>
                     {viewContext.treatmentPlan.therapeuticTarget}
                   </p>
-                ) : null}
-                {viewContext.btpTargets.length === 0 ? (
+                ) : null}{viewContext.btpTargets.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
                     No BTP results for this session.
                   </p>
                 ) : (
                   <BtpTargetsTable rows={viewContext.btpTargets} />
-                )}
-                {viewContext.assistResult ? (
+                )}{viewContext.assistResult ? (
                   <RiskAssessmentTable
                     rows={[
                       {
@@ -324,16 +291,11 @@ export default async function SessionNoteViewPage({
                     outcomeColumnLabel="Risk Level"
                   />
                 ) : null}
-              </CardContent>
-            </Card>
+</SectionCard>
 
             {versions.length > 1 ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Version history</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-2">
+              <SectionCard title="Version history">
+<ul className="space-y-2">
                     {versions.map((version) => (
                       <li key={version.sessionNoteId}>
                         <Link
@@ -357,8 +319,7 @@ export default async function SessionNoteViewPage({
                       </li>
                     ))}
                   </ul>
-                </CardContent>
-              </Card>
+</SectionCard>
             ) : null}
           </>
         }

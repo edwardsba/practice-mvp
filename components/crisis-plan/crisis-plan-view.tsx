@@ -8,12 +8,7 @@ import {
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { DocumentMenu } from "@/components/shared/document-menu"
 import type { CrisisPlanEmailVariables } from "@/lib/email/crisis-plan-templates"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   BECOMING_UNWELL_OPTIONS,
   CRISIS_RESPONSE_OPTIONS,
@@ -79,10 +74,7 @@ export function CrisisPlanView({
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Crisis plan details</CardTitle>
-          <CardCorner>
+      <SectionCard title="Crisis plan details" corner={<CardCorner>
             {editHref ? <CardEditLink href={editHref} /> : null}
             <DocumentMenu
               label="Crisis plan menu"
@@ -101,52 +93,35 @@ export function CrisisPlanView({
               }
               autoOpenSend={autoOpenSend}
             />
-          </CardCorner>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+          </CardCorner>}>
+<DetailList>
             <DetailLine label="Client" value={clientName} />
             <DetailLine
               label="Date of plan"
               value={formatDisplayDate(plan.dateOfPlan) || <EmptyValue />}
             />
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Emergency contacts</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {contacts.length === 0 ? (
+      <SectionCard title="Emergency contacts">
+{contacts.length === 0 ? (
             <EmptyValue list />
           ) : (
             <EmergencyContacts contacts={contacts} />
           )}
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Emergency numbers</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ViewList
+      <SectionCard title="Emergency numbers">
+<ViewList
             items={sectionLabels(
               EMERGENCY_NUMBERS_OPTIONS,
               plan.emergencyNumbersJson ?? emptyMulti
             )}
           />
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Doing well / Staying well</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-6">
-          <div>
+      <SectionCard title="Doing well / Staying well">
+<div>
             <h3 className="mb-2 text-sm font-semibold">
               Signs that I am doing well
             </h3>
@@ -156,8 +131,7 @@ export function CrisisPlanView({
                 plan.doingWellJson ?? emptyMulti
               )}
             />
-          </div>
-          <div>
+          </div><div>
             <h3 className="mb-2 text-sm font-semibold">
               Things I need to do to stay well
             </h3>
@@ -168,15 +142,10 @@ export function CrisisPlanView({
               )}
             />
           </div>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Becoming unwell / Getting better</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-6">
-          <div>
+      <SectionCard title="Becoming unwell / Getting better">
+<div>
             <h3 className="mb-2 text-sm font-semibold">
               Signs that I am becoming unwell
             </h3>
@@ -186,8 +155,7 @@ export function CrisisPlanView({
                 plan.becomingUnwellJson ?? emptyMulti
               )}
             />
-          </div>
-          <div>
+          </div><div>
             <h3 className="mb-2 text-sm font-semibold">
               Things I need to do to get better
             </h3>
@@ -198,15 +166,10 @@ export function CrisisPlanView({
               )}
             />
           </div>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Unwell / Crisis response</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-6">
-          <div>
+      <SectionCard title="Unwell / Crisis response">
+<div>
             <h3 className="mb-2 text-sm font-semibold">
               Signs that I am unwell or in crisis
             </h3>
@@ -216,8 +179,7 @@ export function CrisisPlanView({
                 plan.unwellJson ?? emptyMulti
               )}
             />
-          </div>
-          <div>
+          </div><div>
             <h3 className="mb-2 text-sm font-semibold">
               Things to do when I am unwell — Crisis response
             </h3>
@@ -228,8 +190,7 @@ export function CrisisPlanView({
               )}
             />
           </div>
-        </CardContent>
-      </Card>
+</SectionCard>
     </div>
   )
 }

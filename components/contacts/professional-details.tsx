@@ -1,11 +1,6 @@
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import {
   DetailLine,
   DetailList,
@@ -84,35 +79,26 @@ export function ProfessionalDetails({
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Details</CardTitle>
-          {editHref ? (
+      <SectionCard title="Details">
+{editHref ? (
             <CardCorner>
               <CardEditLink href={editHref} />
             </CardCorner>
           ) : null}
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+<DetailList>
             <DetailLine label="Name" value={displayName} />
             <DetailLine label="Profession" value={shown(professional.professionName)} />
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Organisations</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {organisationLinks.length === 0 ? (
+      <SectionCard title="Organisations">
+{organisationLinks.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               No linked organisations.
             </p>
           ) : (
             organisationLinks.map((link) => (
-              <div key={link.linkId} className="rounded-lg border p-4">
+              <CardGroup key={link.linkId}>
                 <DetailList>
                   <DetailLine
                     label="Organisation"
@@ -144,19 +130,14 @@ export function ProfessionalDetails({
                   />
                   <DetailLine label="Direct email" value={shown(link.directEmail)} />
                 </DetailList>
-              </div>
+              </CardGroup>
             ))
           )}
-        </CardContent>
-      </Card>
+</SectionCard>
 
       {showReferrals ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Referrals</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <RecordList
+        <SectionCard title="Referrals">
+<RecordList
               page={page}
               empty="No linked referrals yet."
               columns={[
@@ -178,8 +159,7 @@ export function ProfessionalDetails({
                 },
               }))}
             />
-          </CardContent>
-        </Card>
+</SectionCard>
       ) : null}
     </div>
   )

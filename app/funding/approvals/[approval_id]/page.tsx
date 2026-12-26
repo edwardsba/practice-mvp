@@ -6,12 +6,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { psqListStatus } from "@/lib/session-notes/format"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
@@ -135,12 +130,8 @@ export default async function FundingApprovalDetailPage({
         }
       />
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Status</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+      <SectionCard title="Status">
+<DetailList>
             <DetailLine
               label="Reporting status"
               value={
@@ -185,18 +176,12 @@ export default async function FundingApprovalDetailPage({
               }
             />
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Approval details</CardTitle>
-          <CardCorner>
+      <SectionCard title="Approval details" corner={<CardCorner>
             <CardEditLink href={editHref} />
-          </CardCorner>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+          </CardCorner>}>
+<DetailList>
             <DetailLine
               label="Client"
               value={
@@ -238,15 +223,10 @@ export default async function FundingApprovalDetailPage({
               value={approval.appointmentsAttended}
             />
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Claim details</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+      <SectionCard title="Claim details">
+<DetailList>
             <DetailLine label="Claim type" value={shown(approval.claimTypeName)} />
             {showMedicare ? (
               <DetailLine
@@ -272,15 +252,10 @@ export default async function FundingApprovalDetailPage({
               </>
             ) : null}
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Appointments</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <RecordList
+      <SectionCard title="Appointments">
+<RecordList
             page="/funding/approvals/[approval_id]"
             empty="No linked appointments."
             columns={[
@@ -309,15 +284,10 @@ export default async function FundingApprovalDetailPage({
               },
             }))}
           />
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Reporting</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <RecordList
+      <SectionCard title="Reporting">
+<RecordList
             page="/funding/approvals/[approval_id]"
             empty="No reporting requirements configured for this approval type."
             columns={[
@@ -366,8 +336,7 @@ export default async function FundingApprovalDetailPage({
               }
             })}
           />
-        </CardContent>
-      </Card>
+</SectionCard>
     </AppShell>
   )
 }

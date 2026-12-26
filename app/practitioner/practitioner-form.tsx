@@ -10,12 +10,7 @@ import {
 import { TimeField } from "@/components/shared/date-fields"
 import { FileField, LongTextField, SingleChoiceField, TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { formatTimeForInput } from "@/lib/dates/time"
 import { doneSuccessMessageClass } from "@/lib/ui/status-colours"
 
@@ -91,12 +86,8 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
   }
 
   return (
-    <Card className="max-w-xl">
-      <CardHeader>
-        <CardTitle>Practitioner details</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form action={formAction} className="space-y-6">
+    <SectionCard title="Practitioner details">
+<form action={formAction} className="space-y-6">
           <div className="space-y-4">
             <TextField
               id="title"
@@ -270,7 +261,6 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
             </Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+</SectionCard>
   )
 }

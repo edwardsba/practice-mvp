@@ -3,12 +3,7 @@ import { notFound } from "next/navigation"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { DetailLine, DetailList } from "@/components/shared/details"
 import { getReportTypeById } from "@/lib/actions/report-types"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -37,23 +32,17 @@ export default async function ReportTypeDetailPage({
         summary={REPORT_TEMPLATE_LABELS[resolveTemplateKey(reportType.templateKey)]}
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Details</CardTitle>
-          <CardCorner>
+      <SectionCard title="Details" corner={<CardCorner>
             <CardEditLink href={`/settings/report-types/${typeId}/edit`} />
-          </CardCorner>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+          </CardCorner>}>
+<DetailList>
             <DetailLine label="Name" value={reportType.name} />
             <DetailLine
               label="Template"
               value={REPORT_TEMPLATE_LABELS[resolveTemplateKey(reportType.templateKey)]}
             />
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
     </AppShell>
   )
 }

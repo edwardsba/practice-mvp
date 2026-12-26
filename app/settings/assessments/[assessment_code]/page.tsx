@@ -5,12 +5,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   DetailLine,
   DetailList,
@@ -71,12 +66,8 @@ export default async function AssessmentDefinitionDetailPage({
         title={nickname}
       />
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Details</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+      <SectionCard title="Details">
+<DetailList>
             <DetailLine label="Template" value={templateLabelOf(definition.template)} />
             <DetailLine label="Assessment code" value={definition.assessmentCode} />
             <DetailLine label="Nickname" value={nickname} />
@@ -113,15 +104,10 @@ export default async function AssessmentDefinitionDetailPage({
               {definition.description?.trim() ? definition.description : <EmptyValue />}
             </LongTextValue>
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Questions</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <RecordList
+      <SectionCard title="Questions">
+<RecordList
             page="/settings/assessments/[assessment_code]"
             empty="No questions configured."
             columns={[
@@ -142,8 +128,7 @@ export default async function AssessmentDefinitionDetailPage({
               },
             }))}
           />
-        </CardContent>
-      </Card>
+</SectionCard>
     </AppShell>
   )
 }

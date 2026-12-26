@@ -20,7 +20,7 @@ import { FormActions } from "@/components/assessments/form/form-actions"
 import { QuestionnairePractitionerForm } from "@/components/assessments/form/questionnaire-practitioner-form"
 import { ConfirmPrefilledDialog } from "@/components/shared/confirm-prefilled-dialog"
 import { SectionProgressChips } from "@/components/shared/section-progress-chips"
-import { SectionNumberBadge, SectionStatusPill } from "@/components/shared/section-status-pill"
+import { FoldingCard, SectionCard } from "@/components/shared/section-card"
 import { BackButton } from "@/components/ui/back-button"
 import {
   ConfirmDialog,
@@ -52,7 +52,6 @@ import type { SavePractitionerAssessmentState } from "@/lib/assessments/save-pra
 import { UNGROUPED_SECTION_KEY } from "@/lib/assessments/section-presentation"
 import { confirmWithWarningsTitle } from "@/lib/client-background/interview-warnings"
 import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
-import { cn } from "@/lib/utils"
 
 export function PractitionerAssessmentForm(
   props: ComponentProps<typeof PractitionerAssessmentFormInner> & {
@@ -457,58 +456,51 @@ function PractitionerAssessmentFormInner({
             const open = ungrouped
               ? true
               : Boolean(openSections[section.groupLabel])
+            const sectionBody =
+              section.status === "skipped" ? (
+                <p className="text-sm text-muted-foreground">
+                  Not asked, because of an earlier answer.
+                </p>
+              ) : (
+                <AssessmentFormCore
+                  elements={elements}
+                  groupLabel={
+                    ungrouped ? undefined : section.groupLabel
+                  }
+                  answers={answers}
+                  onAnswersChange={updateAnswers}
+                  onElementActivate={confirmElement}
+                  prefilledKeys={prefilledKeys}
+                  errors={errors}
+                  disabled={pending}
+                  questionNumbers={questionNumbers}
+                  clientDateOfBirth={clientDateOfBirth}
+                />
+              )
+            if (ungrouped) {
+              return (
+                <SectionCard key={section.groupLabel || "ungrouped"} id={`section-${section.letter}`}>
+                  {sectionBody}
+                </SectionCard>
+              )
+            }
             return (
-              <section
+              <FoldingCard
                 key={section.groupLabel || "ungrouped"}
+                page={
+                  mode === "edit"
+                    ? "/clients/[client_id]/assessments/edit/[instance_id]"
+                    : "/clients/[client_id]/assessments/new/[assessment_code]"
+                }
                 id={`section-${section.letter}`}
-                className="rounded-lg border"
+                title={section.title}
+                letter={section}
+                progress={section}
+                open={open}
+                onOpenChange={() => toggleSection(section.groupLabel)}
               >
-                {ungrouped ? null : (
-                  <h2>
-                    <button
-                      type="button"
-                      className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left"
-                      aria-expanded={open}
-                      onClick={() => toggleSection(section.groupLabel)}
-                    >
-                      <SectionNumberBadge section={section} />
-                      <span className="flex-1 text-sm font-semibold">
-                        {section.title}
-                      </span>
-                      <SectionStatusPill section={section} />
-                      <span className="text-muted-foreground" aria-hidden>
-                        {open ? "▾" : "▸"}
-                      </span>
-                    </button>
-                  </h2>
-                )}
-                {open ? (
-                  <div
-                    className={cn("px-4 py-4", ungrouped ? null : "border-t")}
-                  >
-                    {section.status === "skipped" ? (
-                      <p className="text-sm text-muted-foreground">
-                        Not asked, because of an earlier answer.
-                      </p>
-                    ) : (
-                      <AssessmentFormCore
-                        elements={elements}
-                        groupLabel={
-                          ungrouped ? undefined : section.groupLabel
-                        }
-                        answers={answers}
-                        onAnswersChange={updateAnswers}
-                        onElementActivate={confirmElement}
-                        prefilledKeys={prefilledKeys}
-                        errors={errors}
-                        disabled={pending}
-                        questionNumbers={questionNumbers}
-                        clientDateOfBirth={clientDateOfBirth}
-                      />
-                    )}
-                  </div>
-                ) : null}
-              </section>
+                {sectionBody}
+              </FoldingCard>
             )
           })}
         </div>

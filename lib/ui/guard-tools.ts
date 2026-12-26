@@ -85,6 +85,11 @@ const SHARED_PART_NAMES = new Set([
   "CardCornerLink",
   "CardCornerButton",
   "RecordList",
+  "SectionCard",
+  "SectionCards",
+  "FoldingCard",
+  "CardGroup",
+  "FundingFoldingCard",
 ])
 
 function scriptKind(fileName: string): ts.ScriptKind {
@@ -654,11 +659,14 @@ export function collectJsxElements(parsed: ParsedSource): JsxElementInfo[] {
   const visitJsx = (node: ts.Node, parent: JsxElementInfo | null) => {
     if (ts.isJsxElement(node)) {
       const info = readOpening(node.openingElement, parent)
+      // Corner controls sit in a prop, so guards must still see them.
+      for (const prop of node.openingElement.attributes.properties) visitJsx(prop, null)
       for (const child of node.children) visitJsx(child, info)
       return
     }
     if (ts.isJsxSelfClosingElement(node)) {
       readOpening(node, parent)
+      for (const prop of node.attributes.properties) visitJsx(prop, null)
       return
     }
     if (ts.isJsxFragment(node)) {

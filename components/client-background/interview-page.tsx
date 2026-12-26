@@ -29,7 +29,7 @@ import { InterviewIntimateSection } from "@/components/client-background/intervi
 import {
   readSectionOpenState,
   writeSectionOpenState,
-} from "@/components/client-background/interview-section-card"
+} from "@/components/client-background/interview-section-open"
 import { InterviewYnLine } from "@/components/client-background/interview-yn-line"
 import { scrollToBackgroundCheck, WorthCheckingLinks } from "@/components/client-background/worth-checking"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"

@@ -1,11 +1,6 @@
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { formatProfessionalName } from "@/lib/contacts/format"
 import { formatAustralianPhone } from "@/lib/format/phone"
@@ -57,17 +52,13 @@ export function OrganisationDetails({
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Details</CardTitle>
-          {editHref ? (
+      <SectionCard title="Details">
+{editHref ? (
             <CardCorner>
               <CardEditLink href={editHref} />
             </CardCorner>
           ) : null}
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+<DetailList>
             <DetailLine label="Organisation name" value={organisation.organisationName} />
             <DetailLine label="Organisation type" value={shown(organisation.organisationType)} />
             <DetailLine
@@ -84,28 +75,18 @@ export function OrganisationDetails({
             <DetailLine label="Secure messaging" value={shown(organisation.secureMessaging)} />
             <DetailLine label="Website" value={shown(organisation.website)} />
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Address</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+      <SectionCard title="Address">
+<DetailList>
             <DetailLine label="Street address" value={shown(organisation.streetAddress)} />
             <DetailLine label="Postal address" value={shown(organisation.postalAddress)} />
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
       {showLinkedProfessionals ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Linked professionals</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <RecordList
+        <SectionCard title="Linked professionals">
+<RecordList
               page={page}
               empty="No linked professionals."
               columns={[
@@ -129,8 +110,7 @@ export function OrganisationDetails({
                 },
               }))}
             />
-          </CardContent>
-        </Card>
+</SectionCard>
       ) : null}
     </div>
   )

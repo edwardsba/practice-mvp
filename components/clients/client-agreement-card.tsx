@@ -2,9 +2,11 @@
 
 import { useState } from "react"
 
-import { ClientPanel } from "@/components/clients/client-panel"
+import { CardCorner } from "@/components/shared/card-corner"
+import { SectionCard } from "@/components/shared/section-card"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { Button } from "@/components/ui/button"
+import { StatusBadge } from "@/components/ui/status-badge"
 import type { AgreementCardModel } from "@/lib/agreement/card-state"
 import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
 import type { QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
@@ -32,11 +34,13 @@ export function ClientAgreementCard({
 
   return (
     <>
-      <ClientPanel
+      <SectionCard
         title="Agreement"
-        control="status"
-        status={model.status}
-        statusMap={AGREEMENT_STATUS_CONFIG}
+        corner={
+          <CardCorner>
+            <StatusBadge status={model.status} statusMap={AGREEMENT_STATUS_CONFIG} />
+          </CardCorner>
+        }
       >
         <div className="space-y-3">
           <p className="text-sm">{model.primaryLine}</p>
@@ -65,7 +69,7 @@ export function ClientAgreementCard({
             ) : null}
           </div>
         </div>
-      </ClientPanel>
+      </SectionCard>
 
       {templateVariables ? (
         <SendEmailPanel

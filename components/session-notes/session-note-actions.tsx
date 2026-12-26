@@ -11,12 +11,7 @@ import {
 } from "@/components/shared/details"
 import { CardCorner, CardEditButton } from "@/components/shared/card-corner"
 import { DocumentMenu } from "@/components/shared/document-menu"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   formatSessionNoteDate,
   formatSessionNoteTime,
@@ -61,10 +56,8 @@ export function SessionNoteActions({
   )
 
   return (
-    <Card className="no-print">
-      <CardHeader>
-        <CardTitle>Status</CardTitle>
-        {isFinalised ? (
+    <SectionCard title="Status" screenOnly>
+{isFinalised ? (
           <CardCorner>
             <form
               action={createNewSessionNoteVersionAction.bind(
@@ -83,9 +76,7 @@ export function SessionNoteActions({
             />
           </CardCorner>
         ) : null}
-      </CardHeader>
-      <CardContent>
-        <DetailList>
+<DetailList>
           <DetailLine
             label="Client"
             value={<ValueLink href={`/clients/${clientId}`}>{clientName}</ValueLink>}
@@ -142,7 +133,6 @@ export function SessionNoteActions({
             value={<AsqStatusBadge asqCompleted={asqCompleted} empty="not-recorded" />}
           />
         </DetailList>
-      </CardContent>
-    </Card>
+</SectionCard>
   )
 }

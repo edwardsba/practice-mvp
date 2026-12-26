@@ -51,7 +51,7 @@ import {
   treeLayer4TitleClassName,
   treeSelectedTitleClassName,
 } from "@/components/client-background/tree-levels"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { relationshipLineSupportsAddMenu } from "@/lib/client-background/add-to-relationship"
 import {
   addChoicesForBlockKind,
@@ -702,12 +702,9 @@ function TreeCard({
   }
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base">{title}</CardTitle>
-      </CardHeader>
-      <CardContent>{body}</CardContent>
-    </Card>
+    <SectionCard title={<>{title}</>}>
+{body}
+</SectionCard>
   )
 }
 

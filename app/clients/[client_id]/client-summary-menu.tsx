@@ -8,14 +8,19 @@ import {
   exportSessionNotePdfs,
   type ExportSessionNotesState,
 } from "@/app/session-notes/actions"
-import { ClientPanel } from "@/components/clients/client-panel"
+import { CardCorner } from "@/components/shared/card-corner"
+import { MenuTriggerButton } from "@/components/shared/document-menu"
+import { SectionCard } from "@/components/shared/section-card"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import {
+  DropdownMenu,
+  DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
 import type { QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
@@ -23,6 +28,19 @@ import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
 import { formatSessionNoteDate } from "@/lib/session-notes/format"
 
 const exportInitial: ExportSessionNotesState = {}
+
+function ClientMenu({ menuContent }: { menuContent: ReactNode }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <MenuTriggerButton label="Client menu" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-auto min-w-56">
+        {menuContent}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 
 export function ClientSummaryPanel({
   clientId,
@@ -155,9 +173,16 @@ export function ClientSummaryPanel({
 
   return (
     <div className="space-y-2">
-      <ClientPanel title="Summary" control="menu" menuContent={menuContent}>
+      <SectionCard
+        title="Summary"
+        corner={
+          <CardCorner>
+            <ClientMenu menuContent={menuContent} />
+          </CardCorner>
+        }
+      >
         {children}
-      </ClientPanel>
+      </SectionCard>
 
       {statusMessage ? (
         <p className="px-1 text-sm text-muted-foreground" role="status">

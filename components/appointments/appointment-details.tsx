@@ -21,12 +21,7 @@ import { CardCorner, CardEditButton } from "@/components/shared/card-corner"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { formatCurrency } from "@/lib/appointment-types/format"
 import {
   APPOINTMENT_MODE_LABELS,
@@ -189,15 +184,10 @@ export function AppointmentDetails({
         }
       />
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Details</CardTitle>
-          <CardCorner>
+      <SectionCard title="Details" corner={<CardCorner>
             <CardEditButton onClick={onEdit} />
-          </CardCorner>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+          </CardCorner>}>
+<DetailList>
             <DetailLine
               label="Client"
               value={
@@ -234,15 +224,10 @@ export function AppointmentDetails({
               }
             />
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Fees</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {!appointment.appointmentTypeId ? (
+      <SectionCard title="Fees">
+{!appointment.appointmentTypeId ? (
             <p className="text-sm text-muted-foreground">
               No appointment type selected.
             </p>
@@ -271,15 +256,10 @@ export function AppointmentDetails({
               ]}
             />
           )}
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Claim</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {!appointment.fundingApprovalId ? (
+      <SectionCard title="Claim">
+{!appointment.fundingApprovalId ? (
             <p className="text-sm text-muted-foreground">
               No funding approval linked to this appointment.
             </p>
@@ -309,15 +289,10 @@ export function AppointmentDetails({
               ]}
             />
           )}
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Admin</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+      <SectionCard title="Admin">
+<DetailList>
             <DetailLine
               label="Status"
               value={
@@ -404,8 +379,7 @@ export function AppointmentDetails({
               />
             ) : null}
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
       {current.templateVariables ? (
         <SendEmailPanel

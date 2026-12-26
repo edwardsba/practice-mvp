@@ -1,0 +1,60 @@
+import type { ReactNode } from "react"
+
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { sectionSaveHighlightClass } from "@/lib/ui/section-form-panel"
+import { problemBorderClass } from "@/lib/ui/status-colours"
+import { cn } from "@/lib/utils"
+
+/**
+ * One section card (PG-4). The look ClientPanel had: 16 px padding, 16 px
+ * between heading and body, 16 px semibold heading.
+ * Pages pass words and a corner, never a look.
+ */
+export function SectionCard({
+  title,
+  corner,
+  id,
+  problem,
+  screenOnly,
+  highlighted,
+  children,
+}: {
+  title?: ReactNode
+  corner?: ReactNode
+  id?: string
+  problem?: boolean
+  screenOnly?: boolean
+  highlighted?: boolean
+  children?: ReactNode
+}) {
+  const showHeader = (title != null && title !== "") || Boolean(corner)
+  return (
+    <Card
+      id={id}
+      className={cn(
+        "scroll-mt-24 gap-4 py-4 shadow-sm",
+        problem && problemBorderClass,
+        screenOnly && "no-print",
+        highlighted && sectionSaveHighlightClass(true),
+        highlighted && "transition-colors duration-300"
+      )}
+    >
+      {showHeader ? (
+        <CardHeader className="px-4 py-0">
+          {title != null && title !== "" ? (
+            <CardTitle className="text-base font-semibold">{title}</CardTitle>
+          ) : (
+            <span className="text-base font-semibold" />
+          )}
+          {corner}
+        </CardHeader>
+      ) : null}
+      {children != null ? <CardContent className="px-4">{children}</CardContent> : null}
+    </Card>
+  )
+}

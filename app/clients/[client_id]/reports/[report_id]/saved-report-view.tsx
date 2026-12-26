@@ -5,12 +5,7 @@ import { AssessmentSummaryMethodologyNote } from "@/components/report/assessment
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { DocumentMenu } from "@/components/shared/document-menu"
 import type { ReportEmailVariables } from "@/lib/email/report-templates"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   DetailLine,
   DetailList,
@@ -64,10 +59,8 @@ export function SavedReportView({
 
   return (
     <div className="space-y-6">
-      <Card className="no-print">
-        <CardHeader>
-          <CardTitle>Status</CardTitle>
-          {!isFinalised ? (
+      <SectionCard title="Status" screenOnly>
+{!isFinalised ? (
             <CardCorner>
               <CardEditLink href={`/clients/${clientId}/reports/${reportId}/edit`}>
                 Continue editing
@@ -125,9 +118,7 @@ export function SavedReportView({
               />
             </CardCorner>
           )}
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+<DetailList>
             <DetailLine
               label="Linked funding approval"
               value={
@@ -155,9 +146,7 @@ export function SavedReportView({
               label="Report status"
               value={`Version ${versionNumber}${isCurrentVersion ? " · Current" : " · Superseded"}`}
             />
-          </DetailList>
-
-          {!isCurrentVersion && currentVersion ? (
+          </DetailList>{!isCurrentVersion && currentVersion ? (
             <p className="mt-4 text-sm text-muted-foreground">
               This version has been superseded.{" "}
               <ValueLink
@@ -167,8 +156,7 @@ export function SavedReportView({
               </ValueLink>
             </p>
           ) : null}
-        </CardContent>
-      </Card>
+</SectionCard>
 
       {snapshot.templateKey === "background_report" ? null : (
         <AssessmentSummaryMethodologyNote />
@@ -184,12 +172,8 @@ export function SavedReportView({
       </div>
 
       {versions.length > 1 ? (
-        <Card className="no-print">
-          <CardHeader>
-            <CardTitle>Version history</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="space-y-2">
+        <SectionCard title="Version history" screenOnly>
+<ul className="space-y-2">
               {versions.map((version) => (
                 <li key={version.simpleReportId}>
                   <Link
@@ -212,8 +196,7 @@ export function SavedReportView({
                 </li>
               ))}
             </ul>
-          </CardContent>
-        </Card>
+</SectionCard>
       ) : null}
     </div>
   )

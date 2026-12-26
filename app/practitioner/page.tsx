@@ -6,12 +6,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import {
   DetailLine,
   DetailList,
@@ -56,15 +51,10 @@ export default async function PractitionerPage() {
         )}
       />
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Practitioner details</CardTitle>
-          <CardCorner>
+      <SectionCard title="Practitioner details" corner={<CardCorner>
             <CardEditLink href="/practitioner/edit" />
-          </CardCorner>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+          </CardCorner>}>
+<DetailList>
             <DetailLine label="Name" value={shown(formatPractitionerViewName(profile))} />
             <DetailLine
               label="Registration"
@@ -80,15 +70,10 @@ export default async function PractitionerPage() {
             <LongTextValue label="Report signature">{profile.reportSignature}</LongTextValue>
             <LongTextValue label="Report introduction">{profile.reportIntroduction}</LongTextValue>
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Calendar Settings</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+      <SectionCard title="Calendar Settings">
+<DetailList>
             <DetailLine
               label="Calendar hours"
               value={`${formatTimeForDisplay(profile.calendarStartTime)} – ${formatTimeForDisplay(profile.calendarEndTime)}`}
@@ -98,23 +83,26 @@ export default async function PractitionerPage() {
               value={`${profile.calendarIntervalMinutes} minutes`}
             />
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Practice memberships</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {profile.memberships.length === 0 ? (
+      <SectionCard title="Practice memberships">
+{profile.memberships.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               No practice memberships yet.
             </p>
           ) : (
             profile.memberships.map((membership) => (
-              <div
+              <CardGroup
                 key={membership.membershipId}
-                className="rounded-lg border p-4"
+                action={
+                  <Button variant="outline" size="sm" asChild>
+                    <Link
+                      href={`/practitioner/memberships/${membership.membershipId}/edit`}
+                    >
+                      Edit
+                    </Link>
+                  </Button>
+                }
               >
                 <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1">
@@ -130,13 +118,6 @@ export default async function PractitionerPage() {
                       />
                     </DetailList>
                   </div>
-                  <Button variant="outline" size="sm" asChild>
-                    <Link
-                      href={`/practitioner/memberships/${membership.membershipId}/edit`}
-                    >
-                      Edit
-                    </Link>
-                  </Button>
                 </div>
 
                 <RecordList
@@ -158,15 +139,12 @@ export default async function PractitionerPage() {
                     },
                   }))}
                 />
-              </div>
+              </CardGroup>
             ))
-          )}
-
-          <Button variant="outline" asChild>
+          )}<Button variant="outline" asChild>
             <Link href="/practitioner/memberships/new">Add practice</Link>
           </Button>
-        </CardContent>
-      </Card>
+</SectionCard>
     </AppShell>
   )
 }

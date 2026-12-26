@@ -11,7 +11,7 @@ import {
   EmptyValue,
   LongTextValue,
 } from "@/components/shared/details"
-import { CollapsibleFundingCard } from "@/components/funding/collapsible-funding-card"
+import { FundingFoldingCard } from "@/components/shared/section-card"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -271,7 +271,8 @@ function ApprovalCard({
   returnPath: string
 }) {
   return (
-    <CollapsibleFundingCard
+    <FundingFoldingCard
+      page="/clients/[client_id]/claims"
       id={`referral-${approval.fundingApprovalId}`}
       variant="light"
       defaultOpen={approval.initiallyOpen}
@@ -302,7 +303,7 @@ function ApprovalCard({
         claims={claims}
         returnPath={returnPath}
       />
-    </CollapsibleFundingCard>
+    </FundingFoldingCard>
   )
 }
 
@@ -320,7 +321,8 @@ function ClaimCard({
   allClaims: Array<{ claimId: string; claimTypeName: string; isActive: boolean }>
 }) {
   return (
-    <CollapsibleFundingCard
+    <FundingFoldingCard
+      page="/clients/[client_id]/claims"
       id={`claim-${claim.claimId}`}
       variant="strong"
       defaultOpen={claim.initiallyOpen}
@@ -416,7 +418,7 @@ function ClaimCard({
           </div>
         </div>
       </div>
-    </CollapsibleFundingCard>
+    </FundingFoldingCard>
   )
 }
 

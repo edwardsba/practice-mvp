@@ -115,7 +115,7 @@ export function checkDetailsSource(rel: string, source: string): string[] {
   }
   if (inPageOrComponent) {
     for (const element of elements) {
-      if (element.realName !== "Card" && element.realName !== "ClientPanel") continue
+      if (element.realName !== "SectionCard" && element.realName !== "FoldingCard") continue
       const inside = elements.filter((child) => {
         let parent = child.parent
         while (parent) {

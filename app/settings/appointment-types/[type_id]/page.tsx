@@ -5,12 +5,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   formatAppointmentTypeMode,
   formatAppointmentTypeStatus,
@@ -45,15 +40,10 @@ export default async function AppointmentTypeDetailPage({
         summary={`${formatAppointmentDuration(type.durationMinutes)} · ${type.claimTypeName ?? "No claim type"}`}
       />
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Details</CardTitle>
-          <CardCorner>
+      <SectionCard title="Details" corner={<CardCorner>
             <CardEditLink href={`/settings/appointment-types/${typeId}/edit`} />
-          </CardCorner>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
+          </CardCorner>}>
+<DetailList>
             <DetailLine label="Nickname" value={type.nickname} />
             <DetailLine label="Name" value={type.name} />
             <DetailLine
@@ -75,15 +65,10 @@ export default async function AppointmentTypeDetailPage({
               value={type.isNoShowType ? "Yes — used for no-show appointments" : "No"}
             />
           </DetailList>
-        </CardContent>
-      </Card>
+</SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Fee details</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <RecordList
+      <SectionCard title="Fee details">
+<RecordList
             page="/settings/appointment-types/[type_id]"
             empty="No fee rows configured."
             columns={[
@@ -109,8 +94,7 @@ export default async function AppointmentTypeDetailPage({
               },
             }))}
           />
-        </CardContent>
-      </Card>
+</SectionCard>
     </AppShell>
   )
 }

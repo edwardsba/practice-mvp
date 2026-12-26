@@ -42,12 +42,7 @@ import { SageSrDiagnosticReportContentView } from "@/components/report/sage-sr-d
 import { AsqStatusBadge } from "@/components/session-notes/asq-status-badge"
 import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import type { getReportTypes } from "@/lib/actions/report-types"
 import type { getClientFundingApprovalsForReport } from "@/lib/actions/funding"
 import {
@@ -753,12 +748,8 @@ export function ReportForm({
   return (
     <>
       <div className="no-print space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Report details</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {isSageDiagnostic ? null : (
+        <SectionCard title="Report details">
+{isSageDiagnostic ? null : (
               <SelectField
                 id="funding_approval"
                 label="Funding approval"
@@ -772,9 +763,7 @@ export function ReportForm({
                   </option>
                 ))}
               </SelectField>
-            )}
-
-            {!isSageDiagnostic &&
+            )}{!isSageDiagnostic &&
               selectedApproval &&
               (selectedApproval.requirements.length > 0 ? (
                 <SelectField
@@ -797,9 +786,7 @@ export function ReportForm({
                 <p className="text-sm text-muted-foreground">
                   All report requirements for this approval are fulfilled.
                 </p>
-              ))}
-
-            <SelectField
+              ))}<SelectField
               id="report_type"
               label="Report type"
               value={reportTypeId}
@@ -814,9 +801,7 @@ export function ReportForm({
                   {rt.name}
                 </option>
               ))}
-            </SelectField>
-
-            {isSageDiagnostic ? null : (
+            </SelectField>{isSageDiagnostic ? null : (
               <SingleChoiceField
                 id="recipient_type"
                 label="Address report to"
@@ -835,63 +820,48 @@ export function ReportForm({
                   { value: "none", label: "No recipient" },
                 ]}
               />
-            )}
-
-            <DateField
+            )}<DateField
               id="report_date"
               label="Report date"
               value={reportDate}
               onChange={setReportDate}
             />
-          </CardContent>
-        </Card>
+</SectionCard>
 
         {isSageDiagnostic || isBackground ? null : <AssessmentSummaryMethodologyNote />}
 
         {isSageDiagnostic ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>SAGE-SR modules to include</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <SageSrModuleInstancePicker
+          <SectionCard title="SAGE-SR modules to include">
+<SageSrModuleInstancePicker
                 label="Core (required)"
                 name="sage_core_instance_id"
                 options={sageSrInstanceOptions.core}
                 value={sageCoreInstanceId}
                 onChange={setSageCoreInstanceId}
                 allowNone={false}
-              />
-              <SageSrModuleInstancePicker
+              /><SageSrModuleInstancePicker
                 label="Background (optional)"
                 name="sage_background_instance_id"
                 options={sageSrInstanceOptions.background}
                 value={sageBackgroundInstanceId}
                 onChange={setSageBackgroundInstanceId}
                 allowNone
-              />
-              <SageSrModuleInstancePicker
+              /><SageSrModuleInstancePicker
                 label="Personality (optional)"
                 name="sage_personality_instance_id"
                 options={sageSrInstanceOptions.personality}
                 value={sagePersonalityInstanceId}
                 onChange={setSagePersonalityInstanceId}
                 allowNone
-              />
-              {sagePreviewError ? (
+              />{sagePreviewError ? (
                 <p className="text-sm text-destructive">{sagePreviewError}</p>
               ) : null}
-            </CardContent>
-          </Card>
+</SectionCard>
         ) : isReferralAck || isBackground ? null : (
           <>
             {selectedApproval ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Appointments</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {selectedApproval.appointments.length === 0 ? (
+              <SectionCard title="Appointments">
+{selectedApproval.appointments.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                       No appointments linked to this funding approval.
                     </p>
@@ -950,25 +920,18 @@ export function ReportForm({
                         ))}
                       </div>
                     </div>
-                  )}
-                  {selectedAppointmentDates.length > 0 && (
+                  )}{selectedAppointmentDates.length > 0 && (
                     <p className="pt-2 text-xs text-muted-foreground">
                       Reporting period: {derivedDateRangeStart} –{" "}
                       {derivedDateRangeEnd}
                     </p>
-                  )}
-                  {previewError ? (
+                  )}{previewError ? (
                     <p className="pt-2 text-sm text-destructive">{previewError}</p>
                   ) : null}
-                </CardContent>
-              </Card>
+</SectionCard>
             ) : (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Date range</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <DateRangeField
+              <SectionCard title="Date range">
+<DateRangeField
                     id="report_range"
                     start={dateRangeStart}
                     end={dateRangeEnd}
@@ -976,12 +939,10 @@ export function ReportForm({
                     endOptional={false}
                     onStartChange={handleStartChange}
                     onEndChange={handleEndChange}
-                  />
-                  {previewError ? (
+                  />{previewError ? (
                     <p className="mt-3 text-sm text-destructive">{previewError}</p>
                   ) : null}
-                </CardContent>
-              </Card>
+</SectionCard>
             )}
           </>
         )}
@@ -1003,17 +964,13 @@ export function ReportForm({
           <input type="hidden" name="report_date" value={reportDate} />
 
           {!sageCoreInstanceId ? (
-            <Card>
-              <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                Select a Core module import above to preview the report content.
-              </CardContent>
-            </Card>
+            <SectionCard>
+Select a Core module import above to preview the report content.
+</SectionCard>
           ) : isPendingSagePreview ? (
-            <Card>
-              <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                Loading preview…
-              </CardContent>
-            </Card>
+            <SectionCard>
+            <p className="text-sm text-muted-foreground">Loading preview…</p>
+</SectionCard>
           ) : sagePreviewContent ? (
             <div className={`report-print-area rounded-xl border ${documentPaperClass} p-8 shadow-sm`}>
               <SageSrDiagnosticReportContentView
@@ -1022,11 +979,9 @@ export function ReportForm({
               />
             </div>
           ) : (
-            <Card>
-              <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                {sagePreviewError ?? "Could not load a preview for the selected imports."}
-              </CardContent>
-            </Card>
+            <SectionCard>
+{sagePreviewError ?? "Could not load a preview for the selected imports."}
+</SectionCard>
           )}
 
           {sageSaveState.error ? (
@@ -1058,11 +1013,9 @@ export function ReportForm({
               />
             </div>
           ) : (
-            <Card>
-              <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                Select a funding approval above to preview the letter.
-              </CardContent>
-            </Card>
+            <SectionCard>
+Select a funding approval above to preview the letter.
+</SectionCard>
           )}
 
           {saveState.error ? (
@@ -1098,11 +1051,9 @@ export function ReportForm({
           {hiddenFormInputs}
 
           {previewLoading ? (
-            <Card>
-              <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                Loading results…
-              </CardContent>
-            </Card>
+            <SectionCard>
+Loading results…
+</SectionCard>
           ) : previewSnapshot ? (
             <div className={`report-print-area rounded-xl border ${documentPaperClass} p-8 shadow-sm`}>
               <ReportDocument
@@ -1125,13 +1076,11 @@ export function ReportForm({
               />
             </div>
           ) : (
-            <Card>
-              <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                {selectedApproval
+            <SectionCard>
+{selectedApproval
                   ? "Select at least one appointment above to preview the letter."
                   : "Select a date range above to preview the letter."}
-              </CardContent>
-            </Card>
+</SectionCard>
           )}
 
           {saveState.error ? (

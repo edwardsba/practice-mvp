@@ -6,12 +6,7 @@ import { useRouter } from "next/navigation"
 
 import { SingleChoiceField, TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { upsertReportType } from "@/lib/actions/report-types"
 import {
   DEFAULT_TEMPLATE_KEY,
@@ -42,14 +37,8 @@ export function ReportTypeForm({
   }, [state.success, state.reportTypeId, router])
 
   return (
-    <Card className="max-w-2xl">
-      <CardHeader>
-        <CardTitle>
-          {initialValues?.reportTypeId ? "Edit report type" : "Add report type"}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form action={formAction} className="space-y-6">
+    <SectionCard title={<>{initialValues?.reportTypeId ? "Edit report type" : "Add report type"}</>}>
+<form action={formAction} className="space-y-6">
           <TextField
             id="name"
             name="name"
@@ -86,7 +75,6 @@ export function ReportTypeForm({
             </Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+</SectionCard>
   )
 }

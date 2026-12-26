@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { FlexibleDateField } from "@/components/shared/date-fields"
 import { ListField, SingleChoiceField, TextField, TickField } from "@/components/shared/fields"
+import { CardGroup } from "@/components/shared/section-card"
 import { Button } from "@/components/ui/button"
 import {
   partialDateFromYearMonthDay,
@@ -256,7 +257,7 @@ export function SuicideAttemptsFields({
   return (
     <div className="min-w-0 space-y-3">
       {items.map((item, index) => (
-        <div key={item.id} className="min-w-0 space-y-3 rounded-md border p-3">
+        <CardGroup key={item.id}>
           <input type="hidden" name="suicide_attempt_id" value={item.id} />
           <input
             type="hidden"
@@ -311,7 +312,7 @@ export function SuicideAttemptsFields({
           >
             Remove
           </Button>
-        </div>
+        </CardGroup>
       ))}
       <Button type="button" variant="outline" size="sm" onClick={addRow}>
         Add suicide attempt

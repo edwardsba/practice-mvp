@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState, type ReactNode } from "react"
-import { ChevronDown, PlusCircle } from "lucide-react"
+import { PlusCircle } from "lucide-react"
 
 import {
   DisabilityPanel,
@@ -17,7 +17,6 @@ import {
   InterviewMedicalContactsEditor,
   InterviewMedicareEditor,
 } from "@/components/client-background/interview-item-editors"
-import { InterviewNumberedSection } from "@/components/client-background/interview-numbered-section"
 import {
   EmptyListAddRow,
   StillToAskButton,
@@ -41,7 +40,7 @@ import { RelationshipTreeSection } from "@/components/client-background/relation
 import { intakeLinkWaitingCount } from "@/lib/client-background/intake-link-items"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { FoldingCard } from "@/components/shared/section-card"
 import type { StressorsCategoryKey } from "@/lib/assessments/definitions/stressors"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import type { BackgroundSelfReportV2 } from "@/lib/background-questionnaire/types"
@@ -83,7 +82,6 @@ import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 import type { ReferralFundingCardFormOptions } from "@/lib/funding/referral-funding-card-props"
 import type { SectionStatus } from "@/lib/section-status"
 import { useSectionHighlight } from "@/lib/ui/use-section-highlight"
-import { cn } from "@/lib/utils"
 
 /** Side-panel section forms and list editors for sections 1–10. */
 export type BackgroundEditorKey =
@@ -255,7 +253,7 @@ export function BackgroundSectionsView({
     section2: intakeLinkWaitingCount(intakeLinkItems, 2),
     section4: intakeLinkWaitingCount(intakeLinkItems, 4),
   })
-  const { highlightClass, isHighlighted, triggerHighlight } = useSectionHighlight()
+  const { isHighlighted, triggerHighlight } = useSectionHighlight()
 
   const medicareClaim = useMemo(() => pickMedicareClaim(claims), [claims])
   const isInterview = mode === "interview"
@@ -545,17 +543,23 @@ export function BackgroundSectionsView({
                         : section.number === 4
                           ? intakeLinkCounts.section4
                           : 0
+                    const numbered = toLink > 0 ? { ...status, toLink } : status
                     return (
-                      <InterviewNumberedSection
+                      <FoldingCard
                         key={section.id}
-                        section={toLink > 0 ? { ...status, toLink } : status}
+                        page="/clients/[client_id]/background/interview"
+                        id={`interview-section-${section.id}`}
+                        title={section.title}
+                        letter={numbered}
+                        progress={numbered}
+                        interviewNumber
                         open={open}
-                        onToggle={() => onToggleSection(section.number)}
-                        className={highlightClass(`section-${section.number}`)}
+                        onOpenChange={() => onToggleSection(section.number)}
+                        highlighted={isHighlighted(`section-${section.number}`)}
                       >
                         {body}
                         {renderInterviewFooter?.(section)}
-                      </InterviewNumberedSection>
+                      </FoldingCard>
                     )
                   }
 
@@ -575,42 +579,18 @@ export function BackgroundSectionsView({
                     : null
 
                   return (
-                    <Card
+                    <FoldingCard
                       key={section.id}
+                      page="/clients/[client_id]/background"
                       id={`background-section-${section.number}`}
-                      className={cn(
-                        "scroll-mt-24 transition-colors duration-300",
-                        highlightClass(`section-${section.number}`)
-                      )}
+                      title={section.title}
+                      summary={summary}
+                      open={open}
+                      onOpenChange={() => onToggleSection(section.number)}
+                      highlighted={isHighlighted(`section-${section.number}`)}
                     >
-                      <CardHeader>
-                        <button
-                          type="button"
-                          className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 text-left"
-                          aria-expanded={open}
-                          onClick={() => onToggleSection(section.number)}
-                        >
-                          <CardTitle className="min-w-0 flex-1 text-base">
-                            {section.title}
-                          </CardTitle>
-                          {summary ? (
-                            <span className="max-w-[45%] truncate text-xs font-normal text-muted-foreground">
-                              {summary}
-                            </span>
-                          ) : null}
-                          <ChevronDown
-                            className={cn(
-                              "size-4 shrink-0 text-muted-foreground transition-transform",
-                              open && "rotate-180"
-                            )}
-                            aria-hidden
-                          />
-                        </button>
-                      </CardHeader>
-                      <CardContent className={cn("min-w-0", !open && "hidden")}>
-                        {body}
-                      </CardContent>
-                    </Card>
+                      {body}
+                    </FoldingCard>
                   )
                 })}
               </div>

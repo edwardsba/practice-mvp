@@ -30,10 +30,6 @@ import {
   blankIssueDraft,
   eventTypeForSmartKind,
 } from "@/components/client-background/smart-history-forms"
-import {
-  InterviewSectionCard,
-  needsBadge,
-} from "@/components/client-background/interview-section-card"
 import { TreeAddControl, TreeLineRow } from "@/components/client-background/tree-add-control"
 import {
   TreeBranch,
@@ -54,7 +50,7 @@ import {
   SidePanelInfoFooter,
 } from "@/components/client-background/panel-info-view"
 import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { eventInfoGroups, issueInfoGroups } from "@/lib/client-background/panel-info"
 import { clientAgeAtStart, formatPartialWhen } from "@/lib/client-background/age"
 import { storedPartial } from "@/lib/dates/partial-date"
@@ -117,9 +113,6 @@ export function HistoryTreeSection({
   issues: storedIssues,
   readOnly = false,
   presentation = "cards",
-  sectionOpen,
-  onToggleSection,
-  sectionNeeds,
   onScreeningChange,
   onEventsChange,
   onIssuesChange,
@@ -666,22 +659,8 @@ export function HistoryTreeSection({
         familyBody
       ) : presentation === "interview" ? (
         <>
-          <InterviewSectionCard
-            title={tree.client.title}
-            open={Boolean(sectionOpen?.[tree.client.title])}
-            onToggle={() => onToggleSection?.(tree.client.title)}
-            badge={needsBadge(sectionNeeds?.[tree.client.title] ?? 0)}
-          >
-            {clientBody}
-          </InterviewSectionCard>
-          <InterviewSectionCard
-            title={tree.family.title}
-            open={Boolean(sectionOpen?.[tree.family.title])}
-            onToggle={() => onToggleSection?.(tree.family.title)}
-            badge={needsBadge(sectionNeeds?.[tree.family.title] ?? 0)}
-          >
-            {familyBody}
-          </InterviewSectionCard>
+          {clientBody}
+          {familyBody}
         </>
       ) : (
         <>
@@ -939,12 +918,9 @@ function dated(precision: StartPrecision | "", value: string, dateOfBirth: strin
 
 function TreeCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base">{title}</CardTitle>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+    <SectionCard title={<>{title}</>}>
+{children}
+</SectionCard>
   )
 }
 

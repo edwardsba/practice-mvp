@@ -18,6 +18,7 @@ import {
 import { ClientAnswerLine, FieldClientAnswer } from "@/components/client-background/client-answer-line"
 import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
 import { FlexibleRangeField } from "@/components/shared/date-fields"
+import { CardGroup } from "@/components/shared/section-card"
 import {
   AnswerList,
   DetailLine,
@@ -854,10 +855,7 @@ export function LivingFieldsEditor({
                       : "child"
                     : person.blockRole || "person"
               return (
-                <div
-                  key={person.relationshipRecordId}
-                  className="space-y-2 rounded-md border px-3 py-3"
-                >
+                <CardGroup key={person.relationshipRecordId}>
                   <p className="text-sm font-medium">
                     {name}, {role}
                   </p>
@@ -883,7 +881,7 @@ export function LivingFieldsEditor({
                     checked={dependantTickFromDependency(person.dependency)}
                     onChange={(checked) => setDependant(person, checked)}
                   />
-                </div>
+                </CardGroup>
               )
             })
           )}
@@ -891,7 +889,7 @@ export function LivingFieldsEditor({
           <div className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground">Others in the home</p>
             {(value.othersInHome ?? []).map((row, index) => (
-              <div key={row.id} className="space-y-2 rounded-md border px-3 py-3">
+              <CardGroup key={row.id}>
                 <TextField
                   id={`other_in_home_${row.id}`}
                   label="Who"
@@ -926,7 +924,7 @@ export function LivingFieldsEditor({
                 >
                   Remove
                 </button>
-              </div>
+              </CardGroup>
             ))}
             <AddButton
               label="Add someone"
@@ -1209,7 +1207,7 @@ export function OccupationFieldsEditor({
           ) : null}
         </div>
         {value.previousJobs.map((job, index) => (
-          <div key={job.id} className="space-y-4 rounded-md border p-4">
+          <CardGroup key={job.id}>
             <TextField id={`job_role_${job.id}`} label="Role" value={job.role} onChange={(role) => updateJob(job.id, { role })} />
             <FlexibleRangeField
               id={`job_${job.id}`}
@@ -1232,7 +1230,7 @@ export function OccupationFieldsEditor({
             >
               Remove job {index + 1}
             </Button>
-          </div>
+          </CardGroup>
         ))}
         <AddButton
           label="+ Add job"

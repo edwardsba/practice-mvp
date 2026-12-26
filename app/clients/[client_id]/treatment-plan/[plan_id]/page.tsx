@@ -8,12 +8,7 @@ import { StatusBadge } from "@/components/ui/status-badge"
 import { TREATMENT_PLAN_STATUS_CONFIG } from "@/lib/status"
 import { clientNameToGreet } from "@/lib/clients/client-name"
 import { formatDate } from "@/lib/dates/format"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   loadTreatmentPlanForPractice,
   loadTreatmentPlanVersions,
@@ -134,12 +129,8 @@ export default async function TreatmentPlanViewPage({
         autoOpenSend={openSend === "1"}
       />
 
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>Version history</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {versions.length === 0 ? (
+      <SectionCard title="Version history">
+{versions.length === 0 ? (
             <p className="text-sm text-muted-foreground">No versions found.</p>
           ) : (
             <ul className="space-y-2">
@@ -165,8 +156,7 @@ export default async function TreatmentPlanViewPage({
               ))}
             </ul>
           )}
-        </CardContent>
-      </Card>
+</SectionCard>
     </AppShell>
   )
 }

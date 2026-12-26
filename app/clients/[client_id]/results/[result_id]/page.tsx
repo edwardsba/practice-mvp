@@ -9,12 +9,7 @@ import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { AppShell } from "@/components/app-shell"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   PsfQuestionsTable,
   SageSrCriteriaTable,
@@ -71,8 +66,6 @@ import type { SageSrBackgroundParsedResult } from "@/lib/sage-sr/parse-backgroun
 import type { SageSrBackgroundResponseParsedResult } from "@/lib/sage-sr/parse-background-response"
 import type { SageSrPersonalityResponseParsedResult } from "@/lib/sage-sr/parse-personality-response"
 import { scoreSageSrPersonalityCriteria } from "@/lib/sage-sr/score-personality-criteria"
-import { problemBorderClass } from "@/lib/ui/status-colours"
-import { cn } from "@/lib/utils"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 /** Shape of assessmentResults.structuredScoreJson for a SAGE_SR_CORE instance, as
@@ -361,52 +354,39 @@ export default async function AssessmentResultDetailPage({
         </div>
 
         {!clinician && !sageSrData.response ? (
-          <Card>
-            <CardContent className="py-10 text-center text-muted-foreground">
+          <SectionCard>
+            <p className="text-sm text-muted-foreground">
               No SAGE-SR data has been imported for this instance yet.
-            </CardContent>
-          </Card>
+            </p>
+          </SectionCard>
         ) : null}
 
         {clinician && clinician.alerts.length > 0 ? (
-          <Card className={cn("mb-6", problemBorderClass)}>
-            <CardHeader>
-              <CardTitle>Alerts</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
+          <SectionCard title="Alerts" problem>
+            <div className="flex flex-wrap gap-2">
               {clinician.alerts.map((alert, index) => (
                 <Badge key={index} variant="destructive">
                   {alert}
                 </Badge>
               ))}
-            </CardContent>
-          </Card>
+            </div>
+          </SectionCard>
         ) : null}
 
         {clinician ? (
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>Possible diagnoses</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <SageSrDiagnosisTable clinician={clinician} />
-              <p className="mt-3 text-sm text-muted-foreground">
+          <SectionCard title="Possible diagnoses">
+<SageSrDiagnosisTable clinician={clinician} /><p className="mt-3 text-sm text-muted-foreground">
                 ICD-10 codes are provided as a starting reference only — a licensed
                 clinician determines the actual diagnosis. Codes marked &ldquo;Requires
                 clinical determination&rdquo; need a specifier (episode history,
                 severity, or subtype) that only clinical judgment can supply.
               </p>
-            </CardContent>
-          </Card>
+</SectionCard>
         ) : null}
 
         {clinician && clinician.endorsedSymptomsByDiagnosis.length > 0 ? (
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>Endorsed symptoms by diagnosis</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {clinician.endorsedSymptomsByDiagnosis.map((entry, index) => (
+          <SectionCard title="Endorsed symptoms by diagnosis">
+{clinician.endorsedSymptomsByDiagnosis.map((entry, index) => (
                 <div key={index}>
                   <p className="mb-2 font-medium">{entry.diagnosis}</p>
                   <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
@@ -416,17 +396,12 @@ export default async function AssessmentResultDetailPage({
                   </ul>
                 </div>
               ))}
-            </CardContent>
-          </Card>
+</SectionCard>
         ) : null}
 
         {clinician ? (
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>Completion metrics</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <DetailList>
+          <SectionCard title="Completion metrics">
+<DetailList>
                 <DetailLine
                   label="Reliability items correct"
                   value={
@@ -446,18 +421,12 @@ export default async function AssessmentResultDetailPage({
                   value={clinician.metrics.itemsSkipped ?? <EmptyValue />}
                 />
               </DetailList>
-            </CardContent>
-          </Card>
+</SectionCard>
         ) : null}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Raw item responses</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <SageSrResponseTable rows={responseItems} />
-          </CardContent>
-        </Card>
+        <SectionCard title="Raw item responses">
+<SageSrResponseTable rows={responseItems} />
+</SectionCard>
       </AppShell>
     )
   }
@@ -483,20 +452,16 @@ export default async function AssessmentResultDetailPage({
         </div>
 
         {sections.length === 0 && responseItems.length === 0 ? (
-          <Card>
-            <CardContent className="py-10 text-center text-muted-foreground">
+          <SectionCard>
+            <p className="text-sm text-muted-foreground">
               No SAGE-SR data has been imported for this instance yet.
-            </CardContent>
-          </Card>
+            </p>
+          </SectionCard>
         ) : null}
 
         {sections.length > 0 ? (
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>Background information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {sections.map((section, index) => (
+          <SectionCard title="Background information">
+{sections.map((section, index) => (
                 <div key={index}>
                   <p className="mb-2 font-medium">{section.section}</p>
                   {section.lines.length === 0 ? (
@@ -512,18 +477,12 @@ export default async function AssessmentResultDetailPage({
                   )}
                 </div>
               ))}
-            </CardContent>
-          </Card>
+</SectionCard>
         ) : null}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Raw item responses</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <SageSrResponseTable rows={responseItems} />
-          </CardContent>
-        </Card>
+        <SectionCard title="Raw item responses">
+<SageSrResponseTable rows={responseItems} />
+</SectionCard>
       </AppShell>
     )
   }
@@ -562,72 +521,47 @@ export default async function AssessmentResultDetailPage({
         </div>
 
         {traits.length === 0 && responseItems.length === 0 ? (
-          <Card>
-            <CardContent className="py-10 text-center text-muted-foreground">
+          <SectionCard>
+            <p className="text-sm text-muted-foreground">
               No SAGE-SR data has been imported for this instance yet.
-            </CardContent>
-          </Card>
+            </p>
+          </SectionCard>
         ) : null}
 
         {traits.length > 0 ? (
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>Trait concerns</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <SageSrTraitTable highConcernTraits={highConcernTraits} mediumConcernTraits={mediumConcernTraits} />
-              <p className="mt-3 text-sm text-muted-foreground">
+          <SectionCard title="Trait concerns">
+<SageSrTraitTable highConcernTraits={highConcernTraits} mediumConcernTraits={mediumConcernTraits} /><p className="mt-3 text-sm text-muted-foreground">
                 ICD-10 codes are provided as a starting reference only — a licensed
                 clinician determines the actual diagnosis. Codes marked &ldquo;Requires
                 clinical determination&rdquo; need a specifier that only clinical
                 judgment can supply.
               </p>
-            </CardContent>
-          </Card>
+</SectionCard>
         ) : null}
 
         {criteriaScores.length > 0 ? (
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>DSM-5-TR criteria</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <SageSrCriteriaTable scores={criteriaScores} />
-              <p className="mt-3 text-sm text-muted-foreground">
+          <SectionCard title="DSM-5-TR criteria">
+<SageSrCriteriaTable scores={criteriaScores} /><p className="mt-3 text-sm text-muted-foreground">
                 Computed from every answer in the SAGE-SR Personality Response Report,
                 not only the items TeleSage&apos;s own diagnostic report chooses to
                 display — this can show a disorder meeting threshold that
                 doesn&apos;t appear in the Trait concerns table above. This is not a
                 diagnosis; only a licensed clinician can make one.
               </p>
-            </CardContent>
-          </Card>
+</SectionCard>
         ) : null}
 
         {traits.map((trait, traitIndex) => (
-          <Card className="mb-6" key={traitIndex}>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                {trait.trait}
-                <Badge variant={trait.concernTier === "high" ? "destructive" : "warning"}>
+          <SectionCard key={traitIndex} title={<>{trait.trait}<Badge variant={trait.concernTier === "high" ? "destructive" : "warning"}>
                   {trait.concernTier === "high" ? "High" : "Medium"}
-                </Badge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <SageSrTraitItemsTable items={trait.items} />
-            </CardContent>
-          </Card>
+                </Badge></>}>
+<SageSrTraitItemsTable items={trait.items} />
+</SectionCard>
         ))}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Raw item responses</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <SageSrResponseTable rows={responseItems} />
-          </CardContent>
-        </Card>
+        <SectionCard title="Raw item responses">
+<SageSrResponseTable rows={responseItems} />
+</SectionCard>
       </AppShell>
     )
   }
@@ -655,12 +589,8 @@ export default async function AssessmentResultDetailPage({
           />
         </div>
 
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Assessment results summary</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <DetailList>
+        <SectionCard title="Assessment results summary">
+<DetailList>
               <DetailLine
                 label="Positive feedback"
                 value={`${psfResult.positiveFeedback}/10`}
@@ -670,17 +600,11 @@ export default async function AssessmentResultDetailPage({
                 value={`${psfResult.negativeFeedback}/10`}
               />
             </DetailList>
-          </CardContent>
-        </Card>
+</SectionCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Questions &amp; results</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <PsfQuestionsTable rows={responses} />
-          </CardContent>
-        </Card>
+        <SectionCard title="Questions &amp; results">
+<PsfQuestionsTable rows={responses} />
+</SectionCard>
       </AppShell>
     )
   }
@@ -786,12 +710,8 @@ export default async function AssessmentResultDetailPage({
         />
       </div>
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Summary</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {result.scoringEnabled ? (
+      <SectionCard title="Summary">
+{result.scoringEnabled ? (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:gap-6">
               <div>
                 <p className="text-sm text-muted-foreground">Total score</p>
@@ -815,8 +735,7 @@ export default async function AssessmentResultDetailPage({
                 {formatNavDate(result.assessmentDate)}
               </p>
             </div>
-          )}
-          {result.scoringEnabled && functionalImpairmentLabel ? (
+          )}{result.scoringEnabled && functionalImpairmentLabel ? (
             <p className="text-sm">
               <span className="font-medium text-muted-foreground">
                 Functional impairment:{" "}
@@ -824,8 +743,7 @@ export default async function AssessmentResultDetailPage({
               {functionalImpairmentLabel}
             </p>
           ) : null}
-        </CardContent>
-      </Card>
+</SectionCard>
 
       <div className="space-y-3">
         <h2 className="text-lg font-semibold tracking-tight">
@@ -834,11 +752,11 @@ export default async function AssessmentResultDetailPage({
         {answerSections.length > 0 ? (
           <AnswerSections sections={answerSections} />
         ) : (
-          <Card>
-            <CardContent className="py-10 text-center text-muted-foreground">
+          <SectionCard>
+            <p className="text-sm text-muted-foreground">
               No response data available.
-            </CardContent>
-          </Card>
+            </p>
+          </SectionCard>
         )}
       </div>
     </AppShell>

@@ -7,12 +7,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { CRISIS_PLAN_STATUS_CONFIG } from "@/lib/status"
 import { formatDate } from "@/lib/dates/format"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import {
   loadCrisisPlanForPractice,
@@ -107,12 +102,8 @@ export default async function CrisisPlanViewPage({
         autoOpenSend={openSend === "1"}
       />
 
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>Version history</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ul className="space-y-2">
+      <SectionCard title="Version history">
+<ul className="space-y-2">
             {versions.map((version) => (
               <li key={version.crisisPlanId}>
                 <Link
@@ -134,8 +125,7 @@ export default async function CrisisPlanViewPage({
               </li>
             ))}
           </ul>
-        </CardContent>
-      </Card>
+</SectionCard>
     </AppShell>
   )
 }

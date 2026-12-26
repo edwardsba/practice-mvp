@@ -1,7 +1,7 @@
 /**
  * Guard (LS-6, DP-6, PG-1, CL-7): a status badge may only be the status of
  * NameWithStatus or RecordStatusLine, the badge of PageHeader, the value of a
- * DetailLine, in a table cell, or in a ClientPanel heading.
+ * DetailLine, in a table cell, or in a SectionCard heading.
  * Named places that are not those are listed with a reason.
  */
 
@@ -69,7 +69,7 @@ function allowedPlace(node: ts.Node, parsed: ReturnType<typeof parseSource>): bo
     if (ts.isJsxElement(current) || ts.isJsxSelfClosingElement(current)) {
       const opening = ts.isJsxElement(current) ? current.openingElement : current
       const owner = tagName(opening.tagName, parsed)
-      if (owner === "TableCell" || owner === "ClientPanel" || owner === "CardCorner") return true
+      if (owner === "TableCell" || owner === "SectionCard" || owner === "CardCorner") return true
     }
     child = current
     current = current.parent

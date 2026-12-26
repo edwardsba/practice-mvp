@@ -11,8 +11,9 @@ import { join } from "node:path"
 
 import {
   REPO_ROOT,
-  collectJsxElements,
   parseSource,
+  resolveImportedName,
+  ts,
   walkRepoFiles,
 } from "@/lib/ui/guard-tools"
 
@@ -31,31 +32,49 @@ const DRAWERS = new Set([
 ])
 
 /** Places that are not one of the allowed homes. The look does not change. */
-const NAMED: Record<string, string> = {
-  "components/calendar/calendar-timed-grid.tsx": "calendar design later",
-  "app/clients/[client_id]/reports/new/report-form.tsx": "decided with cards and sections",
-  "components/clients/referral-funding-quick-view.tsx": "decided with cards and sections",
-  "components/funding/claims-funding-page.tsx": "decided with cards and sections",
-  "app/session-notes/[session_note_id]/page.tsx": "decided with cards and sections",
+const NAMED: { file: string; badge: string; reason: string }[] = [
+  { file: "components/calendar/calendar-timed-grid.tsx", badge: "PsqStatusBadge", reason: "calendar design later" },
+  { file: "app/clients/[client_id]/reports/new/report-form.tsx", badge: "PsqStatusBadge", reason: "decided with cards and sections" },
+  { file: "app/clients/[client_id]/reports/new/report-form.tsx", badge: "AsqStatusBadge", reason: "decided with cards and sections" },
+  { file: "components/clients/referral-funding-quick-view.tsx", badge: "StatusBadge", reason: "decided with cards and sections" },
+  { file: "components/funding/claims-funding-page.tsx", badge: "StatusBadge", reason: "decided with cards and sections" },
+  { file: "app/session-notes/[session_note_id]/page.tsx", badge: "MseStatusBadge", reason: "decided with cards and sections" },
+]
+
+const PROP_HOMES: Record<string, string> = {
+  NameWithStatus: "status",
+  RecordStatusLine: "status",
+  PageHeader: "badge",
+  DetailLine: "value",
 }
 
-const ALLOWED_PARENTS = new Set([
-  "NameWithStatus",
-  "RecordStatusLine",
-  "PageHeader",
-  "DetailLine",
-  "TableCell",
-  "Table",
-  "ClientPanel",
-  "CardCorner",
-])
+function tagName(tag: ts.JsxTagNameExpression, parsed: ReturnType<typeof parseSource>): string {
+  const local = tag.getText()
+  const resolved = local.includes(".") ? resolveImportedName(parsed, local) : local
+  const name = resolved.includes(".") ? resolved.split(".").pop()! : resolved
+  return name === "default" ? local : name
+}
 
-function insideAllowed(element: { parent: { realName: string; parent: unknown } | null }): boolean {
-  let parent = element.parent
-  while (parent) {
-    if (ALLOWED_PARENTS.has(parent.realName)) return true
-    parent = parent.parent as typeof parent
+function allowedPlace(node: ts.Node, parsed: ReturnType<typeof parseSource>): boolean {
+  let current: ts.Node | undefined = node.parent
+  let child: ts.Node = node
+  while (current) {
+    if (ts.isJsxAttribute(current) && ts.isIdentifier(current.name)) {
+      const opening = current.parent?.parent
+      if (opening && (ts.isJsxOpeningElement(opening) || ts.isJsxSelfClosingElement(opening))) {
+        const owner = tagName(opening.tagName, parsed)
+        if (PROP_HOMES[owner] === current.name.text) return true
+      }
+    }
+    if (ts.isJsxElement(current) || ts.isJsxSelfClosingElement(current)) {
+      const opening = ts.isJsxElement(current) ? current.openingElement : current
+      const owner = tagName(opening.tagName, parsed)
+      if (owner === "TableCell" || owner === "ClientPanel" || owner === "CardCorner") return true
+    }
+    child = current
+    current = current.parent
   }
+  void child
   return false
 }
 
@@ -63,14 +82,25 @@ export function checkNameStatusSource(rel: string, source: string): string[] {
   if (!/\.(ts|tsx)$/.test(rel)) return []
   if (rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) return []
   if (!rel.startsWith("app/") && !rel.startsWith("components/")) return []
-  if (DRAWERS.has(rel) || NAMED[rel]) return []
+  if (DRAWERS.has(rel)) return []
   const parsed = parseSource(rel, source)
   const hits: string[] = []
-  for (const element of collectJsxElements(parsed)) {
-    if (!BADGES.has(element.realName)) continue
-    if (insideAllowed(element)) continue
-    hits.push(`${rel}: a status badge is drawn outside its allowed place`)
+  const visit = (node: ts.Node) => {
+    const opening = ts.isJsxElement(node)
+      ? node.openingElement
+      : ts.isJsxSelfClosingElement(node)
+        ? node
+        : null
+    if (opening) {
+      const badge = tagName(opening.tagName, parsed)
+      if (BADGES.has(badge) && !allowedPlace(opening, parsed)) {
+        const named = NAMED.some((row) => row.file === rel && row.badge === badge && row.reason)
+        if (!named) hits.push(`${rel}: a status badge is drawn outside its allowed place`)
+      }
+    }
+    ts.forEachChild(node, visit)
   }
+  visit(parsed.sf)
   return hits
 }
 

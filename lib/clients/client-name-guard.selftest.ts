@@ -21,31 +21,30 @@ const ALLOWED: { file: string; expression: string; whose: string }[] = [
   { file: "lib/contacts/format.ts", expression: "`${lastName}, ${firstName}`", whose: "a professional" },
   { file: "lib/practitioner/format.ts", expression: "nameParts.filter(Boolean).join(\" \")", whose: "a practitioner" },
   { file: "lib/practitioner/format.ts", expression: "[firstName, profile.lastName.trim()].filter(Boolean).join(\" \")", whose: "a practitioner" },
-  { file: "lib/practitioner/format.ts", expression: "[profile.firstName.trim(), profile.lastName.trim()]", whose: "a practitioner" },
-  { file: "lib/assessments/form-lists.ts", expression: "[entry.firstName?.trim(), entry.lastName?.trim()]", whose: "another person on an assessment" },
-  { file: "lib/client-background/professionals.ts", expression: "[professional.title?.trim(), professional.firstName.trim(), professional.lastName.trim()]", whose: "a professional" },
-  { file: "lib/client-background/history-tree.ts", expression: "[professional.title?.trim(), professional.firstName.trim(), professional.lastName.trim()]", whose: "a professional" },
-  { file: "lib/reports/generate-background-report.ts", expression: "[referral.title?.trim(), referral.firstName.trim(), referral.lastName.trim()]", whose: "a referrer" },
-  { file: "lib/reports/load-background-report-source.ts", expression: "[practitioner.firstName.trim(), practitioner.lastName.trim()]", whose: "a practitioner" },
-  { file: "lib/actions/intake-link.ts", expression: "[row.title, row.firstName, row.lastName]", whose: "a professional" },
+  { file: "lib/practitioner/format.ts", expression: "[profile.firstName.trim(), profile.lastName.trim()] .filter(Boolean) .join(\" \")", whose: "a practitioner" },
+  { file: "lib/assessments/form-lists.ts", expression: "[entry.firstName?.trim(), entry.lastName?.trim()] .filter(Boolean) .join(\" \")", whose: "another person on an assessment" },
+  { file: "lib/client-background/professionals.ts", expression: "[professional.title?.trim(), professional.firstName.trim(), professional.lastName.trim()] .filter(Boolean) .join(\" \")", whose: "a professional" },
+  { file: "lib/client-background/history-tree.ts", expression: "[professional.title?.trim(), professional.firstName.trim(), professional.lastName.trim()].filter(Boolean).join(\" \")", whose: "a professional" },
+  { file: "lib/reports/generate-background-report.ts", expression: "[referral.title?.trim(), referral.firstName.trim(), referral.lastName.trim()].filter(Boolean).join(\" \")", whose: "a referrer" },
+  { file: "lib/reports/load-background-report-source.ts", expression: "[practitioner.firstName.trim(), practitioner.lastName.trim()].filter(Boolean).join(\" \")", whose: "a practitioner" },
+  { file: "lib/actions/intake-link.ts", expression: "[row.title, row.firstName, row.lastName] .map((part) => part?.trim()) .filter(Boolean) .join(\" \")", whose: "a professional" },
   { file: "lib/actions/intake-link.ts", expression: "[row.title, row.firstName, row.lastName].filter(Boolean).join(\" \")", whose: "a professional" },
-  { file: "components/funding/funding-approval-form.tsx", expression: "referrer.firstName.trim()", whose: "a referrer" },
+  { file: "lib/actions/intake-link.ts", expression: "[pro?.title, pro?.firstName, pro?.lastName] .filter(Boolean) .join(\" \")", whose: "a professional" },
+  { file: "components/funding/funding-approval-form.tsx", expression: "[ referrer.title?.trim(), referrer.firstName.trim(), referrer.lastName.trim(), ] .filter(Boolean) .join(\" \")", whose: "a referrer" },
   { file: "lib/reports/filename.ts", expression: "`${datePrefix}_Confidential_${titleSlug}_${clientLastName}_${clientFirstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
   { file: "lib/reports/filename-sage-sr-diagnostic.ts", expression: "`${datePrefix}_Confidential_${titleSlug}_${lastName}_${firstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
   { file: "lib/treatment-plans/filename.ts", expression: "`${today}_Confidential_Treatment_Plan_v${versionNumber}_${lastName}_${firstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
   { file: "lib/crisis-plan/filename.ts", expression: "`${today}_Confidential_Crisis_Plan_v${versionNumber}_${lastName}_${firstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
   { file: "app/session-notes/actions.ts", expression: "`${note.sessionDate}_Confidential_Session_Note_${note.clientLastName}_${note.clientFirstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
   { file: "app/api/session-notes/[session_note_id]/pdf/route.ts", expression: "`${note.sessionDate}_Confidential_Session_Note_${note.clientLastName}_${note.clientFirstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
-  { file: "app/funding/approvals/[approval_id]/page.tsx", expression: "`${approval.referrerLastName}, ${approval.referrerFirstName}", whose: "a referrer" },
-  { file: "components/report/report-document.tsx", expression: "snapshot.recipient?.firstName", whose: "a referrer" },
-  { file: "lib/reports/generate-pdf.ts", expression: "snapshot.recipient.firstName", whose: "a referrer" },
-  { file: "lib/actions/intake-link.ts", expression: "row.firstName, row.lastName", whose: "a professional" },
-  { file: "lib/actions/intake-link.ts", expression: "pro?.firstName, pro?.lastName", whose: "a professional" },
-  { file: "lib/client-background/intake-professional-name.ts", expression: "parts.firstName, parts.lastName", whose: "a professional" },
-  { file: "lib/client-background/medication.ts", expression: "professional.firstName.trim()", whose: "a professional" },
-  { file: "lib/funding/claims-page.ts", expression: "input.referrerLastName", whose: "a referrer" },
-  { file: "lib/funding/referral.ts", expression: "input.referrer.firstName.trim()", whose: "a referrer" },
-  { file: "lib/medical-contacts/rules.ts", expression: "professional.firstName.trim()", whose: "a professional" },
+  { file: "app/funding/approvals/[approval_id]/page.tsx", expression: "`${approval.referrerLastName}, ${approval.referrerFirstName}${ approval.referrerOrganisationName ? ` — ${approval.referrerOrganisationName}` : \"\" }`", whose: "a referrer" },
+  { file: "components/report/report-document.tsx", expression: "[ snapshot.recipient?.title, snapshot.recipient?.firstName, snapshot.recipient?.lastName, ] .filter(Boolean) .join(\" \")", whose: "a referrer" },
+  { file: "lib/reports/generate-pdf.ts", expression: "[ snapshot.recipient.title, snapshot.recipient.firstName, snapshot.recipient.lastName, ] .filter(Boolean) .join(\" \")", whose: "a referrer" },
+  { file: "lib/client-background/intake-professional-name.ts", expression: "[parts.title, parts.firstName, parts.lastName] .map((part) => part?.trim()) .filter(Boolean) .join(\" \")", whose: "a professional" },
+  { file: "lib/client-background/medication.ts", expression: "[ professional.title?.trim(), professional.firstName.trim(), professional.lastName.trim(), ] .filter(Boolean) .join(\" \")", whose: "a professional" },
+  { file: "lib/funding/claims-page.ts", expression: "[ input.referrerTitle?.trim(), first, input.referrerLastName?.trim(), ] .filter(Boolean) .join(\" \")", whose: "a referrer" },
+  { file: "lib/funding/referral.ts", expression: "[ input.referrer.title?.trim(), input.referrer.firstName.trim(), input.referrer.lastName.trim(), ] .filter(Boolean) .join(\" \")", whose: "a referrer" },
+  { file: "lib/medical-contacts/rules.ts", expression: "[ professional.title?.trim(), professional.firstName.trim(), professional.lastName.trim(), ] .filter(Boolean) .join(\" \")", whose: "a professional" },
 ]
 
 function endsWithName(name: string, suffix: "firstname" | "lastname"): boolean {
@@ -135,12 +134,20 @@ function expressionsIn(node: ts.JsxElement | ts.JsxFragment): ts.Expression[] {
   return found
 }
 
-function arrayExpressions(expr: ts.Expression): ts.Expression[] {
+function arrayExpressions(expr: ts.Expression, bindings: Bindings): ts.Expression[] {
   let current = unwrap(expr)
+  if (ts.isIdentifier(current)) {
+    const value = bindings.values.get(current.text)
+    if (value) current = unwrap(value)
+  }
   while (ts.isCallExpression(current) && ts.isPropertyAccessExpression(current.expression)) {
     const method = current.expression.name.text
     if (method === "filter" || method === "map") {
       current = unwrap(current.expression.expression)
+      if (ts.isIdentifier(current)) {
+        const value = bindings.values.get(current.text)
+        if (value) current = unwrap(value)
+      }
       continue
     }
     break
@@ -153,8 +160,13 @@ function hasPair(kinds: Array<"first" | "last" | null>): boolean {
   return kinds.includes("first") && kinds.includes("last")
 }
 
+function squash(text: string): string {
+  return text.replace(/\s+/g, " ").trim()
+}
+
 function allowed(rel: string, text: string): boolean {
-  return ALLOWED.some((row) => row.file === rel && text.includes(row.expression))
+  const node = squash(text)
+  return ALLOWED.some((row) => row.file === rel && node === squash(row.expression))
 }
 
 export function checkClientNameSource(rel: string, source: string): string[] {
@@ -184,7 +196,7 @@ export function checkClientNameSource(rel: string, source: string): string[] {
       texts = parts
       how = "+"
     } else if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === "join") {
-      texts = arrayExpressions(node.expression.expression)
+      texts = arrayExpressions(node.expression.expression, bindings)
       how = "join"
     } else if (ts.isJsxElement(node) || ts.isJsxFragment(node)) {
       texts = expressionsIn(node)
@@ -213,6 +225,10 @@ const brokenDestructure = `export function n(client) { const { firstName, lastNa
 const brokenFilterJoin = `export function n(client) { return [client.lastName, client.firstName].filter(Boolean).join(", ") }`
 const brokenNested = `export function n(client) { return <p><b>{client.lastName}</b>, <span>{client.firstName}</span></p> }`
 const brokenTrim = `export function n(client) { return \`\${client.firstName.trim()} \${client.lastName.trim()}\` }`
+const brokenConstants = `export function n(client) { const first = client.firstName; const last = client.lastName; return \`\${first} \${last}\` }`
+const brokenNullish = `export function n(client) { return \`\${client.firstName ?? ""} \${client.lastName || ""}\` }`
+const brokenMapJoin = `export function n(client) { return [client.firstName, client.lastName].map((part) => part).join(" ") }`
+const brokenHeldJoin = `export function n(client) { const parts = [client.firstName, client.lastName]; return parts.join(" ") }`
 const correct = `import { clientNameOnScreen } from "@/lib/clients/client-name"\nexport function n(client) { return clientNameOnScreen(client) }`
 const saving = `export function n(contact) { if (!contact.firstName.trim() || !contact.lastName.trim()) return }`
 const fields = `export function n(client) { return <><input value={client.firstName} /><input value={client.lastName} /></> }`
@@ -228,6 +244,10 @@ assert.ok(checkClientNameSource("app/example.tsx", brokenDestructure).length > 0
 assert.ok(checkClientNameSource("app/example.tsx", brokenFilterJoin).length > 0)
 assert.ok(checkClientNameSource("app/example.tsx", brokenNested).length > 0)
 assert.ok(checkClientNameSource("app/example.tsx", brokenTrim).length > 0)
+assert.ok(checkClientNameSource("app/example.tsx", brokenConstants).length > 0)
+assert.ok(checkClientNameSource("app/example.tsx", brokenNullish).length > 0)
+assert.ok(checkClientNameSource("app/example.tsx", brokenMapJoin).length > 0)
+assert.ok(checkClientNameSource("app/example.tsx", brokenHeldJoin).length > 0)
 assert.deepEqual(checkClientNameSource("app/example.tsx", correct), [])
 assert.deepEqual(checkClientNameSource("app/example.tsx", saving), [])
 assert.deepEqual(checkClientNameSource("app/example.tsx", fields), [])

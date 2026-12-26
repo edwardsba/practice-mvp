@@ -46,8 +46,8 @@
 | Typing in a document | `DocumentTextField` in `components/shared/fields/document-text-field.tsx` | FD-14 | `lib/ui/fields-guard.selftest.ts` |
 | Date tools | `components/shared/date-fields/` | DT-8 | `lib/ui/date-fields-guard.selftest.ts` |
 | Details | `components/shared/details/` | DP | `lib/ui/details-guard.selftest.ts` |
-| Name and status chip | `NameWithStatus` in `components/shared/details/` | LS-6, DP-6, PG-1, CL-7 | `lib/ui/name-status-guard.selftest.ts`, `components/shared/details/name-with-status.dom.selftest.tsx` |
-| Client names | `lib/clients/client-name.ts` | TX-6 | `lib/clients/client-name-guard.selftest.ts`, `lib/clients/client-name.selftest.ts` |
+| Name and status chip | `NameWithStatus` in `components/shared/details/` | LS-6, DP-6, PG-1, CL-7 | `lib/ui/name-status-guard.selftest.ts` (fails by default), `components/shared/details/name-with-status.dom.selftest.tsx` |
+| Client names | `lib/clients/client-name.ts` | TX-6 | `lib/clients/client-name-guard.selftest.ts` (fails by default), `lib/clients/client-name.selftest.ts` |
 | Lists | `RecordList` in `components/shared/record-list/`, with `RecordStatusLine` for each extra status | LS-1, LS-5, LS-6 | `lib/ui/record-list-guard.selftest.ts`, `components/shared/record-list/record-list.dom.selftest.tsx` |
 | Status words | `lib/status/index.ts` | CL-7 | `lib/ui/record-list-guard.selftest.ts` |
 | Treating professionals | `components/medical-contacts/treating-professionals.tsx` | DT-6 | `lib/ui/details-guard.selftest.ts` |

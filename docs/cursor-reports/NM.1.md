@@ -165,7 +165,7 @@ The name guard now fails if any of those leftover full-name joins come back for 
 
 # Round NM.1.1 — checks that really guard the two rules
 
-Branch stayed `test/nm1-names-chips` at `30b395e20335eaefe4516453d956168bf1c17b74`. The branch had not moved. Not merged to `main`. No migration. No database writes.
+Branch `test/nm1-1-checks` from `main` at `275e2aeb5afe2dcfeda5b842bc0f69e7488d7ddd`. `main` had not moved. Pushed only. No pull request. Not merged. No migration. No database writes.
 
 ## What changed
 
@@ -174,7 +174,7 @@ Branch stayed `test/nm1-names-chips` at `30b395e20335eaefe4516453d956168bf1c17b7
 - The chip guard fails by default. A status badge may only be the status of `NameWithStatus` or `RecordStatusLine`, the badge of `PageHeader`, the value of a `DetailLine`, in a table cell, or in a `ClientPanel` heading. The calendar, the report form picker, the claims quick view, the claims folding cards and the session note MSE block are named, with a reason. Their look is unchanged.
 - Adding a client from the appointment form carries first name, preferred name and last name. The label is written by `clientNameOnScreen`.
 - `clientNameOnRecord` takes only first and last name. `preferredName` is out of the report snapshot.
-- Design guide TX-6, LS-6 and the change log.
+- Design guide TX-6, LS-6, GU-9 and the change log. The name allow list is file and the exact expression. The chip allow list names the file and the badge, with the reason.
 
 ## Checks
 

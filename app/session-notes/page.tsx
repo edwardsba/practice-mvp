@@ -1,29 +1,19 @@
-import Link from "next/link"
-
 import { SessionNotesFilter } from "@/app/session-notes/session-notes-filter"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
-import { AsqStatusBadge } from "@/components/session-notes/asq-status-badge"
-import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { StatusBadge } from "@/components/ui/status-badge"
+import { RecordList } from "@/components/shared/record-list"
+import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
 import { formatClientNameLastFirst } from "@/lib/appointments/format"
 import { requirePractitionerContext } from "@/lib/auth"
-import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
 import {
   SESSION_NOTE_FILTER_VALUES,
   type SessionNoteFilter,
 } from "@/lib/session-notes/constants"
 import {
+  asqListStatus,
   formatSessionNoteDate,
   formatSessionNoteTime,
+  psqListStatus,
 } from "@/lib/session-notes/format"
 import { loadSessionNotesForPractice } from "@/lib/session-notes/load"
 
@@ -63,84 +53,33 @@ export default async function SessionNotesPage({
         <SessionNotesFilter currentFilter={filter} clientId={clientId} />
       </div>
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Time</TableHead>
-              <TableHead>Client</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>PSQ</TableHead>
-              <TableHead>ASQ</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {notes.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={6}
-                  className="h-20 text-center text-muted-foreground"
-                >
-                  No session notes yet.
-                </TableCell>
-              </TableRow>
-            ) : (
-              notes.map((note) => {
-                const clientName = formatClientNameLastFirst(
-                  note.clientFirstName,
-                  note.clientLastName
-                )
-                const noteHref = `/session-notes/${note.sessionNoteId}`
-
-                return (
-                  <TableRow
-                    key={note.sessionNoteId}
-                    className="cursor-pointer hover:bg-muted/50"
-                  >
-                    <TableCell>
-                      <Link href={noteHref} className="block">
-                        {formatSessionNoteDate(note.sessionDate)}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={noteHref} className="block">
-                        {formatSessionNoteTime(note.sessionTime)}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={noteHref} className="block">
-                        {clientName}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={noteHref} className="block">
-                        <StatusBadge
-                          status={note.status}
-                          statusMap={SESSION_NOTE_STATUS_CONFIG}
-                        />
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={noteHref} className="block">
-                        <PsqStatusBadge
-                          sentAt={note.preSessionBatterySentAt}
-                          psqBatteryStatus={note.psqBatteryStatus}
-                        />
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={noteHref} className="block">
-                        <AsqStatusBadge asqCompleted={note.asqCompleted} />
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/session-notes"
+        empty="No session notes yet."
+        columns={[
+          { id: "client", label: "Client", part: "name" },
+          { id: "date", label: "Date", part: "fact" },
+          { id: "time", label: "Time", part: "fact" },
+          { id: "status", label: "Status", part: "status" },
+          { id: "psq", label: "PSQ", part: "hidden" },
+          { id: "asq", label: "ASQ", part: "hidden" },
+        ]}
+        items={notes.map((note) => ({
+          key: note.sessionNoteId,
+          href: `/session-notes/${note.sessionNoteId}`,
+          cells: {
+            client: formatClientNameLastFirst(
+              note.clientFirstName,
+              note.clientLastName
+            ),
+            date: formatSessionNoteDate(note.sessionDate),
+            time: formatSessionNoteTime(note.sessionTime),
+            status: { status: note.status, statusMap: SESSION_NOTE_STATUS_CONFIG },
+            psq: psqListStatus(note.preSessionBatterySentAt, note.psqBatteryStatus),
+            asq: asqListStatus(note.asqCompleted),
+          },
+        }))}
+      />
     </AppShell>
   )
 }

@@ -1,25 +1,13 @@
-import Link from "next/link"
-
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import { RecordList } from "@/components/shared/record-list"
 import { getAssessmentDefinitions } from "@/lib/actions/assessment-definitions"
 import { nicknameOf, templateLabelOf } from "@/lib/assessments/assessment-names"
 import { requirePractitionerContext } from "@/lib/auth"
+import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
 
 function formatYesNo(value: boolean) {
   return value ? "Yes" : "No"
-}
-
-function formatStatus(isActive: boolean) {
-  return isActive ? "Active" : "Inactive"
 }
 
 export default async function AssessmentDefinitionsPage() {
@@ -33,59 +21,35 @@ export default async function AssessmentDefinitionsPage() {
         title="Assessment definitions"
       />
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Code</TableHead>
-              <TableHead>Template</TableHead>
-              <TableHead>Questions</TableHead>
-              <TableHead>Client completable</TableHead>
-              <TableHead>Practitioner completable</TableHead>
-              <TableHead>Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {definitions.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={7}
-                  className="h-20 text-center text-muted-foreground"
-                >
-                  No assessment definitions found.
-                </TableCell>
-              </TableRow>
-            ) : (
-              definitions.map((definition) => {
-                const nickname = nicknameOf(definition)
-                return (
-                  <TableRow key={definition.assessmentDefinitionId}>
-                    <TableCell>
-                      <Link
-                        href={`/settings/assessments/${encodeURIComponent(definition.assessmentCode)}`}
-                        className="font-medium text-primary hover:underline"
-                      >
-                        {nickname}
-                      </Link>
-                    </TableCell>
-                    <TableCell>{definition.assessmentCode}</TableCell>
-                    <TableCell>{templateLabelOf(definition.template)}</TableCell>
-                    <TableCell>{definition.elementCount}</TableCell>
-                    <TableCell>
-                      {formatYesNo(definition.clientCompletable)}
-                    </TableCell>
-                    <TableCell>
-                      {formatYesNo(definition.practitionerCompletable)}
-                    </TableCell>
-                    <TableCell>{formatStatus(definition.isActive)}</TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/settings/assessments"
+        empty="No assessment definitions found."
+        columns={[
+          { id: "name", label: "Name", part: "name" },
+          { id: "code", label: "Code", part: "hidden" },
+          { id: "template", label: "Template", part: "fact" },
+          { id: "questions", label: "Questions", part: "hidden" },
+          { id: "client", label: "Client completable", part: "hidden" },
+          { id: "practitioner", label: "Practitioner completable", part: "hidden" },
+          { id: "status", label: "Status", part: "status" },
+        ]}
+        items={definitions.map((definition) => ({
+          key: definition.assessmentDefinitionId,
+          href: `/settings/assessments/${encodeURIComponent(definition.assessmentCode)}`,
+          cells: {
+            name: nicknameOf(definition),
+            code: definition.assessmentCode,
+            template: templateLabelOf(definition.template),
+            questions: definition.elementCount,
+            client: formatYesNo(definition.clientCompletable),
+            practitioner: formatYesNo(definition.practitionerCompletable),
+            status: {
+              status: definition.isActive ? "active" : "inactive",
+              statusMap: ACTIVE_STATUS_CONFIG,
+            },
+          },
+        }))}
+      />
     </AppShell>
   )
 }

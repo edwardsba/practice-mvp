@@ -80,6 +80,27 @@ export const AGREEMENT_STATUS_CONFIG: Record<string, StatusConfig> = {
   accepted: { label: "Accepted", variant: "success" },
 }
 
+/** Active is green. Inactive is grey. Used for types, fees, templates and definitions. */
+export const ACTIVE_STATUS_CONFIG: Record<string, StatusConfig> = {
+  active: { label: "Active", variant: "success" },
+  inactive: { label: "Inactive", variant: "muted" },
+}
+
+export const COMMUNICATION_STATUS_CONFIG: Record<string, StatusConfig> = {
+  sent: { label: "Sent", variant: "success" },
+  failed: { label: "Failed", variant: "destructive" },
+}
+
+export const TREATMENT_PLAN_STATUS_CONFIG: Record<string, StatusConfig> = {
+  active: { label: "Active", variant: "success" },
+  superseded: { label: "Superseded", variant: "muted" },
+}
+
+export const CRISIS_PLAN_STATUS_CONFIG: Record<string, StatusConfig> = {
+  active: { label: "Active", variant: "success" },
+  inactive: { label: "Inactive", variant: "muted" },
+}
+
 export function getStatusConfig(
   map: Record<string, StatusConfig>,
   status: string

@@ -2,15 +2,8 @@ import Link from "next/link"
 
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
+import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { getReportTypes } from "@/lib/actions/report-types"
 import { requirePractitionerContext } from "@/lib/auth"
 import { REPORT_TEMPLATE_LABELS, resolveTemplateKey } from "@/lib/reports/templates"
@@ -31,53 +24,22 @@ export default async function ReportTypesPage() {
         }
       />
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Template</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {types.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={2}
-                  className="h-20 text-center text-muted-foreground"
-                >
-                  No report types yet.
-                </TableCell>
-              </TableRow>
-            ) : (
-              types.map((rt) => {
-                const typeHref = `/settings/report-types/${rt.reportTypeId}`
-
-                return (
-                  <TableRow
-                    key={rt.reportTypeId}
-                    className="cursor-pointer hover:bg-muted/50"
-                  >
-                    <TableCell>
-                      <Link
-                        href={typeHref}
-                        className="block font-medium text-primary hover:underline"
-                      >
-                        {rt.name}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={typeHref} className="block">
-                        {REPORT_TEMPLATE_LABELS[resolveTemplateKey(rt.templateKey)]}
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/settings/report-types"
+        empty="No report types yet."
+        columns={[
+          { id: "name", label: "Name", part: "name" },
+          { id: "template", label: "Template", part: "fact" },
+        ]}
+        items={types.map((rt) => ({
+          key: rt.reportTypeId,
+          href: `/settings/report-types/${rt.reportTypeId}`,
+          cells: {
+            name: rt.name,
+            template: REPORT_TEMPLATE_LABELS[resolveTemplateKey(rt.templateKey)],
+          },
+        }))}
+      />
     </AppShell>
   )
 }

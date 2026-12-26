@@ -37,6 +37,7 @@ export default async function ProfessionalDetailPage({
 
       <ProfessionalDetails
         data={data}
+        page="/contacts/professionals/[professional_id]"
         editHref={`/contacts/professionals/${professionalId}/edit`}
       />
     </AppShell>

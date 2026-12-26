@@ -1,0 +1,488 @@
+"use client"
+
+import type { ReactNode } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { ChevronRight } from "lucide-react"
+
+import { RecordCard, RecordCardList, RecordStatusLine } from "@/components/shared/details"
+import { StatusBadge } from "@/components/ui/status-badge"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import {
+  getPageEntry,
+  type PageRegistryKey,
+} from "@/lib/navigation/page-registry"
+import type { StatusConfig } from "@/lib/status"
+import { recordListDesignOrThrow } from "@/lib/ui/record-list"
+import { InternalError } from "@/lib/ui/user-message"
+import { statusColours } from "@/lib/ui/status-colours"
+import { cn } from "@/lib/utils"
+
+export type RecordListPart =
+  | "name"
+  | "fact"
+  | "status"
+  | "second-status"
+  | "hidden"
+  | "action"
+
+export type RecordListColumn = {
+  id: string
+  label: string
+  part: RecordListPart
+  /** For text and dates that need the label on a phone, such as a date that is not the item's own. */
+  labelled?: boolean
+}
+
+export type RecordListStatus = {
+  status: string
+  statusMap: Record<string, StatusConfig>
+}
+
+/** A fact or name is plain text or a number. A status column takes a status, or nothing. */
+export type RecordListFact = string | number | null | undefined
+export type RecordListValue = RecordListFact | RecordListStatus
+
+type CellFor<Part extends RecordListPart> = Part extends "action"
+  ? ReactNode
+  : Part extends "status" | "second-status"
+    ? RecordListStatus | null | undefined
+    : Part extends "hidden"
+      ? RecordListValue
+      : RecordListFact
+
+type RecordListCells<Columns extends readonly RecordListColumn[]> = {
+  [Column in Columns[number] as Column["id"]]: CellFor<Column["part"]>
+}
+
+export type RecordListItem<Columns extends readonly RecordListColumn[] = readonly RecordListColumn[]> = {
+  key: string
+  href?: string
+  onOpen?: () => void
+  cells: RecordListCells<Columns>
+  problem?: boolean
+  /** Shown in place of the item, for an edit form that opens on the list. */
+  replace?: ReactNode
+}
+
+const wrap = "min-w-0 break-words [overflow-wrap:anywhere]"
+
+type DrawnItem = {
+  key: string
+  href?: string
+  onOpen?: () => void
+  cells: Record<string, unknown>
+  problem?: boolean
+  replace?: ReactNode
+}
+
+function isStatus(value: unknown): value is RecordListStatus {
+  return Boolean(
+    value &&
+      typeof value === "object" &&
+      "status" in value &&
+      "statusMap" in value &&
+      typeof (value as RecordListStatus).status === "string"
+  )
+}
+
+function isEmpty(value: unknown): boolean {
+  if (value == null || value === false || value === "") return true
+  if (typeof value === "string" && (value.trim() === "" || value.trim() === "—")) return true
+  if (isStatus(value) && !value.status.trim()) return true
+  return false
+}
+
+function plainText(value: unknown): string {
+  if (typeof value === "string" || typeof value === "number") return String(value)
+  if (isStatus(value)) {
+    return value.statusMap[value.status]?.label ?? value.status
+  }
+  return ""
+}
+
+function needsFactLabel(value: unknown): boolean {
+  const text = plainText(value).trim()
+  if (text === "Yes" || text === "No") return true
+  if (/^-?\d+(\.\d+)?$/.test(text)) return true
+  if (/^\$/.test(text)) return true
+  if (/^\d+\s*(of|\/)\s*\d+$/.test(text)) return true
+  if (/^\d+\/10$/.test(text)) return true
+  return false
+}
+
+function withLabel(label: string, text: string): string {
+  if (!text) return text
+  if (text.startsWith(`${label}:`) || text.startsWith(`${label} `)) return text
+  return `${label}: ${text}`
+}
+
+function drawValue(value: unknown): ReactNode {
+  if (isEmpty(value)) return null
+  if (isStatus(value)) {
+    return <StatusBadge status={value.status} statusMap={value.statusMap} />
+  }
+  if (typeof value === "string" || typeof value === "number") return value
+  return null
+}
+
+function opens(item: DrawnItem): boolean {
+  return Boolean(item.href || item.onOpen)
+}
+
+function orderedNames(
+  columns: readonly RecordListColumn[],
+  phoneName?: readonly string[]
+): RecordListColumn[] {
+  const names = columns.filter((column) => column.part === "name")
+  if (!phoneName?.length) return names
+  const byId = new Map(names.map((column) => [column.id, column]))
+  const ordered = phoneName.map((id) => byId.get(id)).filter((column): column is RecordListColumn => Boolean(column))
+  const rest = names.filter((column) => !phoneName.includes(column.id))
+  return [...ordered, ...rest]
+}
+
+function phoneNameNode(
+  columns: readonly RecordListColumn[],
+  item: DrawnItem,
+  phoneName?: readonly string[]
+): ReactNode {
+  const parts = orderedNames(columns, phoneName)
+    .map((column) => {
+      const value = item.cells[column.id]
+      if (isEmpty(value)) return null
+      const text = plainText(value)
+      if (!text) return null
+      if (/^\d+$/.test(text)) return `${column.label} ${text}`
+      return text
+    })
+    .filter((value): value is string => Boolean(value))
+  if (parts.length === 0) return null
+  return parts.join(", ")
+}
+
+function factPieces(
+  columns: readonly RecordListColumn[],
+  item: DrawnItem,
+  includeHidden: boolean
+): ReactNode[] {
+  const pieces: ReactNode[] = []
+  for (const column of columns) {
+    if (column.part !== "fact" && !(includeHidden && column.part === "hidden")) continue
+    const value = item.cells[column.id]
+    if (isEmpty(value)) continue
+    if (isStatus(value)) continue
+    const drawn = drawValue(value)
+    if (drawn == null) continue
+    const auto = column.labelled || needsFactLabel(value)
+    if (auto) pieces.push(withLabel(column.label, plainText(value)))
+    else pieces.push(drawn)
+  }
+  return pieces
+}
+
+function factLine(pieces: ReactNode[]): ReactNode {
+  if (pieces.length === 0) return null
+  if (pieces.every((piece) => typeof piece === "string")) return pieces.join(" · ")
+  return pieces.map((piece, index) => (
+    <span key={index}>
+      {index > 0 ? " · " : null}
+      {piece}
+    </span>
+  ))
+}
+
+function extraStatusLines(
+  columns: readonly RecordListColumn[],
+  item: DrawnItem
+): { label: string; status: ReactNode }[] {
+  const lines: { label: string; status: ReactNode }[] = []
+  for (const column of columns) {
+    if (column.part !== "second-status") continue
+    const value = item.cells[column.id]
+    if (isEmpty(value)) continue
+    const drawn = drawValue(value)
+    if (drawn == null) continue
+    lines.push({ label: column.label, status: drawn })
+  }
+  return lines
+}
+
+function actionNode(columns: readonly RecordListColumn[], item: DrawnItem): ReactNode {
+  const column = columns.find((entry) => entry.part === "action")
+  if (!column) return null
+  const value = item.cells[column.id]
+  if (value == null || value === false || value === "") return null
+  return value as ReactNode
+}
+
+function SlimRow({
+  item,
+  columns,
+  phoneName,
+}: {
+  item: DrawnItem
+  columns: readonly RecordListColumn[]
+  phoneName?: readonly string[]
+}) {
+  const name = phoneNameNode(columns, item, phoneName)
+  const facts = factLine(factPieces(columns, item, false))
+  const status = columns.find((column) => column.part === "status")
+  const statusValue = status ? item.cells[status.id] : null
+  const extras = extraStatusLines(columns, item)
+  const canOpen = opens(item)
+  const body = (
+    <>
+      <span className={cn("min-w-0 flex-1", wrap)}>
+        {name ? <span className={cn("block text-sm font-semibold", wrap)}>{name}</span> : null}
+        {facts ? (
+          <span className={cn("mt-0.5 block text-sm text-muted-foreground", wrap)}>{facts}</span>
+        ) : null}
+        {extras.map((line) => (
+          <RecordStatusLine key={line.label} label={line.label} status={line.status} />
+        ))}
+      </span>
+      {status && !isEmpty(statusValue) ? <span className="shrink-0">{drawValue(statusValue)}</span> : null}
+      {canOpen ? (
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      ) : null}
+    </>
+  )
+  const rowClass =
+    "flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  if (item.href) {
+    return (
+      <Link href={item.href} className={rowClass}>
+        {body}
+      </Link>
+    )
+  }
+  if (item.onOpen) {
+    return (
+      <button type="button" onClick={item.onOpen} className={rowClass}>
+        {body}
+      </button>
+    )
+  }
+  return <div className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left">{body}</div>
+}
+
+function TableView({
+  items,
+  columns,
+  empty,
+}: {
+  items: readonly DrawnItem[]
+  columns: readonly RecordListColumn[]
+  empty: string
+}) {
+  const router = useRouter()
+  const tabNameId = columns.find((column) => column.part === "name")?.id
+  const openItem = (item: DrawnItem) => {
+    if (item.replace) return
+    if (item.onOpen) item.onOpen()
+    else if (item.href) router.push(item.href)
+  }
+
+  return (
+    <div className="rounded-lg border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            {columns.map((column) => (
+              <TableHead key={column.id} className="whitespace-normal">
+                {column.label}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {items.length === 0 ? (
+            <TableRow>
+              <TableCell
+                colSpan={Math.max(columns.length, 1)}
+                className="h-20 whitespace-normal text-center text-muted-foreground"
+              >
+                {empty}
+              </TableCell>
+            </TableRow>
+          ) : (
+            items.map((item) => {
+              if (item.replace) {
+                return (
+                  <TableRow key={item.key}>
+                    <TableCell colSpan={Math.max(columns.length, 1)} className="whitespace-normal">
+                      {item.replace}
+                    </TableCell>
+                  </TableRow>
+                )
+              }
+              const canOpen = opens(item)
+              return (
+                <TableRow
+                  key={item.key}
+                  className={cn(
+                    canOpen && "cursor-pointer hover:bg-muted/50",
+                    item.problem && statusColours.problem.soft
+                  )}
+                  onClick={
+                    canOpen
+                      ? (event) => {
+                          const target = event.target as HTMLElement
+                          const interactive = target.closest("a,button")
+                          if (interactive && !interactive.hasAttribute("data-record-list-name")) {
+                            return
+                          }
+                          openItem(item)
+                        }
+                      : undefined
+                  }
+                >
+                  {columns.map((column) => {
+                    const raw = item.cells[column.id]
+                    const isTabName = column.id === tabNameId
+                    let content: ReactNode
+                    if (column.part === "action") {
+                      content = isEmpty(raw) && raw !== 0 ? "—" : (raw as ReactNode)
+                    } else if (isEmpty(raw)) {
+                      content = "—"
+                    } else {
+                      content = drawValue(raw) ?? "—"
+                    }
+                    if (isTabName && item.href) {
+                      content = (
+                        <Link
+                          href={item.href}
+                          data-record-list-name=""
+                          className={cn("font-semibold", wrap)}
+                        >
+                          {content}
+                        </Link>
+                      )
+                    } else if (isTabName && item.onOpen) {
+                      content = (
+                        <button
+                          type="button"
+                          data-record-list-name=""
+                          className={cn("text-left font-semibold", wrap)}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            item.onOpen?.()
+                          }}
+                        >
+                          {content}
+                        </button>
+                      )
+                    } else if (column.part === "name") {
+                      content = <span className={cn("font-semibold", wrap)}>{content}</span>
+                    }
+                    return (
+                      <TableCell key={column.id} className={cn("whitespace-normal", wrap)}>
+                        {content}
+                      </TableCell>
+                    )
+                  })}
+                </TableRow>
+              )
+            })
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  )
+}
+
+/**
+ * One shared list (LS-1). The page label sets slim rows, cards or a table.
+ * Pages pass the items and columns, never a look.
+ */
+export function RecordList<const Columns extends readonly RecordListColumn[]>({
+  page,
+  items,
+  columns,
+  empty,
+  phoneName,
+}: {
+  page: PageRegistryKey
+  items: readonly RecordListItem<Columns>[]
+  columns: Columns
+  empty: string
+  /** Column ids for the phone name, in order. Changing a heading does not change this. */
+  phoneName?: readonly string[]
+}) {
+  const entry = getPageEntry(page)
+  if (!entry) {
+    throw new InternalError("RecordList needs a registered page")
+  }
+  const design = recordListDesignOrThrow(entry.type, page)
+  const findList = design.phone === "slim"
+  const drawn = items as readonly DrawnItem[]
+
+  if (process.env.NODE_ENV !== "production") {
+    const opensSomething = drawn.some((item) => opens(item) || Boolean(item.replace))
+    const hides = columns.some((column) => column.part === "hidden" || (findList && column.part === "action"))
+    if (hides && items.length > 0 && !opensSomething) {
+      throw new InternalError("RecordList can hide a detail only when the item opens something")
+    }
+    if (design.phone === "cards" && columns.some((column) => column.part === "hidden")) {
+      throw new InternalError("A card shows everything")
+    }
+  }
+
+  const phone =
+    drawn.length === 0 ? (
+      <p className="text-sm text-muted-foreground">{empty}</p>
+    ) : design.phone === "slim" ? (
+      <div className="overflow-hidden rounded-lg border">
+        {drawn.map((item, index) => (
+          <div key={item.key} className={index > 0 ? "border-t" : undefined}>
+            {item.replace ? item.replace : <SlimRow item={item} columns={columns} phoneName={phoneName} />}
+          </div>
+        ))}
+      </div>
+    ) : (
+      <RecordCardList>
+        {drawn.map((item) => {
+          if (item.replace) return <div key={item.key}>{item.replace}</div>
+          const status = columns.find((column) => column.part === "status")
+          const statusValue = status ? item.cells[status.id] : null
+          const facts = factPieces(columns, item, true)
+          return (
+            <RecordCard
+              key={item.key}
+              name={phoneNameNode(columns, item, phoneName)}
+              facts={facts}
+              status={!isEmpty(statusValue) ? drawValue(statusValue) : null}
+              secondStatuses={extraStatusLines(columns, item)}
+              problem={item.problem}
+              href={item.href}
+              onOpen={item.onOpen}
+              action={actionNode(columns, item)}
+            />
+          )
+        })}
+      </RecordCardList>
+    )
+
+  if (design.wide === "cards") {
+    return <div data-record-list="cards">{phone}</div>
+  }
+
+  return (
+    <div className="min-w-0">
+      <div className="sm:hidden" data-record-list={design.phone}>
+        {phone}
+      </div>
+      <div className="hidden sm:block" data-record-list="table">
+        <TableView items={drawn} columns={columns} empty={empty} />
+      </div>
+    </div>
+  )
+}

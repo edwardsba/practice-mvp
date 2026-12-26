@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -11,15 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
+import { psqListStatus } from "@/lib/session-notes/format"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   DetailLine,
@@ -286,103 +279,35 @@ export default async function FundingApprovalDetailPage({
           <CardTitle>Appointments</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>No.</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Time</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>PSQ</TableHead>
-                  <TableHead>Session Note</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {approval.linkedAppointments.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={6}
-                      className="h-16 text-center text-muted-foreground"
-                    >
-                      No linked appointments.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  approval.linkedAppointments.map((appointment, index) => (
-                    <TableRow
-                      key={appointment.appointmentId}
-                      className="cursor-pointer hover:bg-muted/50"
-                    >
-                      <TableCell>
-                        <Link
-                          href={`/appointments/${appointment.appointmentId}`}
-                          className="block"
-                        >
-                          {index + 1}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link
-                          href={`/appointments/${appointment.appointmentId}`}
-                          className="block"
-                        >
-                          {formatAppointmentDate(appointment.appointmentDate)}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link
-                          href={`/appointments/${appointment.appointmentId}`}
-                          className="block"
-                        >
-                          {formatAppointmentTime(appointment.appointmentTime)}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link
-                          href={`/appointments/${appointment.appointmentId}`}
-                          className="block"
-                        >
-                          <StatusBadge
-                            status={appointment.status}
-                            statusMap={APPOINTMENT_STATUS_CONFIG}
-                          />
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link
-                          href={`/appointments/${appointment.appointmentId}`}
-                          className="block"
-                        >
-                          <PsqStatusBadge
-                            sentAt={appointment.preSessionBatterySentAt}
-                            psqBatteryStatus={appointment.psqBatteryStatus}
-                          />
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link
-                          href={`/appointments/${appointment.appointmentId}`}
-                          className="block"
-                        >
-                          {appointment.sessionNoteStatus ? (
-                            <StatusBadge
-                              status={appointment.sessionNoteStatus}
-                              statusMap={SESSION_NOTE_STATUS_CONFIG}
-                            />
-                          ) : (
-                            <span className="text-sm text-muted-foreground">
-                              —
-                            </span>
-                          )}
-                        </Link>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          <RecordList
+            page="/funding/approvals/[approval_id]"
+            empty="No linked appointments."
+            columns={[
+              { id: "no", label: "No.", part: "name" },
+              { id: "date", label: "Date", part: "fact" },
+              { id: "time", label: "Time", part: "fact" },
+              { id: "status", label: "Status", part: "status" },
+              { id: "psq", label: "PSQ", part: "second-status" },
+              { id: "note", label: "Session Note", part: "second-status" },
+            ]}
+            items={approval.linkedAppointments.map((appointment, index) => ({
+              key: appointment.appointmentId,
+              href: `/appointments/${appointment.appointmentId}`,
+              cells: {
+                no: String(index + 1),
+                date: formatAppointmentDate(appointment.appointmentDate),
+                time: formatAppointmentTime(appointment.appointmentTime),
+                status: { status: appointment.status, statusMap: APPOINTMENT_STATUS_CONFIG },
+                psq: psqListStatus(
+                  appointment.preSessionBatterySentAt,
+                  appointment.psqBatteryStatus
+                ),
+                note: appointment.sessionNoteStatus
+                  ? { status: appointment.sessionNoteStatus, statusMap: SESSION_NOTE_STATUS_CONFIG }
+                  : null,
+              },
+            }))}
+          />
         </CardContent>
       </Card>
 
@@ -391,87 +316,55 @@ export default async function FundingApprovalDetailPage({
           <CardTitle>Reporting</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Session</TableHead>
-                  <TableHead>Report Type</TableHead>
-                  <TableHead>Requirement Status</TableHead>
-                  <TableHead>Report Status</TableHead>
-                  <TableHead>Linked Report</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {approval.typeReports.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="h-16 text-center text-muted-foreground"
-                    >
-                      No reporting requirements configured for this approval type.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  approval.typeReports.map((requirement) => {
-                    const requirementStatus = reportingRequirements.find(
-                      (row) =>
-                        row.appointmentNumber === requirement.appointmentNumber
-                    )
-                    const linked = approval.reportLinks.find(
-                      (link) =>
-                        link.appointmentNumber === requirement.appointmentNumber &&
-                        link.simpleReportId
-                    )
-                    return (
-                      <TableRow key={requirement.reportRequirementId}>
-                        <TableCell>{requirement.appointmentNumber}</TableCell>
-                        <TableCell>{requirement.reportType}</TableCell>
-                        <TableCell>
-                          {requirementStatus ? (
-                            <StatusBadge
-                              status={requirementStatus.status}
-                              statusMap={REPORTING_REQUIREMENT_STATUS_CONFIG}
-                            />
-                          ) : (
-                            "—"
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {linked?.reportStatus ? (
-                            <StatusBadge
-                              status={linked.reportStatus}
-                              statusMap={REPORT_STATUS_CONFIG}
-                            />
-                          ) : (
-                            <span className="text-sm text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {linked?.simpleReportId ? (
-                            <Link
-                              href={`/clients/${approval.clientId}/reports/${linked.simpleReportId}`}
-                              className="text-primary hover:underline"
-                            >
-                              View
-                            </Link>
-                          ) : (
-                            <Button variant="outline" size="sm" asChild>
-                              <Link
-                                href={`/clients/${approval.clientId}/reports/new?fundingApprovalId=${approval.fundingApprovalId}&reportRequirementId=${requirement.reportRequirementId}`}
-                              >
-                                Create report
-                              </Link>
-                            </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          <RecordList
+            page="/funding/approvals/[approval_id]"
+            empty="No reporting requirements configured for this approval type."
+            columns={[
+              { id: "session", label: "Session", part: "name" },
+              { id: "type", label: "Report Type", part: "fact" },
+              { id: "requirement", label: "Requirement Status", part: "status" },
+              { id: "report", label: "Report Status", part: "second-status" },
+              { id: "action", label: "Linked Report", part: "action" },
+            ]}
+            items={approval.typeReports.map((requirement) => {
+              const requirementStatus = reportingRequirements.find(
+                (row) => row.appointmentNumber === requirement.appointmentNumber
+              )
+              const linked = approval.reportLinks.find(
+                (link) =>
+                  link.appointmentNumber === requirement.appointmentNumber &&
+                  link.simpleReportId
+              )
+              return {
+                key: requirement.reportRequirementId,
+                href: linked?.simpleReportId
+                  ? `/clients/${approval.clientId}/reports/${linked.simpleReportId}`
+                  : undefined,
+                cells: {
+                  session: requirement.appointmentNumber,
+                  type: requirement.reportType,
+                  requirement: requirementStatus
+                    ? {
+                        status: requirementStatus.status,
+                        statusMap: REPORTING_REQUIREMENT_STATUS_CONFIG,
+                      }
+                    : null,
+                  report: linked?.reportStatus
+                    ? { status: linked.reportStatus, statusMap: REPORT_STATUS_CONFIG }
+                    : null,
+                  action: linked?.simpleReportId ? null : (
+                    <Button variant="outline" size="sm" asChild>
+                      <Link
+                        href={`/clients/${approval.clientId}/reports/new?fundingApprovalId=${approval.fundingApprovalId}&reportRequirementId=${requirement.reportRequirementId}`}
+                      >
+                        Create report
+                      </Link>
+                    </Button>
+                  ),
+                },
+              }
+            })}
+          />
         </CardContent>
       </Card>
     </AppShell>

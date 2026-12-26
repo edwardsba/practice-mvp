@@ -6,16 +6,8 @@ import { AppointmentPanelHost } from "@/components/appointments/appointment-pane
 import { TestAutomationsButton } from "@/app/appointments/test-automations-button"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
-import { StatusBadge } from "@/components/ui/status-badge"
+import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import {
   APPOINTMENT_FILTER_VALUES,
   type AppointmentFilter,
@@ -75,101 +67,45 @@ export default async function AppointmentsPage({
         </div>
       </div>
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Time</TableHead>
-              <TableHead>Client</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Session note</TableHead>
-              <TableHead>Duration</TableHead>
-              <TableHead>Location</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {appointments.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={7}
-                  className="h-20 text-center text-muted-foreground"
-                >
-                  No appointments scheduled.
-                </TableCell>
-              </TableRow>
-            ) : (
-              appointments.map((appointment) => {
-                const clientName = formatClientNameLastFirst(
-                  appointment.clientFirstName,
-                  appointment.clientLastName
-                )
-                const appointmentHref = `/appointments/${appointment.appointmentId}`
-
-                return (
-                  <TableRow
-                    key={appointment.appointmentId}
-                    className="cursor-pointer hover:bg-muted/50"
-                  >
-                    <TableCell>
-                      <Link href={appointmentHref} className="block">
-                        {formatAppointmentDate(appointment.appointmentDate)}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={appointmentHref} className="block">
-                        {formatAppointmentTime(appointment.appointmentTime)}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={appointmentHref} className="block">
-                        {clientName}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={appointmentHref} className="block">
-                        <StatusBadge
-                          status={appointment.status}
-                          statusMap={APPOINTMENT_STATUS_CONFIG}
-                        />
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={appointmentHref} className="block">
-                        {appointment.sessionNoteStatus ? (
-                          <StatusBadge
-                            status={appointment.sessionNoteStatus}
-                            statusMap={SESSION_NOTE_STATUS_CONFIG}
-                          />
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={appointmentHref} className="block">
-                        {formatAppointmentDuration(appointment.durationMinutes)}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={appointmentHref} className="block">
-                        {appointment.mode === "online"
-                          ? "Online"
-                          : resolveAppointmentLocationText(
-                              appointment.location,
-                              appointment.practiceLocationNickname ?? null,
-                              appointment.practiceAddress ?? null,
-                              appointment.practiceName ?? ""
-                            )}
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/appointments"
+        empty="No appointments scheduled."
+        columns={[
+          { id: "client", label: "Client", part: "name" },
+          { id: "date", label: "Date", part: "fact" },
+          { id: "time", label: "Time", part: "fact" },
+          { id: "status", label: "Status", part: "status" },
+          { id: "note", label: "Session note", part: "second-status" },
+          { id: "duration", label: "Duration", part: "fact" },
+          { id: "location", label: "Location", part: "hidden" },
+        ]}
+        items={appointments.map((appointment) => ({
+          key: appointment.appointmentId,
+          href: `/appointments/${appointment.appointmentId}`,
+          cells: {
+            client: formatClientNameLastFirst(
+              appointment.clientFirstName,
+              appointment.clientLastName
+            ),
+            date: formatAppointmentDate(appointment.appointmentDate),
+            time: formatAppointmentTime(appointment.appointmentTime),
+            status: { status: appointment.status, statusMap: APPOINTMENT_STATUS_CONFIG },
+            note: appointment.sessionNoteStatus
+              ? { status: appointment.sessionNoteStatus, statusMap: SESSION_NOTE_STATUS_CONFIG }
+              : null,
+            duration: formatAppointmentDuration(appointment.durationMinutes),
+            location:
+              appointment.mode === "online"
+                ? "Online"
+                : resolveAppointmentLocationText(
+                    appointment.location,
+                    appointment.practiceLocationNickname ?? null,
+                    appointment.practiceAddress ?? null,
+                    appointment.practiceName ?? ""
+                  ),
+          },
+        }))}
+      />
       <Suspense fallback={null}>
         <AppointmentPanelHost practiceId={context.practiceId} />
       </Suspense>

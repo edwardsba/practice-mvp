@@ -3,7 +3,8 @@ import Link from "next/link"
 import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
-import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
+import { RecordList } from "@/components/shared/record-list"
+import { psqListStatus } from "@/lib/session-notes/format"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   formatAppointmentTime,
@@ -54,14 +55,25 @@ export default async function DashboardPage() {
             </p>
           </CardHeader>
           <CardContent>
-            {todaysAppointments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No appointments scheduled today.
-              </p>
-            ) : (
-              <ul className="divide-y">
-                {todaysAppointments.map((appt) => {
-                  const locationText =
+            <RecordList
+              page="/dashboard"
+              empty="No appointments scheduled today."
+              columns={[
+                { id: "time", label: "Time", part: "name" },
+                { id: "client", label: "Client", part: "name" },
+                { id: "location", label: "Location", part: "fact" },
+                { id: "psq", label: "PSQ", part: "status" },
+              ]}
+              items={todaysAppointments.map((appt) => ({
+                key: appt.appointmentId,
+                href: `/appointments/${appt.appointmentId}`,
+                cells: {
+                  time: formatAppointmentTime(appt.appointmentTime),
+                  client: formatClientNameLastFirst(
+                    appt.clientFirstName,
+                    appt.clientLastName
+                  ),
+                  location:
                     appt.mode === "online"
                       ? "Online"
                       : resolveAppointmentLocationText(
@@ -69,36 +81,11 @@ export default async function DashboardPage() {
                           appt.practiceLocationNickname,
                           appt.practiceAddress,
                           appt.practiceName
-                        )
-
-                  return (
-                    <li key={appt.appointmentId} className="py-3">
-                      <Link
-                        href={`/appointments/${appt.appointmentId}`}
-                        className="flex flex-col gap-1 hover:underline"
-                      >
-                        <span className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-medium">
-                            {formatAppointmentTime(appt.appointmentTime)} —{" "}
-                            {formatClientNameLastFirst(
-                              appt.clientFirstName,
-                              appt.clientLastName
-                            )}
-                          </span>
-                          <PsqStatusBadge
-                            sentAt={appt.preSessionBatterySentAt}
-                            psqBatteryStatus={appt.psqBatteryStatus}
-                          />
-                        </span>
-                        <span className="text-sm text-muted-foreground">
-                          {locationText}
-                        </span>
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
+                        ),
+                  psq: psqListStatus(appt.preSessionBatterySentAt, appt.psqBatteryStatus),
+                },
+              }))}
+            />
           </CardContent>
         </Card>
 

@@ -16,13 +16,13 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+  PsfQuestionsTable,
+  SageSrCriteriaTable,
+  SageSrDiagnosisTable,
+  SageSrResponseTable,
+  SageSrTraitItemsTable,
+  SageSrTraitTable,
+} from "@/components/assessments/answers/assessment-result-score-tables"
 import {
   assessmentDefinitions,
   assessmentElements,
@@ -99,19 +99,6 @@ interface SageSrPersonalityStructuredData {
   interpreted?: SageSrPersonalityStoredData
   response?: SageSrPersonalityResponseParsedResult
   footerVersion?: string | null
-}
-
-/** Renders an ICD-10 code cell consistently across all three concern tiers — a real
- *  code if one exists, or "Requires clinical determination" if not, regardless of
- *  which tier the diagnosis sits in. Previously the low-concern tier showed a bare
- *  "—" for the same underlying situation (no code, needs a clinical specifier) that
- *  the high-concern tier explained properly — same cause, should read the same way
- *  no matter which table row it lands in. */
-function IcdCodeCell({ icd10Code }: { icd10Code: string | null }) {
-  if (icd10Code) return <>{icd10Code}</>
-  return (
-    <span className="text-muted-foreground">Requires clinical determination</span>
-  )
 }
 
 export default async function AssessmentResultDetailPage({
@@ -401,60 +388,7 @@ export default async function AssessmentResultDetailPage({
               <CardTitle>Possible diagnoses</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="rounded-lg border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Diagnosis</TableHead>
-                      <TableHead className="w-28">Concern</TableHead>
-                      <TableHead className="w-40">ICD-10 code</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {clinician.highConcernDiagnoses.map((diagnosis, index) => (
-                      <TableRow key={`high-${index}`}>
-                        <TableCell className="whitespace-normal font-medium">
-                          {diagnosis.label}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="destructive">High</Badge>
-                        </TableCell>
-                        <TableCell className="tabular-nums">
-                          <IcdCodeCell icd10Code={diagnosis.icd10Code} />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    {clinician.furtherEvaluationSymptomsByDiagnosis.map(
-                      (entry, index) => (
-                        <TableRow key={`medium-${index}`}>
-                          <TableCell className="whitespace-normal font-medium">
-                            {entry.diagnosis}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="warning">Medium</Badge>
-                          </TableCell>
-                          <TableCell className="tabular-nums">
-                            <IcdCodeCell icd10Code={entry.icd10Code} />
-                          </TableCell>
-                        </TableRow>
-                      )
-                    )}
-                    {clinician.absentOrMinimalDiagnoses.map((entry, index) => (
-                      <TableRow key={`low-${index}`}>
-                        <TableCell className="whitespace-normal text-muted-foreground">
-                          {entry.label}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="muted">Low</Badge>
-                        </TableCell>
-                        <TableCell className="tabular-nums text-muted-foreground">
-                          <IcdCodeCell icd10Code={entry.icd10Code} />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <SageSrDiagnosisTable clinician={clinician} />
               <p className="mt-3 text-sm text-muted-foreground">
                 ICD-10 codes are provided as a starting reference only — a licensed
                 clinician determines the actual diagnosis. Codes marked &ldquo;Requires
@@ -520,39 +454,7 @@ export default async function AssessmentResultDetailPage({
             <CardTitle>Raw item responses</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="rounded-lg border">
-              <Table className="table-fixed">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[65%]">Item</TableHead>
-                    <TableHead className="w-[35%]">Response</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {responseItems.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={2}
-                        className="h-20 text-center text-muted-foreground"
-                      >
-                        No response data available.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    responseItems.map((row, index) => (
-                      <TableRow key={index}>
-                        <TableCell className="whitespace-normal">
-                          {row.item}
-                        </TableCell>
-                        <TableCell className="whitespace-normal">
-                          {row.response}
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+            <SageSrResponseTable rows={responseItems} />
           </CardContent>
         </Card>
       </AppShell>
@@ -618,39 +520,7 @@ export default async function AssessmentResultDetailPage({
             <CardTitle>Raw item responses</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="rounded-lg border">
-              <Table className="table-fixed">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[65%]">Item</TableHead>
-                    <TableHead className="w-[35%]">Response</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {responseItems.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={2}
-                        className="h-20 text-center text-muted-foreground"
-                      >
-                        No response data available.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    responseItems.map((row, index) => (
-                      <TableRow key={index}>
-                        <TableCell className="whitespace-normal">
-                          {row.item}
-                        </TableCell>
-                        <TableCell className="whitespace-normal">
-                          {row.response}
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+            <SageSrResponseTable rows={responseItems} />
           </CardContent>
         </Card>
       </AppShell>
@@ -704,45 +574,7 @@ export default async function AssessmentResultDetailPage({
               <CardTitle>Trait concerns</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="rounded-lg border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Trait</TableHead>
-                      <TableHead className="w-28">Concern</TableHead>
-                      <TableHead className="w-40">ICD-10 code</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {highConcernTraits.map((trait, index) => (
-                      <TableRow key={`high-${index}`}>
-                        <TableCell className="whitespace-normal font-medium">
-                          {trait.trait}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="destructive">High</Badge>
-                        </TableCell>
-                        <TableCell className="tabular-nums">
-                          <IcdCodeCell icd10Code={trait.icd10Code} />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    {mediumConcernTraits.map((trait, index) => (
-                      <TableRow key={`medium-${index}`}>
-                        <TableCell className="whitespace-normal font-medium">
-                          {trait.trait}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="warning">Medium</Badge>
-                        </TableCell>
-                        <TableCell className="tabular-nums">
-                          <IcdCodeCell icd10Code={trait.icd10Code} />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <SageSrTraitTable highConcernTraits={highConcernTraits} mediumConcernTraits={mediumConcernTraits} />
               <p className="mt-3 text-sm text-muted-foreground">
                 ICD-10 codes are provided as a starting reference only — a licensed
                 clinician determines the actual diagnosis. Codes marked &ldquo;Requires
@@ -759,40 +591,7 @@ export default async function AssessmentResultDetailPage({
               <CardTitle>DSM-5-TR criteria</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="rounded-lg border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Disorder</TableHead>
-                      <TableHead className="w-32">Criteria met</TableHead>
-                      <TableHead className="w-28">Threshold</TableHead>
-                      <TableHead className="w-40">Meets threshold</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {criteriaScores.map((score) => (
-                      <TableRow key={score.disorder}>
-                        <TableCell className="whitespace-normal font-medium">
-                          {score.disorder}
-                        </TableCell>
-                        <TableCell className="tabular-nums">
-                          {score.criteriaMet} of {score.totalCriteria}
-                        </TableCell>
-                        <TableCell className="tabular-nums">
-                          ≥{score.thresholdRequired}
-                        </TableCell>
-                        <TableCell>
-                          {score.meetsThreshold ? (
-                            <Badge variant="destructive">Yes</Badge>
-                          ) : (
-                            <Badge variant="muted">No</Badge>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <SageSrCriteriaTable scores={criteriaScores} />
               <p className="mt-3 text-sm text-muted-foreground">
                 Computed from every answer in the SAGE-SR Personality Response Report,
                 not only the items TeleSage&apos;s own diagnostic report chooses to
@@ -815,41 +614,7 @@ export default async function AssessmentResultDetailPage({
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="rounded-lg border">
-                <Table className="table-fixed">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[55%]">Item</TableHead>
-                      <TableHead className="w-[30%]">Response</TableHead>
-                      <TableHead className="w-[15%]">Before age 21</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {trait.items.length === 0 ? (
-                      <TableRow>
-                        <TableCell
-                          colSpan={3}
-                          className="h-20 text-center text-muted-foreground"
-                        >
-                          No item-level data available.
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      trait.items.map((item, itemIndex) => (
-                        <TableRow key={itemIndex}>
-                          <TableCell className="whitespace-normal">
-                            {item.item}
-                          </TableCell>
-                          <TableCell className="whitespace-normal">
-                            {item.response}
-                          </TableCell>
-                          <TableCell>{item.beforeAge21 ? "Yes" : "—"}</TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
+              <SageSrTraitItemsTable items={trait.items} />
             </CardContent>
           </Card>
         ))}
@@ -859,39 +624,7 @@ export default async function AssessmentResultDetailPage({
             <CardTitle>Raw item responses</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="rounded-lg border">
-              <Table className="table-fixed">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[65%]">Item</TableHead>
-                    <TableHead className="w-[35%]">Response</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {responseItems.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={2}
-                        className="h-20 text-center text-muted-foreground"
-                      >
-                        No response data available.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    responseItems.map((row, index) => (
-                      <TableRow key={index}>
-                        <TableCell className="whitespace-normal">
-                          {row.item}
-                        </TableCell>
-                        <TableCell className="whitespace-normal">
-                          {row.response}
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+            <SageSrResponseTable rows={responseItems} />
           </CardContent>
         </Card>
       </AppShell>
@@ -944,39 +677,7 @@ export default async function AssessmentResultDetailPage({
             <CardTitle>Questions &amp; results</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">No.</TableHead>
-                    <TableHead>Question</TableHead>
-                    <TableHead>Result</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {responses.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={3}
-                        className="h-20 text-center text-muted-foreground"
-                      >
-                        No response data available.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    responses.map((row) => (
-                      <TableRow key={row.displayOrder}>
-                        <TableCell>{row.displayOrder}</TableCell>
-                        <TableCell className="whitespace-normal">
-                          {row.questionText}
-                        </TableCell>
-                        <TableCell>{row.responseLabel}</TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+            <PsfQuestionsTable rows={responses} />
           </CardContent>
         </Card>
       </AppShell>

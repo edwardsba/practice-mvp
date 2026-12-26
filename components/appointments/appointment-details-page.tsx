@@ -20,6 +20,7 @@ export function AppointmentDetailsPage({
     <AppointmentDetails
       key={details.appointment.appointmentId}
       details={details}
+      page="/appointments/[appointment_id]"
       autoOpenPreSession={
         autoOpenPreSession && !details.isFirstAppointment
       }

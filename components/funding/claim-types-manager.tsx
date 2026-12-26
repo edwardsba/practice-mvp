@@ -4,15 +4,8 @@ import { useActionState, useEffect, useState } from "react"
 
 import { upsertClaimType, type FundingFormState } from "@/lib/actions/funding"
 import { TextField } from "@/components/shared/fields"
+import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 
 export function ClaimTypesManager({
   practiceId,
@@ -27,58 +20,27 @@ export function ClaimTypesManager({
     <div className="space-y-6">
       <AddClaimTypeForm practiceId={practiceId} />
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Claim type name</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {claimTypes.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={1}
-                  className="h-20 text-center text-muted-foreground"
-                >
-                  No claim types yet.
-                </TableCell>
-              </TableRow>
-            ) : (
-              claimTypes.map((claimType) => {
-                const isEditing = editingId === claimType.claimTypeId
-
-                return (
-                  <TableRow
-                    key={claimType.claimTypeId}
-                    className={
-                      isEditing ? undefined : "cursor-pointer hover:bg-muted/50"
-                    }
-                    onClick={
-                      isEditing
-                        ? undefined
-                        : () => setEditingId(claimType.claimTypeId)
-                    }
-                  >
-                    <TableCell>
-                      {isEditing ? (
-                        <EditClaimTypeForm
-                          practiceId={practiceId}
-                          claimTypeId={claimType.claimTypeId}
-                          defaultName={claimType.claimTypeName}
-                          onDone={() => setEditingId(null)}
-                        />
-                      ) : (
-                        claimType.claimTypeName
-                      )}
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/funding/claim-types"
+        empty="No claim types yet."
+        columns={[{ id: "name", label: "Claim type name", part: "name" }]}
+        items={claimTypes.map((claimType) => {
+          const isEditing = editingId === claimType.claimTypeId
+          return {
+            key: claimType.claimTypeId,
+            onOpen: isEditing ? undefined : () => setEditingId(claimType.claimTypeId),
+            cells: { name: claimType.claimTypeName },
+            replace: isEditing ? (
+              <EditClaimTypeForm
+                practiceId={practiceId}
+                claimTypeId={claimType.claimTypeId}
+                defaultName={claimType.claimTypeName}
+                onDone={() => setEditingId(null)}
+              />
+            ) : undefined,
+          }
+        })}
+      />
     </div>
   )
 }

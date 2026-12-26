@@ -5,13 +5,35 @@ import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 
 import { EmptyValue } from "@/components/shared/details/empty-value"
+import { RecordStatusLine } from "@/components/shared/details/record-status-line"
+import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
 const cardClass =
   "flex min-h-11 w-full items-center gap-2 rounded-md border border-border px-3 py-2 text-left"
 
-function factsLine(facts: readonly (string | null | undefined)[] | undefined): string {
-  return (facts ?? []).map((fact) => fact?.trim() ?? "").filter(Boolean).join(" · ")
+function factText(fact: ReactNode): string {
+  if (typeof fact === "string") return fact.trim()
+  if (typeof fact === "number") return String(fact)
+  return ""
+}
+
+function factsLine(facts: readonly ReactNode[] | undefined): ReactNode {
+  const kept = (facts ?? []).filter((fact) => {
+    if (fact == null || fact === false || fact === "") return false
+    if (typeof fact === "string") return fact.trim() !== ""
+    return true
+  })
+  if (kept.length === 0) return null
+  if (kept.every((fact) => typeof fact === "string" || typeof fact === "number")) {
+    return kept.map((fact) => factText(fact)).filter(Boolean).join(" · ")
+  }
+  return kept.map((fact, index) => (
+    <span key={index}>
+      {index > 0 ? " · " : null}
+      {fact}
+    </span>
+  ))
 }
 
 function hasName(name: ReactNode): boolean {
@@ -22,11 +44,15 @@ function hasName(name: ReactNode): boolean {
  * A person or contact (DP-6): optional role, name, key facts on one muted line,
  * and an arrow when the card opens something. An action sits beside the card,
  * never inside it. A screen reader reads role, name, then details.
+ * A status sits under the facts. Each extra status is its own line, with its label.
  */
 export function RecordCard({
   role,
   name,
   facts,
+  status,
+  secondStatuses,
+  problem,
   href,
   onOpen,
   action,
@@ -36,7 +62,12 @@ export function RecordCard({
   /** What this person is to the client. Shown above the name, 12 px, muted. */
   role?: string
   name?: ReactNode
-  facts?: readonly (string | null | undefined)[]
+  facts?: readonly ReactNode[]
+  status?: ReactNode
+  /** Extra statuses, each on its own line with its label. */
+  secondStatuses?: readonly { label: string; status: ReactNode }[]
+  /** A problem state. The card uses the shared problem colour. */
+  problem?: boolean
   href?: string
   onOpen?: () => void
   action?: ReactNode
@@ -59,7 +90,8 @@ export function RecordCard({
           <span
             className={cn(
               "block text-sm font-semibold break-words [overflow-wrap:anywhere]",
-              roleText && "mt-0.5"
+              roleText && "mt-0.5",
+              problem && statusColours.problem.text
             )}
           >
             {name}
@@ -70,10 +102,19 @@ export function RecordCard({
           </span>
         ) : null}
         {line ? (
-          <span className="mt-0.5 block text-sm text-muted-foreground break-words [overflow-wrap:anywhere]">
+          <span
+            className={cn(
+              "mt-0.5 block text-sm text-muted-foreground break-words [overflow-wrap:anywhere]",
+              problem && statusColours.problem.text
+            )}
+          >
             {line}
           </span>
         ) : null}
+        {status ? <span className="mt-1 block">{status}</span> : null}
+        {(secondStatuses ?? []).map((line) => (
+          <RecordStatusLine key={line.label} label={line.label} status={line.status} />
+        ))}
       </span>
       {opens ? (
         <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -81,12 +122,14 @@ export function RecordCard({
     </>
   )
 
+  const look = cn(
+    cardClass,
+    problem && statusColours.problem.soft,
+    "hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  )
+
   const card = href ? (
-    <Link
-      href={href}
-      aria-label={ariaLabel}
-      className={cn(cardClass, "hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}
-    >
+    <Link href={href} aria-label={ariaLabel} className={look}>
       {body}
     </Link>
   ) : onOpen ? (
@@ -95,12 +138,12 @@ export function RecordCard({
       type="button"
       aria-label={ariaLabel}
       onClick={onOpen}
-      className={cn(cardClass, "hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}
+      className={look}
     >
       {body}
     </button>
   ) : (
-    <div className={cardClass}>{body}</div>
+    <div className={cn(cardClass, problem && statusColours.problem.soft)}>{body}</div>
   )
 
   if (!action) return card
@@ -108,7 +151,13 @@ export function RecordCard({
   return (
     <div className="flex items-start gap-2">
       <div className="min-w-0 flex-1">{card}</div>
-      <div className="shrink-0">{action}</div>
+      <div
+        className="shrink-0"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
+      >
+        {action}
+      </div>
     </div>
   )
 }

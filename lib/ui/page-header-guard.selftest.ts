@@ -9,14 +9,18 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
 import {
+  getPageEntry,
   listRegistryEntries,
   listRegistryKeys,
+  type PageRegistryKey,
 } from "@/lib/navigation/page-registry"
 import {
   REPO_ROOT,
+  attribute,
   collectImports,
   collectJsxElements,
   collectJsxVisibleText,
+  elementHasClassName,
   parseSource,
   ts,
   walkRepoFiles,
@@ -193,11 +197,35 @@ export function checkPageHeaderSource(rel: string, source: string): string[] {
     }
     if (
       (element.realName === "PageHeader" || element.realName === "BackButton") &&
-      (element.attributes.has("className") ||
+      (elementHasClassName(element) ||
         element.attributes.has("style") ||
         element.attributes.has("size"))
     ) {
       hits.push(`${rel}: look passed to ${element.realName}`)
+    }
+    if (element.realName === "PageHeader" && attribute(element, "action").status !== "absent") {
+      const pageAttr = attribute(element, "page")
+      let type = ""
+      if (pageAttr.status === "known") {
+        try {
+          type = getPageEntry(pageAttr.value as PageRegistryKey)?.type ?? ""
+        } catch {
+          type = ""
+        }
+      }
+      if (!type) {
+        const match = rel.match(/^app(\/.*)\/page\.tsx$/)
+        if (match) {
+          try {
+            type = getPageEntry(match[1] as PageRegistryKey)?.type ?? ""
+          } catch {
+            type = ""
+          }
+        }
+      }
+      if (type === "document:read") {
+        hits.push(`${rel}: action passed to a document header`)
+      }
     }
   }
 
@@ -205,35 +233,24 @@ export function checkPageHeaderSource(rel: string, source: string): string[] {
     hits.push(`${rel}: Edit passed to a page header`)
   }
 
-  let insideCorner = false
-  const visitCorner = (node: ts.Node) => {
-    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
-      const opening = ts.isJsxElement(node) ? node.openingElement : node
-      const name = opening.tagName.getText()
-      const entering = name === "CardCorner" || name.endsWith(".CardCorner")
-      const was = insideCorner
-      if (entering) insideCorner = true
-      if (insideCorner && !entering) {
-        if (name === "Button" || name.endsWith(".Button")) {
-          hits.push(`${rel}: plain Button inside CardCorner`)
-        }
-        if (
-          opening.attributes.properties.some(
-            (prop) => ts.isJsxAttribute(prop) && ts.isIdentifier(prop.name) && prop.name.text === "className"
-          )
-        ) {
-          hits.push(`${rel}: className inside CardCorner`)
-        }
+  for (const element of collectJsxElements(parsed)) {
+    let parent = element.parent
+    let insideCorner = false
+    while (parent) {
+      if (parent.realName === "CardCorner") {
+        insideCorner = true
+        break
       }
-      if (ts.isJsxElement(node)) {
-        for (const child of node.children) visitCorner(child)
-      }
-      insideCorner = was
-      return
+      parent = parent.parent
     }
-    ts.forEachChild(node, visitCorner)
+    if (!insideCorner) continue
+    if (element.realName === "Button") {
+      hits.push(`${rel}: plain Button inside CardCorner`)
+    }
+    if (elementHasClassName(element)) {
+      hits.push(`${rel}: className inside CardCorner`)
+    }
   }
-  visitCorner(parsed.sf)
 
   return hits
 }
@@ -246,6 +263,8 @@ const brokenEditValue = `function HeaderEdit() { return <button>Edit</button> }\
 const brokenDoc = `export function Page() { return <button>Download PDF</button> }`
 const brokenCornerClass = `export function Page() { return <CardCorner><span className="min-h-11">Edit</span></CardCorner> }`
 const brokenCornerButton = `export function Page() { return <CardCorner><Button>Edit</Button></CardCorner> }`
+const brokenCornerSpread = `export function Page() { return <CardCorner><CardEditLink {...{ className: "h-11" }} href="/clients" /></CardCorner> }`
+const brokenDocAction = `export function Page() { return <PageHeader page="/session-notes/[session_note_id]" title="Note" action={<button>Add</button>} /> }`
 const correct = `export function Page() { return <PageHeader page="/clients" title="Clients" /> }`
 
 assert.ok(checkPageHeaderSource("app/clients/page.tsx", brokenH1).some((hit) => hit.includes("h1")))
@@ -256,6 +275,8 @@ assert.ok(checkPageHeaderSource("app/clients/page.tsx", brokenEditValue).some((h
 assert.ok(documentWordsOutsideMenu("components/crisis-plan/crisis-plan-view.tsx", brokenDoc))
 assert.ok(checkPageHeaderSource("app/clients/page.tsx", brokenCornerClass).some((hit) => hit.includes("className")))
 assert.ok(checkPageHeaderSource("app/clients/page.tsx", brokenCornerButton).some((hit) => hit.includes("Button")))
+assert.ok(checkPageHeaderSource("app/clients/page.tsx", brokenCornerSpread).some((hit) => hit.includes("className")))
+assert.ok(checkPageHeaderSource("app/session-notes/[session_note_id]/page.tsx", brokenDocAction).some((hit) => hit.includes("document header")))
 assert.deepEqual(checkPageHeaderSource("app/clients/page.tsx", correct), [])
 console.log("broken hand-written h1:", checkPageHeaderSource("app/clients/page.tsx", brokenH1).join(" | "))
 console.log("broken header look:", checkPageHeaderSource("app/clients/page.tsx", brokenLook).join(" | "))
@@ -264,6 +285,8 @@ console.log("broken edit in header:", checkPageHeaderSource("app/clients/page.ts
 console.log("broken document button:", brokenDoc)
 console.log("broken corner class:", checkPageHeaderSource("app/clients/page.tsx", brokenCornerClass).join(" | "))
 console.log("broken corner button:", checkPageHeaderSource("app/clients/page.tsx", brokenCornerButton).join(" | "))
+console.log("broken corner spread class:", checkPageHeaderSource("app/clients/page.tsx", brokenCornerSpread).join(" | "))
+console.log("broken document header action:", checkPageHeaderSource("app/session-notes/[session_note_id]/page.tsx", brokenDocAction).join(" | "))
 
 const missingHeader: string[] = []
 for (const key of listRegistryKeys()) {

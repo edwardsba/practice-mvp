@@ -1,23 +1,11 @@
 "use client"
 
-import Link from "next/link"
 import { useMemo, useState } from "react"
 
+import { RecordList } from "@/components/shared/record-list"
 import { SearchField } from "@/components/shared/fields"
-import { StatusBadge } from "@/components/ui/status-badge"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { CLIENT_STATUS_CONFIG } from "@/lib/status"
-import {
-  formatAppointmentDate,
-  formatAppointmentTime,
-} from "@/lib/appointments/format"
+import { formatAppointmentDate, formatAppointmentTime } from "@/lib/appointments/format"
 import { formatClientDisplayName } from "@/lib/clients/display-name"
 import { formatAustralianPhone } from "@/lib/format/phone"
 
@@ -44,6 +32,17 @@ function formatDate(value: string | null) {
     year: "numeric",
   })
 }
+
+const COLUMNS = [
+  { id: "first", label: "First name", part: "name" as const },
+  { id: "last", label: "Last name", part: "name" as const },
+  { id: "status", label: "Status", part: "status" as const },
+  { id: "next", label: "Next appointment", part: "fact" as const, labelled: true },
+  { id: "time", label: "Time", part: "hidden" as const },
+  { id: "email", label: "Email", part: "hidden" as const },
+  { id: "phone", label: "Phone", part: "hidden" as const },
+  { id: "dob", label: "Date of birth", part: "hidden" as const },
+]
 
 export function ClientsTable({ clients }: { clients: ClientRow[] }) {
   const [query, setQuery] = useState("")
@@ -74,86 +73,34 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
           onChange={setQuery}
         />
       </div>
-      <div className="rounded-xl border bg-card">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>First name</TableHead>
-              <TableHead>Last name</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Next appointment</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead>Date of birth</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtered.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                  {clients.length === 0
-                    ? "No clients yet. Add your first client to get started."
-                    : "No clients match your search."}
-                </TableCell>
-              </TableRow>
-            ) : (
-              filtered.map((client) => {
-                const clientHref = `/clients/${client.clientId}`
-
-                return (
-                  <TableRow
-                    key={client.clientId}
-                    className="cursor-pointer hover:bg-muted/50"
-                  >
-                    <TableCell>
-                      <Link href={clientHref} className="block font-medium text-primary hover:underline">
-                        {client.firstName}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={clientHref} className="block hover:underline">
-                        {client.lastName}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={clientHref} className="block">
-                        <StatusBadge
-                          status={client.clientStatus}
-                          statusMap={CLIENT_STATUS_CONFIG}
-                        />
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={clientHref} className="block">
-                        {client.nextAppointmentDate
-                          ? `${formatAppointmentDate(client.nextAppointmentDate)} at ${formatAppointmentTime(client.nextAppointmentTime)}`
-                          : "—"}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={clientHref} className="block">
-                        {client.email ?? "—"}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={clientHref} className="block">
-                        {client.phone?.trim()
-                          ? formatAustralianPhone(client.phone)
-                          : "—"}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={clientHref} className="block">
-                        {formatDate(client.dateOfBirth)}
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/clients"
+        empty={
+          clients.length === 0
+            ? "No clients yet. Add your first client to get started."
+            : "No clients match your search."
+        }
+        columns={COLUMNS}
+        phoneName={["last", "first"]}
+        items={filtered.map((client) => ({
+          key: client.clientId,
+          href: `/clients/${client.clientId}`,
+          cells: {
+            first: client.firstName,
+            last: client.lastName,
+            status: { status: client.clientStatus, statusMap: CLIENT_STATUS_CONFIG },
+            next: client.nextAppointmentDate
+              ? formatAppointmentDate(client.nextAppointmentDate)
+              : "—",
+            time: client.nextAppointmentDate
+              ? formatAppointmentTime(client.nextAppointmentTime)
+              : "—",
+            email: client.email ?? "—",
+            phone: client.phone?.trim() ? formatAustralianPhone(client.phone) : "—",
+            dob: formatDate(client.dateOfBirth),
+          },
+        }))}
+      />
     </div>
   )
 }

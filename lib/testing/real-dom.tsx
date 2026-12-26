@@ -85,6 +85,13 @@ export function count(role: Parameters<typeof find>[0]) {
   }
 }
 
+/** The list view drawn for a phone or a wide screen. */
+export function listView(kind: "slim" | "cards" | "table") {
+  const found = page.document.querySelector<HTMLElement>(`[data-record-list="${kind}"]`)
+  if (!found) throw new Error(`Selftest: no ${kind} list`)
+  return found
+}
+
 /** Tap it the way a finger does. */
 export async function tap(element: HTMLElement) {
   const { act } = await import("react")

@@ -46,6 +46,8 @@
 | Typing in a document | `DocumentTextField` in `components/shared/fields/document-text-field.tsx` | FD-14 | `lib/ui/fields-guard.selftest.ts` |
 | Date tools | `components/shared/date-fields/` | DT-8 | `lib/ui/date-fields-guard.selftest.ts` |
 | Details | `components/shared/details/` | DP | `lib/ui/details-guard.selftest.ts` |
+| Lists | `RecordList` in `components/shared/record-list/`, with `RecordStatusLine` for each extra status | LS-1, LS-5, LS-6 | `lib/ui/record-list-guard.selftest.ts`, `components/shared/record-list/record-list.dom.selftest.tsx` |
+| Status words | `lib/status/index.ts` | CL-7 | `lib/ui/record-list-guard.selftest.ts` |
 | Treating professionals | `components/medical-contacts/treating-professionals.tsx` | DT-6 | `lib/ui/details-guard.selftest.ts` |
 | Emergency contacts | `components/emergency-contacts/emergency-contacts.tsx` | DP-6 | `lib/ui/details-guard.selftest.ts` |
 | Record panel | `components/shared/record-panel/` | PN-2 | `lib/ui/record-panel-guard.selftest.ts` |
@@ -233,20 +235,33 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
 
 ## 6. Lists, tables, trees and empty states (LS)
 
-Pick the shape by what the reader does with it.
+Pick the shape by what the reader does with it. Record lists use `RecordList`. The page's label sets the design. A page never chooses, and the number of items never matters.
 
-- **LS-1 Shapes.**
+- **LS-1 Shapes.** A record list is `RecordList`. The page passes plain values. A status cell is the status and its map from `lib/status`; `RecordList` draws the badge. With no status, the cell is empty. A fact, a name and a hidden column are not a status, except a hidden column on a Find list, which only the table shows. Each extra status is `second-status`. An action is a column, `part: "action"`: the table shows that column, and a card shows it as the card's own button. Tapping it does not open the row. A Find list leaves the action out on a phone. The phone name's order is the column ids in `phoneName`, so changing a heading does not change it.
 
 | Shape | When | Look |
 | --- | --- | --- |
 | Lined rows | A record's saved details (interview sections, info pages, details pages) | The shared detail line (DP-1) |
-| Table (`components/ui/table.tsx`) | Many records compared across the same columns (clients, appointments, results) | Header row; newest first; a row opens the record |
+| Record list | A list of records | `RecordList`. The page label sets the design (table below) |
+| Score table | Results, reports, session notes and assessment summaries | The existing score tables. Not a record list |
 | Tree | Relationships and history | Shared tree levels: left bars, 4 px dark at level 2, 2 px lighter at levels 3–4, square corners; ⊕ on lines that can hold something |
 | Card list | A handful of mixed items on a hub page | Section cards |
+
+| Label | On a phone (below 640 px) | From 640 px |
+| --- | --- | --- |
+| `list:practice-find`, `list:client-find` | Slim rows | Table |
+| `list:practice-reference` | Larger cards | Table |
+| `list:client-reference` | Its folding cards | Its folding cards |
+| A list inside an Overview or Details page | Larger cards | Table |
+
+Home's Today's appointments are cards at every width, because that list was never a table. The client's claims page is the approved exception: approvals sit inside their claim, so the folding cards stay at every width.
 
 - **LS-2 Empty states** say what's missing and offer the next step, e.g. "No claims yet." with the add action. Empty fields use grey italic "Not recorded".
 - **LS-3 Info pages** show every field, empty or not, in groups divided by a thin line, with Connected links last. Each field is a detail line (DP-1). Connected people are record cards (DP-6).
 - **LS-4 Results tables** show the question on the left and the answer on the right, in form order, using the shared detail line (DP-1, DP-7).
+- **LS-5 Find and Reference lists.** A list label answers two questions. What do you do with an item? On a Find list you look for one and tap it. On a Reference list you read or change it right there. Whose items are they? The practice's, or one client's. Find lists are slim rows on a phone and a table from 640 px. Practice Reference lists are larger cards on a phone and a table from 640 px. The client's claims page keeps its folding cards.
+- **LS-6 Phone parts.** A slim row shows the name in bold, then the facts on one grey line joined with " · ", then the status on the right. A status is never part of the facts line. Each extra status has its own line, with its label in front. The label and its status stay together on one line. Only a label too long for the whole card may wrap. A hidden detail is left out on a phone and must show on the page or panel the item opens. A card shows everything. An empty value, including no status, is left out on a phone and stays "—" in the table. An empty extra status leaves no line.
+  - On a slim row or a card, a fact has its label in front when it is Yes or No, a number, an amount of money, or a progress count. A name that is only a number has its label in front. `labelled` is only for text and a date that is not the item's own date. The page passes the plain value. The list adds the label once.
 
 ## 7. Colours and status (CL)
 
@@ -268,6 +283,7 @@ Every colour has one meaning and comes from `lib/ui/status-colours.ts`.
 - **CL-4 Tree lines** use `treeBarColours`. These are hierarchy shades, not statuses.
 - **CL-5 A new meaning** is added to the colour file first, with Ben's agreement, then used.
 - **CL-6 Mockups** copy their colour values from the colour file.
+- **CL-7 Status words.** Status words and their colours come from `lib/status/index.ts`. Active is green and Inactive is grey in `ACTIVE_STATUS_CONFIG`. Sent is green and Failed is red in `COMMUNICATION_STATUS_CONFIG`. `CLIENT_STATUS_CONFIG` is unchanged. A page or component does not write its own status map, and does not show Active or Inactive as its own badge.
 
 ## 8. Dates, numbers and wording (DT)
 
@@ -412,7 +428,7 @@ Every page has a type, and its type decides which pages its back arrow may retur
 | Assessment | `assessment:results` | Assessment results | Result | Yes |
 | Form | `form` | Any other New or Edit page | Edit client, New claim | Yes |
 
-A list label answers two questions. What do you do with an item? On a Find list you look for one and tap it. On a Reference list you read or change it right there. Whose items are they? The whole practice's, or one client's. The second sets the header and back arrow. The first sets nothing yet.
+A list label answers two questions. What do you do with an item? On a Find list you look for one and tap it. On a Reference list you read or change it right there. Whose items are they? The whole practice's, or one client's. The second sets the header and back arrow. The first sets the list's design (LS-1, LS-5).
 
 Practice details and Practitioner profile are entity pages opened straight from the menu, so like Overview and practice lists they have no back arrow. Login, client pages (CP) and redirect-only pages have no type and no back arrow. Client forms (`/q/…`) are the seventh type and stay outside the registry, because they have no back arrow.
 
@@ -776,9 +792,9 @@ Saved information is shown with one shared component per kind, in `components/sh
 - **DP-3 Value you can tap.** `ValueLink` goes to another page: blue (BT-5). `ValueButton` opens the form to change the value: black, with a thin grey underline (BT-6). The text lines up with its label, and the tap area is at least 44 px without making the row taller. Both work with a finger, a mouse and a keyboard.
 - **DP-4 Long text.** Notes, comments, diagnosis, descriptions and message text use `LongTextValue`: a line of the same list, in its own place in the order. The label sits above, then all the text at full width (14 px, normal weight), with line breaks kept. Its label is left out only when the card's title already says it. No box and no scrolling inside the page. A short single value stays a detail line.
 - **DP-5 Several answers.** A list of answers uses `AnswerList`, in the value side of the detail line. One answer is plain text, with no bullet and no indent. Two or more answers have a bullet each. No page chooses.
-- **DP-6 Person or contact.** People, emergency contacts, medical contacts, other professionals, connected people, crisis plan contacts and the assessment details card use `RecordCard`: a bordered card with the name in bold, key facts on one muted line joined with " · ", and an arrow when it opens something. What the person is to the client sits above the name: one line, 12 px, muted grey, sentence case. Empty facts are left out. If nothing opens today, the card is not tappable and has no arrow. A professional's organisations show their details as detail lines under the organisation's name. Groups of cards use `RecordCardList`. Groups inside one card use `DetailStack`. Emergency contacts use `EmergencyContacts` in `components/emergency-contacts/emergency-contacts.tsx`. Record cards are for saved people, never for assessment answers. A card or client line never sits inside a list with dividing lines.
+- **DP-6 Person or contact.** People, emergency contacts, medical contacts, other professionals, connected people, crisis plan contacts and the assessment details card use `RecordCard`: a bordered card with the name in bold, key facts on one muted line joined with " · ", and an arrow when it opens something. What the person is to the client sits above the name: one line, 12 px, muted grey, sentence case. Empty facts are left out. If nothing opens today, the card is not tappable and has no arrow. A record list card can also show a status under the facts, and a second status on its own line with its label. A professional's organisations show their details as detail lines under the organisation's name. Groups of cards use `RecordCardList`. Groups inside one card use `DetailStack`. Emergency contacts use `EmergencyContacts` in `components/emergency-contacts/emergency-contacts.tsx`. Record cards are for saved people, never for assessment answers. A card or client line never sits inside a list with dividing lines.
 - **DP-7 Results question column.** Assessment results use `DetailLine`. Because questions are long, the results view sets `wideLabel` on `DetailList`, which makes the question column wider. That is the only width exception. References, indents and folding stay. Assessment results always follow the results template: question on the left, answer on the right, one line for each answer field. Several fields are never joined into one answer. A person or history list with entries is a question line of its own, with its reference and nothing on the right; each entry has a small heading from the form's noun and number (or the preset title), indented one level, and no heading when there is only one entry; under it, one line for each field the form asks for, in the form's order, using the form's own labels, indented like follow-up questions. A blank field says "Not answered". A field the form did not show for that entry is left out. Fields and headings have no reference numbers. A list with no entries keeps "Not answered" on the right. Lists of short answers and ticked choices stay on the right (DP-5). Retired questions with an answer follow the same rule and keep "(no longer asked)".
-- **DP-8 Not covered.** Tables of many records, page headers, Edit buttons, how cards fold, status label colours, the trees' own lines, dates, and the report, plan and session note documents with their PDFs and emails. Dashes inside tables stay until a later round.
+- **DP-8 Not covered.** Score tables, page headers, Edit buttons, how cards fold, status label colours, the trees' own lines, dates, and the report, plan and session note documents with their PDFs and emails. Record lists use `RecordList` (LS-1). Dashes inside tables stay until a later round.
 
 ## Appendix A: Known gaps
 
@@ -819,6 +835,9 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 26 Dec 2026 | LS-1, LS-6, GU-9 | A status is never part of the facts line; each extra status has its own line with its label | LT.1.2 |
+| 26 Dec 2026 | LS-1, LS-6, CL-7, GU-9 | Status cells are values; labels on Yes, No, numbers, money, progress and status; the eight leftover lists use RecordList; status words come from lib/status | LT.1.1 |
+| 26 Dec 2026 | LS-1, LS-5, LS-6, NV-1, GU-9, DP-6, DP-8 | One shared list; the page label sets slim rows, cards or a table; the client's claims page keeps its folding cards | LT.1 |
 | 24 Dec 2026 | PG-7, PG-8, GU-9, GU-10 | The menu opens; Edit and ☰ are 28 px with a 44 px tap area; a test taps the menu | PH.1.1 |
 | 24 Dec 2026 | NV-1, NV-2, 13B, PG-1, PG-2, PG-5, PG-7, PG-8, GU-9, NV-9 | Seven page types with labels; one page header; Edit in the card corner; one document menu | PH.1 |
 | 23 Dec 2026 | DT-4, GU-9, PV-2, FD-14, GU-10 | Our own error wording is kept; a caught error is only shown, logged, checked or thrown again; failures are logged with logError; DocumentTextField has an attention kind; remaining guard gaps are closed | GD.1.1 |

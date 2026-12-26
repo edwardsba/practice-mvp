@@ -7,15 +7,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { DetailLine, DetailList } from "@/components/shared/details"
+import { RecordList } from "@/components/shared/record-list"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
@@ -96,26 +89,23 @@ export function CommunicationPreferencesCard({
           ) : null}
         </div>
 
-        <div className="rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Type</TableHead>
-                <TableHead>Modality</TableHead>
-                <TableHead>Opted Out</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {communicationRows.map((row) => (
-                <TableRow key={row.type}>
-                  <TableCell>{row.type}</TableCell>
-                  <TableCell>{row.modality}</TableCell>
-                  <TableCell>{formatOptOut(row.optedOut)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <RecordList
+          page="/clients/[client_id]/communications"
+          empty="No communication preferences."
+          columns={[
+            { id: "type", label: "Type", part: "name" },
+            { id: "modality", label: "Modality", part: "fact" },
+            { id: "opted", label: "Opted Out", part: "fact" },
+          ]}
+          items={communicationRows.map((row) => ({
+            key: row.type,
+            cells: {
+              type: row.type,
+              modality: row.modality,
+              opted: formatOptOut(row.optedOut),
+            },
+          }))}
+        />
 
         <div className="rounded-lg border p-4">
           <DetailList>

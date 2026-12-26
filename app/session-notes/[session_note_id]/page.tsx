@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
+import { BtpTargetsTable } from "@/components/session-notes/btp-targets-table"
 import { OngoingAssessmentsTable } from "@/components/session-notes/ongoing-assessments-table"
 import { ResendBatteryButton } from "@/components/session-notes/resend-battery-button"
 import {
@@ -25,14 +26,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { formatClientNameLastFirst } from "@/lib/appointments/format"
 import {
   buildPractitionerEditHref,
@@ -318,26 +311,7 @@ export default async function SessionNoteViewPage({
                     No BTP results for this session.
                   </p>
                 ) : (
-                  <div className="rounded-lg border">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Target</TableHead>
-                          <TableHead>Score</TableHead>
-                          <TableHead>Rating</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {viewContext.btpTargets.map((row) => (
-                          <TableRow key={row.target}>
-                            <TableCell>{row.target}</TableCell>
-                            <TableCell>{row.score} / 5</TableCell>
-                            <TableCell>{row.ratingLabel}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
+                  <BtpTargetsTable rows={viewContext.btpTargets} />
                 )}
                 {viewContext.assistResult ? (
                   <RiskAssessmentTable

@@ -2,15 +2,8 @@ import Link from "next/link"
 
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
+import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { getProfessionalOrganisations } from "@/lib/actions/contacts"
 import { formatOrganisationAddress } from "@/lib/contacts/format"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -31,59 +24,27 @@ export default async function OrganisationsPage() {
         }
       />
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Address</TableHead>
-              <TableHead>Organisation type</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {organisations.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={3}
-                  className="h-20 text-center text-muted-foreground"
-                >
-                  No organisations yet.
-                </TableCell>
-              </TableRow>
-            ) : (
-              organisations.map((organisation) => {
-                const organisationHref = `/contacts/organisations/${organisation.organisationId}`
-
-                return (
-                  <TableRow
-                    key={organisation.organisationId}
-                    className="cursor-pointer hover:bg-muted/50"
-                  >
-                    <TableCell>
-                      <Link href={organisationHref} className="block font-medium text-primary hover:underline">
-                        {organisation.organisationName}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={organisationHref} className="block text-muted-foreground">
-                        {formatOrganisationAddress(
-                          organisation.streetAddress,
-                          organisation.postalAddress
-                        )}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={organisationHref} className="block">
-                        {organisation.organisationType ?? "—"}
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/contacts/organisations"
+        empty="No organisations yet."
+        columns={[
+          { id: "name", label: "Name", part: "name" },
+          { id: "type", label: "Organisation type", part: "fact" },
+          { id: "address", label: "Address", part: "hidden" },
+        ]}
+        items={organisations.map((organisation) => ({
+          key: organisation.organisationId,
+          href: `/contacts/organisations/${organisation.organisationId}`,
+          cells: {
+            name: organisation.organisationName,
+            type: organisation.organisationType ?? "—",
+            address: formatOrganisationAddress(
+              organisation.streetAddress,
+              organisation.postalAddress
+            ),
+          },
+        }))}
+      />
     </AppShell>
   )
 }

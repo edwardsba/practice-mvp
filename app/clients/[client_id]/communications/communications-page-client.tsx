@@ -12,6 +12,9 @@ import {
   LongTextValue,
 } from "@/components/shared/details"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
+import { RecordList } from "@/components/shared/record-list"
+import { StatusBadge } from "@/components/ui/status-badge"
+import { COMMUNICATION_STATUS_CONFIG } from "@/lib/status"
 import { statusColours } from "@/lib/ui/status-colours"
 import { Button } from "@/components/ui/button"
 import {
@@ -21,19 +24,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
-import {
-  formatCommunicationStatus,
-  formatCommunicationTemplateType,
-} from "@/lib/communications/format"
+import { formatCommunicationTemplateType } from "@/lib/communications/format"
 import type { QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
 
 type CommunicationRow = {
@@ -151,49 +143,31 @@ export function CommunicationsPageClient({
         </p>
       ) : null}
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>To</TableHead>
-              <TableHead>Subject</TableHead>
-              <TableHead>Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {communications.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={5}
-                  className="h-20 text-center text-muted-foreground"
-                >
-                  No communications recorded yet.
-                </TableCell>
-              </TableRow>
-            ) : (
-              communications.map((communication) => (
-                <TableRow
-                  key={communication.communicationId}
-                  className="cursor-pointer hover:bg-muted/50"
-                  onClick={() => setSelectedCommunication(communication)}
-                >
-                  <TableCell>{formatTableDate(communication.sentAt)}</TableCell>
-                  <TableCell>
-                    {formatCommunicationTemplateType(communication.templateType)}
-                  </TableCell>
-                  <TableCell>{communication.toEmail}</TableCell>
-                  <TableCell>{communication.subject}</TableCell>
-                  <TableCell>
-                    {formatCommunicationStatus(communication.status)}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/clients/[client_id]/communications"
+        empty="No communications recorded yet."
+        columns={[
+          { id: "date", label: "Date", part: "name" },
+          { id: "type", label: "Type", part: "fact" },
+          { id: "to", label: "To", part: "hidden" },
+          { id: "subject", label: "Subject", part: "hidden" },
+          { id: "status", label: "Status", part: "status" },
+        ]}
+        items={communications.map((communication) => ({
+          key: communication.communicationId,
+          onOpen: () => setSelectedCommunication(communication),
+          cells: {
+            date: formatTableDate(communication.sentAt),
+            type: formatCommunicationTemplateType(communication.templateType),
+            to: communication.toEmail,
+            subject: communication.subject,
+            status: {
+              status: communication.status,
+              statusMap: COMMUNICATION_STATUS_CONFIG,
+            },
+          },
+        }))}
+      />
 
       <Dialog
         open={selectedCommunication !== null}
@@ -226,7 +200,12 @@ export function CommunicationsPageClient({
                   />
                   <DetailLine
                     label="Status"
-                    value={formatCommunicationStatus(selectedCommunication.status)}
+                    value={
+                      <StatusBadge
+                        status={selectedCommunication.status}
+                        statusMap={COMMUNICATION_STATUS_CONFIG}
+                      />
+                    }
                   />
                   <DetailLine
                     label="To"

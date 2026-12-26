@@ -1,19 +1,12 @@
 import Link from "next/link"
 
-import { EmailTemplateForm } from "@/components/email-templates/email-template-form"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
+import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { getEmailTemplates } from "@/lib/actions/email-templates"
 import { requirePractitionerContext } from "@/lib/auth"
+import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
 
 function truncate(value: string, maxLength = 48) {
   if (value.length <= maxLength) return value
@@ -36,64 +29,29 @@ export default async function EmailTemplatesPage() {
         }
       />
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Subject</TableHead>
-              <TableHead>Has action button</TableHead>
-              <TableHead>Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {templates.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={4}
-                  className="h-20 text-center text-muted-foreground"
-                >
-                  No email templates yet.
-                </TableCell>
-              </TableRow>
-            ) : (
-              templates.map((template) => {
-                const templateHref = `/settings/email-templates/${template.emailTemplateId}/edit`
-
-                return (
-                  <TableRow
-                    key={template.emailTemplateId}
-                    className="cursor-pointer hover:bg-muted/50"
-                  >
-                    <TableCell>
-                      <Link href={templateHref} className="block font-medium text-primary hover:underline">
-                        {template.name}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={templateHref} className="block">
-                        {template.subject.trim()
-                          ? truncate(template.subject)
-                          : "—"}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={templateHref} className="block">
-                        {template.hasActionButton ? "Yes" : "No"}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={templateHref} className="block">
-                        {template.isActive ? "Active" : "Inactive"}
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <RecordList
+        page="/settings/email-templates"
+        empty="No email templates yet."
+        columns={[
+          { id: "name", label: "Name", part: "name" },
+          { id: "subject", label: "Subject", part: "fact" },
+          { id: "button", label: "Has action button", part: "fact" },
+          { id: "status", label: "Status", part: "status" },
+        ]}
+        items={templates.map((template) => ({
+          key: template.emailTemplateId,
+          href: `/settings/email-templates/${template.emailTemplateId}/edit`,
+          cells: {
+            name: template.name,
+            subject: template.subject.trim() ? truncate(template.subject) : "—",
+            button: template.hasActionButton ? "Yes" : "No",
+            status: {
+              status: template.isActive ? "active" : "inactive",
+              statusMap: ACTIVE_STATUS_CONFIG,
+            },
+          },
+        }))}
+      />
     </AppShell>
   )
 }

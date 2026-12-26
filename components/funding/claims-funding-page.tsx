@@ -27,7 +27,7 @@ import {
   REFERRAL_SOURCES,
   type ReferralSource,
 } from "@/lib/funding/referral"
-import { FUNDING_APPROVAL_STATUS_CONFIG } from "@/lib/status"
+import { ACTIVE_STATUS_CONFIG, FUNDING_APPROVAL_STATUS_CONFIG } from "@/lib/status"
 import { Badge } from "@/components/ui/badge"
 import { personRoleLabel } from "@/lib/client-background/tree"
 import type { RelationshipToClient } from "@/lib/client-background/types"
@@ -62,9 +62,10 @@ function SectionHeading({ children }: { children: string }) {
 
 function ClaimStatusPill({ active }: { active: boolean }) {
   return (
-    <Badge variant={active ? "success" : "muted"}>
-      {active ? "Active" : "Inactive"}
-    </Badge>
+    <StatusBadge
+      status={active ? "active" : "inactive"}
+      statusMap={ACTIVE_STATUS_CONFIG}
+    />
   )
 }
 

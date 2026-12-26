@@ -46,7 +46,9 @@ export type JsxElementInfo = {
   styleNarrows: boolean
 }
 
-export type ResolvedString = { status: "known"; value: string } | { status: "unknown" }
+export type ResolvedString =
+  | { status: "known"; value: string }
+  | { status: "unknown" }
 
 const SHARED_PART_NAMES = new Set([
   "TextField",
@@ -85,6 +87,12 @@ const SHARED_PART_NAMES = new Set([
   "CardCornerLink",
   "CardCornerButton",
   "RecordList",
+  "SectionCard",
+  "SectionCards",
+  "FoldingCard",
+  "CardGroup",
+  "FundingFoldingCard",
+  "PageBody",
 ])
 
 function scriptKind(fileName: string): ts.ScriptKind {
@@ -95,7 +103,13 @@ function scriptKind(fileName: string): ts.ScriptKind {
 }
 
 export function parseSource(rel: string, source: string): ParsedSource {
-  const sf = ts.createSourceFile(rel, source, ts.ScriptTarget.Latest, true, scriptKind(rel))
+  const sf = ts.createSourceFile(
+    rel,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    scriptKind(rel),
+  )
   return { rel, source, sf }
 }
 
@@ -138,7 +152,10 @@ export function walkRepo(options?: {
   return out
 }
 
-export function walkRepoFiles(relRoots: string[], extensions?: string[]): string[] {
+export function walkRepoFiles(
+  relRoots: string[],
+  extensions?: string[],
+): string[] {
   return walkRepo({
     roots: relRoots.map((rel) => join(REPO_ROOT, rel)),
     extensions,
@@ -155,7 +172,11 @@ function jsxTagName(tag: ts.JsxTagNameExpression): string {
 }
 
 function propertyName(name: ts.PropertyName): string | null {
-  if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name)) {
+  if (
+    ts.isIdentifier(name) ||
+    ts.isStringLiteral(name) ||
+    ts.isNumericLiteral(name)
+  ) {
     return name.text
   }
   if (ts.isPrivateIdentifier(name)) return name.text
@@ -166,7 +187,9 @@ export function collectImports(parsed: ParsedSource): ImportBinding[] {
   const out: ImportBinding[] = []
   for (const stmt of parsed.sf.statements) {
     if (!ts.isImportDeclaration(stmt) || !stmt.importClause) continue
-    const specifier = ts.isStringLiteral(stmt.moduleSpecifier) ? stmt.moduleSpecifier.text : ""
+    const specifier = ts.isStringLiteral(stmt.moduleSpecifier)
+      ? stmt.moduleSpecifier.text
+      : ""
     if (stmt.importClause.name) {
       out.push({
         local: stmt.importClause.name.text,
@@ -205,7 +228,10 @@ function importMap(parsed: ParsedSource): Map<string, ImportBinding> {
 }
 
 /** The exported name, following `import { DetailLine as DL }` and `import * as D`. */
-export function resolveImportedName(parsed: ParsedSource, localName: string): string {
+export function resolveImportedName(
+  parsed: ParsedSource,
+  localName: string,
+): string {
   const map = importMap(parsed)
   const parts = localName.split(".")
   const head = map.get(parts[0] ?? "")
@@ -213,14 +239,21 @@ export function resolveImportedName(parsed: ParsedSource, localName: string): st
   if (head.kind === "namespace") {
     return parts.slice(1).join(".") || head.imported
   }
-  if (parts.length === 1) return head.imported === "default" ? head.local : head.imported
+  if (parts.length === 1)
+    return head.imported === "default" ? head.local : head.imported
   return localName
 }
 
-function collectConstInitializers(sf: ts.SourceFile): Map<string, ts.Expression> {
+function collectConstInitializers(
+  sf: ts.SourceFile,
+): Map<string, ts.Expression> {
   const map = new Map<string, ts.Expression>()
   const visit = (node: ts.Node) => {
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer
+    ) {
       map.set(node.name.text, node.initializer)
     }
     ts.forEachChild(node, visit)
@@ -249,22 +282,31 @@ export function resolveLocalName(
   name: string,
   parsed: ParsedSource,
   consts = collectConstInitializers(parsed.sf),
-  seen = new Set<string>()
+  seen = new Set<string>(),
 ): string {
   if (seen.has(name)) return name
   const init = consts.get(name)
   if (!init) return resolveImportedName(parsed, name)
   seen.add(name)
   const inner = unwrapExpression(init)
-  if (ts.isIdentifier(inner)) return resolveLocalName(inner.text, parsed, consts, seen)
-  if (ts.isStringLiteral(inner) || ts.isNoSubstitutionTemplateLiteral(inner)) return inner.text
+  if (ts.isIdentifier(inner))
+    return resolveLocalName(inner.text, parsed, consts, seen)
+  if (ts.isStringLiteral(inner) || ts.isNoSubstitutionTemplateLiteral(inner))
+    return inner.text
   return resolveImportedName(parsed, name)
 }
 
 function isCnCall(expr: ts.CallExpression): boolean {
   const callee = expr.expression
-  if (ts.isIdentifier(callee) && (callee.text === "cn" || callee.text === "clsx")) return true
-  if (ts.isPropertyAccessExpression(callee) && (callee.name.text === "cn" || callee.name.text === "clsx")) {
+  if (
+    ts.isIdentifier(callee) &&
+    (callee.text === "cn" || callee.text === "clsx")
+  )
+    return true
+  if (
+    ts.isPropertyAccessExpression(callee) &&
+    (callee.name.text === "cn" || callee.name.text === "clsx")
+  ) {
     return true
   }
   return false
@@ -274,14 +316,16 @@ export function resolveStaticString(
   expr: ts.Expression,
   parsed: ParsedSource,
   consts = collectConstInitializers(parsed.sf),
-  seen = new Set<string>()
+  seen = new Set<string>(),
 ): ResolvedString {
   if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) {
     return { status: "known", value: expr.text }
   }
   if (ts.isNumericLiteral(expr)) return { status: "known", value: expr.text }
-  if (expr.kind === ts.SyntaxKind.TrueKeyword) return { status: "known", value: "true" }
-  if (expr.kind === ts.SyntaxKind.FalseKeyword) return { status: "known", value: "false" }
+  if (expr.kind === ts.SyntaxKind.TrueKeyword)
+    return { status: "known", value: "true" }
+  if (expr.kind === ts.SyntaxKind.FalseKeyword)
+    return { status: "known", value: "false" }
   if (
     ts.isParenthesizedExpression(expr) ||
     ts.isAsExpression(expr) ||
@@ -309,10 +353,14 @@ export function resolveStaticString(
     }
     return { status: "known", value }
   }
-  if (ts.isBinaryExpression(expr) && expr.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+  if (
+    ts.isBinaryExpression(expr) &&
+    expr.operatorToken.kind === ts.SyntaxKind.PlusToken
+  ) {
     const left = resolveStaticString(expr.left, parsed, consts, seen)
     const right = resolveStaticString(expr.right, parsed, consts, seen)
-    if (left.status === "unknown" || right.status === "unknown") return { status: "unknown" }
+    if (left.status === "unknown" || right.status === "unknown")
+      return { status: "unknown" }
     return { status: "known", value: left.value + right.value }
   }
   if (ts.isCallExpression(expr) && isCnCall(expr)) {
@@ -328,7 +376,11 @@ export function resolveStaticString(
   if (ts.isConditionalExpression(expr)) {
     const whenTrue = resolveStaticString(expr.whenTrue, parsed, consts, seen)
     const whenFalse = resolveStaticString(expr.whenFalse, parsed, consts, seen)
-    if (whenTrue.status === "known" && whenFalse.status === "known" && whenTrue.value === whenFalse.value) {
+    if (
+      whenTrue.status === "known" &&
+      whenFalse.status === "known" &&
+      whenTrue.value === whenFalse.value
+    ) {
       return whenTrue
     }
     return { status: "unknown" }
@@ -357,11 +409,12 @@ export function resolveAllStaticStrings(
   expr: ts.Expression,
   parsed: ParsedSource,
   consts = collectConstInitializers(parsed.sf),
-  seen = new Set<string>()
+  seen = new Set<string>(),
 ): { status: "known"; values: string[] } | { status: "unknown" } {
   const inner = unwrapExpression(expr)
   const single = resolveStaticString(inner, parsed, consts, seen)
-  if (single.status === "known") return { status: "known", values: [single.value] }
+  if (single.status === "known")
+    return { status: "known", values: [single.value] }
 
   if (ts.isIdentifier(inner)) {
     if (seen.has(inner.text)) return { status: "unknown" }
@@ -373,9 +426,20 @@ export function resolveAllStaticStrings(
     return resolved
   }
   if (ts.isConditionalExpression(inner)) {
-    const whenTrue = resolveAllStaticStrings(inner.whenTrue, parsed, consts, seen)
-    const whenFalse = resolveAllStaticStrings(inner.whenFalse, parsed, consts, seen)
-    if (whenTrue.status === "unknown" || whenFalse.status === "unknown") return { status: "unknown" }
+    const whenTrue = resolveAllStaticStrings(
+      inner.whenTrue,
+      parsed,
+      consts,
+      seen,
+    )
+    const whenFalse = resolveAllStaticStrings(
+      inner.whenFalse,
+      parsed,
+      consts,
+      seen,
+    )
+    if (whenTrue.status === "unknown" || whenFalse.status === "unknown")
+      return { status: "unknown" }
     const values = [...new Set([...whenTrue.values, ...whenFalse.values])]
     if (values.length > MAX_CLASS_COMBINATIONS) return { status: "unknown" }
     return { status: "known", values }
@@ -383,7 +447,12 @@ export function resolveAllStaticStrings(
   if (ts.isTemplateExpression(inner)) {
     let prefixes = [inner.head.text]
     for (const span of inner.templateSpans) {
-      const part = resolveAllStaticStrings(span.expression, parsed, consts, seen)
+      const part = resolveAllStaticStrings(
+        span.expression,
+        parsed,
+        consts,
+        seen,
+      )
       if (part.status === "unknown") return { status: "unknown" }
       const joined = cartesianJoin(prefixes, part.values)
       if (!joined) return { status: "unknown" }
@@ -391,10 +460,14 @@ export function resolveAllStaticStrings(
     }
     return { status: "known", values: prefixes }
   }
-  if (ts.isBinaryExpression(inner) && inner.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+  if (
+    ts.isBinaryExpression(inner) &&
+    inner.operatorToken.kind === ts.SyntaxKind.PlusToken
+  ) {
     const left = resolveAllStaticStrings(inner.left, parsed, consts, seen)
     const right = resolveAllStaticStrings(inner.right, parsed, consts, seen)
-    if (left.status === "unknown" || right.status === "unknown") return { status: "unknown" }
+    if (left.status === "unknown" || right.status === "unknown")
+      return { status: "unknown" }
     const joined = cartesianJoin(left.values, right.values)
     if (!joined) return { status: "unknown" }
     return { status: "known", values: joined }
@@ -423,22 +496,29 @@ function resolveAllClassArguments(
   expr: ts.Expression,
   parsed: ParsedSource,
   consts: Map<string, ts.Expression>,
-  seen: Set<string>
+  seen: Set<string>,
 ): { status: "known"; values: string[] } | { status: "unknown" } {
   const inner = unwrapExpression(expr)
-  if (inner.kind === ts.SyntaxKind.FalseKeyword || inner.kind === ts.SyntaxKind.NullKeyword) {
+  if (
+    inner.kind === ts.SyntaxKind.FalseKeyword ||
+    inner.kind === ts.SyntaxKind.NullKeyword
+  ) {
     return { status: "known", values: [""] }
   }
   if (ts.isPrefixUnaryExpression(inner) || ts.isVoidExpression(inner)) {
     return { status: "known", values: [""] }
   }
-  if (ts.isBinaryExpression(inner) && inner.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) {
+  if (
+    ts.isBinaryExpression(inner) &&
+    inner.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+  ) {
     return resolveAllClassArguments(inner.right, parsed, consts, seen)
   }
   if (ts.isArrayLiteralExpression(inner)) {
     let values = [""]
     for (const el of inner.elements) {
-      if (ts.isSpreadElement(el) || ts.isOmittedExpression(el)) return { status: "unknown" }
+      if (ts.isSpreadElement(el) || ts.isOmittedExpression(el))
+        return { status: "unknown" }
       const resolved = resolveAllClassArguments(el, parsed, consts, seen)
       if (resolved.status === "unknown") return { status: "unknown" }
       const next: string[] = []
@@ -459,21 +539,28 @@ function resolveClassArgument(
   expr: ts.Expression,
   parsed: ParsedSource,
   consts: Map<string, ts.Expression>,
-  seen: Set<string>
+  seen: Set<string>,
 ): ResolvedString {
-  if (expr.kind === ts.SyntaxKind.FalseKeyword || expr.kind === ts.SyntaxKind.NullKeyword) {
+  if (
+    expr.kind === ts.SyntaxKind.FalseKeyword ||
+    expr.kind === ts.SyntaxKind.NullKeyword
+  ) {
     return { status: "known", value: "" }
   }
   if (ts.isPrefixUnaryExpression(expr) || ts.isVoidExpression(expr)) {
     return { status: "known", value: "" }
   }
-  if (ts.isBinaryExpression(expr) && expr.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) {
+  if (
+    ts.isBinaryExpression(expr) &&
+    expr.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+  ) {
     return resolveClassArgument(expr.right, parsed, consts, seen)
   }
   if (ts.isArrayLiteralExpression(expr)) {
     const parts: string[] = []
     for (const el of expr.elements) {
-      if (ts.isSpreadElement(el) || ts.isOmittedExpression(el)) return { status: "unknown" }
+      if (ts.isSpreadElement(el) || ts.isOmittedExpression(el))
+        return { status: "unknown" }
       const resolved = resolveClassArgument(el, parsed, consts, seen)
       if (resolved.status === "unknown") return { status: "unknown" }
       if (resolved.value) parts.push(resolved.value)
@@ -486,7 +573,7 @@ function resolveClassArgument(
 function objectLiteralProps(
   expr: ts.Expression,
   parsed: ParsedSource,
-  consts: Map<string, ts.Expression>
+  consts: Map<string, ts.Expression>,
 ): { props: Map<string, AttrValue>; unknown: boolean } {
   let current: ts.Expression = expr
   if (ts.isIdentifier(current)) {
@@ -495,7 +582,8 @@ function objectLiteralProps(
     current = init
   }
   if (ts.isParenthesizedExpression(current)) current = current.expression
-  if (!ts.isObjectLiteralExpression(current)) return { props: new Map(), unknown: true }
+  if (!ts.isObjectLiteralExpression(current))
+    return { props: new Map(), unknown: true }
   const props = new Map<string, AttrValue>()
   let unknown = false
   for (const prop of current.properties) {
@@ -507,7 +595,12 @@ function objectLiteralProps(
     }
     if (ts.isShorthandPropertyAssignment(prop)) {
       const resolved = resolveStaticString(prop.name, parsed, consts)
-      props.set(prop.name.text, resolved.status === "known" ? { status: "known", value: resolved.value } : { status: "unknown" })
+      props.set(
+        prop.name.text,
+        resolved.status === "known"
+          ? { status: "known", value: resolved.value }
+          : { status: "unknown" },
+      )
       continue
     }
     if (ts.isPropertyAssignment(prop)) {
@@ -517,7 +610,12 @@ function objectLiteralProps(
         continue
       }
       const resolved = resolveStaticString(prop.initializer, parsed, consts)
-      props.set(name, resolved.status === "known" ? { status: "known", value: resolved.value } : { status: "unknown" })
+      props.set(
+        name,
+        resolved.status === "known"
+          ? { status: "known", value: resolved.value }
+          : { status: "unknown" },
+      )
       continue
     }
     unknown = true
@@ -528,28 +626,36 @@ function objectLiteralProps(
 function attrFromInitializer(
   init: ts.JsxAttributeValue | undefined,
   parsed: ParsedSource,
-  consts: Map<string, ts.Expression>
+  consts: Map<string, ts.Expression>,
 ): AttrValue {
   if (!init) return { status: "known", value: "true" }
   if (ts.isStringLiteral(init)) return { status: "known", value: init.text }
   if (ts.isJsxExpression(init)) {
     if (!init.expression) return { status: "unknown" }
     const resolved = resolveStaticString(init.expression, parsed, consts)
-    return resolved.status === "known" ? { status: "known", value: resolved.value } : { status: "unknown" }
+    return resolved.status === "known"
+      ? { status: "known", value: resolved.value }
+      : { status: "unknown" }
   }
   return { status: "unknown" }
 }
 
-function classNamesFromAttr(value: AttrValue): { classNames: string[]; unknown: boolean } {
+function classNamesFromAttr(value: AttrValue): {
+  classNames: string[]
+  unknown: boolean
+} {
   if (value.status === "absent") return { classNames: [], unknown: false }
   if (value.status === "unknown") return { classNames: [], unknown: true }
-  return { classNames: value.value.split(/\s+/).filter(Boolean), unknown: false }
+  return {
+    classNames: value.value.split(/\s+/).filter(Boolean),
+    unknown: false,
+  }
 }
 
 function classNameFromSpreads(
   opening: ts.JsxOpeningLikeElement,
   parsed: ParsedSource,
-  consts: Map<string, ts.Expression>
+  consts: Map<string, ts.Expression>,
 ): { classNames: string[]; unknown: boolean } | null {
   for (const prop of opening.attributes.properties) {
     if (!ts.isJsxSpreadAttribute(prop)) continue
@@ -560,10 +666,15 @@ function classNameFromSpreads(
       if (!init) return { classNames: [], unknown: true }
       current = unwrapExpression(init)
     }
-    if (!ts.isObjectLiteralExpression(current)) return { classNames: [], unknown: true }
+    if (!ts.isObjectLiteralExpression(current))
+      return { classNames: [], unknown: true }
     for (const item of current.properties) {
       if (ts.isSpreadAssignment(item)) continue
-      if (!ts.isPropertyAssignment(item) && !ts.isShorthandPropertyAssignment(item)) continue
+      if (
+        !ts.isPropertyAssignment(item) &&
+        !ts.isShorthandPropertyAssignment(item)
+      )
+        continue
       const name = ts.isShorthandPropertyAssignment(item)
         ? item.name.text
         : propertyName(item.name)
@@ -580,7 +691,7 @@ function classNameFromSpreads(
 function classNamesFromExpression(
   expr: ts.Expression,
   parsed: ParsedSource,
-  consts: Map<string, ts.Expression>
+  consts: Map<string, ts.Expression>,
 ): { classNames: string[]; unknown: boolean } {
   const resolved = resolveAllStaticStrings(expr, parsed, consts)
   if (resolved.status === "unknown") return { classNames: [], unknown: true }
@@ -597,7 +708,7 @@ export function collectJsxElements(parsed: ParsedSource): JsxElementInfo[] {
 
   const readOpening = (
     opening: ts.JsxOpeningLikeElement,
-    parent: JsxElementInfo | null
+    parent: JsxElementInfo | null,
   ): JsxElementInfo => {
     const localName = jsxTagName(opening.tagName)
     const realName = localName.includes(".")
@@ -612,13 +723,23 @@ export function collectJsxElements(parsed: ParsedSource): JsxElementInfo[] {
         for (const [name, value] of spread.props) attributes.set(name, value)
         continue
       }
-      const name = ts.isIdentifier(prop.name) ? prop.name.text : prop.name.getText()
-      attributes.set(name, attrFromInitializer(prop.initializer, parsed, consts))
+      const name = ts.isIdentifier(prop.name)
+        ? prop.name.text
+        : prop.name.getText()
+      attributes.set(
+        name,
+        attrFromInitializer(prop.initializer, parsed, consts),
+      )
     }
-    const classAttr = attributes.get("className") ?? { status: "absent" as const }
+    const classAttr = attributes.get("className") ?? {
+      status: "absent" as const,
+    }
     let classes = classNamesFromAttr(classAttr)
     const classProp = opening.attributes.properties.find(
-      (prop) => ts.isJsxAttribute(prop) && ts.isIdentifier(prop.name) && prop.name.text === "className"
+      (prop) =>
+        ts.isJsxAttribute(prop) &&
+        ts.isIdentifier(prop.name) &&
+        prop.name.text === "className",
     )
     if (
       classProp &&
@@ -627,13 +748,19 @@ export function collectJsxElements(parsed: ParsedSource): JsxElementInfo[] {
       ts.isJsxExpression(classProp.initializer) &&
       classProp.initializer.expression
     ) {
-      classes = classNamesFromExpression(classProp.initializer.expression, parsed, consts)
+      classes = classNamesFromExpression(
+        classProp.initializer.expression,
+        parsed,
+        consts,
+      )
     } else if (classAttr.status !== "absent") {
       // className arrived by spread, e.g. {...{ className: "h-11" }} or {...props}.
       const spreadClass = classNameFromSpreads(opening, parsed, consts)
       if (spreadClass) classes = spreadClass
     }
-    const resolved = realName.includes(".") ? realName.split(".").pop()! : realName
+    const resolved = realName.includes(".")
+      ? realName.split(".").pop()!
+      : realName
     const info: JsxElementInfo = {
       localName,
       realName: resolved === "default" ? localName : resolved,
@@ -644,9 +771,15 @@ export function collectJsxElements(parsed: ParsedSource): JsxElementInfo[] {
       parent,
       classNames: classes.classNames,
       classNameUnknown: classes.unknown,
-      styleNarrows: styleSetsWidth(attributes.get("style"), opening, parsed, consts),
+      styleNarrows: styleSetsWidth(
+        attributes.get("style"),
+        opening,
+        parsed,
+        consts,
+      ),
     }
-    info.spreadOnSharedPart = info.unknownSpread && SHARED_PART_NAMES.has(info.realName)
+    info.spreadOnSharedPart =
+      info.unknownSpread && SHARED_PART_NAMES.has(info.realName)
     out.push(info)
     return info
   }
@@ -654,11 +787,15 @@ export function collectJsxElements(parsed: ParsedSource): JsxElementInfo[] {
   const visitJsx = (node: ts.Node, parent: JsxElementInfo | null) => {
     if (ts.isJsxElement(node)) {
       const info = readOpening(node.openingElement, parent)
+      // Corner controls sit in a prop, so guards must still see them.
+      for (const prop of node.openingElement.attributes.properties)
+        visitJsx(prop, null)
       for (const child of node.children) visitJsx(child, info)
       return
     }
     if (ts.isJsxSelfClosingElement(node)) {
       readOpening(node, parent)
+      for (const prop of node.attributes.properties) visitJsx(prop, null)
       return
     }
     if (ts.isJsxFragment(node)) {
@@ -675,7 +812,8 @@ export function collectJsxElements(parsed: ParsedSource): JsxElementInfo[] {
       const callee = node.expression
       const isCreate =
         (ts.isIdentifier(callee) && callee.text === "createElement") ||
-        (ts.isPropertyAccessExpression(callee) && callee.name.text === "createElement")
+        (ts.isPropertyAccessExpression(callee) &&
+          callee.name.text === "createElement")
       const first = node.arguments[0]
       if (isCreate && first) {
         const resolved = resolveStaticString(first, parsed, consts)
@@ -711,12 +849,21 @@ function styleSetsWidth(
   style: AttrValue | undefined,
   opening: ts.JsxOpeningLikeElement,
   parsed: ParsedSource,
-  consts: Map<string, ts.Expression>
+  consts: Map<string, ts.Expression>,
 ): boolean {
   const attr = opening.attributes.properties.find(
-    (prop) => ts.isJsxAttribute(prop) && ts.isIdentifier(prop.name) && prop.name.text === "style"
+    (prop) =>
+      ts.isJsxAttribute(prop) &&
+      ts.isIdentifier(prop.name) &&
+      prop.name.text === "style",
   )
-  if (!attr || !ts.isJsxAttribute(attr) || !attr.initializer || !ts.isJsxExpression(attr.initializer) || !attr.initializer.expression) {
+  if (
+    !attr ||
+    !ts.isJsxAttribute(attr) ||
+    !attr.initializer ||
+    !ts.isJsxExpression(attr.initializer) ||
+    !attr.initializer.expression
+  ) {
     void style
     return false
   }
@@ -737,12 +884,17 @@ export function elementHasClassName(element: JsxElementInfo): boolean {
   )
 }
 
-export function collectClassNames(parsed: ParsedSource): { values: string[]; unknown: boolean } {
+export function collectClassNames(parsed: ParsedSource): {
+  values: string[]
+  unknown: boolean
+} {
   const consts = collectConstInitializers(parsed.sf)
   const values: string[] = []
   let unknown = false
 
-  const takeAll = (resolved: { status: "known"; values: string[] } | { status: "unknown" }) => {
+  const takeAll = (
+    resolved: { status: "known"; values: string[] } | { status: "unknown" },
+  ) => {
     if (resolved.status === "known") {
       for (const value of resolved.values) {
         if (value.trim()) values.push(value)
@@ -788,9 +940,17 @@ export function collectTexts(parsed: ParsedSource): string[] {
       texts.push(node.text)
     } else if (ts.isJsxText(node)) {
       texts.push(node.text)
-    } else if (ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
+    } else if (
+      ts.isTemplateHead(node) ||
+      ts.isTemplateMiddle(node) ||
+      ts.isTemplateTail(node)
+    ) {
       texts.push(node.text)
-    } else if (ts.isJsxExpression(node) && node.expression && ts.isStringLiteral(node.expression)) {
+    } else if (
+      ts.isJsxExpression(node) &&
+      node.expression &&
+      ts.isStringLiteral(node.expression)
+    ) {
       texts.push(node.expression.text)
     }
     ts.forEachChild(node, visit)
@@ -828,14 +988,24 @@ export function collectJsxVisibleText(parsed: ParsedSource): string[] {
   return out
 }
 
-export function findImportedLocalNames(parsed: ParsedSource, importedName: string): string[] {
+export function findImportedLocalNames(
+  parsed: ParsedSource,
+  importedName: string,
+): string[] {
   return collectImports(parsed)
-    .filter((binding) => binding.imported === importedName || (binding.kind === "namespace" && importedName === "*"))
+    .filter(
+      (binding) =>
+        binding.imported === importedName ||
+        (binding.kind === "namespace" && importedName === "*"),
+    )
     .map((binding) => binding.local)
 }
 
 /** Local names that refer to an export, including aliases and `import * as ns` then `ns.export`. */
-export function localNamesForExport(parsed: ParsedSource, importedName: string): {
+export function localNamesForExport(
+  parsed: ParsedSource,
+  importedName: string,
+): {
   locals: Set<string>
   namespaces: Set<string>
 } {
@@ -851,9 +1021,13 @@ export function localNamesForExport(parsed: ParsedSource, importedName: string):
 export function callUsesExport(
   node: ts.CallExpression,
   names: { locals: Set<string>; namespaces: Set<string> },
-  importedName: string
+  importedName: string,
 ): boolean {
-  if (ts.isIdentifier(node.expression) && names.locals.has(node.expression.text)) return true
+  if (
+    ts.isIdentifier(node.expression) &&
+    names.locals.has(node.expression.text)
+  )
+    return true
   if (
     ts.isPropertyAccessExpression(node.expression) &&
     ts.isIdentifier(node.expression.expression) &&
@@ -883,8 +1057,10 @@ const LENGTH_VALUE = /^-?[\d.]+(?:px|rem|em|%|vh|vw|ch|ex)?$/
 function declaredNames(sf: ts.SourceFile): Set<string> {
   const names = new Set<string>()
   const walk = (node: ts.Node) => {
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) names.add(node.name.text)
-    if (ts.isParameter(node) && ts.isIdentifier(node.name)) names.add(node.name.text)
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name))
+      names.add(node.name.text)
+    if (ts.isParameter(node) && ts.isIdentifier(node.name))
+      names.add(node.name.text)
     if (ts.isFunctionDeclaration(node) && node.name) names.add(node.name.text)
     if (ts.isImportSpecifier(node)) names.add(node.name.text)
     if (ts.isImportClause(node) && node.name) names.add(node.name.text)
@@ -896,7 +1072,9 @@ function declaredNames(sf: ts.SourceFile): Set<string> {
 }
 
 function bracketColour(token: string): boolean {
-  const bare = token.includes(":") ? token.slice(token.lastIndexOf(":") + 1) : token
+  const bare = token.includes(":")
+    ? token.slice(token.lastIndexOf(":") + 1)
+    : token
   const match = bare.match(COLOUR_PREFIX)
   if (!match) return false
   const inner = match[1] ?? ""
@@ -923,7 +1101,12 @@ function expressionIsClassName(node: ts.Node): boolean {
     current = parent
     parent = parent.parent
   }
-  if (parent && ts.isJsxAttribute(parent) && ts.isIdentifier(parent.name) && parent.name.text === "className") {
+  if (
+    parent &&
+    ts.isJsxAttribute(parent) &&
+    ts.isIdentifier(parent.name) &&
+    parent.name.text === "className"
+  ) {
     return true
   }
   if (parent && ts.isCallExpression(parent) && isCnCall(parent)) return true
@@ -948,21 +1131,34 @@ function concatJoinsClassParts(node: ts.BinaryExpression): boolean {
   const texts: string[] = []
   const walk = (expr: ts.Expression) => {
     const inner = unwrapExpression(expr)
-    if (ts.isBinaryExpression(inner) && inner.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    if (
+      ts.isBinaryExpression(inner) &&
+      inner.operatorToken.kind === ts.SyntaxKind.PlusToken
+    ) {
       walk(inner.left)
       walk(inner.right)
       return
     }
-    if (ts.isStringLiteral(inner) || ts.isNoSubstitutionTemplateLiteral(inner)) {
+    if (
+      ts.isStringLiteral(inner) ||
+      ts.isNoSubstitutionTemplateLiteral(inner)
+    ) {
       texts.push(inner.text)
     }
   }
   walk(node)
-  return texts.some((text) => /[-:]$/.test(text) || /^(?:bg|text|border|ring|fill|stroke|from|to|via)-/.test(text))
+  return texts.some(
+    (text) =>
+      /[-:]$/.test(text) ||
+      /^(?:bg|text|border|ring|fill|stroke|from|to|via)-/.test(text),
+  )
 }
 
 function templateBuildsPartOfClass(node: ts.TemplateExpression): boolean {
-  const pieces = [node.head.text, ...node.templateSpans.map((span) => span.literal.text)]
+  const pieces = [
+    node.head.text,
+    ...node.templateSpans.map((span) => span.literal.text),
+  ]
   for (let i = 0; i < node.templateSpans.length; i++) {
     const before = pieces[i] ?? ""
     const after = pieces[i + 1] ?? ""
@@ -988,16 +1184,27 @@ export function checkToolGaps(rel: string, source: string): string[] {
   const colourSource = rel === "lib/ui/status-colours.ts"
 
   for (const binding of collectImports(parsed)) {
-    if (binding.kind === "named" && binding.local !== binding.imported && SHARED_PART_NAMES.has(binding.imported)) {
+    if (
+      binding.kind === "named" &&
+      binding.local !== binding.imported &&
+      SHARED_PART_NAMES.has(binding.imported)
+    ) {
       hits.push(`${rel}: shared part renamed`)
     }
-    if (binding.specifier.startsWith("@radix-ui/") && !rel.startsWith("components/ui/")) {
+    if (
+      binding.specifier.startsWith("@radix-ui/") &&
+      !rel.startsWith("components/ui/")
+    ) {
       hits.push(`${rel}: import from @radix-ui`)
     }
   }
 
   visit(parsed.sf, (node) => {
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer
+    ) {
       const init = unwrapExpression(node.initializer)
       if (ts.isIdentifier(init)) {
         const resolved = resolveLocalName(init.text, parsed, consts)
@@ -1009,7 +1216,8 @@ export function checkToolGaps(rel: string, source: string): string[] {
         }
       }
       if (
-        (ts.isStringLiteral(init) || ts.isNoSubstitutionTemplateLiteral(init)) &&
+        (ts.isStringLiteral(init) ||
+          ts.isNoSubstitutionTemplateLiteral(init)) &&
         RAW_TAGS.has(init.text) &&
         node.name.text !== init.text
       ) {
@@ -1020,7 +1228,8 @@ export function checkToolGaps(rel: string, source: string): string[] {
       const callee = node.expression
       const isCreate =
         (ts.isIdentifier(callee) && callee.text === "createElement") ||
-        (ts.isPropertyAccessExpression(callee) && callee.name.text === "createElement")
+        (ts.isPropertyAccessExpression(callee) &&
+          callee.name.text === "createElement")
       const first = node.arguments[0]
       if (isCreate && first) {
         const resolved = resolveStaticString(first, parsed, consts)
@@ -1035,25 +1244,43 @@ export function checkToolGaps(rel: string, source: string): string[] {
     }
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = jsxTagName(node.tagName)
-      const resolved = tag.includes(".") ? tag : resolveLocalName(tag, parsed, consts)
-      if (resolved === "dialog" && !rel.startsWith("components/ui/")) hits.push(`${rel}: raw dialog`)
+      const resolved = tag.includes(".")
+        ? tag
+        : resolveLocalName(tag, parsed, consts)
+      if (resolved === "dialog" && !rel.startsWith("components/ui/"))
+        hits.push(`${rel}: raw dialog`)
     }
-    if (ts.isTemplateExpression(node) && templateBuildsPartOfClass(node) && templateIsClassName(node)) {
+    if (
+      ts.isTemplateExpression(node) &&
+      templateBuildsPartOfClass(node) &&
+      templateIsClassName(node)
+    ) {
       hits.push(`${rel}: class name built while running`)
     }
-    if (ts.isBinaryExpression(node) && concatJoinsClassParts(node) && expressionIsClassName(node)) {
+    if (
+      ts.isBinaryExpression(node) &&
+      concatJoinsClassParts(node) &&
+      expressionIsClassName(node)
+    ) {
       hits.push(`${rel}: class name built while running`)
     }
-    if (ts.isIdentifier(node) && BROWSER_POPUPS.has(node.text) && !declared.has(node.text)) {
+    if (
+      ts.isIdentifier(node) &&
+      BROWSER_POPUPS.has(node.text) &&
+      !declared.has(node.text)
+    ) {
       const parent = node.parent
-      const propertyName = ts.isPropertyAccessExpression(parent) && parent.name === node
+      const propertyName =
+        ts.isPropertyAccessExpression(parent) && parent.name === node
       if (!propertyName) hits.push(`${rel}: browser ${node.text}`)
     }
     if (
       ts.isPropertyAccessExpression(node) &&
       BROWSER_POPUPS.has(node.name.text) &&
       ts.isIdentifier(node.expression) &&
-      (node.expression.text === "window" || node.expression.text === "globalThis" || node.expression.text === "self")
+      (node.expression.text === "window" ||
+        node.expression.text === "globalThis" ||
+        node.expression.text === "self")
     ) {
       hits.push(`${rel}: browser ${node.name.text}`)
     }
@@ -1081,10 +1308,31 @@ export function checkToolGaps(rel: string, source: string): string[] {
   }
 
   visit(parsed.sf, (node) => {
-    if (!ts.isJsxAttribute(node) || !ts.isIdentifier(node.name) || node.name.text !== "style") return
-    if (!node.initializer || !ts.isJsxExpression(node.initializer) || !node.initializer.expression) return
-    const props = objectLiteralProps(node.initializer.expression, parsed, consts)
-    for (const key of ["color", "background", "backgroundColor", "fill", "stroke", "borderColor"]) {
+    if (
+      !ts.isJsxAttribute(node) ||
+      !ts.isIdentifier(node.name) ||
+      node.name.text !== "style"
+    )
+      return
+    if (
+      !node.initializer ||
+      !ts.isJsxExpression(node.initializer) ||
+      !node.initializer.expression
+    )
+      return
+    const props = objectLiteralProps(
+      node.initializer.expression,
+      parsed,
+      consts,
+    )
+    for (const key of [
+      "color",
+      "background",
+      "backgroundColor",
+      "fill",
+      "stroke",
+      "borderColor",
+    ]) {
       if (props.props.has(key)) hits.push(`${rel}: style colour`)
     }
   })
@@ -1119,17 +1367,22 @@ function repoFileForImport(fromRel: string, specifier: string): string | null {
   return null
 }
 
-function functionSpreadsReceivedProps(sf: ts.SourceFile, name: string): boolean | null {
+function functionSpreadsReceivedProps(
+  sf: ts.SourceFile,
+  name: string,
+): boolean | null {
   const found: { fn: ts.FunctionLikeDeclaration | null } = { fn: null }
   const visitNode = (node: ts.Node) => {
     if (found.fn) return
-    if (ts.isFunctionDeclaration(node) && node.name?.text === name) found.fn = node
+    if (ts.isFunctionDeclaration(node) && node.name?.text === name)
+      found.fn = node
     if (
       ts.isVariableDeclaration(node) &&
       ts.isIdentifier(node.name) &&
       node.name.text === name &&
       node.initializer &&
-      (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))
+      (ts.isArrowFunction(node.initializer) ||
+        ts.isFunctionExpression(node.initializer))
     ) {
       found.fn = node.initializer
     }
@@ -1140,10 +1393,12 @@ function functionSpreadsReceivedProps(sf: ts.SourceFile, name: string): boolean 
   const names = new Set<string>()
   for (const param of found.fn.parameters) {
     if (ts.isIdentifier(param.name)) names.add(param.name.text)
-    if (param.dotDotDotToken && ts.isIdentifier(param.name)) names.add(param.name.text)
+    if (param.dotDotDotToken && ts.isIdentifier(param.name))
+      names.add(param.name.text)
     if (ts.isObjectBindingPattern(param.name)) {
       for (const element of param.name.elements) {
-        if (element.dotDotDotToken && ts.isIdentifier(element.name)) names.add(element.name.text)
+        if (element.dotDotDotToken && ts.isIdentifier(element.name))
+          names.add(element.name.text)
       }
     }
   }
@@ -1151,7 +1406,11 @@ function functionSpreadsReceivedProps(sf: ts.SourceFile, name: string): boolean 
   let spreads = false
   const visitBody = (node: ts.Node) => {
     if (spreads) return
-    if (ts.isJsxSpreadAttribute(node) && ts.isIdentifier(node.expression) && names.has(node.expression.text)) {
+    if (
+      ts.isJsxSpreadAttribute(node) &&
+      ts.isIdentifier(node.expression) &&
+      names.has(node.expression.text)
+    ) {
       spreads = true
       return
     }
@@ -1161,7 +1420,12 @@ function functionSpreadsReceivedProps(sf: ts.SourceFile, name: string): boolean 
   return spreads
 }
 
-function componentSpreadsProps(rel: string, source: string, exportName: string, seen = new Set<string>()): boolean {
+function componentSpreadsProps(
+  rel: string,
+  source: string,
+  exportName: string,
+  seen = new Set<string>(),
+): boolean {
   const key = `${rel}:${exportName}`
   if (seen.has(key)) return false
   seen.add(key)
@@ -1170,15 +1434,22 @@ function componentSpreadsProps(rel: string, source: string, exportName: string, 
   if (direct === true) return true
   if (direct === false) return false
   for (const binding of collectImports(parsed)) {
-    if (binding.imported !== exportName && binding.local !== exportName) continue
+    if (binding.imported !== exportName && binding.local !== exportName)
+      continue
     const next = repoFileForImport(rel, binding.specifier)
     if (!next) return false
     const nextSource = readFileSync(join(REPO_ROOT, next), "utf8")
-    const nextName = binding.imported === "default" ? "default" : binding.imported
+    const nextName =
+      binding.imported === "default" ? "default" : binding.imported
     if (componentSpreadsProps(next, nextSource, nextName, seen)) return true
   }
   for (const stmt of parsed.sf.statements) {
-    if (!ts.isExportDeclaration(stmt) || !stmt.moduleSpecifier || !ts.isStringLiteral(stmt.moduleSpecifier)) continue
+    if (
+      !ts.isExportDeclaration(stmt) ||
+      !stmt.moduleSpecifier ||
+      !ts.isStringLiteral(stmt.moduleSpecifier)
+    )
+      continue
     if (!stmt.exportClause || !ts.isNamedExports(stmt.exportClause)) continue
     for (const element of stmt.exportClause.elements) {
       if (element.name.text !== exportName) continue
@@ -1197,27 +1468,42 @@ function componentSpreadsProps(rel: string, source: string, exportName: string, 
  * that spreads the properties it is given onto what it draws.
  */
 export function checkAsChildSource(rel: string, source: string): string[] {
-  if (!/\.(ts|tsx)$/.test(rel) || rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) return []
+  if (
+    !/\.(ts|tsx)$/.test(rel) ||
+    rel.endsWith(".selftest.ts") ||
+    rel.endsWith(".selftest.tsx")
+  )
+    return []
   const parsed = parseSource(rel, source)
   const hits: string[] = []
   const visitNode = (node: ts.Node) => {
     if (ts.isJsxElement(node)) {
       const opening = node.openingElement
       const asChild = opening.attributes.properties.some(
-        (prop) => ts.isJsxAttribute(prop) && ts.isIdentifier(prop.name) && prop.name.text === "asChild"
+        (prop) =>
+          ts.isJsxAttribute(prop) &&
+          ts.isIdentifier(prop.name) &&
+          prop.name.text === "asChild",
       )
       if (asChild) {
         const child = node.children.find(
-          (item) => ts.isJsxElement(item) || ts.isJsxSelfClosingElement(item)
+          (item) => ts.isJsxElement(item) || ts.isJsxSelfClosingElement(item),
         )
-        if (child && (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child))) {
+        if (
+          child &&
+          (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child))
+        ) {
           const tag = jsxTagName(
-            ts.isJsxElement(child) ? child.openingElement.tagName : child.tagName
+            ts.isJsxElement(child)
+              ? child.openingElement.tagName
+              : child.tagName,
           )
           const plain = /^[a-z]/.test(tag)
           if (!plain) {
             const local = tag.split(".")[0] ?? tag
-            const binding = collectImports(parsed).find((item) => item.local === local)
+            const binding = collectImports(parsed).find(
+              (item) => item.local === local,
+            )
             let spreads = false
             if (!binding) {
               spreads = componentSpreadsProps(rel, source, local)
@@ -1227,11 +1513,17 @@ export function checkAsChildSource(rel: string, source: string): string[] {
                 // A component from outside the repo, such as Link, is taken to pass props on.
                 spreads = true
               } else {
-                const exported = binding.imported === "default" ? local : binding.imported
-                spreads = componentSpreadsProps(file, readFileSync(join(REPO_ROOT, file), "utf8"), exported)
+                const exported =
+                  binding.imported === "default" ? local : binding.imported
+                spreads = componentSpreadsProps(
+                  file,
+                  readFileSync(join(REPO_ROOT, file), "utf8"),
+                  exported,
+                )
               }
             }
-            if (!spreads) hits.push(`${rel}: asChild child does not pass on its properties`)
+            if (!spreads)
+              hits.push(`${rel}: asChild child does not pass on its properties`)
           }
         }
       }

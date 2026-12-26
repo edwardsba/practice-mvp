@@ -15,9 +15,13 @@ import {
   TickField,
   YesNoDetail,
 } from "@/components/shared/fields"
-import { ClientAnswerLine, FieldClientAnswer } from "@/components/client-background/client-answer-line"
+import {
+  ClientAnswerLine,
+  FieldClientAnswer,
+} from "@/components/client-background/client-answer-line"
 import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
 import { FlexibleRangeField } from "@/components/shared/date-fields"
+import { CardGroup } from "@/components/shared/section-card"
 import {
   AnswerList,
   DetailLine,
@@ -78,7 +82,8 @@ export function DemographicsSection({
     basis: Demographics
     value: Demographics
   } | null>(null)
-  const saved = savedOverride?.basis === demographics ? savedOverride.value : demographics
+  const saved =
+    savedOverride?.basis === demographics ? savedOverride.value : demographics
   const [draft, setDraft] = useState(demographics)
   const [contactOverride, setContactOverride] = useState<{
     basis: ContactDetailsClient | undefined
@@ -109,12 +114,19 @@ export function DemographicsSection({
     setPending(true)
     setError(null)
     const demographicsResult = await saveDemographicsAction(clientId, draft)
-    if (demographicsResult.error || !("demographics" in demographicsResult) || !demographicsResult.demographics) {
+    if (
+      demographicsResult.error ||
+      !("demographics" in demographicsResult) ||
+      !demographicsResult.demographics
+    ) {
       setPending(false)
       setError(demographicsResult.error ?? "Could not save demographics.")
       return
     }
-    setSavedOverride({ basis: demographics, value: demographicsResult.demographics })
+    setSavedOverride({
+      basis: demographics,
+      value: demographicsResult.demographics,
+    })
     setDraft(demographicsResult.demographics)
     setPending(false)
     setEditing(false)
@@ -154,27 +166,42 @@ export function DemographicsSection({
       </div>
       {editing ? (
         <form
-          className="max-w-xl min-w-0 space-y-6"
+          className="min-w-0 space-y-6"
           onSubmit={(event) => {
             event.preventDefault()
             void save()
           }}
         >
           <Subsection title="Identity" id="check-identity">
-            <IdentityFieldsEditor value={draft.identity} onChange={updateIdentity} />
+            <IdentityFieldsEditor
+              value={draft.identity}
+              onChange={updateIdentity}
+            />
           </Subsection>
           <Subsection title="Education" divided>
-            <EducationFieldsEditor value={draft.education} onChange={updateEducation} />
+            <EducationFieldsEditor
+              value={draft.education}
+              onChange={updateEducation}
+            />
           </Subsection>
-          <Subsection title="Occupation and financial" divided id="check-occupation">
-            <OccupationFieldsEditor value={draft.occupation} onChange={updateOccupation} />
+          <Subsection
+            title="Occupation and financial"
+            divided
+            id="check-occupation"
+          >
+            <OccupationFieldsEditor
+              value={draft.occupation}
+              onChange={updateOccupation}
+            />
           </Subsection>
           <SaveRow pending={pending} error={error} onSave={() => void save()} />
         </form>
       ) : (
         <DemographicsReadOnly
           value={saved}
-          onEditEthnicity={contact ? () => setPersonalDetailsOpen(true) : undefined}
+          onEditEthnicity={
+            contact ? () => setPersonalDetailsOpen(true) : undefined
+          }
           ethnicityButtonRef={ethnicityButtonRef}
           ethnicityHighlightClass={highlightClass("ethnicity")}
         />
@@ -220,7 +247,11 @@ export function LivingSituationSection({
     setPending(true)
     setError(null)
     const result = await saveLivingSituationAction(clientId, draft)
-    if (result.error || !("livingSituation" in result) || !result.livingSituation) {
+    if (
+      result.error ||
+      !("livingSituation" in result) ||
+      !result.livingSituation
+    ) {
       setPending(false)
       setError(result.error ?? "Could not save living situation.")
       return
@@ -265,7 +296,7 @@ export function LivingSituationSection({
       </div>
       {editing ? (
         <form
-          className="max-w-xl min-w-0 space-y-6"
+          className="min-w-0 space-y-6"
           onSubmit={(event) => {
             event.preventDefault()
             void save()
@@ -278,8 +309,10 @@ export function LivingSituationSection({
             onPersonChange={async (person) => {
               setRelationships((current) =>
                 current.map((row) =>
-                  row.relationshipRecordId === person.relationshipRecordId ? person : row
-                )
+                  row.relationshipRecordId === person.relationshipRecordId
+                    ? person
+                    : row,
+                ),
               )
               await updateBlockMemberAction(clientId, person)
             }}
@@ -290,7 +323,9 @@ export function LivingSituationSection({
         <DetailList>
           <DetailLine
             label="Housing type"
-            value={saved.housingType.trim() ? saved.housingType : <EmptyValue />}
+            value={
+              saved.housingType.trim() ? saved.housingType : <EmptyValue />
+            }
           />
           <DetailLine
             label="Who lives in the home"
@@ -298,13 +333,21 @@ export function LivingSituationSection({
               formatLivingWhoFactLines(saved, relationships).length === 0 ? (
                 <EmptyValue />
               ) : (
-                <AnswerList items={formatLivingWhoFactLines(saved, relationships)} />
+                <AnswerList
+                  items={formatLivingWhoFactLines(saved, relationships)}
+                />
               )
             }
           />
           <DetailLine
             label="Housing stability"
-            value={saved.housingStability.trim() ? saved.housingStability : <EmptyValue />}
+            value={
+              saved.housingStability.trim() ? (
+                saved.housingStability
+              ) : (
+                <EmptyValue />
+              )
+            }
           />
         </DetailList>
       )}
@@ -324,7 +367,10 @@ function Subsection({
   id?: string
 }) {
   return (
-    <section id={id} className={cn("scroll-mt-24 space-y-4", divided && "border-t pt-6")}>
+    <section
+      id={id}
+      className={cn("scroll-mt-24 space-y-4", divided && "border-t pt-6")}
+    >
       <h3 className="text-sm font-semibold">{title}</h3>
       {children}
     </section>
@@ -369,31 +415,71 @@ function DemographicsReadOnly({
     : yesNoText(value.identity.religionYesNo, "")
 
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="space-y-6">
       <Subsection title="Identity" id="check-identity">
         <DetailList>
-          <DetailLine label="Sex" value={value.identity.sex.trim() ? value.identity.sex : <EmptyValue />} />
-          <DetailLine label="Gender identity" value={value.identity.genderIdentity.trim() ? value.identity.genderIdentity : <EmptyValue />} />
-          <DetailLine label="Pronouns" value={pronouns.trim() ? pronouns : <EmptyValue />} />
-          <DetailLine label="Sexual orientation" value={orientationText(value.identity).trim() ? orientationText(value.identity) : <EmptyValue />} />
+          <DetailLine
+            label="Sex"
+            value={
+              value.identity.sex.trim() ? value.identity.sex : <EmptyValue />
+            }
+          />
+          <DetailLine
+            label="Gender identity"
+            value={
+              value.identity.genderIdentity.trim() ? (
+                value.identity.genderIdentity
+              ) : (
+                <EmptyValue />
+              )
+            }
+          />
+          <DetailLine
+            label="Pronouns"
+            value={pronouns.trim() ? pronouns : <EmptyValue />}
+          />
+          <DetailLine
+            label="Sexual orientation"
+            value={
+              orientationText(value.identity).trim() ? (
+                orientationText(value.identity)
+              ) : (
+                <EmptyValue />
+              )
+            }
+          />
           <DetailLine
             label="Disability"
             value={
-              yesNoText(value.identity.disability, value.identity.disabilityDetail).trim()
-                ? yesNoText(value.identity.disability, value.identity.disabilityDetail)
-                : <EmptyValue />
+              yesNoText(
+                value.identity.disability,
+                value.identity.disabilityDetail,
+              ).trim() ? (
+                yesNoText(
+                  value.identity.disability,
+                  value.identity.disabilityDetail,
+                )
+              ) : (
+                <EmptyValue />
+              )
             }
           />
           <DetailLine
             label="Accessibility needs"
-            value={value.identity.accessibilityNeeds.trim() ? value.identity.accessibilityNeeds : <EmptyValue />}
+            value={
+              value.identity.accessibilityNeeds.trim() ? (
+                value.identity.accessibilityNeeds
+              ) : (
+                <EmptyValue />
+              )
+            }
           />
         </DetailList>
 
         <div
           className={cn(
             "space-y-3 border-t pt-4 transition-colors duration-300",
-            ethnicityHighlightClass && cn("p-3", ethnicityHighlightClass)
+            ethnicityHighlightClass && cn("p-3", ethnicityHighlightClass),
           )}
         >
           <div className="flex items-center justify-between gap-2">
@@ -413,12 +499,21 @@ function DemographicsReadOnly({
             ) : null}
           </div>
           <DetailList>
-            <DetailLine label="Born in Australia?" value={bornText.trim() ? bornText : <EmptyValue />} />
+            <DetailLine
+              label="Born in Australia?"
+              value={bornText.trim() ? bornText : <EmptyValue />}
+            />
             {value.identity.bornInAustralia === false ? (
               <>
                 <DetailLine
                   label="Country of birth"
-                  value={value.identity.countryOfBirth.trim() ? value.identity.countryOfBirth : <EmptyValue />}
+                  value={
+                    value.identity.countryOfBirth.trim() ? (
+                      value.identity.countryOfBirth
+                    ) : (
+                      <EmptyValue />
+                    )
+                  }
                 />
                 <DetailLine
                   label="Age on arrival in Australia"
@@ -455,35 +550,73 @@ function DemographicsReadOnly({
         <DetailList>
           <DetailLine
             label="Level of education"
-            value={value.education.level.trim() ? value.education.level : <EmptyValue />}
+            value={
+              value.education.level.trim() ? (
+                value.education.level
+              ) : (
+                <EmptyValue />
+              )
+            }
           />
           <DetailLine
             label="Field of study"
-            value={value.education.fieldOfStudy.trim() ? value.education.fieldOfStudy : <EmptyValue />}
+            value={
+              value.education.fieldOfStudy.trim() ? (
+                value.education.fieldOfStudy
+              ) : (
+                <EmptyValue />
+              )
+            }
           />
           <DetailLine
             label="Currently studying"
             value={
-              yesNoText(value.education.currentlyStudying, value.education.currentlyStudyingDetail).trim()
-                ? yesNoText(value.education.currentlyStudying, value.education.currentlyStudyingDetail)
-                : <EmptyValue />
+              yesNoText(
+                value.education.currentlyStudying,
+                value.education.currentlyStudyingDetail,
+              ).trim() ? (
+                yesNoText(
+                  value.education.currentlyStudying,
+                  value.education.currentlyStudyingDetail,
+                )
+              ) : (
+                <EmptyValue />
+              )
             }
           />
           <DetailLine
             label="Disruption to education"
             value={
-              yesNoText(value.education.disruption, value.education.disruptionDetail).trim()
-                ? yesNoText(value.education.disruption, value.education.disruptionDetail)
-                : <EmptyValue />
+              yesNoText(
+                value.education.disruption,
+                value.education.disruptionDetail,
+              ).trim() ? (
+                yesNoText(
+                  value.education.disruption,
+                  value.education.disruptionDetail,
+                )
+              ) : (
+                <EmptyValue />
+              )
             }
           />
         </DetailList>
       </Subsection>
-      <Subsection title="Occupation and financial" divided id="check-occupation">
+      <Subsection
+        title="Occupation and financial"
+        divided
+        id="check-occupation"
+      >
         <DetailList>
           <DetailLine
             label="Work status"
-            value={workStatusText(value.occupation).trim() ? workStatusText(value.occupation) : <EmptyValue />}
+            value={
+              workStatusText(value.occupation).trim() ? (
+                workStatusText(value.occupation)
+              ) : (
+                <EmptyValue />
+              )
+            }
           />
           {value.occupation.role.trim() ? (
             <DetailLine label="Role" value={value.occupation.role} />
@@ -497,7 +630,9 @@ function DemographicsReadOnly({
                 <AnswerList
                   items={value.occupation.previousJobs.map(
                     (job) =>
-                      [job.role, jobDateRange(job)].filter(Boolean).join(" · ") || "Job"
+                      [job.role, jobDateRange(job)]
+                        .filter(Boolean)
+                        .join(" · ") || "Job",
                   )}
                 />
               )
@@ -522,7 +657,8 @@ function jobDateRange(job: PreviousJob) {
 
 function orientationText(identity: IdentityFields): string {
   if (!identity.sexualOrientation) return ""
-  if (identity.sexualOrientation === "another") return identity.sexualOrientationOther.trim() || "Another term"
+  if (identity.sexualOrientation === "another")
+    return identity.sexualOrientationOther.trim() || "Another term"
   return SEXUAL_ORIENTATION_LABELS[identity.sexualOrientation]
 }
 
@@ -542,10 +678,16 @@ function workStatusText(occupation: OccupationFields) {
 }
 
 function employedWorkStatus(status: WorkStatus | "") {
-  return status !== "" && (EMPLOYED_WORK_STATUSES as readonly string[]).includes(status)
+  return (
+    status !== "" &&
+    (EMPLOYED_WORK_STATUSES as readonly string[]).includes(status)
+  )
 }
 
-function withWorkStatus(value: OccupationFields, workStatus: WorkStatus | ""): OccupationFields {
+function withWorkStatus(
+  value: OccupationFields,
+  workStatus: WorkStatus | "",
+): OccupationFields {
   const employed = employedWorkStatus(workStatus)
   return {
     ...value,
@@ -588,7 +730,10 @@ export function GenderSexualityFieldsEditor({
           ) : undefined
         }
         onChange={(sex) => onChange({ ...value, sex })}
-        options={SEX_OPTIONS.map((option) => ({ value: option, label: option }))}
+        options={SEX_OPTIONS.map((option) => ({
+          value: option,
+          label: option,
+        }))}
       />
       <TextField
         id="gender_identity"
@@ -601,7 +746,12 @@ export function GenderSexualityFieldsEditor({
               label={client.genderIdentity.label}
               matches={value.genderIdentity === client.genderIdentity.apply}
               recordedEmpty={!value.genderIdentity.trim()}
-              onUse={() => apply({ ...value, genderIdentity: client.genderIdentity!.apply })}
+              onUse={() =>
+                apply({
+                  ...value,
+                  genderIdentity: client.genderIdentity!.apply,
+                })
+              }
             />
           ) : undefined
         }
@@ -617,7 +767,9 @@ export function GenderSexualityFieldsEditor({
               label={client.pronouns.label}
               matches={value.pronouns === client.pronouns.apply}
               recordedEmpty={!value.pronouns.trim()}
-              onUse={() => apply({ ...value, pronouns: client.pronouns!.apply })}
+              onUse={() =>
+                apply({ ...value, pronouns: client.pronouns!.apply })
+              }
             />
           ) : undefined
         }
@@ -633,14 +785,18 @@ export function GenderSexualityFieldsEditor({
               label={client.sexualOrientation.label}
               recordedEmpty={!value.sexualOrientation}
               matches={
-                value.sexualOrientation === client.sexualOrientation.apply.sexualOrientation &&
-                value.sexualOrientationOther === client.sexualOrientation.apply.sexualOrientationOther
+                value.sexualOrientation ===
+                  client.sexualOrientation.apply.sexualOrientation &&
+                value.sexualOrientationOther ===
+                  client.sexualOrientation.apply.sexualOrientationOther
               }
               onUse={() =>
                 apply({
                   ...value,
-                  sexualOrientation: client.sexualOrientation!.apply.sexualOrientation as IdentityFields["sexualOrientation"],
-                  sexualOrientationOther: client.sexualOrientation!.apply.sexualOrientationOther,
+                  sexualOrientation: client.sexualOrientation!.apply
+                    .sexualOrientation as IdentityFields["sexualOrientation"],
+                  sexualOrientationOther:
+                    client.sexualOrientation!.apply.sexualOrientationOther,
                 })
               }
             />
@@ -649,8 +805,12 @@ export function GenderSexualityFieldsEditor({
         onChange={(sexualOrientation) =>
           onChange({
             ...value,
-            sexualOrientation: sexualOrientation as IdentityFields["sexualOrientation"],
-            sexualOrientationOther: sexualOrientation === "another" ? value.sexualOrientationOther : "",
+            sexualOrientation:
+              sexualOrientation as IdentityFields["sexualOrientation"],
+            sexualOrientationOther:
+              sexualOrientation === "another"
+                ? value.sexualOrientationOther
+                : "",
           })
         }
         options={SEXUAL_ORIENTATIONS.map((option) => ({
@@ -663,7 +823,9 @@ export function GenderSexualityFieldsEditor({
           id="sexual_orientation_other"
           label="Another term"
           value={value.sexualOrientationOther}
-          onChange={(sexualOrientationOther) => onChange({ ...value, sexualOrientationOther })}
+          onChange={(sexualOrientationOther) =>
+            onChange({ ...value, sexualOrientationOther })
+          }
         />
       ) : null}
     </>
@@ -700,7 +862,8 @@ export function DisabilityFieldsEditor({
               recordedEmpty={value.disability == null}
               matches={
                 value.disability === disability.apply.value &&
-                (disability.apply.value === false || value.disabilityDetail === disability.apply.detail)
+                (disability.apply.value === false ||
+                  value.disabilityDetail === disability.apply.detail)
               }
               onUse={() =>
                 apply({
@@ -712,8 +875,12 @@ export function DisabilityFieldsEditor({
             />
           ) : undefined
         }
-        onChange={(disabilityValue) => onChange({ ...value, disability: disabilityValue })}
-        onDetail={(disabilityDetail) => onChange({ ...value, disabilityDetail })}
+        onChange={(disabilityValue) =>
+          onChange({ ...value, disability: disabilityValue })
+        }
+        onDetail={(disabilityDetail) =>
+          onChange({ ...value, disabilityDetail })
+        }
       />
       <TextField
         id="accessibility"
@@ -724,14 +891,21 @@ export function DisabilityFieldsEditor({
             <FieldClientAnswer
               label={client.accessibilityNeeds.label}
               recordedEmpty={!value.accessibilityNeeds.trim()}
-              matches={value.accessibilityNeeds === client.accessibilityNeeds.apply}
+              matches={
+                value.accessibilityNeeds === client.accessibilityNeeds.apply
+              }
               onUse={() =>
-                apply({ ...value, accessibilityNeeds: client.accessibilityNeeds!.apply })
+                apply({
+                  ...value,
+                  accessibilityNeeds: client.accessibilityNeeds!.apply,
+                })
               }
             />
           ) : undefined
         }
-        onChange={(accessibilityNeeds) => onChange({ ...value, accessibilityNeeds })}
+        onChange={(accessibilityNeeds) =>
+          onChange({ ...value, accessibilityNeeds })
+        }
       />
     </>
   )
@@ -797,12 +971,15 @@ export function LivingFieldsEditor({
 
   function patchPerson(
     person: RelationshipRecord,
-    patch: Partial<Pick<RelationshipRecord, "livingSituation" | "dependency">>
+    patch: Partial<Pick<RelationshipRecord, "livingSituation" | "dependency">>,
   ) {
     void onPersonChange?.({ ...person, ...patch })
   }
 
-  function setLivingChoice(person: RelationshipRecord, choice: HouseholdLivingChoice | "") {
+  function setLivingChoice(
+    person: RelationshipRecord,
+    choice: HouseholdLivingChoice | "",
+  ) {
     if (!choice) {
       patchPerson(person, { livingSituation: "" })
       return
@@ -824,7 +1001,10 @@ export function LivingFieldsEditor({
         value={value.household}
         client={
           whoLivesWithLabel ? (
-            <ClientAnswerLine state="info" text={clientAnswerText(whoLivesWithLabel)} />
+            <ClientAnswerLine
+              state="info"
+              text={clientAnswerText(whoLivesWithLabel)}
+            />
           ) : undefined
         }
         onChange={(next) => setHousehold(next as Household | "")}
@@ -836,7 +1016,9 @@ export function LivingFieldsEditor({
 
       {showPeople ? (
         <div className="space-y-3">
-          <p className="text-xs font-medium text-muted-foreground">People from relationships</p>
+          <p className="text-xs font-medium text-muted-foreground">
+            People from relationships
+          </p>
           {householdPeople.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               No partners, children, parents, caregivers or siblings recorded.
@@ -854,10 +1036,7 @@ export function LivingFieldsEditor({
                       : "child"
                     : person.blockRole || "person"
               return (
-                <div
-                  key={person.relationshipRecordId}
-                  className="space-y-2 rounded-md border px-3 py-3"
-                >
+                <CardGroup key={person.relationshipRecordId}>
                   <p className="text-sm font-medium">
                     {name}, {role}
                   </p>
@@ -883,15 +1062,17 @@ export function LivingFieldsEditor({
                     checked={dependantTickFromDependency(person.dependency)}
                     onChange={(checked) => setDependant(person, checked)}
                   />
-                </div>
+                </CardGroup>
               )
             })
           )}
 
           <div className="space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">Others in the home</p>
+            <p className="text-xs font-medium text-muted-foreground">
+              Others in the home
+            </p>
             {(value.othersInHome ?? []).map((row, index) => (
-              <div key={row.id} className="space-y-2 rounded-md border px-3 py-3">
+              <CardGroup key={row.id}>
                 <TextField
                   id={`other_in_home_${row.id}`}
                   label="Who"
@@ -919,21 +1100,24 @@ export function LivingFieldsEditor({
                   className="min-h-10 text-sm text-destructive underline"
                   onClick={() => {
                     const othersInHome = (value.othersInHome ?? []).filter(
-                      (item) => item.id !== row.id
+                      (item) => item.id !== row.id,
                     )
                     apply({ ...value, othersInHome })
                   }}
                 >
                   Remove
                 </button>
-              </div>
+              </CardGroup>
             ))}
             <AddButton
               label="Add someone"
               onClick={() =>
                 apply({
                   ...value,
-                  othersInHome: [...(value.othersInHome ?? []), emptyOtherInHome()],
+                  othersInHome: [
+                    ...(value.othersInHome ?? []),
+                    emptyOtherInHome(),
+                  ],
                 })
               }
             />
@@ -956,7 +1140,10 @@ export function LivingFieldsEditor({
           ) : undefined
         }
         onChange={(next) => onChange({ ...value, housingType: next })}
-        options={HOUSING_TYPE_OPTIONS.map((option) => ({ value: option, label: option }))}
+        options={HOUSING_TYPE_OPTIONS.map((option) => ({
+          value: option,
+          label: option,
+        }))}
       />
 
       <SingleChoiceField
@@ -969,12 +1156,17 @@ export function LivingFieldsEditor({
               label={housingStability.label}
               recordedEmpty={!value.housingStability}
               matches={value.housingStability === housingStability.apply}
-              onUse={() => apply({ ...value, housingStability: housingStability.apply })}
+              onUse={() =>
+                apply({ ...value, housingStability: housingStability.apply })
+              }
             />
           ) : undefined
         }
         onChange={(next) => onChange({ ...value, housingStability: next })}
-        options={HOUSING_STABILITY_OPTIONS.map((option) => ({ value: option, label: option }))}
+        options={HOUSING_STABILITY_OPTIONS.map((option) => ({
+          value: option,
+          label: option,
+        }))}
       />
     </>
   )
@@ -1016,7 +1208,10 @@ export function EducationFieldsEditor({
           ) : undefined
         }
         onChange={(next) => onChange({ ...value, level: next })}
-        options={EDUCATION_LEVEL_OPTIONS.map((option) => ({ value: option, label: option }))}
+        options={EDUCATION_LEVEL_OPTIONS.map((option) => ({
+          value: option,
+          label: option,
+        }))}
       />
       <TextField
         id="field_of_study"
@@ -1028,7 +1223,9 @@ export function EducationFieldsEditor({
               label={fieldOfStudy.label}
               recordedEmpty={!value.fieldOfStudy.trim()}
               matches={value.fieldOfStudy === fieldOfStudy.apply}
-              onUse={() => apply({ ...value, fieldOfStudy: fieldOfStudy.apply })}
+              onUse={() =>
+                apply({ ...value, fieldOfStudy: fieldOfStudy.apply })
+              }
             />
           ) : undefined
         }
@@ -1047,7 +1244,8 @@ export function EducationFieldsEditor({
               matches={
                 value.currentlyStudying === currentlyStudying.apply.value &&
                 (currentlyStudying.apply.value === false ||
-                  value.currentlyStudyingDetail === currentlyStudying.apply.detail)
+                  value.currentlyStudyingDetail ===
+                    currentlyStudying.apply.detail)
               }
               onUse={() =>
                 apply({
@@ -1060,7 +1258,9 @@ export function EducationFieldsEditor({
           ) : undefined
         }
         onChange={(next) => onChange({ ...value, currentlyStudying: next })}
-        onDetail={(currentlyStudyingDetail) => onChange({ ...value, currentlyStudyingDetail })}
+        onDetail={(currentlyStudyingDetail) =>
+          onChange({ ...value, currentlyStudyingDetail })
+        }
       />
       <YesNoDetail
         id="disruption"
@@ -1074,7 +1274,8 @@ export function EducationFieldsEditor({
               recordedEmpty={value.disruption == null}
               matches={
                 value.disruption === disruption.apply.value &&
-                (disruption.apply.value === false || value.disruptionDetail === disruption.apply.detail)
+                (disruption.apply.value === false ||
+                  value.disruptionDetail === disruption.apply.detail)
               }
               onUse={() =>
                 apply({
@@ -1087,7 +1288,9 @@ export function EducationFieldsEditor({
           ) : undefined
         }
         onChange={(next) => onChange({ ...value, disruption: next })}
-        onDetail={(disruptionDetail) => onChange({ ...value, disruptionDetail })}
+        onDetail={(disruptionDetail) =>
+          onChange({ ...value, disruptionDetail })
+        }
       />
     </>
   )
@@ -1107,7 +1310,9 @@ export function OccupationFieldsEditor({
   function updateJob(id: string, patch: Partial<PreviousJob>) {
     onChange({
       ...value,
-      previousJobs: value.previousJobs.map((job) => (job.id === id ? { ...job, ...patch } : job)),
+      previousJobs: value.previousJobs.map((job) =>
+        job.id === id ? { ...job, ...patch } : job,
+      ),
     })
   }
 
@@ -1147,7 +1352,9 @@ export function OccupationFieldsEditor({
             />
           ) : undefined
         }
-        onChange={(next) => onChange(withWorkStatus(value, next as WorkStatus | ""))}
+        onChange={(next) =>
+          onChange(withWorkStatus(value, next as WorkStatus | ""))
+        }
         options={WORK_STATUSES.map((option) => ({
           value: option,
           label: WORK_STATUS_LABELS[option],
@@ -1176,7 +1383,9 @@ export function OccupationFieldsEditor({
           id="work_status_other"
           label="Other work status"
           value={value.workStatusOther}
-          onChange={(workStatusOther) => onChange({ ...value, workStatusOther })}
+          onChange={(workStatusOther) =>
+            onChange({ ...value, workStatusOther })
+          }
         />
       ) : null}
       <div className="space-y-4">
@@ -1209,8 +1418,13 @@ export function OccupationFieldsEditor({
           ) : null}
         </div>
         {value.previousJobs.map((job, index) => (
-          <div key={job.id} className="space-y-4 rounded-md border p-4">
-            <TextField id={`job_role_${job.id}`} label="Role" value={job.role} onChange={(role) => updateJob(job.id, { role })} />
+          <CardGroup key={job.id}>
+            <TextField
+              id={`job_role_${job.id}`}
+              label="Role"
+              value={job.role}
+              onChange={(role) => updateJob(job.id, { role })}
+            />
             <FlexibleRangeField
               id={`job_${job.id}`}
               startLabel="Start"
@@ -1226,20 +1440,34 @@ export function OccupationFieldsEditor({
               variant="ghost"
               size="sm"
               onClick={() => {
-                onChange({ ...value, previousJobs: value.previousJobs.filter((item) => item.id !== job.id) })
+                onChange({
+                  ...value,
+                  previousJobs: value.previousJobs.filter(
+                    (item) => item.id !== job.id,
+                  ),
+                })
                 onCommit?.()
               }}
             >
               Remove job {index + 1}
             </Button>
-          </div>
+          </CardGroup>
         ))}
         <AddButton
           label="+ Add job"
           onClick={() => {
             onChange({
               ...value,
-              previousJobs: [...value.previousJobs, { id: crypto.randomUUID(), role: "", employer: "", started: "", ended: "" }],
+              previousJobs: [
+                ...value.previousJobs,
+                {
+                  id: crypto.randomUUID(),
+                  role: "",
+                  employer: "",
+                  started: "",
+                  ended: "",
+                },
+              ],
             })
             onCommit?.()
           }}
@@ -1248,11 +1476,18 @@ export function OccupationFieldsEditor({
       <SingleChoiceField
         id="financial_concerns"
         label="Does the client have trouble affording everyday things, like food, medicine, transport or bills?"
-        value={value.financialConcerns === true ? "yes" : value.financialConcerns === false ? "no" : ""}
+        value={
+          value.financialConcerns === true
+            ? "yes"
+            : value.financialConcerns === false
+              ? "no"
+              : ""
+        }
         onChange={(next) =>
           onChange({
             ...value,
-            financialConcerns: next === "yes" ? true : next === "no" ? false : null,
+            financialConcerns:
+              next === "yes" ? true : next === "no" ? false : null,
             financialConcernsDetail: "",
           })
         }

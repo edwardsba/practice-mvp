@@ -9,12 +9,7 @@ import {
 } from "@/app/practice/actions"
 import { TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { doneSuccessMessageClass } from "@/lib/ui/status-colours"
 
 type Practice = {
@@ -38,12 +33,8 @@ export function PracticeForm({ practice }: { practice: Practice }) {
   )
 
   return (
-    <Card className="max-w-xl">
-      <CardHeader>
-        <CardTitle>Practice details</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form action={formAction} className="space-y-4">
+    <SectionCard title="Practice details">
+<form action={formAction} className="space-y-4">
           <TextField
             id="practice_name"
             name="practice_name"
@@ -124,7 +115,6 @@ export function PracticeForm({ practice }: { practice: Practice }) {
             </Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+</SectionCard>
   )
 }

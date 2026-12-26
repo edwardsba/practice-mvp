@@ -9,14 +9,9 @@ import {
   EmptyValue,
   ValueLink,
 } from "@/components/shared/details"
-import { CardCorner, CardEditButton } from "@/components/shared/card-corner"
+import { CardEditButton } from "@/components/shared/card-corner"
 import { DocumentMenu } from "@/components/shared/document-menu"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   formatSessionNoteDate,
   formatSessionNoteTime,
@@ -61,88 +56,95 @@ export function SessionNoteActions({
   )
 
   return (
-    <Card className="no-print">
-      <CardHeader>
-        <CardTitle>Status</CardTitle>
-        {isFinalised ? (
-          <CardCorner>
+    <SectionCard
+      title="Status"
+      screenOnly
+      corner={
+        isFinalised ? (
+          <>
             <form
               action={createNewSessionNoteVersionAction.bind(
                 null,
-                sessionNoteId
+                sessionNoteId,
               )}
             >
-              <CardEditButton type="submit">Edit / Create new version</CardEditButton>
+              <CardEditButton type="submit">
+                Edit / Create new version
+              </CardEditButton>
             </form>
             <DocumentMenu
               label="Session note menu"
               downloadHref={`/api/session-notes/${sessionNoteId}/pdf`}
               previousHref={
-                previousVersionId ? `/session-notes/${previousVersionId}` : undefined
+                previousVersionId
+                  ? `/session-notes/${previousVersionId}`
+                  : undefined
               }
             />
-          </CardCorner>
+          </>
+        ) : undefined
+      }
+    >
+      <DetailList>
+        <DetailLine
+          label="Client"
+          value={
+            <ValueLink href={`/clients/${clientId}`}>{clientName}</ValueLink>
+          }
+        />
+        {isFinalised ? (
+          <DetailLine label="Session note" value={`Version ${versionNumber}`} />
         ) : null}
-      </CardHeader>
-      <CardContent>
-        <DetailList>
-          <DetailLine
-            label="Client"
-            value={<ValueLink href={`/clients/${clientId}`}>{clientName}</ValueLink>}
-          />
-          {isFinalised ? (
-            <DetailLine
-              label="Session note"
-              value={`Version ${versionNumber}`}
+        <DetailLine
+          label="Appointment"
+          value={
+            appointmentId ? (
+              <ValueLink href={`/appointments/${appointmentId}`}>
+                {sessionDateTime}
+              </ValueLink>
+            ) : (
+              sessionDateTime
+            )
+          }
+        />
+        <DetailLine
+          label="Next appointment"
+          value={
+            nextAppointment ? (
+              <ValueLink
+                href={`/appointments/${nextAppointment.appointmentId}`}
+              >
+                {nextAppointment.label}
+              </ValueLink>
+            ) : (
+              <EmptyValue />
+            )
+          }
+          action={
+            nextAppointment ? undefined : (
+              <ValueLink href={`/calendar?view=month&clientId=${clientId}`}>
+                Schedule appointment →
+              </ValueLink>
+            )
+          }
+        />
+        <DetailLine
+          label="PSQ"
+          value={
+            <PsqStatusBadge
+              sentAt={preSessionBatterySentAt}
+              psqBatteryStatus={psqBatteryStatus}
+              empty="not-recorded"
             />
-          ) : null}
-          <DetailLine
-            label="Appointment"
-            value={
-              appointmentId ? (
-                <ValueLink href={`/appointments/${appointmentId}`}>
-                  {sessionDateTime}
-                </ValueLink>
-              ) : (
-                sessionDateTime
-              )
-            }
-          />
-          <DetailLine
-            label="Next appointment"
-            value={
-              nextAppointment ? (
-                <ValueLink href={`/appointments/${nextAppointment.appointmentId}`}>
-                  {nextAppointment.label}
-                </ValueLink>
-              ) : (
-                <EmptyValue />
-              )
-            }
-            action={
-              nextAppointment ? undefined : (
-                <ValueLink href={`/calendar?view=month&clientId=${clientId}`}>
-                  Schedule appointment →
-                </ValueLink>
-              )
-            }
-          />
-          <DetailLine
-            label="PSQ"
-            value={
-              <PsqStatusBadge
-                sentAt={preSessionBatterySentAt}
-                psqBatteryStatus={psqBatteryStatus}
-                empty="not-recorded"
-              />
-            }
-          />
-          <DetailLine
-            label="ASQ"
-            value={<AsqStatusBadge asqCompleted={asqCompleted} empty="not-recorded" />}
-          />
-        </DetailList>
-      </CardContent>
-    </Card>
+          }
+        />
+        <DetailLine
+          label="ASQ"
+          value={
+            <AsqStatusBadge asqCompleted={asqCompleted} empty="not-recorded" />
+          }
+        />
+      </DetailList>
+    </SectionCard>
   )
 }

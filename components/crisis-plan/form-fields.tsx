@@ -3,6 +3,7 @@
 import { useState } from "react"
 
 import { ListField, TextField, TickField } from "@/components/shared/fields"
+import { CardGroup } from "@/components/shared/section-card"
 import { Button } from "@/components/ui/button"
 import type { CheckboxOption } from "@/lib/crisis-plans/fields"
 import type {
@@ -133,10 +134,8 @@ export function EmergencyContactsFormFields({
         <p className="text-sm text-muted-foreground">No emergency contacts added.</p>
       ) : (
         contacts.map((contact, index) => (
-          <div
-            key={contact.contactId ?? `new-${index}`}
-            className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2"
-          >
+          <CardGroup key={contact.contactId ?? `new-${index}`}>
+          <div className="grid gap-3 sm:grid-cols-2">
             <TextField
               id={`contact_role_${index}`}
               label="Role"
@@ -177,6 +176,7 @@ export function EmergencyContactsFormFields({
               </Button>
             </div>
           </div>
+          </CardGroup>
         ))
       )}
       <Button type="button" variant="outline" size="sm" onClick={addRow}>

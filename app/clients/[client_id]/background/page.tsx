@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 import { and, eq } from "drizzle-orm"
 
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { ClientBackgroundPage } from "@/components/client-background/client-background-page"
 import { StartBackgroundInterviewButton } from "@/components/client-background/start-background-interview-button"
@@ -49,7 +50,8 @@ export default async function ClientBackgroundRoute({
 
   const [client] = await db
     .select({
-      firstName: clients.firstName, preferredName: clients.preferredName,
+      firstName: clients.firstName,
+      preferredName: clients.preferredName,
       lastName: clients.lastName,
       dateOfBirth: clients.dateOfBirth,
       email: clients.email,
@@ -67,8 +69,8 @@ export default async function ClientBackgroundRoute({
       and(
         eq(clients.clientId, clientId),
         eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
-      )
+        eq(clients.isActive, true),
+      ),
     )
     .limit(1)
 
@@ -109,7 +111,7 @@ export default async function ClientBackgroundRoute({
 
   const referralCard = buildReferralFundingCardProps(
     context.practiceId,
-    referralFundingData
+    referralFundingData,
   )
   const claimsModel = claimsPage?.model ?? {
     referralsWithoutClaim: [],
@@ -135,14 +137,19 @@ export default async function ClientBackgroundRoute({
     onlineBookingPermitted: client.onlineBookingPermitted,
   }
 
-  const clientName = clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName
-   })
+  const clientName = clientNameOnScreen({
+    firstName: client.firstName,
+    preferredName: client.preferredName,
+    lastName: client.lastName,
+  })
 
   let inProgressCounts: { toAnswer: number; toCheck: number } | null = null
   if (inProgress) {
     const cleanedAnswers = dropMissingPerRecordAnswers(inProgress.answers, {
       emergencyContactIds: emergencyContacts.map((row) => row.contactId),
-      medicalContactIds: medicalContacts.contacts.map((row) => row.medicalContactId),
+      medicalContactIds: medicalContacts.contacts.map(
+        (row) => row.medicalContactId,
+      ),
     })
     const suggestions = selfReport
       ? backgroundSelfReportToClientBackground(selfReport.report)
@@ -152,8 +159,8 @@ export default async function ClientBackgroundRoute({
           assessAge(
             parsePartialDate(client.dateOfBirth),
             parsePartialDate(todayDateString()),
-            "person"
-          )
+            "person",
+          ),
         )
       : ""
     const interviewSections1To10 = buildSections1To10ForMode("interview", {
@@ -187,60 +194,64 @@ export default async function ClientBackgroundRoute({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/clients/[client_id]/background"
-        data={{ clientId, clientName }}
-        kicker="Client background"
-        title={clientName}
-        summary="Intake details, background and history"
-        action={
-          <StartBackgroundInterviewButton
-            clientId={clientId}
-            inProgress={Boolean(inProgress)}
-          />
-        }
-      />
-      <ClientBackgroundPage
-        clientId={clientId}
-        clientName={clientName}
-        practiceId={context.practiceId}
-        data={data}
-        contactClient={contactClient}
-        inProgressCounts={inProgressCounts}
-        screening={interviewCard?.latest?.screening ?? {}}
-        latestStressors={
-          latestStressors
-            ? {
-                assessmentResultId: latestStressors.assessmentResultId,
-                assessmentDate: latestStressors.assessmentDate.toISOString(),
-                answers: latestStressors.answers,
-              }
-            : null
-        }
-        reasonSupport={reasonSupport}
-        medicalContacts={medicalContacts.contacts.map((row) => row.professional)}
-        medicalContactItems={medicalContacts.contacts.map((contact) => ({
-          medicalContactId: contact.medicalContactId,
-          professionalId: contact.professionalId,
-          isMain: contact.isMain,
-          isResolvedMain: contact.isResolvedMain,
-          notes: contact.notes,
-          supervisesLine: contact.supervisesLine,
-          professional: contact.professional,
-        }))}
-        medicalContactLines={medicalContacts.contacts.map((row) => ({
-          id: row.medicalContactId,
-          professionalId: row.professionalId,
-          name: professionalOptionLabel(row.professional),
-          professionName: row.professional.professionName,
-          organisationName: row.organisationName ?? null,
-          phone: row.phone ?? null,
-          isMain: row.isMain,
-        }))}
-        emergencyContactRows={emergencyContacts}
-        interviewClaims={interviewClaims}
-        referralFormOptions={referralCard.formOptions}
-      />
+      <PageBody page="/clients/[client_id]/background">
+        <PageHeader
+          page="/clients/[client_id]/background"
+          data={{ clientId, clientName }}
+          kicker="Client background"
+          title={clientName}
+          summary="Intake details, background and history"
+          action={
+            <StartBackgroundInterviewButton
+              clientId={clientId}
+              inProgress={Boolean(inProgress)}
+            />
+          }
+        />
+        <ClientBackgroundPage
+          clientId={clientId}
+          clientName={clientName}
+          practiceId={context.practiceId}
+          data={data}
+          contactClient={contactClient}
+          inProgressCounts={inProgressCounts}
+          screening={interviewCard?.latest?.screening ?? {}}
+          latestStressors={
+            latestStressors
+              ? {
+                  assessmentResultId: latestStressors.assessmentResultId,
+                  assessmentDate: latestStressors.assessmentDate.toISOString(),
+                  answers: latestStressors.answers,
+                }
+              : null
+          }
+          reasonSupport={reasonSupport}
+          medicalContacts={medicalContacts.contacts.map(
+            (row) => row.professional,
+          )}
+          medicalContactItems={medicalContacts.contacts.map((contact) => ({
+            medicalContactId: contact.medicalContactId,
+            professionalId: contact.professionalId,
+            isMain: contact.isMain,
+            isResolvedMain: contact.isResolvedMain,
+            notes: contact.notes,
+            supervisesLine: contact.supervisesLine,
+            professional: contact.professional,
+          }))}
+          medicalContactLines={medicalContacts.contacts.map((row) => ({
+            id: row.medicalContactId,
+            professionalId: row.professionalId,
+            name: professionalOptionLabel(row.professional),
+            professionName: row.professional.professionName,
+            organisationName: row.organisationName ?? null,
+            phone: row.phone ?? null,
+            isMain: row.isMain,
+          }))}
+          emergencyContactRows={emergencyContacts}
+          interviewClaims={interviewClaims}
+          referralFormOptions={referralCard.formOptions}
+        />
+      </PageBody>
     </AppShell>
   )
 }

@@ -4,6 +4,7 @@ import { Suspense } from "react"
 import { AppointmentDetailsPage } from "@/components/appointments/appointment-details-page"
 import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { getAppointmentDetails } from "@/lib/actions/appointments"
 import { requirePractitionerContext } from "@/lib/auth"
 
@@ -26,13 +27,15 @@ export default async function AppointmentDetailPage({
 
   return (
     <AppShell>
-      <AppointmentDetailsPage
-        details={details}
-        autoOpenPreSession={promptPreSession === "1"}
-      />
-      <Suspense fallback={null}>
-        <AppointmentPanelHost practiceId={context.practiceId} />
-      </Suspense>
+      <PageBody page="/appointments/[appointment_id]">
+        <AppointmentDetailsPage
+          details={details}
+          autoOpenPreSession={promptPreSession === "1"}
+        />
+        <Suspense fallback={null}>
+          <AppointmentPanelHost practiceId={context.practiceId} />
+        </Suspense>
+      </PageBody>
     </AppShell>
   )
 }

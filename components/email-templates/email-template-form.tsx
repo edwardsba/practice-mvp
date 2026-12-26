@@ -7,12 +7,7 @@ import { useActionState, useState } from "react"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { LongTextField, TextField, TickField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   deleteEmailTemplate,
   upsertEmailTemplate,
@@ -147,20 +142,12 @@ export function EmailTemplateForm({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          {initialValues?.emailTemplateId ? "Edit template" : "New template"}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {systemTemplateNote ? (
+    <SectionCard title={<>{initialValues?.emailTemplateId ? "Edit template" : "New template"}</>}>
+{systemTemplateNote ? (
           <p className="mb-4 text-sm text-muted-foreground">
             {systemTemplateNote}
           </p>
-        ) : null}
-
-        <form action={formAction} className="space-y-4">
+        ) : null}<form action={formAction} className="space-y-4">
           <TextField
             id="name"
             name="name"
@@ -295,9 +282,7 @@ export function EmailTemplateForm({
               {deleteError}
             </p>
           ) : null}
-        </form>
-
-        {initialValues?.emailTemplateId ? (
+        </form>{initialValues?.emailTemplateId ? (
           <EntityDeleteSection
             kind="email_template"
             id={initialValues.emailTemplateId}
@@ -315,7 +300,6 @@ export function EmailTemplateForm({
             }}
           />
         ) : null}
-      </CardContent>
-    </Card>
+</SectionCard>
   )
 }

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react"
 
 import { DateRangeField } from "@/components/shared/date-fields"
 import { RecordList } from "@/components/shared/record-list"
+import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import type {
   CompletedAppointment,
   PsfFeedbackSession,
@@ -96,8 +97,8 @@ export function FeedbackOverTimeTable({
         )}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border p-4">
+      <SectionCards>
+        <SectionCard>
           <p className="text-sm text-muted-foreground">Feedback trend</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums">
             {formatTrend(trend)}
@@ -107,8 +108,8 @@ export function FeedbackOverTimeTable({
             recent sessions count more than older ones. Higher means more
             concerning.
           </p>
-        </div>
-        <div className="rounded-lg border p-4">
+        </SectionCard>
+        <SectionCard>
           <p className="text-sm text-muted-foreground">Completion</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums">
             {filteredSessions.length} of {filteredCompletedAppointments.length}
@@ -116,8 +117,8 @@ export function FeedbackOverTimeTable({
           <p className="mt-1 text-xs text-muted-foreground">
             Completed sessions in this range with feedback recorded.
           </p>
-        </div>
-      </div>
+        </SectionCard>
+      </SectionCards>
 
       <RecordList
         page="/clients/[client_id]/assessments/feedback"

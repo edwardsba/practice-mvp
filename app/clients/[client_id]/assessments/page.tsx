@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm"
 import { AssessmentsTable } from "@/app/clients/[client_id]/assessments/assessments-table"
 import { AddAssessmentMenu } from "@/components/assessments/add-assessment-menu"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { clients } from "@/db/schema"
 import { buildSendAssessmentChips } from "@/lib/assessments/battery-defaults"
@@ -31,7 +32,8 @@ export default async function ClientAssessmentsPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName, preferredName: clients.preferredName,
+      lastName: clients.lastName,
+      preferredName: clients.preferredName,
       email: clients.email,
     })
     .from(clients)
@@ -39,8 +41,8 @@ export default async function ClientAssessmentsPage({
       and(
         eq(clients.clientId, clientId),
         eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
-      )
+        eq(clients.isActive, true),
+      ),
     )
     .limit(1)
 
@@ -54,7 +56,7 @@ export default async function ClientAssessmentsPage({
       loadActiveTreatmentPlanSummary(clientId, context.practiceId),
       getQuestionnaireEmailContext(
         context.practiceId,
-        context.practitionerProfileId
+        context.practitionerProfileId,
       ),
       loadSendableAssessments(),
     ])
@@ -74,30 +76,32 @@ export default async function ClientAssessmentsPage({
   const defaultAssessments = buildSendAssessmentChips(
     sendableAssessments,
     activeTreatmentPlan?.ongoingAssessmentsJson,
-    activeTreatmentPlan?.smartGoalItems ?? []
+    activeTreatmentPlan?.smartGoalItems ?? [],
   )
 
   return (
     <AppShell>
-      <PageHeader
-        page="/clients/[client_id]/assessments"
-        data={{ clientId, clientName }}
-        kicker="Assessments"
-        title={clientName}
-        summary={`${results.length} result${results.length === 1 ? "" : "s"}`}
-        action={
-          <AddAssessmentMenu
-            clientId={clientId}
-            clientEmail={clientEmail}
-            practiceId={context.practiceId}
-            practitionerProfileId={context.practitionerProfileId}
-            templateVariables={templateVariables}
-            defaultAssessments={defaultAssessments}
-          />
-        }
-      />
+      <PageBody page="/clients/[client_id]/assessments">
+        <PageHeader
+          page="/clients/[client_id]/assessments"
+          data={{ clientId, clientName }}
+          kicker="Assessments"
+          title={clientName}
+          summary={`${results.length} result${results.length === 1 ? "" : "s"}`}
+          action={
+            <AddAssessmentMenu
+              clientId={clientId}
+              clientEmail={clientEmail}
+              practiceId={context.practiceId}
+              practitionerProfileId={context.practitionerProfileId}
+              templateVariables={templateVariables}
+              defaultAssessments={defaultAssessments}
+            />
+          }
+        />
 
-      <AssessmentsTable clientId={clientId} results={results} />
+        <AssessmentsTable clientId={clientId} results={results} />
+      </PageBody>
     </AppShell>
   )
 }

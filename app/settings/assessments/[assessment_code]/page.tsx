@@ -1,16 +1,12 @@
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   DetailLine,
   DetailList,
@@ -33,7 +29,7 @@ function formatOptions(
   options: Array<{
     optionLabel: string
     scoreValue: number
-  }>
+  }>,
 ) {
   if (options.length === 0) return "—"
 
@@ -64,21 +60,24 @@ export default async function AssessmentDefinitionDetailPage({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/settings/assessments/[assessment_code]"
-        data={{ assessmentCode, assessmentName: nickname }}
-        kicker="Assessment definition"
-        title={nickname}
-      />
+      <PageBody page="/settings/assessments/[assessment_code]">
+        <PageHeader
+          page="/settings/assessments/[assessment_code]"
+          data={{ assessmentCode, assessmentName: nickname }}
+          kicker="Assessment definition"
+          title={nickname}
+        />
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Details</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <SectionCard title="Details">
           <DetailList>
-            <DetailLine label="Template" value={templateLabelOf(definition.template)} />
-            <DetailLine label="Assessment code" value={definition.assessmentCode} />
+            <DetailLine
+              label="Template"
+              value={templateLabelOf(definition.template)}
+            />
+            <DetailLine
+              label="Assessment code"
+              value={definition.assessmentCode}
+            />
             <DetailLine label="Nickname" value={nickname} />
             <DetailLine
               label="Client-facing name"
@@ -110,17 +109,16 @@ export default async function AssessmentDefinitionDetailPage({
               value={formatYesNo(definition.practitionerCompletable)}
             />
             <LongTextValue label="Description">
-              {definition.description?.trim() ? definition.description : <EmptyValue />}
+              {definition.description?.trim() ? (
+                definition.description
+              ) : (
+                <EmptyValue />
+              )}
             </LongTextValue>
           </DetailList>
-        </CardContent>
-      </Card>
+        </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Questions</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <SectionCard title="Questions">
           <RecordList
             page="/settings/assessments/[assessment_code]"
             empty="No questions configured."
@@ -142,8 +140,8 @@ export default async function AssessmentDefinitionDetailPage({
               },
             }))}
           />
-        </CardContent>
-      </Card>
+        </SectionCard>
+      </PageBody>
     </AppShell>
   )
 }

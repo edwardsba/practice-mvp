@@ -13,15 +13,19 @@ import {
   type MembershipFormState,
 } from "@/lib/actions/practitioner-practice"
 import { TimeField } from "@/components/shared/date-fields"
-import { LockedField, SelectField, SingleChoiceField, TextField } from "@/components/shared/fields"
+import {
+  LockedField,
+  SelectField,
+  SingleChoiceField,
+  TextField,
+} from "@/components/shared/fields"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { Button } from "@/components/ui/button"
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+  CardGroup,
+  SectionCard,
+  SectionCards,
+} from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
 import {
   DAY_OF_WEEK_NAMES,
@@ -67,18 +71,15 @@ export function MembershipForm({
 }) {
   const router = useRouter()
   const isEditing = Boolean(initialValues?.membershipId)
-  const boundAction = upsertMembership.bind(
-    null,
-    initialValues?.membershipId
-  )
+  const boundAction = upsertMembership.bind(null, initialValues?.membershipId)
   const [state, formAction, pending] = useActionState(
     boundAction,
-    {} as MembershipFormState
+    {} as MembershipFormState,
   )
 
   const [practiceOptions, setPracticeOptions] = useState(practices)
   const [selectedPracticeId, setSelectedPracticeId] = useState(
-    initialValues?.practiceId ?? practices[0]?.practiceId ?? ""
+    initialValues?.practiceId ?? practices[0]?.practiceId ?? "",
   )
   const [showCreatePractice, setShowCreatePractice] = useState(false)
   const [blocks, setBlocks] = useState<AvailabilityBlockInput[]>(
@@ -86,12 +87,12 @@ export function MembershipForm({
       ...block,
       startTime: formatTimeInput(block.startTime),
       endTime: formatTimeInput(block.endTime),
-    })) ?? []
+    })) ?? [],
   )
 
   const [createState, createAction, createPending] = useActionState(
     createPracticeInline,
-    {}
+    {},
   )
 
   useEffect(() => {
@@ -118,85 +119,82 @@ export function MembershipForm({
   function updateBlock(
     index: number,
     field: keyof AvailabilityBlockInput,
-    value: string | number
+    value: string | number,
   ) {
     setBlocks((current) =>
       current.map((block, blockIndex) =>
-        blockIndex === index ? { ...block, [field]: value } : block
-      )
+        blockIndex === index ? { ...block, [field]: value } : block,
+      ),
     )
   }
 
   function removeBlock(index: number) {
-    setBlocks((current) => current.filter((_, blockIndex) => blockIndex !== index))
+    setBlocks((current) =>
+      current.filter((_, blockIndex) => blockIndex !== index),
+    )
   }
 
   return (
-    <div className="space-y-6">
+    <SectionCards>
       {showCreatePractice && !isEditing ? (
-        <Card className="border-dashed">
-          <CardHeader>
-            <CardTitle className="text-base">Create new practice</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form action={createAction} className="space-y-4">
-              <TextField
-                id="inline_practice_name"
-                name="practice_name"
-                label="Practice name"
-                required
-              />
-              <TextField
-                id="inline_timezone"
-                name="timezone"
-                label="Timezone"
-                defaultValue="Australia/Sydney"
-              />
-              {createState.error ? (
-                <p className="text-sm text-destructive" role="alert">
-                  {createState.error}
-                </p>
-              ) : null}
-              <div className="flex flex-wrap gap-3">
-                <Button type="submit" disabled={createPending}>
-                  {createPending ? "Creating…" : "Create practice"}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setShowCreatePractice(false)}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+        <SectionCard title="Create new practice">
+          <form action={createAction} className="space-y-4">
+            <TextField
+              id="inline_practice_name"
+              name="practice_name"
+              label="Practice name"
+              required
+            />
+            <TextField
+              id="inline_timezone"
+              name="timezone"
+              label="Timezone"
+              defaultValue="Australia/Sydney"
+            />
+            {createState.error ? (
+              <p className="text-sm text-destructive" role="alert">
+                {createState.error}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap gap-3">
+              <Button type="submit" disabled={createPending}>
+                {createPending ? "Creating…" : "Create practice"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowCreatePractice(false)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </SectionCard>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
+      <SectionCard
+        title={
+          <>
             {isEditing ? "Edit practice membership" : "Add practice membership"}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form action={formAction} className="space-y-6">
-            <input
-              type="hidden"
-              name="availability_blocks"
-              value={JSON.stringify(blocks)}
-            />
+          </>
+        }
+      >
+        <form action={formAction} className="space-y-6">
+          <input
+            type="hidden"
+            name="availability_blocks"
+            value={JSON.stringify(blocks)}
+          />
 
-            <div className="space-y-2">
-              {isEditing ? (
-                <LockedField
-                  id="practice_id"
-                  label="Practice"
-                  value={initialValues?.practiceName ?? ""}
-                />
-              ) : (
-                <>
+          <div className="space-y-2">
+            {isEditing ? (
+              <LockedField
+                id="practice_id"
+                label="Practice"
+                value={initialValues?.practiceName ?? ""}
+              />
+            ) : (
+              <>
                 <Label htmlFor="practice_id">Practice</Label>
                 <div className="space-y-3">
                   <SelectField
@@ -207,13 +205,17 @@ export function MembershipForm({
                     required={!showCreatePractice}
                     value={selectedPracticeId}
                     onChange={setSelectedPracticeId}
-                    disabled={showCreatePractice || practiceOptions.length === 0}
+                    disabled={
+                      showCreatePractice || practiceOptions.length === 0
+                    }
                     action={
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() => setShowCreatePractice((current) => !current)}
+                        onClick={() =>
+                          setShowCreatePractice((current) => !current)
+                        }
                       >
                         {showCreatePractice
                           ? "Cancel new practice"
@@ -235,50 +237,50 @@ export function MembershipForm({
                     )}
                   </SelectField>
                 </div>
-                </>
-              )}
+              </>
+            )}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField
+              id="role"
+              name="role"
+              label="Role"
+              placeholder="Principal Psychologist"
+              defaultValue={initialValues?.role ?? ""}
+            />
+            <TextField
+              id="medicare_provider_number"
+              name="medicare_provider_number"
+              label="Medicare provider number"
+              defaultValue={initialValues?.medicareProviderNumber ?? ""}
+            />
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Label>Availability blocks</Label>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setBlocks((current) => [...current, emptyBlock()])
+                }
+              >
+                Add availability block
+              </Button>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
-                id="role"
-                name="role"
-                label="Role"
-                placeholder="Principal Psychologist"
-                defaultValue={initialValues?.role ?? ""}
-              />
-              <TextField
-                id="medicare_provider_number"
-                name="medicare_provider_number"
-                label="Medicare provider number"
-                defaultValue={initialValues?.medicareProviderNumber ?? ""}
-              />
-            </div>
-
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <Label>Availability blocks</Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setBlocks((current) => [...current, emptyBlock()])}
-                >
-                  Add availability block
-                </Button>
-              </div>
-
-              {blocks.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No availability blocks added yet.
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {blocks.map((block, index) => (
-                    <div
-                      key={index}
-                      className="grid min-w-0 gap-3 rounded-lg border p-3 sm:grid-cols-[1.2fr_1fr_1fr_1fr_auto]"
-                    >
+            {blocks.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No availability blocks added yet.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {blocks.map((block, index) => (
+                  <CardGroup key={index}>
+                    <div className="grid min-w-0 gap-3 sm:grid-cols-[1.2fr_1fr_1fr_1fr_auto]">
                       <SelectField
                         id={`availability_day_${index}`}
                         label="Day"
@@ -324,7 +326,7 @@ export function MembershipForm({
                           updateBlock(
                             index,
                             "mode",
-                            mode as AvailabilityBlockInput["mode"]
+                            mode as AvailabilityBlockInput["mode"],
                           )
                         }
                         options={AVAILABILITY_MODES.map((mode) => ({
@@ -344,28 +346,28 @@ export function MembershipForm({
                         </Button>
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                  </CardGroup>
+                ))}
+              </div>
+            )}
+          </div>
 
-            {state.error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {state.error}
-              </p>
-            ) : null}
+          {state.error ? (
+            <p className="text-sm text-destructive" role="alert">
+              {state.error}
+            </p>
+          ) : null}
 
-            <div className="flex flex-wrap gap-3">
-              <Button type="submit" disabled={pending}>
-                {pending ? "Saving…" : "Save membership"}
-              </Button>
-              <Button type="button" variant="outline" asChild>
-                <Link href="/practitioner">Cancel</Link>
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" disabled={pending}>
+              {pending ? "Saving…" : "Save membership"}
+            </Button>
+            <Button type="button" variant="outline" asChild>
+              <Link href="/practitioner">Cancel</Link>
+            </Button>
+          </div>
+        </form>
+      </SectionCard>
 
       {isEditing && initialValues?.membershipId ? (
         <EntityDeleteSection
@@ -377,6 +379,6 @@ export function MembershipForm({
           }}
         />
       ) : null}
-    </div>
+    </SectionCards>
   )
 }

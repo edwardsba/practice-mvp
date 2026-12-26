@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
@@ -14,49 +15,56 @@ export default async function ProfessionalsPage() {
 
   return (
     <AppShell>
-      <PageHeader
-        page="/contacts/professionals"
-        title="Professionals"
-        action={
-          <Button asChild>
-            <Link href="/contacts/professionals/new">Add professional</Link>
-          </Button>
-        }
-      />
+      <PageBody page="/contacts/professionals">
+        <PageHeader
+          page="/contacts/professionals"
+          title="Professionals"
+          action={
+            <Button asChild>
+              <Link href="/contacts/professionals/new">Add professional</Link>
+            </Button>
+          }
+        />
 
-      <RecordList
-        page="/contacts/professionals"
-        empty="No professionals yet."
-        columns={[
-          { id: "name", label: "Name", part: "name" },
-          { id: "profession", label: "Profession", part: "fact" },
-          { id: "orgs", label: "Organisation(s)", part: "fact" },
-          { id: "address", label: "Address", part: "hidden" },
-        ]}
-        items={professionals.map((professional) => ({
-          key: professional.professionalId,
-          href: `/contacts/professionals/${professional.professionalId}`,
-          cells: {
-            name: `${professional.lastName}, ${professional.firstName}`,
-            profession: professional.professionName ?? "—",
-            orgs:
-              professional.organisations.length === 0
-                ? "—"
-                : professional.organisations.map((org) => org.name).join(", "),
-            address:
-              professional.organisations.length === 0
-                ? "—"
-                : professional.organisations
-                    .map((org) =>
-                      org.streetAddress || org.postalAddress
-                        ? formatOrganisationAddress(org.streetAddress, org.postalAddress)
-                        : ""
-                    )
-                    .filter(Boolean)
-                    .join(" · ") || "—",
-          },
-        }))}
-      />
+        <RecordList
+          page="/contacts/professionals"
+          empty="No professionals yet."
+          columns={[
+            { id: "name", label: "Name", part: "name" },
+            { id: "profession", label: "Profession", part: "fact" },
+            { id: "orgs", label: "Organisation(s)", part: "fact" },
+            { id: "address", label: "Address", part: "hidden" },
+          ]}
+          items={professionals.map((professional) => ({
+            key: professional.professionalId,
+            href: `/contacts/professionals/${professional.professionalId}`,
+            cells: {
+              name: `${professional.lastName}, ${professional.firstName}`,
+              profession: professional.professionName ?? "—",
+              orgs:
+                professional.organisations.length === 0
+                  ? "—"
+                  : professional.organisations
+                      .map((org) => org.name)
+                      .join(", "),
+              address:
+                professional.organisations.length === 0
+                  ? "—"
+                  : professional.organisations
+                      .map((org) =>
+                        org.streetAddress || org.postalAddress
+                          ? formatOrganisationAddress(
+                              org.streetAddress,
+                              org.postalAddress,
+                            )
+                          : "",
+                      )
+                      .filter(Boolean)
+                      .join(" · ") || "—",
+            },
+          }))}
+        />
+      </PageBody>
     </AppShell>
   )
 }

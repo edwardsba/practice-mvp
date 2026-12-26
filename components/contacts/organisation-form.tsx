@@ -9,13 +9,7 @@ import type {
 } from "@/lib/actions/contacts"
 import { TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-
+import { SectionCard, SectionCards } from "@/components/shared/section-card"
 type OrganisationInitialValues = {
   organisationName: string
   organisationType: string | null
@@ -41,7 +35,7 @@ export function OrganisationForm({
 }: {
   action: (
     prevState: ContactsFormState,
-    formData: FormData
+    formData: FormData,
   ) => Promise<ContactsFormState>
   initialValues?: OrganisationInitialValues
   submitLabel: string
@@ -53,26 +47,26 @@ export function OrganisationForm({
   const [state, formAction, pending] = useActionState(action, {})
   const handledSave = useRef<string | null>(null)
   const [organisationName, setOrganisationName] = useState(
-    initialValues?.organisationName ?? ""
+    initialValues?.organisationName ?? "",
   )
   const [organisationType, setOrganisationType] = useState(
-    initialValues?.organisationType ?? ""
+    initialValues?.organisationType ?? "",
   )
   const [streetAddress, setStreetAddress] = useState(
-    initialValues?.streetAddress ?? ""
+    initialValues?.streetAddress ?? "",
   )
   const [postalAddress, setPostalAddress] = useState(
-    initialValues?.postalAddress ?? ""
+    initialValues?.postalAddress ?? "",
   )
   const [phone, setPhone] = useState(initialValues?.phone ?? "")
   const [fax, setFax] = useState(initialValues?.fax ?? "")
   const [faxEmail, setFaxEmail] = useState(initialValues?.faxEmail ?? "")
   const [email, setEmail] = useState(initialValues?.email ?? "")
   const [claimsEmail, setClaimsEmail] = useState(
-    initialValues?.claimsEmail ?? ""
+    initialValues?.claimsEmail ?? "",
   )
   const [secureMessaging, setSecureMessaging] = useState(
-    initialValues?.secureMessaging ?? ""
+    initialValues?.secureMessaging ?? "",
   )
   const [website, setWebsite] = useState(initialValues?.website ?? "")
 
@@ -119,11 +113,8 @@ export function OrganisationForm({
     <form action={formAction} className="space-y-6">
       {onSaved ? <input type="hidden" name="stay_on_page" value="1" /> : null}
 
-      <Card className="max-w-2xl">
-        <CardHeader>
-          <CardTitle>Organisation details</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <SectionCards>
+        <SectionCard title="Organisation details">
           <TextField
             id="organisation_name"
             name="organisation_name"
@@ -219,8 +210,8 @@ export function OrganisationForm({
               {state.error}
             </p>
           ) : null}
-        </CardContent>
-      </Card>
+        </SectionCard>
+      </SectionCards>
 
       <div className="flex gap-3">
         <Button type="submit" disabled={pending} className="min-h-11">

@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
@@ -16,48 +17,50 @@ export default async function FundingApprovalsPage() {
 
   return (
     <AppShell>
-      <PageHeader
-        page="/funding/approvals"
-        title="Funding approvals"
-        action={
-          <Button asChild>
-            <Link href="/funding/approvals/new">Add funding approval</Link>
-          </Button>
-        }
-      />
+      <PageBody page="/funding/approvals">
+        <PageHeader
+          page="/funding/approvals"
+          title="Funding approvals"
+          action={
+            <Button asChild>
+              <Link href="/funding/approvals/new">Add funding approval</Link>
+            </Button>
+          }
+        />
 
-      <RecordList
-        page="/funding/approvals"
-        empty="No funding approvals yet."
-        columns={[
-          { id: "client", label: "Client", part: "name" },
-          { id: "type", label: "Approval type", part: "fact" },
-          { id: "start", label: "Start date", part: "hidden" },
-          { id: "end", label: "End date", part: "hidden" },
-          { id: "reporting", label: "Reporting", part: "second-status" },
-          { id: "progress", label: "Progress", part: "fact" },
-        ]}
-        items={approvals.map((approval) => ({
-          key: approval.fundingApprovalId,
-          href: `/funding/approvals/${approval.fundingApprovalId}`,
-          cells: {
-            client: `${clientNameOnScreen({ firstName: approval.clientFirstName, preferredName: approval.clientPreferredName, lastName: approval.clientLastName })}`,
-            type: approval.approvalTypeName ?? "—",
-            start: formatDisplayDate(approval.startDate),
-            end: formatDisplayDate(approval.endDate),
-            reporting: approval.reportingOverallStatus
-              ? {
-                  status: approval.reportingOverallStatus,
-                  statusMap: REPORTING_OVERALL_STATUS_CONFIG,
-                }
-              : null,
-            progress: formatApprovalProgress(
-              approval.appointmentsAttended,
-              approval.appointmentsApproved
-            ),
-          },
-        }))}
-      />
+        <RecordList
+          page="/funding/approvals"
+          empty="No funding approvals yet."
+          columns={[
+            { id: "client", label: "Client", part: "name" },
+            { id: "type", label: "Approval type", part: "fact" },
+            { id: "start", label: "Start date", part: "hidden" },
+            { id: "end", label: "End date", part: "hidden" },
+            { id: "reporting", label: "Reporting", part: "second-status" },
+            { id: "progress", label: "Progress", part: "fact" },
+          ]}
+          items={approvals.map((approval) => ({
+            key: approval.fundingApprovalId,
+            href: `/funding/approvals/${approval.fundingApprovalId}`,
+            cells: {
+              client: `${clientNameOnScreen({ firstName: approval.clientFirstName, preferredName: approval.clientPreferredName, lastName: approval.clientLastName })}`,
+              type: approval.approvalTypeName ?? "—",
+              start: formatDisplayDate(approval.startDate),
+              end: formatDisplayDate(approval.endDate),
+              reporting: approval.reportingOverallStatus
+                ? {
+                    status: approval.reportingOverallStatus,
+                    statusMap: REPORTING_OVERALL_STATUS_CONFIG,
+                  }
+                : null,
+              progress: formatApprovalProgress(
+                approval.appointmentsAttended,
+                approval.appointmentsApproved,
+              ),
+            },
+          }))}
+        />
+      </PageBody>
     </AppShell>
   )
 }

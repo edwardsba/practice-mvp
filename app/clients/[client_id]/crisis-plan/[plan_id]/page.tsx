@@ -3,16 +3,12 @@ import { notFound } from "next/navigation"
 
 import { CrisisPlanView } from "@/components/crisis-plan/crisis-plan-view"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { CRISIS_PLAN_STATUS_CONFIG } from "@/lib/status"
 import { formatDate } from "@/lib/dates/format"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import {
   loadCrisisPlanForPractice,
@@ -21,8 +17,11 @@ import {
   verifyClientInPractice,
 } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
-import { clientNameOnRecord, clientNameOnScreen, clientNameToGreet } from "@/lib/clients/client-name"
-
+import {
+  clientNameOnRecord,
+  clientNameOnScreen,
+  clientNameToGreet,
+} from "@/lib/clients/client-name"
 
 function formatVersionDate(value: Date) {
   return value.toLocaleDateString("en-AU", {
@@ -51,7 +50,7 @@ export default async function CrisisPlanViewPage({
   const plan = await loadCrisisPlanForPractice(
     planId,
     clientId,
-    context.practiceId
+    context.practiceId,
   )
   if (!plan) {
     notFound()
@@ -62,56 +61,60 @@ export default async function CrisisPlanViewPage({
     loadCrisisPlanVersions(clientId, context.practiceId),
     getQuestionnaireEmailContext(
       context.practiceId,
-      context.practitionerProfileId
+      context.practitionerProfileId,
     ),
   ])
 
-  const clientName = clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })
-  const clientRecordName = clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName  })
+  const clientName = clientNameOnScreen({
+    firstName: client.firstName,
+    preferredName: client.preferredName,
+    lastName: client.lastName,
+  })
+  const clientRecordName = clientNameOnRecord({
+    firstName: client.firstName,
+    lastName: client.lastName,
+  })
 
   return (
     <AppShell>
-      <PageHeader
-        page="/clients/[client_id]/crisis-plan/[plan_id]"
-        data={{ clientId, clientName, planId }}
-        kicker="Crisis plan"
-        title={clientName}
-        summary={`Version ${plan.versionNumber} · ${formatDate(plan.createdAt)}`}
-        badge={
+      <PageBody page="/clients/[client_id]/crisis-plan/[plan_id]">
+        <PageHeader
+          page="/clients/[client_id]/crisis-plan/[plan_id]"
+          data={{ clientId, clientName, planId }}
+          kicker="Crisis plan"
+          title={clientName}
+          summary={`Version ${plan.versionNumber} · ${formatDate(plan.createdAt)}`}
+          badge={
             <StatusBadge
               status={plan.isActive ? "active" : "inactive"}
               statusMap={CRISIS_PLAN_STATUS_CONFIG}
             />
           }
-      />
+        />
 
-      <CrisisPlanView
-        plan={plan}
-        contacts={contacts}
-        clientName={clientRecordName}
-        editHref={
-          plan.isActive
-            ? `/clients/${clientId}/crisis-plan/${planId}/edit`
-            : undefined
-        }
-        clientEmail={client.email?.trim() || null}
-        templateVariables={{
-          client_first_name: clientNameToGreet({
-            firstName: client.firstName,
-            preferredName: client.preferredName,
-          }),
-          practice_name: emailContext?.practiceName ?? "your practice",
-          practitioner_name:
-            emailContext?.practitionerName ?? "your practitioner",
-        }}
-        autoOpenSend={openSend === "1"}
-      />
+        <CrisisPlanView
+          plan={plan}
+          contacts={contacts}
+          clientName={clientRecordName}
+          editHref={
+            plan.isActive
+              ? `/clients/${clientId}/crisis-plan/${planId}/edit`
+              : undefined
+          }
+          clientEmail={client.email?.trim() || null}
+          templateVariables={{
+            client_first_name: clientNameToGreet({
+              firstName: client.firstName,
+              preferredName: client.preferredName,
+            }),
+            practice_name: emailContext?.practiceName ?? "your practice",
+            practitioner_name:
+              emailContext?.practitionerName ?? "your practitioner",
+          }}
+          autoOpenSend={openSend === "1"}
+        />
 
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>Version history</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <SectionCard title="Version history">
           <ul className="space-y-2">
             {versions.map((version) => (
               <li key={version.crisisPlanId}>
@@ -134,8 +137,8 @@ export default async function CrisisPlanViewPage({
               </li>
             ))}
           </ul>
-        </CardContent>
-      </Card>
+        </SectionCard>
+      </PageBody>
     </AppShell>
   )
 }

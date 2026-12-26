@@ -164,7 +164,14 @@ function documentWordsOutsideMenu(rel: string, source: string): boolean {
     if (ts.isJsxElement(node)) {
       const name = node.openingElement.tagName.getText()
       const next = insideMenu || name === "DocumentMenu" || name.endsWith(".DocumentMenu")
+      for (const prop of node.openingElement.attributes.properties) visit(prop, next)
       for (const child of node.children) visit(child, next)
+      return
+    }
+    if (ts.isJsxSelfClosingElement(node)) {
+      const name = node.tagName.getText()
+      const next = insideMenu || name === "DocumentMenu" || name.endsWith(".DocumentMenu")
+      for (const prop of node.attributes.properties) visit(prop, next)
       return
     }
     if (ts.isJsxText(node) && !insideMenu && DOCUMENT_WORDS.some((word) => node.text.includes(word))) {

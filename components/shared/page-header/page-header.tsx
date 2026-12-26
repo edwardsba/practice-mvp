@@ -68,7 +68,9 @@ export function PageHeader({
             <NameWithStatus
               name={
                 smallWords ? (
-                  <p className="text-sm text-muted-foreground">{smallWords}</p>
+                  <p className="min-w-0 text-sm text-muted-foreground break-words [overflow-wrap:anywhere]">
+                    {smallWords}
+                  </p>
                 ) : (
                   <span />
                 )
@@ -82,8 +84,8 @@ export function PageHeader({
                 <h1
                   className={
                     calendar
-                      ? "sr-only text-2xl font-semibold tracking-tight sm:not-sr-only"
-                      : "text-2xl font-semibold tracking-tight"
+                      ? "sr-only min-w-0 text-2xl font-semibold tracking-tight break-words [overflow-wrap:anywhere] sm:not-sr-only"
+                      : "min-w-0 text-2xl font-semibold tracking-tight break-words [overflow-wrap:anywhere]"
                   }
                 >
                   {title}
@@ -95,15 +97,17 @@ export function PageHeader({
             <h1
               className={
                 calendar
-                  ? "sr-only text-2xl font-semibold tracking-tight sm:not-sr-only"
-                  : "text-2xl font-semibold tracking-tight"
+                  ? "sr-only min-w-0 text-2xl font-semibold tracking-tight break-words [overflow-wrap:anywhere] sm:not-sr-only"
+                  : "min-w-0 text-2xl font-semibold tracking-tight break-words [overflow-wrap:anywhere]"
               }
             >
               {title}
             </h1>
           )}
           {summary && !plainTitle ? (
-            <div className="mt-1 text-sm text-muted-foreground">{summary}</div>
+            <div className="mt-1 min-w-0 text-sm text-muted-foreground break-words [overflow-wrap:anywhere]">
+              {summary}
+            </div>
           ) : null}
         </div>
         {action ? (

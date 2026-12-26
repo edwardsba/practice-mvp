@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 
 import { AppointmentTypeForm } from "@/components/appointment-types/appointment-type-form"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import {
   getAppointmentTypeById,
@@ -30,46 +31,48 @@ export default async function EditAppointmentTypePage({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/settings/appointment-types/[type_id]/edit"
-        data={{ typeId, typeName: type.nickname }}
-        kicker="Edit appointment type"
-        title={type.nickname}
-      />
+      <PageBody page="/settings/appointment-types/[type_id]/edit">
+        <PageHeader
+          page="/settings/appointment-types/[type_id]/edit"
+          data={{ typeId, typeName: type.nickname }}
+          kicker="Edit appointment type"
+          title={type.nickname}
+        />
 
-      <AppointmentTypeForm
-        practiceId={context.practiceId}
-        claimTypes={claimTypes}
-        cancelHref={`/settings/appointment-types/${typeId}`}
-        initialValues={{
-          appointmentTypeId: type.appointmentTypeId,
-          nickname: type.nickname,
-          name: type.name,
-          referenceNumber: type.referenceNumber,
-          claimTypeId: type.claimTypeId,
-          mode: type.mode,
-          durationMinutes: type.durationMinutes,
-          status: type.status,
-          isNoShowType: type.isNoShowType,
-          fees: type.fees.map((fee) => ({
-            fee: fee.fee,
-            tax: fee.tax,
-            startDate: fee.startDate,
-            endDate: fee.endDate ?? "",
-            status: fee.status as "active" | "inactive",
-          })),
-        }}
-      />
+        <AppointmentTypeForm
+          practiceId={context.practiceId}
+          claimTypes={claimTypes}
+          cancelHref={`/settings/appointment-types/${typeId}`}
+          initialValues={{
+            appointmentTypeId: type.appointmentTypeId,
+            nickname: type.nickname,
+            name: type.name,
+            referenceNumber: type.referenceNumber,
+            claimTypeId: type.claimTypeId,
+            mode: type.mode,
+            durationMinutes: type.durationMinutes,
+            status: type.status,
+            isNoShowType: type.isNoShowType,
+            fees: type.fees.map((fee) => ({
+              fee: fee.fee,
+              tax: fee.tax,
+              startDate: fee.startDate,
+              endDate: fee.endDate ?? "",
+              status: fee.status as "active" | "inactive",
+            })),
+          }}
+        />
 
-      <EntityDeleteSection
-        kind="appointment_type"
-        id={typeId}
-        deleteAction={deleteAppointmentType.bind(
-          null,
-          typeId,
-          context.practiceId
-        )}
-      />
+        <EntityDeleteSection
+          kind="appointment_type"
+          id={typeId}
+          deleteAction={deleteAppointmentType.bind(
+            null,
+            typeId,
+            context.practiceId,
+          )}
+        />
+      </PageBody>
     </AppShell>
   )
 }

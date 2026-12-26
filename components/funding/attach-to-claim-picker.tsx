@@ -9,6 +9,7 @@ import {
   type FundingFormState,
 } from "@/lib/actions/funding"
 import { SingleChoiceField } from "@/components/shared/fields"
+import { CardGroup } from "@/components/shared/section-card"
 import { Button } from "@/components/ui/button"
 
 export type AttachClaimOption = {
@@ -57,7 +58,7 @@ export function AttachToClaimPicker({
 
   if (ordered.length === 0) {
     return (
-      <div className="space-y-3 rounded-md border border-dashed p-3 text-sm">
+      <CardGroup>
         <p className="text-muted-foreground">
           This client has no claims yet.
         </p>
@@ -72,12 +73,13 @@ export function AttachToClaimPicker({
             Cancel
           </Button>
         </div>
-      </div>
+      </CardGroup>
     )
   }
 
   return (
-    <form action={formAction} className="space-y-3 rounded-md border p-3">
+    <CardGroup>
+    <form action={formAction} className="space-y-3">
       <input type="hidden" name="client_id" value={clientId} />
       <input type="hidden" name="funding_approval_id" value={fundingApprovalId} />
       <input type="hidden" name="claim_id" value={selectedClaimId} />
@@ -107,5 +109,6 @@ export function AttachToClaimPicker({
         </Button>
       </div>
     </form>
+    </CardGroup>
   )
 }

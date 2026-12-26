@@ -13,12 +13,7 @@ import {
   TextField,
 } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   isInsurerClaim,
   isMedicareClaim,
@@ -120,12 +115,8 @@ export function ClaimForm({
   }, [state.success, state.claimId, returnTo, router])
 
   return (
-    <Card className="max-w-xl">
-      <CardHeader>
-        <CardTitle>{initialValues?.claimId ? "Edit claim" : "Add claim"}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form action={formAction} className="space-y-4">
+    <SectionCard title={<>{initialValues?.claimId ? "Edit claim" : "Add claim"}</>}>
+<form action={formAction} className="space-y-4">
           {clientLocked && initialValues?.clientId ? (
             <input
               type="hidden"
@@ -259,7 +250,6 @@ export function ClaimForm({
             </Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+</SectionCard>
   )
 }

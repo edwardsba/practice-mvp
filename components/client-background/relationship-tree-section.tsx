@@ -12,7 +12,10 @@ import {
   updateRelationshipBlockAction,
 } from "@/app/clients/[client_id]/background/actions"
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
-import { TreeAddControl, TreeLineRow } from "@/components/client-background/tree-add-control"
+import {
+  TreeAddControl,
+  TreeLineRow,
+} from "@/components/client-background/tree-add-control"
 import {
   NewRelationshipPanel,
   NEW_RELATIONSHIP_ENTRY_POINTS,
@@ -36,8 +39,15 @@ import {
   PanelInfoFields,
   SidePanelInfoFooter,
 } from "@/components/client-background/panel-info-view"
-import { EmptyValue, RecordCard, RecordCardList } from "@/components/shared/details"
-import { personInfoGroups, relationshipInfoGroups } from "@/lib/client-background/panel-info"
+import {
+  EmptyValue,
+  RecordCard,
+  RecordCardList,
+} from "@/components/shared/details"
+import {
+  personInfoGroups,
+  relationshipInfoGroups,
+} from "@/lib/client-background/panel-info"
 import {
   TreeBranch,
   treeLayer1ClassName,
@@ -51,7 +61,7 @@ import {
   treeLayer4TitleClassName,
   treeSelectedTitleClassName,
 } from "@/components/client-background/tree-levels"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import { relationshipLineSupportsAddMenu } from "@/lib/client-background/add-to-relationship"
 import {
   addChoicesForBlockKind,
@@ -101,7 +111,11 @@ type EditorState = {
 type Selection =
   | { type: "person"; id: string }
   | { type: "block"; id: string }
-  | { type: "new_relationship_draft"; kind: BlockKind; parentSide?: "mother" | "father" }
+  | {
+      type: "new_relationship_draft"
+      kind: BlockKind
+      parentSide?: "mother" | "father"
+    }
   | { type: "new_person_draft"; blockId: string; role: BlockRole }
 
 export function RelationshipTreeSection({
@@ -249,7 +263,9 @@ export function RelationshipTreeSection({
     setError("")
   }
 
-  async function apply(work: () => Promise<unknown>): Promise<EditorState | null> {
+  async function apply(
+    work: () => Promise<unknown>,
+  ): Promise<EditorState | null> {
     setSaving(true)
     setError("")
     try {
@@ -274,19 +290,33 @@ export function RelationshipTreeSection({
     }
   }
 
-  const person = selection?.type === "person" ? people.find((item) => item.relationshipRecordId === selection.id) : undefined
-  const block = selection?.type === "block" ? shownBlocks.find((item) => item.relationshipBlockId === selection.id) : undefined
+  const person =
+    selection?.type === "person"
+      ? people.find((item) => item.relationshipRecordId === selection.id)
+      : undefined
+  const block =
+    selection?.type === "block"
+      ? shownBlocks.find((item) => item.relationshipBlockId === selection.id)
+      : undefined
   const draftBlock =
     selection?.type === "new_person_draft"
-      ? shownBlocks.find((item) => item.relationshipBlockId === selection.blockId)
+      ? shownBlocks.find(
+          (item) => item.relationshipBlockId === selection.blockId,
+        )
       : undefined
-  const lockedId = isPartneredClientStatus(relationshipStatus.relationshipStatus)
-    ? shownBlocks.filter((item) => item.kind === "client_current").sort((a, b) => a.displayOrder - b.displayOrder)[0]
-        ?.relationshipBlockId ?? null
+  const lockedId = isPartneredClientStatus(
+    relationshipStatus.relationshipStatus,
+  )
+    ? (shownBlocks
+        .filter((item) => item.kind === "client_current")
+        .sort((a, b) => a.displayOrder - b.displayOrder)[0]
+        ?.relationshipBlockId ?? null)
     : null
 
   const selectedId =
-    selection?.type === "person" || selection?.type === "block" ? selection.id : null
+    selection?.type === "person" || selection?.type === "block"
+      ? selection.id
+      : null
 
   /** Browser-only — no database write until Save. */
   function startNewRelationship(spec: RelationshipSectionAddSpec) {
@@ -320,7 +350,8 @@ export function RelationshipTreeSection({
           givenName: draft.person.givenName,
           sex: draft.person.sex,
           dateOfBirth: draft.person.dateOfBirth,
-          blockRole: draft.kind === "caregiver_arrangement" ? "caregiver" : "partner",
+          blockRole:
+            draft.kind === "caregiver_arrangement" ? "caregiver" : "partner",
           blockRoleType: draft.person.blockRoleType,
           livingSituation: draft.person.livingSituation,
           healthStatus: draft.person.healthStatus,
@@ -332,12 +363,16 @@ export function RelationshipTreeSection({
           dependency: draft.person.dependency,
           notKnown: draft.person.notKnown,
         },
-      })
+      }),
     )
     if (result) close()
   }
 
-  async function saveNewPerson(fields: PersonDraft, role: BlockRole, blockId: string) {
+  async function saveNewPerson(
+    fields: PersonDraft,
+    role: BlockRole,
+    blockId: string,
+  ) {
     const result = await apply(() =>
       saveRelationshipPersonDraftAction(clientId, {
         relationshipBlockId: blockId,
@@ -357,14 +392,16 @@ export function RelationshipTreeSection({
           dependency: fields.dependency,
           notKnown: fields.notKnown,
         },
-      })
+      }),
     )
     if (result) close()
   }
 
   const personBlock =
     person != null
-      ? shownBlocks.find((item) => item.relationshipBlockId === person.relationshipBlockId) ?? null
+      ? (shownBlocks.find(
+          (item) => item.relationshipBlockId === person.relationshipBlockId,
+        ) ?? null)
       : null
   const personDisplayName =
     person == null
@@ -376,20 +413,34 @@ export function RelationshipTreeSection({
         : person.givenName.trim() || "Person"
   const panelShell = (() => {
     if (!selection) {
-      return { ariaLabel: "Panel", title: "Panel", summary: undefined as string | undefined, leading: undefined as ReactNode }
+      return {
+        ariaLabel: "Panel",
+        title: "Panel",
+        summary: undefined as string | undefined,
+        leading: undefined as ReactNode,
+      }
     }
     if (selection.type === "new_relationship_draft") {
-      const title = selection.kind === "caregiver_arrangement" ? "New arrangement" : "New relationship"
+      const title =
+        selection.kind === "caregiver_arrangement"
+          ? "New arrangement"
+          : "New relationship"
       return { ariaLabel: title, title, summary: undefined, leading: undefined }
     }
     if (selection.type === "new_person_draft") {
       const title =
-        selection.role === "child" ? "New child" : selection.role === "sibling" ? "New sibling" : "New partner"
+        selection.role === "child"
+          ? "New child"
+          : selection.role === "sibling"
+            ? "New sibling"
+            : "New partner"
       return { ariaLabel: title, title, summary: undefined, leading: undefined }
     }
     if (selection.type === "person" && person) {
       const role = personRoleLabel(person, personBlock)
-      const context = personBlock ? relationshipPanelTitle(personBlock) : "Not placed"
+      const context = personBlock
+        ? relationshipPanelTitle(personBlock)
+        : "Not placed"
       return {
         ariaLabel: personDisplayName,
         title: personDisplayName,
@@ -423,156 +474,198 @@ export function RelationshipTreeSection({
   const showParents = cards === "both" || cards === "parents"
 
   return (
-    <div className="space-y-4" data-entry-point={NEW_RELATIONSHIP_ENTRY_POINTS.clientBackground}>
-      {showPartners ? (
-        <TreeCard
-          title={tree.partners.title}
-          nodes={tree.partners.children}
-          blocks={shownBlocks}
-          onAddSection={startNewRelationship}
-          onPerson={openPerson}
-          onBlock={openBlock}
-          onAddToRelationship={startAddToRelationship}
-          selectedId={selectedId}
-          hideChrome={hidePartnersCardChrome}
-          hideCurrentSectionAdd={hideCurrentSectionAdd}
-          attentionBlockIds={attentionBlockIds}
-          attentionHint={attentionHint}
-          onBlockAddRequest={onBlockAddRequest}
-          renderAfterCurrentHeading={renderAfterCurrentHeading}
-          renderAfterCurrentSection={renderAfterCurrentSection}
-          renderBeforePreviousBlocks={renderBeforePreviousBlocks}
+    <div data-entry-point={NEW_RELATIONSHIP_ENTRY_POINTS.clientBackground}>
+      <SectionCards>
+        {showPartners ? (
+          <TreeCard
+            title={tree.partners.title}
+            nodes={tree.partners.children}
+            blocks={shownBlocks}
+            onAddSection={startNewRelationship}
+            onPerson={openPerson}
+            onBlock={openBlock}
+            onAddToRelationship={startAddToRelationship}
+            selectedId={selectedId}
+            hideChrome={hidePartnersCardChrome}
+            hideCurrentSectionAdd={hideCurrentSectionAdd}
+            attentionBlockIds={attentionBlockIds}
+            attentionHint={attentionHint}
+            onBlockAddRequest={onBlockAddRequest}
+            renderAfterCurrentHeading={renderAfterCurrentHeading}
+            renderAfterCurrentSection={renderAfterCurrentSection}
+            renderBeforePreviousBlocks={renderBeforePreviousBlocks}
+          />
+        ) : null}
+        {showParents ? (
+          <TreeCard
+            title={tree.parents.title}
+            nodes={tree.parents.children}
+            blocks={shownBlocks}
+            onAddSection={startNewRelationship}
+            onPerson={openPerson}
+            onBlock={(id) => {
+              if (onBlockClick?.(id) === true) return
+              openBlock(id)
+            }}
+            onAddToRelationship={startAddToRelationship}
+            selectedId={selectedId}
+            hideChrome={hideParentsCardChrome}
+            attentionBlockIds={attentionBlockIds}
+            attentionHint={attentionHint}
+            onBlockAddRequest={onBlockAddRequest}
+          />
+        ) : null}
+        {ready && selection
+          ? createPortal(
+              <RelationshipPanelShell
+                ariaLabel={panelShell.ariaLabel}
+                title={panelShell.title}
+                summary={mode === "view" ? panelShell.summary : undefined}
+                leading={mode === "view" ? panelShell.leading : undefined}
+                onDismiss={requestClose}
+              >
+                {selection.type === "new_relationship_draft" ? (
+                  <NewRelationshipPanel
+                    key={`draft-${selection.kind}-${selection.parentSide ?? ""}`}
+                    kind={selection.kind}
+                    parentSide={selection.parentSide}
+                    people={people}
+                    locked={false}
+                    error={error || null}
+                    saving={saving}
+                    onSave={(draft) => void saveNewRelationship(draft)}
+                    onCancel={close}
+                  />
+                ) : selection.type === "new_person_draft" && draftBlock ? (
+                  <NewPersonDraftForm
+                    key={`person-draft-${selection.blockId}-${selection.role}`}
+                    block={draftBlock}
+                    people={people}
+                    role={selection.role}
+                    error={error || null}
+                    saving={saving}
+                    onSave={(fields) =>
+                      void saveNewPerson(
+                        fields,
+                        selection.role,
+                        selection.blockId,
+                      )
+                    }
+                    onCancel={close}
+                  />
+                ) : selection.type === "person" && person ? (
+                  <PersonPanel
+                    person={person}
+                    block={
+                      shownBlocks.find(
+                        (item) =>
+                          item.relationshipBlockId ===
+                          person.relationshipBlockId,
+                      ) ?? null
+                    }
+                    blocks={shownBlocks}
+                    people={people}
+                    events={events}
+                    dateOfBirth={dateOfBirth}
+                    clientName={clientName}
+                    mode={mode}
+                    saving={saving}
+                    error={error}
+                    onClose={requestClose}
+                    onEdit={() => {
+                      setMode("edit")
+                      setError("")
+                    }}
+                    onStartMove={() => {
+                      setMode("move")
+                      setError("")
+                    }}
+                    onCancel={() => {
+                      setMode("view")
+                      setError("")
+                    }}
+                    onOpenBlock={(blockId) => openBlock(blockId)}
+                    onSave={async (draft) => {
+                      const saved = await apply(() =>
+                        updateBlockMemberAction(
+                          clientId,
+                          personFromDraft(person, draft),
+                        ),
+                      )
+                      if (saved) setMode("view")
+                    }}
+                    onRemove={async () => {
+                      const removed = await apply(() =>
+                        removeBlockMemberAction(
+                          clientId,
+                          person.relationshipRecordId,
+                        ),
+                      )
+                      if (removed) close()
+                    }}
+                    onMove={async (destinationId, role, roleType) => {
+                      const moved = await apply(() =>
+                        moveBlockMemberAction(
+                          clientId,
+                          person.relationshipRecordId,
+                          destinationId,
+                          role,
+                          roleType,
+                        ),
+                      )
+                      if (moved) setMode("view")
+                    }}
+                  />
+                ) : selection.type === "block" && block ? (
+                  <BlockPanel
+                    block={block}
+                    people={people.filter(
+                      (item) =>
+                        item.relationshipBlockId === block.relationshipBlockId,
+                    )}
+                    locked={block.relationshipBlockId === lockedId}
+                    mode={mode === "move" ? "view" : mode}
+                    saving={saving}
+                    error={error}
+                    onClose={requestClose}
+                    onEdit={() => {
+                      setMode("edit")
+                      setError("")
+                    }}
+                    onCancel={() => {
+                      setMode("view")
+                      setError("")
+                    }}
+                    onOpenPerson={(id) =>
+                      openPerson(id, mode === "edit" ? "edit" : "view")
+                    }
+                    onSave={async (draft) => {
+                      const saved = await apply(() =>
+                        updateRelationshipBlockAction(clientId, draft),
+                      )
+                      if (saved) setMode("view")
+                    }}
+                    onRemove={async () => {
+                      const removed = await apply(() =>
+                        deleteRelationshipBlockAction(
+                          clientId,
+                          block.relationshipBlockId,
+                        ),
+                      )
+                      if (removed) close()
+                    }}
+                  />
+                ) : null}
+              </RelationshipPanelShell>,
+              document.body,
+            )
+          : null}
+        <DiscardChangesDialog
+          open={confirmDiscard}
+          onKeepEditing={() => setConfirmDiscard(false)}
+          onDiscard={close}
         />
-      ) : null}
-      {showParents ? (
-        <TreeCard
-          title={tree.parents.title}
-          nodes={tree.parents.children}
-          blocks={shownBlocks}
-          onAddSection={startNewRelationship}
-          onPerson={openPerson}
-          onBlock={(id) => {
-            if (onBlockClick?.(id) === true) return
-            openBlock(id)
-          }}
-          onAddToRelationship={startAddToRelationship}
-          selectedId={selectedId}
-          hideChrome={hideParentsCardChrome}
-          attentionBlockIds={attentionBlockIds}
-          attentionHint={attentionHint}
-          onBlockAddRequest={onBlockAddRequest}
-        />
-      ) : null}
-      {ready && selection
-        ? createPortal(
-            <RelationshipPanelShell
-              ariaLabel={panelShell.ariaLabel}
-              title={panelShell.title}
-              summary={mode === "view" ? panelShell.summary : undefined}
-              leading={mode === "view" ? panelShell.leading : undefined}
-              onDismiss={requestClose}
-            >
-              {selection.type === "new_relationship_draft" ? (
-                <NewRelationshipPanel
-                  key={`draft-${selection.kind}-${selection.parentSide ?? ""}`}
-                  kind={selection.kind}
-                  parentSide={selection.parentSide}
-                  people={people}
-                  locked={false}
-                  error={error || null}
-                  saving={saving}
-                  onSave={(draft) => void saveNewRelationship(draft)}
-                  onCancel={close}
-                />
-              ) : selection.type === "new_person_draft" && draftBlock ? (
-                <NewPersonDraftForm
-                  key={`person-draft-${selection.blockId}-${selection.role}`}
-                  block={draftBlock}
-                  people={people}
-                  role={selection.role}
-                  error={error || null}
-                  saving={saving}
-                  onSave={(fields) => void saveNewPerson(fields, selection.role, selection.blockId)}
-                  onCancel={close}
-                />
-              ) : selection.type === "person" && person ? (
-                <PersonPanel
-                  person={person}
-                  block={shownBlocks.find((item) => item.relationshipBlockId === person.relationshipBlockId) ?? null}
-                  blocks={shownBlocks}
-                  people={people}
-                  events={events}
-                  dateOfBirth={dateOfBirth}
-                  clientName={clientName}
-                  mode={mode}
-                  saving={saving}
-                  error={error}
-                  onClose={requestClose}
-                  onEdit={() => {
-                    setMode("edit")
-                    setError("")
-                  }}
-                  onStartMove={() => {
-                    setMode("move")
-                    setError("")
-                  }}
-                  onCancel={() => {
-                    setMode("view")
-                    setError("")
-                  }}
-                  onOpenBlock={(blockId) => openBlock(blockId)}
-                  onSave={async (draft) => {
-                    const saved = await apply(() => updateBlockMemberAction(clientId, personFromDraft(person, draft)))
-                    if (saved) setMode("view")
-                  }}
-                  onRemove={async () => {
-                    const removed = await apply(() => removeBlockMemberAction(clientId, person.relationshipRecordId))
-                    if (removed) close()
-                  }}
-                  onMove={async (destinationId, role, roleType) => {
-                    const moved = await apply(() =>
-                      moveBlockMemberAction(clientId, person.relationshipRecordId, destinationId, role, roleType)
-                    )
-                    if (moved) setMode("view")
-                  }}
-                />
-              ) : selection.type === "block" && block ? (
-                <BlockPanel
-                  block={block}
-                  people={people.filter((item) => item.relationshipBlockId === block.relationshipBlockId)}
-                  locked={block.relationshipBlockId === lockedId}
-                  mode={mode === "move" ? "view" : mode}
-                  saving={saving}
-                  error={error}
-                  onClose={requestClose}
-                  onEdit={() => {
-                    setMode("edit")
-                    setError("")
-                  }}
-                  onCancel={() => {
-                    setMode("view")
-                    setError("")
-                  }}
-                  onOpenPerson={(id) => openPerson(id, mode === "edit" ? "edit" : "view")}
-                  onSave={async (draft) => {
-                    const saved = await apply(() => updateRelationshipBlockAction(clientId, draft))
-                    if (saved) setMode("view")
-                  }}
-                  onRemove={async () => {
-                    const removed = await apply(() => deleteRelationshipBlockAction(clientId, block.relationshipBlockId))
-                    if (removed) close()
-                  }}
-                />
-              ) : null}
-            </RelationshipPanelShell>,
-            document.body
-          )
-        : null}
-      <DiscardChangesDialog
-        open={confirmDiscard}
-        onKeepEditing={() => setConfirmDiscard(false)}
-        onDiscard={close}
-      />
+      </SectionCards>
     </div>
   )
 }
@@ -618,15 +711,23 @@ function TreeCard({
         node.kind === "section" ? (
           <div key={node.title} className="space-y-2">
             <div className="flex items-center gap-2">
-              <h3 className={cn(treeLayer1ClassName, "min-w-0 flex-1")}>{node.title}</h3>
+              <h3 className={cn(treeLayer1ClassName, "min-w-0 flex-1")}>
+                {node.title}
+              </h3>
               {(() => {
                 const spec = relationshipSectionAddSpec(node.title)
-                if (!spec || !relationshipSectionAllowsAdd(node.children, { kind: spec.kind })) {
+                if (
+                  !spec ||
+                  !relationshipSectionAllowsAdd(node.children, {
+                    kind: spec.kind,
+                  })
+                ) {
                   return null
                 }
                 if (
                   hideCurrentSectionAdd &&
-                  (spec.kind === "client_current" || isCurrentSectionTitle(node.title))
+                  (spec.kind === "client_current" ||
+                    isCurrentSectionTitle(node.title))
                 ) {
                   return null
                 }
@@ -636,7 +737,10 @@ function TreeCard({
                     : spec.kind === "client_other_children"
                       ? "other_children"
                       : "relationship"
-                const choices = relationshipTreeAddChoices({ type: "heading", section })
+                const choices = relationshipTreeAddChoices({
+                  type: "heading",
+                  section,
+                })
                 if (!choices) return null
                 return (
                   <TreeAddControl
@@ -647,8 +751,12 @@ function TreeCard({
                 )
               })()}
             </div>
-            {isCurrentSectionTitle(node.title) ? renderAfterCurrentHeading : null}
-            {isPreviousSectionTitle(node.title) ? renderBeforePreviousBlocks : null}
+            {isCurrentSectionTitle(node.title)
+              ? renderAfterCurrentHeading
+              : null}
+            {isPreviousSectionTitle(node.title)
+              ? renderBeforePreviousBlocks
+              : null}
             {node.children.length > 0 ? (
               <ConnectedList
                 nodes={node.children}
@@ -663,7 +771,9 @@ function TreeCard({
                 onBlockAddRequest={onBlockAddRequest}
               />
             ) : null}
-            {isCurrentSectionTitle(node.title) ? renderAfterCurrentSection : null}
+            {isCurrentSectionTitle(node.title)
+              ? renderAfterCurrentSection
+              : null}
           </div>
         ) : (
           <ConnectedList
@@ -679,7 +789,7 @@ function TreeCard({
             attentionHint={attentionHint}
             onBlockAddRequest={onBlockAddRequest}
           />
-        )
+        ),
       )}
     </div>
   ) : (
@@ -701,14 +811,7 @@ function TreeCard({
     return <div className="space-y-2">{body}</div>
   }
 
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base">{title}</CardTitle>
-      </CardHeader>
-      <CardContent>{body}</CardContent>
-    </Card>
-  )
+  return <SectionCard title={<>{title}</>}>{body}</SectionCard>
 }
 
 function BranchList({
@@ -752,7 +855,10 @@ function BranchList({
       />
     )
   }
-  const parts: ({ kind: "list"; nodes: Exclude<RelationshipTreeNode, { kind: "note" }>[] } | { kind: "note"; text: string })[] = []
+  const parts: (
+    | { kind: "list"; nodes: Exclude<RelationshipTreeNode, { kind: "note" }>[] }
+    | { kind: "note"; text: string }
+  )[] = []
   for (const node of nodes) {
     if (node.kind === "note") {
       parts.push({ kind: "note", text: node.text })
@@ -766,7 +872,10 @@ function BranchList({
     <>
       {parts.map((part, index) =>
         part.kind === "note" ? (
-          <p key={`${part.text}-${index}`} className="my-3 text-sm text-muted-foreground">
+          <p
+            key={`${part.text}-${index}`}
+            className="my-3 text-sm text-muted-foreground"
+          >
             {part.text}
           </p>
         ) : (
@@ -783,7 +892,7 @@ function BranchList({
             attentionHint={attentionHint}
             onBlockAddRequest={onBlockAddRequest}
           />
-        )
+        ),
       )}
     </>
   )
@@ -818,9 +927,15 @@ function ConnectedList({
         const isLast = index === nodes.length - 1
         const intoLayer = node.kind === "block" ? 2 : personLayer
         return (
-          <TreeBranch key={nodeKey(node, index)} intoLayer={intoLayer} isLast={isLast}>
+          <TreeBranch
+            key={nodeKey(node, index)}
+            intoLayer={intoLayer}
+            isLast={isLast}
+          >
             {node.kind === "note" ? (
-              <p className="flex min-h-10 items-center px-1 text-sm text-muted-foreground italic">{node.text}</p>
+              <p className="flex min-h-10 items-center px-1 text-sm text-muted-foreground italic">
+                {node.text}
+              </p>
             ) : (
               <TreeNode
                 node={node}
@@ -872,12 +987,16 @@ function TreeNode({
     const layer: 3 | 4 = layer4 ? 4 : 3
     return (
       <>
-        <TreeLineRow layer={layer} selected={selected} onOpen={() => onPerson(node.id)}>
+        <TreeLineRow
+          layer={layer}
+          selected={selected}
+          onOpen={() => onPerson(node.id)}
+        >
           <span className="flex min-w-0 items-center gap-2">
             <span
               className={cn(
                 layer4 ? treeLayer4AvatarClassName : treeLayer3AvatarClassName,
-                node.deceased ? treeDeceasedBorderClass : "bg-muted"
+                node.deceased ? treeDeceasedBorderClass : "bg-muted",
               )}
               aria-hidden
             >
@@ -887,7 +1006,7 @@ function TreeNode({
               className={cn(
                 layer4 ? treeLayer4TitleClassName : treeLayer3TitleClassName,
                 treeSelectedTitleClassName(selected),
-                "min-w-0"
+                "min-w-0",
               )}
             >
               {name}
@@ -898,7 +1017,7 @@ function TreeNode({
               className={cn(
                 layer4 ? treeLayer4MetaClassName : treeLayer3MetaClassName,
                 treeSelectedTitleClassName(selected),
-                "w-full"
+                "w-full",
               )}
             >
               {rest.join(" · ")}
@@ -924,9 +1043,13 @@ function TreeNode({
   if (node.kind === "section") return null
   if (node.kind === "block") {
     const selected = Boolean(node.id) && selectedId === node.id
-    const realBlock = node.id ? blocks.find((item) => item.relationshipBlockId === node.id) : undefined
+    const realBlock = node.id
+      ? blocks.find((item) => item.relationshipBlockId === node.id)
+      : undefined
     const blockKind = realBlock?.kind ?? node.blockKind
-    const showAdd = Boolean(node.id && blockKind && relationshipLineSupportsAddMenu(blockKind))
+    const showAdd = Boolean(
+      node.id && blockKind && relationshipLineSupportsAddMenu(blockKind),
+    )
     const needsAttention = Boolean(node.id && attentionBlockIds?.has(node.id))
     const addChoices =
       showAdd && blockKind
@@ -943,7 +1066,9 @@ function TreeNode({
           onOpen={node.id ? () => onBlock(node.id) : undefined}
           addChoices={addChoices}
           addAriaLabel="Add to this relationship"
-          surfaceClassName={needsAttention ? statusColours.attention.soft : undefined}
+          surfaceClassName={
+            needsAttention ? statusColours.attention.soft : undefined
+          }
           onAdd={
             node.id
               ? (choiceId) => {
@@ -956,16 +1081,31 @@ function TreeNode({
               : undefined
           }
         >
-          <span className={cn(treeLayer2TitleClassName, treeSelectedTitleClassName(selected))}>
+          <span
+            className={cn(
+              treeLayer2TitleClassName,
+              treeSelectedTitleClassName(selected),
+            )}
+          >
             {node.heading}
           </span>
           {node.meta ? (
-            <span className={cn(treeLayer2MetaClassName, treeSelectedTitleClassName(selected))}>
+            <span
+              className={cn(
+                treeLayer2MetaClassName,
+                treeSelectedTitleClassName(selected),
+              )}
+            >
               {node.meta}
             </span>
           ) : null}
           {needsAttention ? (
-            <span className={cn(treeLayer2MetaClassName, treeSelectedTitleClassName(selected))}>
+            <span
+              className={cn(
+                treeLayer2MetaClassName,
+                treeSelectedTitleClassName(selected),
+              )}
+            >
               {attentionHint}
             </span>
           ) : null}
@@ -987,11 +1127,17 @@ function TreeNode({
     )
   }
   if (node.children.length === 0) {
-    return node.empty ? <p className="flex min-h-10 items-center px-1 text-sm text-muted-foreground italic">{node.empty}</p> : null
+    return node.empty ? (
+      <p className="flex min-h-10 items-center px-1 text-sm text-muted-foreground italic">
+        {node.empty}
+      </p>
+    ) : null
   }
   return (
     <>
-      <p className="flex min-h-10 items-center px-1 text-sm text-muted-foreground">{node.label}</p>
+      <p className="flex min-h-10 items-center px-1 text-sm text-muted-foreground">
+        {node.label}
+      </p>
       <BranchList
         nodes={node.children}
         blocks={blocks}
@@ -1044,7 +1190,11 @@ function PersonPanel({
   onOpenBlock: (blockId: string) => void
   onSave: (draft: PersonDraft) => Promise<void>
   onRemove: () => Promise<void>
-  onMove: (destinationId: string, role: BlockRole, roleType: string) => Promise<void>
+  onMove: (
+    destinationId: string,
+    role: BlockRole,
+    roleType: string,
+  ) => Promise<void>
 }) {
   const [draft, setDraft] = useState<PersonDraft>(() => draftFromPerson(person))
   useEffect(() => setDraft(draftFromPerson(person)), [person])
@@ -1055,19 +1205,36 @@ function PersonPanel({
         : "Mother"
       : person.givenName.trim() || "Person"
   const history = events.filter(
-    (event) => event.relationshipRecordId === person.relationshipRecordId && event.about === "significant_other"
+    (event) =>
+      event.relationshipRecordId === person.relationshipRecordId &&
+      event.about === "significant_other",
   )
   const partOf = partOfLine(person, block, people, clientName)
   void dateOfBirth
   void onClose
   const infoGroups = personInfoGroups(person, { asOf: todayDateString() })
   const connectedLinks = block
-    ? [{ id: `part-of-${block.relationshipBlockId}`, label: `Part of: ${partOf}`, onOpen: () => onOpenBlock(block.relationshipBlockId) }]
+    ? [
+        {
+          id: `part-of-${block.relationshipBlockId}`,
+          label: `Part of: ${partOf}`,
+          onOpen: () => onOpenBlock(block.relationshipBlockId),
+        },
+      ]
     : []
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {mode === "move" ? (
-        <MoveStep name={nodeName} person={person} blocks={blocks} people={people} saving={saving} error={error} onCancel={onCancel} onMove={onMove} />
+        <MoveStep
+          name={nodeName}
+          person={person}
+          blocks={blocks}
+          people={people}
+          saving={saving}
+          error={error}
+          onCancel={onCancel}
+          onMove={onMove}
+        />
       ) : (
         <>
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
@@ -1080,14 +1247,19 @@ function PersonPanel({
                   empty={block ? undefined : "Not placed"}
                 />
                 {history.length > 0 ? (
-                  <PanelGroup title={`History about ${nodeName}`} index={infoGroups.length + 1}>
+                  <PanelGroup
+                    title={`History about ${nodeName}`}
+                    index={infoGroups.length + 1}
+                  >
                     <ul className="space-y-1 text-sm">
                       {history.map((event) => (
                         <li key={event.eventRecordId}>
                           {event.title.trim() || "Untitled"}
                           <span className="text-muted-foreground">
                             {" "}
-                            · {EVENT_TYPE_LABELS[event.eventType as EventType] ?? event.eventType}
+                            ·{" "}
+                            {EVENT_TYPE_LABELS[event.eventType as EventType] ??
+                              event.eventType}
                           </span>
                         </li>
                       ))}
@@ -1104,14 +1276,20 @@ function PersonPanel({
                 onChange={setDraft}
               />
             )}
-            {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
+            {error ? (
+              <p className="mt-3 text-sm text-destructive">{error}</p>
+            ) : null}
           </div>
           {mode === "view" ? (
             <div className="border-t">
               <SidePanelInfoFooter
                 onEdit={onEdit}
                 extra={
-                  <button type="button" className="inline-flex min-h-10 items-center rounded-md border px-3 text-sm" onClick={onStartMove}>
+                  <button
+                    type="button"
+                    className="inline-flex min-h-10 items-center rounded-md border px-3 text-sm"
+                    onClick={onStartMove}
+                  >
                     Move to…
                   </button>
                 }
@@ -1162,7 +1340,9 @@ function BlockPanel({
 }) {
   const [draft, setDraft] = useState(block)
   useEffect(() => setDraft(block), [block])
-  const removable = block.kind !== "biological_parents" && block.kind !== "client_other_children"
+  const removable =
+    block.kind !== "biological_parents" &&
+    block.kind !== "client_other_children"
   const groups = relationshipViewGroups(block.kind)
   const infoGroups = relationshipInfoGroups(block)
   void onClose
@@ -1197,7 +1377,10 @@ function BlockPanel({
         {mode === "view" ? (
           <div>
             <PanelInfoFields groups={infoGroups} />
-            <PanelConnectedGroup index={infoGroups.length} links={connectedPeople} />
+            <PanelConnectedGroup
+              index={infoGroups.length}
+              links={connectedPeople}
+            />
           </div>
         ) : (
           <div>
@@ -1209,7 +1392,8 @@ function BlockPanel({
                       block={draft}
                       locked={locked}
                       showChildrenQuestion={
-                        block.kind === "client_current" || block.kind === "client_previous"
+                        block.kind === "client_current" ||
+                        block.kind === "client_previous"
                       }
                       onChange={setDraft}
                     />
@@ -1217,7 +1401,8 @@ function BlockPanel({
                 )
               }
               const members = peopleForRole(group.role)
-              const isPartnerOrCaregiver = group.role === "partner" || group.role === "caregiver"
+              const isPartnerOrCaregiver =
+                group.role === "partner" || group.role === "caregiver"
               const isChildren = group.role === "child"
               return (
                 <PanelGroup key={group.id} title={group.label} index={index}>
@@ -1229,8 +1414,16 @@ function BlockPanel({
                             <RecordCard
                               key={person.relationshipRecordId}
                               name={personCardName(person)}
-                              facts={personCardSubtitle(person, block, todayDateString()).split(" · ").filter(Boolean)}
-                              onOpen={() => onOpenPerson(person.relationshipRecordId)}
+                              facts={personCardSubtitle(
+                                person,
+                                block,
+                                todayDateString(),
+                              )
+                                .split(" · ")
+                                .filter(Boolean)}
+                              onOpen={() =>
+                                onOpenPerson(person.relationshipRecordId)
+                              }
                             />
                           ))}
                         </RecordCardList>
@@ -1238,25 +1431,36 @@ function BlockPanel({
                         <EmptyValue list />
                       )}
                       <p className="mt-3 text-sm text-muted-foreground">
-                        Full details (health, living situation, quality of relationship) are on the person&apos;s own
-                        form.
+                        Full details (health, living situation, quality of
+                        relationship) are on the person&apos;s own form.
                       </p>
                     </>
-                  ) : isChildren || group.role === "sibling" || group.role === "parent" ? (
+                  ) : isChildren ||
+                    group.role === "sibling" ||
+                    group.role === "parent" ? (
                     members.length > 0 ? (
                       <RecordCardList>
                         {members.map((person) => (
                           <RecordCard
                             key={person.relationshipRecordId}
                             name={personCardName(person)}
-                            facts={personCardSubtitle(person, block, todayDateString()).split(" · ").filter(Boolean)}
-                            onOpen={() => onOpenPerson(person.relationshipRecordId)}
+                            facts={personCardSubtitle(
+                              person,
+                              block,
+                              todayDateString(),
+                            )
+                              .split(" · ")
+                              .filter(Boolean)}
+                            onOpen={() =>
+                              onOpenPerson(person.relationshipRecordId)
+                            }
                           />
                         ))}
                       </RecordCardList>
                     ) : isChildren ? (
                       <p className="text-sm text-muted-foreground">
-                        Add children after saving, with + on the relationship line.
+                        Add children after saving, with + on the relationship
+                        line.
                       </p>
                     ) : (
                       <EmptyValue list />
@@ -1267,7 +1471,9 @@ function BlockPanel({
             })}
           </div>
         )}
-        {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
+        {error ? (
+          <p className="mt-3 text-sm text-destructive">{error}</p>
+        ) : null}
       </div>
       {mode === "view" ? (
         <div className="border-t">
@@ -1314,7 +1520,7 @@ function tweakPartnersTree(
     hideClientStatusRow?: boolean
     sectionTitleOverrides?: { current?: string; previous?: string }
     forcePreviousSection?: boolean
-  }
+  },
 ): ReturnType<typeof buildRelationshipTree> {
   const currentTitle = options.sectionTitleOverrides?.current
   const previousTitle = options.sectionTitleOverrides?.previous
@@ -1327,7 +1533,11 @@ function tweakPartnersTree(
           sectionChildren.length === 1 &&
           sectionChildren[0]?.kind === "block" &&
           !sectionChildren[0].id
-        sectionChildren = onlyStatusRow ? [] : sectionChildren.filter((child) => !(child.kind === "block" && !child.id))
+        sectionChildren = onlyStatusRow
+          ? []
+          : sectionChildren.filter(
+              (child) => !(child.kind === "block" && !child.id),
+            )
       }
       return {
         ...node,
@@ -1344,9 +1554,14 @@ function tweakPartnersTree(
     return node
   })
 
-  if (options.forcePreviousSection && !children.some((node) => node.kind === "section" && isPreviousSectionTitle(node.title))) {
+  if (
+    options.forcePreviousSection &&
+    !children.some(
+      (node) => node.kind === "section" && isPreviousSectionTitle(node.title),
+    )
+  ) {
     const currentIndex = children.findIndex(
-      (node) => node.kind === "section" && isCurrentSectionTitle(node.title)
+      (node) => node.kind === "section" && isCurrentSectionTitle(node.title),
     )
     const previousSection = {
       kind: "section" as const,
@@ -1370,7 +1585,10 @@ function tweakPartnersTree(
   }
 }
 
-function snapshot(relationships: RelationshipRecord[], blocks: RelationshipBlock[]): string {
+function snapshot(
+  relationships: RelationshipRecord[],
+  blocks: RelationshipBlock[],
+): string {
   return JSON.stringify({
     relationships: relationships.map((person) => [
       person.relationshipRecordId,

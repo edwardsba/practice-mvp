@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm"
 
 import { CommunicationsPageClient } from "@/app/clients/[client_id]/communications/communications-page-client"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { clients } from "@/db/schema"
 import { buildSendAssessmentChips } from "@/lib/assessments/battery-defaults"
 import { loadSendableAssessments } from "@/lib/assessments/load-sendable-assessments"
@@ -29,7 +30,8 @@ export default async function ClientCommunicationsPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName, preferredName: clients.preferredName,
+      lastName: clients.lastName,
+      preferredName: clients.preferredName,
       email: clients.email,
       commsOptOut: clients.commsOptOut,
       reminderOptOut: clients.reminderOptOut,
@@ -43,8 +45,8 @@ export default async function ClientCommunicationsPage({
       and(
         eq(clients.clientId, clientId),
         eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
-      )
+        eq(clients.isActive, true),
+      ),
     )
     .limit(1)
 
@@ -52,16 +54,20 @@ export default async function ClientCommunicationsPage({
     notFound()
   }
 
-  const [communications, activeTreatmentPlan, emailContext, sendableAssessments] =
-    await Promise.all([
-      loadCommunicationsForClient(clientId, context.practiceId),
-      loadActiveTreatmentPlanSummary(clientId, context.practiceId),
-      getQuestionnaireEmailContext(
-        context.practiceId,
-        context.practitionerProfileId
-      ),
-      loadSendableAssessments(),
-    ])
+  const [
+    communications,
+    activeTreatmentPlan,
+    emailContext,
+    sendableAssessments,
+  ] = await Promise.all([
+    loadCommunicationsForClient(clientId, context.practiceId),
+    loadActiveTreatmentPlanSummary(clientId, context.practiceId),
+    getQuestionnaireEmailContext(
+      context.practiceId,
+      context.practitionerProfileId,
+    ),
+    loadSendableAssessments(),
+  ])
 
   const clientEmail = client.email?.trim() || null
   const estimatedExpiry = estimatedLinkExpiry()
@@ -77,7 +83,7 @@ export default async function ClientCommunicationsPage({
   const defaultBatteryAssessments = buildSendAssessmentChips(
     sendableAssessments,
     activeTreatmentPlan?.ongoingAssessmentsJson,
-    activeTreatmentPlan?.smartGoalItems ?? []
+    activeTreatmentPlan?.smartGoalItems ?? [],
   )
   const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const preferences = {
@@ -104,17 +110,19 @@ export default async function ClientCommunicationsPage({
 
   return (
     <AppShell>
-      <CommunicationsPageClient
-        clientId={clientId}
-        clientName={clientName}
-        clientEmail={clientEmail}
-        practiceId={context.practiceId}
-        practitionerProfileId={context.practitionerProfileId}
-        templateVariables={questionnaireTemplateVariables}
-        defaultAssessments={defaultBatteryAssessments}
-        communications={serializedCommunications}
-        preferences={preferences}
-      />
+      <PageBody page="/clients/[client_id]/communications">
+        <CommunicationsPageClient
+          clientId={clientId}
+          clientName={clientName}
+          clientEmail={clientEmail}
+          practiceId={context.practiceId}
+          practitionerProfileId={context.practitionerProfileId}
+          templateVariables={questionnaireTemplateVariables}
+          defaultAssessments={defaultBatteryAssessments}
+          communications={serializedCommunications}
+          preferences={preferences}
+        />
+      </PageBody>
     </AppShell>
   )
 }

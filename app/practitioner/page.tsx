@@ -2,16 +2,12 @@ import Link from "next/link"
 
 import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import {
   DetailLine,
   DetailList,
@@ -38,56 +34,59 @@ export default async function PractitionerPage() {
   if (!profile) {
     return (
       <AppShell>
-        <PageHeader page="/practitioner" title="Profile" />
-        <p className="text-muted-foreground">Practitioner profile not found.</p>
+        <PageBody page="/practitioner">
+          <PageHeader page="/practitioner" title="Profile" />
+          <p className="text-muted-foreground">
+            Practitioner profile not found.
+          </p>
+        </PageBody>
       </AppShell>
     )
   }
 
   return (
     <AppShell>
-      <PageHeader
-        page="/practitioner"
-        kicker="Profile"
-        title={formatPractitionerViewName(profile)}
-        summary={formatPractitionerRegistration(
-          profile.registrationBody,
-          profile.registrationNumber
-        )}
-      />
+      <PageBody page="/practitioner">
+        <PageHeader
+          page="/practitioner"
+          kicker="Profile"
+          title={formatPractitionerViewName(profile)}
+          summary={formatPractitionerRegistration(
+            profile.registrationBody,
+            profile.registrationNumber,
+          )}
+        />
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Practitioner details</CardTitle>
-          <CardCorner>
-            <CardEditLink href="/practitioner/edit" />
-          </CardCorner>
-        </CardHeader>
-        <CardContent>
+        <SectionCard
+          title="Practitioner details"
+          corner={<CardEditLink href="/practitioner/edit" />}
+        >
           <DetailList>
-            <DetailLine label="Name" value={shown(formatPractitionerViewName(profile))} />
+            <DetailLine
+              label="Name"
+              value={shown(formatPractitionerViewName(profile))}
+            />
             <DetailLine
               label="Registration"
               value={shown(
                 formatPractitionerRegistration(
                   profile.registrationBody,
-                  profile.registrationNumber
-                )
+                  profile.registrationNumber,
+                ),
               )}
             />
             <DetailLine label="Phone" value={shown(profile.phone)} />
             <DetailLine label="Email" value={shown(profile.email)} />
-            <LongTextValue label="Report signature">{profile.reportSignature}</LongTextValue>
-            <LongTextValue label="Report introduction">{profile.reportIntroduction}</LongTextValue>
+            <LongTextValue label="Report signature">
+              {profile.reportSignature}
+            </LongTextValue>
+            <LongTextValue label="Report introduction">
+              {profile.reportIntroduction}
+            </LongTextValue>
           </DetailList>
-        </CardContent>
-      </Card>
+        </SectionCard>
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Calendar Settings</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <SectionCard title="Calendar Settings">
           <DetailList>
             <DetailLine
               label="Calendar hours"
@@ -98,38 +97,23 @@ export default async function PractitionerPage() {
               value={`${profile.calendarIntervalMinutes} minutes`}
             />
           </DetailList>
-        </CardContent>
-      </Card>
+        </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Practice memberships</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
+        <SectionCard title="Practice memberships">
           {profile.memberships.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               No practice memberships yet.
             </p>
           ) : (
             profile.memberships.map((membership) => (
-              <div
+              <CardGroup
                 key={membership.membershipId}
-                className="rounded-lg border p-4"
-              >
-                <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0 flex-1">
-                    <DetailList>
-                      <DetailLine
-                        label="Practice"
-                        value={<ValueLink href="/practice">{membership.practiceName}</ValueLink>}
-                      />
-                      <DetailLine label="Role" value={shown(membership.role)} />
-                      <DetailLine
-                        label="Medicare provider number"
-                        value={shown(membership.medicareProviderNumber)}
-                      />
-                    </DetailList>
-                  </div>
+                title={
+                  <ValueLink href="/practice">
+                    {membership.practiceName}
+                  </ValueLink>
+                }
+                action={
                   <Button variant="outline" size="sm" asChild>
                     <Link
                       href={`/practitioner/memberships/${membership.membershipId}/edit`}
@@ -137,6 +121,18 @@ export default async function PractitionerPage() {
                       Edit
                     </Link>
                   </Button>
+                }
+              >
+                <div>
+                  <div className="min-w-0 flex-1">
+                    <DetailList>
+                      <DetailLine label="Role" value={shown(membership.role)} />
+                      <DetailLine
+                        label="Medicare provider number"
+                        value={shown(membership.medicareProviderNumber)}
+                      />
+                    </DetailList>
+                  </div>
                 </div>
 
                 <RecordList
@@ -144,8 +140,18 @@ export default async function PractitionerPage() {
                   empty="No availability blocks configured."
                   columns={[
                     { id: "day", label: "Day", part: "name" },
-                    { id: "start", label: "Start time", part: "fact", labelled: true },
-                    { id: "end", label: "End time", part: "fact", labelled: true },
+                    {
+                      id: "start",
+                      label: "Start time",
+                      part: "fact",
+                      labelled: true,
+                    },
+                    {
+                      id: "end",
+                      label: "End time",
+                      part: "fact",
+                      labelled: true,
+                    },
                     { id: "mode", label: "Mode", part: "fact" },
                   ]}
                   items={membership.availabilityBlocks.map((block) => ({
@@ -158,15 +164,14 @@ export default async function PractitionerPage() {
                     },
                   }))}
                 />
-              </div>
+              </CardGroup>
             ))
           )}
-
           <Button variant="outline" asChild>
             <Link href="/practitioner/memberships/new">Add practice</Link>
           </Button>
-        </CardContent>
-      </Card>
+        </SectionCard>
+      </PageBody>
     </AppShell>
   )
 }

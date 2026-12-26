@@ -1,18 +1,17 @@
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { CardEditLink } from "@/components/shared/card-corner"
+import { SectionCard } from "@/components/shared/section-card"
 import { DetailLine, DetailList } from "@/components/shared/details"
 import { getReportTypeById } from "@/lib/actions/report-types"
 import { requirePractitionerContext } from "@/lib/auth"
-import { REPORT_TEMPLATE_LABELS, resolveTemplateKey } from "@/lib/reports/templates"
+import {
+  REPORT_TEMPLATE_LABELS,
+  resolveTemplateKey,
+} from "@/lib/reports/templates"
 
 export default async function ReportTypeDetailPage({
   params,
@@ -29,31 +28,36 @@ export default async function ReportTypeDetailPage({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/settings/report-types/[type_id]"
-        data={{ typeId, typeName: reportType.name }}
-        kicker="Report type"
-        title={reportType.name}
-        summary={REPORT_TEMPLATE_LABELS[resolveTemplateKey(reportType.templateKey)]}
-      />
+      <PageBody page="/settings/report-types/[type_id]">
+        <PageHeader
+          page="/settings/report-types/[type_id]"
+          data={{ typeId, typeName: reportType.name }}
+          kicker="Report type"
+          title={reportType.name}
+          summary={
+            REPORT_TEMPLATE_LABELS[resolveTemplateKey(reportType.templateKey)]
+          }
+        />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Details</CardTitle>
-          <CardCorner>
+        <SectionCard
+          title="Details"
+          corner={
             <CardEditLink href={`/settings/report-types/${typeId}/edit`} />
-          </CardCorner>
-        </CardHeader>
-        <CardContent>
+          }
+        >
           <DetailList>
             <DetailLine label="Name" value={reportType.name} />
             <DetailLine
               label="Template"
-              value={REPORT_TEMPLATE_LABELS[resolveTemplateKey(reportType.templateKey)]}
+              value={
+                REPORT_TEMPLATE_LABELS[
+                  resolveTemplateKey(reportType.templateKey)
+                ]
+              }
             />
           </DetailList>
-        </CardContent>
-      </Card>
+        </SectionCard>
+      </PageBody>
     </AppShell>
   )
 }

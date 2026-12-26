@@ -1,7 +1,14 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
 import { useRouter } from "next/navigation"
 
 import {
@@ -29,9 +36,12 @@ import { InterviewIntimateSection } from "@/components/client-background/intervi
 import {
   readSectionOpenState,
   writeSectionOpenState,
-} from "@/components/client-background/interview-section-card"
+} from "@/components/client-background/interview-section-open"
 import { InterviewYnLine } from "@/components/client-background/interview-yn-line"
-import { scrollToBackgroundCheck, WorthCheckingLinks } from "@/components/client-background/worth-checking"
+import {
+  scrollToBackgroundCheck,
+  WorthCheckingLinks,
+} from "@/components/client-background/worth-checking"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
 import { SectionProgressChips } from "@/components/shared/section-progress-chips"
@@ -108,7 +118,10 @@ import {
   prefillInterviewStressors,
   type InterviewStressorsState,
 } from "@/lib/client-background/interview-stressors"
-import type { HistoryQuestionKey, ScreeningAnswers } from "@/lib/client-background/interview-history"
+import type {
+  HistoryQuestionKey,
+  ScreeningAnswers,
+} from "@/lib/client-background/interview-history"
 import { issueHasExtraPractitionerDetail } from "@/lib/client-background/interview-history-entries"
 import {
   isGpProfession,
@@ -160,7 +173,11 @@ const DISCARD_HELD_DESCRIPTION =
 function clientAge(dateOfBirth: string | null) {
   if (!dateOfBirth) return ""
   return displayedAge(
-    assessAge(parsePartialDate(dateOfBirth), parsePartialDate(todayDateString()), "person")
+    assessAge(
+      parsePartialDate(dateOfBirth),
+      parsePartialDate(todayDateString()),
+      "person",
+    ),
   )
 }
 
@@ -221,19 +238,27 @@ export function InterviewPage({
   const [relationships, setRelationships] = useState(data.relationships)
   const professionals = reasonSupport.professionals
   const blocksRef = useRef(data.relationshipBlocks ?? [])
-  const [blocks, setBlocks] = useState<RelationshipBlock[]>(data.relationshipBlocks ?? [])
+  const [blocks, setBlocks] = useState<RelationshipBlock[]>(
+    data.relationshipBlocks ?? [],
+  )
   const answersRef = useRef(data.blockAnswers ?? emptyBlockAnswers())
   const [blockAnswers, setBlockAnswers] = useState<RelationshipBlockAnswers>(
-    data.blockAnswers ?? emptyBlockAnswers()
+    data.blockAnswers ?? emptyBlockAnswers(),
   )
-  const [relationshipStatus, setRelationshipStatus] = useState(data.relationshipStatus)
-  const [demographics, setDemographics] = useState<Demographics>(data.demographics)
+  const [relationshipStatus, setRelationshipStatus] = useState(
+    data.relationshipStatus,
+  )
+  const [demographics, setDemographics] = useState<Demographics>(
+    data.demographics,
+  )
   const [contactOverride, setContactOverride] = useState<{
     basis: ContactDetailsClient
     value: ContactDetailsClient
   } | null>(null)
   const contact =
-    contactOverride?.basis === contactClient ? contactOverride.value : contactClient
+    contactOverride?.basis === contactClient
+      ? contactOverride.value
+      : contactClient
   const initialMedication = data.medication ?? emptyMedicationSupervision()
   const [medicationOverride, setMedicationOverride] = useState<{
     basis: MedicationSupervisionRecord | undefined
@@ -255,20 +280,22 @@ export function InterviewPage({
       emergencyContactIds: emergencyContactRows.map((row) => row.contactId),
       medicalContactIds: medicalContactItems.map((row) => row.medicalContactId),
     }),
-    [emergencyContactRows, medicalContactItems]
+    [emergencyContactRows, medicalContactItems],
   )
   const [interviewAnswersRaw, setInterviewAnswers] = useState(initialAnswers)
-  const [stressorsBase, setStressorsBase] = useState<InterviewStressorsState>(() =>
-    prefillInterviewStressors(latestStressors?.answers)
+  const [stressorsBase, setStressorsBase] = useState<InterviewStressorsState>(
+    () => prefillInterviewStressors(latestStressors?.answers),
   )
   const savedAnswers = useMemo(
     () => dropMissingPerRecordAnswers(interviewAnswersRaw, livingContactIds),
-    [interviewAnswersRaw, livingContactIds]
+    [interviewAnswersRaw, livingContactIds],
   )
   const [screening, setScreening] = useState(initialScreening)
   const [events, setEvents] = useState(data.events)
   const [issues, setIssues] = useState<HistoryIssue[]>(data.issues ?? [])
-  const [confirmingSection, setConfirmingSection] = useState<number | null>(null)
+  const [confirmingSection, setConfirmingSection] = useState<number | null>(
+    null,
+  )
   const [confirmErrors, setConfirmErrors] = useState<Record<number, string>>({})
   const [notFinishedOpen, setNotFinishedOpen] = useState(false)
   const [notFinishedSections, setNotFinishedSections] = useState<number[]>([])
@@ -285,11 +312,17 @@ export function InterviewPage({
 
   const age = clientAge(contact.dateOfBirth ?? data.dateOfBirth)
   const liveClientName =
-    clientNameOnScreen({ firstName: contact.firstName, preferredName: contact.preferredName, lastName: contact.lastName }) ||
-    clientName
+    clientNameOnScreen({
+      firstName: contact.firstName,
+      preferredName: contact.preferredName,
+      lastName: contact.lastName,
+    }) || clientName
   const suggestions = useMemo(
-    () => (selfReport ? backgroundSelfReportToClientBackground(selfReport.report) : null),
-    [selfReport]
+    () =>
+      selfReport
+        ? backgroundSelfReportToClientBackground(selfReport.report)
+        : null,
+    [selfReport],
   )
   const received = selfReport ? formatReceived(selfReport.assessmentDate) : ""
   const clientFirstName = liveClientName.split(/\s+/)[0] || liveClientName
@@ -298,19 +331,19 @@ export function InterviewPage({
   const hasHeldTaps = useMemo(() => hasAnyHeldTaps(heldTaps), [heldTaps])
   const effectiveDemographics = useMemo(
     () => applyHeldTapsToDemographics(demographics, heldTaps, suggestions),
-    [demographics, heldTaps, suggestions]
+    [demographics, heldTaps, suggestions],
   )
   const effectiveAnswers = useMemo(
     () => applyHeldTapsToAnswers(savedAnswers, heldTaps),
-    [savedAnswers, heldTaps]
+    [savedAnswers, heldTaps],
   )
   const effectiveStressors = useMemo(
     () => applyHeldStressors(stressorsBase, heldTaps.stressors),
-    [stressorsBase, heldTaps.stressors]
+    [stressorsBase, heldTaps.stressors],
   )
   const clientStressorsAnswers = useMemo(
     () => extractClientStressorsAnswers(latestClientStressors?.answers),
-    [latestClientStressors]
+    [latestClientStressors],
   )
   const clientStressorsDateLabel = latestClientStressors
     ? formatStressorsDate(latestClientStressors.assessmentDate)
@@ -321,7 +354,7 @@ export function InterviewPage({
         state: effectiveStressors,
         clientAnswers: clientStressorsAnswers,
       }),
-    [effectiveStressors, clientStressorsAnswers]
+    [effectiveStressors, clientStressorsAnswers],
   )
 
   // Leaving with held taps: beforeunload + browser back confirmation (FM-8, PN-5).
@@ -391,7 +424,7 @@ export function InterviewPage({
       statusRef.current = next
       setRelationshipStatus(next)
     },
-    []
+    [],
   )
 
   const onBlocks = useCallback((next: RelationshipBlock[]) => {
@@ -421,11 +454,12 @@ export function InterviewPage({
           },
           events: current.events,
         },
-        numberOfChildren: selfReport?.answers.familyHome.numberOfChildren ?? null,
+        numberOfChildren:
+          selfReport?.answers.familyHome.numberOfChildren ?? null,
         screening: current.screening,
         referralRecorded,
       }),
-    [data, referralRecorded, selfReport]
+    [data, referralRecorded, selfReport],
   )
 
   useEffect(() => {
@@ -457,7 +491,7 @@ export function InterviewPage({
     if (check.id.startsWith("contradiction-")) {
       const itemKey = check.id.slice("contradiction-".length)
       const owner = INTERVIEW_SECTIONS.find((s) =>
-        s.items.some((item) => item.key === itemKey)
+        s.items.some((item) => item.key === itemKey),
       )
       if (owner) setSection(String(owner.number), true)
       pendingCheck.current = check
@@ -481,13 +515,16 @@ export function InterviewPage({
     setScrollNonce((count) => count + 1)
   }
 
-  function applyLocalMirrors(nextAnswers: InterviewAnswersJson, nextScreening?: ScreeningAnswers) {
+  function applyLocalMirrors(
+    nextAnswers: InterviewAnswersJson,
+    nextScreening?: ScreeningAnswers,
+  ) {
     setInterviewAnswers(nextAnswers)
     if (nextScreening) setScreening(nextScreening)
     const mirrors = blockAnswersFromInterview(nextAnswers)
     const current = answersRef.current
     const changed = (Object.keys(mirrors) as BlockAnswerMirrorKey[]).filter(
-      (key) => mirrors[key] !== current[key]
+      (key) => mirrors[key] !== current[key],
     )
     if (changed.length === 0) return
     const merged: RelationshipBlockAnswers = { ...current }
@@ -508,21 +545,26 @@ export function InterviewPage({
     setHeldTaps((current) => holdItemAnswer(current, itemKey, value))
   }
 
-  function handleClientChoice(fieldKey: ClientFieldKey, choice: "used" | "kept") {
+  function handleClientChoice(
+    fieldKey: ClientFieldKey,
+    choice: "used" | "kept",
+  ) {
     setHeldTaps((current) => holdClientChoice(current, fieldKey, choice))
   }
 
   function handleYesNoSelect(
     fieldKey: HeldYesNoFieldKey,
     value: boolean,
-    clientYesNo: boolean | null
+    clientYesNo: boolean | null,
   ) {
-    setHeldTaps((current) => holdYesNoField(current, fieldKey, value, clientYesNo))
+    setHeldTaps((current) =>
+      holdYesNoField(current, fieldKey, value, clientYesNo),
+    )
   }
 
   function handleStressorSelect(
     categoryKey: StressorsCategoryKey,
-    value: "yes" | "no"
+    value: "yes" | "no",
   ) {
     setHeldTaps((current) => holdStressorAnswer(current, categoryKey, value))
   }
@@ -572,7 +614,7 @@ export function InterviewPage({
       selfReport,
       suggestions,
       effectiveAnswers.clientDecisions,
-    ]
+    ],
   )
 
   const historyHasEntries = useMemo(() => {
@@ -582,7 +624,9 @@ export function InterviewPage({
       const about = section.number === 13 ? "self" : "significant_other"
       for (const item of section.items) {
         const key = item.key.slice(3) as HistoryQuestionKey
-        const has = Boolean(formatHistoryCategoryFacts(key, issues, events, about).length)
+        const has = Boolean(
+          formatHistoryCategoryFacts(key, issues, events, about).length,
+        )
         if (!has) continue
         map[key] = true
         map[item.key] = true
@@ -600,25 +644,42 @@ export function InterviewPage({
         blocks,
         people: relationships,
       }),
-    [effectiveAnswers, suggestions, relationshipStatus, blocks, relationships]
+    [effectiveAnswers, suggestions, relationshipStatus, blocks, relationships],
   )
   const section13Counts = useMemo(
-    () => section8ConfirmCounts(effectiveAnswers, suggestions, issues, historyHasEntries),
-    [effectiveAnswers, suggestions, issues, historyHasEntries]
+    () =>
+      section8ConfirmCounts(
+        effectiveAnswers,
+        suggestions,
+        issues,
+        historyHasEntries,
+      ),
+    [effectiveAnswers, suggestions, issues, historyHasEntries],
   )
   const section14Counts = useMemo(
-    () => section9ConfirmCounts(effectiveAnswers, suggestions, historyHasEntries),
-    [effectiveAnswers, suggestions, historyHasEntries]
+    () =>
+      section9ConfirmCounts(effectiveAnswers, suggestions, historyHasEntries),
+    [effectiveAnswers, suggestions, historyHasEntries],
   )
 
   function waitingFieldKeysFor(sectionNumber: number): string[] {
-    if (sectionNumber <= 10) return sections1To10[sectionNumber]?.purpleFieldKeys ?? []
+    if (sectionNumber <= 10)
+      return sections1To10[sectionNumber]?.purpleFieldKeys ?? []
     if (sectionNumber === 11) return section11Counts.waitingFieldKeys
     if (sectionNumber === 13) {
-      return section8WaitingFieldKeys(effectiveAnswers, suggestions, issues, historyHasEntries)
+      return section8WaitingFieldKeys(
+        effectiveAnswers,
+        suggestions,
+        issues,
+        historyHasEntries,
+      )
     }
     if (sectionNumber === 14) {
-      return section9WaitingFieldKeys(effectiveAnswers, suggestions, historyHasEntries)
+      return section9WaitingFieldKeys(
+        effectiveAnswers,
+        suggestions,
+        historyHasEntries,
+      )
     }
     if (sectionNumber === INTERVIEW_STRESSORS_SECTION_NUMBER) {
       return section15Model.purpleKeys
@@ -626,7 +687,10 @@ export function InterviewPage({
     return []
   }
 
-  function warningsForSection(sectionNumber: number, includePurpleStatus = false): string[] {
+  function warningsForSection(
+    sectionNumber: number,
+    includePurpleStatus = false,
+  ): string[] {
     if (sectionNumber <= 10) return sections1To10[sectionNumber]?.warnings ?? []
     if (sectionNumber === INTERVIEW_STRESSORS_SECTION_NUMBER) {
       return section15Model.warnings
@@ -674,13 +738,17 @@ export function InterviewPage({
       } | null
     }
 
-    if ((sectionNumber === 11 || sectionNumber === 13 || sectionNumber === 14) && waiting.length > 0 && selfReport) {
+    if (
+      (sectionNumber === 11 || sectionNumber === 13 || sectionNumber === 14) &&
+      waiting.length > 0 &&
+      selfReport
+    ) {
       const accepted = (await acceptInterviewClientChangesAction(
         clientId,
         sectionNumber,
         waiting,
         selfReport.resultId,
-        sectionHeld
+        sectionHeld,
       )) as typeof result
       changed = accepted.demographics
       result = accepted
@@ -692,18 +760,26 @@ export function InterviewPage({
         const newEvents = accepted.events
         setEvents((current) => {
           const ids = new Set(newEvents.map((event) => event.eventRecordId))
-          return [...current.filter((event) => !ids.has(event.eventRecordId)), ...newEvents]
+          return [
+            ...current.filter((event) => !ids.has(event.eventRecordId)),
+            ...newEvents,
+          ]
         })
       }
     } else {
-      const confirmed = await confirmInterviewSectionAction(clientId, sectionNumber, {
-        heldTaps: sectionHeld,
-        acceptFieldKeys:
-          sectionNumber <= 10 || sectionNumber === INTERVIEW_STRESSORS_SECTION_NUMBER
-            ? waiting
-            : [],
-        selfReportId: selfReport?.resultId ?? null,
-      })
+      const confirmed = await confirmInterviewSectionAction(
+        clientId,
+        sectionNumber,
+        {
+          heldTaps: sectionHeld,
+          acceptFieldKeys:
+            sectionNumber <= 10 ||
+            sectionNumber === INTERVIEW_STRESSORS_SECTION_NUMBER
+              ? waiting
+              : [],
+          selfReportId: selfReport?.resultId ?? null,
+        },
+      )
       changed = confirmed.demographics
       result = confirmed
     }
@@ -720,7 +796,9 @@ export function InterviewPage({
     applyDemographics(changed)
     if (sectionNumber === INTERVIEW_STRESSORS_SECTION_NUMBER) {
       if (result.latestStressors !== undefined) {
-        setStressorsBase(prefillInterviewStressors(result.latestStressors?.answers))
+        setStressorsBase(
+          prefillInterviewStressors(result.latestStressors?.answers),
+        )
       } else {
         setStressorsBase(effectiveStressors)
       }
@@ -742,12 +820,16 @@ export function InterviewPage({
   }
 
   const gpContacts = useMemo(
-    () => medicalContactLines.filter((line) => isGpProfession(line.professionName)),
-    [medicalContactLines]
+    () =>
+      medicalContactLines.filter((line) => isGpProfession(line.professionName)),
+    [medicalContactLines],
   )
   const otherMedicalContacts = useMemo(
-    () => medicalContactLines.filter((line) => !isGpProfession(line.professionName)),
-    [medicalContactLines]
+    () =>
+      medicalContactLines.filter(
+        (line) => !isGpProfession(line.professionName),
+      ),
+    [medicalContactLines],
   )
 
   const section4Extras = useMemo(
@@ -758,13 +840,16 @@ export function InterviewPage({
           id: row.contactId,
           label: row.name.trim() || "Unnamed",
         })),
-        gpContacts: gpContacts.map((line) => ({ id: line.id, label: line.name })),
+        gpContacts: gpContacts.map((line) => ({
+          id: line.id,
+          label: line.name,
+        })),
         otherMedicalContacts: otherMedicalContacts.map((line) => ({
           id: line.id,
           label: line.name,
         })),
       }),
-    [effectiveAnswers, emergencyContactRows, gpContacts, otherMedicalContacts]
+    [effectiveAnswers, emergencyContactRows, gpContacts, otherMedicalContacts],
   )
 
   function factsIfAny(lines: string[]): string[] | null {
@@ -772,18 +857,25 @@ export function InterviewPage({
   }
 
   function treeFactLines(itemKey: string): string[] | null {
-    if (itemKey === "s6_biological_parents") return factsIfAny(formatBiologicalParentsFacts(blocks, relationships))
-    if (itemKey === "s6_mother_other") return factsIfAny(formatParentOtherFacts("mother", blocks, relationships))
-    if (itemKey === "s6_father_other") return factsIfAny(formatParentOtherFacts("father", blocks, relationships))
-    if (itemKey === "s6_caregiver") return factsIfAny(formatCaregiverFacts(blocks, relationships))
-    if (itemKey === "s6_siblings") return factsIfAny(formatSiblingFacts(blocks, relationships))
+    if (itemKey === "s6_biological_parents")
+      return factsIfAny(formatBiologicalParentsFacts(blocks, relationships))
+    if (itemKey === "s6_mother_other")
+      return factsIfAny(formatParentOtherFacts("mother", blocks, relationships))
+    if (itemKey === "s6_father_other")
+      return factsIfAny(formatParentOtherFacts("father", blocks, relationships))
+    if (itemKey === "s6_caregiver")
+      return factsIfAny(formatCaregiverFacts(blocks, relationships))
+    if (itemKey === "s6_siblings")
+      return factsIfAny(formatSiblingFacts(blocks, relationships))
     if (itemKey.startsWith("s8_")) {
       const key = itemKey.slice(3) as HistoryQuestionKey
       return factsIfAny(formatHistoryCategoryFacts(key, issues, events, "self"))
     }
     if (itemKey.startsWith("s9_")) {
       const key = itemKey.slice(3) as HistoryQuestionKey
-      return factsIfAny(formatHistoryCategoryFacts(key, issues, events, "significant_other"))
+      return factsIfAny(
+        formatHistoryCategoryFacts(key, issues, events, "significant_other"),
+      )
     }
     return null
   }
@@ -798,8 +890,11 @@ export function InterviewPage({
   const contradictionNotes = interviewContradictionNotes({
     answers: effectiveAnswers.items,
     medicareClaimExists: medicareClaim != null,
-    ndisClaimCount: interviewClaims.filter((c) => isNdisClaim(c.claimTypeCode)).length,
-    insurerClaimCount: interviewClaims.filter((c) => isInsurerClaim(c.claimTypeCode)).length,
+    ndisClaimCount: interviewClaims.filter((c) => isNdisClaim(c.claimTypeCode))
+      .length,
+    insurerClaimCount: interviewClaims.filter((c) =>
+      isInsurerClaim(c.claimTypeCode),
+    ).length,
     emergencyContactCount: emergencyContactRows.length,
     gpCount: gpContacts.length,
     otherProfessionalCount: otherMedicalContacts.length,
@@ -808,13 +903,14 @@ export function InterviewPage({
     householdAloneWithSomeoneLiving: householdAloneContradiction({
       household: effectiveDemographics.livingSituation.household,
       someoneLivesWithClient: relationships.some(personLivesWithClient),
-      othersInHomeCount: (effectiveDemographics.livingSituation.othersInHome ?? []).filter((row) =>
-        row.who.trim()
-      ).length,
+      othersInHomeCount: (
+        effectiveDemographics.livingSituation.othersInHome ?? []
+      ).filter((row) => row.who.trim()).length,
     }),
   })
   const contradictionByKey: Record<string, string> = {}
-  for (const note of contradictionNotes) contradictionByKey[note.itemKey] = note.message
+  for (const note of contradictionNotes)
+    contradictionByKey[note.itemKey] = note.message
 
   function openWorthChecking() {
     const base = getChecks({ screening, events })
@@ -841,7 +937,10 @@ export function InterviewPage({
   async function finishComplete() {
     setCompleting(true)
     setCompleteError(null)
-    const result = await completeBackgroundInterviewAction(clientId, selfReport?.resultId ?? null)
+    const result = await completeBackgroundInterviewAction(
+      clientId,
+      selfReport?.resultId ?? null,
+    )
     if (result.error) {
       setCompleting(false)
       setCompleteError(result.error)
@@ -850,75 +949,81 @@ export function InterviewPage({
     router.push(`/clients/${clientId}/background`)
   }
 
-  const sectionStatuses: SectionStatus[] = INTERVIEW_SECTIONS.map((section, index) => {
-    if (section.number <= 10) {
-      const model = sections1To10[section.number]!
-      const extras =
-        section.number === 3
-          ? section4Extras.filter((e) => e.key.startsWith("s4_ec:"))
-          : section.number === 4
-            ? section4Extras.filter((e) => e.key.startsWith("s4_mc:"))
-            : []
-      const base = interviewSectionStatus(section, effectiveAnswers, extras, {
-        twoRuleCounts: { toAnswer: model.toAnswer, toCheck: model.toCheck },
-        warningCount: model.warnings.length,
-      })
-      return { ...base, isCurrent: index === currentIndex }
-    }
+  const sectionStatuses: SectionStatus[] = INTERVIEW_SECTIONS.map(
+    (section, index) => {
+      if (section.number <= 10) {
+        const model = sections1To10[section.number]!
+        const extras =
+          section.number === 3
+            ? section4Extras.filter((e) => e.key.startsWith("s4_ec:"))
+            : section.number === 4
+              ? section4Extras.filter((e) => e.key.startsWith("s4_mc:"))
+              : []
+        const base = interviewSectionStatus(section, effectiveAnswers, extras, {
+          twoRuleCounts: { toAnswer: model.toAnswer, toCheck: model.toCheck },
+          warningCount: model.warnings.length,
+        })
+        return { ...base, isCurrent: index === currentIndex }
+      }
 
-    if (section.number === 12) {
-      const base = section12InterviewStatus({
-        answers: effectiveAnswers,
-        blocks,
-        people: relationships,
-      })
-      return { ...base, isCurrent: index === currentIndex }
-    }
+      if (section.number === 12) {
+        const base = section12InterviewStatus({
+          answers: effectiveAnswers,
+          blocks,
+          people: relationships,
+        })
+        return { ...base, isCurrent: index === currentIndex }
+      }
 
-    if (section.number === INTERVIEW_STRESSORS_SECTION_NUMBER) {
+      if (section.number === INTERVIEW_STRESSORS_SECTION_NUMBER) {
+        const base = interviewSectionStatus(section, effectiveAnswers, [], {
+          twoRuleCounts: {
+            toAnswer: section15Model.unansweredCount,
+            toCheck: section15Model.toCheck,
+          },
+          warningCount: section15Model.warnings.length,
+          hasAnyAnswer: section15Model.hasAnyAnswer,
+        })
+        return { ...base, isCurrent: index === currentIndex }
+      }
+
+      const warnings = warningsForSection(
+        section.number,
+        Boolean(effectiveAnswers.sections[String(section.number)]?.confirmed),
+      )
+      const waitingCount =
+        section.number === 11
+          ? section11Counts.clientChanges
+          : section.number === 13
+            ? section13Counts.clientChanges
+            : section.number === 14
+              ? section14Counts.clientChanges
+              : 0
       const base = interviewSectionStatus(section, effectiveAnswers, [], {
-        twoRuleCounts: {
-          toAnswer: section15Model.unansweredCount,
-          toCheck: section15Model.toCheck,
-        },
-        warningCount: section15Model.warnings.length,
-        hasAnyAnswer: section15Model.hasAnyAnswer,
+        waitingClientChanges: waitingCount,
+        unansweredCount: warnings.length,
+        warningCount: warnings.length,
       })
       return { ...base, isCurrent: index === currentIndex }
-    }
-
-    const warnings = warningsForSection(
-      section.number,
-      Boolean(effectiveAnswers.sections[String(section.number)]?.confirmed)
-    )
-    const waitingCount =
-      section.number === 11
-        ? section11Counts.clientChanges
-        : section.number === 13
-          ? section13Counts.clientChanges
-          : section.number === 14
-            ? section14Counts.clientChanges
-            : 0
-    const base = interviewSectionStatus(section, effectiveAnswers, [], {
-      waitingClientChanges: waitingCount,
-      unansweredCount: warnings.length,
-      warningCount: warnings.length,
-    })
-    return { ...base, isCurrent: index === currentIndex }
-  })
+    },
+  )
 
   const confirmedCount = useMemo(
     () =>
       INTERVIEW_SECTIONS.filter((section) =>
-        isSectionConfirmed(savedAnswers, section.number)
+        isSectionConfirmed(savedAnswers, section.number),
       ).length,
-    [savedAnswers]
+    [savedAnswers],
   )
 
   async function onHistoryEntryTick(fieldKey: string) {
     if (!selfReport || historyEntryBusy) return
     setHistoryEntryBusy(true)
-    const result = await tickHistoryEntryAction(clientId, fieldKey, selfReport.resultId)
+    const result = await tickHistoryEntryAction(
+      clientId,
+      fieldKey,
+      selfReport.resultId,
+    )
     setHistoryEntryBusy(false)
     if (result.error || !result.answers) return
     applyLocalMirrors(result.answers)
@@ -929,17 +1034,29 @@ export function InterviewPage({
   async function onHistoryEntryCross(fieldKey: string) {
     if (!selfReport || historyEntryBusy) return
     setHistoryEntryBusy(true)
-    const result = await decideHistoryEntryAction(clientId, fieldKey, "kept", selfReport.resultId)
+    const result = await decideHistoryEntryAction(
+      clientId,
+      fieldKey,
+      "kept",
+      selfReport.resultId,
+    )
     setHistoryEntryBusy(false)
     if (result.error || !result.answers) return
     applyLocalMirrors(result.answers)
   }
 
-  async function onHistoryEntryUndo(row: (typeof section13Counts.entryRows)[number]) {
+  async function onHistoryEntryUndo(
+    row: (typeof section13Counts.entryRows)[number],
+  ) {
     if (!selfReport || historyEntryBusy) return
     if (row.status === "crossed") {
       setHistoryEntryBusy(true)
-      const result = await decideHistoryEntryAction(clientId, row.fieldKey, "clear", selfReport.resultId)
+      const result = await decideHistoryEntryAction(
+        clientId,
+        row.fieldKey,
+        "clear",
+        selfReport.resultId,
+      )
       setHistoryEntryBusy(false)
       if (result.error || !result.answers) return
       applyLocalMirrors(result.answers)
@@ -947,7 +1064,9 @@ export function InterviewPage({
     }
     if (row.status !== "ticked") return
     const issueId = row.recordId
-    const issue = issueId ? issues.find((item) => item.issueId === issueId) : null
+    const issue = issueId
+      ? issues.find((item) => item.issueId === issueId)
+      : null
     const linkedEventCount = issueId
       ? events.filter((event) => event.conditionGroupId === issueId).length
       : 0
@@ -959,7 +1078,11 @@ export function InterviewPage({
         originalWhat: row.what,
       })
     ) {
-      setUndoEntryConfirm({ fieldKey: row.fieldKey, issueId, what: row.what || row.label })
+      setUndoEntryConfirm({
+        fieldKey: row.fieldKey,
+        issueId,
+        what: row.what || row.label,
+      })
       return
     }
     setHistoryEntryBusy(true)
@@ -967,15 +1090,19 @@ export function InterviewPage({
       clientId,
       row.fieldKey,
       issueId,
-      selfReport.resultId
+      selfReport.resultId,
     )
     setHistoryEntryBusy(false)
     if (result.error || !result.answers) return
     applyLocalMirrors(result.answers)
     if (result.deletedIssueId) {
-      setIssues((current) => current.filter((item) => item.issueId !== result.deletedIssueId))
+      setIssues((current) =>
+        current.filter((item) => item.issueId !== result.deletedIssueId),
+      )
       setEvents((current) =>
-        current.filter((event) => event.conditionGroupId !== result.deletedIssueId)
+        current.filter(
+          (event) => event.conditionGroupId !== result.deletedIssueId,
+        ),
       )
     }
   }
@@ -985,17 +1112,26 @@ export function InterviewPage({
     const item = key ? interviewItemDef(key) : undefined
     if (!key || !item) return null
 
-    if (ref.tree === "history" && item.kind === "yn" && (key.startsWith("s8_") || key.startsWith("s9_"))) {
+    if (
+      ref.tree === "history" &&
+      item.kind === "yn" &&
+      (key.startsWith("s8_") || key.startsWith("s9_"))
+    ) {
       const sectionNumber = key.startsWith("s8_") ? 13 : 14
       const counts = sectionNumber === 13 ? section13Counts : section14Counts
       const ynRow = counts.ynRows.find((row) => row.itemKey === key)
       if (!ynRow) return null
       const entryRows =
         sectionNumber === 13
-          ? section13Counts.entryRows.filter((row) => row.screeningKey === ynRow.screeningKey)
+          ? section13Counts.entryRows.filter(
+              (row) => row.screeningKey === ynRow.screeningKey,
+            )
           : []
       return (
-        <div id={`check-contradiction-${item.key}`} className="scroll-mt-36 space-y-1.5">
+        <div
+          id={`check-contradiction-${item.key}`}
+          className="scroll-mt-36 space-y-1.5"
+        >
           <InterviewYnLine
             model={ynRow.model}
             name={item.label}
@@ -1036,8 +1172,11 @@ export function InterviewPage({
   }
 
   return (
-    <div className="mx-auto min-w-0 max-w-2xl pb-8">
-      <header ref={headerRef} className="sticky top-0 z-30 -mx-4 border-b bg-background px-4 pt-1">
+    <div className="min-w-0 py-4 pb-8">
+      <header
+        ref={headerRef}
+        className="sticky top-0 z-30 -mx-4 border-b bg-background px-4 pt-1"
+      >
         <div className="flex items-center">
           <BackButton
             page="/clients/[client_id]/background/interview"
@@ -1069,7 +1208,7 @@ export function InterviewPage({
             compactScrollable
             onSelect={(section) => {
               const index = INTERVIEW_SECTIONS.findIndex(
-                (item) => item.id === section.groupLabel
+                (item) => item.id === section.groupLabel,
               )
               const target = index >= 0 ? INTERVIEW_SECTIONS[index] : undefined
               if (index >= 0) pinCurrent(index)
@@ -1088,8 +1227,7 @@ export function InterviewPage({
           : "No self-report received. Everything here comes from the interview."}
       </p>
 
-      <div className="py-4">
-        <BackgroundSectionsView
+      <BackgroundSectionsView
           mode="interview"
           clientId={clientId}
           practiceId={practiceId}
@@ -1157,20 +1295,33 @@ export function InterviewPage({
               onRelationshipStatus={onRelationshipStatus}
               onInterviewAnswers={setInterviewAnswers}
               onSaveStatus={async (status) => {
-                const result = await saveInterviewRelationshipStatusAction(clientId, status)
+                const result = await saveInterviewRelationshipStatusAction(
+                  clientId,
+                  status,
+                )
                 if (result && "error" in result && result.error) {
                   return { error: String(result.error) }
                 }
-                if (result && "relationships" in result && result.relationships) {
+                if (
+                  result &&
+                  "relationships" in result &&
+                  result.relationships
+                ) {
                   onRelationships(result.relationships)
                 }
-                if (result && "blocks" in result && result.blocks) onBlocks(result.blocks)
+                if (result && "blocks" in result && result.blocks)
+                  onBlocks(result.blocks)
                 if (result && "blockAnswers" in result && result.blockAnswers) {
                   onBlockAnswers(result.blockAnswers)
                 }
-                if (result && "relationshipStatus" in result && result.relationshipStatus) {
+                if (
+                  result &&
+                  "relationshipStatus" in result &&
+                  result.relationshipStatus
+                ) {
                   onRelationshipStatus({
-                    relationshipStatus: (result.relationshipStatus.relationshipStatus ||
+                    relationshipStatus: (result.relationshipStatus
+                      .relationshipStatus ||
                       status.relationshipStatus) as typeof status.relationshipStatus,
                     relationshipStatusOther:
                       result.relationshipStatus.relationshipStatusOther ??
@@ -1180,7 +1331,8 @@ export function InterviewPage({
                   onRelationshipStatus(status)
                 }
                 return {
-                  answers: result && "answers" in result ? result.answers : undefined,
+                  answers:
+                    result && "answers" in result ? result.answers : undefined,
                 }
               }}
             />
@@ -1223,7 +1375,6 @@ export function InterviewPage({
             Complete
           </Button>
         </div>
-      </div>
 
       {/* Browser back with held taps confirmation (FM-8, PN-5) */}
       <ConfirmDialog
@@ -1267,15 +1418,19 @@ export function InterviewPage({
             clientId,
             pending.fieldKey,
             pending.issueId,
-            selfReport.resultId
+            selfReport.resultId,
           )
           setHistoryEntryBusy(false)
           if (result.error || !result.answers) return
           applyLocalMirrors(result.answers)
           if (result.deletedIssueId) {
-            setIssues((current) => current.filter((item) => item.issueId !== result.deletedIssueId))
+            setIssues((current) =>
+              current.filter((item) => item.issueId !== result.deletedIssueId),
+            )
             setEvents((current) =>
-              current.filter((event) => event.conditionGroupId !== result.deletedIssueId)
+              current.filter(
+                (event) => event.conditionGroupId !== result.deletedIssueId,
+              ),
             )
           }
         }}
@@ -1292,10 +1447,11 @@ export function InterviewPage({
             <DialogTitle>Not finished</DialogTitle>
             <DialogDescription>
               {formatSectionList(
-                notFinishedSections.map(interviewSectionDisplayNumber)
+                notFinishedSections.map(interviewSectionDisplayNumber),
               )}{" "}
-              {notFinishedSections.length === 1 ? "isn't" : "aren't"} confirmed yet. Answer any
-              questions left, press Confirm section, then press Complete again.
+              {notFinishedSections.length === 1 ? "isn't" : "aren't"} confirmed
+              yet. Answer any questions left, press Confirm section, then press
+              Complete again.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -1321,10 +1477,16 @@ export function InterviewPage({
           <DialogHeader>
             <DialogTitle>Complete background interview</DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-muted-foreground">Complete this background interview?</p>
+          <p className="text-sm text-muted-foreground">
+            Complete this background interview?
+          </p>
           {worthChecks.length > 0 ? (
-            <div className={cn("px-3 py-2 text-sm", statusColours.attention.soft)}>
-              <p className="font-medium">Worth checking ({worthChecks.length})</p>
+            <div
+              className={cn("px-3 py-2 text-sm", statusColours.attention.soft)}
+            >
+              <p className="font-medium">
+                Worth checking ({worthChecks.length})
+              </p>
               <div className="mt-2">
                 <WorthCheckingLinks
                   checks={worthChecks}
@@ -1336,7 +1498,9 @@ export function InterviewPage({
               </div>
             </div>
           ) : null}
-          {completeError ? <p className="text-sm text-destructive">{completeError}</p> : null}
+          {completeError ? (
+            <p className="text-sm text-destructive">{completeError}</p>
+          ) : null}
           <DialogFooter>
             <Button
               type="button"

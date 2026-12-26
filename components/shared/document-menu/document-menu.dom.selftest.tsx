@@ -6,13 +6,23 @@ import { count, find, show, tap } from "@/lib/testing/real-dom"
 
 import assert from "node:assert/strict"
 
-import { CardCorner } from "@/components/shared/card-corner"
-import { DocumentMenu } from "@/components/shared/document-menu"
-import { ClientPanel } from "@/components/clients/client-panel"
-import { Card, CardHeader, CardTitle } from "@/components/ui/card"
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import {
+  DocumentMenu,
+  MenuTriggerButton,
+} from "@/components/shared/document-menu"
+import { SectionCard } from "@/components/shared/section-card"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
-const variables = { client_first_name: "Sample", practice_name: "Sample", practitioner_name: "Sample" }
+const variables = {
+  client_first_name: "Sample",
+  practice_name: "Sample",
+  practitioner_name: "Sample",
+}
 const send = {
   kind: "crisis_plan" as const,
   crisisPlanId: "sample",
@@ -22,25 +32,36 @@ const send = {
 
 function inCard(menu: React.ReactNode) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Details</CardTitle>
-        <CardCorner>{menu}</CardCorner>
-      </CardHeader>
-    </Card>
+    <SectionCard title="Details" corner={menu}>
+      Body
+    </SectionCard>
   )
 }
 
 async function main() {
   // The menu opens and holds its items.
   let close = await show(
-    inCard(<DocumentMenu label="Crisis plan menu" sendLabel="Send to client" send={send} downloadHref="/api/sample" previousHref="/sample" />)
+    inCard(
+      <DocumentMenu
+        label="Crisis plan menu"
+        sendLabel="Send to client"
+        send={send}
+        downloadHref="/api/sample"
+        previousHref="/sample"
+      />,
+    ),
   )
   assert.equal(count("menu"), 0)
   await tap(find("button", "Crisis plan menu"))
   assert.equal(count("menu"), 1, "tapping the menu button opens the menu")
-  assert.equal(find("menuitem", "Download PDF").getAttribute("href"), "/api/sample")
-  assert.equal(find("menuitem", "View previous version").getAttribute("href"), "/sample")
+  assert.equal(
+    find("menuitem", "Download PDF").getAttribute("href"),
+    "/api/sample",
+  )
+  assert.equal(
+    find("menuitem", "View previous version").getAttribute("href"),
+    "/sample",
+  )
 
   // Send closes the menu and opens the send panel. Nothing is sent.
   await tap(find("menuitem", "Send to client"))
@@ -50,15 +71,34 @@ async function main() {
 
   // With no email, Send is disabled and the reason shows.
   close = await show(
-    inCard(<DocumentMenu label="Crisis plan menu" sendLabel="Send to client" sendDisabledReason="No email on file" downloadHref="/api/sample" />)
+    inCard(
+      <DocumentMenu
+        label="Crisis plan menu"
+        sendLabel="Send to client"
+        sendDisabledReason="No email on file"
+        downloadHref="/api/sample"
+      />,
+    ),
   )
   await tap(find("button", "Crisis plan menu"))
-  assert.equal(find("menuitem", "Send to client").getAttribute("aria-disabled"), "true")
+  assert.equal(
+    find("menuitem", "Send to client").getAttribute("aria-disabled"),
+    "true",
+  )
   assert.match(find("menu").textContent ?? "", /No email on file/)
   await close()
 
   // After a save, the panel opens by itself with the menu closed.
-  close = await show(inCard(<DocumentMenu label="Crisis plan menu" sendLabel="Send to client" send={send} autoOpenSend />))
+  close = await show(
+    inCard(
+      <DocumentMenu
+        label="Crisis plan menu"
+        sendLabel="Send to client"
+        send={send}
+        autoOpenSend
+      />,
+    ),
+  )
   assert.equal(count("menu"), 0)
   assert.equal(count("dialog"), 1, "the send panel opens by itself")
   await close()
@@ -70,9 +110,23 @@ async function main() {
 
   // The Client menu uses the same button.
   close = await show(
-    <ClientPanel title="Summary" control="menu" menuContent={<DropdownMenuItem>Send email</DropdownMenuItem>}>
+    <SectionCard
+      title="Summary"
+      corner={
+        <>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <MenuTriggerButton label="Client menu" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem>Send email</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </>
+      }
+    >
       Body
-    </ClientPanel>
+    </SectionCard>,
   )
   await tap(find("button", "Client menu"))
   assert.ok(find("menuitem", "Send email"))
@@ -100,13 +154,20 @@ async function main() {
         sendLabel="Send report"
         send={reportSend}
         downloadHref="/api/sample-report"
-      />
-    )
+      />,
+    ),
   )
   await tap(find("button", "Report menu"))
-  assert.equal(find("menuitem", "Download PDF").getAttribute("href"), "/api/sample-report")
+  assert.equal(
+    find("menuitem", "Download PDF").getAttribute("href"),
+    "/api/sample-report",
+  )
   await tap(find("menuitem", "Send report"))
-  assert.equal(count("dialog"), 1, "a report with a chosen recipient opens the send panel")
+  assert.equal(
+    count("dialog"),
+    1,
+    "a report with a chosen recipient opens the send panel",
+  )
   await close()
 
   // A session note shows Download PDF and View previous version.
@@ -116,16 +177,31 @@ async function main() {
         label="Session note menu"
         downloadHref="/api/sample-note"
         previousHref="/sample-note"
-      />
-    )
+      />,
+    ),
   )
   await tap(find("button", "Session note menu"))
-  assert.equal(find("menuitem", "Download PDF").getAttribute("href"), "/api/sample-note")
-  assert.equal(find("menuitem", "View previous version").getAttribute("href"), "/sample-note")
+  assert.equal(
+    find("menuitem", "Download PDF").getAttribute("href"),
+    "/api/sample-note",
+  )
+  assert.equal(
+    find("menuitem", "View previous version").getAttribute("href"),
+    "/sample-note",
+  )
   await close()
 
   // Closing the send panel puts focus back on the menu button.
-  close = await show(inCard(<DocumentMenu label="Crisis plan menu" sendLabel="Send to client" send={send} downloadHref="/api/sample" />))
+  close = await show(
+    inCard(
+      <DocumentMenu
+        label="Crisis plan menu"
+        sendLabel="Send to client"
+        send={send}
+        downloadHref="/api/sample"
+      />,
+    ),
+  )
   await tap(find("button", "Crisis plan menu"))
   await tap(find("menuitem", "Send to client"))
   assert.equal(count("dialog"), 1)
@@ -134,7 +210,7 @@ async function main() {
   assert.equal(
     pageActiveLabel(),
     "Crisis plan menu",
-    "closing the send panel puts focus back on the menu button"
+    "closing the send panel puts focus back on the menu button",
   )
   await close()
 
@@ -151,5 +227,5 @@ main().then(
   (error) => {
     console.error(error)
     process.exit(1)
-  }
+  },
 )

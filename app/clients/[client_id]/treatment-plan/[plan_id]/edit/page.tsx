@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { deleteTreatmentPlan } from "@/app/clients/[client_id]/treatment-plan/actions"
 import { TreatmentPlanForm } from "@/components/treatment-plan/treatment-plan-form"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import {
@@ -37,7 +38,7 @@ export default async function EditTreatmentPlanPage({
   const plan = await loadTreatmentPlanForPractice(
     planId,
     clientId,
-    context.practiceId
+    context.practiceId,
   )
   if (!plan) {
     notFound()
@@ -57,44 +58,50 @@ export default async function EditTreatmentPlanPage({
         context.practiceId,
         medication.supervisingProfessionalId
           ? [medication.supervisingProfessionalId]
-          : []
+          : [],
       )
   const initialMedicationSupervision =
     plan.medicationSupervisionJson ??
     medicationSupervisionForTreatmentPlan(medication, supervisingProfessionals)
   const medicationSupervisedLine = formatTreatmentPlanMedicationLine(
-    initialMedicationSupervision
+    initialMedicationSupervision,
   )
 
   const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   return (
     <AppShell>
-      <PageHeader
-        page="/clients/[client_id]/treatment-plan/[plan_id]/edit"
-        data={{ clientId, clientName, planId }}
-        kicker="Edit treatment plan"
-        title={clientName}
-        summary={`Version ${plan.versionNumber} · Saving creates version ${plan.versionNumber + 1} and archives prior versions.`}
-      />
+      <PageBody page="/clients/[client_id]/treatment-plan/[plan_id]/edit">
+        <PageHeader
+          page="/clients/[client_id]/treatment-plan/[plan_id]/edit"
+          data={{ clientId, clientName, planId }}
+          kicker="Edit treatment plan"
+          title={clientName}
+          summary={`Version ${plan.versionNumber} · Saving creates version ${plan.versionNumber + 1} and archives prior versions.`}
+        />
 
-      <TreatmentPlanForm
-        clientId={clientId}
-        sourcePlanId={planId}
-        initialPlan={plan}
-        isNewVersion
-        cancelHref={`/clients/${clientId}/treatment-plan/${planId}`}
-        crisisPlanSummary={crisisPlanSummary}
-        initialMedicationSupervision={initialMedicationSupervision}
-        medicationSupervisedLine={medicationSupervisedLine}
-        clientDateOfBirth={client.dateOfBirth}
-      />
+        <TreatmentPlanForm
+          clientId={clientId}
+          sourcePlanId={planId}
+          initialPlan={plan}
+          isNewVersion
+          cancelHref={`/clients/${clientId}/treatment-plan/${planId}`}
+          crisisPlanSummary={crisisPlanSummary}
+          initialMedicationSupervision={initialMedicationSupervision}
+          medicationSupervisedLine={medicationSupervisedLine}
+          clientDateOfBirth={client.dateOfBirth}
+        />
 
-      <EntityDeleteSection
-        kind="treatment_plan"
-        id={planId}
-        deleteAction={deleteTreatmentPlan.bind(null, planId, context.practiceId)}
-      />
+        <EntityDeleteSection
+          kind="treatment_plan"
+          id={planId}
+          deleteAction={deleteTreatmentPlan.bind(
+            null,
+            planId,
+            context.practiceId,
+          )}
+        />
+      </PageBody>
     </AppShell>
   )
 }

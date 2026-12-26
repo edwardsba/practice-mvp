@@ -14,8 +14,15 @@ import { FlexibleDateField } from "@/components/shared/date-fields"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { ContextStrip } from "@/components/client-background/context-strip"
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
-import { LongTextField, SingleChoiceField, TextField } from "@/components/shared/fields"
-import { ClientAnswerLine, FieldClientAnswer } from "@/components/client-background/client-answer-line"
+import {
+  LongTextField,
+  SingleChoiceField,
+  TextField,
+} from "@/components/shared/fields"
+import {
+  ClientAnswerLine,
+  FieldClientAnswer,
+} from "@/components/client-background/client-answer-line"
 import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
 import { NewPersonDraftForm } from "@/components/client-background/new-person-draft-form"
 import {
@@ -31,10 +38,9 @@ import {
   eventTypeForSmartKind,
 } from "@/components/client-background/smart-history-forms"
 import {
-  InterviewSectionCard,
-  needsBadge,
-} from "@/components/client-background/interview-section-card"
-import { TreeAddControl, TreeLineRow } from "@/components/client-background/tree-add-control"
+  TreeAddControl,
+  TreeLineRow,
+} from "@/components/client-background/tree-add-control"
 import {
   TreeBranch,
   TreeInlineSelect,
@@ -54,9 +60,15 @@ import {
   SidePanelInfoFooter,
 } from "@/components/client-background/panel-info-view"
 import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { eventInfoGroups, issueInfoGroups } from "@/lib/client-background/panel-info"
-import { clientAgeAtStart, formatPartialWhen } from "@/lib/client-background/age"
+import { SectionCard, SectionCards } from "@/components/shared/section-card"
+import {
+  eventInfoGroups,
+  issueInfoGroups,
+} from "@/lib/client-background/panel-info"
+import {
+  clientAgeAtStart,
+  formatPartialWhen,
+} from "@/lib/client-background/age"
 import { storedPartial } from "@/lib/dates/partial-date"
 import { resolveFormContext } from "@/lib/client-background/form-context"
 import { resolveHistoryIssues } from "@/lib/client-background/history-issues"
@@ -67,7 +79,10 @@ import {
 } from "@/lib/client-background/history-tree"
 import { historyTreeAddChoices } from "@/lib/client-background/tree-add"
 import { isConditionEvent } from "@/lib/client-background/history-links"
-import type { ScreeningAnswer, ScreeningAnswers } from "@/lib/client-background/interview-history"
+import type {
+  ScreeningAnswer,
+  ScreeningAnswers,
+} from "@/lib/client-background/interview-history"
 import {
   HISTORY_QUESTIONS,
   type HistoryQuestionKey,
@@ -93,7 +108,11 @@ import { cn } from "@/lib/utils"
 type Selection =
   | { kind: "entry"; id: string }
   | { kind: "issue"; id: string }
-  | { kind: "new_issue"; about: "self" | "significant_other"; category: ConditionEventType }
+  | {
+      kind: "new_issue"
+      about: "self" | "significant_other"
+      category: ConditionEventType
+    }
   | {
       kind: "new_event"
       about: "self" | "significant_other"
@@ -117,9 +136,6 @@ export function HistoryTreeSection({
   issues: storedIssues,
   readOnly = false,
   presentation = "cards",
-  sectionOpen,
-  onToggleSection,
-  sectionNeeds,
   onScreeningChange,
   onEventsChange,
   onIssuesChange,
@@ -133,6 +149,8 @@ export function HistoryTreeSection({
   renderHeadingAnswer,
   /** Interview: ⊕ under a category heading was used (answers that question Yes). */
   onHeadingAdd,
+  /** The section card around this tree is already drawn. */
+  hideChrome = false,
 }: {
   clientId: string
   /** First name (or display name) for context strip "About: Tom (client)". */
@@ -149,7 +167,10 @@ export function HistoryTreeSection({
   sectionOpen?: Record<string, boolean>
   onToggleSection?: (title: string) => void
   sectionNeeds?: Record<string, number>
-  onScreeningChange?: (key: HistoryQuestionKey, answer: ScreeningAnswer | "") => void
+  onScreeningChange?: (
+    key: HistoryQuestionKey,
+    answer: ScreeningAnswer | "",
+  ) => void
   onEventsChange?: (events: EventRecord[]) => void
   onIssuesChange?: (issues: HistoryIssue[]) => void
   medicationClient?: {
@@ -158,18 +179,26 @@ export function HistoryTreeSection({
     everMedication?: { label: string }
     currentlyTaking?: { label: string }
   }
-  historyClient?: Partial<Record<HistoryQuestionKey, { label: string; apply: ScreeningAnswer }>>
+  historyClient?: Partial<
+    Record<HistoryQuestionKey, { label: string; apply: ScreeningAnswer }>
+  >
   groupFilter?: "client" | "significant_other"
   hideScreeningControls?: boolean
   renderHeadingAnswer?: (key: HistoryQuestionKey) => ReactNode
   onHeadingAdd?: (key: HistoryQuestionKey) => void
+  hideChrome?: boolean
 }) {
   const [localEvents, setLocalEvents] = useState<EventRecord[] | null>(null)
   // The local copy only stands while the issues prop is the one it was made from: the
   // interview mounts the client and family trees side by side, sharing one issues list.
-  const [localIssues, setLocalIssues] = useState<{ basis: string; issues: HistoryIssue[] } | null>(null)
+  const [localIssues, setLocalIssues] = useState<{
+    basis: string
+    issues: HistoryIssue[]
+  } | null>(null)
   const incomingIssues = JSON.stringify(storedIssues ?? [])
-  const [localPeople, setLocalPeople] = useState<RelationshipRecord[] | null>(null)
+  const [localPeople, setLocalPeople] = useState<RelationshipRecord[] | null>(
+    null,
+  )
   const incoming = JSON.stringify(
     events.map((event) => [
       event.eventRecordId,
@@ -178,7 +207,7 @@ export function HistoryTreeSection({
       event.parentEventId,
       event.startValue,
       event.endValue,
-    ])
+    ]),
   )
   useEffect(() => {
     setLocalEvents(null)
@@ -189,7 +218,7 @@ export function HistoryTreeSection({
   const people = localPeople ?? relationships
   const issues = resolveHistoryIssues(
     shown,
-    localIssues?.basis === incomingIssues ? localIssues.issues : storedIssues
+    localIssues?.basis === incomingIssues ? localIssues.issues : storedIssues,
   )
   const tree = buildHistoryTree({
     events: shown,
@@ -204,14 +233,18 @@ export function HistoryTreeSection({
   const [draft, setDraft] = useState<EventRecord | null>(null)
   const [issueDraft, setIssueDraft] = useState<HistoryIssue | null>(null)
   const [smartKind, setSmartKind] = useState<SmartEventKind>("episode")
-  const [treatmentType, setTreatmentType] = useState<TreatmentTypeChoice | "">("")
+  const [treatmentType, setTreatmentType] = useState<TreatmentTypeChoice | "">(
+    "",
+  )
   const [isNew, setIsNew] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [ready, setReady] = useState(false)
   const [unplacedDraftOpen, setUnplacedDraftOpen] = useState(false)
   const [unplacedDraftSaving, setUnplacedDraftSaving] = useState(false)
-  const [unplacedDraftError, setUnplacedDraftError] = useState<string | null>(null)
+  const [unplacedDraftError, setUnplacedDraftError] = useState<string | null>(
+    null,
+  )
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
   useEffect(() => setReady(true), [])
@@ -256,7 +289,10 @@ export function HistoryTreeSection({
     } else if (issue) {
       setSelection({ kind: "issue", id })
       setIssueDraft({ ...issue })
-      const episode = shown.find((event) => event.conditionGroupId === id && isConditionEvent(event.eventType))
+      const episode = shown.find(
+        (event) =>
+          event.conditionGroupId === id && isConditionEvent(event.eventType),
+      )
       setDraft(episode ? { ...episode } : null)
     }
     setMode("view")
@@ -264,7 +300,10 @@ export function HistoryTreeSection({
     setError(null)
   }
 
-  function startNewIssue(about: "self" | "significant_other", category: ConditionEventType) {
+  function startNewIssue(
+    about: "self" | "significant_other",
+    category: ConditionEventType,
+  ) {
     setSelection({ kind: "new_issue", about, category })
     setIssueDraft(blankIssueDraft(category, about))
     setDraft(blankEpisodeForIssue(category, about))
@@ -281,7 +320,9 @@ export function HistoryTreeSection({
     /** Pre-select from ⊕ Episode / Treatment / Other event. */
     initialKind?: SmartEventKind
   }) {
-    const issue = options.issueId ? issues.find((item) => item.issueId === options.issueId) : undefined
+    const issue = options.issueId
+      ? issues.find((item) => item.issueId === options.issueId)
+      : undefined
     const parent = options.parentEventId
       ? shown.find((event) => event.eventRecordId === options.parentEventId)
       : undefined
@@ -293,7 +334,9 @@ export function HistoryTreeSection({
     const about = issue?.about ?? parent?.about ?? options.about
     const kind = options.initialKind ?? "episode"
     const treatment =
-      kind === "treatment" ? ("hospital_admission" as TreatmentTypeChoice) : ("" as TreatmentTypeChoice | "")
+      kind === "treatment"
+        ? ("hospital_admission" as TreatmentTypeChoice)
+        : ("" as TreatmentTypeChoice | "")
     setSelection({
       kind: "new_event",
       about,
@@ -309,11 +352,12 @@ export function HistoryTreeSection({
           category,
           treatmentType: treatment,
         }),
-        0
+        0,
       ),
       eventRecordId: "",
       about,
-      relationshipRecordId: issue?.relationshipRecordId ?? parent?.relationshipRecordId ?? null,
+      relationshipRecordId:
+        issue?.relationshipRecordId ?? parent?.relationshipRecordId ?? null,
       aboutOther: issue?.aboutOther ?? parent?.aboutOther ?? "",
       conditionGroupId: options.issueId ?? parent?.conditionGroupId ?? null,
       parentEventId: options.parentEventId ?? null,
@@ -345,7 +389,10 @@ export function HistoryTreeSection({
       setPending(true)
       setError(null)
       const first =
-        draft && (draft.startValue.trim() || draft.endValue.trim() || draft.resolvedOrOngoing === "ongoing")
+        draft &&
+        (draft.startValue.trim() ||
+          draft.endValue.trim() ||
+          draft.resolvedOrOngoing === "ongoing")
           ? {
               startPrecision: draft.startPrecision,
               startValue: draft.startValue,
@@ -373,14 +420,22 @@ export function HistoryTreeSection({
     if (!draft) return
     setPending(true)
     setError(null)
-    const result = isNew ? await createEventAction(clientId, draft) : await updateEventAction(clientId, draft)
+    const result = isNew
+      ? await createEventAction(clientId, draft)
+      : await updateEventAction(clientId, draft)
     setPending(false)
     if (result.error || !result.event) {
       setError(result.error ?? "Could not save this entry.")
       return
     }
     publishEvents(
-      isNew ? [...shown, result.event] : shown.map((event) => (event.eventRecordId === result.event!.eventRecordId ? result.event! : event))
+      isNew
+        ? [...shown, result.event]
+        : shown.map((event) =>
+            event.eventRecordId === result.event!.eventRecordId
+              ? result.event!
+              : event,
+          ),
     )
     setDraft(result.event)
     setSelection({ kind: "entry", id: result.event.eventRecordId })
@@ -393,7 +448,9 @@ export function HistoryTreeSection({
       close()
       return
     }
-    const saved = shown.find((event) => event.eventRecordId === draft?.eventRecordId)
+    const saved = shown.find(
+      (event) => event.eventRecordId === draft?.eventRecordId,
+    )
     if (saved) setDraft({ ...saved })
     setMode("view")
     setError(null)
@@ -426,20 +483,32 @@ export function HistoryTreeSection({
       })
       if (!result || ("error" in result && result.error)) {
         setUnplacedDraftError(
-          result && "error" in result && result.error ? String(result.error) : "Could not add a person."
+          result && "error" in result && result.error
+            ? String(result.error)
+            : "Could not add a person.",
         )
         return
       }
       if ("relationships" in result && result.relationships) {
         setLocalPeople(result.relationships)
         const createdId =
-          "createdMemberId" in result && typeof result.createdMemberId === "string"
+          "createdMemberId" in result &&
+          typeof result.createdMemberId === "string"
             ? result.createdMemberId
             : result.relationships.find(
-                (person) => !people.some((existing) => existing.relationshipRecordId === person.relationshipRecordId)
+                (person) =>
+                  !people.some(
+                    (existing) =>
+                      existing.relationshipRecordId ===
+                      person.relationshipRecordId,
+                  ),
               )?.relationshipRecordId
         if (createdId && issueDraft) {
-          setIssueDraft({ ...issueDraft, relationshipRecordId: createdId, aboutOther: "" })
+          setIssueDraft({
+            ...issueDraft,
+            relationshipRecordId: createdId,
+            aboutOther: "",
+          })
         }
       }
       setUnplacedDraftOpen(false)
@@ -465,15 +534,16 @@ export function HistoryTreeSection({
     publishEvents(
       shown.filter(
         (event) =>
-          event.eventRecordId !== draft.eventRecordId && event.parentEventId !== draft.eventRecordId
-      )
+          event.eventRecordId !== draft.eventRecordId &&
+          event.parentEventId !== draft.eventRecordId,
+      ),
     )
     close()
   }
 
   const selectedIssue =
     selection?.kind === "issue"
-      ? issues.find((item) => item.issueId === selection.id) ?? issueDraft
+      ? (issues.find((item) => item.issueId === selection.id) ?? issueDraft)
       : selection?.kind === "new_event" && selection.issueId
         ? issues.find((item) => item.issueId === selection.issueId)
         : selection?.kind === "new_issue"
@@ -483,7 +553,7 @@ export function HistoryTreeSection({
     selection?.kind === "entry" || selection?.kind === "issue"
       ? selection.id
       : selection?.kind === "new_event"
-        ? selection.issueId ?? selection.parentEventId ?? null
+        ? (selection.issueId ?? selection.parentEventId ?? null)
         : selection?.kind === "step"
           ? selection.parentId
           : null
@@ -503,13 +573,15 @@ export function HistoryTreeSection({
       issueDraft?.relationshipRecordId ??
       draft?.relationshipRecordId ??
       null
-    const person = personId ? people.find((item) => item.relationshipRecordId === personId) : null
+    const person = personId
+      ? people.find((item) => item.relationshipRecordId === personId)
+      : null
     const category =
       selection.kind === "new_issue"
         ? selection.category
         : selection.kind === "new_event"
-          ? selection.category ?? selectedIssue?.category ?? null
-          : selectedIssue?.category ?? draft?.eventType ?? null
+          ? (selection.category ?? selectedIssue?.category ?? null)
+          : (selectedIssue?.category ?? draft?.eventType ?? null)
     const issue =
       selectedIssue ??
       (selection.kind === "new_event" && selection.issueId
@@ -524,7 +596,7 @@ export function HistoryTreeSection({
         category,
         issue: selection.kind === "new_issue" ? null : issue,
       },
-      people
+      people,
     )
   })()
 
@@ -532,7 +604,11 @@ export function HistoryTreeSection({
     onOpen: openEntry,
     onAddEvent: readOnly
       ? undefined
-      : (issueId: string, about: "self" | "significant_other", initialKind?: SmartEventKind) => {
+      : (
+          issueId: string,
+          about: "self" | "significant_other",
+          initialKind?: SmartEventKind,
+        ) => {
           const found = issues.find((item) => item.issueId === issueId)
           startNewEvent({
             about,
@@ -545,7 +621,9 @@ export function HistoryTreeSection({
       ? undefined
       : (parentEventId: string, about: "self" | "significant_other") => {
           void about
-          const parent = shown.find((event) => event.eventRecordId === parentEventId)
+          const parent = shown.find(
+            (event) => event.eventRecordId === parentEventId,
+          )
           if (parent) {
             // ⊕ Step under Episode / Treatment / Other (and nested events).
             startStep(parent)
@@ -556,18 +634,23 @@ export function HistoryTreeSection({
     onAddCategory: readOnly
       ? undefined
       : (about: "self" | "significant_other", eventType: EventType) => {
-          if ((CONDITION_EVENT_TYPES as readonly string[]).includes(eventType)) {
+          if (
+            (CONDITION_EVENT_TYPES as readonly string[]).includes(eventType)
+          ) {
             startNewIssue(about, eventType as ConditionEventType)
             return
           }
           startNewEvent({ about, category: eventType })
         },
-    onScreeningChange: presentation === "interview" ? onScreeningChange : undefined,
-    hideScreeningControls: presentation === "interview" ? hideScreeningControls : false,
+    onScreeningChange:
+      presentation === "interview" ? onScreeningChange : undefined,
+    hideScreeningControls:
+      presentation === "interview" ? hideScreeningControls : false,
     applyScreeningFilter: presentation === "interview",
     screening,
     historyClient: presentation === "interview" ? historyClient : undefined,
-    renderHeadingAnswer: presentation === "interview" ? renderHeadingAnswer : undefined,
+    renderHeadingAnswer:
+      presentation === "interview" ? renderHeadingAnswer : undefined,
     onHeadingAdd: presentation === "interview" ? onHeadingAdd : undefined,
     selectedId,
     readOnly,
@@ -588,7 +671,9 @@ export function HistoryTreeSection({
             ? draft
               ? EVENT_TYPE_LABELS[draft.eventType]
               : issueDraft
-                ? CONDITION_CATEGORY_LABELS[issueDraft.category as ConditionEventType] ?? "Issue"
+                ? (CONDITION_CATEGORY_LABELS[
+                    issueDraft.category as ConditionEventType
+                  ] ?? "Issue")
                 : "History"
             : draft?.title.trim() ||
               issueDraft?.title.trim() ||
@@ -598,7 +683,9 @@ export function HistoryTreeSection({
       ? undefined
       : selection?.kind === "issue" && selectedIssue
         ? [
-            CONDITION_CATEGORY_LABELS[selectedIssue.category as ConditionEventType] ?? selectedIssue.category,
+            CONDITION_CATEGORY_LABELS[
+              selectedIssue.category as ConditionEventType
+            ] ?? selectedIssue.category,
             draft
               ? [
                   dated(draft.startPrecision, draft.startValue, dateOfBirth),
@@ -614,7 +701,9 @@ export function HistoryTreeSection({
             .join(" · ")
         : draft
           ? [
-              draft.parentEventId ? "Step" : EVENT_TYPE_LABELS[draft.eventType] ?? draft.eventType,
+              draft.parentEventId
+                ? "Step"
+                : (EVENT_TYPE_LABELS[draft.eventType] ?? draft.eventType),
               dated(draft.startPrecision, draft.startValue, dateOfBirth),
             ]
               .filter(Boolean)
@@ -640,23 +729,49 @@ export function HistoryTreeSection({
       {medicationClient && (!groupFilter || groupFilter === "client") ? (
         <div className="mb-4 space-y-1">
           {medicationClient.everAdmitted ? (
-            <ClientAnswerLine state="info" text={clientAnswerText(`Ever admitted: ${medicationClient.everAdmitted.label}`)} />
+            <ClientAnswerLine
+              state="info"
+              text={clientAnswerText(
+                `Ever admitted: ${medicationClient.everAdmitted.label}`,
+              )}
+            />
           ) : null}
           {medicationClient.previousTherapy ? (
-            <ClientAnswerLine state="info" text={clientAnswerText(`Previous therapy: ${medicationClient.previousTherapy.label}`)} />
+            <ClientAnswerLine
+              state="info"
+              text={clientAnswerText(
+                `Previous therapy: ${medicationClient.previousTherapy.label}`,
+              )}
+            />
           ) : null}
           {medicationClient.everMedication ? (
-            <ClientAnswerLine state="info" text={clientAnswerText(`Ever taken medication: ${medicationClient.everMedication.label}`)} />
+            <ClientAnswerLine
+              state="info"
+              text={clientAnswerText(
+                `Ever taken medication: ${medicationClient.everMedication.label}`,
+              )}
+            />
           ) : null}
           {medicationClient.currentlyTaking ? (
-            <ClientAnswerLine state="info" text={clientAnswerText(`Currently taking: ${medicationClient.currentlyTaking.label}`)} />
+            <ClientAnswerLine
+              state="info"
+              text={clientAnswerText(
+                `Currently taking: ${medicationClient.currentlyTaking.label}`,
+              )}
+            />
           ) : null}
         </div>
       ) : null}
       <SectionBody nodes={tree.client.children} about="self" {...treeProps} />
     </>
   )
-  const familyBody = <SectionBody nodes={tree.family.children} about="significant_other" {...treeProps} />
+  const familyBody = (
+    <SectionBody
+      nodes={tree.family.children}
+      about="significant_other"
+      {...treeProps}
+    />
+  )
 
   return (
     <div className="space-y-4">
@@ -664,34 +779,28 @@ export function HistoryTreeSection({
         clientBody
       ) : groupFilter === "significant_other" ? (
         familyBody
-      ) : presentation === "interview" ? (
+      ) : hideChrome || presentation === "interview" ? (
         <>
-          <InterviewSectionCard
-            title={tree.client.title}
-            open={Boolean(sectionOpen?.[tree.client.title])}
-            onToggle={() => onToggleSection?.(tree.client.title)}
-            badge={needsBadge(sectionNeeds?.[tree.client.title] ?? 0)}
-          >
-            {clientBody}
-          </InterviewSectionCard>
-          <InterviewSectionCard
-            title={tree.family.title}
-            open={Boolean(sectionOpen?.[tree.family.title])}
-            onToggle={() => onToggleSection?.(tree.family.title)}
-            badge={needsBadge(sectionNeeds?.[tree.family.title] ?? 0)}
-          >
-            {familyBody}
-          </InterviewSectionCard>
+          {clientBody}
+          {familyBody}
         </>
       ) : (
-        <>
+        <SectionCards>
           <TreeCard title={tree.client.title}>
-            <SectionBody nodes={tree.client.children} about="self" {...treeProps} />
+            <SectionBody
+              nodes={tree.client.children}
+              about="self"
+              {...treeProps}
+            />
           </TreeCard>
           <TreeCard title={tree.family.title}>
-            <SectionBody nodes={tree.family.children} about="significant_other" {...treeProps} />
+            <SectionBody
+              nodes={tree.family.children}
+              about="significant_other"
+              {...treeProps}
+            />
           </TreeCard>
-        </>
+        </SectionCards>
       )}
       {ready && selection && (draft || issueDraft)
         ? createPortal(
@@ -722,13 +831,23 @@ export function HistoryTreeSection({
                                 required
                                 clearable={false}
                                 onChange={(about) => {
-                                  const next = about === "significant_other" ? "significant_other" : "self"
-                                  if (issueDraft) setIssueDraft({ ...issueDraft, about: next })
+                                  const next =
+                                    about === "significant_other"
+                                      ? "significant_other"
+                                      : "self"
+                                  if (issueDraft)
+                                    setIssueDraft({
+                                      ...issueDraft,
+                                      about: next,
+                                    })
                                   if (draft) setDraft({ ...draft, about: next })
                                 }}
                                 options={[
                                   { value: "self", label: "Self" },
-                                  { value: "significant_other", label: "Significant other history" },
+                                  {
+                                    value: "significant_other",
+                                    label: "Significant other history",
+                                  },
                                 ]}
                               />
                             ),
@@ -741,20 +860,31 @@ export function HistoryTreeSection({
                                   required
                                   clearable={false}
                                   onChange={(category) => {
-                                    if ((CONDITION_EVENT_TYPES as readonly string[]).includes(category)) {
+                                    if (
+                                      (
+                                        CONDITION_EVENT_TYPES as readonly string[]
+                                      ).includes(category)
+                                    ) {
                                       setIssueDraft({
                                         ...issueDraft,
-                                        category: category as ConditionEventType,
+                                        category:
+                                          category as ConditionEventType,
                                       })
                                       if (draft) {
-                                        setDraft({ ...draft, eventType: category as ConditionEventType })
+                                        setDraft({
+                                          ...draft,
+                                          eventType:
+                                            category as ConditionEventType,
+                                        })
                                       }
                                     }
                                   }}
-                                  options={CONDITION_EVENT_TYPES.map((option) => ({
-                                    value: option,
-                                    label: CONDITION_CATEGORY_LABELS[option],
-                                  }))}
+                                  options={CONDITION_EVENT_TYPES.map(
+                                    (option) => ({
+                                      value: option,
+                                      label: CONDITION_CATEGORY_LABELS[option],
+                                    }),
+                                  )}
                                 />
                               ) : undefined,
                           }
@@ -804,7 +934,11 @@ export function HistoryTreeSection({
                       onChange={setDraft}
                     />
                   ) : selection.kind === "step" && draft ? (
-                    <StepEditor draft={draft} dateOfBirth={dateOfBirth} onChange={setDraft} />
+                    <StepEditor
+                      draft={draft}
+                      dateOfBirth={dateOfBirth}
+                      onChange={setDraft}
+                    />
                   ) : draft ? (
                     <EventEditor
                       draft={draft}
@@ -818,17 +952,25 @@ export function HistoryTreeSection({
                       lockContext
                     />
                   ) : null}
-                  {error ? <p className="mt-2 text-sm text-destructive">{error}</p> : null}
+                  {error ? (
+                    <p className="mt-2 text-sm text-destructive">{error}</p>
+                  ) : null}
                 </>
               ) : (
                 <>
                   {selection.kind === "issue" && selectedIssue ? (
                     <>
-                      <PanelInfoFields groups={issueInfoGroups(selectedIssue, draft)} />
+                      <PanelInfoFields
+                        groups={issueInfoGroups(selectedIssue, draft)}
+                      />
                       <PanelConnectedGroup
                         index={2}
                         links={shown
-                          .filter((event) => event.conditionGroupId === selectedIssue.issueId && !event.parentEventId)
+                          .filter(
+                            (event) =>
+                              event.conditionGroupId ===
+                                selectedIssue.issueId && !event.parentEventId,
+                          )
                           .map((event) => ({
                             id: event.eventRecordId,
                             label: `${EVENT_TYPE_LABELS[event.eventType] ?? event.eventType} · ${dated(event.startPrecision, event.startValue, dateOfBirth) || "No date"}`,
@@ -840,11 +982,13 @@ export function HistoryTreeSection({
                   ) : draft ? (
                     <PanelInfoFields groups={eventInfoGroups(draft)} />
                   ) : null}
-                  {error ? <p className="mt-2 text-sm text-destructive">{error}</p> : null}
+                  {error ? (
+                    <p className="mt-2 text-sm text-destructive">{error}</p>
+                  ) : null}
                 </>
               )}
             </SidePanel>,
-            document.body
+            document.body,
           )
         : null}
       {ready && unplacedDraftOpen
@@ -872,7 +1016,7 @@ export function HistoryTreeSection({
                 }}
               />
             </RelationshipPanelShell>,
-            document.body
+            document.body,
           )
         : null}
       <DiscardChangesDialog
@@ -918,7 +1062,11 @@ function StepEditor({
         legacyAge={draft.startPrecision === "age" ? draft.startValue : ""}
         onChange={(startValue) => {
           const next = storedPartial(startValue)
-          onChange({ ...draft, startPrecision: next.precision, startValue: next.value })
+          onChange({
+            ...draft,
+            startPrecision: next.precision,
+            startValue: next.value,
+          })
         }}
       />
       <LongTextField
@@ -931,35 +1079,47 @@ function StepEditor({
   )
 }
 
-function dated(precision: StartPrecision | "", value: string, dateOfBirth: string | null): string {
+function dated(
+  precision: StartPrecision | "",
+  value: string,
+  dateOfBirth: string | null,
+): string {
   const when = formatPartialWhen(precision, value)
   const age = clientAgeAtStart(dateOfBirth, precision, value)
   return [when, age != null ? `age ${age}` : ""].filter(Boolean).join(" · ")
 }
 
 function TreeCard({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base">{title}</CardTitle>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
-  )
+  return <SectionCard title={<>{title}</>}>{children}</SectionCard>
 }
 
 type SectionBodyProps = {
   nodes: HistoryTreeNode[]
   about: "self" | "significant_other"
   onOpen: (id: string) => void
-  onAddEvent?: (issueId: string, about: "self" | "significant_other", initialKind?: SmartEventKind) => void
-  onAddNestedEvent?: (parentEventId: string, about: "self" | "significant_other") => void
-  onAddCategory?: (about: "self" | "significant_other", eventType: EventType) => void
-  onScreeningChange?: (key: HistoryQuestionKey, answer: ScreeningAnswer | "") => void
+  onAddEvent?: (
+    issueId: string,
+    about: "self" | "significant_other",
+    initialKind?: SmartEventKind,
+  ) => void
+  onAddNestedEvent?: (
+    parentEventId: string,
+    about: "self" | "significant_other",
+  ) => void
+  onAddCategory?: (
+    about: "self" | "significant_other",
+    eventType: EventType,
+  ) => void
+  onScreeningChange?: (
+    key: HistoryQuestionKey,
+    answer: ScreeningAnswer | "",
+  ) => void
   hideScreeningControls?: boolean
   applyScreeningFilter?: boolean
   screening: ScreeningAnswers
-  historyClient?: Partial<Record<HistoryQuestionKey, { label: string; apply: ScreeningAnswer }>>
+  historyClient?: Partial<
+    Record<HistoryQuestionKey, { label: string; apply: ScreeningAnswer }>
+  >
   renderHeadingAnswer?: (key: HistoryQuestionKey) => ReactNode
   onHeadingAdd?: (key: HistoryQuestionKey) => void
   selectedId: string | null
@@ -972,7 +1132,7 @@ function SectionBody({ nodes, about, ...rest }: SectionBodyProps) {
       {nodes.map((node) =>
         node.kind === "section" ? (
           <CategoryBlock key={node.title} node={node} about={about} {...rest} />
-        ) : null
+        ) : null,
       )}
     </div>
   )
@@ -1006,10 +1166,11 @@ function CategoryBlock({
   const shown: ScreeningAnswer | "" = locked
     ? "yes"
     : key
-      ? screening[key] ?? ""
+      ? (screening[key] ?? "")
       : ""
   const suggestion = key ? historyClient?.[key] : undefined
-  const headingAnswer = key && renderHeadingAnswer ? renderHeadingAnswer(key) : null
+  const headingAnswer =
+    key && renderHeadingAnswer ? renderHeadingAnswer(key) : null
   const filterByScreening = applyScreeningFilter || Boolean(onScreeningChange)
   // With the answer under the heading, "None" / "Not asked" notes would repeat it.
   const treeChildren = headingAnswer
@@ -1020,17 +1181,27 @@ function CategoryBlock({
         ? node.children.filter((child) => child.kind !== "note")
         : node.children
   const eventType = question?.eventType
-  const showScreeningSelect = Boolean(onScreeningChange && key && !hideScreeningControls)
+  const showScreeningSelect = Boolean(
+    onScreeningChange && key && !hideScreeningControls,
+  )
   const categoryMode = question?.mode === "event" ? "event" : "condition"
   const headingAdd =
-    !readOnly && onAddCategory && eventType && (shown === "yes" || !onScreeningChange)
+    !readOnly &&
+    onAddCategory &&
+    eventType &&
+    (shown === "yes" || !onScreeningChange)
       ? historyTreeAddChoices({ type: "heading", mode: categoryMode })
       : null
 
   return (
-    <div id={key ? `check-history-${key}` : undefined} className="scroll-mt-28 space-y-2">
+    <div
+      id={key ? `check-history-${key}` : undefined}
+      className="scroll-mt-28 space-y-2"
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className={cn(treeLayer1ClassName, "min-w-0 flex-1")}>{node.title}</h3>
+        <h3 className={cn(treeLayer1ClassName, "min-w-0 flex-1")}>
+          {node.title}
+        </h3>
         {showScreeningSelect ? (
           <TreeInlineSelect
             id={`history_${key}`}
@@ -1039,7 +1210,12 @@ function CategoryBlock({
             disabled={locked}
             onChange={(next) => {
               if (locked) return
-              void onScreeningChange!(key!, next === "yes" || next === "no" || next === "not_asked" ? next : "")
+              void onScreeningChange!(
+                key!,
+                next === "yes" || next === "no" || next === "not_asked"
+                  ? next
+                  : "",
+              )
             }}
           >
             <option value="">Select…</option>
@@ -1065,7 +1241,11 @@ function CategoryBlock({
           label={suggestion.label}
           matches={shown === suggestion.apply}
           recordedEmpty={!shown}
-          onUse={locked ? undefined : () => void onScreeningChange(key!, suggestion.apply)}
+          onUse={
+            locked
+              ? undefined
+              : () => void onScreeningChange(key!, suggestion.apply)
+          }
         />
       ) : null}
       {treeChildren.length > 0 ? (
@@ -1099,8 +1279,15 @@ function ConnectedList({
   /** Visual layer for bands/rows in this list (2 under a category, 3 under an item). */
   itemLayer: 2 | 3 | 4
   onOpen: (id: string) => void
-  onAddEvent?: (issueId: string, about: "self" | "significant_other", initialKind?: SmartEventKind) => void
-  onAddNestedEvent?: (parentEventId: string, about: "self" | "significant_other") => void
+  onAddEvent?: (
+    issueId: string,
+    about: "self" | "significant_other",
+    initialKind?: SmartEventKind,
+  ) => void
+  onAddNestedEvent?: (
+    parentEventId: string,
+    about: "self" | "significant_other",
+  ) => void
   selectedId: string | null
   readOnly?: boolean
 }) {
@@ -1110,17 +1297,30 @@ function ConnectedList({
         const isLast = index === nodes.length - 1
         if (node.kind === "note") {
           return (
-            <TreeBranch key={nodeKey(node, index)} intoLayer={itemLayer === 4 ? 3 : itemLayer} isLast={isLast}>
-              <p className="flex min-h-10 items-center px-1 text-sm text-muted-foreground italic">{node.text}</p>
+            <TreeBranch
+              key={nodeKey(node, index)}
+              intoLayer={itemLayer === 4 ? 3 : itemLayer}
+              isLast={isLast}
+            >
+              <p className="flex min-h-10 items-center px-1 text-sm text-muted-foreground italic">
+                {node.text}
+              </p>
             </TreeBranch>
           )
         }
         if (node.kind === "band") {
           const layer = historyVisualLayer("band", { parentLayer: 1 })
           const selected = selectedId === node.id
-          const issueAdd = !readOnly && onAddEvent ? historyTreeAddChoices({ type: "issue" }) : null
+          const issueAdd =
+            !readOnly && onAddEvent
+              ? historyTreeAddChoices({ type: "issue" })
+              : null
           return (
-            <TreeBranch key={nodeKey(node, index)} intoLayer={layer} isLast={isLast}>
+            <TreeBranch
+              key={nodeKey(node, index)}
+              intoLayer={layer}
+              isLast={isLast}
+            >
               <TreeLineRow
                 layer={2}
                 selected={selected}
@@ -1129,20 +1329,38 @@ function ConnectedList({
                 addAriaLabel={`Add under ${node.heading}`}
                 onAdd={(choiceId) => {
                   const kind =
-                    choiceId === "treatment" ? "treatment" : choiceId === "other" ? "other" : "episode"
+                    choiceId === "treatment"
+                      ? "treatment"
+                      : choiceId === "other"
+                        ? "other"
+                        : "episode"
                   onAddEvent?.(node.id, about, kind)
                 }}
               >
-                <span className={cn(treeLayer2TitleClassName, treeSelectedTitleClassName(selected))}>
+                <span
+                  className={cn(
+                    treeLayer2TitleClassName,
+                    treeSelectedTitleClassName(selected),
+                  )}
+                >
                   {node.heading}
                 </span>
                 {node.meta ? (
-                  <span className={cn(treeLayer2MetaClassName, treeSelectedTitleClassName(selected))}>
+                  <span
+                    className={cn(
+                      treeLayer2MetaClassName,
+                      treeSelectedTitleClassName(selected),
+                    )}
+                  >
                     {node.meta}
                   </span>
                 ) : null}
                 {node.needsWho ? (
-                  <span className={cn("mt-1 w-fit", statusColours.attention.pill)}>Needs who</span>
+                  <span
+                    className={cn("mt-1 w-fit", statusColours.attention.pill)}
+                  >
+                    Needs who
+                  </span>
                 ) : null}
               </TreeLineRow>
               {node.children.length > 0 ? (
@@ -1162,11 +1380,22 @@ function ConnectedList({
         }
         if (node.kind === "row") {
           const isStep = node.tag === "Step"
-          void historyVisualLayer("row", { parentLayer: itemLayer === 2 ? 1 : 2, tag: node.tag })
-          const visualLayer: 2 | 3 | 4 = isStep ? 4 : itemLayer === 2 ? 2 : itemLayer === 3 ? 3 : 4
+          void historyVisualLayer("row", {
+            parentLayer: itemLayer === 2 ? 1 : 2,
+            tag: node.tag,
+          })
+          const visualLayer: 2 | 3 | 4 = isStep
+            ? 4
+            : itemLayer === 2
+              ? 2
+              : itemLayer === 3
+                ? 3
+                : 4
           const selected = selectedId === node.id
           const { title, meta } = splitLine(node.line)
-          const rowChildren = node.children.filter((child) => child.kind !== "actions")
+          const rowChildren = node.children.filter(
+            (child) => child.kind !== "actions",
+          )
           const titleClass =
             visualLayer === 2
               ? treeLayer2TitleClassName
@@ -1189,13 +1418,21 @@ function ConnectedList({
           const stepAdd =
             !readOnly &&
             !isStep &&
-            (node.tag === "Episode" || node.tag === "Treatment" || node.tag === "Other")
+            (node.tag === "Episode" ||
+              node.tag === "Treatment" ||
+              node.tag === "Other")
               ? historyTreeAddChoices({ type: "event_with_steps" })
               : null
-          const nestAdd = nestable ? historyTreeAddChoices({ type: "nestable_event" }) : null
+          const nestAdd = nestable
+            ? historyTreeAddChoices({ type: "nestable_event" })
+            : null
           const rowAdd = stepAdd ?? nestAdd
           return (
-            <TreeBranch key={nodeKey(node, index)} intoLayer={visualLayer} isLast={isLast}>
+            <TreeBranch
+              key={nodeKey(node, index)}
+              intoLayer={visualLayer}
+              isLast={isLast}
+            >
               <TreeLineRow
                 layer={visualLayer}
                 selected={selected}
@@ -1212,12 +1449,26 @@ function ConnectedList({
               >
                 <span className="flex min-w-0 items-center gap-2">
                   {node.tag ? <Tag label={node.tag} /> : null}
-                  <span className={cn(titleClass, treeSelectedTitleClassName(selected), "min-w-0")}>
+                  <span
+                    className={cn(
+                      titleClass,
+                      treeSelectedTitleClassName(selected),
+                      "min-w-0",
+                    )}
+                  >
                     {title}
                   </span>
                 </span>
                 {meta ? (
-                  <span className={cn(metaClass, treeSelectedTitleClassName(selected), "w-full")}>{meta}</span>
+                  <span
+                    className={cn(
+                      metaClass,
+                      treeSelectedTitleClassName(selected),
+                      "w-full",
+                    )}
+                  >
+                    {meta}
+                  </span>
                 ) : null}
               </TreeLineRow>
               {rowChildren.length > 0 ? (

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 
 import { TreatmentPlanForm } from "@/components/treatment-plan/treatment-plan-form"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { verifyClientInPractice } from "@/lib/treatment-plans/load"
 import { loadActiveCrisisPlanSummary } from "@/lib/crisis-plans/load"
@@ -37,36 +38,38 @@ export default async function NewTreatmentPlanPage({
     context.practiceId,
     medication.supervisingProfessionalId
       ? [medication.supervisingProfessionalId]
-      : []
+      : [],
   )
   const initialMedicationSupervision = medicationSupervisionForTreatmentPlan(
     medication,
-    supervisingProfessionals
+    supervisingProfessionals,
   )
   const medicationSupervisedLine = formatTreatmentPlanMedicationLine(
-    initialMedicationSupervision
+    initialMedicationSupervision,
   )
 
   const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   return (
     <AppShell>
-      <PageHeader
-        page="/clients/[client_id]/treatment-plan/new"
-        data={{ clientId, clientName }}
-        kicker="New treatment plan"
-        title={clientName}
-      />
+      <PageBody page="/clients/[client_id]/treatment-plan/new">
+        <PageHeader
+          page="/clients/[client_id]/treatment-plan/new"
+          data={{ clientId, clientName }}
+          kicker="New treatment plan"
+          title={clientName}
+        />
 
-      <TreatmentPlanForm
-        clientId={clientId}
-        sourcePlanId={null}
-        cancelHref={`/clients/${clientId}`}
-        crisisPlanSummary={crisisPlanSummary}
-        initialMedicationSupervision={initialMedicationSupervision}
-        medicationSupervisedLine={medicationSupervisedLine}
-        clientDateOfBirth={client.dateOfBirth}
-      />
+        <TreatmentPlanForm
+          clientId={clientId}
+          sourcePlanId={null}
+          cancelHref={`/clients/${clientId}`}
+          crisisPlanSummary={crisisPlanSummary}
+          initialMedicationSupervision={initialMedicationSupervision}
+          medicationSupervisedLine={medicationSupervisedLine}
+          clientDateOfBirth={client.dateOfBirth}
+        />
+      </PageBody>
     </AppShell>
   )
 }

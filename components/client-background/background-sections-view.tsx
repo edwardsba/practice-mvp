@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState, type ReactNode } from "react"
-import { ChevronDown, PlusCircle } from "lucide-react"
+import { PlusCircle } from "lucide-react"
 
 import {
   DisabilityPanel,
@@ -17,7 +17,6 @@ import {
   InterviewMedicalContactsEditor,
   InterviewMedicareEditor,
 } from "@/components/client-background/interview-item-editors"
-import { InterviewNumberedSection } from "@/components/client-background/interview-numbered-section"
 import {
   EmptyListAddRow,
   StillToAskButton,
@@ -41,7 +40,7 @@ import { RelationshipTreeSection } from "@/components/client-background/relation
 import { intakeLinkWaitingCount } from "@/lib/client-background/intake-link-items"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { FoldingCard, SectionCards } from "@/components/shared/section-card"
 import type { StressorsCategoryKey } from "@/lib/assessments/definitions/stressors"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import type { BackgroundSelfReportV2 } from "@/lib/background-questionnaire/types"
@@ -57,7 +56,10 @@ import {
 } from "@/lib/client-background/interview-answers"
 import type { ClientFieldKey } from "@/lib/client-background/interview-client-fields"
 import type { HeldYesNoFieldKey } from "@/lib/client-background/interview-held-taps"
-import type { HistoryQuestionKey, ScreeningAnswers } from "@/lib/client-background/interview-history"
+import type {
+  HistoryQuestionKey,
+  ScreeningAnswers,
+} from "@/lib/client-background/interview-history"
 import {
   INTERVIEW_STRESSORS_SECTION_NUMBER,
   isStressorsCategoryKey,
@@ -83,7 +85,6 @@ import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 import type { ReferralFundingCardFormOptions } from "@/lib/funding/referral-funding-card-props"
 import type { SectionStatus } from "@/lib/section-status"
 import { useSectionHighlight } from "@/lib/ui/use-section-highlight"
-import { cn } from "@/lib/utils"
 
 /** Side-panel section forms and list editors for sections 1–10. */
 export type BackgroundEditorKey =
@@ -223,7 +224,10 @@ export function BackgroundSectionsView({
   sectionOpen: Readonly<Record<string, boolean>>
   onToggleSection: (sectionNumber: number) => void
   latestStressors?: LatestStressorsSummary | null
-  onContactSaved?: (contact: ContactDetailsClient, identity: Demographics["identity"]) => void
+  onContactSaved?: (
+    contact: ContactDetailsClient,
+    identity: Demographics["identity"],
+  ) => void
   onDemographicsSaved?: (patch: Partial<Demographics>) => void
   onMedicationSaved?: (medication: MedicationSupervisionRecord) => void
   onRelationshipsChange?: (next: RelationshipRecord[]) => void
@@ -239,11 +243,14 @@ export function BackgroundSectionsView({
   onYesNoSelect?: (
     fieldKey: HeldYesNoFieldKey,
     value: boolean,
-    clientYesNo: boolean | null
+    clientYesNo: boolean | null,
   ) => void
   interviewStressorsModel?: InterviewStressorsSectionModel
   clientStressorsDateLabel?: string | null
-  onStressorSelect?: (categoryKey: StressorsCategoryKey, value: "yes" | "no") => void
+  onStressorSelect?: (
+    categoryKey: StressorsCategoryKey,
+    value: "yes" | "no",
+  ) => void
   renderInterviewSection11?: () => ReactNode
   renderInterviewFooter?: (section: InterviewSectionDef) => ReactNode
   renderHistoryHeadingAnswer?: (screeningKey: HistoryQuestionKey) => ReactNode
@@ -255,7 +262,7 @@ export function BackgroundSectionsView({
     section2: intakeLinkWaitingCount(intakeLinkItems, 2),
     section4: intakeLinkWaitingCount(intakeLinkItems, 4),
   })
-  const { highlightClass, isHighlighted, triggerHighlight } = useSectionHighlight()
+  const { isHighlighted, triggerHighlight } = useSectionHighlight()
 
   const medicareClaim = useMemo(() => pickMedicareClaim(claims), [claims])
   const isInterview = mode === "interview"
@@ -267,12 +274,14 @@ export function BackgroundSectionsView({
   function renderInfoSection(section: InterviewSectionDef) {
     const model = sections1To10[section.number]!
     const defaultEditor = editorForSection(section.number)
-    const openDefault = defaultEditor ? () => setOpenEditor(defaultEditor) : undefined
+    const openDefault = defaultEditor
+      ? () => setOpenEditor(defaultEditor)
+      : undefined
 
     if (section.number === 2 && isInterview) {
       return (
         <DetailStack>
-            <IntakeLinkLines
+          <IntakeLinkLines
             clientId={clientId}
             practiceId={practiceId}
             section={2}
@@ -476,7 +485,9 @@ export function BackgroundSectionsView({
         onIssuesChange={onIssuesChange}
         historyClient={undefined}
         medicationClient={undefined}
-        renderHeadingAnswer={isInterview ? renderHistoryHeadingAnswer : undefined}
+        renderHeadingAnswer={
+          isInterview ? renderHistoryHeadingAnswer : undefined
+        }
         onHeadingAdd={isInterview ? onHistoryHeadingAdd : undefined}
         groupFilter={groupFilter}
       />
@@ -487,19 +498,25 @@ export function BackgroundSectionsView({
     <>
       <div className="space-y-6">
         {INTERVIEW_PARTS.map((part) => {
-          const partSections = INTERVIEW_SECTIONS.filter((section) => section.part === part.id)
+          const partSections = INTERVIEW_SECTIONS.filter(
+            (section) => section.part === part.id,
+          )
           return (
             <div key={part.id} className="space-y-3">
               <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 {part.label}
               </h2>
-              <div className="space-y-4">
+              <SectionCards>
                 {partSections.map((section) => {
                   const open = Boolean(
-                    sectionOpen[String(section.number)] ?? (isInterview && section.number <= 2)
+                    sectionOpen[String(section.number)] ??
+                      (isInterview && section.number <= 2),
                   )
 
-                  if (!isInterview && section.number === INTERVIEW_STRESSORS_SECTION_NUMBER) {
+                  if (
+                    !isInterview &&
+                    section.number === INTERVIEW_STRESSORS_SECTION_NUMBER
+                  ) {
                     return (
                       <CurrentStressorsSection
                         key={section.id}
@@ -537,7 +554,10 @@ export function BackgroundSectionsView({
                     )
 
                   if (isInterview) {
-                    const status = findSectionStatus(sectionStatuses, section.id)
+                    const status = findSectionStatus(
+                      sectionStatuses,
+                      section.id,
+                    )
                     if (!status) return null
                     const toLink =
                       section.number === 2
@@ -545,17 +565,23 @@ export function BackgroundSectionsView({
                         : section.number === 4
                           ? intakeLinkCounts.section4
                           : 0
+                    const numbered = toLink > 0 ? { ...status, toLink } : status
                     return (
-                      <InterviewNumberedSection
+                      <FoldingCard
                         key={section.id}
-                        section={toLink > 0 ? { ...status, toLink } : status}
+                        page="/clients/[client_id]/background/interview"
+                        id={`interview-section-${section.id}`}
+                        title={section.title}
+                        letter={numbered}
+                        progress={numbered}
+                        interviewNumber
                         open={open}
-                        onToggle={() => onToggleSection(section.number)}
-                        className={highlightClass(`section-${section.number}`)}
+                        onOpenChange={() => onToggleSection(section.number)}
+                        highlighted={isHighlighted(`section-${section.number}`)}
                       >
                         {body}
                         {renderInterviewFooter?.(section)}
-                      </InterviewNumberedSection>
+                      </FoldingCard>
                     )
                   }
 
@@ -575,62 +601,41 @@ export function BackgroundSectionsView({
                     : null
 
                   return (
-                    <Card
+                    <FoldingCard
                       key={section.id}
+                      page="/clients/[client_id]/background"
                       id={`background-section-${section.number}`}
-                      className={cn(
-                        "scroll-mt-24 transition-colors duration-300",
-                        highlightClass(`section-${section.number}`)
-                      )}
+                      title={section.title}
+                      summary={summary}
+                      open={open}
+                      onOpenChange={() => onToggleSection(section.number)}
+                      highlighted={isHighlighted(`section-${section.number}`)}
                     >
-                      <CardHeader>
-                        <button
-                          type="button"
-                          className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 text-left"
-                          aria-expanded={open}
-                          onClick={() => onToggleSection(section.number)}
-                        >
-                          <CardTitle className="min-w-0 flex-1 text-base">
-                            {section.title}
-                          </CardTitle>
-                          {summary ? (
-                            <span className="max-w-[45%] truncate text-xs font-normal text-muted-foreground">
-                              {summary}
-                            </span>
-                          ) : null}
-                          <ChevronDown
-                            className={cn(
-                              "size-4 shrink-0 text-muted-foreground transition-transform",
-                              open && "rotate-180"
-                            )}
-                            aria-hidden
-                          />
-                        </button>
-                      </CardHeader>
-                      <CardContent className={cn("min-w-0", !open && "hidden")}>
-                        {body}
-                      </CardContent>
-                    </Card>
+                      {body}
+                    </FoldingCard>
                   )
                 })}
-              </div>
+              </SectionCards>
             </div>
           )
         })}
       </div>
 
       {/* Shared section forms (FM-12, FM-13) — identical in interview and record mode */}
-      {openEditor === "personal_contact" || openEditor === "personal_ethnicity" ? (
+      {openEditor === "personal_contact" ||
+      openEditor === "personal_ethnicity" ? (
         <PersonalDetailsPanel
           clientId={clientId}
           contact={contact}
           identity={demographics.identity}
-          initialSection={openEditor === "personal_ethnicity" ? "ethnicity" : "contact"}
+          initialSection={
+            openEditor === "personal_ethnicity" ? "ethnicity" : "contact"
+          }
           selfReport={isInterview ? selfReport : null}
           onSaved={(updated) => {
             onContactSaved?.(updated.contact, updated.identity)
             triggerHighlight(
-              openEditor === "personal_ethnicity" ? "section-6" : "section-1"
+              openEditor === "personal_ethnicity" ? "section-6" : "section-1",
             )
           }}
           onClose={closeEditor}

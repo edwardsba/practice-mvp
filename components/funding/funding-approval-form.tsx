@@ -47,12 +47,7 @@ import {
 import { personRoleLabel } from "@/lib/client-background/tree"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import {
   Sheet,
   SheetContent,
@@ -640,8 +635,9 @@ export function FundingApprovalForm({
         )}
       </div>
 
-      <fieldset className="space-y-4 rounded-lg border p-4">
-        <legend className="px-1 text-sm font-medium">Referral</legend>
+      <CardGroup title="Referral">
+      <fieldset className="space-y-4">
+        <legend className="sr-only">Referral</legend>
 
         <div>
           <SelectField
@@ -779,7 +775,7 @@ export function FundingApprovalForm({
                   <input type="hidden" name="referrer_other" value="" />
                 )}
                 {addingPerson ? (
-                  <div className="space-y-2 rounded-md border p-3">
+                  <CardGroup>
                     <TextField
                       id="new_person_given_name"
                       label="Given name"
@@ -829,7 +825,7 @@ export function FundingApprovalForm({
                         Cancel
                       </Button>
                     </div>
-                  </div>
+                  </CardGroup>
                 ) : null}
               </div>
             ) : null}
@@ -884,6 +880,7 @@ export function FundingApprovalForm({
           </div>
         </div>
       </fieldset>
+      </CardGroup>
 
       {isReferral ? (
         <>
@@ -893,8 +890,9 @@ export function FundingApprovalForm({
           <input type="hidden" name="approval_status" value="active" />
         </>
       ) : (
-        <fieldset className="space-y-4 rounded-lg border p-4">
-          <legend className="px-1 text-sm font-medium">Approval</legend>
+        <CardGroup title="Approval">
+        <fieldset className="space-y-4">
+          <legend className="sr-only">Approval</legend>
 
           <DateRangeField
             id="approval"
@@ -943,6 +941,7 @@ export function FundingApprovalForm({
             }))}
           />
         </fieldset>
+        </CardGroup>
       )}
 
       {state.error ? (
@@ -1045,11 +1044,8 @@ export function FundingApprovalForm({
       : "Add funding approval"
 
   return (
-    <Card className="max-w-3xl">
-      <CardHeader>
-        <CardTitle>{cardTitle}</CardTitle>
-      </CardHeader>
-      <CardContent>{formBody}</CardContent>
-    </Card>
+    <SectionCard title={<>{cardTitle}</>}>
+{formBody}
+</SectionCard>
   )
 }

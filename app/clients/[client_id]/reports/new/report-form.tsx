@@ -1,7 +1,14 @@
 "use client"
 
 import Link from "next/link"
-import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from "react"
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react"
 
 import type {
   PageNavData,
@@ -33,7 +40,11 @@ import {
 } from "@/app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions"
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
-import { SelectField, SingleChoiceField, TickBox } from "@/components/shared/fields"
+import {
+  SelectField,
+  SingleChoiceField,
+  TickBox,
+} from "@/components/shared/fields"
 import { documentPaperClass } from "@/lib/ui/status-colours"
 import { AssessmentSummaryMethodologyNote } from "@/components/report/assessment-summary-methodology-note"
 import { BackgroundWorthChecking } from "@/components/report/background-worth-checking"
@@ -42,12 +53,7 @@ import { SageSrDiagnosticReportContentView } from "@/components/report/sage-sr-d
 import { AsqStatusBadge } from "@/components/session-notes/asq-status-badge"
 import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import type { getReportTypes } from "@/lib/actions/report-types"
 import type { getClientFundingApprovalsForReport } from "@/lib/actions/funding"
 import {
@@ -56,7 +62,10 @@ import {
   todayDateString,
 } from "@/lib/appointments/format"
 import type { SageSrDiagnosticReportContent } from "@/lib/assessment-summary/load-sage-sr-diagnostic-report"
-import { backgroundChecks, type BackgroundCheckInput } from "@/lib/client-background/checks"
+import {
+  backgroundChecks,
+  type BackgroundCheckInput,
+} from "@/lib/client-background/checks"
 import type {
   SageSrDiagnosticReportInstanceOption,
   SageSrDiagnosticReportInstanceOptions,
@@ -154,40 +163,44 @@ export function ReportForm({
   const validInitialApprovalId =
     initialFundingApprovalId &&
     fundingApprovals.some(
-      (fa) => fa.fundingApprovalId === initialFundingApprovalId
+      (fa) => fa.fundingApprovalId === initialFundingApprovalId,
     )
       ? initialFundingApprovalId
       : ""
 
-  const prePopulatedApptIdsOnce = useRef(Boolean(initialSelectedAppointmentIds?.length))
+  const prePopulatedApptIdsOnce = useRef(
+    Boolean(initialSelectedAppointmentIds?.length),
+  )
   const skipRecipientAutoOnce = useRef(initialRecipientType !== undefined)
   const skipReportTypeResetOnce = useRef(Boolean(initialReportTypeId))
 
   const [fundingApprovalId, setFundingApprovalId] = useState<string>(
-    validInitialApprovalId
+    validInitialApprovalId,
   )
   const [initialRequirementApplied, setInitialRequirementApplied] = useState(
-    Boolean(initialFundingApprovalId && initialRequirementId)
+    Boolean(initialFundingApprovalId && initialRequirementId),
   )
   const [reportTypeId, setReportTypeId] = useState<string>(
-    initialReportTypeId ?? ""
+    initialReportTypeId ?? "",
   )
   const [reportTypeManuallyChanged, setReportTypeManuallyChanged] = useState(
-    Boolean(initialReportTypeId)
+    Boolean(initialReportTypeId),
   )
   const [reportDate, setReportDate] = useState<string>(
-    initialReportDate ?? todayDateString()
+    initialReportDate ?? todayDateString(),
   )
   const [recipientType, setRecipientType] = useState<string>(
-    initialRecipientType ?? "client"
+    initialRecipientType ?? "client",
   )
   const [requirementId, setRequirementId] = useState<string>(
-    validInitialApprovalId && initialRequirementId ? initialRequirementId : ""
+    validInitialApprovalId && initialRequirementId ? initialRequirementId : "",
   )
-  const [selectedAppointmentIds, setSelectedAppointmentIds] = useState<string[]>(
-    initialSelectedAppointmentIds ?? []
+  const [selectedAppointmentIds, setSelectedAppointmentIds] = useState<
+    string[]
+  >(initialSelectedAppointmentIds ?? [])
+  const [dateRangeStart, setDateRangeStart] = useState(
+    initialDateRangeStart ?? "",
   )
-  const [dateRangeStart, setDateRangeStart] = useState(initialDateRangeStart ?? "")
   const [dateRangeEnd, setDateRangeEnd] = useState(initialDateRangeEnd ?? "")
   const [phq9Results, setPhq9Results] = useState<ReportPreviewRow[]>([])
   const [gad7Results, setGad7Results] = useState<ReportPreviewRow[]>([])
@@ -201,26 +214,41 @@ export function ReportForm({
   >([])
   const [previewError, setPreviewError] = useState<string | null>(null)
   const [clinicalSummary, setClinicalSummary] = useState(
-    initialClinicalSummary ?? ""
+    initialClinicalSummary ?? "",
   )
   const [recommendations, setRecommendations] = useState(
-    initialRecommendations ?? ""
+    initialRecommendations ?? "",
   )
   const [letterBodyJson, setLetterBodyJson] = useState<LetterBodyDoc | null>(
-    initialLetterBodyJson
+    initialLetterBodyJson,
   )
   const [isPendingPreview, startPreviewTransition] = useTransition()
   const [saveState, boundSaveAction, savePending] = useActionState(
-    saveReportDraftAction.bind(null, clientId, existingDraftReportId, previousVersionId),
-    initialSaveState
+    saveReportDraftAction.bind(
+      null,
+      clientId,
+      existingDraftReportId,
+      previousVersionId,
+    ),
+    initialSaveState,
   )
   const [previewState, previewFormAction, previewPending] = useActionState(
-    previewReport.bind(null, clientId, existingDraftReportId, previousVersionId),
-    {} as PreviewReportState
+    previewReport.bind(
+      null,
+      clientId,
+      existingDraftReportId,
+      previousVersionId,
+    ),
+    {} as PreviewReportState,
   )
   const [finaliseState, finaliseFormAction, finalisePending] = useActionState(
-    finaliseReportAction.bind(null, clientId, existingDraftReportId, previousVersionId),
-    {} as FinaliseReportState
+    finaliseReportAction.bind(
+      null,
+      clientId,
+      existingDraftReportId,
+      previousVersionId,
+    ),
+    {} as FinaliseReportState,
   )
   const [
     finaliseAndDownloadState,
@@ -231,9 +259,9 @@ export function ReportForm({
       null,
       clientId,
       existingDraftReportId,
-      previousVersionId
+      previousVersionId,
     ),
-    {} as FinaliseReportAndDownloadState
+    {} as FinaliseReportAndDownloadState,
   )
   const [
     finaliseAndSendState,
@@ -244,9 +272,9 @@ export function ReportForm({
       null,
       clientId,
       existingDraftReportId,
-      previousVersionId
+      previousVersionId,
     ),
-    {} as FinaliseReportAndSendState
+    {} as FinaliseReportAndSendState,
   )
   const [previewDismissed, setPreviewDismissed] = useState(false)
   const showPreviewModal = Boolean(previewState.pdfBase64) && !previewDismissed
@@ -286,7 +314,7 @@ export function ReportForm({
   const [isPendingSagePreview, startSagePreviewTransition] = useTransition()
   const [sageSaveState, sageSaveFormAction, sageSavePending] = useActionState(
     saveSageDiagnosticReportDraftAction.bind(null, clientId),
-    {} as SaveSageDiagnosticReportDraftState
+    {} as SaveSageDiagnosticReportDraftState,
   )
 
   useEffect(() => {
@@ -297,11 +325,14 @@ export function ReportForm({
     // rather than needing to be nulled out on every keystroke.
     if (!isSageDiagnostic || !sageCoreInstanceId) return
     startSagePreviewTransition(async () => {
-      const { content, error } = await fetchSageDiagnosticReportPreview(clientId, {
-        core: sageCoreInstanceId,
-        background: sageBackgroundInstanceId || null,
-        personality: sagePersonalityInstanceId || null,
-      })
+      const { content, error } = await fetchSageDiagnosticReportPreview(
+        clientId,
+        {
+          core: sageCoreInstanceId,
+          background: sageBackgroundInstanceId || null,
+          personality: sagePersonalityInstanceId || null,
+        },
+      )
       setSagePreviewContent(content)
       setSagePreviewError(error ?? null)
     })
@@ -348,7 +379,7 @@ export function ReportForm({
         startPreviewTransition(async () => {
           const { preview, error } = await fetchReportResultsForAppointments(
             clientId,
-            apptIds
+            apptIds,
           )
           setPhq9Results(preview.phq9Results)
           setGad7Results(preview.gad7Results)
@@ -374,7 +405,7 @@ export function ReportForm({
           const { preview, error } = await fetchReportResultsForRange(
             clientId,
             start,
-            end
+            end,
           )
           setPhq9Results(preview.phq9Results)
           setGad7Results(preview.gad7Results)
@@ -386,7 +417,7 @@ export function ReportForm({
         })
       }
     },
-    [clientId, selectedApproval]
+    [clientId, selectedApproval],
   )
 
   function handleStartChange(value: string) {
@@ -401,8 +432,9 @@ export function ReportForm({
 
   useEffect(() => {
     const approval =
-      fundingApprovals.find((fa) => fa.fundingApprovalId === fundingApprovalId) ??
-      null
+      fundingApprovals.find(
+        (fa) => fa.fundingApprovalId === fundingApprovalId,
+      ) ?? null
     if (approval) {
       if (skipRecipientAutoOnce.current) {
         skipRecipientAutoOnce.current = false
@@ -414,7 +446,7 @@ export function ReportForm({
         prePopulatedApptIdsOnce.current = false
       } else {
         setSelectedAppointmentIds(
-          approval.appointments.map((a) => a.appointmentId)
+          approval.appointments.map((a) => a.appointmentId),
         )
       }
 
@@ -422,7 +454,7 @@ export function ReportForm({
         const preferredReqId =
           initialRequirementId &&
           approval.requirements.some(
-            (r) => r.reportRequirementId === initialRequirementId
+            (r) => r.reportRequirementId === initialRequirementId,
           )
             ? initialRequirementId
             : (approval.requirements[0]?.reportRequirementId ?? "")
@@ -431,7 +463,7 @@ export function ReportForm({
         if (
           initialRequirementId &&
           approval.requirements.some(
-            (r) => r.reportRequirementId === initialRequirementId
+            (r) => r.reportRequirementId === initialRequirementId,
           )
         ) {
           setInitialRequirementApplied(true)
@@ -456,11 +488,11 @@ export function ReportForm({
     if (reportTypeManuallyChanged) return
     if (!requirementId || !fundingApprovalId) return
     const approval = fundingApprovals.find(
-      (fa) => fa.fundingApprovalId === fundingApprovalId
+      (fa) => fa.fundingApprovalId === fundingApprovalId,
     )
     if (!approval) return
     const req = approval.requirements.find(
-      (r) => r.reportRequirementId === requirementId
+      (r) => r.reportRequirementId === requirementId,
     )
     if (!req) return
     const matched = req.reportTypeId
@@ -480,7 +512,11 @@ export function ReportForm({
   useEffect(() => {
     if (isBackground || isReferralAck || isSageDiagnostic) return
     if (selectedApproval) {
-      loadPreview(selectedAppointmentIds, derivedDateRangeStart, derivedDateRangeEnd)
+      loadPreview(
+        selectedAppointmentIds,
+        derivedDateRangeStart,
+        derivedDateRangeEnd,
+      )
     }
   }, [
     isBackground,
@@ -556,7 +592,7 @@ export function ReportForm({
       : recipientType === "client"
         ? {
             type: "client",
-            name: `${clientNameOnRecord({ firstName: initialSnapshot.client.firstName, lastName: initialSnapshot.client.lastName  })}`,
+            name: `${clientNameOnRecord({ firstName: initialSnapshot.client.firstName, lastName: initialSnapshot.client.lastName })}`,
             title: null,
             firstName: null,
             lastName: null,
@@ -599,7 +635,8 @@ export function ReportForm({
           recipient,
           fundingApproval: null,
           selectedAppointmentIds: [],
-          therapeuticTarget: therapeuticTarget ?? initialSnapshot.therapeuticTarget ?? null,
+          therapeuticTarget:
+            therapeuticTarget ?? initialSnapshot.therapeuticTarget ?? null,
           behaviouralTargets,
           assistEnabled,
           suicideAttempts,
@@ -627,40 +664,44 @@ export function ReportForm({
           recipient,
           fundingApproval: null,
           selectedAppointmentIds: [],
-          therapeuticTarget: therapeuticTarget ?? initialSnapshot.therapeuticTarget ?? null,
+          therapeuticTarget:
+            therapeuticTarget ?? initialSnapshot.therapeuticTarget ?? null,
           behaviouralTargets,
           assistEnabled,
           suicideAttempts,
           crisisPlanDate,
         }
       : effectiveDateRangeStart && effectiveDateRangeEnd
-      ? {
-          ...initialSnapshot,
-          reportTitle,
-          templateKey,
-          reportDate,
-          generatedAt: new Date().toISOString(),
-          dateRangeStart: effectiveDateRangeStart,
-          dateRangeEnd: effectiveDateRangeEnd,
-          phq9Results,
-          gad7Results,
-          asqResults,
-          mseResults,
-          assistResults,
-          btpResults,
-          clinicalSummaryText: null,
-          recommendationsText: null,
-          letterBodyJson,
-          recipient,
-          fundingApproval: null,
-          selectedAppointmentIds: selectedApproval ? selectedAppointmentIds : [],
-          therapeuticTarget: therapeuticTarget ?? initialSnapshot.therapeuticTarget ?? null,
-          behaviouralTargets,
-          assistEnabled,
-          suicideAttempts,
-          crisisPlanDate,
-        }
-      : null
+        ? {
+            ...initialSnapshot,
+            reportTitle,
+            templateKey,
+            reportDate,
+            generatedAt: new Date().toISOString(),
+            dateRangeStart: effectiveDateRangeStart,
+            dateRangeEnd: effectiveDateRangeEnd,
+            phq9Results,
+            gad7Results,
+            asqResults,
+            mseResults,
+            assistResults,
+            btpResults,
+            clinicalSummaryText: null,
+            recommendationsText: null,
+            letterBodyJson,
+            recipient,
+            fundingApproval: null,
+            selectedAppointmentIds: selectedApproval
+              ? selectedAppointmentIds
+              : [],
+            therapeuticTarget:
+              therapeuticTarget ?? initialSnapshot.therapeuticTarget ?? null,
+            behaviouralTargets,
+            assistEnabled,
+            suicideAttempts,
+            crisisPlanDate,
+          }
+        : null
 
   const hasPreviewSource = isBackground
     ? true
@@ -676,13 +717,15 @@ export function ReportForm({
       ? Boolean(
           derivedDateRangeStart &&
             derivedDateRangeEnd &&
-            selectedAppointmentIds.length > 0
+            selectedAppointmentIds.length > 0,
         )
       : Boolean(dateRangeStart && dateRangeEnd)
 
   const storedBackground = initialSnapshot.background
   const backgroundNotice =
-    showBackgroundNotice && isBackground && (backgroundCheckInput || storedBackground)
+    showBackgroundNotice &&
+    isBackground &&
+    (backgroundCheckInput || storedBackground)
       ? {
           checks: backgroundChecks(
             backgroundCheckInput ?? {
@@ -690,9 +733,10 @@ export function ReportForm({
               numberOfChildren: storedBackground!.numberOfChildren,
               screening: storedBackground!.screening,
               referralRecorded: Boolean(
-                storedBackground!.referral?.referrer || storedBackground!.referral?.referralSource
+                storedBackground!.referral?.referrer ||
+                  storedBackground!.referral?.referralSource,
               ),
-            }
+            },
           ),
           omissions: initialSnapshot.backgroundOmissions ?? [],
         }
@@ -727,21 +771,35 @@ export function ReportForm({
       <input
         type="hidden"
         name="appointment_ids"
-        value={isReferralAck || isBackground ? "" : selectedAppointmentIds.join(",")}
+        value={
+          isReferralAck || isBackground ? "" : selectedAppointmentIds.join(",")
+        }
       />
       <input
         type="hidden"
         name="recipient_type"
         value={recipientType === "referrer" ? "referrer" : recipientType}
       />
-      <input type="hidden" name="funding_approval_id" value={fundingApprovalId} />
+      <input
+        type="hidden"
+        name="funding_approval_id"
+        value={fundingApprovalId}
+      />
       <input type="hidden" name="report_requirement_id" value={requirementId} />
       <input type="hidden" name="report_type_id" value={reportTypeId} />
       <input type="hidden" name="template_key" value={templateKey} />
       <input type="hidden" name="report_title" value={reportTitle} />
       <input type="hidden" name="report_date" value={reportDate} />
-      <input type="hidden" name="clinical_summary_text" value={clinicalSummary} />
-      <input type="hidden" name="recommendations_text" value={recommendations} />
+      <input
+        type="hidden"
+        name="clinical_summary_text"
+        value={clinicalSummary}
+      />
+      <input
+        type="hidden"
+        name="recommendations_text"
+        value={recommendations}
+      />
       <input
         type="hidden"
         name="letter_body_json"
@@ -752,12 +810,9 @@ export function ReportForm({
 
   return (
     <>
-      <div className="no-print space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Report details</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
+      <div className="no-print">
+        <SectionCards>
+          <SectionCard title="Report details">
             {isSageDiagnostic ? null : (
               <SelectField
                 id="funding_approval"
@@ -767,13 +822,15 @@ export function ReportForm({
               >
                 <option value="">No funding approval</option>
                 {fundingApprovals.map((fa) => (
-                  <option key={fa.fundingApprovalId} value={fa.fundingApprovalId}>
+                  <option
+                    key={fa.fundingApprovalId}
+                    value={fa.fundingApprovalId}
+                  >
                     {fa.label}
                   </option>
                 ))}
               </SelectField>
             )}
-
             {!isSageDiagnostic &&
               selectedApproval &&
               (selectedApproval.requirements.length > 0 ? (
@@ -798,7 +855,6 @@ export function ReportForm({
                   All report requirements for this approval are fulfilled.
                 </p>
               ))}
-
             <SelectField
               id="report_type"
               label="Report type"
@@ -815,7 +871,6 @@ export function ReportForm({
                 </option>
               ))}
             </SelectField>
-
             {isSageDiagnostic ? null : (
               <SingleChoiceField
                 id="recipient_type"
@@ -826,34 +881,32 @@ export function ReportForm({
                 onChange={setRecipientType}
                 options={[
                   ...(selectedApproval
-                    ? [{
-                        value: "referrer",
-                        label: `Referrer (${selectedApproval.referrerName ?? "—"})`,
-                      }]
+                    ? [
+                        {
+                          value: "referrer",
+                          label: `Referrer (${selectedApproval.referrerName ?? "—"})`,
+                        },
+                      ]
                     : []),
                   { value: "client", label: "Client" },
                   { value: "none", label: "No recipient" },
                 ]}
               />
             )}
-
             <DateField
               id="report_date"
               label="Report date"
               value={reportDate}
               onChange={setReportDate}
             />
-          </CardContent>
-        </Card>
+          </SectionCard>
 
-        {isSageDiagnostic || isBackground ? null : <AssessmentSummaryMethodologyNote />}
+          {isSageDiagnostic || isBackground ? null : (
+            <AssessmentSummaryMethodologyNote />
+          )}
 
-        {isSageDiagnostic ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>SAGE-SR modules to include</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
+          {isSageDiagnostic ? (
+            <SectionCard title="SAGE-SR modules to include">
               <SageSrModuleInstancePicker
                 label="Core (required)"
                 name="sage_core_instance_id"
@@ -881,22 +934,20 @@ export function ReportForm({
               {sagePreviewError ? (
                 <p className="text-sm text-destructive">{sagePreviewError}</p>
               ) : null}
-            </CardContent>
-          </Card>
-        ) : isReferralAck || isBackground ? null : (
-          <>
-            {selectedApproval ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Appointments</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
+            </SectionCard>
+          ) : isReferralAck || isBackground ? null : (
+            <>
+              {selectedApproval ? (
+                <SectionCard title="Appointments">
                   {selectedApproval.appointments.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                       No appointments linked to this funding approval.
                     </p>
                   ) : (
-                    <div data-slot="table-container" className="overflow-x-auto">
+                    <div
+                      data-slot="table-container"
+                      className="overflow-x-auto"
+                    >
                       <div className="min-w-fit">
                         <div className="mb-1 flex items-center gap-3 border-b pb-1 text-xs font-medium text-muted-foreground">
                           <span className="w-4 shrink-0" />
@@ -914,16 +965,20 @@ export function ReportForm({
                           >
                             <TickBox
                               checked={selectedAppointmentIds.includes(
-                                appt.appointmentId
+                                appt.appointmentId,
                               )}
                               onChange={(checked) => {
                                 setSelectedAppointmentIds((prev) =>
                                   checked
                                     ? [...prev, appt.appointmentId]
-                                    : prev.filter((id) => id !== appt.appointmentId)
+                                    : prev.filter(
+                                        (id) => id !== appt.appointmentId,
+                                      ),
                                 )
                               }}
-                              aria-label={formatAppointmentDate(appt.appointmentDate)}
+                              aria-label={formatAppointmentDate(
+                                appt.appointmentDate,
+                              )}
                             />
                             <span className="w-32 shrink-0">
                               {formatAppointmentDate(appt.appointmentDate)}
@@ -941,7 +996,9 @@ export function ReportForm({
                               />
                             </span>
                             <span className="w-20 shrink-0">
-                              <AsqStatusBadge asqCompleted={appt.asqCompleted} />
+                              <AsqStatusBadge
+                                asqCompleted={appt.asqCompleted}
+                              />
                             </span>
                             <span className="w-24 shrink-0 capitalize text-muted-foreground">
                               {appt.sessionNoteStatus ?? "—"}
@@ -958,16 +1015,13 @@ export function ReportForm({
                     </p>
                   )}
                   {previewError ? (
-                    <p className="pt-2 text-sm text-destructive">{previewError}</p>
+                    <p className="pt-2 text-sm text-destructive">
+                      {previewError}
+                    </p>
                   ) : null}
-                </CardContent>
-              </Card>
-            ) : (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Date range</CardTitle>
-                </CardHeader>
-                <CardContent>
+                </SectionCard>
+              ) : (
+                <SectionCard title="Date range">
                   <DateRangeField
                     id="report_range"
                     start={dateRangeStart}
@@ -978,18 +1032,24 @@ export function ReportForm({
                     onEndChange={handleEndChange}
                   />
                   {previewError ? (
-                    <p className="mt-3 text-sm text-destructive">{previewError}</p>
+                    <p className="mt-3 text-sm text-destructive">
+                      {previewError}
+                    </p>
                   ) : null}
-                </CardContent>
-              </Card>
-            )}
-          </>
-        )}
+                </SectionCard>
+              )}
+            </>
+          )}
+        </SectionCards>
       </div>
 
       {isSageDiagnostic ? (
-        <form action={sageSaveFormAction} className="mt-6 space-y-6">
-          <input type="hidden" name="sage_core_instance_id" value={sageCoreInstanceId} />
+        <form action={sageSaveFormAction} className="space-y-4">
+          <input
+            type="hidden"
+            name="sage_core_instance_id"
+            value={sageCoreInstanceId}
+          />
           <input
             type="hidden"
             name="sage_background_instance_id"
@@ -1002,35 +1062,43 @@ export function ReportForm({
           />
           <input type="hidden" name="report_date" value={reportDate} />
 
-          {!sageCoreInstanceId ? (
-            <Card>
-              <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                Select a Core module import above to preview the report content.
-              </CardContent>
-            </Card>
-          ) : isPendingSagePreview ? (
-            <Card>
-              <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                Loading preview…
-              </CardContent>
-            </Card>
-          ) : sagePreviewContent ? (
-            <div className={`report-print-area rounded-xl border ${documentPaperClass} p-8 shadow-sm`}>
-              <SageSrDiagnosticReportContentView
-                title={reportTitle}
-                content={sagePreviewContent}
-              />
-            </div>
-          ) : (
-            <Card>
-              <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                {sagePreviewError ?? "Could not load a preview for the selected imports."}
-              </CardContent>
-            </Card>
-          )}
+          <SectionCards>
+            {!sageCoreInstanceId ? (
+              <SectionCard>
+                <p className="text-sm text-muted-foreground">
+                  Select a Core module import above to preview the report
+                  content.
+                </p>
+              </SectionCard>
+            ) : isPendingSagePreview ? (
+              <SectionCard>
+                <p className="text-sm text-muted-foreground">
+                  Loading preview…
+                </p>
+              </SectionCard>
+            ) : sagePreviewContent ? (
+              <div
+                className={`report-print-area rounded-xl border ${documentPaperClass} p-8 shadow-sm`}
+              >
+                <SageSrDiagnosticReportContentView
+                  title={reportTitle}
+                  content={sagePreviewContent}
+                />
+              </div>
+            ) : (
+              <SectionCard>
+                <p className="text-sm text-muted-foreground">
+                  {sagePreviewError ??
+                    "Could not load a preview for the selected imports."}
+                </p>
+              </SectionCard>
+            )}
+          </SectionCards>
 
           {sageSaveState.error ? (
-            <p className="no-print text-sm text-destructive">{sageSaveState.error}</p>
+            <p className="no-print text-sm text-destructive">
+              {sageSaveState.error}
+            </p>
           ) : null}
 
           <div className="no-print flex flex-wrap gap-3">
@@ -1046,11 +1114,13 @@ export function ReportForm({
           </div>
         </form>
       ) : isReferralAck ? (
-        <form action={boundSaveAction} className="mt-6 space-y-6">
+        <form action={boundSaveAction} className="space-y-4">
           {hiddenFormInputs}
 
           {previewSnapshot ? (
-            <div className={`report-print-area rounded-xl border ${documentPaperClass} p-8 shadow-sm`}>
+            <div
+              className={`report-print-area rounded-xl border ${documentPaperClass} p-8 shadow-sm`}
+            >
               <ReportDocument
                 snapshot={previewSnapshot}
                 editable
@@ -1058,18 +1128,24 @@ export function ReportForm({
               />
             </div>
           ) : (
-            <Card>
-              <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                Select a funding approval above to preview the letter.
-              </CardContent>
-            </Card>
+            <SectionCards>
+              <SectionCard>
+                <p className="text-sm text-muted-foreground">
+                  Select a funding approval above to preview the letter.
+                </p>
+              </SectionCard>
+            </SectionCards>
           )}
 
           {saveState.error ? (
-            <p className="no-print text-sm text-destructive">{saveState.error}</p>
+            <p className="no-print text-sm text-destructive">
+              {saveState.error}
+            </p>
           ) : null}
           {previewState.error ? (
-            <p className="no-print text-sm text-destructive">{previewState.error}</p>
+            <p className="no-print text-sm text-destructive">
+              {previewState.error}
+            </p>
           ) : null}
 
           <div className="no-print flex flex-wrap gap-3">
@@ -1094,51 +1170,59 @@ export function ReportForm({
           </div>
         </form>
       ) : (
-        <form action={boundSaveAction} className="mt-6 space-y-6">
+        <form action={boundSaveAction} className="space-y-4">
           {hiddenFormInputs}
 
-          {previewLoading ? (
-            <Card>
-              <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                Loading results…
-              </CardContent>
-            </Card>
-          ) : previewSnapshot ? (
-            <div className={`report-print-area rounded-xl border ${documentPaperClass} p-8 shadow-sm`}>
-              <ReportDocument
-                snapshot={previewSnapshot}
-                editable
-                letterBodyPending={letterBodyPending}
-                omitEmptySections={isBackground}
-                beforeLetter={
-                  backgroundNotice ? (
-                    <BackgroundWorthChecking
-                      clientId={clientId}
-                      checks={backgroundNotice.checks}
-                      omissions={backgroundNotice.omissions}
-                    />
-                  ) : null
-                }
-                onClinicalSummaryChange={setClinicalSummary}
-                onRecommendationsChange={setRecommendations}
-                onLetterBodyChange={setLetterBodyJson}
-              />
-            </div>
-          ) : (
-            <Card>
-              <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                {selectedApproval
-                  ? "Select at least one appointment above to preview the letter."
-                  : "Select a date range above to preview the letter."}
-              </CardContent>
-            </Card>
-          )}
+          <SectionCards>
+            {previewLoading ? (
+              <SectionCard>
+                <p className="text-sm text-muted-foreground">
+                  Loading results…
+                </p>
+              </SectionCard>
+            ) : previewSnapshot ? (
+              <div
+                className={`report-print-area rounded-xl border ${documentPaperClass} p-8 shadow-sm`}
+              >
+                <ReportDocument
+                  snapshot={previewSnapshot}
+                  editable
+                  letterBodyPending={letterBodyPending}
+                  omitEmptySections={isBackground}
+                  beforeLetter={
+                    backgroundNotice ? (
+                      <BackgroundWorthChecking
+                        clientId={clientId}
+                        checks={backgroundNotice.checks}
+                        omissions={backgroundNotice.omissions}
+                      />
+                    ) : null
+                  }
+                  onClinicalSummaryChange={setClinicalSummary}
+                  onRecommendationsChange={setRecommendations}
+                  onLetterBodyChange={setLetterBodyJson}
+                />
+              </div>
+            ) : (
+              <SectionCard>
+                <p className="text-sm text-muted-foreground">
+                  {selectedApproval
+                    ? "Select at least one appointment above to preview the letter."
+                    : "Select a date range above to preview the letter."}
+                </p>
+              </SectionCard>
+            )}
+          </SectionCards>
 
           {saveState.error ? (
-            <p className="no-print text-sm text-destructive">{saveState.error}</p>
+            <p className="no-print text-sm text-destructive">
+              {saveState.error}
+            </p>
           ) : null}
           {previewState.error ? (
-            <p className="no-print text-sm text-destructive">{previewState.error}</p>
+            <p className="no-print text-sm text-destructive">
+              {previewState.error}
+            </p>
           ) : null}
 
           <div className="no-print flex flex-wrap gap-3">
@@ -1181,15 +1265,21 @@ export function ReportForm({
               : selectedApproval
                 ? derivedDateRangeEnd
                 : dateRangeEnd,
-            appointment_ids: isReferralAck || isBackground ? "" : selectedAppointmentIds.join(","),
-            recipient_type: recipientType === "referrer" ? "referrer" : recipientType,
+            appointment_ids:
+              isReferralAck || isBackground
+                ? ""
+                : selectedAppointmentIds.join(","),
+            recipient_type:
+              recipientType === "referrer" ? "referrer" : recipientType,
             funding_approval_id: fundingApprovalId,
             report_requirement_id: requirementId,
             report_type_id: reportTypeId,
             template_key: templateKey,
             report_title: reportTitle,
             report_date: reportDate,
-            letter_body_json: letterBodyJson ? JSON.stringify(letterBodyJson) : "",
+            letter_body_json: letterBodyJson
+              ? JSON.stringify(letterBodyJson)
+              : "",
             clinical_summary_text: clinicalSummary,
             recommendations_text: recommendations,
           }}

@@ -170,7 +170,7 @@ export function SidePanel({
 
   return (
     <>
-      <div ref={rootRef} className="fixed inset-0 z-50 h-dvh">
+      <div ref={rootRef} className="fixed inset-0 z-50 mt-0! h-dvh">
         <button
           type="button"
           className={`absolute inset-0 ${sidePanelScrimClass}`}

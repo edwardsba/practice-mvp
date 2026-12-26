@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 
 import { PractitionerAssessmentForm } from "@/components/assessments/practitioner-assessment-form"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { clients, practitionerProfiles } from "@/db/schema"
 import { defaultAnswersFromElements } from "@/lib/assessments/form-rules"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
@@ -31,7 +32,8 @@ export default async function NewPractitionerAssessmentPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName, preferredName: clients.preferredName,
+      lastName: clients.lastName,
+      preferredName: clients.preferredName,
       dateOfBirth: clients.dateOfBirth,
     })
     .from(clients)
@@ -39,8 +41,8 @@ export default async function NewPractitionerAssessmentPage({
       and(
         eq(clients.clientId, clientId),
         eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
-      )
+        eq(clients.isActive, true),
+      ),
     )
     .limit(1)
 
@@ -64,7 +66,7 @@ export default async function NewPractitionerAssessmentPage({
   if (sessionNoteId) {
     const note = await loadSessionNoteForPractice(
       sessionNoteId,
-      context.practiceId
+      context.practiceId,
     )
     if (!note || note.clientId !== clientId) notFound()
   }
@@ -79,8 +81,8 @@ export default async function NewPractitionerAssessmentPage({
     .where(
       eq(
         practitionerProfiles.practitionerProfileId,
-        context.practitionerProfileId
-      )
+        context.practitionerProfileId,
+      ),
     )
     .limit(1)
 
@@ -92,27 +94,29 @@ export default async function NewPractitionerAssessmentPage({
   const saveAction = saveNewPractitionerAssessment.bind(
     null,
     clientId,
-    assessmentCode
+    assessmentCode,
   )
 
   return (
     <AppShell>
-      <PractitionerAssessmentForm
-        mode="new"
-        clientId={clientId}
-        clientName={clientName}
-        practitionerName={practitionerName}
-        assessmentCode={assessmentCode}
-        displayName={definition.displayName}
-        template={definition.template}
-        instructions={definition.instructions}
-        elements={definition.elements}
-        initialAnswers={defaultAnswersFromElements(definition.elements)}
-        initialAssessmentDate={todayDateInput()}
-        sessionNoteId={sessionNoteId}
-        clientDateOfBirth={client.dateOfBirth}
-        saveAction={saveAction}
-      />
+      <PageBody page="/clients/[client_id]/assessments/new/[assessment_code]">
+        <PractitionerAssessmentForm
+          mode="new"
+          clientId={clientId}
+          clientName={clientName}
+          practitionerName={practitionerName}
+          assessmentCode={assessmentCode}
+          displayName={definition.displayName}
+          template={definition.template}
+          instructions={definition.instructions}
+          elements={definition.elements}
+          initialAnswers={defaultAnswersFromElements(definition.elements)}
+          initialAssessmentDate={todayDateInput()}
+          sessionNoteId={sessionNoteId}
+          clientDateOfBirth={client.dateOfBirth}
+          saveAction={saveAction}
+        />
+      </PageBody>
     </AppShell>
   )
 }

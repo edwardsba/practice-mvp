@@ -1,11 +1,10 @@
-import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+  CardGroup,
+  SectionCard,
+  SectionCards,
+} from "@/components/shared/section-card"
 import {
   DetailLine,
   DetailList,
@@ -79,108 +78,101 @@ export function ProfessionalDetails({
   const displayName = formatProfessionalName(
     professional.title,
     professional.firstName,
-    professional.lastName
+    professional.lastName,
   )
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Details</CardTitle>
-          {editHref ? (
-            <CardCorner>
-              <CardEditLink href={editHref} />
-            </CardCorner>
-          ) : null}
-        </CardHeader>
-        <CardContent>
-          <DetailList>
-            <DetailLine label="Name" value={displayName} />
-            <DetailLine label="Profession" value={shown(professional.professionName)} />
-          </DetailList>
-        </CardContent>
-      </Card>
+    <SectionCards>
+      <SectionCard
+        title="Details"
+        corner={editHref ? <CardEditLink href={editHref} /> : undefined}
+      >
+        <DetailList>
+          <DetailLine label="Name" value={displayName} />
+          <DetailLine
+            label="Profession"
+            value={shown(professional.professionName)}
+          />
+        </DetailList>
+      </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Organisations</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {organisationLinks.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No linked organisations.
-            </p>
-          ) : (
-            organisationLinks.map((link) => (
-              <div key={link.linkId} className="rounded-lg border p-4">
-                <DetailList>
-                  <DetailLine
-                    label="Organisation"
-                    value={
-                      <ValueLink href={`/contacts/organisations/${link.organisationId}`}>
-                        {link.organisationName}
-                      </ValueLink>
-                    }
-                  />
-                  <DetailLine
-                    label="Address"
-                    value={shownAddress(link.streetAddress, link.postalAddress)}
-                  />
-                  <DetailLine
-                    label="Medicare provider no."
-                    value={shown(link.medicareProviderNumber)}
-                  />
-                  <DetailLine
-                    label="Secure messaging"
-                    value={shown(link.directSecureMessaging)}
-                  />
-                  <DetailLine
-                    label="Direct phone"
-                    value={
-                      link.directPhone?.trim()
-                        ? formatAustralianPhone(link.directPhone)
-                        : <EmptyValue />
-                    }
-                  />
-                  <DetailLine label="Direct email" value={shown(link.directEmail)} />
-                </DetailList>
-              </div>
-            ))
-          )}
-        </CardContent>
-      </Card>
+      <SectionCard title="Organisations">
+        {organisationLinks.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No linked organisations.
+          </p>
+        ) : (
+          organisationLinks.map((link) => (
+            <CardGroup key={link.linkId}>
+              <DetailList>
+                <DetailLine
+                  label="Organisation"
+                  value={
+                    <ValueLink
+                      href={`/contacts/organisations/${link.organisationId}`}
+                    >
+                      {link.organisationName}
+                    </ValueLink>
+                  }
+                />
+                <DetailLine
+                  label="Address"
+                  value={shownAddress(link.streetAddress, link.postalAddress)}
+                />
+                <DetailLine
+                  label="Medicare provider no."
+                  value={shown(link.medicareProviderNumber)}
+                />
+                <DetailLine
+                  label="Secure messaging"
+                  value={shown(link.directSecureMessaging)}
+                />
+                <DetailLine
+                  label="Direct phone"
+                  value={
+                    link.directPhone?.trim() ? (
+                      formatAustralianPhone(link.directPhone)
+                    ) : (
+                      <EmptyValue />
+                    )
+                  }
+                />
+                <DetailLine
+                  label="Direct email"
+                  value={shown(link.directEmail)}
+                />
+              </DetailList>
+            </CardGroup>
+          ))
+        )}
+      </SectionCard>
 
       {showReferrals ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Referrals</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <RecordList
-              page={page}
-              empty="No linked referrals yet."
-              columns={[
-                { id: "date", label: "Date", part: "name" },
-                { id: "client", label: "Client", part: "fact" },
-                { id: "approval", label: "Approval type", part: "fact" },
-                { id: "claim", label: "Claim type", part: "fact" },
-              ]}
-              items={referrals.map((referral) => ({
-                key: referral.fundingApprovalId,
-                href: `/clients/${referral.clientId}`,
-                cells: {
-                  date: referral.dateStart
-                    ? formatDisplayDate(referral.dateStart)
-                    : "—",
-                  client: `${clientNameOnScreen({ firstName: referral.clientFirstName, preferredName: referral.clientPreferredName, lastName: referral.clientLastName })}`,
-                  approval: referral.approvalTypeName ?? "—",
-                  claim: referral.claimType ?? "—",
-                },
-              }))}
-            />
-          </CardContent>
-        </Card>
+        <SectionCard title="Referrals">
+          <RecordList
+            page={page}
+            empty="No linked referrals yet."
+            columns={[
+              { id: "date", label: "Date", part: "name" },
+              { id: "client", label: "Client", part: "fact" },
+              { id: "approval", label: "Approval type", part: "fact" },
+              { id: "claim", label: "Claim type", part: "fact" },
+            ]}
+            items={referrals.map((referral) => ({
+              key: referral.fundingApprovalId,
+              href: `/clients/${referral.clientId}`,
+              cells: {
+                date: referral.dateStart
+                  ? formatDisplayDate(referral.dateStart)
+                  : "—",
+                client: `${clientNameOnScreen({ firstName: referral.clientFirstName, preferredName: referral.clientPreferredName, lastName: referral.clientLastName })}`,
+                approval: referral.approvalTypeName ?? "—",
+                claim: referral.claimType ?? "—",
+              },
+            }))}
+          />
+        </SectionCard>
       ) : null}
-    </div>
+    </SectionCards>
   )
 }

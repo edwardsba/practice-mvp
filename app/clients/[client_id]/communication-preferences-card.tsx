@@ -1,12 +1,5 @@
-import Link from "next/link"
-
-import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { CardEditLink } from "@/components/shared/card-corner"
+import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import { DetailLine, DetailList } from "@/components/shared/details"
 import { RecordList } from "@/components/shared/record-list"
 import { statusColours } from "@/lib/ui/status-colours"
@@ -54,24 +47,21 @@ export function CommunicationPreferencesCard({
   ]
 
   return (
-    <Card className="mb-6">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>Communication Preferences</CardTitle>
-        <Button variant="outline" size="sm" asChild>
-          <Link href={`/clients/${clientId}/edit?open=communication`}>
-            Edit
-          </Link>
-        </Button>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="rounded-lg border p-4">
+    <SectionCard
+      title="Communication Preferences"
+      corner={
+        <CardEditLink href={`/clients/${clientId}/edit?open=communication`} />
+      }
+    >
+      <div className="space-y-4">
+        <CardGroup>
           <DetailList>
             <DetailLine
               label="Global contact opt-out"
               value={
                 <span
                   className={cn(
-                    preferences.commsOptOut && statusColours.problem.text
+                    preferences.commsOptOut && statusColours.problem.text,
                   )}
                 >
                   {formatOptOut(preferences.commsOptOut)}
@@ -81,13 +71,16 @@ export function CommunicationPreferencesCard({
           </DetailList>
           {preferences.commsOptOut ? (
             <p
-              className={cn("mt-3 px-3 py-2 text-sm", statusColours.problem.soft)}
+              className={cn(
+                "mt-3 px-3 py-2 text-sm",
+                statusColours.problem.soft,
+              )}
               role="status"
             >
               This client has opted out of all communications
             </p>
           ) : null}
-        </div>
+        </CardGroup>
 
         <RecordList
           page="/clients/[client_id]/communications"
@@ -107,7 +100,7 @@ export function CommunicationPreferencesCard({
           }))}
         />
 
-        <div className="rounded-lg border p-4">
+        <CardGroup>
           <DetailList>
             <DetailLine
               label="Online booking permitted"
@@ -117,8 +110,8 @@ export function CommunicationPreferencesCard({
           <p className="text-sm text-muted-foreground">
             Practice permission for client to use online booking
           </p>
-        </div>
-      </CardContent>
-    </Card>
+        </CardGroup>
+      </div>
+    </SectionCard>
   )
 }

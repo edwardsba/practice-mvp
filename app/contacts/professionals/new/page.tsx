@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { ProfessionalForm } from "@/components/contacts/professional-form"
 import {
@@ -22,23 +23,25 @@ export default async function NewProfessionalPage({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/contacts/professionals/new"
-        title="New professional"
-      />
+      <PageBody page="/contacts/professionals/new">
+        <PageHeader
+          page="/contacts/professionals/new"
+          title="New professional"
+        />
 
-      <ProfessionalForm
-        action={saveProfessionalAction.bind(
-          null,
-          context.practiceId,
-          undefined,
-          returnTo ?? null
-        )}
-        professions={professions}
-        organisations={organisations}
-        submitLabel="Save professional"
-        cancelHref={returnTo ?? "/contacts/professionals"}
-      />
+        <ProfessionalForm
+          action={saveProfessionalAction.bind(
+            null,
+            context.practiceId,
+            undefined,
+            returnTo ?? null,
+          )}
+          professions={professions}
+          organisations={organisations}
+          submitLabel="Save professional"
+          cancelHref={returnTo ?? "/contacts/professionals"}
+        />
+      </PageBody>
     </AppShell>
   )
 }

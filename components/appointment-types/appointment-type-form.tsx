@@ -18,12 +18,7 @@ import {
   TickField,
 } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
 
 type ClaimTypeOption = {
@@ -128,16 +123,10 @@ export function AppointmentTypeForm({
   }
 
   return (
-    <Card className="max-w-4xl">
-      <CardHeader>
-        <CardTitle>
-          {initialValues?.appointmentTypeId
+    <SectionCard title={<>{initialValues?.appointmentTypeId
             ? "Edit appointment type"
-            : "Add appointment type"}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form action={formAction} className="space-y-6">
+            : "Add appointment type"}</>}>
+<form action={formAction} className="space-y-6">
           <input type="hidden" name="fee_rows" value={feeRowsJson} />
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -231,10 +220,7 @@ export function AppointmentTypeForm({
 
             <div className="space-y-4">
               {feeRows.map((row, index) => (
-                <div
-                  key={`fee-row-${index}`}
-                  className="rounded-lg border p-4 space-y-4"
-                >
+                <CardGroup key={`fee-row-${index}`}>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <NumberField
                       id={`fee_${index}`}
@@ -301,7 +287,7 @@ export function AppointmentTypeForm({
                       <XIcon className="size-4" />
                     </Button>
                   </div>
-                </div>
+                </CardGroup>
               ))}
             </div>
           </div>
@@ -321,7 +307,6 @@ export function AppointmentTypeForm({
             </Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+</SectionCard>
   )
 }

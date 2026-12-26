@@ -6,15 +6,10 @@ import {
   LongTextValue,
   ValueLink,
 } from "@/components/shared/details"
-import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { DocumentMenu } from "@/components/shared/document-menu"
 import type { TreatmentPlanEmailVariables } from "@/lib/email/treatment-plan-templates"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import {
   ONGOING_ASSESSMENT_OPTIONS,
   SUPPORT_SERVICES_OPTIONS,
@@ -96,12 +91,12 @@ export function TreatmentPlanView({
     assist: false,
   }
   const ongoingLabels = ONGOING_ASSESSMENT_OPTIONS.filter(
-    (option) => ongoing[option.key as keyof typeof ongoing]
+    (option) => ongoing[option.key as keyof typeof ongoing],
   ).map((option) => option.label)
 
   const smartGoalItems = plan.smartGoalsJson?.items ?? []
   const suicideAttempts = sortAttemptsChronologically(
-    plan.suicideAttemptsJson?.items ?? []
+    plan.suicideAttemptsJson?.items ?? [],
   )
   const emptyMulti = { selected: [], other: [] }
   const supportServicesSection = plan.supportServicesJson ?? emptyMulti
@@ -110,11 +105,11 @@ export function TreatmentPlanView({
     : null
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Meta details</CardTitle>
-          <CardCorner>
+    <SectionCards>
+      <SectionCard
+        title="Meta details"
+        corner={
+          <>
             {editHref ? <CardEditLink href={editHref} /> : null}
             <DocumentMenu
               label="Treatment plan menu"
@@ -133,165 +128,124 @@ export function TreatmentPlanView({
               }
               autoOpenSend={autoOpenSend}
             />
-          </CardCorner>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
-            <DetailLine label="Start date" value={shownDate(plan.startDate)} />
-            <DetailLine label="End date" value={shownDate(plan.endDate)} />
-          </DetailList>
-        </CardContent>
-      </Card>
+          </>
+        }
+      >
+        <DetailList>
+          <DetailLine label="Start date" value={shownDate(plan.startDate)} />
+          <DetailLine label="End date" value={shownDate(plan.endDate)} />
+        </DetailList>
+      </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Diagnosis</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DetailList>
-            <LongTextValue>{plan.diagnosis}</LongTextValue>
-            <DetailLine
-              label="Report date"
-              value={shownDate(plan.diagnosisReportDate)}
-            />
-          </DetailList>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Therapeutic Target and Goals</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <DetailList>
-            <LongTextValue label="Therapeutic target">
-              {plan.therapeuticTarget}
-            </LongTextValue>
-          </DetailList>
-          <div id="smart-goals" className="scroll-mt-24">
-            <p className="text-sm text-muted-foreground">SMART Goals</p>
-            <div className="mt-2">
-              <ViewList items={smartGoalItems} />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Treatment modalities</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ViewMultiSection
-            options={TREATMENT_MODALITY_OPTIONS}
-            section={plan.treatmentModalitiesJson ?? emptyMulti}
+      <SectionCard title="Diagnosis">
+        <DetailList>
+          <LongTextValue>{plan.diagnosis}</LongTextValue>
+          <DetailLine
+            label="Report date"
+            value={shownDate(plan.diagnosisReportDate)}
           />
-        </CardContent>
-      </Card>
+        </DetailList>
+      </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Treatment Model</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {treatmentModelLabel ? (
-            <p className="text-sm font-medium">{treatmentModelLabel}</p>
-          ) : (
-            <EmptyValue />
-          )}
-        </CardContent>
-      </Card>
+      <SectionCard title="Therapeutic Target and Goals">
+        <DetailList>
+          <LongTextValue label="Therapeutic target">
+            {plan.therapeuticTarget}
+          </LongTextValue>
+        </DetailList>
+        <div id="smart-goals" className="scroll-mt-24">
+          <p className="text-sm text-muted-foreground">SMART Goals</p>
+          <div className="mt-2">
+            <ViewList items={smartGoalItems} />
+          </div>
+        </div>
+      </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Ongoing assessment tools</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ViewList items={ongoingLabels} />
-        </CardContent>
-      </Card>
+      <SectionCard title="Treatment modalities">
+        <ViewMultiSection
+          options={TREATMENT_MODALITY_OPTIONS}
+          section={plan.treatmentModalitiesJson ?? emptyMulti}
+        />
+      </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Risk</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <DetailList>
-            <DetailLine
-              label="Suicide attempt history (lifetime)"
-              value={
-                suicideAttempts.length === 0 ? (
-                  <EmptyValue list />
-                ) : (
-                  <AnswerList
-                    items={suicideAttempts.map((attempt) =>
-                      attempt.notes
-                        ? `${formatAttemptDate(attempt)} — ${attempt.notes}`
-                        : formatAttemptDate(attempt)
-                    )}
-                  />
-                )
-              }
-            />
-            <DetailLine
-              label="Medication supervision"
-              value={medicationSupervisedLine}
-            />
-            <DetailLine
-              label="Crisis plan"
-              value={
-                crisisPlanSummary ? (
-                  <ValueLink
-                    href={`/clients/${clientId}/crisis-plan/${crisisPlanSummary.crisisPlanId}`}
-                  >
-                    Version {crisisPlanSummary.versionNumber} —{" "}
-                    {formatDisplayDate(crisisPlanSummary.dateOfPlan)}
-                  </ValueLink>
-                ) : (
-                  <EmptyValue />
-                )
-              }
-            />
-          </DetailList>
-        </CardContent>
-      </Card>
+      <SectionCard title="Treatment Model">
+        {treatmentModelLabel ? (
+          <p className="text-sm font-medium">{treatmentModelLabel}</p>
+        ) : (
+          <EmptyValue />
+        )}
+      </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Other Support Services</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {SUPPORT_SERVICES_OPTIONS.filter((option) =>
-            supportServicesSection.selected.includes(option.key)
-          ).map((option) => (
-            <div key={option.key}>
-              <p className="text-sm font-medium">{option.label}</p>
-              {option.sublines ? (
-                <div className="ml-4 mt-1 text-muted-foreground">
-                  <AnswerList items={option.sublines} />
-                </div>
-              ) : null}
-            </div>
-          ))}
-          {SUPPORT_SERVICES_OPTIONS.every(
-            (option) => !supportServicesSection.selected.includes(option.key)
-          ) && supportServicesSection.other.length === 0 ? (
-            <EmptyValue list />
-          ) : null}
-          {supportServicesSection.other.length > 0 ? (
-            <ViewList items={supportServicesSection.other} />
-          ) : null}
-        </CardContent>
-      </Card>
+      <SectionCard title="Ongoing assessment tools">
+        <ViewList items={ongoingLabels} />
+      </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Treatment Summary</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <AnswerList items={[...TREATMENT_SUMMARY_ITEMS]} />
-        </CardContent>
-      </Card>
-    </div>
+      <SectionCard title="Risk">
+        <DetailList>
+          <DetailLine
+            label="Suicide attempt history (lifetime)"
+            value={
+              suicideAttempts.length === 0 ? (
+                <EmptyValue list />
+              ) : (
+                <AnswerList
+                  items={suicideAttempts.map((attempt) =>
+                    attempt.notes
+                      ? `${formatAttemptDate(attempt)} — ${attempt.notes}`
+                      : formatAttemptDate(attempt),
+                  )}
+                />
+              )
+            }
+          />
+          <DetailLine
+            label="Medication supervision"
+            value={medicationSupervisedLine}
+          />
+          <DetailLine
+            label="Crisis plan"
+            value={
+              crisisPlanSummary ? (
+                <ValueLink
+                  href={`/clients/${clientId}/crisis-plan/${crisisPlanSummary.crisisPlanId}`}
+                >
+                  Version {crisisPlanSummary.versionNumber} —{" "}
+                  {formatDisplayDate(crisisPlanSummary.dateOfPlan)}
+                </ValueLink>
+              ) : (
+                <EmptyValue />
+              )
+            }
+          />
+        </DetailList>
+      </SectionCard>
+
+      <SectionCard title="Other Support Services">
+        {SUPPORT_SERVICES_OPTIONS.filter((option) =>
+          supportServicesSection.selected.includes(option.key),
+        ).map((option) => (
+          <div key={option.key}>
+            <p className="text-sm font-medium">{option.label}</p>
+            {option.sublines ? (
+              <div className="ml-4 mt-1 text-muted-foreground">
+                <AnswerList items={option.sublines} />
+              </div>
+            ) : null}
+          </div>
+        ))}
+        {SUPPORT_SERVICES_OPTIONS.every(
+          (option) => !supportServicesSection.selected.includes(option.key),
+        ) && supportServicesSection.other.length === 0 ? (
+          <EmptyValue list />
+        ) : null}
+        {supportServicesSection.other.length > 0 ? (
+          <ViewList items={supportServicesSection.other} />
+        ) : null}
+      </SectionCard>
+
+      <SectionCard title="Treatment Summary">
+        <AnswerList items={[...TREATMENT_SUMMARY_ITEMS]} />
+      </SectionCard>
+    </SectionCards>
   )
 }

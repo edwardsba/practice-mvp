@@ -1,12 +1,8 @@
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { EMAIL_TEMPLATE_VARIABLE_CHIPS } from "@/lib/email/templates"
 import { requirePractitionerContext } from "@/lib/auth"
 
@@ -15,16 +11,10 @@ export default async function EmailVariablesPage() {
 
   return (
     <AppShell>
-      <PageHeader
-        page="/settings/email-variables"
-        title="Email variables"
-      />
+      <PageBody page="/settings/email-variables">
+        <PageHeader page="/settings/email-variables" title="Email variables" />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Email variables</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <SectionCard title="Email variables">
           <RecordList
             page="/settings/email-variables"
             empty="No email variables."
@@ -42,8 +32,8 @@ export default async function EmailVariablesPage() {
               },
             }))}
           />
-        </CardContent>
-      </Card>
+        </SectionCard>
+      </PageBody>
     </AppShell>
   )
 }

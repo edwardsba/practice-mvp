@@ -5,12 +5,7 @@ import { useRouter } from "next/navigation"
 
 import { TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { createClient } from "@/lib/supabase/client"
 
 export default function LoginPage() {
@@ -44,12 +39,9 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-full flex-1 items-center justify-center bg-muted/40 px-4 py-12">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-xl">Sign in</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="w-full max-w-md">
+      <SectionCard title="Sign in">
+<form onSubmit={handleSubmit} className="space-y-4">
             <TextField
               id="email"
               label="Email"
@@ -78,8 +70,8 @@ export default function LoginPage() {
               {loading ? "Signing in…" : "Sign in"}
             </Button>
           </form>
-        </CardContent>
-      </Card>
+</SectionCard>
+      </div>
     </div>
   )
 }

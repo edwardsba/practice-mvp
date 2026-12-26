@@ -2,16 +2,12 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { psqListStatus } from "@/lib/session-notes/format"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
@@ -60,7 +56,7 @@ function shownDate(value: string | null | undefined) {
 
 function computeExpiryPercent(
   startDate: string | null,
-  endDate: string | null
+  endDate: string | null,
 ): number | null {
   if (!startDate || !endDate) return null
   const start = new Date(startDate + "T00:00:00").getTime()
@@ -86,13 +82,13 @@ export default async function FundingApprovalDetailPage({
 
   const progress = formatApprovalProgress(
     approval.appointmentsAttended,
-    approval.appointmentsApproved
+    approval.appointmentsApproved,
   )
   const progressPercent =
     approval.appointmentsApproved && approval.appointmentsApproved > 0
       ? Math.min(
           100,
-          (approval.appointmentsAttended / approval.appointmentsApproved) * 100
+          (approval.appointmentsAttended / approval.appointmentsApproved) * 100,
         )
       : 0
 
@@ -102,44 +98,41 @@ export default async function FundingApprovalDetailPage({
   const reportingRequirements = await getReportingRequirementsForApproval(
     approval.fundingApprovalId,
     approval.fundingApprovalTypeId,
-    approval.appointmentsAttended
+    approval.appointmentsAttended,
   )
   const reportingOverallStatus = await getReportingOverallStatusForApproval(
     approval.fundingApprovalId,
     approval.fundingApprovalTypeId,
-    approval.appointmentsAttended
+    approval.appointmentsAttended,
   )
 
   const expiryPercent = computeExpiryPercent(
     approval.startDate,
-    approval.endDate
+    approval.endDate,
   )
 
   return (
     <AppShell>
-      <PageHeader
-        page="/funding/approvals/[approval_id]"
-        data={{
+      <PageBody page="/funding/approvals/[approval_id]">
+        <PageHeader
+          page="/funding/approvals/[approval_id]"
+          data={{
             clientId: approval.clientId,
             approvalId,
             claimId: approval.claimId ?? undefined,
           }}
-        kicker="Funding approval"
-        title={`${clientNameOnScreen({ firstName: approval.clientFirstName, preferredName: approval.clientPreferredName, lastName: approval.clientLastName })}`}
-        summary={approval.approvalTypeName ?? undefined}
-        badge={
-          <StatusBadge
-            status={approval.approvalStatus}
-            statusMap={FUNDING_APPROVAL_STATUS_CONFIG}
-          />
-        }
-      />
+          kicker="Funding approval"
+          title={`${clientNameOnScreen({ firstName: approval.clientFirstName, preferredName: approval.clientPreferredName, lastName: approval.clientLastName })}`}
+          summary={approval.approvalTypeName ?? undefined}
+          badge={
+            <StatusBadge
+              status={approval.approvalStatus}
+              statusMap={FUNDING_APPROVAL_STATUS_CONFIG}
+            />
+          }
+        />
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Status</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <SectionCard title="Status">
           <DetailList>
             <DetailLine
               label="Reporting status"
@@ -185,23 +178,22 @@ export default async function FundingApprovalDetailPage({
               }
             />
           </DetailList>
-        </CardContent>
-      </Card>
+        </SectionCard>
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Approval details</CardTitle>
-          <CardCorner>
-            <CardEditLink href={editHref} />
-          </CardCorner>
-        </CardHeader>
-        <CardContent>
+        <SectionCard
+          title="Approval details"
+          corner={<CardEditLink href={editHref} />}
+        >
           <DetailList>
             <DetailLine
               label="Client"
               value={
                 <ValueLink href={`/clients/${approval.clientId}`}>
-                  {clientNameOnScreen({ firstName: approval.clientFirstName, preferredName: approval.clientPreferredName, lastName: approval.clientLastName })}
+                  {clientNameOnScreen({
+                    firstName: approval.clientFirstName,
+                    preferredName: approval.clientPreferredName,
+                    lastName: approval.clientLastName,
+                  })}
                 </ValueLink>
               }
             />
@@ -212,16 +204,21 @@ export default async function FundingApprovalDetailPage({
             <DetailLine
               label="Referrer"
               value={
-                approval.referrerFirstName
-                  ? `${approval.referrerLastName}, ${approval.referrerFirstName}${
-                      approval.referrerOrganisationName
-                        ? ` — ${approval.referrerOrganisationName}`
-                        : ""
-                    }`
-                  : <EmptyValue />
+                approval.referrerFirstName ? (
+                  `${approval.referrerLastName}, ${approval.referrerFirstName}${
+                    approval.referrerOrganisationName
+                      ? ` — ${approval.referrerOrganisationName}`
+                      : ""
+                  }`
+                ) : (
+                  <EmptyValue />
+                )
               }
             />
-            <DetailLine label="Start date" value={shownDate(approval.startDate)} />
+            <DetailLine
+              label="Start date"
+              value={shownDate(approval.startDate)}
+            />
             <DetailLine label="End date" value={shownDate(approval.endDate)} />
             <DetailLine
               label="Appointments approved"
@@ -238,24 +235,22 @@ export default async function FundingApprovalDetailPage({
               value={approval.appointmentsAttended}
             />
           </DetailList>
-        </CardContent>
-      </Card>
+        </SectionCard>
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Claim details</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <SectionCard title="Claim details">
           <DetailList>
-            <DetailLine label="Claim type" value={shown(approval.claimTypeName)} />
+            <DetailLine
+              label="Claim type"
+              value={shown(approval.claimTypeName)}
+            />
             {showMedicare ? (
               <DetailLine
                 label="Medicare card no."
                 value={shown(
                   formatMedicareCardDisplay(
                     approval.medicareCardNumber,
-                    approval.medicareIrn
-                  )
+                    approval.medicareIrn,
+                  ),
                 )}
               />
             ) : null}
@@ -272,14 +267,9 @@ export default async function FundingApprovalDetailPage({
               </>
             ) : null}
           </DetailList>
-        </CardContent>
-      </Card>
+        </SectionCard>
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Appointments</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <SectionCard title="Appointments">
           <RecordList
             page="/funding/approvals/[approval_id]"
             empty="No linked appointments."
@@ -298,43 +288,49 @@ export default async function FundingApprovalDetailPage({
                 no: String(index + 1),
                 date: formatAppointmentDate(appointment.appointmentDate),
                 time: formatAppointmentTime(appointment.appointmentTime),
-                status: { status: appointment.status, statusMap: APPOINTMENT_STATUS_CONFIG },
+                status: {
+                  status: appointment.status,
+                  statusMap: APPOINTMENT_STATUS_CONFIG,
+                },
                 psq: psqListStatus(
                   appointment.preSessionBatterySentAt,
-                  appointment.psqBatteryStatus
+                  appointment.psqBatteryStatus,
                 ),
                 note: appointment.sessionNoteStatus
-                  ? { status: appointment.sessionNoteStatus, statusMap: SESSION_NOTE_STATUS_CONFIG }
+                  ? {
+                      status: appointment.sessionNoteStatus,
+                      statusMap: SESSION_NOTE_STATUS_CONFIG,
+                    }
                   : null,
               },
             }))}
           />
-        </CardContent>
-      </Card>
+        </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Reporting</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <SectionCard title="Reporting">
           <RecordList
             page="/funding/approvals/[approval_id]"
             empty="No reporting requirements configured for this approval type."
             columns={[
               { id: "session", label: "Session", part: "name" },
               { id: "type", label: "Report Type", part: "fact" },
-              { id: "requirement", label: "Requirement Status", part: "status" },
+              {
+                id: "requirement",
+                label: "Requirement Status",
+                part: "status",
+              },
               { id: "report", label: "Report Status", part: "second-status" },
               { id: "action", label: "Linked Report", part: "action" },
             ]}
             items={approval.typeReports.map((requirement) => {
               const requirementStatus = reportingRequirements.find(
-                (row) => row.appointmentNumber === requirement.appointmentNumber
+                (row) =>
+                  row.appointmentNumber === requirement.appointmentNumber,
               )
               const linked = approval.reportLinks.find(
                 (link) =>
                   link.appointmentNumber === requirement.appointmentNumber &&
-                  link.simpleReportId
+                  link.simpleReportId,
               )
               return {
                 key: requirement.reportRequirementId,
@@ -351,7 +347,10 @@ export default async function FundingApprovalDetailPage({
                       }
                     : null,
                   report: linked?.reportStatus
-                    ? { status: linked.reportStatus, statusMap: REPORT_STATUS_CONFIG }
+                    ? {
+                        status: linked.reportStatus,
+                        statusMap: REPORT_STATUS_CONFIG,
+                      }
                     : null,
                   action: linked?.simpleReportId ? null : (
                     <Button variant="outline" size="sm" asChild>
@@ -366,8 +365,8 @@ export default async function FundingApprovalDetailPage({
               }
             })}
           />
-        </CardContent>
-      </Card>
+        </SectionCard>
+      </PageBody>
     </AppShell>
   )
 }

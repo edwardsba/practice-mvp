@@ -3,7 +3,6 @@ import Link from "next/link"
 import { AnswerSections } from "@/components/assessments/answers/answer-sections"
 import { ResultHeader } from "@/components/assessments/answers/result-header"
 import { ResultSummaryBox } from "@/components/assessments/answers/result-summary-box"
-import { AppShell } from "@/components/app-shell"
 import { Button } from "@/components/ui/button"
 import { buildAnswerSections } from "@/lib/assessments/answer-rows"
 import type { FormAnswers, FormElement } from "@/lib/assessments/form-rules"
@@ -74,49 +73,47 @@ export function SharedPractitionerResultView({
   })
 
   return (
-    <AppShell>
-      <div className="mx-auto w-full max-w-3xl space-y-6">
-        <ResultHeader
-          clientId={clientId}
-          clientName={clientName}
-          resultId={resultId}
-          nickname={displayName}
-          formalName={formalName}
-          assessmentDate={assessmentDate}
-          template={template}
-          completedBy={completedBy}
-          actions={
-            canEdit ? (
-              <Button variant="outline" size="sm" className="min-h-11" asChild>
-                <Link href={editHref}>Edit</Link>
-              </Button>
-            ) : null
-          }
-          belowCard={
-            <>
-              {sessionNoteId ? (
-                <p>
-                  Session note:{" "}
-                  <Link
-                    href={`/session-notes/${sessionNoteId}`}
-                    className="font-medium text-primary hover:underline"
-                  >
-                    {formatSessionDate(sessionDate)}
-                  </Link>
-                </p>
-              ) : (
-                <p>Session note: not attached</p>
-              )}
-            </>
-          }
-        />
+    <>
+      <ResultHeader
+        clientId={clientId}
+        clientName={clientName}
+        resultId={resultId}
+        nickname={displayName}
+        formalName={formalName}
+        assessmentDate={assessmentDate}
+        template={template}
+        completedBy={completedBy}
+        actions={
+          canEdit ? (
+            <Button variant="outline" size="sm" className="min-h-11" asChild>
+              <Link href={editHref}>Edit</Link>
+            </Button>
+          ) : null
+        }
+        belowCard={
+          <>
+            {sessionNoteId ? (
+              <p>
+                Session note:{" "}
+                <Link
+                  href={`/session-notes/${sessionNoteId}`}
+                  className="font-medium text-primary hover:underline"
+                >
+                  {formatSessionDate(sessionDate)}
+                </Link>
+              </p>
+            ) : (
+              <p>Session note: not attached</p>
+            )}
+          </>
+        }
+      />
 
-        {summaryRows && summaryRows.length > 0 ? (
-          <ResultSummaryBox rows={summaryRows} />
-        ) : null}
+      {summaryRows && summaryRows.length > 0 ? (
+        <ResultSummaryBox rows={summaryRows} />
+      ) : null}
 
-        <AnswerSections sections={sections} />
-      </div>
-    </AppShell>
+      <AnswerSections sections={sections} />
+    </>
   )
 }

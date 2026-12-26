@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { ProfessionalDetails } from "@/components/contacts/professional-details"
 import { getProfessionalById } from "@/lib/actions/contacts"
@@ -22,24 +23,26 @@ export default async function ProfessionalDetailPage({
   const displayName = formatProfessionalName(
     professional.title,
     professional.firstName,
-    professional.lastName
+    professional.lastName,
   )
 
   return (
     <AppShell>
-      <PageHeader
-        page="/contacts/professionals/[professional_id]"
-        data={{ professionalId, professionalName: displayName }}
-        kicker="Professional"
-        title={displayName}
-        summary={professional.professionName ?? "No profession set"}
-      />
+      <PageBody page="/contacts/professionals/[professional_id]">
+        <PageHeader
+          page="/contacts/professionals/[professional_id]"
+          data={{ professionalId, professionalName: displayName }}
+          kicker="Professional"
+          title={displayName}
+          summary={professional.professionName ?? "No profession set"}
+        />
 
-      <ProfessionalDetails
-        data={data}
-        page="/contacts/professionals/[professional_id]"
-        editHref={`/contacts/professionals/${professionalId}/edit`}
-      />
+        <ProfessionalDetails
+          data={data}
+          page="/contacts/professionals/[professional_id]"
+          editHref={`/contacts/professionals/${professionalId}/edit`}
+        />
+      </PageBody>
     </AppShell>
   )
 }

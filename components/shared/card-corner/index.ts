@@ -1,5 +1,4 @@
 export {
-  CardCorner,
   CardCornerButton,
   CardCornerLink,
   CardEditButton,

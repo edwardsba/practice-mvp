@@ -3,17 +3,13 @@ import { notFound } from "next/navigation"
 
 import { TreatmentPlanView } from "@/components/treatment-plan/treatment-plan-view"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { TREATMENT_PLAN_STATUS_CONFIG } from "@/lib/status"
 import { clientNameToGreet } from "@/lib/clients/client-name"
 import { formatDate } from "@/lib/dates/format"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   loadTreatmentPlanForPractice,
   loadTreatmentPlanVersions,
@@ -31,7 +27,6 @@ import {
   loadProfessionalsByIds,
 } from "@/lib/medical-contacts/load"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
-
 
 function formatVersionDate(value: Date) {
   return value.toLocaleDateString("en-AU", {
@@ -60,7 +55,7 @@ export default async function TreatmentPlanViewPage({
   const plan = await loadTreatmentPlanForPractice(
     planId,
     clientId,
-    context.practiceId
+    context.practiceId,
   )
   if (!plan) {
     notFound()
@@ -71,7 +66,7 @@ export default async function TreatmentPlanViewPage({
       loadTreatmentPlanVersions(clientId, context.practiceId),
       getQuestionnaireEmailContext(
         context.practiceId,
-        context.practitionerProfileId
+        context.practitionerProfileId,
       ),
       loadActiveCrisisPlanSummary(clientId, context.practiceId),
       plan.medicationSupervisionJson
@@ -84,61 +79,59 @@ export default async function TreatmentPlanViewPage({
           context.practiceId,
           medication.supervisingProfessionalId
             ? [medication.supervisingProfessionalId]
-            : []
+            : [],
         )
       : []
   const medicationSupervision =
     plan.medicationSupervisionJson ??
     medicationSupervisionForTreatmentPlan(medication, supervisingProfessionals)
-  const medicationSupervisedLine =
-    formatTreatmentPlanMedicationLine(medicationSupervision)
+  const medicationSupervisedLine = formatTreatmentPlanMedicationLine(
+    medicationSupervision,
+  )
 
   const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   return (
     <AppShell>
-      <PageHeader
-        page="/clients/[client_id]/treatment-plan/[plan_id]"
-        data={{ clientId, clientName, planId }}
-        kicker="Treatment plan"
-        title={clientName}
-        summary={`Version ${plan.versionNumber} · ${formatDate(plan.createdAt)}`}
-        badge={
-          <StatusBadge
-            status={plan.isActive ? "active" : "superseded"}
-            statusMap={TREATMENT_PLAN_STATUS_CONFIG}
-          />
-        }
-      />
+      <PageBody page="/clients/[client_id]/treatment-plan/[plan_id]">
+        <PageHeader
+          page="/clients/[client_id]/treatment-plan/[plan_id]"
+          data={{ clientId, clientName, planId }}
+          kicker="Treatment plan"
+          title={clientName}
+          summary={`Version ${plan.versionNumber} · ${formatDate(plan.createdAt)}`}
+          badge={
+            <StatusBadge
+              status={plan.isActive ? "active" : "superseded"}
+              statusMap={TREATMENT_PLAN_STATUS_CONFIG}
+            />
+          }
+        />
 
-      <TreatmentPlanView
-        plan={plan}
-        clientId={clientId}
-        crisisPlanSummary={crisisPlanSummary}
-        medicationSupervisedLine={medicationSupervisedLine}
-        editHref={
-          plan.isActive
-            ? `/clients/${clientId}/treatment-plan/${planId}/edit`
-            : undefined
-        }
-        clientEmail={client.email?.trim() || null}
-        templateVariables={{
-          client_first_name: clientNameToGreet({
-            firstName: client.firstName,
-            preferredName: client.preferredName,
-          }),
-          practice_name: emailContext?.practiceName ?? "your practice",
-          practitioner_name:
-            emailContext?.practitionerName ?? "your practitioner",
-        }}
-        autoOpenSend={openSend === "1"}
-      />
+        <TreatmentPlanView
+          plan={plan}
+          clientId={clientId}
+          crisisPlanSummary={crisisPlanSummary}
+          medicationSupervisedLine={medicationSupervisedLine}
+          editHref={
+            plan.isActive
+              ? `/clients/${clientId}/treatment-plan/${planId}/edit`
+              : undefined
+          }
+          clientEmail={client.email?.trim() || null}
+          templateVariables={{
+            client_first_name: clientNameToGreet({
+              firstName: client.firstName,
+              preferredName: client.preferredName,
+            }),
+            practice_name: emailContext?.practiceName ?? "your practice",
+            practitioner_name:
+              emailContext?.practitionerName ?? "your practitioner",
+          }}
+          autoOpenSend={openSend === "1"}
+        />
 
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>Version history</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <SectionCard title="Version history">
           {versions.length === 0 ? (
             <p className="text-sm text-muted-foreground">No versions found.</p>
           ) : (
@@ -165,8 +158,8 @@ export default async function TreatmentPlanViewPage({
               ))}
             </ul>
           )}
-        </CardContent>
-      </Card>
+        </SectionCard>
+      </PageBody>
     </AppShell>
   )
 }

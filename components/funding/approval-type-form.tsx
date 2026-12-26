@@ -16,12 +16,7 @@ import {
   TextField,
 } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
 
 type ClaimTypeOption = {
@@ -91,16 +86,10 @@ export function ApprovalTypeForm({
       : String(initialValues.durationMonths)
 
   return (
-    <Card className="max-w-2xl">
-      <CardHeader>
-        <CardTitle>
-          {initialValues?.fundingApprovalTypeId
+    <SectionCard title={<>{initialValues?.fundingApprovalTypeId
             ? "Edit funding approval type"
-            : "Add funding approval type"}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form action={formAction} className="space-y-6">
+            : "Add funding approval type"}</>}>
+<form action={formAction} className="space-y-6">
           <input
             type="hidden"
             name="reporting_requirements"
@@ -172,10 +161,8 @@ export function ApprovalTypeForm({
               </Button>
             </div>
             {reports.map((report, index) => (
-              <div
-                key={index}
-                className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_2fr_auto]"
-              >
+              <CardGroup key={index}>
+              <div className="grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
                 <NumberField
                   id={`report_appointment_${index}`}
                   label="Appointment no."
@@ -236,6 +223,7 @@ export function ApprovalTypeForm({
                   </Button>
                 </div>
               </div>
+              </CardGroup>
             ))}
           </div>
 
@@ -254,7 +242,6 @@ export function ApprovalTypeForm({
             </Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+</SectionCard>
   )
 }

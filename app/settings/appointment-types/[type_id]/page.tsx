@@ -1,16 +1,12 @@
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   formatAppointmentTypeMode,
   formatAppointmentTypeStatus,
@@ -37,52 +33,62 @@ export default async function AppointmentTypeDetailPage({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/settings/appointment-types/[type_id]"
-        data={{ typeId, typeName: type.nickname }}
-        kicker="Appointment type"
-        title={type.nickname}
-        summary={`${formatAppointmentDuration(type.durationMinutes)} · ${type.claimTypeName ?? "No claim type"}`}
-      />
+      <PageBody page="/settings/appointment-types/[type_id]">
+        <PageHeader
+          page="/settings/appointment-types/[type_id]"
+          data={{ typeId, typeName: type.nickname }}
+          kicker="Appointment type"
+          title={type.nickname}
+          summary={`${formatAppointmentDuration(type.durationMinutes)} · ${type.claimTypeName ?? "No claim type"}`}
+        />
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Details</CardTitle>
-          <CardCorner>
+        <SectionCard
+          title="Details"
+          corner={
             <CardEditLink href={`/settings/appointment-types/${typeId}/edit`} />
-          </CardCorner>
-        </CardHeader>
-        <CardContent>
+          }
+        >
           <DetailList>
             <DetailLine label="Nickname" value={type.nickname} />
             <DetailLine label="Name" value={type.name} />
             <DetailLine
               label="Reference number"
-              value={type.referenceNumber?.trim() ? type.referenceNumber : <EmptyValue />}
+              value={
+                type.referenceNumber?.trim() ? (
+                  type.referenceNumber
+                ) : (
+                  <EmptyValue />
+                )
+              }
             />
             <DetailLine
               label="Claim type"
-              value={type.claimTypeName?.trim() ? type.claimTypeName : <EmptyValue />}
+              value={
+                type.claimTypeName?.trim() ? type.claimTypeName : <EmptyValue />
+              }
             />
-            <DetailLine label="Mode" value={formatAppointmentTypeMode(type.mode)} />
+            <DetailLine
+              label="Mode"
+              value={formatAppointmentTypeMode(type.mode)}
+            />
             <DetailLine
               label="Duration"
               value={formatAppointmentDuration(type.durationMinutes)}
             />
-            <DetailLine label="Status" value={formatAppointmentTypeStatus(type.status)} />
+            <DetailLine
+              label="Status"
+              value={formatAppointmentTypeStatus(type.status)}
+            />
             <DetailLine
               label="No-show fee type"
-              value={type.isNoShowType ? "Yes — used for no-show appointments" : "No"}
+              value={
+                type.isNoShowType ? "Yes — used for no-show appointments" : "No"
+              }
             />
           </DetailList>
-        </CardContent>
-      </Card>
+        </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Fee details</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <SectionCard title="Fee details">
           <RecordList
             page="/settings/appointment-types/[type_id]"
             empty="No fee rows configured."
@@ -109,8 +115,8 @@ export default async function AppointmentTypeDetailPage({
               },
             }))}
           />
-        </CardContent>
-      </Card>
+        </SectionCard>
+      </PageBody>
     </AppShell>
   )
 }

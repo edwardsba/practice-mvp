@@ -3,8 +3,14 @@ import { and, desc, eq } from "drizzle-orm"
 
 import { ReportForm } from "@/app/clients/[client_id]/reports/new/report-form"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { clients, practitionerProfiles, practices, treatmentPlans } from "@/db/schema"
+import {
+  clients,
+  practitionerProfiles,
+  practices,
+  treatmentPlans,
+} from "@/db/schema"
 import { getClientFundingApprovalsForReport } from "@/lib/actions/funding"
 import { loadActiveCrisisPlanSummary } from "@/lib/crisis-plans/load"
 import { getReportTypes } from "@/lib/actions/report-types"
@@ -41,7 +47,8 @@ export default async function NewReportPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName, preferredName: clients.preferredName,
+      lastName: clients.lastName,
+      preferredName: clients.preferredName,
       dateOfBirth: clients.dateOfBirth,
     })
     .from(clients)
@@ -49,8 +56,8 @@ export default async function NewReportPage({
       and(
         eq(clients.clientId, clientId),
         eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
-      )
+        eq(clients.isActive, true),
+      ),
     )
     .limit(1)
 
@@ -69,7 +76,10 @@ export default async function NewReportPage({
     })
     .from(practitionerProfiles)
     .where(
-      eq(practitionerProfiles.practitionerProfileId, context.practitionerProfileId)
+      eq(
+        practitionerProfiles.practitionerProfileId,
+        context.practitionerProfileId,
+      ),
     )
     .limit(1)
 
@@ -86,11 +96,12 @@ export default async function NewReportPage({
     notFound()
   }
 
-  const [fundingApprovals, reportTypes, sageSrInstanceOptions] = await Promise.all([
-    getClientFundingApprovalsForReport(clientId, context.practiceId),
-    getReportTypes(context.practiceId),
-    listSageSrDiagnosticReportInstanceOptions(clientId, context.practiceId),
-  ])
+  const [fundingApprovals, reportTypes, sageSrInstanceOptions] =
+    await Promise.all([
+      getClientFundingApprovalsForReport(clientId, context.practiceId),
+      getReportTypes(context.practiceId),
+      listSageSrDiagnosticReportInstanceOptions(clientId, context.practiceId),
+    ])
 
   const signatureDataUrl = practitioner.signatureImagePath
     ? await getSignatureAsDataUrl(practitioner.signatureImagePath)
@@ -109,8 +120,8 @@ export default async function NewReportPage({
         and(
           eq(treatmentPlans.clientId, clientId),
           eq(treatmentPlans.practiceId, context.practiceId),
-          eq(treatmentPlans.isActive, true)
-        )
+          eq(treatmentPlans.isActive, true),
+        ),
       )
       .orderBy(desc(treatmentPlans.versionNumber))
       .limit(1)
@@ -125,65 +136,70 @@ export default async function NewReportPage({
   const behaviouralTargets =
     (activePlan?.smartGoalsJson as { items?: string[] } | null)?.items ?? []
   const assistEnabled =
-    (activePlan?.ongoingAssessmentsJson as { assist?: boolean } | null)?.assist ?? false
-  const suicideAttempts = suicideAttemptItemsFromJson(activePlan?.suicideAttemptsJson)
+    (activePlan?.ongoingAssessmentsJson as { assist?: boolean } | null)
+      ?.assist ?? false
+  const suicideAttempts = suicideAttemptItemsFromJson(
+    activePlan?.suicideAttemptsJson,
+  )
   const crisisPlanDate = activeCrisisPlan?.dateOfPlan ?? null
 
   const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   return (
     <AppShell>
-      <div className="no-print">
-        <PageHeader
-          page="/clients/[client_id]/reports/new"
-          data={{ clientId, clientName }}
-          kicker="New report"
-          title={clientName}
-        />
-      </div>
+      <PageBody page="/clients/[client_id]/reports/new">
+        <div className="no-print">
+          <PageHeader
+            page="/clients/[client_id]/reports/new"
+            data={{ clientId, clientName }}
+            kicker="New report"
+            title={clientName}
+          />
+        </div>
 
-      <ReportForm
-        clientId={clientId}
-        fundingApprovals={fundingApprovals}
-        reportTypes={reportTypes}
-        sageSrInstanceOptions={sageSrInstanceOptions}
-        initialFundingApprovalId={initialFundingApprovalId ?? null}
-        initialRequirementId={initialRequirementId ?? null}
-        initialSnapshot={{
-          client: {
-            firstName: client.firstName,
-            lastName: client.lastName,
-            dateOfBirth: client.dateOfBirth,
-          },
-          practitioner: {
-            title: practitioner.title,
-            fullName: formatPractitionerName(practitioner),
-            displayName: formatPractitionerFormalName(practitioner),
-            signatureDataUrl,
-          },
-          practice: {
-            practiceName: practice.practiceName,
-            practiceAddress: practice.practiceAddress ?? null,
-          },
-          recipient: null,
-          fundingApproval: null,
-          therapeuticTarget: null,
-          behaviouralTargets: [],
-          assistEnabled: false,
-          suicideAttempts: [],
-          crisisPlanDate: null,
-        }}
-        existingDraftReportId={null}
-        previousVersionId={null}
-        therapeuticTarget={therapeuticTarget}
-        behaviouralTargets={behaviouralTargets}
-        assistEnabled={assistEnabled}
-        suicideAttempts={suicideAttempts}
-        crisisPlanDate={crisisPlanDate}
-        navPage="/clients/[client_id]/reports/new"
-        navData={{ clientId, clientName }}
-        cancelHref={`/clients/${clientId}/reports`}
-      />
+        <ReportForm
+          clientId={clientId}
+          fundingApprovals={fundingApprovals}
+          reportTypes={reportTypes}
+          sageSrInstanceOptions={sageSrInstanceOptions}
+          initialFundingApprovalId={initialFundingApprovalId ?? null}
+          initialRequirementId={initialRequirementId ?? null}
+          initialSnapshot={{
+            client: {
+              firstName: client.firstName,
+              lastName: client.lastName,
+              dateOfBirth: client.dateOfBirth,
+            },
+            practitioner: {
+              title: practitioner.title,
+              fullName: formatPractitionerName(practitioner),
+              displayName: formatPractitionerFormalName(practitioner),
+              signatureDataUrl,
+            },
+            practice: {
+              practiceName: practice.practiceName,
+              practiceAddress: practice.practiceAddress ?? null,
+            },
+            recipient: null,
+            fundingApproval: null,
+            therapeuticTarget: null,
+            behaviouralTargets: [],
+            assistEnabled: false,
+            suicideAttempts: [],
+            crisisPlanDate: null,
+          }}
+          existingDraftReportId={null}
+          previousVersionId={null}
+          therapeuticTarget={therapeuticTarget}
+          behaviouralTargets={behaviouralTargets}
+          assistEnabled={assistEnabled}
+          suicideAttempts={suicideAttempts}
+          crisisPlanDate={crisisPlanDate}
+          navPage="/clients/[client_id]/reports/new"
+          navData={{ clientId, clientName }}
+          cancelHref={`/clients/${clientId}/reports`}
+        />
+      </PageBody>
     </AppShell>
   )
 }

@@ -3,7 +3,8 @@
 import { useState } from "react"
 
 import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
-import { ClientPanel } from "@/components/clients/client-panel"
+import { CardEditButton } from "@/components/shared/card-corner"
+import { SectionCard } from "@/components/shared/section-card"
 import {
   DetailLine,
   DetailList,
@@ -15,7 +16,6 @@ import type { IdentityFields } from "@/lib/client-background/types"
 import { formatCommunicationSummary } from "@/lib/clients/communication-summary"
 import { formatAustralianPhone } from "@/lib/format/phone"
 import { useSectionHighlight } from "@/lib/ui/use-section-highlight"
-import { cn } from "@/lib/utils"
 
 /**
  * Client page Contact details card (FM-12, FM-13):
@@ -43,9 +43,13 @@ export function ClientContactDetailsCard({
   const { highlightClass, triggerHighlight } = useSectionHighlight()
 
   const contact =
-    contactOverride?.basis === initialContact ? contactOverride.value : initialContact
+    contactOverride?.basis === initialContact
+      ? contactOverride.value
+      : initialContact
   const identity =
-    identityOverride?.basis === initialIdentity ? identityOverride.value : initialIdentity
+    identityOverride?.basis === initialIdentity
+      ? identityOverride.value
+      : initialIdentity
 
   const communicationLine = formatCommunicationSummary({
     commsOptOut: contact.commsOptOut,
@@ -58,11 +62,10 @@ export function ClientContactDetailsCard({
 
   return (
     <>
-      <ClientPanel
+      <SectionCard
         title="Contact details"
-        control="edit"
-        onEdit={() => setOpen(true)}
-        className={cn("transition-colors duration-300", highlightClass("contact"))}
+        highlighted={Boolean(highlightClass("contact"))}
+        corner={<CardEditButton onClick={() => setOpen(true)} />}
       >
         <DetailList>
           <DetailLine
@@ -92,7 +95,7 @@ export function ClientContactDetailsCard({
             }
           />
         </DetailList>
-      </ClientPanel>
+      </SectionCard>
 
       {open ? (
         <PersonalDetailsPanel
@@ -101,8 +104,14 @@ export function ClientContactDetailsCard({
           identity={identity}
           initialSection="contact"
           onSaved={(updated) => {
-            setContactOverride({ basis: initialContact, value: updated.contact })
-            setIdentityOverride({ basis: initialIdentity, value: updated.identity })
+            setContactOverride({
+              basis: initialContact,
+              value: updated.contact,
+            })
+            setIdentityOverride({
+              basis: initialIdentity,
+              value: updated.identity,
+            })
             triggerHighlight("contact")
           }}
           onClose={() => setOpen(false)}

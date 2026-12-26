@@ -7,6 +7,7 @@ import {
   DetailLine,
   DetailList,
 } from "@/components/shared/details"
+import { FoldingCard, SectionCards } from "@/components/shared/section-card"
 import type {
   AnswerDisplay,
   AnswerSection,
@@ -32,7 +33,11 @@ function AnswerCell({ answer }: { answer: AnswerDisplay }) {
   )
 }
 
-export function AnswerSections({ sections }: { sections: AnswerSection[] }) {
+export function AnswerSections({
+  sections,
+}: {
+  sections: AnswerSection[]
+}) {
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(
     () =>
       Object.fromEntries(
@@ -50,7 +55,7 @@ export function AnswerSections({ sections }: { sections: AnswerSection[] }) {
   const lettered = sections.some((section) => section.letter != null)
 
   return (
-    <div className="space-y-3">
+    <SectionCards>
       {sections.map((section) => {
         const open = !section.skipped && Boolean(openSections[section.groupLabel])
         const heading =
@@ -59,85 +64,65 @@ export function AnswerSections({ sections }: { sections: AnswerSection[] }) {
             : section.title
 
         return (
-          <section
+          <FoldingCard
             key={section.groupLabel || "responses"}
-            className="rounded-lg border"
+            page="/clients/[client_id]/results/[result_id]"
+            title={lettered && section.letter != null ? section.title : heading}
+            letter={
+              lettered && section.letter != null
+                ? { letter: section.letter, status: "not_started" }
+                : undefined
+            }
+            notAsked={section.skipped}
+            open={open}
+            onOpenChange={() => {
+              if (!section.skipped) toggle(section.groupLabel)
+            }}
           >
-            <h2>
-              <button
-                type="button"
-                className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left"
-                aria-expanded={section.skipped ? false : open}
-                disabled={section.skipped}
-                onClick={() => {
-                  if (!section.skipped) toggle(section.groupLabel)
-                }}
-              >
-                {lettered && section.letter != null ? (
-                  <span className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-md border text-sm font-semibold">
-                    {section.letter}
-                  </span>
-                ) : null}
-                <span className="flex-1 text-sm font-semibold">
-                  {lettered && section.letter != null ? section.title : heading}
-                </span>
-                {section.skipped ? (
-                  <span className="text-xs text-muted-foreground">Not asked</span>
-                ) : (
-                  <span className="text-muted-foreground" aria-hidden>
-                    {open ? "▾" : "▸"}
-                  </span>
-                )}
-              </button>
-            </h2>
-            {open ? (
-              <div className="border-t px-4 py-2.5">
-                <DetailList wideLabel>
-                  {section.rows.map((row, index) => {
-                    if (row.kind === "subheading") {
-                      return (
-                        <DetailLine
-                          key={`sub-${section.letter ?? "q"}-${index}-${row.label}`}
-                          indent={row.indent ?? 0}
-                          label={
-                            <span className="text-[11px] font-medium tracking-wide uppercase">
-                              {row.label}
-                            </span>
-                          }
-                        />
+            <DetailList wideLabel>
+              {section.rows.map((row, index) => {
+                if (row.kind === "subheading") {
+                  return (
+                    <DetailLine
+                      key={`sub-${section.letter ?? "q"}-${index}-${row.label}`}
+                      indent={row.indent ?? 0}
+                      label={
+                        <span className="text-[11px] font-medium tracking-wide uppercase">
+                          {row.label}
+                        </span>
+                      }
+                    />
+                  )
+                }
+
+                const indent = row.depth >= 2 ? 2 : row.depth === 1 ? 1 : 0
+                return (
+                  <DetailLine
+                    key={`${row.elementKey}-${index}`}
+                    indent={indent}
+                    label={
+                      <>
+                        {row.reference ? (
+                          <span className="mr-2">{row.reference}</span>
+                        ) : null}
+                        <span>{row.question}</span>
+                        {row.noLongerAsked ? (
+                          <span> (no longer asked)</span>
+                        ) : null}
+                      </>
+                    }
+                    value={
+                      row.answer.kind === "none" ? undefined : (
+                        <AnswerCell answer={row.answer} />
                       )
                     }
-
-                    const indent = row.depth >= 2 ? 2 : row.depth === 1 ? 1 : 0
-                    return (
-                      <DetailLine
-                        key={`${row.elementKey}-${index}`}
-                        indent={indent}
-                        label={
-                          <>
-                            {row.reference ? (
-                              <span className="mr-2">{row.reference}</span>
-                            ) : null}
-                            <span>{row.question}</span>
-                            {row.noLongerAsked ? (
-                              <span> (no longer asked)</span>
-                            ) : null}
-                          </>
-                        }
-                        value={
-                          row.answer.kind === "none" ? undefined : (
-                            <AnswerCell answer={row.answer} />
-                          )
-                        }
-                      />
-                    )
-                  })}
-                </DetailList>
-              </div>
-            ) : null}
-          </section>
+                  />
+                )
+              })}
+            </DetailList>
+          </FoldingCard>
         )
       })}
-    </div>
+    </SectionCards>
   )
 }

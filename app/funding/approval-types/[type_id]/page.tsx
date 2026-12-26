@@ -1,15 +1,11 @@
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { SectionCard } from "@/components/shared/section-card"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { getFundingApprovalTypeById } from "@/lib/actions/funding"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -29,32 +25,35 @@ export default async function FundingApprovalTypeDetailPage({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/funding/approval-types/[type_id]"
-        data={{ typeId, typeName: type.name }}
-        kicker="Funding approval type"
-        title={type.name}
-        summary={type.claimTypeName ?? "No claim type set"}
-      />
+      <PageBody page="/funding/approval-types/[type_id]">
+        <PageHeader
+          page="/funding/approval-types/[type_id]"
+          data={{ typeId, typeName: type.name }}
+          kicker="Funding approval type"
+          title={type.name}
+          summary={type.claimTypeName ?? "No claim type set"}
+        />
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Details</CardTitle>
-          <CardCorner>
+        <SectionCard
+          title="Details"
+          corner={
             <CardEditLink href={`/funding/approval-types/${typeId}/edit`} />
-          </CardCorner>
-        </CardHeader>
-        <CardContent>
+          }
+        >
           <DetailList>
             <DetailLine label="Approval type name" value={type.name} />
             <DetailLine
               label="Claim type"
-              value={type.claimTypeName?.trim() ? type.claimTypeName : <EmptyValue />}
+              value={
+                type.claimTypeName?.trim() ? type.claimTypeName : <EmptyValue />
+              }
             />
             <DetailLine
               label="Duration to expiry"
               value={
-                type.durationMonths ? `${type.durationMonths} months` : "No limit"
+                type.durationMonths
+                  ? `${type.durationMonths} months`
+                  : "No limit"
               }
             />
             <DetailLine
@@ -68,14 +67,9 @@ export default async function FundingApprovalTypeDetailPage({
               }
             />
           </DetailList>
-        </CardContent>
-      </Card>
+        </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Reporting requirements</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <SectionCard title="Reporting requirements">
           <RecordList
             page="/funding/approval-types/[type_id]"
             empty="No reporting requirements configured."
@@ -91,8 +85,8 @@ export default async function FundingApprovalTypeDetailPage({
               },
             }))}
           />
-        </CardContent>
-      </Card>
+        </SectionCard>
+      </PageBody>
     </AppShell>
   )
 }

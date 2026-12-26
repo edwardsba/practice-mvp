@@ -1,13 +1,5 @@
 "use client"
 
-import { useState } from "react"
-
-import {
-  createEventAction,
-  deleteEventAction,
-  updateEventAction,
-} from "@/app/clients/[client_id]/background/actions"
-import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   SaveRow,
   SelectField,
@@ -16,7 +8,6 @@ import {
   TextField,
 } from "@/components/client-background/fields"
 import { FlexibleDateField } from "@/components/shared/date-fields"
-import { AnswerTag } from "@/components/client-background/medication-stressors"
 import {
   DetailLine,
   DetailList,
@@ -24,29 +15,24 @@ import {
   LongTextValue,
 } from "@/components/shared/details"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { CardGroup } from "@/components/shared/section-card"
+import { resolvedAbout } from "@/lib/client-background/interview-history"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
-  HISTORY_QUESTION_GROUPS,
-  HISTORY_QUESTIONS,
-  backgroundInterviewSourceLine,
-  eventsForQuestion,
-  resolvedAbout,
-  type BackgroundInterviewAnswerSource,
-  type HistoryQuestionKey,
-  type ScreeningAnswer,
-} from "@/lib/client-background/interview-history"
-import { compareEventsChronologically, describeClientAge, formatPartialWhen, lifeStageAtStart } from "@/lib/client-background/age"
+  describeClientAge,
+  formatPartialWhen,
+  lifeStageAtStart,
+} from "@/lib/client-background/age"
 import { displayedAge } from "@/lib/dates/age"
-import { formatPartialDate, parsePartialDate, precisionForPartialDate } from "@/lib/dates/partial-date"
-import { conditionGroups, matchingConditionGroup, personKey, samePerson } from "@/lib/client-background/condition-groups"
-import { entryDetailGap, isConditionEvent, isTreatmentEvent, treatmentNeedsLink, treatmentsForCondition } from "@/lib/client-background/history-links"
+import {
+  formatPartialDate,
+  parsePartialDate,
+  precisionForPartialDate,
+} from "@/lib/dates/partial-date"
+import {
+  entryDetailGap,
+  isTreatmentEvent,
+  treatmentNeedsLink,
+} from "@/lib/client-background/history-links"
 import { PrescriberField } from "@/components/medical-contacts/prescriber-field"
 import type { ProfessionalOption } from "@/lib/client-background/professionals"
 import { personName } from "@/lib/client-background/tree"
@@ -55,7 +41,6 @@ import {
   ADMISSION_TYPE_LABELS,
   EVENT_TYPES,
   EVENT_TYPE_LABELS,
-  emptyEvent,
   RESOLVED_OR_ONGOING,
   SELF_HARM_TYPES,
   SELF_HARM_TYPE_LABELS,
@@ -67,398 +52,6 @@ import {
 } from "@/lib/client-background/types"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
-
-type HistoryView = "chronological" | "interview"
-
-export function HistorySection({
-  clientId,
-  dateOfBirth,
-  events,
-  relationships,
-  interviewSource,
-  medicalContacts = [],
-  professionals,
-}: {
-  clientId: string
-  dateOfBirth: string | null
-  events: EventRecord[]
-  relationships: RelationshipRecord[]
-  interviewSource: BackgroundInterviewAnswerSource | null
-  medicalContacts?: ProfessionalOption[]
-  professionals: ProfessionalOption[]
-}) {
-  const [entries, setEntries] = useState(events)
-  const [view, setView] = useState<HistoryView>("chronological")
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [mobileScreen, setMobileScreen] = useState<"list" | "detail" | "edit">("list")
-  const [draft, setDraft] = useState<EventRecord | null>(null)
-  const [isNew, setIsNew] = useState(false)
-  const [editing, setEditing] = useState(false)
-  const [pickerOpen, setPickerOpen] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [confirmRemove, setConfirmRemove] = useState(false)
-
-  function select(entry: EventRecord, startEditing = false) {
-    setIsNew(false)
-    setSelectedId(entry.eventRecordId)
-    setDraft({ ...entry })
-    setEditing(startEditing)
-    setMobileScreen(startEditing ? "edit" : "detail")
-    setError(null)
-  }
-
-  function add(eventType: EventType, about?: EventRecord["about"]) {
-    setPickerOpen(false)
-    setError(null)
-    setIsNew(true)
-    setSelectedId(null)
-    setDraft({
-      ...emptyEvent(eventType, 0),
-      eventRecordId: "",
-      ...(about ? { about } : {}),
-    })
-    setEditing(true)
-    setMobileScreen("edit")
-  }
-
-  function addForQuestion(key: HistoryQuestionKey) {
-    const question = HISTORY_QUESTIONS[key]
-    if (!question.eventType) return
-    add(question.eventType, question.about)
-  }
-
-  async function save() {
-    if (!draft) return
-    setPending(true)
-    setError(null)
-    const result = isNew ? await createEventAction(clientId, draft) : await updateEventAction(clientId, draft)
-    setPending(false)
-    if (result.error || !result.event) {
-      setError(result.error ?? "Could not save this entry.")
-      return
-    }
-    setEntries((current) =>
-      isNew
-        ? [...current, result.event!]
-        : current.map((entry) => (entry.eventRecordId === result.event!.eventRecordId ? result.event! : entry))
-    )
-    const created = isNew
-    setIsNew(false)
-    setSelectedId(result.event.eventRecordId)
-    setDraft(result.event)
-    setEditing(false)
-    setMobileScreen(created ? "list" : "detail")
-  }
-
-  function cancel() {
-    if (isNew) {
-      setIsNew(false)
-      setDraft(null)
-      setSelectedId(null)
-      setEditing(false)
-      setMobileScreen("list")
-      setError(null)
-      return
-    }
-    const saved = entries.find((entry) => entry.eventRecordId === draft?.eventRecordId)
-    if (saved) setDraft({ ...saved })
-    setEditing(false)
-    setMobileScreen((current) => (current === "edit" ? "detail" : current))
-    setError(null)
-  }
-
-  async function remove() {
-    if (!draft) return
-    setConfirmRemove(true)
-  }
-
-  async function confirmRemoveEntry() {
-    if (!draft) return
-    setPending(true)
-    setError(null)
-    const result = await deleteEventAction(clientId, draft.eventRecordId)
-    setPending(false)
-    if (result.error) {
-      setError(result.error)
-      return
-    }
-    setEntries((current) => current.filter((entry) => entry.eventRecordId !== draft.eventRecordId))
-    setSelectedId(null)
-    setDraft(null)
-    setEditing(false)
-    setMobileScreen("list")
-  }
-
-  function leaveRecord() {
-    if (editing) {
-      cancel()
-      return
-    }
-    setMobileScreen("list")
-  }
-
-  const chronological = [...entries].sort((a, b) => compareEventsChronologically(a, b, dateOfBirth))
-
-  function renderPanel() {
-    return (
-        <HistoryPanel
-        draft={draft}
-        editing={editing}
-        pending={pending}
-        error={error}
-        dateOfBirth={dateOfBirth}
-        relationships={relationships}
-        events={entries}
-        clientId={clientId}
-        medicalContacts={medicalContacts}
-        professionals={professionals}
-        onEdit={() => {
-          setEditing(true)
-          setMobileScreen("edit")
-        }}
-        onCancel={cancel}
-        onBack={leaveRecord}
-        backLabel={editing ? "← Back" : "← Back to list"}
-        isNew={isNew}
-        onChange={setDraft}
-        onSave={() => void save()}
-        onRemove={() => void remove()}
-      />
-    )
-  }
-
-  return (
-    <div className="min-w-0 space-y-4">
-      <div className={mobileScreen === "list" ? "block" : "hidden lg:block"}>
-        <HistoryViewSwitch view={view} onChange={setView} />
-      </div>
-      <div className="lg:grid lg:grid-cols-2 lg:gap-4">
-        <div className={mobileScreen === "list" ? "min-w-0 space-y-5 lg:max-h-[75dvh] lg:overflow-y-auto lg:pr-1" : "hidden min-w-0 space-y-5 lg:block lg:max-h-[75dvh] lg:overflow-y-auto lg:pr-1"}>
-          {error && !draft ? <p className="text-sm text-destructive">{error}</p> : null}
-          {view === "chronological" ? (
-            <section className="space-y-2">
-              <Button type="button" size="sm" disabled={pending} onClick={() => setPickerOpen(true)}>
-                + Add entry
-              </Button>
-              {chronological.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nothing recorded</p>
-              ) : (
-                <ul className="space-y-1">
-                  {chronological.map((entry) => (
-                    <li key={entry.eventRecordId} className="space-y-1">
-                      <HistoryRow
-                        entry={entry}
-                        active={entry.eventRecordId === selectedId}
-                        dateOfBirth={dateOfBirth}
-                        relationships={relationships}
-                        onSelect={() => select(entry)}
-                      />
-                      {isConditionEvent(entry.eventType) ? (
-                        <ul className="ml-4 space-y-1 border-l pl-3">
-                          {treatmentsForCondition(entries, entry.eventRecordId).map((treatment) => (
-                            <li key={treatment.eventRecordId}>
-                              <HistoryRow
-                                entry={treatment}
-                                active={treatment.eventRecordId === selectedId}
-                                dateOfBirth={dateOfBirth}
-                                relationships={relationships}
-                                onSelect={() => select(treatment)}
-                              />
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          ) : (
-            <InterviewOrderList
-              dateOfBirth={dateOfBirth}
-              entries={entries}
-              relationships={relationships}
-              selectedId={selectedId}
-              pending={pending}
-              interviewSource={interviewSource}
-              allEntries={entries}
-              onSelect={select}
-              onAdd={addForQuestion}
-            />
-          )}
-        </div>
-        <div className={mobileScreen === "list" ? "hidden min-w-0 lg:block" : "min-w-0"}>{renderPanel()}</div>
-      </div>
-      <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add entry</DialogTitle>
-            <DialogDescription>Choose the event type for this entry.</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-2">
-            {EVENT_TYPES.filter((eventType) => eventType !== "family_events").map((eventType) => (
-              <Button key={eventType} type="button" variant="outline" disabled={pending} onClick={() => void add(eventType)}>
-                {EVENT_TYPE_LABELS[eventType]}
-              </Button>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
-      <ConfirmDialog
-        open={confirmRemove}
-        onOpenChange={setConfirmRemove}
-        title="Remove this history entry?"
-        description="This removes the entry from the client's history. This can't be undone."
-        confirmLabel="Remove"
-        onConfirm={() => confirmRemoveEntry()}
-      />
-    </div>
-  )
-}
-
-function InterviewOrderList({
-  dateOfBirth,
-  entries,
-  relationships,
-  selectedId,
-  pending,
-  interviewSource,
-  allEntries,
-  onSelect,
-  onAdd,
-}: {
-  dateOfBirth: string | null
-  entries: EventRecord[]
-  relationships: RelationshipRecord[]
-  selectedId: string | null
-  pending: boolean
-  interviewSource: BackgroundInterviewAnswerSource | null
-  allEntries: EventRecord[]
-  onSelect: (entry: EventRecord) => void
-  onAdd: (key: HistoryQuestionKey) => void
-}) {
-  return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">{backgroundInterviewSourceLine(interviewSource)}</p>
-      {HISTORY_QUESTION_GROUPS.map((group) => (
-        <Card key={group.title}>
-          <CardHeader>
-            <CardTitle>{group.title}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {group.keys.map((key) => {
-              const question = HISTORY_QUESTIONS[key]
-              const matched = eventsForQuestion(entries, key, dateOfBirth)
-              const listed = question.eventType && isTreatmentEvent(question.eventType)
-                ? matched.filter((entry) => treatmentNeedsLink(entry))
-                : matched
-              const shown: ScreeningAnswer | null = listed.length > 0 ? "yes" : (interviewSource?.screening[key] ?? null)
-              return (
-                <div key={key} className="space-y-2">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="text-sm font-medium">{question.label}</h3>
-                    <AnswerTag answer={shown} />
-                  </div>
-                  {listed.length > 0 ? (
-                    <ul className="space-y-1">
-                      {listed.map((entry) => (
-                        <li key={entry.eventRecordId} className="space-y-1">
-                          <HistoryRow
-                            entry={entry}
-                            active={entry.eventRecordId === selectedId}
-                            dateOfBirth={dateOfBirth}
-                            relationships={relationships}
-                            onSelect={() => onSelect(entry)}
-                          />
-                          {isConditionEvent(entry.eventType) ? (
-                            <ul className="ml-4 space-y-1 border-l pl-3">
-                              {treatmentsForCondition(allEntries, entry.eventRecordId).map((treatment) => (
-                                <li key={treatment.eventRecordId}>
-                                  <HistoryRow
-                                    entry={treatment}
-                                    active={treatment.eventRecordId === selectedId}
-                                    dateOfBirth={dateOfBirth}
-                                    relationships={relationships}
-                                    onSelect={() => onSelect(treatment)}
-                                  />
-                                </li>
-                              ))}
-                            </ul>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  {question.eventType && shown === "yes" ? (
-                    <Button type="button" size="sm" disabled={pending} onClick={() => onAdd(key)}>
-                      + Add entry
-                    </Button>
-                  ) : null}
-                </div>
-              )
-            })}
-          </CardContent>
-        </Card>
-      ))}
-    </div>
-  )
-}
-
-function HistoryViewSwitch({ view, onChange }: { view: HistoryView; onChange: (view: HistoryView) => void }) {
-  const options: { id: HistoryView; label: string }[] = [
-    { id: "chronological", label: "Chronological" },
-    { id: "interview", label: "Interview order" },
-  ]
-  return (
-    <div className="inline-flex rounded-lg bg-muted p-1" role="group" aria-label="History view">
-      {options.map((option) => (
-        <button
-          key={option.id}
-          type="button"
-          aria-pressed={view === option.id}
-          className={cn(
-            "rounded-md px-3 py-1.5 text-sm font-medium",
-            view === option.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
-          )}
-          onClick={() => onChange(option.id)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-function HistoryRow({
-  entry,
-  active,
-  dateOfBirth,
-  relationships,
-  onSelect,
-}: {
-  entry: EventRecord
-  active: boolean
-  dateOfBirth: string | null
-  relationships: RelationshipRecord[]
-  onSelect: () => void
-}) {
-  return (
-      <button
-        type="button"
-        className={cn("w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted", active && "bg-muted font-medium")}
-        onClick={onSelect}
-      >
-        <span className="flex items-center gap-2">
-          <span className="block truncate">{entryListLabel(entry)}</span>
-          <HistoryTags entry={entry} />
-        </span>
-        <span className="block text-xs text-muted-foreground">
-          {rowWhen(entry, dateOfBirth)} · {attributionLabel(entry, relationships)}
-        </span>
-      </button>
-  )
-}
 
 export function HistoryPanel({
   draft,
@@ -503,62 +96,94 @@ export function HistoryPanel({
 }) {
   if (!draft) {
     return (
-      <div className="flex min-h-48 items-center justify-center rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-        Select an entry from the list, or add a new one
-      </div>
+      <CardGroup>
+        <p className="text-center text-sm text-muted-foreground">
+          Select an entry from the list, or add a new one
+        </p>
+      </CardGroup>
     )
   }
 
   return (
     <div className="min-w-0 space-y-4">
       {hideBack ? null : (
-        <Button type="button" variant="ghost" size="sm" className="min-h-11 lg:hidden" onClick={onBack}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="min-h-11 lg:hidden"
+          onClick={onBack}
+        >
           {backLabel}
         </Button>
       )}
-      <div className="min-w-0 space-y-4 rounded-md border p-4">
-      <div className="flex items-start justify-between gap-3">
-        <p className="font-medium">{entryListLabel(draft)}</p>
-        {editing ? null : (
-          <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={onEdit}>
-            Edit
-          </Button>
-        )}
-      </div>
-      {editing ? (
-        <>
-          <EventEditor
+      <CardGroup>
+        <div className="flex items-start justify-between gap-3">
+          <p className="font-medium">{entryListLabel(draft)}</p>
+          {editing ? null : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-11"
+              onClick={onEdit}
+            >
+              Edit
+            </Button>
+          )}
+        </div>
+        {editing ? (
+          <>
+            <EventEditor
+              draft={draft}
+              dateOfBirth={dateOfBirth}
+              relationships={relationships}
+              events={events}
+              clientId={clientId}
+              medicalContacts={medicalContacts}
+              professionals={professionals}
+              onChange={onChange}
+            />
+            <SaveRow
+              pending={pending}
+              error={error}
+              onSave={onSave}
+              extra={
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="min-h-11"
+                    disabled={pending}
+                    onClick={onCancel}
+                  >
+                    Cancel
+                  </Button>
+                  {isNew ? null : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="min-h-11"
+                      disabled={pending}
+                      onClick={onRemove}
+                    >
+                      Remove
+                    </Button>
+                  )}
+                </>
+              }
+            />
+          </>
+        ) : (
+          <EventReadOnly
             draft={draft}
             dateOfBirth={dateOfBirth}
             relationships={relationships}
-            events={events}
-            clientId={clientId}
-            medicalContacts={medicalContacts}
-            professionals={professionals}
-            onChange={onChange}
           />
-          <SaveRow
-            pending={pending}
-            error={error}
-            onSave={onSave}
-            extra={
-              <>
-                <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={pending} onClick={onCancel}>
-                  Cancel
-                </Button>
-                {isNew ? null : (
-                  <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={pending} onClick={onRemove}>
-                    Remove
-                  </Button>
-                )}
-              </>
-            }
-          />
-        </>
-      ) : (
-        <EventReadOnly draft={draft} dateOfBirth={dateOfBirth} relationships={relationships} />
-      )}
-      </div>
+        )}
+      </CardGroup>
     </div>
   )
 }
@@ -567,16 +192,26 @@ export function HistoryTags({ entry }: { entry: EventRecord }) {
   const gap = entryDetailGap(entry)
   return (
     <>
-      {gap ? <span className={cn("shrink-0", statusColours.attention.pill)}>Needs detail</span> : null}
+      {gap ? (
+        <span className={cn("shrink-0", statusColours.attention.pill)}>
+          Needs detail
+        </span>
+      ) : null}
       {treatmentNeedsLink(entry) ? (
-        <span className={cn("shrink-0", statusColours.attention.pill)}>Not linked</span>
+        <span className={cn("shrink-0", statusColours.attention.pill)}>
+          Not linked
+        </span>
       ) : null}
     </>
   )
 }
 
 function keptGroupId(episodes: EventRecord[], current: string | null): string {
-  const stored = episodes.find((episode) => episode.conditionGroupId && !episode.conditionGroupId.startsWith("title:"))?.conditionGroupId
+  const stored = episodes.find(
+    (episode) =>
+      episode.conditionGroupId &&
+      !episode.conditionGroupId.startsWith("title:"),
+  )?.conditionGroupId
   if (stored) return stored
   if (current && !current.startsWith("title:")) return current
   return crypto.randomUUID()
@@ -589,7 +224,7 @@ function entryListLabel(entry: Pick<EventRecord, "title" | "eventType">) {
 export function historyEntryLines(
   entry: EventRecord,
   dateOfBirth: string | null,
-  relationships: RelationshipRecord[]
+  relationships: RelationshipRecord[],
 ) {
   return {
     title: entryListLabel(entry),
@@ -597,34 +232,54 @@ export function historyEntryLines(
   }
 }
 
-function ageText(dateOfBirth: string | null, precision: EventRecord["startPrecision"], value: string) {
+function ageText(
+  dateOfBirth: string | null,
+  precision: EventRecord["startPrecision"],
+  value: string,
+) {
   return displayedAge(describeClientAge(dateOfBirth, precision, value))
 }
 
 function storedPartial(value: string) {
   const parsed = parsePartialDate(value)
-  return { precision: precisionForPartialDate(parsed), value: formatPartialDate(parsed) }
+  return {
+    precision: precisionForPartialDate(parsed),
+    value: formatPartialDate(parsed),
+  }
 }
 
 function rowWhen(entry: EventRecord, dateOfBirth: string | null) {
   const formatted = formatPartialWhen(entry.startPrecision, entry.startValue)
-  const described = describeClientAge(dateOfBirth, entry.startPrecision, entry.startValue)
+  const described = describeClientAge(
+    dateOfBirth,
+    entry.startPrecision,
+    entry.startValue,
+  )
   const ageLabel = displayedAge(described)
   if (!formatted && described.kind === "none") return "Date not recorded"
   if (entry.startPrecision === "age") return formatted || "Date not recorded"
   if (described.kind === "before_birth") {
-    return formatted ? `Before client was born · ${formatted}` : "Before client was born"
+    return formatted
+      ? `Before client was born · ${formatted}`
+      : "Before client was born"
   }
-  if (described.kind === "exact" && formatted) return `Age ${described.years} · ${formatted}`
-  if (described.kind === "approximate" && formatted) return `Age ~${described.years} · ${formatted}`
+  if (described.kind === "exact" && formatted)
+    return `Age ${described.years} · ${formatted}`
+  if (described.kind === "approximate" && formatted)
+    return `Age ~${described.years} · ${formatted}`
   if (ageLabel && formatted) return `${ageLabel} · ${formatted}`
   if (ageLabel) return ageLabel
   return formatted
 }
 
-function attributionLabel(entry: EventRecord, relationships: RelationshipRecord[]) {
+function attributionLabel(
+  entry: EventRecord,
+  relationships: RelationshipRecord[],
+) {
   if (resolvedAbout(entry) === "self") return "Self"
-  const person = relationships.find((item) => item.relationshipRecordId === entry.relationshipRecordId)
+  const person = relationships.find(
+    (item) => item.relationshipRecordId === entry.relationshipRecordId,
+  )
   if (person) return personName(person)
   return entry.aboutOther.trim() || "Significant other"
 }
@@ -643,8 +298,14 @@ function EventReadOnly({
   dateOfBirth: string | null
   relationships: RelationshipRecord[]
 }) {
-  const stage = lifeStageAtStart(dateOfBirth, draft.startPrecision, draft.startValue)
-  const linked = relationships.find((person) => person.relationshipRecordId === draft.relationshipRecordId)
+  const stage = lifeStageAtStart(
+    dateOfBirth,
+    draft.startPrecision,
+    draft.startValue,
+  )
+  const linked = relationships.find(
+    (person) => person.relationshipRecordId === draft.relationshipRecordId,
+  )
 
   return (
     <div>
@@ -656,40 +317,74 @@ function EventReadOnly({
         {resolvedAbout(draft) === "significant_other" ? (
           <DetailLine
             label="Who"
-            value={(linked ? personName(linked) : draft.aboutOther).trim() || <EmptyValue />}
+            value={
+              (linked ? personName(linked) : draft.aboutOther).trim() || (
+                <EmptyValue />
+              )
+            }
           />
         ) : null}
-        <DetailLine label="Event type" value={EVENT_TYPE_LABELS[draft.eventType]} />
+        <DetailLine
+          label="Event type"
+          value={EVENT_TYPE_LABELS[draft.eventType]}
+        />
         {draft.eventType === "self_harm" ? (
           <DetailLine
             label="Type of self-harm behaviour"
             value={
-              draft.selfHarmType ? SELF_HARM_TYPE_LABELS[draft.selfHarmType] : <EmptyValue />
+              draft.selfHarmType ? (
+                SELF_HARM_TYPE_LABELS[draft.selfHarmType]
+              ) : (
+                <EmptyValue />
+              )
             }
           />
         ) : null}
-        <DetailLine label="Title" value={draft.title.trim() ? draft.title : <EmptyValue />} />
+        <DetailLine
+          label="Title"
+          value={draft.title.trim() ? draft.title : <EmptyValue />}
+        />
         <LongTextValue label="Description">{draft.description}</LongTextValue>
         <DetailLine
           label="Start"
-          value={formatPartialWhen(draft.startPrecision, draft.startValue).trim() || <EmptyValue />}
+          value={
+            formatPartialWhen(
+              draft.startPrecision,
+              draft.startValue,
+            ).trim() || <EmptyValue />
+          }
         />
         <DetailLine
           label="Client age at start"
-          value={ageText(dateOfBirth, draft.startPrecision, draft.startValue).trim() || <EmptyValue />}
+          value={
+            ageText(
+              dateOfBirth,
+              draft.startPrecision,
+              draft.startValue,
+            ).trim() || <EmptyValue />
+          }
         />
         <DetailLine
           label="End"
           value={
             draft.resolvedOrOngoing === "ongoing"
               ? "Left blank — ongoing"
-              : formatPartialWhen(draft.endPrecision, draft.endValue).trim() || <EmptyValue />
+              : formatPartialWhen(
+                  draft.endPrecision,
+                  draft.endValue,
+                ).trim() || <EmptyValue />
           }
         />
         {draft.resolvedOrOngoing === "ongoing" ? null : (
           <DetailLine
             label="Client age at end"
-            value={ageText(dateOfBirth, draft.endPrecision, draft.endValue).trim() || <EmptyValue />}
+            value={
+              ageText(
+                dateOfBirth,
+                draft.endPrecision,
+                draft.endValue,
+              ).trim() || <EmptyValue />
+            }
           />
         )}
         {stage ? (
@@ -701,11 +396,13 @@ function EventReadOnly({
         <DetailLine
           label="Resolved / Ongoing"
           value={
-            draft.resolvedOrOngoing === "ongoing"
-              ? "Ongoing"
-              : draft.resolvedOrOngoing === "resolved"
-                ? "Resolved"
-                : <EmptyValue />
+            draft.resolvedOrOngoing === "ongoing" ? (
+              "Ongoing"
+            ) : draft.resolvedOrOngoing === "resolved" ? (
+              "Resolved"
+            ) : (
+              <EmptyValue />
+            )
           }
         />
         {draft.eventType === "substance_use" ? (
@@ -713,18 +410,21 @@ function EventReadOnly({
             <DetailLine
               label="Status"
               value={
-                draft.substanceStatus
-                  ? SUBSTANCE_STATUS_LABELS[draft.substanceStatus]
-                  : <EmptyValue />
+                draft.substanceStatus ? (
+                  SUBSTANCE_STATUS_LABELS[draft.substanceStatus]
+                ) : (
+                  <EmptyValue />
+                )
               }
             />
             {draft.substanceStatus === "abstinent" ? (
               <DetailLine
                 label="Abstinent since"
                 value={
-                  formatPartialWhen(draft.abstinentSincePrecision, draft.abstinentSinceValue).trim() || (
-                    <EmptyValue />
-                  )
+                  formatPartialWhen(
+                    draft.abstinentSincePrecision,
+                    draft.abstinentSinceValue,
+                  ).trim() || <EmptyValue />
                 }
               />
             ) : null}
@@ -762,10 +462,22 @@ export function EventEditor({
 }) {
   const treatment = isTreatmentEvent(draft.eventType)
   const startLabel =
-    draft.eventType === "psychiatric_admission" ? "Admitted" : draft.eventType === "medication" ? "Started" : "Start"
+    draft.eventType === "psychiatric_admission"
+      ? "Admitted"
+      : draft.eventType === "medication"
+        ? "Started"
+        : "Start"
   const endLabel =
-    draft.eventType === "psychiatric_admission" ? "Discharged" : draft.eventType === "medication" ? "Ended" : "End"
-  const stage = lifeStageAtStart(dateOfBirth, draft.startPrecision, draft.startValue)
+    draft.eventType === "psychiatric_admission"
+      ? "Discharged"
+      : draft.eventType === "medication"
+        ? "Ended"
+        : "End"
+  const stage = lifeStageAtStart(
+    dateOfBirth,
+    draft.startPrecision,
+    draft.startValue,
+  )
   const whoValue = draft.relationshipRecordId
     ? draft.relationshipRecordId
     : resolvedAbout(draft) === "significant_other"
@@ -807,14 +519,21 @@ export function EventEditor({
           <SingleChoiceField
             id={`${draft.eventRecordId}_about`}
             label="About"
-            value={draft.about === "significant_other" ? "significant_other" : "self"}
+            value={
+              draft.about === "significant_other" ? "significant_other" : "self"
+            }
             required
             clearable={false}
             onChange={(about) =>
               patch({
-                about: about === "significant_other" ? "significant_other" : "self",
-                relationshipRecordId: about === "significant_other" ? draft.relationshipRecordId : null,
-                aboutOther: about === "significant_other" ? draft.aboutOther : "",
+                about:
+                  about === "significant_other" ? "significant_other" : "self",
+                relationshipRecordId:
+                  about === "significant_other"
+                    ? draft.relationshipRecordId
+                    : null,
+                aboutOther:
+                  about === "significant_other" ? draft.aboutOther : "",
               })
             }
             options={[
@@ -830,15 +549,26 @@ export function EventEditor({
                 value={whoValue}
                 onChange={(value) => {
                   if (value === "other") {
-                    patch({ about: "significant_other", relationshipRecordId: null, aboutOther: draft.aboutOther })
+                    patch({
+                      about: "significant_other",
+                      relationshipRecordId: null,
+                      aboutOther: draft.aboutOther,
+                    })
                     return
                   }
-                  patch({ about: "significant_other", relationshipRecordId: value || null, aboutOther: "" })
+                  patch({
+                    about: "significant_other",
+                    relationshipRecordId: value || null,
+                    aboutOther: "",
+                  })
                 }}
               >
                 <option value="">Select…</option>
                 {relationships.map((person) => (
-                  <option key={person.relationshipRecordId} value={person.relationshipRecordId}>
+                  <option
+                    key={person.relationshipRecordId}
+                    value={person.relationshipRecordId}
+                  >
                     {personName(person)}
                   </option>
                 ))}
@@ -849,7 +579,13 @@ export function EventEditor({
                   id={`${draft.eventRecordId}_who_other`}
                   label="Describe"
                   value={draft.aboutOther}
-                  onChange={(aboutOther) => patch({ about: "significant_other", relationshipRecordId: null, aboutOther })}
+                  onChange={(aboutOther) =>
+                    patch({
+                      about: "significant_other",
+                      relationshipRecordId: null,
+                      aboutOther,
+                    })
+                  }
                 />
               ) : null}
             </>
@@ -860,13 +596,16 @@ export function EventEditor({
             value={draft.eventType}
             required
             clearable={false}
-            onChange={(eventType) => patch({ eventType: eventType as EventType })}
-            options={EVENT_TYPES.filter((eventType) => eventType !== "family_events" || eventType === draft.eventType).map(
-              (eventType) => ({
-                value: eventType,
-                label: EVENT_TYPE_LABELS[eventType],
-              })
-            )}
+            onChange={(eventType) =>
+              patch({ eventType: eventType as EventType })
+            }
+            options={EVENT_TYPES.filter(
+              (eventType) =>
+                eventType !== "family_events" || eventType === draft.eventType,
+            ).map((eventType) => ({
+              value: eventType,
+              label: EVENT_TYPE_LABELS[eventType],
+            }))}
           />
         </>
       ) : null}
@@ -878,15 +617,26 @@ export function EventEditor({
             value={whoValue}
             onChange={(value) => {
               if (value === "other") {
-                patch({ about: "significant_other", relationshipRecordId: null, aboutOther: draft.aboutOther })
+                patch({
+                  about: "significant_other",
+                  relationshipRecordId: null,
+                  aboutOther: draft.aboutOther,
+                })
                 return
               }
-              patch({ about: "significant_other", relationshipRecordId: value || null, aboutOther: "" })
+              patch({
+                about: "significant_other",
+                relationshipRecordId: value || null,
+                aboutOther: "",
+              })
             }}
           >
             <option value="">Select…</option>
             {relationships.map((person) => (
-              <option key={person.relationshipRecordId} value={person.relationshipRecordId}>
+              <option
+                key={person.relationshipRecordId}
+                value={person.relationshipRecordId}
+              >
                 {personName(person)}
               </option>
             ))}
@@ -897,7 +647,13 @@ export function EventEditor({
               id={`${draft.eventRecordId}_who_other`}
               label="Describe"
               value={draft.aboutOther}
-              onChange={(aboutOther) => patch({ about: "significant_other", relationshipRecordId: null, aboutOther })}
+              onChange={(aboutOther) =>
+                patch({
+                  about: "significant_other",
+                  relationshipRecordId: null,
+                  aboutOther,
+                })
+              }
             />
           ) : null}
         </>
@@ -907,7 +663,9 @@ export function EventEditor({
           id={`${draft.eventRecordId}_self_harm_type`}
           label="Type of self-harm behaviour"
           value={draft.selfHarmType}
-          onChange={(selfHarmType) => patch({ selfHarmType: selfHarmType as EventRecord["selfHarmType"] })}
+          onChange={(selfHarmType) =>
+            patch({ selfHarmType: selfHarmType as EventRecord["selfHarmType"] })
+          }
           options={SELF_HARM_TYPES.map((option) => ({
             value: option,
             label: SELF_HARM_TYPE_LABELS[option],
@@ -921,7 +679,8 @@ export function EventEditor({
             ? "Medication name"
             : draft.eventType === "previous_therapy"
               ? "Who provided it"
-              : draft.eventType === "other_treatment" || draft.eventType === "other_event"
+              : draft.eventType === "other_treatment" ||
+                  draft.eventType === "other_event"
                 ? "Title"
                 : "Title"
         }
@@ -935,7 +694,11 @@ export function EventEditor({
             id={`${draft.eventRecordId}_admission_type`}
             label="Hospital admission type"
             value={draft.admissionType}
-            onChange={(admissionType) => patch({ admissionType: admissionType as EventRecord["admissionType"] })}
+            onChange={(admissionType) =>
+              patch({
+                admissionType: admissionType as EventRecord["admissionType"],
+              })
+            }
             options={ADMISSION_TYPES.map((option) => ({
               value: option,
               label: ADMISSION_TYPE_LABELS[option],
@@ -989,7 +752,9 @@ export function EventEditor({
         }}
       />
       {draft.resolvedOrOngoing === "ongoing" ? (
-        <p className="text-xs text-muted-foreground">End date stays blank while this is ongoing.</p>
+        <p className="text-xs text-muted-foreground">
+          End date stays blank while this is ongoing.
+        </p>
       ) : (
         <FlexibleDateField
           id={`${draft.eventRecordId}_end`}
@@ -1014,7 +779,10 @@ export function EventEditor({
         label="Resolved / Ongoing"
         value={draft.resolvedOrOngoing}
         onChange={(resolvedOrOngoing) =>
-          patch({ resolvedOrOngoing: resolvedOrOngoing as EventRecord["resolvedOrOngoing"] })
+          patch({
+            resolvedOrOngoing:
+              resolvedOrOngoing as EventRecord["resolvedOrOngoing"],
+          })
         }
         options={RESOLVED_OR_ONGOING.map((option) => ({
           value: option,
@@ -1027,7 +795,12 @@ export function EventEditor({
             id={`${draft.eventRecordId}_substance_status`}
             label="Status"
             value={draft.substanceStatus}
-            onChange={(substanceStatus) => patch({ substanceStatus: substanceStatus as EventRecord["substanceStatus"] })}
+            onChange={(substanceStatus) =>
+              patch({
+                substanceStatus:
+                  substanceStatus as EventRecord["substanceStatus"],
+              })
+            }
             options={SUBSTANCE_STATUSES.map((option) => ({
               value: option,
               label: SUBSTANCE_STATUS_LABELS[option],
@@ -1038,10 +811,17 @@ export function EventEditor({
               id={`${draft.eventRecordId}_abstinent`}
               dateLabel="Abstinent since"
               mode="date-only"
-              value={draft.abstinentSincePrecision === "age" ? "" : draft.abstinentSinceValue}
+              value={
+                draft.abstinentSincePrecision === "age"
+                  ? ""
+                  : draft.abstinentSinceValue
+              }
               onChange={(abstinentSinceValue) => {
                 const next = storedPartial(abstinentSinceValue)
-                patch({ abstinentSincePrecision: next.precision, abstinentSinceValue: next.value })
+                patch({
+                  abstinentSincePrecision: next.precision,
+                  abstinentSinceValue: next.value,
+                })
               }}
             />
           ) : null}
@@ -1050,4 +830,3 @@ export function EventEditor({
     </div>
   )
 }
-

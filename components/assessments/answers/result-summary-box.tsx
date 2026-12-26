@@ -1,3 +1,4 @@
+import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import { DetailLine, DetailList } from "@/components/shared/details"
 import type {
   ResultSummaryComparisonTable,
@@ -16,44 +17,38 @@ export function ResultSummaryBox({ rows }: { rows: ResultSummaryLine[] }) {
     .filter((table): table is ResultSummaryComparisonTable => Boolean(table))
 
   return (
-    <div className="rounded-lg border-2 border-foreground/80 bg-card p-4">
-      <h2 className="text-sm font-semibold tracking-wide uppercase">Summary</h2>
+    <SectionCard title="Summary">
       {lineRows.length > 0 ? (
-        <div className="mt-3">
-          <DetailList>
-            {lineRows.map((row, index) =>
-              row.label.trim() === "" ? (
-                <DetailLine
-                  key={`full-${index}`}
-                  value={<span className="leading-relaxed">{row.value}</span>}
-                />
-              ) : (
-                <DetailLine
-                  key={row.label}
-                  label={row.label}
-                  value={
-                    row.lead ? (
-                      <>
-                        <span className="font-bold">{row.lead}</span>{" "}
-                        <span className="font-normal">{row.value}</span>
-                      </>
-                    ) : (
-                      row.value
-                    )
-                  }
-                />
-              )
-            )}
-          </DetailList>
-        </div>
+        <DetailList>
+          {lineRows.map((row, index) =>
+            row.label.trim() === "" ? (
+              <DetailLine
+                key={`full-${index}`}
+                value={<span className="leading-relaxed">{row.value}</span>}
+              />
+            ) : (
+              <DetailLine
+                key={row.label}
+                label={row.label}
+                value={
+                  row.lead ? (
+                    <>
+                      <span className="font-bold">{row.lead}</span>{" "}
+                      <span className="font-normal">{row.value}</span>
+                    </>
+                  ) : (
+                    row.value
+                  )
+                }
+              />
+            )
+          )}
+        </DetailList>
       ) : null}
 
       {comparisonTables.map((table) => (
-        <div key={table.title} className="mt-4 border-t pt-4">
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            {table.title}
-          </h3>
-          <div className="mt-2 overflow-x-auto rounded-md border">
+        <CardGroup key={table.title} title={table.title}>
+          <div className="overflow-x-auto">
             <table className="w-full min-w-max border-collapse text-sm">
               <thead>
                 <tr className="border-b bg-muted/40">
@@ -103,8 +98,8 @@ export function ResultSummaryBox({ rows }: { rows: ResultSummaryLine[] }) {
               </tbody>
             </table>
           </div>
-        </div>
+        </CardGroup>
       ))}
-    </div>
+    </SectionCard>
   )
 }

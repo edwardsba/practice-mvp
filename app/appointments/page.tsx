@@ -5,6 +5,7 @@ import { AppointmentsFilter } from "@/app/appointments/appointments-filter"
 import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { TestAutomationsButton } from "@/app/appointments/test-automations-button"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
@@ -12,12 +13,19 @@ import {
   APPOINTMENT_FILTER_VALUES,
   type AppointmentFilter,
 } from "@/lib/appointments/constants"
-import { formatAppointmentDate, formatAppointmentDuration, formatAppointmentTime } from "@/lib/appointments/format"
+import {
+  formatAppointmentDate,
+  formatAppointmentDuration,
+  formatAppointmentTime,
+} from "@/lib/appointments/format"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import { loadAppointmentsForPractice } from "@/lib/appointments/load"
 import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
 import { requirePractitionerContext } from "@/lib/auth"
-import { APPOINTMENT_STATUS_CONFIG, SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
+import {
+  APPOINTMENT_STATUS_CONFIG,
+  SESSION_NOTE_STATUS_CONFIG,
+} from "@/lib/status"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 function parseFilter(value: string | undefined): AppointmentFilter {
@@ -37,71 +45,83 @@ export default async function AppointmentsPage({
   const context = await requirePractitionerContext()
   const appointments = await loadAppointmentsForPractice(
     context.practiceId,
-    filter
+    filter,
   )
 
   return (
     <AppShell>
-      <PageHeader
-        page="/appointments"
-        title="Appointments"
-        action={
-          <Button asChild>
-            <Link href={newAppointmentPanelHref("/appointments")}>
-              Add appointment
-            </Link>
-          </Button>
-        }
-      />
+      <PageBody page="/appointments">
+        <PageHeader
+          page="/appointments"
+          title="Appointments"
+          action={
+            <Button asChild>
+              <Link href={newAppointmentPanelHref("/appointments")}>
+                Add appointment
+              </Link>
+            </Button>
+          }
+        />
 
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <AppointmentsFilter currentFilter={filter} />
-        <div className="flex items-center gap-3">
-          {process.env.NODE_ENV === "development" ? (
-            <TestAutomationsButton />
-          ) : null}
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <AppointmentsFilter currentFilter={filter} />
+          <div className="flex items-center gap-3">
+            {process.env.NODE_ENV === "development" ? (
+              <TestAutomationsButton />
+            ) : null}
+          </div>
         </div>
-      </div>
 
-      <RecordList
-        page="/appointments"
-        empty="No appointments scheduled."
-        columns={[
-          { id: "client", label: "Client", part: "name" },
-          { id: "date", label: "Date", part: "fact" },
-          { id: "time", label: "Time", part: "fact" },
-          { id: "status", label: "Status", part: "status" },
-          { id: "note", label: "Session note", part: "second-status" },
-          { id: "duration", label: "Duration", part: "fact" },
-          { id: "location", label: "Location", part: "hidden" },
-        ]}
-        items={appointments.map((appointment) => ({
-          key: appointment.appointmentId,
-          href: `/appointments/${appointment.appointmentId}`,
-          cells: {
-            client: clientNameOnScreen({ firstName: appointment.clientFirstName, preferredName: appointment.clientPreferredName, lastName: appointment.clientLastName }),
-            date: formatAppointmentDate(appointment.appointmentDate),
-            time: formatAppointmentTime(appointment.appointmentTime),
-            status: { status: appointment.status, statusMap: APPOINTMENT_STATUS_CONFIG },
-            note: appointment.sessionNoteStatus
-              ? { status: appointment.sessionNoteStatus, statusMap: SESSION_NOTE_STATUS_CONFIG }
-              : null,
-            duration: formatAppointmentDuration(appointment.durationMinutes),
-            location:
-              appointment.mode === "online"
-                ? "Online"
-                : resolveAppointmentLocationText(
-                    appointment.location,
-                    appointment.practiceLocationNickname ?? null,
-                    appointment.practiceAddress ?? null,
-                    appointment.practiceName ?? ""
-                  ),
-          },
-        }))}
-      />
-      <Suspense fallback={null}>
-        <AppointmentPanelHost practiceId={context.practiceId} />
-      </Suspense>
+        <RecordList
+          page="/appointments"
+          empty="No appointments scheduled."
+          columns={[
+            { id: "client", label: "Client", part: "name" },
+            { id: "date", label: "Date", part: "fact" },
+            { id: "time", label: "Time", part: "fact" },
+            { id: "status", label: "Status", part: "status" },
+            { id: "note", label: "Session note", part: "second-status" },
+            { id: "duration", label: "Duration", part: "fact" },
+            { id: "location", label: "Location", part: "hidden" },
+          ]}
+          items={appointments.map((appointment) => ({
+            key: appointment.appointmentId,
+            href: `/appointments/${appointment.appointmentId}`,
+            cells: {
+              client: clientNameOnScreen({
+                firstName: appointment.clientFirstName,
+                preferredName: appointment.clientPreferredName,
+                lastName: appointment.clientLastName,
+              }),
+              date: formatAppointmentDate(appointment.appointmentDate),
+              time: formatAppointmentTime(appointment.appointmentTime),
+              status: {
+                status: appointment.status,
+                statusMap: APPOINTMENT_STATUS_CONFIG,
+              },
+              note: appointment.sessionNoteStatus
+                ? {
+                    status: appointment.sessionNoteStatus,
+                    statusMap: SESSION_NOTE_STATUS_CONFIG,
+                  }
+                : null,
+              duration: formatAppointmentDuration(appointment.durationMinutes),
+              location:
+                appointment.mode === "online"
+                  ? "Online"
+                  : resolveAppointmentLocationText(
+                      appointment.location,
+                      appointment.practiceLocationNickname ?? null,
+                      appointment.practiceAddress ?? null,
+                      appointment.practiceName ?? "",
+                    ),
+            },
+          }))}
+        />
+        <Suspense fallback={null}>
+          <AppointmentPanelHost practiceId={context.practiceId} />
+        </Suspense>
+      </PageBody>
     </AppShell>
   )
 }

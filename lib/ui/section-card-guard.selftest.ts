@@ -1188,6 +1188,7 @@ export function checkSectionCardSource(rel: string, source: string): string[] {
   hits.push(...createElementBoxes(rel, parsed))
   hits.push(...handMadeFolds(rel, parsed))
   hits.push(...cornerControlsOutOfPlace(rel, parsed))
+  hits.push(...fragmentLandingsInSource(rel, parsed))
   for (const binding of collectImports(parsed)) {
     if (
       (binding.imported === "CardCorner" || binding.local === "CardCorner") &&
@@ -1368,6 +1369,148 @@ function cornerControlsOutOfPlace(rel: string, parsed: ParsedSource): string[] {
     hits.push(`${rel}: ${element.realName} is not in a corner`)
   }
   return hits
+}
+
+const SPACING_LANDS = new Set([
+  "PageBody",
+  "SectionCards",
+  "SectionCard",
+  "FoldingCard",
+  "FundingFoldingCard",
+  "CardGroup",
+  "SidePanel",
+  "InterviewEditorShell",
+  "Subsection",
+  "SectionValuePanel",
+  "form",
+])
+
+function setsSpacing(element: JsxElementInfo): boolean {
+  if (SPACING_LANDS.has(element.realName)) return true
+  return element.classNames.some(
+    (name) =>
+      name.startsWith("space-y-") ||
+      name.startsWith("space-x-") ||
+      name.startsWith("gap-"),
+  )
+}
+
+function fragmentReturners(
+  parsed: ParsedSource,
+  cardComponents: Set<string> = componentsDrawingCards(parsed),
+): Set<string> {
+  const names = new Set<string>()
+  const drawing = cardComponents
+  const visit = (node: ts.Node, current: string) => {
+    let next = current
+    if (ts.isFunctionDeclaration(node) && node.name) next = node.name.text
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer &&
+      (ts.isArrowFunction(unwrapFn(node.initializer)) ||
+        ts.isFunctionExpression(unwrapFn(node.initializer)))
+    ) {
+      next = node.name.text
+    }
+    const returned =
+      ts.isReturnStatement(node) && node.expression
+        ? unwrapFn(node.expression)
+        : null
+    if (next && returned && ts.isJsxFragment(returned)) {
+      const text = returned.getText()
+      const drawsCard =
+        drawing.has(next) ||
+        [...drawing].some((name) => new RegExp(`\\b${name}\\b`).test(text)) ||
+        /\b(SectionCard|FoldingCard|FundingFoldingCard|SectionCards|CardGroup)\b/.test(
+          text,
+        )
+      if (drawsCard) names.add(next)
+    }
+    ts.forEachChild(node, (child) => visit(child, next))
+  }
+  visit(parsed.sf, "")
+  return names
+}
+
+function fragmentUseLands(use: JsxElementInfo): boolean {
+  let parent = use.parent
+  if (!parent) return true
+  while (parent) {
+    if (SPACING_LANDS.has(parent.realName)) return true
+    if (parent.parent && !setsSpacing(parent)) return false
+    parent = parent.parent
+  }
+  return true
+}
+
+function fragmentLandingsInSource(rel: string, parsed: ParsedSource): string[] {
+  const hits: string[] = []
+  const names = fragmentReturners(parsed)
+  if (names.size === 0) return hits
+  for (const use of elementsOf(parsed)) {
+    if (!names.has(use.realName) && !names.has(use.localName)) continue
+    if (!use.parent) continue
+    if (!fragmentUseLands(use)) {
+      hits.push(`${rel}: fragment lands outside the stack`)
+    }
+  }
+  return hits
+}
+
+function followFragmentLandings(): string[] {
+  const hits: string[] = []
+  const files = walkRepoFiles(["app", "components"]).filter(
+    (rel) => !rel.endsWith(".selftest.ts") && !rel.endsWith(".selftest.tsx"),
+  )
+  const parsedFiles = new Map<string, ParsedSource>()
+  for (const rel of files) {
+    parsedFiles.set(rel, parseSource(rel, readFileSync(join(REPO_ROOT, rel), "utf8")))
+  }
+  const cardComponents = new Set<string>()
+  for (const parsed of parsedFiles.values()) {
+    for (const name of componentsDrawingCards(parsed)) cardComponents.add(name)
+  }
+  for (const rel of files) {
+    const parsed = parsedFiles.get(rel)!
+    const names = fragmentReturners(parsed, cardComponents)
+    if (names.size === 0) continue
+    for (const other of files) {
+      const otherParsed = parsedFiles.get(other)!
+      const locals = new Set<string>()
+      if (other === rel) {
+        for (const name of names) locals.add(name)
+      }
+      for (const binding of collectImports(otherParsed)) {
+        if (importPath(other, binding.specifier) !== rel) continue
+        if (names.has(binding.imported) || binding.imported === "default") {
+          locals.add(binding.local)
+        }
+      }
+      if (locals.size === 0) continue
+      for (const use of elementsOf(otherParsed)) {
+        if (!locals.has(use.localName) && !locals.has(use.realName)) continue
+        if (!fragmentUseLands(use)) {
+          hits.push(`${other}: fragment lands outside the stack`)
+          continue
+        }
+        if (!use.parent) {
+          const owner = enclosingComponent(otherParsed, use)
+          if (!owner) continue
+          let placed = false
+          for (const hostFile of files) {
+            const hostParsed = parsedFiles.get(hostFile)!
+            for (const call of elementsOf(hostParsed)) {
+              if (call.realName !== owner && call.localName !== owner) continue
+              if (fragmentUseLands(call)) placed = true
+            }
+          }
+          if (!placed) hits.push(`${other}: fragment lands outside the stack`)
+        }
+      }
+    }
+  }
+  return [...new Set(hits)]
 }
 
 function allowedBetweenCardAndStack(parent: JsxElementInfo): boolean {
@@ -1809,6 +1952,10 @@ caught(
   `import { createElement } from "react"\nexport function Page() { return createElement("div", { className: "rounded-lg border p-4" }) }`,
   "hand-made box",
 )
+caught(
+  `import { PageBody } from "@/components/shared/page-body"\nimport { SectionCard } from "@/components/shared/section-card"\nfunction Pair() { return <><SectionCard title="A" /><SectionCard title="B" /></> }\nexport function Page() { return <PageBody page="/clients/[client_id]"><div><Pair /></div></PageBody> }`,
+  "fragment lands outside the stack",
+)
 
 const correct = `
 import { PageBody } from "@/components/shared/page-body"
@@ -1840,6 +1987,7 @@ for (const rel of walkRepoFiles(["app", "components", "lib"])) {
   )
 }
 failures.push(...followCardParents())
+failures.push(...followFragmentLandings())
 failures.push(...checkSignedInPages())
 
 const stale = EXCEPTIONS.filter((row) => !usedExceptions.has(exceptionKey(row)))

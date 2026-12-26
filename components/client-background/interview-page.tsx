@@ -1172,7 +1172,7 @@ export function InterviewPage({
   }
 
   return (
-    <div className="min-w-0 pb-8">
+    <div className="min-w-0 py-4 pb-8">
       <header
         ref={headerRef}
         className="sticky top-0 z-30 -mx-4 border-b bg-background px-4 pt-1"
@@ -1227,8 +1227,7 @@ export function InterviewPage({
           : "No self-report received. Everything here comes from the interview."}
       </p>
 
-      <div className="py-4">
-        <BackgroundSectionsView
+      <BackgroundSectionsView
           mode="interview"
           clientId={clientId}
           practiceId={practiceId}
@@ -1376,7 +1375,6 @@ export function InterviewPage({
             Complete
           </Button>
         </div>
-      </div>
 
       {/* Browser back with held taps confirmation (FM-8, PN-5) */}
       <ConfirmDialog

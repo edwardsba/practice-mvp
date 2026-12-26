@@ -1,4 +1,4 @@
-# Round CS.1.3 — long wording stays inside every card
+# Round CS.1.3 — long wording stays inside every card, and cards that arrive together keep a gap
 
 Branch `test/cs1-cards` from `d94b1a4abc0fbef2accf3a5e414829c4d49d2569`. `main` is still `acc951721b7bf558735913aee8438f00a3cdf8ec`. Pushed only. No pull request. Not merged. No migration. No database writes.
 
@@ -17,7 +17,16 @@ Branch `test/cs1-cards` from `d94b1a4abc0fbef2accf3a5e414829c4d49d2569`. `main` 
 - `package.json` — `test:guards` runs the new guard.
 - `docs/design-guide.md` — PG-4, GU-9 card corner row, GU-10, and a change log row.
 
-No page was changed.
+No page was changed for the wording fix.
+
+### Part 2 — cards that arrive together
+
+- `components/shared/page-body/page-body.tsx` — children are drawn straight in the column. The column uses `space-y-4`. The wrapper `div`s, `flatten`, the header check and the empty-child rule are gone.
+- `components/shared/page-body/page-spacing.dom.selftest.tsx` — a component that returns two cards is checked inside `PageBody` and inside `SectionCards`. Each card is a direct child of the element that sets the spacing. A part that draws nothing leaves nothing behind. `SectionCard`, `FoldingCard` and `CardGroup` are checked with a component that returns two parts.
+- `lib/ui/section-card-guard.selftest.ts` — follows a component that returns a fragment of cards to where it is drawn. The contents must land in `PageBody`, `SectionCards` or a card, with no plain element between that sets no spacing.
+- `components/shared/side-panel.tsx` and `components/documents/document-preview-modal.tsx` — a fixed overlay keeps `mt-0`, so the column's spacing cannot shift it.
+- `components/client-background/interview-page.tsx` — the sections view is no longer inside a plain `py-4` wrapper. The same padding sits on the interview root, so the sticky bar still has the form as its containing block.
+- `docs/design-guide.md` — PG-3 and PG-4 say `PageBody` spaces whatever is drawn in it, even when several parts come from one component.
 
 ## 2. Completeness check
 
@@ -35,12 +44,36 @@ Checked, and already keeping long words and controls inside:
 
 Left alone: `RecordStatusLine` already lets a long label wrap and keeps the status `shrink-0`. Side panel titles already truncate. Those were outside the list.
 
+Part 2 searched every `PageBody` on a signed-in page for a direct button or link, a child with its own top or bottom margin, and the sticky assessment and interview bars.
+
+- No button or link sits directly in `PageBody`, so none now sit side by side.
+- `PageHeader` keeps `mb-6`. That margin collapses with the column's 16 px, so the space under the header stays 24 px.
+- These page children still carry their own bottom margin: the appointments filter (`mb-6`), the calendar controls (`mb-4 sm:mb-6`), the session notes filter (`mb-6`), and the start-assessment sentence (`mb-6`). Each margin collapses with the column's 16 px, so the gap stays the larger margin. Left as they were, because this part said not to add spacing on a page.
+- The practitioner assessment form and the interview each draw one root that contains the sticky bar. Taking away the `PageBody` wrapper does not change that containing block. The client form on `/q` is outside `PageBody`.
+
+Components that return more than one card or part, and the page that draws each one. Each was checked:
+
+- `SharedPractitionerResultView` — `/clients/[client_id]/results/[result_id]`. The header, Summary and answer cards are now spaced. Measured below.
+- `ClientContactDetailsCard` — `/clients/[client_id]`. The card and the panel come back together. The panel portals, so it is not a spaced sibling.
+- `ClientAgreementCard` — `/clients/[client_id]`. The card and the send panel come back together. The send panel portals.
+- `ClientSummaryPanel` — `/clients/[client_id]`. The Summary card, an optional status line, and the send panel.
+- `CommunicationsPageClient` — `/clients/[client_id]/communications`. The header, the preferences card and the list.
+- `CrisisPlanForm` — crisis plan new and edit. The form and the preview.
+- `TreatmentPlanForm` — treatment plan new and edit. The form and the preview.
+- `ReportForm` — report new and edit. The cards and the preview.
+- `SessionNoteEditorPanel` — `/session-notes/[session_note_id]`. The editor and the button row. The button row keeps its own `mt-6`.
+- `CalendarTimedGrid` — `/calendar`. The phone grid and the desktop grid; one is hidden.
+- `BackgroundSectionsView` — background and interview. The section stacks.
+- `AssessmentDetailsCard` — drawn by the results header. The details card and the side panel. The side panel keeps `mt-0`.
+
 ## 3. Choices and assumptions
 
 - A folding summary stays on the heading row, at most 45% of that row, and is cut short with "…". The title takes the rest and wraps.
 - The corner column is at most 55% of the header, so the title keeps the rest. "Edit / Create new version" wraps inside that column.
 - `overflow-wrap: anywhere` is on card titles and bodies so one long word breaks. A table still scrolls in its own `overflow-x-auto` area.
 - The wording guard reads nearby source when a class list is built with `cn()`, because the shared tools cannot read those classes.
+- `PageBody` now matches the markup in the prompt. A fragment written on the page, or returned by a component, does not create a box, so its parts become children of the column and are spaced.
+- A fixed panel or preview uses `mt-0!` so `space-y-4` cannot add a top margin to it.
 
 ## 4. Anything unsure
 
@@ -86,7 +119,20 @@ At 700 and 1200 px the corner controls stay on one line, 28 px tall, inside the 
 
 `min-w-0` was taken off the `h2` in `fold-heading.tsx`. The guard failed with `fold-heading.tsx: h2 may shrink`. The class was put back, and the guard passed.
 
+### Part 2 measurements
+
+Temporary page `app/q/fdtest/page.tsx`, invented wording only, then deleted. It drew `SharedPractitionerResultView` with a summary, a comparison table and two answer sections, inside `PageBody`. At 320, 375 and 1200 px the page did not scroll sideways.
+
+| Width | Summary to first answer card | First answer card to second |
+| --- | --- | --- |
+| 320 | 16 px | 16 px |
+| 375 | 16 px | 16 px |
+| 1200 | 16 px | 16 px |
+
+The wrapper fix was taken out of `PageBody` and the spacing test failed, because the cards were no longer direct children of the element that sets the spacing. The fix was put back, and the test passed. A broken example that draws a fragment of two cards inside a plain `div` fails the guard.
+
 ## 6. Noticed outside the round
 
 - GU-9's section card row does not yet name `card-wording-guard.selftest.ts`. This prompt asked only for the card corner row.
 - At 320 px the lettered folding title breaks inside words, as above.
+- Several list pages still set `mb-6` on a filter row. The gap below that row stays 24 px, because that margin is larger than the column's 16 px.

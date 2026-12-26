@@ -50,7 +50,7 @@ export function DocumentPreviewModal({
     savePending || Boolean(saveAndDownloadPending) || Boolean(saveAndSendPending)
 
   return (
-    <div className="no-print fixed inset-0 z-50 flex min-h-0 flex-col bg-background/95 backdrop-blur-sm">
+    <div className="no-print fixed inset-0 z-50 mt-0! flex min-h-0 flex-col bg-background/95 backdrop-blur-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
         <div>
           <h2 className="text-lg font-semibold">{title}</h2>

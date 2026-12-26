@@ -14,7 +14,9 @@ const cornerControlClass =
  */
 export function CardCorner({ children }: { children: ReactNode }) {
   return (
-    <CardAction className="flex min-h-0 min-w-0 items-center gap-2 self-center">{children}</CardAction>
+    <CardAction className="flex min-h-0 min-w-0 max-w-full shrink-0 items-center justify-end gap-2 self-center">
+      {children}
+    </CardAction>
   )
 }
 
@@ -26,7 +28,7 @@ export function CardEditLink({
   children?: ReactNode
 }) {
   return (
-    <Button asChild variant="outline" size="sm" className={`${cornerControlClass} h-auto min-h-7 whitespace-normal`}>
+    <Button asChild variant="outline" size="sm" className={`${cornerControlClass} h-auto min-h-7 min-w-0 max-w-full shrink whitespace-normal`}>
       <Link href={href}>{children}</Link>
     </Button>
   )
@@ -46,7 +48,7 @@ export function CardEditButton({
       type={type}
       variant="outline"
       size="sm"
-      className={`${cornerControlClass} h-auto min-h-7 whitespace-normal`}
+      className={`${cornerControlClass} h-auto min-h-7 min-w-0 max-w-full shrink whitespace-normal`}
       onClick={onClick}
     >
       {children}

@@ -86,7 +86,7 @@ export function FoldingCard({
         sectionSaveHighlightClass(Boolean(highlighted)),
       )}
     >
-      <CardHeader className="grid-rows-1 items-center px-4 py-0">
+      <CardHeader className="min-w-0 grid-rows-1 items-center px-4 py-0">
         <FoldHeading
           open={open}
           disabled={notAsked}
@@ -97,21 +97,24 @@ export function FoldingCard({
           {letter ? (
             <SectionNumberBadge
               section={letter}
-              className={
-                interviewNumber ? interviewSectionNumberClass : undefined
-              }
+              className={cn(
+                "shrink-0",
+                interviewNumber ? interviewSectionNumberClass : undefined,
+              )}
             />
           ) : null}
-          <span className="min-w-0 flex-1 text-base font-semibold break-words">
+          <span className="min-w-0 flex-1 basis-auto text-base font-semibold break-words [overflow-wrap:anywhere]">
             {title}
           </span>
           {notAsked ? (
-            <span className="text-xs text-muted-foreground">Not asked</span>
+            <span className="shrink-0 text-xs text-muted-foreground">Not asked</span>
           ) : (
             <>
-              {progress ? <SectionStatusPill section={progress} /> : null}
+              {progress ? (
+                <SectionStatusPill section={progress} className="shrink-0" />
+              ) : null}
               {!open && summary ? (
-                <span className="max-w-[45%] truncate text-xs font-normal text-muted-foreground">
+                <span className="min-w-0 max-w-[45%] truncate text-xs font-normal text-muted-foreground">
                   {summary}
                 </span>
               ) : null}
@@ -119,8 +122,10 @@ export function FoldingCard({
           )}
         </FoldHeading>
       </CardHeader>
-      <FoldBody id={bodyId} open={open}>
-        <CardContent className="min-w-0 space-y-4 px-4">{children}</CardContent>
+      <FoldBody id={bodyId} open={open} className="min-w-0">
+        <CardContent className="min-w-0 space-y-4 px-4 break-words [overflow-wrap:anywhere]">
+          {children}
+        </CardContent>
       </FoldBody>
     </Card>
   )

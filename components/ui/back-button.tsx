@@ -81,8 +81,10 @@ export function BackButton({
   return (
     <Suspense
       fallback={
-        <Button variant="ghost" size="sm" className="mb-1 -ml-2 min-h-11" asChild>
-          <Link href={defaultParent.href}>{defaultParent.label}</Link>
+        <Button variant="ghost" size="sm" className="mb-1 -ml-2 min-h-11 max-w-full min-w-0" asChild>
+          <Link href={defaultParent.href} className="min-w-0 break-words [overflow-wrap:anywhere]">
+            {defaultParent.label}
+          </Link>
         </Button>
       }
     >
@@ -156,8 +158,12 @@ function BackButtonInner({
 
   return (
     <>
-      <Button variant="ghost" size="sm" className="mb-1 -ml-2 min-h-11" asChild>
-        <Link href={target.href} onClick={onClick}>
+      <Button variant="ghost" size="sm" className="mb-1 -ml-2 min-h-11 max-w-full min-w-0" asChild>
+        <Link
+          href={target.href}
+          onClick={onClick}
+          className="min-w-0 break-words [overflow-wrap:anywhere]"
+        >
           {target.label}
         </Link>
       </Button>

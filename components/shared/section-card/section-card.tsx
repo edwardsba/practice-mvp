@@ -40,19 +40,23 @@ export function SectionCard({
       )}
     >
       {showHeader ? (
-        <CardHeader className="px-4 py-0">
+        <CardHeader className="min-w-0 px-4 py-0">
           {title != null && title !== "" ? (
-            <CardTitle className="text-base font-semibold">
-              <h2 className="text-base font-semibold">{title}</h2>
+            <CardTitle className="min-w-0 text-base font-semibold">
+              <h2 className="min-w-0 text-base font-semibold break-words [overflow-wrap:anywhere]">
+                {title}
+              </h2>
             </CardTitle>
           ) : (
-            <span className="text-base font-semibold" />
+            <span className="min-w-0 text-base font-semibold" />
           )}
           {corner ? <CardCorner>{corner}</CardCorner> : null}
         </CardHeader>
       ) : null}
       {children != null ? (
-        <CardContent className="space-y-4 px-4">{children}</CardContent>
+        <CardContent className="min-w-0 space-y-4 px-4 break-words [overflow-wrap:anywhere]">
+          {children}
+        </CardContent>
       ) : null}
     </Card>
   )

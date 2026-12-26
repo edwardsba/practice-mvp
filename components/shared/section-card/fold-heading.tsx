@@ -26,7 +26,7 @@ export function FoldHeading({
   className?: string
 }) {
   return (
-    <h2 id={headingId}>
+    <h2 id={headingId} className="min-w-0 w-full">
       <button
         type="button"
         className={cn(

@@ -15,15 +15,17 @@ export function CardGroup({
   children?: ReactNode
 }) {
   return (
-    <div className="space-y-4 border-t border-border pt-4 first:border-t-0 first:pt-0">
+    <div className="min-w-0 space-y-4 border-t border-border pt-4 break-words [overflow-wrap:anywhere] first:border-t-0 first:pt-0">
       {(title != null && title !== "") || action ? (
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center justify-between gap-3">
           {title != null && title !== "" ? (
-            <h3 className="text-sm font-semibold">{title}</h3>
+            <h3 className="min-w-0 flex-1 text-sm font-semibold break-words [overflow-wrap:anywhere]">
+              {title}
+            </h3>
           ) : (
-            <span />
+            <span className="min-w-0" />
           )}
-          {action}
+          {action ? <div className="shrink-0">{action}</div> : null}
         </div>
       ) : null}
       {children}

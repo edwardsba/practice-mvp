@@ -76,14 +76,20 @@ export function FundingFoldingCard({
           open && variant === "strong" && fundingStrongDividerClass,
         )}
       >
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 flex-1 space-y-1 break-words [overflow-wrap:anywhere]">
           {header}
           {!open && closedSummary ? (
-            <div className="text-sm text-muted-foreground">{closedSummary}</div>
+            <div className="min-w-0 text-sm text-muted-foreground break-words [overflow-wrap:anywhere]">
+              {closedSummary}
+            </div>
           ) : null}
         </div>
       </FoldHeading>
-      <FoldBody id={bodyId} open={open} className="space-y-4 px-3 py-3">
+      <FoldBody
+        id={bodyId}
+        open={open}
+        className="min-w-0 space-y-4 px-3 py-3 break-words [overflow-wrap:anywhere]"
+      >
         {children}
       </FoldBody>
     </div>

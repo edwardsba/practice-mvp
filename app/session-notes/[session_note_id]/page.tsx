@@ -62,7 +62,7 @@ export default async function SessionNoteViewPage({
     context.practiceId
   )
   const clientName = clientNameOnScreen({ firstName: note.clientFirstName, preferredName: note.clientPreferredName, lastName: note.clientLastName })
-  const clientRecordName = clientNameOnRecord({ firstName: note.clientFirstName, preferredName: note.clientPreferredName, lastName: note.clientLastName })
+  const clientRecordName = clientNameOnRecord({ firstName: note.clientFirstName, lastName: note.clientLastName  })
   const isFinalised = note.status === "finalised"
   const cancelHref = `/clients/${note.clientId}/session-notes`
 

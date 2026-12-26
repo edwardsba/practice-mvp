@@ -99,6 +99,39 @@ async function main() {
 
   close = await show(
     <RecordList
+      page="/clients/[client_id]/appointments"
+      empty="No appointments scheduled."
+      columns={[
+        { id: "date", label: "Date", part: "name" },
+        { id: "time", label: "Time", part: "name" },
+      ]}
+      items={[
+        {
+          key: "appt",
+          href: "/appointments/sample",
+          cells: { date: "Wed, 23 September 2026", time: "11:00 am" },
+        },
+      ]}
+    />
+  )
+  assert.match(listView("slim").textContent ?? "", /Wed, 23 September 2026, 11:00 am/)
+  assert.doesNotMatch(listView("slim").textContent ?? "", /2026 11:00 am/)
+  await close()
+
+  close = await show(
+    <RecordList
+      page="/clients"
+      empty="No clients yet."
+      columns={findColumns}
+      items={[findItem()]}
+    />
+  )
+  assert.match(listView("slim").textContent ?? "", /Alex Sample/)
+  assert.doesNotMatch(listView("slim").textContent ?? "", /Alex, Sample/)
+  await close()
+
+  close = await show(
+    <RecordList
       page="/settings/professions"
       empty="No professions yet."
       columns={[{ id: "name", label: "Profession", part: "name" }]}

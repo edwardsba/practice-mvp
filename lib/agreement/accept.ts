@@ -58,7 +58,7 @@ export async function recordAgreementAcceptance(
   const [client] = await tx
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName, preferredName: clients.preferredName,
+      lastName: clients.lastName,
     })
     .from(clients)
     .where(
@@ -73,11 +73,7 @@ export async function recordAgreementAcceptance(
     throw new UserMessage("Client not found for agreement acceptance.")
   }
 
-  const acceptedName = clientNameOnRecord({
-    firstName: client.firstName,
-    preferredName: client.preferredName,
-    lastName: client.lastName,
-  })
+  const acceptedName = clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName })
 
   const [row] = await tx
     .insert(agreementAcceptances)

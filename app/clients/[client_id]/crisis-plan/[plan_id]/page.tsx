@@ -67,7 +67,7 @@ export default async function CrisisPlanViewPage({
   ])
 
   const clientName = clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })
-  const clientRecordName = clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })
+  const clientRecordName = clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName  })
 
   return (
     <AppShell>

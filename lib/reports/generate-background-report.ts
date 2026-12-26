@@ -969,11 +969,7 @@ function pushNumberedSection(
 
 export function generateBackgroundReport(source: BackgroundReportSource): BackgroundReportDraft {
   const first = source.clientFirstName.trim() || "the client"
-  const full = clientNameOnRecord({
-    firstName: source.clientFirstName,
-    preferredName: null,
-    lastName: source.clientLastName,
-  })
+  const full = clientNameOnRecord({ firstName: source.clientFirstName, lastName: source.clientLastName })
   const voice = voiceFor(
     source.data.demographics.identity.pronouns,
     source.data.demographics.identity.sex,

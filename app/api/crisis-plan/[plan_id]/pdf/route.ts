@@ -54,7 +54,7 @@ export async function GET(
   let pdfBuffer: Buffer
   try {
     const contacts = await loadEmergencyContacts(plan.clientId, context.practiceId)
-    const clientName = `${clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
+    const clientName = `${clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName  })}`
     pdfBuffer = await getOrGenerateCrisisPlanPdfBuffer(
       row.pdfStoragePath,
       plan,

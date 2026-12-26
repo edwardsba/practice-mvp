@@ -45,11 +45,7 @@ function getReferrerFirstName(snapshot: ReportSnapshot): string | null {
 export function generateLetterBody(snapshot: ReportSnapshot): LetterBodyDoc {
   const content: LetterBodyNode[] = []
   const clientFirstName = snapshot.client.firstName
-  const clientRecordName = clientNameOnRecord({
-    firstName: snapshot.client.firstName,
-    preferredName: snapshot.client.preferredName ?? null,
-    lastName: snapshot.client.lastName,
-  })
+  const clientRecordName = clientNameOnRecord({ firstName: snapshot.client.firstName, lastName: snapshot.client.lastName })
 
   const referrerFirstName = getReferrerFirstName(snapshot)
   if (referrerFirstName) {
@@ -172,11 +168,7 @@ export function generateReferralAcknowledgementLetterBody(
   snapshot: ReportSnapshot
 ): LetterBodyDoc {
   const content: LetterBodyNode[] = []
-  const clientRecordName = clientNameOnRecord({
-    firstName: snapshot.client.firstName,
-    preferredName: snapshot.client.preferredName ?? null,
-    lastName: snapshot.client.lastName,
-  })
+  const clientRecordName = clientNameOnRecord({ firstName: snapshot.client.firstName, lastName: snapshot.client.lastName })
   const referrerFirstName = snapshot.recipient?.firstName?.trim() || "Colleague"
 
   content.push(paragraph(`Dear ${referrerFirstName},`))

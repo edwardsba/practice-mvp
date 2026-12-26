@@ -1,6 +1,8 @@
 /**
  * Guard (TX-6): every client name is written in lib/clients/client-name.ts.
- * Fails when any other file joins a client's first and last name.
+ * Any first name and last name put together outside that file fails,
+ * whatever the variable is called. Other people's names are allowed by
+ * file and expression, each with whose name it is.
  * Reads code with the shared TypeScript tools (GU-10).
  */
 
@@ -12,101 +14,192 @@ import { REPO_ROOT, parseSource, ts, walkRepoFiles } from "@/lib/ui/guard-tools"
 
 const NAME_FILE = "lib/clients/client-name.ts"
 
-function identText(node: ts.Node): string {
-  return node.getText()
+/** Other people's names, and PDF file names. File and expression, with whose name it is. */
+const ALLOWED: { file: string; expression: string; whose: string }[] = [
+  { file: "app/contacts/professionals/page.tsx", expression: "`${professional.lastName}, ${professional.firstName}`", whose: "a professional" },
+  { file: "lib/contacts/format.ts", expression: "`${title.trim()} ${lastName}, ${firstName}`", whose: "a professional" },
+  { file: "lib/contacts/format.ts", expression: "`${lastName}, ${firstName}`", whose: "a professional" },
+  { file: "lib/practitioner/format.ts", expression: "nameParts.filter(Boolean).join(\" \")", whose: "a practitioner" },
+  { file: "lib/practitioner/format.ts", expression: "[firstName, profile.lastName.trim()].filter(Boolean).join(\" \")", whose: "a practitioner" },
+  { file: "lib/practitioner/format.ts", expression: "[profile.firstName.trim(), profile.lastName.trim()]", whose: "a practitioner" },
+  { file: "lib/assessments/form-lists.ts", expression: "[entry.firstName?.trim(), entry.lastName?.trim()]", whose: "another person on an assessment" },
+  { file: "lib/client-background/professionals.ts", expression: "[professional.title?.trim(), professional.firstName.trim(), professional.lastName.trim()]", whose: "a professional" },
+  { file: "lib/client-background/history-tree.ts", expression: "[professional.title?.trim(), professional.firstName.trim(), professional.lastName.trim()]", whose: "a professional" },
+  { file: "lib/reports/generate-background-report.ts", expression: "[referral.title?.trim(), referral.firstName.trim(), referral.lastName.trim()]", whose: "a referrer" },
+  { file: "lib/reports/load-background-report-source.ts", expression: "[practitioner.firstName.trim(), practitioner.lastName.trim()]", whose: "a practitioner" },
+  { file: "lib/actions/intake-link.ts", expression: "[row.title, row.firstName, row.lastName]", whose: "a professional" },
+  { file: "lib/actions/intake-link.ts", expression: "[row.title, row.firstName, row.lastName].filter(Boolean).join(\" \")", whose: "a professional" },
+  { file: "components/funding/funding-approval-form.tsx", expression: "referrer.firstName.trim()", whose: "a referrer" },
+  { file: "lib/reports/filename.ts", expression: "`${datePrefix}_Confidential_${titleSlug}_${clientLastName}_${clientFirstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
+  { file: "lib/reports/filename-sage-sr-diagnostic.ts", expression: "`${datePrefix}_Confidential_${titleSlug}_${lastName}_${firstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
+  { file: "lib/treatment-plans/filename.ts", expression: "`${today}_Confidential_Treatment_Plan_v${versionNumber}_${lastName}_${firstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
+  { file: "lib/crisis-plan/filename.ts", expression: "`${today}_Confidential_Crisis_Plan_v${versionNumber}_${lastName}_${firstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
+  { file: "app/session-notes/actions.ts", expression: "`${note.sessionDate}_Confidential_Session_Note_${note.clientLastName}_${note.clientFirstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
+  { file: "app/api/session-notes/[session_note_id]/pdf/route.ts", expression: "`${note.sessionDate}_Confidential_Session_Note_${note.clientLastName}_${note.clientFirstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
+  { file: "app/funding/approvals/[approval_id]/page.tsx", expression: "`${approval.referrerLastName}, ${approval.referrerFirstName}", whose: "a referrer" },
+  { file: "components/report/report-document.tsx", expression: "snapshot.recipient?.firstName", whose: "a referrer" },
+  { file: "lib/reports/generate-pdf.ts", expression: "snapshot.recipient.firstName", whose: "a referrer" },
+  { file: "lib/actions/intake-link.ts", expression: "row.firstName, row.lastName", whose: "a professional" },
+  { file: "lib/actions/intake-link.ts", expression: "pro?.firstName, pro?.lastName", whose: "a professional" },
+  { file: "lib/client-background/intake-professional-name.ts", expression: "parts.firstName, parts.lastName", whose: "a professional" },
+  { file: "lib/client-background/medication.ts", expression: "professional.firstName.trim()", whose: "a professional" },
+  { file: "lib/funding/claims-page.ts", expression: "input.referrerLastName", whose: "a referrer" },
+  { file: "lib/funding/referral.ts", expression: "input.referrer.firstName.trim()", whose: "a referrer" },
+  { file: "lib/medical-contacts/rules.ts", expression: "professional.firstName.trim()", whose: "a professional" },
+]
+
+function endsWithName(name: string, suffix: "firstname" | "lastname"): boolean {
+  return name.toLowerCase().endsWith(suffix)
 }
 
-function looksLikeFirst(text: string): boolean {
-  return /(?:^|[.])(?:client)?[Ff]irstName$/.test(text) || /clientFirstName$/.test(text)
-}
-
-function looksLikeLast(text: string): boolean {
-  return /(?:^|[.])(?:client)?[Ll]astName$/.test(text) || /clientLastName$/.test(text)
-}
-
-function isClientName(text: string): boolean {
-  return /client/i.test(text) || /snapshot\.client/.test(text)
-}
-
-function pairIsClient(first: string, last: string, rel: string): boolean {
-  if (isClientName(first) || isClientName(last)) return true
-  if (rel.includes("/clients/") || rel.startsWith("app/clients/") || rel.includes("client-record")) {
-    return looksLikeFirst(first) && looksLikeLast(last)
+function unwrap(expr: ts.Expression): ts.Expression {
+  let current = expr
+  while (
+    ts.isParenthesizedExpression(current) ||
+    ts.isAsExpression(current) ||
+    ts.isNonNullExpression(current) ||
+    ts.isSatisfiesExpression(current)
+  ) {
+    current = current.expression
   }
-  return false
+  if (ts.isCallExpression(current) && ts.isPropertyAccessExpression(current.expression) && current.expression.name.text === "trim") {
+    return unwrap(current.expression.expression)
+  }
+  if (ts.isBinaryExpression(current) && (current.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken || current.operatorToken.kind === ts.SyntaxKind.BarBarToken)) {
+    return unwrap(current.left)
+  }
+  return current
 }
 
-function collectJoins(rel: string, parsed: ReturnType<typeof parseSource>): string[] {
-  const hits: string[] = []
+type Bindings = {
+  names: Map<string, "first" | "last">
+  values: Map<string, ts.Expression>
+}
+
+function kindOf(expr: ts.Expression, bindings: Bindings): "first" | "last" | null {
+  const inner = unwrap(expr)
+  if (ts.isPropertyAccessExpression(inner) && endsWithName(inner.name.text, "firstname")) return "first"
+  if (ts.isPropertyAccessExpression(inner) && endsWithName(inner.name.text, "lastname")) return "last"
+  if (ts.isIdentifier(inner)) {
+    const bound = bindings.names.get(inner.text)
+    if (bound) return bound
+    if (endsWithName(inner.text, "firstname")) return "first"
+    if (endsWithName(inner.text, "lastname")) return "last"
+    const value = bindings.values.get(inner.text)
+    if (value) return kindOf(value, bindings)
+  }
+  if (ts.isPropertyAccessExpression(inner) && ts.isIdentifier(inner.expression)) {
+    const value = bindings.values.get(inner.expression.text)
+    if (value && ts.isObjectLiteralExpression(unwrap(value))) {
+      for (const prop of (unwrap(value) as ts.ObjectLiteralExpression).properties) {
+        if (ts.isPropertyAssignment(prop) && ts.isIdentifier(prop.name) && prop.name.text === inner.name.text) {
+          return kindOf(prop.initializer, bindings)
+        }
+      }
+    }
+  }
+  return null
+}
+
+function collectBindings(sf: ts.SourceFile): Bindings {
+  const bindings: Bindings = { names: new Map(), values: new Map() }
   const visit = (node: ts.Node) => {
-    if (ts.isTemplateExpression(node)) {
-      const texts = node.templateSpans.map((span) => identText(span.expression))
-      const first = texts.find(looksLikeFirst)
-      const last = texts.find(looksLikeLast)
-      if (first && last && pairIsClient(first, last, rel)) {
-        hits.push(`${rel}: a client first and last name are joined in a template`)
-      }
-    }
-    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
-      const texts: string[] = []
-      const collectPlus = (part: ts.Node) => {
-        if (ts.isBinaryExpression(part) && part.operatorToken.kind === ts.SyntaxKind.PlusToken) {
-          collectPlus(part.left)
-          collectPlus(part.right)
-          return
+    if (ts.isVariableDeclaration(node) && node.initializer) {
+      if (ts.isIdentifier(node.name)) bindings.values.set(node.name.text, node.initializer)
+      if (ts.isObjectBindingPattern(node.name)) {
+        for (const element of node.name.elements) {
+          if (!ts.isIdentifier(element.name)) continue
+          const prop = element.propertyName && ts.isIdentifier(element.propertyName) ? element.propertyName.text : element.name.text
+          if (endsWithName(prop, "firstname") || endsWithName(element.name.text, "firstname")) bindings.names.set(element.name.text, "first")
+          if (endsWithName(prop, "lastname") || endsWithName(element.name.text, "lastname")) bindings.names.set(element.name.text, "last")
         }
-        texts.push(identText(part))
-      }
-      collectPlus(node)
-      const first = texts.find(looksLikeFirst)
-      const last = texts.find(looksLikeLast)
-      if (first && last && pairIsClient(first, last, rel)) {
-        hits.push(`${rel}: a client first and last name are joined with +`)
-      }
-    }
-    if (
-      ts.isCallExpression(node) &&
-      ts.isPropertyAccessExpression(node.expression) &&
-      node.expression.name.text === "join"
-    ) {
-      const target = node.expression.expression
-      if (ts.isArrayLiteralExpression(target)) {
-        const texts = target.elements.map((element) => identText(element))
-        const first = texts.find(looksLikeFirst)
-        const last = texts.find(looksLikeLast)
-        if (first && last && pairIsClient(first, last, rel)) {
-          hits.push(`${rel}: a client first and last name are joined with join`)
-        }
-      }
-    }
-    if (ts.isJsxElement(node) || ts.isJsxFragment(node)) {
-      const texts: string[] = []
-      for (const child of node.children) {
-        if (ts.isJsxExpression(child) && child.expression) texts.push(identText(child.expression))
-      }
-      const first = texts.find(looksLikeFirst)
-      const last = texts.find(looksLikeLast)
-      if (first && last && pairIsClient(first, last, rel)) {
-        hits.push(`${rel}: a client first and last name are joined in JSX`)
       }
     }
     ts.forEachChild(node, visit)
   }
-  visit(parsed.sf)
-  return hits
+  visit(sf)
+  return bindings
+}
+
+function expressionsIn(node: ts.JsxElement | ts.JsxFragment): ts.Expression[] {
+  const found: ts.Expression[] = []
+  const visit = (inner: ts.Node) => {
+    if (inner !== node && (ts.isJsxElement(inner) || ts.isJsxFragment(inner) || ts.isJsxSelfClosingElement(inner))) {
+      // Nested tags still belong to this element. Keep walking their children, not their attributes.
+    }
+    if (ts.isJsxAttribute(inner)) return
+    if (ts.isJsxExpression(inner) && inner.expression) found.push(inner.expression)
+    ts.forEachChild(inner, visit)
+  }
+  for (const child of node.children) visit(child)
+  return found
+}
+
+function arrayExpressions(expr: ts.Expression): ts.Expression[] {
+  let current = unwrap(expr)
+  while (ts.isCallExpression(current) && ts.isPropertyAccessExpression(current.expression)) {
+    const method = current.expression.name.text
+    if (method === "filter" || method === "map") {
+      current = unwrap(current.expression.expression)
+      continue
+    }
+    break
+  }
+  if (ts.isArrayLiteralExpression(current)) return [...current.elements].filter(ts.isExpression)
+  return []
+}
+
+function hasPair(kinds: Array<"first" | "last" | null>): boolean {
+  return kinds.includes("first") && kinds.includes("last")
+}
+
+function allowed(rel: string, text: string): boolean {
+  return ALLOWED.some((row) => row.file === rel && text.includes(row.expression))
 }
 
 export function checkClientNameSource(rel: string, source: string): string[] {
   if (!/\.(ts|tsx)$/.test(rel)) return []
   if (rel === NAME_FILE) return []
   if (rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) return []
-  if (rel === "lib/appointments/format.ts" && /formatClientNameLastFirst/.test(source)) {
-    return [`${rel}: formatClientNameLastFirst writes a client name`]
+  const parsed = parseSource(rel, source)
+  const bindings = collectBindings(parsed.sf)
+  const hits: string[] = []
+  const visit = (node: ts.Node) => {
+    let texts: ts.Expression[] | null = null
+    let how = ""
+    if (ts.isTemplateExpression(node)) {
+      texts = node.templateSpans.map((span) => span.expression)
+      how = "a template"
+    } else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+      const parts: ts.Expression[] = []
+      const collect = (part: ts.Expression) => {
+        if (ts.isBinaryExpression(part) && part.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+          collect(part.left)
+          collect(part.right)
+          return
+        }
+        parts.push(part)
+      }
+      collect(node)
+      texts = parts
+      how = "+"
+    } else if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === "join") {
+      texts = arrayExpressions(node.expression.expression)
+      how = "join"
+    } else if (ts.isJsxElement(node) || ts.isJsxFragment(node)) {
+      texts = expressionsIn(node)
+      how = "JSX"
+    }
+    if (texts && hasPair(texts.map((expr) => kindOf(expr, bindings))) && !allowed(rel, node.getText())) {
+      hits.push(`${rel}: a first name and last name are put together with ${how}`)
+    }
+    ts.forEachChild(node, visit)
   }
-  if (/formatClientDisplayName|formatClientNameLastFirst/.test(source) && rel !== NAME_FILE) {
-    return [`${rel}: an old client name helper is still used`]
+  visit(parsed.sf)
+  if (/formatClientDisplayName|formatClientNameLastFirst/.test(source)) {
+    hits.push(`${rel}: an old client name helper is still used`)
   }
-  return [...new Set(collectJoins(rel, parseSource(rel, source)))]
+  return [...new Set(hits)]
 }
 
 const brokenTemplateFirst = `export function n(client) { return \`\${client.firstName} \${client.lastName}\` }`
@@ -115,22 +208,34 @@ const brokenJsx = `export function n(client) { return <p>{client.firstName} {cli
 const brokenJoin = `export function n(client) { return [client.firstName, client.lastName].join(" ") }`
 const brokenPlus = `export function n(client) { return client.firstName + " " + client.lastName }`
 const brokenPrefixed = `export function n(row) { return \`\${row.clientFirstName} \${row.clientLastName}\` }`
+const brokenShort = `export function n(c) { return <p>{c.lastName}, {c.firstName}</p> }`
+const brokenDestructure = `export function n(client) { const { firstName, lastName } = client; return <p>{firstName} {lastName}</p> }`
+const brokenFilterJoin = `export function n(client) { return [client.lastName, client.firstName].filter(Boolean).join(", ") }`
+const brokenNested = `export function n(client) { return <p><b>{client.lastName}</b>, <span>{client.firstName}</span></p> }`
+const brokenTrim = `export function n(client) { return \`\${client.firstName.trim()} \${client.lastName.trim()}\` }`
 const correct = `import { clientNameOnScreen } from "@/lib/clients/client-name"\nexport function n(client) { return clientNameOnScreen(client) }`
-const professional = `export function n(professional) { return \`\${professional.firstName} \${professional.lastName}\` }`
+const saving = `export function n(contact) { if (!contact.firstName.trim() || !contact.lastName.trim()) return }`
+const fields = `export function n(client) { return <><input value={client.firstName} /><input value={client.lastName} /></> }`
 
-assert.ok(checkClientNameSource("app/clients/page.tsx", brokenTemplateFirst).some((hit) => hit.includes("template")))
-assert.ok(checkClientNameSource("app/clients/page.tsx", brokenTemplateLast).some((hit) => hit.includes("template")))
-assert.ok(checkClientNameSource("app/clients/page.tsx", brokenJsx).some((hit) => hit.includes("JSX")))
-assert.ok(checkClientNameSource("app/clients/page.tsx", brokenJoin).some((hit) => hit.includes("join")))
-assert.ok(checkClientNameSource("app/clients/page.tsx", brokenPlus).some((hit) => hit.includes("+")))
-assert.ok(checkClientNameSource("app/appointments/page.tsx", brokenPrefixed).some((hit) => hit.includes("template")))
-assert.deepEqual(checkClientNameSource("app/clients/page.tsx", correct), [])
-assert.deepEqual(checkClientNameSource("app/contacts/professionals/page.tsx", professional), [])
-console.log("broken client name template:", checkClientNameSource("app/clients/page.tsx", brokenTemplateFirst).join(" | "))
-console.log("broken client name last first:", checkClientNameSource("app/clients/page.tsx", brokenTemplateLast).join(" | "))
-console.log("broken client name JSX:", checkClientNameSource("app/clients/page.tsx", brokenJsx).join(" | "))
-console.log("broken client name join:", checkClientNameSource("app/clients/page.tsx", brokenJoin).join(" | "))
-console.log("broken client name plus:", checkClientNameSource("app/clients/page.tsx", brokenPlus).join(" | "))
+assert.ok(checkClientNameSource("app/example.tsx", brokenTemplateFirst).length > 0)
+assert.ok(checkClientNameSource("app/example.tsx", brokenTemplateLast).length > 0)
+assert.ok(checkClientNameSource("app/example.tsx", brokenJsx).length > 0)
+assert.ok(checkClientNameSource("app/example.tsx", brokenJoin).length > 0)
+assert.ok(checkClientNameSource("app/example.tsx", brokenPlus).length > 0)
+assert.ok(checkClientNameSource("app/example.tsx", brokenPrefixed).length > 0)
+assert.ok(checkClientNameSource("app/example.tsx", brokenShort).length > 0)
+assert.ok(checkClientNameSource("app/example.tsx", brokenDestructure).length > 0)
+assert.ok(checkClientNameSource("app/example.tsx", brokenFilterJoin).length > 0)
+assert.ok(checkClientNameSource("app/example.tsx", brokenNested).length > 0)
+assert.ok(checkClientNameSource("app/example.tsx", brokenTrim).length > 0)
+assert.deepEqual(checkClientNameSource("app/example.tsx", correct), [])
+assert.deepEqual(checkClientNameSource("app/example.tsx", saving), [])
+assert.deepEqual(checkClientNameSource("app/example.tsx", fields), [])
+console.log("broken short name:", checkClientNameSource("app/example.tsx", brokenShort).join(" | "))
+console.log("broken destructure:", checkClientNameSource("app/example.tsx", brokenDestructure).join(" | "))
+console.log("broken filter join:", checkClientNameSource("app/example.tsx", brokenFilterJoin).join(" | "))
+console.log("broken nested tags:", checkClientNameSource("app/example.tsx", brokenNested).join(" | "))
+console.log("broken trim:", checkClientNameSource("app/example.tsx", brokenTrim).join(" | "))
 
 const offenders: string[] = []
 for (const rel of walkRepoFiles(["app", "components", "lib"])) {

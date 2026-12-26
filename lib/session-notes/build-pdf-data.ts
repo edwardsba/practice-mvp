@@ -9,7 +9,7 @@ export async function buildSessionNotePdfData(
 ): Promise<SessionNotePdfData> {
   return {
     clientId: note.clientId,
-    clientName: clientNameOnRecord({ firstName: note.clientFirstName, preferredName: note.clientPreferredName, lastName: note.clientLastName }),
+    clientName: clientNameOnRecord({ firstName: note.clientFirstName, lastName: note.clientLastName  }),
     dateOfBirth: note.clientDateOfBirth,
     sessionDate: note.sessionDate,
     sessionTime: note.sessionTime,

@@ -13,23 +13,19 @@ import { clientNameOnRecord as recordName } from "@/lib/clients/client-name"
 const withPreferred = {
   firstName: "Alexandra",
   preferredName: "Alex",
-  lastName: "Sample",
-}
+  lastName: "Sample" }
 const withoutPreferred = {
   firstName: "Alexandra",
   preferredName: null,
-  lastName: "Sample",
-}
+  lastName: "Sample" }
 const spacesOnly = {
   firstName: "  Alexandra  ",
   preferredName: "   ",
-  lastName: "  Sample  ",
-}
+  lastName: "  Sample  " }
 const sameAsFirst = {
   firstName: "Alexandra",
   preferredName: "Alexandra",
-  lastName: "Sample",
-}
+  lastName: "Sample" }
 
 assert.equal(clientNameOnScreen(withPreferred), "Alexandra (Alex) Sample")
 assert.equal(clientNameOnScreen(withoutPreferred), "Alexandra Sample")
@@ -48,7 +44,7 @@ assert.equal(clientNameOnRecord(withPreferred), "Alexandra Sample")
 assert.equal(clientNameOnRecord(withoutPreferred), "Alexandra Sample")
 assert.equal(clientNameOnRecord(spacesOnly), "Alexandra Sample")
 assert.equal(clientNameOnRecord(sameAsFirst), "Alexandra Sample")
-assert.doesNotMatch(clientNameOnRecord(withPreferred), /Alex\)/)
+assert.equal(clientNameOnRecord({ firstName: "Alexandra", lastName: "Sample" }), "Alexandra Sample")
 assert.doesNotMatch(clientNameOnScreen(withPreferred), /,/)
 assert.doesNotMatch(clientNameOnRecord(withPreferred), /,/)
 

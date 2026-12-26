@@ -721,7 +721,6 @@ export async function buildSnapshot(
     reportDate: reportDate?.trim() || todayDateString(),
     client: {
       firstName: client.firstName,
-      preferredName: client.preferredName,
       lastName: client.lastName,
       dateOfBirth: client.dateOfBirth,
     },

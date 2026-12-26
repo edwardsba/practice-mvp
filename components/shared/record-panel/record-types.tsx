@@ -48,6 +48,9 @@ export type { RecordTypeId }
 export type RelatedRecordChoice = {
   id: string
   label: string
+  firstName?: string
+  preferredName?: string | null
+  lastName?: string
 }
 
 export type RecordFormRenderProps = {
@@ -59,6 +62,9 @@ export type RecordFormRenderProps = {
     id: string
     title: string
     details?: RecordDetailsFlags
+    firstName?: string
+    preferredName?: string | null
+    lastName?: string
   }) => void
   onCancel: () => void
   onDirtyChange: (dirty: boolean) => void
@@ -386,7 +392,13 @@ function ClientRecordFormEntry({
   return (
     <ClientRecordForm
       onSaved={(saved) => {
-        onSaved({ id: saved.clientId, title: saved.title })
+        onSaved({
+          id: saved.clientId,
+          title: saved.title,
+          firstName: saved.firstName,
+          preferredName: saved.preferredName,
+          lastName: saved.lastName,
+        })
       }}
       onCancel={onCancel}
       onDirtyChange={onDirtyChange}

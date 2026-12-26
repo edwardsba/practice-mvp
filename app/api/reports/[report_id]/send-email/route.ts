@@ -15,6 +15,7 @@ import { getOrGenerateReportPdfBuffer } from "@/lib/reports/get-pdf-buffer"
 import { parseReportSnapshot } from "@/lib/reports/snapshot"
 import { logError } from "@/lib/log-error"
 import { messageForUser } from "@/lib/ui/user-message"
+import { clientNameOnRecord, clientNameToGreet } from "@/lib/clients/client-name"
 
 type SendReportEmailBody = {
   to?: string
@@ -71,7 +72,7 @@ export async function POST(
   }
 
   const [client] = await db
-    .select({ firstName: clients.firstName, lastName: clients.lastName })
+    .select({ firstName: clients.firstName, lastName: clients.lastName, preferredName: clients.preferredName })
     .from(clients)
     .where(eq(clients.clientId, row.clientId))
     .limit(1)
@@ -91,11 +92,11 @@ export async function POST(
     )
   }
 
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const recipientName =
     snapshot.recipient?.type === "referrer"
       ? snapshot.recipient.name || "Colleague"
-      : client.firstName || "there"
+      : clientNameToGreet({ firstName: client.firstName, preferredName: client.preferredName })
 
   const variables: ReportEmailVariables = {
     recipient_name: recipientName,

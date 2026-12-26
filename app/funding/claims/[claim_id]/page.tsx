@@ -38,6 +38,7 @@ import {
   EmptyValue,
   ValueLink,
 } from "@/components/shared/details"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 function shown(value: string | null | undefined) {
   const trimmed = value?.trim()
@@ -79,7 +80,7 @@ export default async function ClaimDetailPage({
         page="/funding/claims/[claim_id]"
         data={{ clientId: claim.clientId, claimId }}
         kicker="Claim"
-        title={`${claim.clientFirstName} ${claim.clientLastName}`}
+        title={`${clientNameOnScreen({ firstName: claim.clientFirstName, preferredName: claim.clientPreferredName, lastName: claim.clientLastName })}`}
         summary={claim.claimTypeName}
       />
 
@@ -96,7 +97,7 @@ export default async function ClaimDetailPage({
               label="Client"
               value={
                 <ValueLink href={`/clients/${claim.clientId}`}>
-                  {claim.clientLastName}, {claim.clientFirstName}
+                  {clientNameOnScreen({ firstName: claim.clientFirstName, preferredName: claim.clientPreferredName, lastName: claim.clientLastName })}
                 </ValueLink>
               }
             />

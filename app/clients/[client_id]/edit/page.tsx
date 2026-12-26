@@ -27,7 +27,7 @@ import {
 import { ensureFamilyOfOrigin } from "@/lib/client-background/mutations"
 import { emptyBlockAnswers } from "@/lib/client-background/types"
 import { formatCommunicationSummary } from "@/lib/clients/communication-summary"
-import { formatClientDisplayName } from "@/lib/clients/display-name"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 import {
   editDetailsPanelElementId,
   parseEditDetailsOpenParam,
@@ -52,8 +52,7 @@ export default async function EditClientPage({
 
   const [client] = await db
     .select({
-      firstName: clients.firstName,
-      preferredName: clients.preferredName,
+      firstName: clients.firstName, preferredName: clients.preferredName,
       lastName: clients.lastName,
       dateOfBirth: clients.dateOfBirth,
       email: clients.email,
@@ -111,11 +110,8 @@ export default async function EditClientPage({
     emergencyContacts = []
   }
 
-  const clientName = formatClientDisplayName(
-    client.firstName,
-    client.preferredName,
-    client.lastName
-  )
+  const clientName = clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName
+   })
   const communicationSummary = formatCommunicationSummary({
     commsOptOut: client.commsOptOut,
     reminderOptOut: client.reminderOptOut,

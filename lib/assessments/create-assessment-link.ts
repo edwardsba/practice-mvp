@@ -67,7 +67,7 @@ export async function createAssessmentLink(
     .select({
       clientId: clients.clientId,
       email: clients.email,
-      firstName: clients.firstName,
+      firstName: clients.firstName, preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
@@ -215,6 +215,7 @@ export async function createAssessmentLink(
     clientEmail: client.email?.trim() || null,
     templateVariables: buildTemplateVariablesFromLinkResponse({
       clientFirstName: client.firstName,
+        clientPreferredName: client.preferredName,
       practiceName: emailContext.practiceName,
       practitionerName: emailContext.practitionerName,
       expiresAt,

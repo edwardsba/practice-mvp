@@ -9,6 +9,7 @@ import {
   verifyClientInPractice,
 } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function NewCrisisPlanPage({
   params,
@@ -24,7 +25,7 @@ export default async function NewCrisisPlanPage({
   }
 
   const contacts = await loadEmergencyContacts(clientId, context.practiceId)
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   return (
     <AppShell>

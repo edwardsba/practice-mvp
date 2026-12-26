@@ -22,6 +22,7 @@ import {
   loadMedicationSupervisionForClient,
   loadProfessionalsByIds,
 } from "@/lib/medical-contacts/load"
+import { clientNameOnRecord } from "@/lib/clients/client-name"
 
 const PAGE_MARGIN = 50
 const PAGE_WIDTH = 595.28
@@ -34,6 +35,7 @@ const SECTION_GAP = 12
 
 export type TreatmentPlanPdfClient = {
   firstName: string
+  preferredName: string | null
   lastName: string
   dateOfBirth: string | null
 }
@@ -137,7 +139,7 @@ export async function generateTreatmentPlanPdf(
     doc.y = doc.y + SECTION_GAP * 0.5
 
     doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-    doc.text(`Client name: ${client.firstName} ${client.lastName}`, {
+    doc.text(`Client name: ${clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`, {
       lineGap: LINE_GAP,
     })
     doc.text(`Date of birth: ${formatDisplayDate(client.dateOfBirth)}`, {

@@ -12,6 +12,7 @@ import { db } from "@/lib/db"
 import { buildTemplateVariablesFromLinkResponse } from "@/lib/email/link-response"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 function estimatedLinkExpiry(): Date {
   return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
@@ -28,7 +29,7 @@ export default async function ClientCommunicationsPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
       email: clients.email,
       commsOptOut: clients.commsOptOut,
       reminderOptOut: clients.reminderOptOut,
@@ -67,6 +68,7 @@ export default async function ClientCommunicationsPage({
   const questionnaireTemplateVariables = emailContext
     ? buildTemplateVariablesFromLinkResponse({
         clientFirstName: client.firstName,
+        clientPreferredName: client.preferredName,
         practiceName: emailContext.practiceName,
         practitionerName: emailContext.practitionerName,
         expiresAt: estimatedExpiry,
@@ -77,7 +79,7 @@ export default async function ClientCommunicationsPage({
     activeTreatmentPlan?.ongoingAssessmentsJson,
     activeTreatmentPlan?.smartGoalItems ?? []
   )
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const preferences = {
     commsOptOut: client.commsOptOut,
     reminderOptOut: client.reminderOptOut,

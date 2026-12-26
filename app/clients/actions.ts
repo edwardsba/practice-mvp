@@ -37,8 +37,7 @@ export async function getActiveClients() {
   return db
     .select({
       clientId: clients.clientId,
-      firstName: clients.firstName,
-      preferredName: clients.preferredName,
+      firstName: clients.firstName, preferredName: clients.preferredName,
       lastName: clients.lastName,
       email: clients.email,
       phone: clients.phone,
@@ -129,6 +128,7 @@ export async function getClientRecordDetails(clientId: string) {
   return {
     clientId,
     firstName: client.firstName,
+    preferredName: client.preferredName,
     lastName: client.lastName,
     contact: {
       firstName: client.firstName,

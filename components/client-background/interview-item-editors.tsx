@@ -26,6 +26,7 @@ import { MedicalContactsSection } from "@/components/medical-contacts/medical-co
 import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
 import type { LivingSituationFields, RelationshipRecord } from "@/lib/client-background/types"
 import type { ReferralFundingCardFormOptions } from "@/lib/funding/referral-funding-card-props"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 /**
  * Background interview editors for details and question items (sections 1–4 and 7).
@@ -200,7 +201,7 @@ export function InterviewFundingEditor({
   return (
     <InterviewEditorShell
       title="Add referral or funding approval"
-      summary={`${formOptions.client.firstName} ${formOptions.client.lastName}`}
+      summary={`${clientNameOnScreen({ firstName: formOptions.client.firstName, preferredName: formOptions.client.preferredName, lastName: formOptions.client.lastName })}`}
       dirty={dirty}
       saving={saving}
       onSave={() => submitFormIn(bodyRef.current)}

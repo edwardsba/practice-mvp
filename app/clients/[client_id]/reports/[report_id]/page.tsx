@@ -22,6 +22,7 @@ import { loadReportVersionHistory } from "@/lib/reports/version-history"
 import { REPORT_STATUS_CONFIG } from "@/lib/status"
 
 import "@/components/report/report-print.css"
+import { clientNameOnRecord, clientNameOnScreen, clientNameToGreet } from "@/lib/clients/client-name"
 
 export default async function SavedReportPage({
   params,
@@ -37,7 +38,7 @@ export default async function SavedReportPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
       email: clients.email,
     })
     .from(clients)
@@ -184,7 +185,7 @@ export default async function SavedReportPage({
     report.recipientType === "client"
       ? client.email?.trim() || ""
       : addressOptions[0]?.value ?? ""
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const isFinalised = report.reportStatus === "finalised"
 
   return (
@@ -223,8 +224,8 @@ export default async function SavedReportPage({
           recipient_name:
             report.recipientType === "referrer"
               ? snapshot.recipient?.name || "Colleague"
-              : client.firstName.trim() || "there",
-          client_name: `${client.firstName} ${client.lastName}`,
+              : clientNameToGreet({ firstName: client.firstName, preferredName: client.preferredName }),
+          client_name: clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName }),
           report_title: snapshot.reportTitle,
           report_title_lower: snapshot.reportTitle.toLowerCase(),
           practice_name: emailContext?.practiceName ?? "your practice",

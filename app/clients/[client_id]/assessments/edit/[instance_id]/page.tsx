@@ -13,6 +13,7 @@ import { requirePractitionerContext } from "@/lib/auth"
 import { todayDateInput } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 import { formatPractitionerPreferredName } from "@/lib/practitioner/format"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function EditPractitionerAssessmentPage({
   params,
@@ -25,7 +26,7 @@ export default async function EditPractitionerAssessmentPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
       dateOfBirth: clients.dateOfBirth,
     })
     .from(clients)
@@ -100,7 +101,7 @@ export default async function EditPractitionerAssessmentPage({
     )
     .limit(1)
 
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const practitionerName = practitioner
     ? formatPractitionerPreferredName(practitioner)
     : "Practitioner"

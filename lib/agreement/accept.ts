@@ -7,6 +7,7 @@ import {
   clients,
 } from "@/db/schema"
 import { db } from "@/lib/db"
+import { clientNameOnRecord } from "@/lib/clients/client-name"
 import { UserMessage } from "@/lib/ui/user-message"
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
@@ -57,7 +58,7 @@ export async function recordAgreementAcceptance(
   const [client] = await tx
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
@@ -72,10 +73,11 @@ export async function recordAgreementAcceptance(
     throw new UserMessage("Client not found for agreement acceptance.")
   }
 
-  const acceptedName = [client.firstName, client.lastName]
-    .map((part) => part?.trim() ?? "")
-    .filter(Boolean)
-    .join(" ")
+  const acceptedName = clientNameOnRecord({
+    firstName: client.firstName,
+    preferredName: client.preferredName,
+    lastName: client.lastName,
+  })
 
   const [row] = await tx
     .insert(agreementAcceptances)

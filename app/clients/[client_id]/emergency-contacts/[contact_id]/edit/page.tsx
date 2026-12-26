@@ -14,6 +14,7 @@ import { clients } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { loadEmergencyContactById } from "@/lib/crisis-plans/load"
 import { db } from "@/lib/db"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function EditEmergencyContactPage({
   params,
@@ -36,7 +37,7 @@ export default async function EditEmergencyContactPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
@@ -52,7 +53,7 @@ export default async function EditEmergencyContactPage({
     notFound()
   }
 
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   return (
     <AppShell>

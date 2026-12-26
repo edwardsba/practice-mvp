@@ -52,6 +52,7 @@ export async function loadTodaysAppointments(practiceId: string) {
       )`.as("psq_battery_status"),
       clientFirstName: clients.firstName,
       clientLastName: clients.lastName,
+       clientPreferredName: clients.preferredName,
     })
     .from(appointments)
     .innerJoin(clients, eq(appointments.clientId, clients.clientId))

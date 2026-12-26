@@ -280,12 +280,25 @@ function writesStatusMap(parsed: ReturnType<typeof parseSource>): boolean {
   return found
 }
 
+const BADGE_TEXT_NOT_STATUS: Record<string, string> = {
+  "app/clients/[client_id]/results/[result_id]/page.tsx": "results alerts, which are not a status",
+}
+
+function badgeTextWrittenInPlace(expr: ts.Expression): boolean {
+  if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) return true
+  if (ts.isConditionalExpression(expr)) {
+    return badgeTextWrittenInPlace(expr.whenTrue) && badgeTextWrittenInPlace(expr.whenFalse)
+  }
+  if (ts.isParenthesizedExpression(expr)) return badgeTextWrittenInPlace(expr.expression)
+  return false
+}
+
 function badgeShowsStatusWord(rel: string, parsed: ReturnType<typeof parseSource>): boolean {
   if (BADGE_STATUS_FILES.has(rel)) return false
-  const consts = new Map<string, string>()
+  const consts = new Map<string, ts.Expression>()
   const collect = (node: ts.Node) => {
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && ts.isStringLiteral(node.initializer)) {
-      consts.set(node.name.text, node.initializer.text)
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      consts.set(node.name.text, node.initializer)
     }
     ts.forEachChild(node, collect)
   }
@@ -299,10 +312,18 @@ function badgeShowsStatusWord(rel: string, parsed: ReturnType<typeof parseSource
         if (ts.isJsxExpression(child) && child.expression) {
           const text = child.expression.getText()
           if ([...BADGE_STATUS_WORDS].some((word) => text.includes(`"${word}"`) || text.includes(`'${word}'`))) found = true
-            if (ts.isIdentifier(child.expression)) {
-              const value = consts.get(child.expression.text)
-              if (value && BADGE_STATUS_WORDS.has(value)) found = true
+          if (ts.isIdentifier(child.expression)) {
+            const value = consts.get(child.expression.text)
+            if (value) {
+              const valueText = value.getText()
+              if ([...BADGE_STATUS_WORDS].some((word) => valueText.includes(`"${word}"`) || valueText.includes(`'${word}'`))) {
+                found = true
+              }
             }
+          }
+          if (!badgeTextWrittenInPlace(child.expression) && !BADGE_TEXT_NOT_STATUS[rel]) {
+            found = true
+          }
         }
       }
     }
@@ -395,6 +416,8 @@ function handBuiltRecordList(rel: string, source: string): boolean {
       node.expression.name.text === "map"
     ) {
       const body = node.arguments[0]?.getText() ?? ""
+      const callee = node.expression.expression.getText()
+      if (/version/i.test(callee) || /version/i.test(body)) return
       if (
         (/<Link\b/.test(body) || /<a\b/.test(body)) &&
         /\/(clients|appointments|funding|session-notes|contacts)\//.test(body)
@@ -526,6 +549,13 @@ export function checkRecordListSource(
   if (rel.startsWith("components/") && handBuiltRecordList(rel, source)) {
     hits.push(`${rel}: a record list is built by hand`)
   }
+  if (
+    rel.startsWith("app/") &&
+    !rel.endsWith("/page.tsx") &&
+    handBuiltRecordList(rel, source)
+  ) {
+    hits.push(`${rel}: a record list is built by hand`)
+  }
 
   return hits
 }
@@ -548,6 +578,8 @@ const brokenOwnBadge = `export function Pill() { const word = "Active"; return <
 const brokenStar = `export * from "@/components/ui/table"`
 const brokenCast = `export function Page() { return <RecordList page="/clients" columns={[{ id: "n", label: "Name", part: "name" }]} items={[{ key: "1", cells: { n: (<span>A</span>) as never } }]} empty="x" /> }`
 const brokenHandComponent = `import Link from "next/link"\nexport function Rows({ rows }) { return <ul>{rows.map((row) => <li key={row.id}><Link href={"/clients/" + row.id}>{row.name}</Link></li>)}</ul> }`
+const brokenHandAppFile = `import Link from "next/link"\nexport function SomeList({ rows }) { return <ul>{rows.map((row) => <li key={row.id}><Link href={"/clients/" + row.id}>{row.name}</Link></li>)}</ul> }`
+const brokenBadgeCondition = `export function Pill({ active }) { const w = active ? "Active" : "Inactive"; return <Badge>{w}</Badge> }`
 const brokenCardStatus = `export function Page() { return <RecordList page="/funding/approvals/[approval_id]" columns={[{ id: "no", label: "No.", part: "name" }, { id: "psq", label: "PSQ", part: "fact" }]} items={[{ key: "1", href: "/appointments/sample", cells: { no: "1", psq: { status: "completed", statusMap: {} } } }]} empty="x" /> }`
 const correct = `export function Page() { return <RecordList page="/clients" items={[]} columns={[]} empty="No clients yet." /> }`
 
@@ -591,6 +623,8 @@ assert.ok(checkRecordListSource("components/funding/claim-pill.tsx", brokenOwnBa
 assert.ok(checkRecordListSource("components/grid.tsx", brokenStar).some((hit) => hit.includes("table")))
 assert.ok(checkRecordListSource("app/clients/page.tsx", brokenCast).some((hit) => hit.includes("badge")))
 assert.ok(checkRecordListSource("components/rows.tsx", brokenHandComponent).some((hit) => hit.includes("by hand")))
+assert.ok(checkRecordListSource("app/clients/some-list.tsx", brokenHandAppFile).some((hit) => hit.includes("by hand")))
+assert.ok(checkRecordListSource("components/funding/claim-pill.tsx", brokenBadgeCondition).some((hit) => hit.includes("Badge")))
 assert.ok(
   checkRecordListSource("app/funding/approvals/[approval_id]/page.tsx", brokenCardStatus).some((hit) =>
     hit.includes("given a status")

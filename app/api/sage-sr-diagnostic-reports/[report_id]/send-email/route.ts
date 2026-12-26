@@ -16,6 +16,7 @@ import { getOrGenerateSageSrDiagnosticPdfBuffer } from "@/lib/reports/get-sage-s
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
 import { logError } from "@/lib/log-error"
 import { messageForUser } from "@/lib/ui/user-message"
+import { clientNameOnRecord } from "@/lib/clients/client-name"
 
 type SendReportEmailBody = {
   to?: string
@@ -80,7 +81,7 @@ export async function POST(
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
       dateOfBirth: clients.dateOfBirth,
     })
     .from(clients)
@@ -102,7 +103,7 @@ export async function POST(
     )
   }
 
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const reportTitle = REPORT_TEMPLATE_LABELS.sage_sr_diagnostic
   const variables: ReportEmailVariables = {
     recipient_name: "Colleague",

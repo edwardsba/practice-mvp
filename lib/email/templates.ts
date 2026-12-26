@@ -110,7 +110,7 @@ export const EMAIL_TEMPLATE_VARIABLE_CHIPS: EmailTemplateVariableChip[] = [
   {
     variable: "{client_first_name}",
     label: "Client first name",
-    description: "The client's first name.",
+    description: "The client's preferred name when there is one, otherwise the first name.",
     example: "Sarah",
     availability: "always",
   },

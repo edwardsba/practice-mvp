@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { TREATMENT_PLAN_STATUS_CONFIG } from "@/lib/status"
+import { clientNameToGreet } from "@/lib/clients/client-name"
 import { formatDate } from "@/lib/dates/format"
 import {
   Card,
@@ -29,6 +30,7 @@ import {
   loadMedicationSupervisionForClient,
   loadProfessionalsByIds,
 } from "@/lib/medical-contacts/load"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 
 function formatVersionDate(value: Date) {
@@ -91,7 +93,7 @@ export default async function TreatmentPlanViewPage({
   const medicationSupervisedLine =
     formatTreatmentPlanMedicationLine(medicationSupervision)
 
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   return (
     <AppShell>
@@ -121,7 +123,10 @@ export default async function TreatmentPlanViewPage({
         }
         clientEmail={client.email?.trim() || null}
         templateVariables={{
-          client_first_name: client.firstName.trim() || "there",
+          client_first_name: clientNameToGreet({
+            firstName: client.firstName,
+            preferredName: client.preferredName,
+          }),
           practice_name: emailContext?.practiceName ?? "your practice",
           practitioner_name:
             emailContext?.practitionerName ?? "your practitioner",

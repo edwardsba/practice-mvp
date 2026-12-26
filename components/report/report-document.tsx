@@ -26,6 +26,7 @@ import {
   ReportAsqResultsTable,
   ReportResultsTable,
 } from "@/components/report/results-table"
+import { clientNameOnRecord } from "@/lib/clients/client-name"
 
 function formatDisplayDate(value: string | null) {
   if (!value) return "—"
@@ -161,7 +162,7 @@ function ProgressReportFixedHeader({ snapshot }: { snapshot: ReportSnapshot }) {
       <section className="report-client-details space-y-0.5 text-sm">
         <p>
           <span>Client name: </span>
-          {snapshot.client.firstName} {snapshot.client.lastName}
+          {clientNameOnRecord({ firstName: snapshot.client.firstName, preferredName: snapshot.client.preferredName ?? null, lastName: snapshot.client.lastName })}
         </p>
         <p>
           <span>Date of birth: </span>
@@ -365,8 +366,7 @@ function LegacyProgressReportBody({
             ,
           </p>
           <p>
-            Thank you for your referral of {snapshot.client.firstName}{" "}
-            {snapshot.client.lastName}. This is a progress report for your review.
+            Thank you for your referral of {clientNameOnRecord({ firstName: snapshot.client.firstName, preferredName: snapshot.client.preferredName ?? null, lastName: snapshot.client.lastName })}. This is a progress report for your review.
           </p>
         </section>
       ) : null}
@@ -589,7 +589,7 @@ function LegacyReferralAcknowledgementBody({
   return (
     <div className="report-referral-ack space-y-4 text-sm">
       <section className="report-client-details space-y-0.5">
-        <p>Client name: {snapshot.client.firstName} {snapshot.client.lastName}</p>
+        <p>Client name: {clientNameOnRecord({ firstName: snapshot.client.firstName, preferredName: snapshot.client.preferredName ?? null, lastName: snapshot.client.lastName })}</p>
         {snapshot.client.dateOfBirth ? (
           <p>Date of birth: {formatDisplayDate(snapshot.client.dateOfBirth)}</p>
         ) : null}
@@ -611,8 +611,7 @@ function LegacyReferralAcknowledgementBody({
       <p>Dear {referrerFirstName ?? "Colleague"},</p>
 
       <p>
-        Thank you for your referral of {snapshot.client.firstName}{" "}
-        {snapshot.client.lastName}. I am writing to confirm that the referral
+        Thank you for your referral of {clientNameOnRecord({ firstName: snapshot.client.firstName, preferredName: snapshot.client.preferredName ?? null, lastName: snapshot.client.lastName })}. I am writing to confirm that the referral
         has been received and treatment has commenced.
       </p>
 

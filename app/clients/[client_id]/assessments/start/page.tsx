@@ -28,6 +28,7 @@ import { requirePractitionerContext } from "@/lib/auth"
 import { loadBackgroundInterviewCard } from "@/lib/client-background/load"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function StartAssessmentPage({
   params,
@@ -43,7 +44,7 @@ export default async function StartAssessmentPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
@@ -116,7 +117,7 @@ export default async function StartAssessmentPage({
 
   const today = todayDateString()
   const todaysNote = chooseTodaysSessionNote(notes, today)
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   const backgroundInterviewInProgress = Boolean(interviewCard?.inProgress)
   const backgroundInterviewStatus = backgroundInterviewStatusLabel({

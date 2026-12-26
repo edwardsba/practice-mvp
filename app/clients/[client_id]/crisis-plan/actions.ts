@@ -28,6 +28,7 @@ import type {
 } from "@/lib/crisis-plans/types"
 import { logDeleteAuditEvent, performSoftDelete } from "@/lib/delete/delete-utils"
 import { messageForUser } from "@/lib/ui/user-message"
+import { clientNameOnRecord } from "@/lib/clients/client-name"
 
 export type CrisisPlanFormState = {
   error?: string
@@ -103,7 +104,7 @@ export async function previewCrisisPlan(
     })
   )
 
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const pdfData = buildCrisisPlanPdfData(previewRow, previewContacts, clientName)
   const buffer = await generateCrisisPlanPdf(pdfData)
 
@@ -216,7 +217,7 @@ export async function saveCrisisPlanAndDownload(
   }
 
   const contacts = await loadEmergencyContacts(clientId, context.practiceId)
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   let pdfBuffer: Buffer
   try {

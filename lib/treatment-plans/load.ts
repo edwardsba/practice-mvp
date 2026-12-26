@@ -113,7 +113,7 @@ export async function verifyClientInPractice(
     .select({
       clientId: clients.clientId,
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
       dateOfBirth: clients.dateOfBirth,
       email: clients.email,
     })

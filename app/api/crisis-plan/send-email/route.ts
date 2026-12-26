@@ -17,8 +17,10 @@ import {
   verifyClientInPractice,
 } from "@/lib/crisis-plans/load"
 import { rowToCrisisPlan } from "@/lib/crisis-plans/serialize"
+import { clientNameToGreet } from "@/lib/clients/client-name"
 import { logError } from "@/lib/log-error"
 import { messageForUser } from "@/lib/ui/user-message"
+import { clientNameOnRecord } from "@/lib/clients/client-name"
 
 type SendCrisisPlanEmailBody = {
   to?: string
@@ -85,13 +87,16 @@ export async function POST(request: Request) {
   }
 
   const variables: CrisisPlanEmailVariables = {
-    client_first_name: client.firstName.trim() || "there",
+    client_first_name: clientNameToGreet({
+      firstName: client.firstName,
+      preferredName: client.preferredName,
+    }),
     practice_name: emailContext.practiceName,
     practitioner_name: emailContext.practitionerName,
   }
 
   const contacts = await loadEmergencyContacts(plan.clientId, context.practiceId)
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   try {
     const pdfBuffer = await getOrGenerateCrisisPlanPdfBuffer(

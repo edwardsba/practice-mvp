@@ -9,6 +9,7 @@ import { resolveSageSrDiagnosticReportContent } from "@/lib/reports/generate-sag
 import { getOrGenerateSageSrDiagnosticPdfBuffer } from "@/lib/reports/get-sage-sr-diagnostic-pdf-buffer"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
 import { messageForUser } from "@/lib/ui/user-message"
+import { clientNameOnRecord } from "@/lib/clients/client-name"
 
 export async function GET(
   _request: Request,
@@ -53,7 +54,7 @@ export async function GET(
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
       dateOfBirth: clients.dateOfBirth,
     })
     .from(clients)
@@ -70,7 +71,7 @@ export async function GET(
   const meta = {
     title: reportTitle,
     clientName: client
-      ? `${client.firstName} ${client.lastName}`
+      ? `${clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
       : "Unknown",
     dateOfBirth: client?.dateOfBirth ?? null,
     reportDate: report.reportDate,

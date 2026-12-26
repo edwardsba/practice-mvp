@@ -441,8 +441,7 @@ export async function applyIntakeChanges(
 ): Promise<void> {
   const [client] = await tx
     .select({
-      firstName: clients.firstName,
-      preferredName: clients.preferredName,
+      firstName: clients.firstName, preferredName: clients.preferredName,
       lastName: clients.lastName,
       dateOfBirth: clients.dateOfBirth,
       email: clients.email,

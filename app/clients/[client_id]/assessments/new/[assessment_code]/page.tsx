@@ -13,6 +13,7 @@ import { todayDateInput } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 import { formatPractitionerPreferredName } from "@/lib/practitioner/format"
 import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function NewPractitionerAssessmentPage({
   params,
@@ -30,7 +31,7 @@ export default async function NewPractitionerAssessmentPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
       dateOfBirth: clients.dateOfBirth,
     })
     .from(clients)
@@ -83,7 +84,7 @@ export default async function NewPractitionerAssessmentPage({
     )
     .limit(1)
 
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const practitionerName = practitioner
     ? formatPractitionerPreferredName(practitioner)
     : "Practitioner"

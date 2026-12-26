@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull, lte } from "drizzle-orm"
 
 import { appointments, auditEvents, clients } from "@/db/schema"
+import { clientNameToGreet } from "@/lib/clients/client-name"
 import { batteryCodesFromTreatmentPlan } from "@/lib/assessments/battery-defaults"
 import { createAssessmentLink } from "@/lib/assessments/create-assessment-link"
 import { createBatteryInstance } from "@/lib/assessments/create-battery-instance"
@@ -117,6 +118,7 @@ async function processReminders(
       mode: appointments.mode,
       clientEmail: clients.email,
       clientFirstName: clients.firstName,
+       clientPreferredName: clients.preferredName,
       commsOptOut: clients.commsOptOut,
       reminderOptOut: clients.reminderOptOut,
     })
@@ -211,7 +213,10 @@ async function processReminders(
         template.message,
         template.subject,
         {
-          client_first_name: row.clientFirstName.trim() || "there",
+          client_first_name: clientNameToGreet({
+            firstName: row.clientFirstName,
+            preferredName: row.clientPreferredName,
+          }),
           practice_name: emailContext.practiceName,
           practitioner_name: emailContext.practitionerName,
           appointment_date: formatAppointmentDate(row.appointmentDate),

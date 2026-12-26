@@ -30,6 +30,7 @@ export type CalendarAppointment = {
   appointmentTime: string
   durationMinutes: number
   clientFirstName: string
+  clientPreferredName: string | null
   clientLastName: string
   location: string | null
   mode: string
@@ -56,6 +57,7 @@ export async function loadAppointmentsForPractitionerInRange(
       durationMinutes: appointments.durationMinutes,
       clientFirstName: clients.firstName,
       clientLastName: clients.lastName,
+       clientPreferredName: clients.preferredName,
       location: appointments.location,
       mode: appointments.mode,
       practiceName: sql<string>`coalesce(${practices.practiceName}, '')`.as(
@@ -138,6 +140,7 @@ export async function loadAppointmentsForPractice(
       practiceLocationNickname: practices.locationNickname,
       clientFirstName: clients.firstName,
       clientLastName: clients.lastName,
+       clientPreferredName: clients.preferredName,
     })
     .from(appointments)
     .innerJoin(clients, eq(appointments.clientId, clients.clientId))
@@ -180,6 +183,7 @@ export async function loadAppointmentForPractice(
       postSessionSentAt: appointments.postSessionSentAt,
       clientFirstName: clients.firstName,
       clientLastName: clients.lastName,
+       clientPreferredName: clients.preferredName,
       clientEmail: clients.email,
       commsOptOut: clients.commsOptOut,
       approvalTypeName: fundingApprovalTypes.name,

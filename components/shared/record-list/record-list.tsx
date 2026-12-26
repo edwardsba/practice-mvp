@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ChevronRight } from "lucide-react"
 
-import { RecordCard, RecordCardList, RecordStatusLine } from "@/components/shared/details"
+import { NameWithStatus, RecordCard, RecordCardList, RecordStatusLine } from "@/components/shared/details"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   Table,
@@ -137,24 +137,11 @@ function opens(item: DrawnItem): boolean {
   return Boolean(item.href || item.onOpen)
 }
 
-function orderedNames(
-  columns: readonly RecordListColumn[],
-  phoneName?: readonly string[]
-): RecordListColumn[] {
-  const names = columns.filter((column) => column.part === "name")
-  if (!phoneName?.length) return names
-  const byId = new Map(names.map((column) => [column.id, column]))
-  const ordered = phoneName.map((id) => byId.get(id)).filter((column): column is RecordListColumn => Boolean(column))
-  const rest = names.filter((column) => !phoneName.includes(column.id))
-  return [...ordered, ...rest]
-}
-
 function phoneNameNode(
   columns: readonly RecordListColumn[],
-  item: DrawnItem,
-  phoneName?: readonly string[]
+  item: DrawnItem
 ): ReactNode {
-  const parts = orderedNames(columns, phoneName)
+  const parts = columns.filter((column) => column.part === "name")
     .map((column) => {
       const value = item.cells[column.id]
       if (isEmpty(value)) return null
@@ -165,7 +152,7 @@ function phoneNameNode(
     })
     .filter((value): value is string => Boolean(value))
   if (parts.length === 0) return null
-  return parts.join(", ")
+  return parts.join(" ")
 }
 
 function factPieces(
@@ -226,22 +213,26 @@ function actionNode(columns: readonly RecordListColumn[], item: DrawnItem): Reac
 function SlimRow({
   item,
   columns,
-  phoneName,
 }: {
   item: DrawnItem
   columns: readonly RecordListColumn[]
-  phoneName?: readonly string[]
 }) {
-  const name = phoneNameNode(columns, item, phoneName)
+  const name = phoneNameNode(columns, item)
   const facts = factLine(factPieces(columns, item, false))
   const status = columns.find((column) => column.part === "status")
   const statusValue = status ? item.cells[status.id] : null
   const extras = extraStatusLines(columns, item)
   const canOpen = opens(item)
+  const statusNode = status && !isEmpty(statusValue) ? drawValue(statusValue) : null
   const body = (
     <>
       <span className={cn("min-w-0 flex-1", wrap)}>
-        {name ? <span className={cn("block text-sm font-semibold", wrap)}>{name}</span> : null}
+        {name || statusNode ? (
+          <NameWithStatus
+            name={name ? <span className={cn("block text-sm font-semibold", wrap)}>{name}</span> : null}
+            status={statusNode}
+          />
+        ) : null}
         {facts ? (
           <span className={cn("mt-0.5 block text-sm text-muted-foreground", wrap)}>{facts}</span>
         ) : null}
@@ -249,7 +240,6 @@ function SlimRow({
           <RecordStatusLine key={line.label} label={line.label} status={line.status} />
         ))}
       </span>
-      {status && !isEmpty(statusValue) ? <span className="shrink-0">{drawValue(statusValue)}</span> : null}
       {canOpen ? (
         <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       ) : null}
@@ -408,14 +398,11 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
   items,
   columns,
   empty,
-  phoneName,
 }: {
   page: PageRegistryKey
   items: readonly RecordListItem<Columns>[]
   columns: Columns
   empty: string
-  /** Column ids for the phone name, in order. Changing a heading does not change this. */
-  phoneName?: readonly string[]
 }) {
   const entry = getPageEntry(page)
   if (!entry) {
@@ -443,7 +430,7 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
       <div className="overflow-hidden rounded-lg border">
         {drawn.map((item, index) => (
           <div key={item.key} className={index > 0 ? "border-t" : undefined}>
-            {item.replace ? item.replace : <SlimRow item={item} columns={columns} phoneName={phoneName} />}
+            {item.replace ? item.replace : <SlimRow item={item} columns={columns} />}
           </div>
         ))}
       </div>
@@ -457,7 +444,7 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
           return (
             <RecordCard
               key={item.key}
-              name={phoneNameNode(columns, item, phoneName)}
+              name={phoneNameNode(columns, item)}
               facts={facts}
               status={!isEmpty(statusValue) ? drawValue(statusValue) : null}
               secondStatuses={extraStatusLines(columns, item)}

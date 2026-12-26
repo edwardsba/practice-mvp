@@ -3,7 +3,6 @@ import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
-import { formatClientNameLastFirst } from "@/lib/appointments/format"
 import { requirePractitionerContext } from "@/lib/auth"
 import {
   SESSION_NOTE_FILTER_VALUES,
@@ -16,6 +15,7 @@ import {
   psqListStatus,
 } from "@/lib/session-notes/format"
 import { loadSessionNotesForPractice } from "@/lib/session-notes/load"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 function parseFilter(value: string | undefined): SessionNoteFilter {
   if (
@@ -68,10 +68,7 @@ export default async function SessionNotesPage({
           key: note.sessionNoteId,
           href: `/session-notes/${note.sessionNoteId}`,
           cells: {
-            client: formatClientNameLastFirst(
-              note.clientFirstName,
-              note.clientLastName
-            ),
+            client: clientNameOnScreen({ firstName: note.clientFirstName, preferredName: note.clientPreferredName, lastName: note.clientLastName }),
             date: formatSessionNoteDate(note.sessionDate),
             time: formatSessionNoteTime(note.sessionTime),
             status: { status: note.status, statusMap: SESSION_NOTE_STATUS_CONFIG },

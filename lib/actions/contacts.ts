@@ -344,6 +344,7 @@ export async function getProfessionalById(professionalId: string) {
       clientId: clients.clientId,
       clientFirstName: clients.firstName,
       clientLastName: clients.lastName,
+       clientPreferredName: clients.preferredName,
       dateStart: fundingApprovals.startDate,
       approvalTypeName: fundingApprovalTypes.name,
       claimType: claimTypes.claimTypeName,

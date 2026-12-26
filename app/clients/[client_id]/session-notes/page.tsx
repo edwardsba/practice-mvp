@@ -18,6 +18,7 @@ import {
 } from "@/lib/session-notes/format"
 import { loadSessionNotesForPractice } from "@/lib/session-notes/load"
 import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function ClientSessionNotesPage({
   params,
@@ -30,7 +31,7 @@ export default async function ClientSessionNotesPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
@@ -51,7 +52,7 @@ export default async function ClientSessionNotesPage({
     "all",
     clientId
   )
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   return (
     <AppShell>

@@ -22,6 +22,7 @@ import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { APPOINTMENT_STATUS_CONFIG, SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function ClientAppointmentsPage({
   params,
@@ -34,7 +35,7 @@ export default async function ClientAppointmentsPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
@@ -54,7 +55,7 @@ export default async function ClientAppointmentsPage({
     clientId,
     context.practiceId
   )
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const returnTo = `/clients/${clientId}/appointments`
 
   return (

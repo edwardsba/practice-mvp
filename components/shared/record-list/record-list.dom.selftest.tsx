@@ -17,8 +17,8 @@ function status(value: string) {
 }
 
 const findColumns: RecordListColumn[] = [
-  { id: "last", label: "Last name", part: "name" },
   { id: "first", label: "First name", part: "name" },
+  { id: "last", label: "Last name", part: "name" },
   { id: "next", label: "Next appointment", part: "fact", labelled: true },
   { id: "status", label: "Status", part: "status" },
   { id: "email", label: "Email", part: "hidden" },
@@ -45,13 +45,14 @@ async function main() {
       page="/clients"
       empty="No clients yet."
       columns={findColumns}
-      phoneName={["last", "first"]}
       items={[findItem()]}
     />
   )
   const slim = listView("slim")
   const table = listView("table")
-  assert.match(slim.textContent ?? "", /Sample, Alex/)
+  assert.match(slim.textContent ?? "", /Alex Sample/)
+  assert.doesNotMatch(slim.textContent ?? "", /Sample, Alex/)
+  assert.doesNotMatch(slim.textContent ?? "", /Sample Alex/)
   assert.match(slim.textContent ?? "", /Next appointment: 12 Nov 2026/)
   assert.match(slim.textContent ?? "", /Active/)
   assert.doesNotMatch(slim.textContent ?? "", /sample@example.com/)
@@ -168,15 +169,16 @@ async function main() {
       page="/dashboard"
       empty="No appointments scheduled today."
       columns={[
-        { id: "when", label: "Time", part: "name" },
+        { id: "client", label: "Client", part: "name" },
+        { id: "when", label: "Time", part: "fact" },
         { id: "where", label: "Location", part: "fact" },
-        { id: "psq", label: "PSQ", part: "status" },
+        { id: "psq", label: "PSQ", part: "second-status" },
       ]}
       items={[
         {
           key: "today",
           href: "/appointments/sample",
-          cells: { when: "2:30 pm, Sample", where: "Online", psq: null },
+          cells: { client: "Sample", when: "2:30 pm", where: "Online", psq: null },
         },
       ]}
     />
@@ -191,15 +193,17 @@ async function main() {
       page="/dashboard"
       empty="No appointments scheduled today."
       columns={[
-        { id: "when", label: "Time", part: "name" },
-        { id: "psq", label: "PSQ", part: "status" },
+        { id: "client", label: "Client", part: "name" },
+        { id: "when", label: "Time", part: "fact" },
+        { id: "psq", label: "PSQ", part: "second-status" },
       ]}
       items={[
         {
           key: "today",
           href: "/appointments/sample",
           cells: {
-            when: "2:30 pm, Sample",
+            client: "Sample",
+            when: "2:30 pm",
             psq: { status: "completed", statusMap: PSQ_STATUS_CONFIG },
           },
         },

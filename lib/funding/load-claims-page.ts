@@ -26,6 +26,7 @@ import {
 } from "@/lib/funding/claims-page"
 import { getReportingRequirementsForApproval } from "@/lib/funding/reporting-requirements"
 import type { ReportingRequirementStatus } from "@/lib/funding/reporting-status"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 async function countAppointmentsAttended(fundingApprovalId: string) {
   const rows = await db
@@ -53,7 +54,7 @@ export async function loadClaimsPageForClient(
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
@@ -243,7 +244,7 @@ export async function loadClaimsPageForClient(
   )
 
   return {
-    clientName: `${client.firstName} ${client.lastName}`,
+    clientName: `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`,
     model,
   }
 }

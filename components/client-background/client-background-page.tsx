@@ -32,7 +32,7 @@ import {
   type RelationshipBlockAnswers,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
-import { formatClientDisplayName } from "@/lib/clients/display-name"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 import { todayDateString } from "@/lib/dates/practice-time"
 import type { ReferralFundingCardFormOptions } from "@/lib/funding/referral-funding-card-props"
@@ -151,7 +151,7 @@ export function ClientBackgroundPage({
   }, [])
 
   const liveClientName =
-    formatClientDisplayName(contact.firstName, contact.preferredName, contact.lastName) ||
+    clientNameOnScreen({ firstName: contact.firstName, preferredName: contact.preferredName, lastName: contact.lastName }) ||
     clientName
   const clientFirstName = liveClientName.split(/\s+/)[0] || liveClientName
   const age = clientAge(contact.dateOfBirth ?? data.dateOfBirth)

@@ -31,7 +31,7 @@ import { ensureFamilyOfOrigin } from "@/lib/client-background/mutations"
 import { parsePartialDate } from "@/lib/dates/partial-date"
 import { professionalOptionLabel } from "@/lib/client-background/professionals"
 import { emptyMedicationSupervision } from "@/lib/client-background/types"
-import { formatClientDisplayName } from "@/lib/clients/display-name"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { loadEmergencyContacts } from "@/lib/crisis-plans/load"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
@@ -49,8 +49,7 @@ export default async function ClientBackgroundRoute({
 
   const [client] = await db
     .select({
-      firstName: clients.firstName,
-      preferredName: clients.preferredName,
+      firstName: clients.firstName, preferredName: clients.preferredName,
       lastName: clients.lastName,
       dateOfBirth: clients.dateOfBirth,
       email: clients.email,
@@ -136,11 +135,8 @@ export default async function ClientBackgroundRoute({
     onlineBookingPermitted: client.onlineBookingPermitted,
   }
 
-  const clientName = formatClientDisplayName(
-    client.firstName,
-    client.preferredName,
-    client.lastName
-  )
+  const clientName = clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName
+   })
 
   let inProgressCounts: { toAnswer: number; toCheck: number } | null = null
   if (inProgress) {

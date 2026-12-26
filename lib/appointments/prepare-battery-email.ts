@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm"
 
 import { appointments, auditEvents, clients } from "@/db/schema"
+import { clientNameToGreet } from "@/lib/clients/client-name"
 import { batteryCodesFromTreatmentPlan } from "@/lib/assessments/battery-defaults"
 import { createBatteryInstance } from "@/lib/assessments/create-battery-instance"
 import {
@@ -74,7 +75,7 @@ async function loadPreSessionBatteryAppointmentRow(
 
 async function loadClientFirstName(clientId: string, practiceId: string) {
   const [client] = await db
-    .select({ firstName: clients.firstName })
+    .select({ firstName: clients.firstName, preferredName: clients.preferredName })
     .from(clients)
     .where(
       and(
@@ -84,7 +85,10 @@ async function loadClientFirstName(clientId: string, practiceId: string) {
     )
     .limit(1)
 
-  return client?.firstName?.trim() || "there"
+  return clientNameToGreet({
+    firstName: client?.firstName ?? "",
+    preferredName: client?.preferredName ?? null,
+  })
 }
 
 export async function prepareBatteryEmailDraft(

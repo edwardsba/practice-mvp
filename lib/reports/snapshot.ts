@@ -69,6 +69,7 @@ export type ReportSnapshot = {
   client: {
     firstName: string
     lastName: string
+    preferredName?: string | null
     dateOfBirth: string | null
   }
   practitioner: {

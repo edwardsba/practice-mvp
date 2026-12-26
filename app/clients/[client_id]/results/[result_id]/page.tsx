@@ -73,6 +73,7 @@ import type { SageSrPersonalityResponseParsedResult } from "@/lib/sage-sr/parse-
 import { scoreSageSrPersonalityCriteria } from "@/lib/sage-sr/score-personality-criteria"
 import { problemBorderClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 /** Shape of assessmentResults.structuredScoreJson for a SAGE_SR_CORE instance, as
  *  written by lib/sage-sr/import-sage-sr-report.ts. Either key may be absent if only
@@ -115,7 +116,7 @@ export default async function AssessmentResultDetailPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
@@ -284,7 +285,7 @@ export default async function AssessmentResultDetailPage({
         displayName={definition.displayName}
         formalName={definition.formalName}
         template={definition.template}
-        clientName={`${client.firstName} ${client.lastName}`.trim()}
+        clientName={`${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`.trim()}
         assessmentDate={result.assessmentDate}
         sessionNoteId={result.sessionNoteId}
         sessionDate={sessionDate}
@@ -337,7 +338,7 @@ export default async function AssessmentResultDetailPage({
     )
     .orderBy(asc(assessmentElements.displayOrder))
 
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   if (isSageSrCore) {
     const sageSrData = (result.structuredScoreJson ?? {}) as SageSrCoreStructuredData

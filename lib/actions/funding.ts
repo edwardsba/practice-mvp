@@ -361,6 +361,7 @@ export async function getClaims(practiceId: string) {
       clientId: claims.clientId,
       clientFirstName: clients.firstName,
       clientLastName: clients.lastName,
+       clientPreferredName: clients.preferredName,
       claimTypeId: claims.claimTypeId,
       claimTypeName: claimTypes.claimTypeName,
       claimTypeCode: claimTypes.code,
@@ -407,6 +408,7 @@ export async function getClaimById(claimId: string) {
       clientId: claims.clientId,
       clientFirstName: clients.firstName,
       clientLastName: clients.lastName,
+       clientPreferredName: clients.preferredName,
       claimTypeId: claims.claimTypeId,
       claimTypeName: claimTypes.claimTypeName,
       claimTypeCode: claimTypes.code,
@@ -699,6 +701,7 @@ export async function getFundingApprovals(practiceId: string) {
       clientId: fundingApprovals.clientId,
       clientFirstName: clients.firstName,
       clientLastName: clients.lastName,
+       clientPreferredName: clients.preferredName,
       approvalTypeName: fundingApprovalTypes.name,
       startDate: fundingApprovals.startDate,
       endDate: fundingApprovals.endDate,
@@ -1209,7 +1212,7 @@ export async function getReferralFundingCardData(
     .select({
       clientId: clients.clientId,
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
@@ -1327,6 +1330,7 @@ export async function getFundingApprovalById(fundingApprovalId: string) {
       clientId: fundingApprovals.clientId,
       clientFirstName: clients.firstName,
       clientLastName: clients.lastName,
+       clientPreferredName: clients.preferredName,
       claimId: fundingApprovals.claimId,
       fundingApprovalTypeId: fundingApprovals.fundingApprovalTypeId,
       approvalTypeName: fundingApprovalTypes.name,

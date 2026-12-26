@@ -69,7 +69,7 @@ export type ReferralFundingCardClaim = {
 
 export type ReferralFundingCardData = {
   approvals: ReferralFundingApprovalRow[]
-  clients: Array<{ clientId: string; firstName: string; lastName: string }>
+  clients: Array<{ clientId: string; firstName: string; preferredName: string | null; lastName: string }>
   approvalTypes: ReferralFundingCardApprovalType[]
   claims: ReferralFundingCardClaim[]
   privateClaimTypeId: string | null
@@ -87,7 +87,7 @@ export type ReferralFundingCardFormOptions = {
   relationships: ReferralFundingCardRelationship[]
   professions: Array<{ professionId: string; professionName: string }>
   organisations: Array<{ organisationId: string; organisationName: string }>
-  client: { clientId: string; firstName: string; lastName: string }
+  client: { clientId: string; firstName: string; preferredName: string | null; lastName: string }
 }
 
 export type ReferralFundingCardProps = {

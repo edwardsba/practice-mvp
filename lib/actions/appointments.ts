@@ -26,6 +26,7 @@ export type AppointmentFormContext = {
   clients: Array<{
     clientId: string
     firstName: string
+    preferredName: string | null
     lastName: string
   }>
   practiceMemberships: Array<{
@@ -61,6 +62,7 @@ export async function getAppointmentDetails(appointmentId: string) {
   const templateVariables = emailContext
     ? buildTemplateVariablesFromLinkResponse({
         clientFirstName: appointment.clientFirstName,
+        clientPreferredName: appointment.clientPreferredName,
         practiceName: emailContext.practiceName,
         practitionerName: emailContext.practitionerName,
         expiresAt: estimatedLinkExpiry(),
@@ -100,6 +102,7 @@ export async function getAppointmentFormContext(): Promise<AppointmentFormContex
     clients: activeClients.map((client) => ({
       clientId: client.clientId,
       firstName: client.firstName,
+      preferredName: client.preferredName,
       lastName: client.lastName,
     })),
     practiceMemberships: memberships.map((membership) => ({
@@ -135,8 +138,8 @@ export async function findClientsWithSameContact({
   phone?: string | null
   excludeClientId?: string
 }): Promise<{
-  emailMatches: Array<{ firstName: string; lastName: string }>
-  phoneMatches: Array<{ firstName: string; lastName: string }>
+  emailMatches: Array<{ firstName: string; preferredName: string | null; lastName: string }>
+  phoneMatches: Array<{ firstName: string; preferredName: string | null; lastName: string }>
 }> {
   const context = await requirePractitionerContext()
   const emailNeedle = emailKey(email)
@@ -150,7 +153,7 @@ export async function findClientsWithSameContact({
     .select({
       clientId: clients.clientId,
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
       email: clients.email,
       phone: clients.phone,
     })
@@ -159,16 +162,16 @@ export async function findClientsWithSameContact({
       and(eq(clients.practiceId, context.practiceId), eq(clients.isActive, true))
     )
 
-  const emailMatches: Array<{ firstName: string; lastName: string }> = []
-  const phoneMatches: Array<{ firstName: string; lastName: string }> = []
+  const emailMatches: Array<{ firstName: string; preferredName: string | null; lastName: string }> = []
+  const phoneMatches: Array<{ firstName: string; preferredName: string | null; lastName: string }> = []
 
   for (const row of rows) {
     if (excludeClientId && row.clientId === excludeClientId) continue
     if (emailNeedle && emailKey(row.email) === emailNeedle) {
-      emailMatches.push({ firstName: row.firstName, lastName: row.lastName })
+      emailMatches.push({ firstName: row.firstName, preferredName: row.preferredName, lastName: row.lastName })
     }
     if (phoneNeedle && phoneDigits(row.phone) === phoneNeedle) {
-      phoneMatches.push({ firstName: row.firstName, lastName: row.lastName })
+      phoneMatches.push({ firstName: row.firstName, preferredName: row.preferredName, lastName: row.lastName })
     }
   }
 

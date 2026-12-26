@@ -40,8 +40,8 @@ import {
   saveProfessionalOrganisationAction,
   type SavedOrganisationSummary,
 } from "@/lib/actions/contacts"
-import { formatClientNameLastFirst } from "@/lib/appointments/format"
 import { formatProfessionalName } from "@/lib/contacts/format"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export type { RecordTypeId }
 
@@ -462,10 +462,7 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
     load: (id) => getAppointmentDetails(id),
     titleOf: (loaded) => {
       const data = loaded as AppointmentLoaded
-      return formatClientNameLastFirst(
-        data.appointment.clientFirstName,
-        data.appointment.clientLastName
-      )
+      return clientNameOnScreen({ firstName: data.appointment.clientFirstName, preferredName: data.appointment.clientPreferredName, lastName: data.appointment.clientLastName })
     },
     loadFormContext: async () => getAppointmentFormContext(),
     renderForm: (props) => <AppointmentRecordForm {...props} />,
@@ -492,7 +489,7 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
     load: (id) => getClientRecordDetails(id),
     titleOf: (loaded) => {
       const data = loaded as ClientLoaded
-      return formatClientNameLastFirst(data.firstName, data.lastName)
+      return clientNameOnScreen({ firstName: data.firstName, preferredName: data.preferredName, lastName: data.lastName })
     },
     loadFormContext: async () => null,
     renderForm: (props) => <ClientRecordFormEntry {...props} />,

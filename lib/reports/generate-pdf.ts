@@ -11,6 +11,7 @@ import {
 import { resolveTemplateKey } from "@/lib/reports/templates"
 import { renderLetterBodyPdf } from "@/lib/reports/render-letter-body-pdf"
 import { isLetterBodyDoc } from "@/lib/reports/letter-body-types"
+import { clientNameOnRecord } from "@/lib/clients/client-name"
 
 const PAGE_MARGIN = 50
 const PAGE_WIDTH = 595.28
@@ -277,7 +278,7 @@ function drawProgressReportFixedHeader(
 ) {
   doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
   doc.text(
-    `Client name: ${snapshot.client.firstName} ${snapshot.client.lastName}`,
+    `Client name: ${clientNameOnRecord({ firstName: snapshot.client.firstName, preferredName: snapshot.client.preferredName ?? null, lastName: snapshot.client.lastName })}`,
     PAGE_MARGIN,
     doc.y,
     { lineGap: LINE_GAP }
@@ -471,7 +472,7 @@ function drawAssessmentDataTables(
 function drawBackgroundReportBody(doc: PDFKit.PDFDocument, snapshot: ReportSnapshot) {
   doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
   doc.text(
-    `Client name: ${snapshot.client.firstName} ${snapshot.client.lastName}`,
+    `Client name: ${clientNameOnRecord({ firstName: snapshot.client.firstName, preferredName: snapshot.client.preferredName ?? null, lastName: snapshot.client.lastName })}`,
     PAGE_MARGIN,
     doc.y,
     { lineGap: LINE_GAP }
@@ -528,7 +529,7 @@ function drawProgressReportBody(doc: PDFKit.PDFDocument, snapshot: ReportSnapsho
     })
     doc.moveDown(0.4)
     doc.text(
-      `Thank you for your referral of ${snapshot.client.firstName} ${snapshot.client.lastName}. ` +
+      `Thank you for your referral of ${clientNameOnRecord({ firstName: snapshot.client.firstName, preferredName: snapshot.client.preferredName ?? null, lastName: snapshot.client.lastName })}. ` +
         `This is a progress report for your review.`,
       { lineGap: LINE_GAP, width: PAGE_WIDTH - PAGE_MARGIN * 2 }
     )
@@ -725,7 +726,7 @@ function drawLegacyReferralAcknowledgementBody(
 
   doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
   doc.text(
-    `Client name: ${snapshot.client.firstName} ${snapshot.client.lastName}`,
+    `Client name: ${clientNameOnRecord({ firstName: snapshot.client.firstName, preferredName: snapshot.client.preferredName ?? null, lastName: snapshot.client.lastName })}`,
     PAGE_MARGIN,
     doc.y,
     { lineGap: LINE_GAP }
@@ -759,7 +760,7 @@ function drawLegacyReferralAcknowledgementBody(
 
   bodyText(
     doc,
-    `Thank you for your referral of ${snapshot.client.firstName} ${snapshot.client.lastName}. ` +
+    `Thank you for your referral of ${clientNameOnRecord({ firstName: snapshot.client.firstName, preferredName: snapshot.client.preferredName ?? null, lastName: snapshot.client.lastName })}. ` +
       `I am writing to confirm that the referral has been received and treatment has commenced.`
   )
   doc.moveDown(0.5)

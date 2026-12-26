@@ -20,6 +20,7 @@ import { formatDisplayDate } from "@/lib/funding/format"
 import { formatReportType } from "@/lib/reports/snapshot"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
 import { REPORT_STATUS_CONFIG } from "@/lib/status"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 /**
  * One row of the merged reports list, regardless of which table it actually comes
@@ -49,7 +50,7 @@ export default async function ClientReportsPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
@@ -157,7 +158,7 @@ export default async function ClientReportsPage({
     return b.createdAt.getTime() - a.createdAt.getTime()
   })
 
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const reportsListUrl = `/clients/${clientId}/reports`
 
   return (

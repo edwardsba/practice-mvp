@@ -58,7 +58,7 @@ import {
   buildBackgroundPanelSummary,
 } from "@/lib/clients/background-summary"
 import { buildEditDetailsHref } from "@/lib/clients/edit-details-panels"
-import { formatClientDisplayName } from "@/lib/clients/display-name"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatCrisisPlanSummary } from "@/lib/clients/emergency-details-summary"
 import { buildReferralFundingQuickView } from "@/lib/funding/claims-page"
 import { loadClaimsPageForClient } from "@/lib/funding/load-claims-page"
@@ -159,6 +159,7 @@ export default async function ClientDetailPage({
   const questionnaireTemplateVariables = emailContext
     ? buildTemplateVariablesFromLinkResponse({
         clientFirstName: client.firstName,
+        clientPreferredName: client.preferredName,
         practiceName: emailContext.practiceName,
         practitionerName: emailContext.practitionerName,
         expiresAt: estimatedExpiry,
@@ -218,11 +219,8 @@ export default async function ClientDetailPage({
     : `/clients/${clientId}/treatment-plan/new`
 
   const smartGoalsCount = activeTreatmentPlan?.smartGoalItems.length ?? 0
-  const clientName = formatClientDisplayName(
-    client.firstName,
-    client.preferredName,
-    client.lastName
-  )
+  const clientName = clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName
+   })
 
   return (
     <AppShell>

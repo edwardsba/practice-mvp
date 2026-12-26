@@ -12,6 +12,7 @@ import {
 } from "@/lib/crisis-plans/load"
 import { rowToCrisisPlan } from "@/lib/crisis-plans/serialize"
 import { messageForUser } from "@/lib/ui/user-message"
+import { clientNameOnRecord } from "@/lib/clients/client-name"
 
 export async function GET(
   _request: Request,
@@ -53,7 +54,7 @@ export async function GET(
   let pdfBuffer: Buffer
   try {
     const contacts = await loadEmergencyContacts(plan.clientId, context.practiceId)
-    const clientName = `${client.firstName} ${client.lastName}`
+    const clientName = `${clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
     pdfBuffer = await getOrGenerateCrisisPlanPdfBuffer(
       row.pdfStoragePath,
       plan,

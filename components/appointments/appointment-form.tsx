@@ -34,9 +34,11 @@ import {
   type AppointmentTypeOption,
   type AvailabilityBlock,
 } from "@/lib/appointments/resolve-mode"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 type ClientOption = {
   clientId: string
   firstName: string
+  preferredName: string | null
   lastName: string
 }
 
@@ -63,18 +65,15 @@ type AppointmentInitialValues = {
 }
 
 function clientLabel(client: ClientOption): string {
-  return `${client.lastName}, ${client.firstName}`
+  return `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 }
 
 function parseRelatedClient(choice: RelatedClientChoice): ClientOption {
-  const comma = choice.label.indexOf(",")
-  if (comma === -1) {
-    return { clientId: choice.id, firstName: choice.label, lastName: "" }
-  }
   return {
     clientId: choice.id,
-    lastName: choice.label.slice(0, comma).trim(),
-    firstName: choice.label.slice(comma + 1).trim(),
+    firstName: choice.label,
+    preferredName: null,
+    lastName: "",
   }
 }
 

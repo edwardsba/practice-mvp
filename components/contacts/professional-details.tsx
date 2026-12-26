@@ -19,6 +19,7 @@ import {
 import { formatDisplayDate } from "@/lib/funding/format"
 import { formatAustralianPhone } from "@/lib/format/phone"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 function shown(value: string | null | undefined) {
   const trimmed = value?.trim()
@@ -52,6 +53,7 @@ export type ProfessionalDetailsData = {
     fundingApprovalId: string
     clientId: string
     clientFirstName: string
+    clientPreferredName: string | null
     clientLastName: string
     dateStart: string | null
     approvalTypeName: string | null
@@ -170,7 +172,7 @@ export function ProfessionalDetails({
                   date: referral.dateStart
                     ? formatDisplayDate(referral.dateStart)
                     : "—",
-                  client: `${referral.clientLastName}, ${referral.clientFirstName}`,
+                  client: `${clientNameOnScreen({ firstName: referral.clientFirstName, preferredName: referral.clientPreferredName, lastName: referral.clientLastName })}`,
                   approval: referral.approvalTypeName ?? "—",
                   claim: referral.claimType ?? "—",
                 },

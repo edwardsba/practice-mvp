@@ -48,7 +48,7 @@ export async function loadBackgroundReportSource({
   if (!data) return null
 
   const [client] = await db
-    .select({ firstName: clients.firstName, lastName: clients.lastName })
+    .select({ firstName: clients.firstName, lastName: clients.lastName, preferredName: clients.preferredName })
     .from(clients)
     .where(and(eq(clients.clientId, clientId), eq(clients.practiceId, practiceId)))
     .limit(1)

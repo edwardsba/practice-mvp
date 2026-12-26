@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 
 import { EmptyValue } from "@/components/shared/details/empty-value"
+import { NameWithStatus } from "@/components/shared/details/name-with-status"
 import { RecordStatusLine } from "@/components/shared/details/record-status-line"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
@@ -44,7 +45,7 @@ function hasName(name: ReactNode): boolean {
  * A person or contact (DP-6): optional role, name, key facts on one muted line,
  * and an arrow when the card opens something. An action sits beside the card,
  * never inside it. A screen reader reads role, name, then details.
- * A status sits under the facts. Each extra status is its own line, with its label.
+ * The item's own status sits beside the name. Each extra status is its own line, with its label.
  */
 export function RecordCard({
   role,
@@ -87,19 +88,27 @@ export function RecordCard({
           </span>
         ) : null}
         {hasName(name) ? (
-          <span
-            className={cn(
-              "block text-sm font-semibold break-words [overflow-wrap:anywhere]",
-              roleText && "mt-0.5",
-              problem && statusColours.problem.text
-            )}
-          >
-            {name}
+          <span className={cn(roleText && "mt-0.5", "block")}>
+            <NameWithStatus
+              name={
+                <span
+                  className={cn(
+                    "block text-sm font-semibold break-words [overflow-wrap:anywhere]",
+                    problem && statusColours.problem.text
+                  )}
+                >
+                  {name}
+                </span>
+              }
+              status={status}
+            />
           </span>
         ) : roleText ? (
           <span className="mt-0.5 block">
-            <EmptyValue />
+            <NameWithStatus name={<EmptyValue />} status={status} />
           </span>
+        ) : status ? (
+          <NameWithStatus name={null} status={status} />
         ) : null}
         {line ? (
           <span
@@ -111,7 +120,6 @@ export function RecordCard({
             {line}
           </span>
         ) : null}
-        {status ? <span className="mt-1 block">{status}</span> : null}
         {(secondStatuses ?? []).map((line) => (
           <RecordStatusLine key={line.label} label={line.label} status={line.status} />
         ))}

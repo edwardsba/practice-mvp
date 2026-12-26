@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { StatusBadge } from "@/components/ui/status-badge"
@@ -28,7 +29,7 @@ function formatOptions(
   options: Array<{
     optionLabel: string
     scoreValue: number
-  }>
+  }>,
 ) {
   if (options.length === 0) return "—"
 
@@ -59,17 +60,24 @@ export default async function AssessmentDefinitionDetailPage({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/settings/assessments/[assessment_code]"
-        data={{ assessmentCode, assessmentName: nickname }}
-        kicker="Assessment definition"
-        title={nickname}
-      />
+      <PageBody page="/settings/assessments/[assessment_code]">
+        <PageHeader
+          page="/settings/assessments/[assessment_code]"
+          data={{ assessmentCode, assessmentName: nickname }}
+          kicker="Assessment definition"
+          title={nickname}
+        />
 
-      <SectionCard title="Details">
-<DetailList>
-            <DetailLine label="Template" value={templateLabelOf(definition.template)} />
-            <DetailLine label="Assessment code" value={definition.assessmentCode} />
+        <SectionCard title="Details">
+          <DetailList>
+            <DetailLine
+              label="Template"
+              value={templateLabelOf(definition.template)}
+            />
+            <DetailLine
+              label="Assessment code"
+              value={definition.assessmentCode}
+            />
             <DetailLine label="Nickname" value={nickname} />
             <DetailLine
               label="Client-facing name"
@@ -101,13 +109,17 @@ export default async function AssessmentDefinitionDetailPage({
               value={formatYesNo(definition.practitionerCompletable)}
             />
             <LongTextValue label="Description">
-              {definition.description?.trim() ? definition.description : <EmptyValue />}
+              {definition.description?.trim() ? (
+                definition.description
+              ) : (
+                <EmptyValue />
+              )}
             </LongTextValue>
           </DetailList>
-</SectionCard>
+        </SectionCard>
 
-      <SectionCard title="Questions">
-<RecordList
+        <SectionCard title="Questions">
+          <RecordList
             page="/settings/assessments/[assessment_code]"
             empty="No questions configured."
             columns={[
@@ -128,7 +140,8 @@ export default async function AssessmentDefinitionDetailPage({
               },
             }))}
           />
-</SectionCard>
+        </SectionCard>
+      </PageBody>
     </AppShell>
   )
 }

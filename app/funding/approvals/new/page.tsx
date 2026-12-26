@@ -1,6 +1,7 @@
 import { getActiveClients } from "@/app/clients/actions"
 import { FundingApprovalForm } from "@/components/funding/funding-approval-form"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import {
   getClaimById,
@@ -10,7 +11,10 @@ import {
   getReferrersForDropdown,
   getReferralFundingCardData,
 } from "@/lib/actions/funding"
-import { getProfessions, getProfessionalOrganisations } from "@/lib/actions/contacts"
+import {
+  getProfessions,
+  getProfessionalOrganisations,
+} from "@/lib/actions/contacts"
 import { requirePractitionerContext } from "@/lib/auth"
 import { PRIVATE_CLAIM_TYPE_NAME } from "@/lib/funding/referral"
 import { and, eq } from "drizzle-orm"
@@ -39,9 +43,7 @@ export default async function NewFundingApprovalPage({
 
   const claimIdParam = claimIdSnake ?? claimIdCamel
 
-  const claimFromParam = claimIdParam
-    ? await getClaimById(claimIdParam)
-    : null
+  const claimFromParam = claimIdParam ? await getClaimById(claimIdParam) : null
 
   const initialClientId =
     clientIdSnake ?? clientIdCamel ?? claimFromParam?.clientId ?? undefined
@@ -77,8 +79,8 @@ export default async function NewFundingApprovalPage({
         and(
           eq(claimTypes.practiceId, context.practiceId),
           eq(claimTypes.isActive, true),
-          eq(claimTypes.claimTypeName, PRIVATE_CLAIM_TYPE_NAME)
-        )
+          eq(claimTypes.claimTypeName, PRIVATE_CLAIM_TYPE_NAME),
+        ),
       )
       .limit(1),
     initialClientId
@@ -111,42 +113,49 @@ export default async function NewFundingApprovalPage({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/funding/approvals/new"
-        data={{
+      <PageBody page="/funding/approvals/new">
+        <PageHeader
+          page="/funding/approvals/new"
+          data={{
             clientId: initialClientId,
             queryClientId: initialClientId,
             claimId: initialClaimId,
           }}
-        identifyingSearchKeys={["claimId", "claim_id", "clientId", "client_id"]}
-        title={heading}
-      />
+          identifyingSearchKeys={[
+            "claimId",
+            "claim_id",
+            "clientId",
+            "client_id",
+          ]}
+          title={heading}
+        />
 
-      <FundingApprovalForm
-        practiceId={context.practiceId}
-        clients={clients}
-        approvalTypes={approvalTypes}
-        claims={claims}
-        referrers={referrers}
-        relationships={clientCardData?.relationships ?? []}
-        professions={professions}
-        organisations={organisations.map((org) => ({
-          organisationId: org.organisationId,
-          organisationName: org.organisationName,
-        }))}
-        privateClaimTypeId={privateClaimType[0]?.claimTypeId ?? null}
-        lockClient={Boolean(initialClientId)}
-        initialKind={kind}
-        initialValues={
-          initialClientId || initialClaimId
-            ? {
-                clientId: initialClientId,
-                claimId: initialClaimId,
-              }
-            : undefined
-        }
-        cancelHref={cancelHref}
-      />
+        <FundingApprovalForm
+          practiceId={context.practiceId}
+          clients={clients}
+          approvalTypes={approvalTypes}
+          claims={claims}
+          referrers={referrers}
+          relationships={clientCardData?.relationships ?? []}
+          professions={professions}
+          organisations={organisations.map((org) => ({
+            organisationId: org.organisationId,
+            organisationName: org.organisationName,
+          }))}
+          privateClaimTypeId={privateClaimType[0]?.claimTypeId ?? null}
+          lockClient={Boolean(initialClientId)}
+          initialKind={kind}
+          initialValues={
+            initialClientId || initialClaimId
+              ? {
+                  clientId: initialClientId,
+                  claimId: initialClaimId,
+                }
+              : undefined
+          }
+          cancelHref={cancelHref}
+        />
+      </PageBody>
     </AppShell>
   )
 }

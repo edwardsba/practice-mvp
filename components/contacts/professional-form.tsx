@@ -17,7 +17,11 @@ import {
 import { SelectField, TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import { CardCorner, CardCornerButton } from "@/components/shared/card-corner"
-import { CardGroup, SectionCard } from "@/components/shared/section-card"
+import {
+  CardGroup,
+  SectionCard,
+  SectionCards,
+} from "@/components/shared/section-card"
 type OrganisationOption = {
   organisationId: string
   organisationName: string
@@ -64,7 +68,7 @@ export function ProfessionalForm({
 }: {
   action: (
     prevState: ContactsFormState,
-    formData: FormData
+    formData: FormData,
   ) => Promise<ContactsFormState>
   professionalId?: string
   professions: ProfessionOption[]
@@ -106,12 +110,12 @@ export function ProfessionalForm({
   const [firstName, setFirstName] = useState(initialValues?.firstName ?? "")
   const [lastName, setLastName] = useState(initialValues?.lastName ?? "")
   const [professionId, setProfessionId] = useState(
-    initialValues?.professionId ?? ""
+    initialValues?.professionId ?? "",
   )
   const [links, setLinks] = useState<OrganisationLinkInput[]>(
     initialValues?.organisationLinks.length
       ? initialValues.organisationLinks
-      : [emptyLink()]
+      : [emptyLink()],
   )
 
   useEffect(() => {
@@ -120,7 +124,7 @@ export function ProfessionalForm({
     const draft = readProfessionalFormDraft(professionalId)
 
     function applyCreatedOrganisation(
-      currentLinks: OrganisationLinkInput[]
+      currentLinks: OrganisationLinkInput[],
     ): OrganisationLinkInput[] {
       if (!createdOrganisationId) return currentLinks
       const emptyIndex = currentLinks.findIndex((link) => !link.organisationId)
@@ -128,7 +132,7 @@ export function ProfessionalForm({
         return currentLinks.map((link, i) =>
           i === emptyIndex
             ? { ...link, organisationId: createdOrganisationId }
-            : link
+            : link,
         )
       }
       return [
@@ -152,7 +156,7 @@ export function ProfessionalForm({
       params.delete("created_organisation_id")
       const newSearch = params.toString()
       router.replace(
-        `${window.location.pathname}${newSearch ? `?${newSearch}` : ""}`
+        `${window.location.pathname}${newSearch ? `?${newSearch}` : ""}`,
       )
     }
     // Intentionally run once on mount only — this reads the current URL and
@@ -170,14 +174,15 @@ export function ProfessionalForm({
 
   useEffect(() => {
     if (!externalOrganisation) return
-    if (appliedExternalOrg.current === externalOrganisation.organisationId) return
+    if (appliedExternalOrg.current === externalOrganisation.organisationId)
+      return
     appliedExternalOrg.current = externalOrganisation.organisationId
     setOrganisationOptions((current) =>
       current.some(
-        (row) => row.organisationId === externalOrganisation.organisationId
+        (row) => row.organisationId === externalOrganisation.organisationId,
       )
         ? current
-        : [...current, externalOrganisation]
+        : [...current, externalOrganisation],
     )
     setLinks((current) => {
       const emptyIndex = current.findIndex((link) => !link.organisationId)
@@ -185,7 +190,7 @@ export function ProfessionalForm({
         return current.map((link, i) =>
           i === emptyIndex
             ? { ...link, organisationId: externalOrganisation.organisationId }
-            : link
+            : link,
         )
       }
       return [
@@ -220,12 +225,12 @@ export function ProfessionalForm({
   const updateLink = (
     index: number,
     field: keyof OrganisationLinkInput,
-    value: string
+    value: string,
   ) => {
     setLinks((current) =>
       current.map((link, i) =>
-        i === index ? { ...link, [field]: value } : link
-      )
+        i === index ? { ...link, [field]: value } : link,
+      ),
     )
   }
 
@@ -235,7 +240,9 @@ export function ProfessionalForm({
 
   const removeLink = (index: number) => {
     setLinks((current) =>
-      current.length === 1 ? [emptyLink()] : current.filter((_, i) => i !== index)
+      current.length === 1
+        ? [emptyLink()]
+        : current.filter((_, i) => i !== index),
     )
   }
 
@@ -257,7 +264,7 @@ export function ProfessionalForm({
 
     const currentUrl = `${window.location.pathname}${window.location.search}`
     router.push(
-      `/contacts/organisations/new?returnTo=${encodeURIComponent(currentUrl)}`
+      `/contacts/organisations/new?returnTo=${encodeURIComponent(currentUrl)}`,
     )
   }
 
@@ -280,8 +287,9 @@ export function ProfessionalForm({
       />
       {onSaved ? <input type="hidden" name="stay_on_page" value="1" /> : null}
 
-      <SectionCard title="Professional details">
-<div className="grid gap-4 sm:grid-cols-3">
+      <SectionCards>
+        <SectionCard title="Professional details">
+          <div className="grid gap-4 sm:grid-cols-3">
             <TextField
               id="title"
               name="title"
@@ -305,7 +313,8 @@ export function ProfessionalForm({
               value={lastName}
               onChange={setLastName}
             />
-          </div><SelectField
+          </div>
+          <SelectField
             id="profession_id"
             name="profession_id"
             label="Profession"
@@ -314,81 +323,91 @@ export function ProfessionalForm({
             value={professionId}
             onChange={setProfessionId}
           />
-</SectionCard>
+        </SectionCard>
 
-      <SectionCard
-        title="Organisations"
-        corner={
-          <CardCorner>
-            <CardCornerButton onClick={handleCreateOrganisationClick}>
-              Create Organisation
-            </CardCornerButton>
-          </CardCorner>
-        }
-      >
-        <div className="space-y-4">
-          {links.map((link, index) => (
-            <CardGroup key={link.linkId ?? `new-${index}`}>
-              <SelectField
-                id={`organisation_${index}`}
-                label="Organisation"
-                emptyLabel="Select an organisation"
-                options={organisationSelectOptions}
-                value={link.organisationId}
-                onChange={(next) => updateLink(index, "organisationId", next)}
-                required={links.length === 1}
-                hint={index === 0 && organisationHelpText ? organisationHelpText : undefined}
-              />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TextField
-                  id={`link_${index}_medicare_provider`}
-                  label="Medicare provider no."
-                  value={link.medicareProviderNumber ?? ""}
-                  onChange={(next) =>
-                    updateLink(index, "medicareProviderNumber", next)
+        <SectionCard
+          title="Organisations"
+          corner={
+            <CardCorner>
+              <CardCornerButton onClick={handleCreateOrganisationClick}>
+                Create Organisation
+              </CardCornerButton>
+            </CardCorner>
+          }
+        >
+          <div className="space-y-4">
+            {links.map((link, index) => (
+              <CardGroup key={link.linkId ?? `new-${index}`}>
+                <SelectField
+                  id={`organisation_${index}`}
+                  label="Organisation"
+                  emptyLabel="Select an organisation"
+                  options={organisationSelectOptions}
+                  value={link.organisationId}
+                  onChange={(next) => updateLink(index, "organisationId", next)}
+                  required={links.length === 1}
+                  hint={
+                    index === 0 && organisationHelpText
+                      ? organisationHelpText
+                      : undefined
                   }
                 />
-                <TextField
-                  id={`link_${index}_direct_secure_messaging`}
-                  label="Direct secure messaging"
-                  value={link.directSecureMessaging ?? ""}
-                  onChange={(next) =>
-                    updateLink(index, "directSecureMessaging", next)
-                  }
-                />
-                <TextField
-                  id={`link_${index}_direct_phone`}
-                  label="Direct phone"
-                  value={link.directPhone ?? ""}
-                  onChange={(next) => updateLink(index, "directPhone", next)}
-                />
-                <TextField
-                  id={`link_${index}_direct_email`}
-                  label="Direct email"
-                  type="email"
-                  value={link.directEmail ?? ""}
-                  onChange={(next) => updateLink(index, "directEmail", next)}
-                />
-              </div>
-              <div className="flex justify-end">
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => removeLink(index)}
-                >
-                  Remove
-                </Button>
-              </div>
-            </CardGroup>
-          ))}
-          <div className="flex justify-start">
-            <Button type="button" variant="outline" size="sm" onClick={addLink}>
-              Add Linked Organisation
-            </Button>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <TextField
+                    id={`link_${index}_medicare_provider`}
+                    label="Medicare provider no."
+                    value={link.medicareProviderNumber ?? ""}
+                    onChange={(next) =>
+                      updateLink(index, "medicareProviderNumber", next)
+                    }
+                  />
+                  <TextField
+                    id={`link_${index}_direct_secure_messaging`}
+                    label="Direct secure messaging"
+                    value={link.directSecureMessaging ?? ""}
+                    onChange={(next) =>
+                      updateLink(index, "directSecureMessaging", next)
+                    }
+                  />
+                  <TextField
+                    id={`link_${index}_direct_phone`}
+                    label="Direct phone"
+                    value={link.directPhone ?? ""}
+                    onChange={(next) => updateLink(index, "directPhone", next)}
+                  />
+                  <TextField
+                    id={`link_${index}_direct_email`}
+                    label="Direct email"
+                    type="email"
+                    value={link.directEmail ?? ""}
+                    onChange={(next) => updateLink(index, "directEmail", next)}
+                  />
+                </div>
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => removeLink(index)}
+                  >
+                    Remove
+                  </Button>
+                </div>
+              </CardGroup>
+            ))}
+            <div className="flex justify-start">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={addLink}
+              >
+                Add Linked Organisation
+              </Button>
+            </div>
           </div>
-        </div>
-      </SectionCard>
+        </SectionCard>
+      </SectionCards>
 
       {state.error ? (
         <p className="text-sm text-destructive" role="alert">

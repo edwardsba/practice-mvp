@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { ProfessionsManager } from "@/components/contacts/professions-manager"
 import { getProfessions } from "@/lib/actions/contacts"
@@ -10,15 +11,14 @@ export default async function ProfessionsSettingsPage() {
 
   return (
     <AppShell>
-      <PageHeader
-        page="/settings/professions"
-        title="Professions"
-      />
+      <PageBody page="/settings/professions">
+        <PageHeader page="/settings/professions" title="Professions" />
 
-      <ProfessionsManager
-        practiceId={context.practiceId}
-        professions={professions}
-      />
+        <ProfessionsManager
+          practiceId={context.practiceId}
+          professions={professions}
+        />
+      </PageBody>
     </AppShell>
   )
 }

@@ -11,7 +11,10 @@ import {
   EmptyValue,
   LongTextValue,
 } from "@/components/shared/details"
-import { FundingFoldingCard } from "@/components/shared/section-card"
+import {
+  FundingFoldingCard,
+  SectionCards,
+} from "@/components/shared/section-card"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -27,7 +30,10 @@ import {
   REFERRAL_SOURCES,
   type ReferralSource,
 } from "@/lib/funding/referral"
-import { ACTIVE_STATUS_CONFIG, FUNDING_APPROVAL_STATUS_CONFIG } from "@/lib/status"
+import {
+  ACTIVE_STATUS_CONFIG,
+  FUNDING_APPROVAL_STATUS_CONFIG,
+} from "@/lib/status"
 import { Badge } from "@/components/ui/badge"
 import { personRoleLabel } from "@/lib/client-background/tree"
 import type { RelationshipToClient } from "@/lib/client-background/types"
@@ -44,7 +50,7 @@ type RelationshipOption = {
 }
 
 function asReferralSource(
-  value: string | null | undefined
+  value: string | null | undefined,
 ): ReferralSource | null {
   if (!value) return null
   return (REFERRAL_SOURCES as readonly string[]).includes(value)
@@ -70,7 +76,8 @@ function ClaimStatusPill({ active }: { active: boolean }) {
 }
 
 function ProgressBar({ used, approved }: { used: number; approved: number }) {
-  const pct = approved > 0 ? Math.min(100, Math.round((used / approved) * 100)) : 0
+  const pct =
+    approved > 0 ? Math.min(100, Math.round((used / approved) * 100)) : 0
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
       <div
@@ -94,7 +101,7 @@ function newApprovalHref(opts: {
   const params = new URLSearchParams()
   params.set("client_id", opts.clientId)
   params.set("kind", opts.kind)
-    if (opts.claimId) params.set("claim_id", opts.claimId)
+  if (opts.claimId) params.set("claim_id", opts.claimId)
   return `/funding/approvals/new?${params.toString()}`
 }
 
@@ -128,7 +135,7 @@ function ApprovalCardBody({
 
   const whoRecord = approval.referrerRelationshipId
     ? relationships.find(
-        (row) => row.relationshipRecordId === approval.referrerRelationshipId
+        (row) => row.relationshipRecordId === approval.referrerRelationshipId,
       )
     : null
 
@@ -185,7 +192,11 @@ function ApprovalCardBody({
             {rows.map((row) =>
               row.label === "Comments" ? (
                 <LongTextValue key={row.label} label={row.label}>
-                  {row.value.trim() && row.value !== "—" ? row.value : <EmptyValue />}
+                  {row.value.trim() && row.value !== "—" ? (
+                    row.value
+                  ) : (
+                    <EmptyValue />
+                  )}
                 </LongTextValue>
               ) : (
                 <DetailLine
@@ -199,7 +210,7 @@ function ApprovalCardBody({
                     )
                   }
                 />
-              )
+              ),
             )}
           </DetailList>
         </div>
@@ -282,16 +293,16 @@ function ApprovalCard({
             <span className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
               {approval.kindLabel}
             </span>
-            {showAttach ? (
-              <Badge variant="warning">To attach</Badge>
-            ) : null}
+            {showAttach ? <Badge variant="warning">To attach</Badge> : null}
             <StatusBadge
               status={approval.approvalStatus}
               statusMap={FUNDING_APPROVAL_STATUS_CONFIG}
             />
           </div>
           <p className="text-sm font-semibold">{approval.name}</p>
-          <p className="text-sm text-muted-foreground">{approval.headerDetail}</p>
+          <p className="text-sm text-muted-foreground">
+            {approval.headerDetail}
+          </p>
         </div>
       }
     >
@@ -318,7 +329,11 @@ function ClaimCard({
   clientId: string
   returnPath: string
   relationships: RelationshipOption[]
-  allClaims: Array<{ claimId: string; claimTypeName: string; isActive: boolean }>
+  allClaims: Array<{
+    claimId: string
+    claimTypeName: string
+    isActive: boolean
+  }>
 }) {
   return (
     <FundingFoldingCard
@@ -440,7 +455,7 @@ export function ClaimsFundingPage({
         claimTypeName: claim.claimTypeName,
         isActive: claim.isActive,
       })),
-    [model.activeClaims, model.inactiveClaims]
+    [model.activeClaims, model.inactiveClaims],
   )
 
   useEffect(() => {
@@ -459,7 +474,7 @@ export function ClaimsFundingPage({
     model.inactiveClaims.length > 0
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8">
+    <div className="flex flex-col gap-4">
       <div className="flex justify-end">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -470,9 +485,7 @@ export function ClaimsFundingPage({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem asChild>
-              <Link
-                href={`/funding/claims/new?client_id=${clientId}`}
-              >
+              <Link href={`/funding/claims/new?client_id=${clientId}`}>
                 New claim
               </Link>
             </DropdownMenuItem>
@@ -511,7 +524,7 @@ export function ClaimsFundingPage({
       {model.referralsWithoutClaim.length > 0 ? (
         <section className="space-y-3">
           <SectionHeading>Referrals without a claim</SectionHeading>
-          <div className="space-y-2">
+          <SectionCards>
             {model.referralsWithoutClaim.map((approval) => (
               <ApprovalCard
                 key={approval.fundingApprovalId}
@@ -523,7 +536,7 @@ export function ClaimsFundingPage({
                 returnPath={returnPath}
               />
             ))}
-          </div>
+          </SectionCards>
           <Link
             href={newApprovalHref({
               clientId,
@@ -540,7 +553,7 @@ export function ClaimsFundingPage({
       {model.activeClaims.length > 0 ? (
         <section className="space-y-3">
           <SectionHeading>Active claims</SectionHeading>
-          <div className="space-y-4">
+          <SectionCards>
             {model.activeClaims.map((claim) => (
               <ClaimCard
                 key={claim.claimId}
@@ -551,14 +564,14 @@ export function ClaimsFundingPage({
                 allClaims={allClaims}
               />
             ))}
-          </div>
+          </SectionCards>
         </section>
       ) : null}
 
       {model.inactiveClaims.length > 0 ? (
         <section className="space-y-3">
           <SectionHeading>Inactive claims</SectionHeading>
-          <div className="space-y-4">
+          <SectionCards>
             {model.inactiveClaims.map((claim) => (
               <ClaimCard
                 key={claim.claimId}
@@ -569,7 +582,7 @@ export function ClaimsFundingPage({
                 allClaims={allClaims}
               />
             ))}
-          </div>
+          </SectionCards>
         </section>
       ) : null}
     </div>

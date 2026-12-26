@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation"
 
 import { PractitionerAssessmentForm } from "@/components/assessments/practitioner-assessment-form"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { assessmentResults, clients, practitionerProfiles } from "@/db/schema"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import { loadAssessmentInstanceForForm } from "@/lib/assessments/load-instance-for-form"
@@ -26,7 +27,8 @@ export default async function EditPractitionerAssessmentPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName, preferredName: clients.preferredName,
+      lastName: clients.lastName,
+      preferredName: clients.preferredName,
       dateOfBirth: clients.dateOfBirth,
     })
     .from(clients)
@@ -34,8 +36,8 @@ export default async function EditPractitionerAssessmentPage({
       and(
         eq(clients.clientId, clientId),
         eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
-      )
+        eq(clients.isActive, true),
+      ),
     )
     .limit(1)
 
@@ -58,15 +60,15 @@ export default async function EditPractitionerAssessmentPage({
         and(
           eq(assessmentResults.assessmentInstanceId, instanceId),
           eq(assessmentResults.clientId, clientId),
-          eq(assessmentResults.practiceId, context.practiceId)
-        )
+          eq(assessmentResults.practiceId, context.practiceId),
+        ),
       )
       .orderBy(desc(assessmentResults.createdAt))
       .limit(1)
 
     if (currentResult) {
       redirect(
-        `/clients/${clientId}/results/${currentResult.assessmentResultId}`
+        `/clients/${clientId}/results/${currentResult.assessmentResultId}`,
       )
     }
     notFound()
@@ -96,8 +98,8 @@ export default async function EditPractitionerAssessmentPage({
     .where(
       eq(
         practitionerProfiles.practitionerProfileId,
-        context.practitionerProfileId
-      )
+        context.practitionerProfileId,
+      ),
     )
     .limit(1)
 
@@ -109,30 +111,30 @@ export default async function EditPractitionerAssessmentPage({
   const saveAction = saveEditPractitionerAssessment.bind(
     null,
     clientId,
-    instanceId
+    instanceId,
   )
 
   return (
     <AppShell>
-      <PractitionerAssessmentForm
-        mode="edit"
-        clientId={clientId}
-        clientName={clientName}
-        practitionerName={practitionerName}
-        assessmentCode={instance.assessmentCode}
-        displayName={definition.displayName}
-        template={definition.template}
-        instructions={definition.instructions}
-        elements={definition.elements}
-        initialAnswers={instance.answers}
-        initialAssessmentDate={
-          instance.assessmentDate || todayDateInput()
-        }
-        sessionNoteId={instance.sessionNoteId}
-        instanceId={instanceId}
-        clientDateOfBirth={client.dateOfBirth}
-        saveAction={saveAction}
-      />
+      <PageBody page="/clients/[client_id]/assessments/edit/[instance_id]">
+        <PractitionerAssessmentForm
+          mode="edit"
+          clientId={clientId}
+          clientName={clientName}
+          practitionerName={practitionerName}
+          assessmentCode={instance.assessmentCode}
+          displayName={definition.displayName}
+          template={definition.template}
+          instructions={definition.instructions}
+          elements={definition.elements}
+          initialAnswers={instance.answers}
+          initialAssessmentDate={instance.assessmentDate || todayDateInput()}
+          sessionNoteId={instance.sessionNoteId}
+          instanceId={instanceId}
+          clientDateOfBirth={client.dateOfBirth}
+          saveAction={saveAction}
+        />
+      </PageBody>
     </AppShell>
   )
 }

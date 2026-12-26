@@ -3,6 +3,7 @@
 import Link from "next/link"
 
 import { ClientContactDetailsCard } from "@/components/clients/client-contact-details-card"
+import { SectionCards } from "@/components/shared/section-card"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { IdentityFields } from "@/lib/client-background/types"
 
@@ -16,7 +17,7 @@ export function ClientRecordDetails({
   identity: IdentityFields
 }) {
   return (
-    <div className="space-y-3">
+    <SectionCards>
       <ClientContactDetailsCard
         clientId={clientId}
         contact={contact}
@@ -28,6 +29,6 @@ export function ClientRecordDetails({
       >
         Open client
       </Link>
-    </div>
+    </SectionCards>
   )
 }

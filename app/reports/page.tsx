@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -13,42 +14,48 @@ export default async function AllReportsPage() {
 
   return (
     <AppShell>
-      <PageHeader
-        page="/reports"
-        title="Reports"
-      />
+      <PageBody page="/reports">
+        <PageHeader page="/reports" title="Reports" />
 
-      <RecordList
-        page="/reports"
-        empty="No reports yet."
-        columns={[
-          { id: "client", label: "Client", part: "name" },
-          { id: "date", label: "Report date", part: "fact" },
-          { id: "type", label: "Type", part: "fact" },
-          { id: "status", label: "Status", part: "status" },
-          { id: "funding", label: "Funding Approval", part: "hidden" },
-        ]}
-        items={reports.map((report) => {
-          const href =
-            report.kind === "sage_sr"
-              ? `/clients/${report.clientId}/reports/sage-sr/${report.id}`
-              : `/clients/${report.clientId}/reports/${report.id}`
-          return {
-            key: `${report.kind}-${report.id}`,
-            href,
-            cells: {
-              client: clientNameOnScreen({ firstName: report.clientFirstName, preferredName: report.clientPreferredName, lastName: report.clientLastName }),
-              date: report.reportDate ? formatDisplayDate(report.reportDate) : "—",
-              type: report.reportTypeLabel,
-              status: {
-                status: report.reportStatus === "finalised" ? "finalised" : "draft",
-                statusMap: REPORT_STATUS_CONFIG,
+        <RecordList
+          page="/reports"
+          empty="No reports yet."
+          columns={[
+            { id: "client", label: "Client", part: "name" },
+            { id: "date", label: "Report date", part: "fact" },
+            { id: "type", label: "Type", part: "fact" },
+            { id: "status", label: "Status", part: "status" },
+            { id: "funding", label: "Funding Approval", part: "hidden" },
+          ]}
+          items={reports.map((report) => {
+            const href =
+              report.kind === "sage_sr"
+                ? `/clients/${report.clientId}/reports/sage-sr/${report.id}`
+                : `/clients/${report.clientId}/reports/${report.id}`
+            return {
+              key: `${report.kind}-${report.id}`,
+              href,
+              cells: {
+                client: clientNameOnScreen({
+                  firstName: report.clientFirstName,
+                  preferredName: report.clientPreferredName,
+                  lastName: report.clientLastName,
+                }),
+                date: report.reportDate
+                  ? formatDisplayDate(report.reportDate)
+                  : "—",
+                type: report.reportTypeLabel,
+                status: {
+                  status:
+                    report.reportStatus === "finalised" ? "finalised" : "draft",
+                  statusMap: REPORT_STATUS_CONFIG,
+                },
+                funding: report.fundingApprovalLabel,
               },
-              funding: report.fundingApprovalLabel,
-            },
-          }
-        })}
-      />
+            }
+          })}
+        />
+      </PageBody>
     </AppShell>
   )
 }

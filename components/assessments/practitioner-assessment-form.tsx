@@ -20,11 +20,13 @@ import { FormActions } from "@/components/assessments/form/form-actions"
 import { QuestionnairePractitionerForm } from "@/components/assessments/form/questionnaire-practitioner-form"
 import { ConfirmPrefilledDialog } from "@/components/shared/confirm-prefilled-dialog"
 import { SectionProgressChips } from "@/components/shared/section-progress-chips"
-import { FoldingCard, SectionCard } from "@/components/shared/section-card"
-import { BackButton } from "@/components/ui/back-button"
 import {
-  ConfirmDialog,
-} from "@/components/ui/confirm-dialog"
+  FoldingCard,
+  SectionCard,
+  SectionCards,
+} from "@/components/shared/section-card"
+import { BackButton } from "@/components/ui/back-button"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
 import { useBackTarget } from "@/lib/navigation/use-back-target"
 import {
@@ -57,7 +59,7 @@ export function PractitionerAssessmentForm(
   props: ComponentProps<typeof PractitionerAssessmentFormInner> & {
     template?: string
     instructions?: string | null
-  }
+  },
 ) {
   if (props.template === "questionnaire") {
     return (
@@ -117,7 +119,7 @@ function PractitionerAssessmentFormInner({
   instanceId?: string | null
   saveAction: (
     prev: SavePractitionerAssessmentState,
-    formData: FormData
+    formData: FormData,
   ) => Promise<SavePractitionerAssessmentState>
 }) {
   const page: PageRegistryKey =
@@ -148,11 +150,11 @@ function PractitionerAssessmentFormInner({
 
   const questionNumbers = useMemo(
     () => assignQuestionNumbers(elements),
-    [elements]
+    [elements],
   )
   const at10Sections = useMemo(
     () => practitionerSectionLabels(elements),
-    [elements]
+    [elements],
   )
   const letterByGroup = useMemo(() => {
     const map = new Map<string, string>()
@@ -173,12 +175,8 @@ function PractitionerAssessmentFormInner({
     const statuses = sectionStatuses(elements, answers, confirmedKeys)
     return statuses.map((section) => ({
       ...section,
-      letter:
-        letterByGroup.get(section.groupLabel) ??
-        section.letter,
-      title:
-        titleByGroup.get(section.groupLabel) ??
-        section.title,
+      letter: letterByGroup.get(section.groupLabel) ?? section.letter,
+      title: titleByGroup.get(section.groupLabel) ?? section.title,
     }))
   }, [elements, answers, confirmedKeys, letterByGroup, titleByGroup])
 
@@ -188,7 +186,7 @@ function PractitionerAssessmentFormInner({
       const section = baseSections[index]
       return section ? `section-${section.letter}` : ""
     },
-    [baseSections]
+    [baseSections],
   )
   const { currentIndex, pinCurrent, remeasure } = useScrollCurrentSection({
     sectionCount: baseSections.length,
@@ -201,19 +199,19 @@ function PractitionerAssessmentFormInner({
         ...section,
         isCurrent: index === currentIndex,
       })),
-    [baseSections, currentIndex]
+    [baseSections, currentIndex],
   )
   const showProgress = useMemo(
     () => showSectionProgressBar(elements),
-    [elements]
+    [elements],
   )
   const prefilledKeys = useMemo(
     () => new Set(prefilledElementKeys(elements, answers, confirmedKeys)),
-    [elements, answers, confirmedKeys]
+    [elements, answers, confirmedKeys],
   )
   const saveWarnings = useMemo(
     () => unansweredOptionalChoiceWarnings(elements, answers),
-    [elements, answers]
+    [elements, answers],
   )
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(
@@ -228,7 +226,7 @@ function PractitionerAssessmentFormInner({
         }
       })
       return initial
-    }
+    },
   )
 
   useEffect(() => {
@@ -267,7 +265,7 @@ function PractitionerAssessmentFormInner({
 
   function openSectionAndScroll(groupLabel: string, letter: string) {
     const index = baseSections.findIndex(
-      (section) => section.groupLabel === groupLabel
+      (section) => section.groupLabel === groupLabel,
     )
     if (index >= 0) pinCurrent(index)
     setOpenSections((prev) => ({ ...prev, [groupLabel]: true }))
@@ -326,7 +324,7 @@ function PractitionerAssessmentFormInner({
 
   function handleSubmit() {
     const fieldErrors = withRequiredQuestionErrors(
-      validateAnswers(elements, answers)
+      validateAnswers(elements, answers),
     )
     if (fieldErrors.length > 0) {
       setErrors(fieldErrors)
@@ -337,7 +335,7 @@ function PractitionerAssessmentFormInner({
         const sectionHasError = elements.some(
           (el) =>
             el.groupLabel === section.groupLabel &&
-            errorKeys.has(el.elementKey)
+            errorKeys.has(el.elementKey),
         )
         if (sectionHasError) nextOpen[section.groupLabel] = true
       }
@@ -347,7 +345,11 @@ function PractitionerAssessmentFormInner({
       return
     }
 
-    const stillPrefilled = prefilledElementKeys(elements, answers, confirmedKeys)
+    const stillPrefilled = prefilledElementKeys(
+      elements,
+      answers,
+      confirmedKeys,
+    )
     if (stillPrefilled.length > 0) {
       setPrefillDialogOpen(true)
       return
@@ -450,59 +452,62 @@ function PractitionerAssessmentFormInner({
           />
         </div>
       ) : (
-        <div className="mt-4 space-y-3">
-          {sections.map((section) => {
-            const ungrouped = section.groupLabel === UNGROUPED_SECTION_KEY
-            const open = ungrouped
-              ? true
-              : Boolean(openSections[section.groupLabel])
-            const sectionBody =
-              section.status === "skipped" ? (
-                <p className="text-sm text-muted-foreground">
-                  Not asked, because of an earlier answer.
-                </p>
-              ) : (
-                <AssessmentFormCore
-                  elements={elements}
-                  groupLabel={
-                    ungrouped ? undefined : section.groupLabel
-                  }
-                  answers={answers}
-                  onAnswersChange={updateAnswers}
-                  onElementActivate={confirmElement}
-                  prefilledKeys={prefilledKeys}
-                  errors={errors}
-                  disabled={pending}
-                  questionNumbers={questionNumbers}
-                  clientDateOfBirth={clientDateOfBirth}
-                />
-              )
-            if (ungrouped) {
+        <div className="mt-4">
+          <SectionCards>
+            {sections.map((section) => {
+              const ungrouped = section.groupLabel === UNGROUPED_SECTION_KEY
+              const open = ungrouped
+                ? true
+                : Boolean(openSections[section.groupLabel])
+              const sectionBody =
+                section.status === "skipped" ? (
+                  <p className="text-sm text-muted-foreground">
+                    Not asked, because of an earlier answer.
+                  </p>
+                ) : (
+                  <AssessmentFormCore
+                    elements={elements}
+                    groupLabel={ungrouped ? undefined : section.groupLabel}
+                    answers={answers}
+                    onAnswersChange={updateAnswers}
+                    onElementActivate={confirmElement}
+                    prefilledKeys={prefilledKeys}
+                    errors={errors}
+                    disabled={pending}
+                    questionNumbers={questionNumbers}
+                    clientDateOfBirth={clientDateOfBirth}
+                  />
+                )
+              if (ungrouped) {
+                return (
+                  <SectionCard
+                    key={section.groupLabel || "ungrouped"}
+                    id={`section-${section.letter}`}
+                  >
+                    {sectionBody}
+                  </SectionCard>
+                )
+              }
               return (
-                <SectionCard key={section.groupLabel || "ungrouped"} id={`section-${section.letter}`}>
+                <FoldingCard
+                  key={section.groupLabel || "ungrouped"}
+                  page={
+                    mode === "edit"
+                      ? "/clients/[client_id]/assessments/edit/[instance_id]"
+                      : "/clients/[client_id]/assessments/new/[assessment_code]"
+                  }
+                  id={`section-${section.letter}`}
+                  title={section.title}
+                  letter={section}
+                  progress={section}
+                  open={open}
+                  onOpenChange={() => toggleSection(section.groupLabel)}
+                >
                   {sectionBody}
-                </SectionCard>
+                </FoldingCard>
               )
-            }
-            return (
-              <FoldingCard
-                key={section.groupLabel || "ungrouped"}
-                page={
-                  mode === "edit"
-                    ? "/clients/[client_id]/assessments/edit/[instance_id]"
-                    : "/clients/[client_id]/assessments/new/[assessment_code]"
-                }
-                id={`section-${section.letter}`}
-                title={section.title}
-                letter={section}
-                progress={section}
-                open={open}
-                onOpenChange={() => toggleSection(section.groupLabel)}
-              >
-                {sectionBody}
-              </FoldingCard>
-            )
-          })}
+            })}
+          </SectionCards>
         </div>
       )}
 

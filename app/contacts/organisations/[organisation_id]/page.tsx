@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { OrganisationDetails } from "@/components/contacts/organisation-details"
 import { getProfessionalOrganisationById } from "@/lib/actions/contacts"
@@ -21,19 +22,24 @@ export default async function OrganisationDetailPage({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/contacts/organisations/[organisation_id]"
-        data={{ organisationId, organisationName: organisation.organisationName }}
-        kicker="Professional organisation"
-        title={organisation.organisationName}
-        summary={organisation.organisationType ?? "No organisation type set"}
-      />
+      <PageBody page="/contacts/organisations/[organisation_id]">
+        <PageHeader
+          page="/contacts/organisations/[organisation_id]"
+          data={{
+            organisationId,
+            organisationName: organisation.organisationName,
+          }}
+          kicker="Professional organisation"
+          title={organisation.organisationName}
+          summary={organisation.organisationType ?? "No organisation type set"}
+        />
 
-      <OrganisationDetails
-        data={data}
-        page="/contacts/organisations/[organisation_id]"
-        editHref={`/contacts/organisations/${organisationId}/edit`}
-      />
+        <OrganisationDetails
+          data={data}
+          page="/contacts/organisations/[organisation_id]"
+          editHref={`/contacts/organisations/${organisationId}/edit`}
+        />
+      </PageBody>
     </AppShell>
   )
 }

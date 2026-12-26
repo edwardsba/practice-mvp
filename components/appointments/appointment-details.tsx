@@ -21,21 +21,21 @@ import { CardCorner, CardEditButton } from "@/components/shared/card-corner"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
-import { SectionCard } from "@/components/shared/section-card"
+import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import { formatCurrency } from "@/lib/appointment-types/format"
 import {
   APPOINTMENT_MODE_LABELS,
   type AppointmentMode,
 } from "@/lib/appointments/constants"
-import { formatAppointmentTime, formatAutomationTimestamp } from "@/lib/appointments/format"
+import {
+  formatAppointmentTime,
+  formatAutomationTimestamp,
+} from "@/lib/appointments/format"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import { getAppointmentDetails } from "@/lib/actions/appointments"
 import { PRACTICE_TIMEZONE } from "@/lib/dates/practice-time"
 import { WELCOME_TEMPLATE_KEY } from "@/lib/email/templates"
-import {
-  formatApprovalProgress,
-  formatDisplayDate,
-} from "@/lib/funding/format"
+import { formatApprovalProgress, formatDisplayDate } from "@/lib/funding/format"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export type AppointmentDetailsData = NonNullable<
@@ -51,7 +51,9 @@ function formatWelcomeSentDate(value: Date | string): string {
   return formatDisplayDate(datePart)
 }
 
-function welcomeSendBlockedReason(details: AppointmentDetailsData): string | null {
+function welcomeSendBlockedReason(
+  details: AppointmentDetailsData,
+): string | null {
   if (!details.appointment.clientEmail?.trim()) return "No email on file."
   if (details.appointment.commsOptOut) {
     return "This client has opted out of communications."
@@ -80,7 +82,7 @@ export function AppointmentDetails({
   const router = useRouter()
   const [seenDetails, setSeenDetails] = useState(details)
   const [refreshed, setRefreshed] = useState<AppointmentDetailsData | null>(
-    null
+    null,
   )
   const [promptHidden, setPromptHidden] = useState(false)
   const [sendOpen, setSendOpen] = useState(false)
@@ -93,7 +95,11 @@ export function AppointmentDetails({
   const appointment = current.appointment
   const linkedSessionNote = current.linkedSessionNote
   const appointmentId = appointment.appointmentId
-  const clientName = clientNameOnScreen({ firstName: appointment.clientFirstName, preferredName: appointment.clientPreferredName, lastName: appointment.clientLastName })
+  const clientName = clientNameOnScreen({
+    firstName: appointment.clientFirstName,
+    preferredName: appointment.clientPreferredName,
+    lastName: appointment.clientLastName,
+  })
   const notes = appointment.notes?.trim() ?? ""
   const blockedReason = welcomeSendBlockedReason(current)
   const showWelcomePrompt =
@@ -157,14 +163,12 @@ export function AppointmentDetails({
         title={clientName}
         summary={formatAppointmentDateTime(
           appointment.appointmentDate,
-          appointment.appointmentTime
+          appointment.appointmentTime,
         )}
         action={
           linkedSessionNote ? (
             <Button asChild variant="default">
-              <Link
-                href={`/session-notes/${linkedSessionNote.sessionNoteId}`}
-              >
+              <Link href={`/session-notes/${linkedSessionNote.sessionNoteId}`}>
                 View session note
               </Link>
             </Button>
@@ -173,7 +177,7 @@ export function AppointmentDetails({
               action={createDraftSessionNote.bind(
                 null,
                 appointment.clientId,
-                appointmentId
+                appointmentId,
               )}
             >
               <Button type="submit" variant="default">
@@ -184,10 +188,16 @@ export function AppointmentDetails({
         }
       />
 
-      <SectionCard title="Details" corner={<CardCorner>
-            <CardEditButton onClick={onEdit} />
-          </CardCorner>}>
-<DetailList>
+      <SectionCards>
+        <SectionCard
+          title="Details"
+          corner={
+            <CardCorner>
+              <CardEditButton onClick={onEdit} />
+            </CardCorner>
+          }
+        >
+          <DetailList>
             <DetailLine
               label="Client"
               value={
@@ -200,7 +210,7 @@ export function AppointmentDetails({
               label="Date & time"
               value={formatAppointmentDateTime(
                 appointment.appointmentDate,
-                appointment.appointmentTime
+                appointment.appointmentTime,
               )}
             />
             <DetailLine
@@ -219,15 +229,15 @@ export function AppointmentDetails({
                       appointment.location,
                       appointment.practiceLocationNickname ?? null,
                       appointment.practiceAddress ?? null,
-                      appointment.practiceName ?? ""
+                      appointment.practiceName ?? "",
                     )
               }
             />
           </DetailList>
-</SectionCard>
+        </SectionCard>
 
-      <SectionCard title="Fees">
-{!appointment.appointmentTypeId ? (
+        <SectionCard title="Fees">
+          {!appointment.appointmentTypeId ? (
             <p className="text-sm text-muted-foreground">
               No appointment type selected.
             </p>
@@ -247,7 +257,8 @@ export function AppointmentDetails({
                   key: "fees",
                   cells: {
                     name: appointment.appointmentTypeNickname ?? "—",
-                    item: appointment.appointmentTypeReferenceNumber?.trim() || "—",
+                    item:
+                      appointment.appointmentTypeReferenceNumber?.trim() || "—",
                     fee: formatCurrency(appointment.appointmentTypeFee),
                     tax: formatCurrency(appointment.appointmentTypeTax),
                     total: formatCurrency(appointment.appointmentTypeTotal),
@@ -256,10 +267,10 @@ export function AppointmentDetails({
               ]}
             />
           )}
-</SectionCard>
+        </SectionCard>
 
-      <SectionCard title="Claim">
-{!appointment.fundingApprovalId ? (
+        <SectionCard title="Claim">
+          {!appointment.fundingApprovalId ? (
             <p className="text-sm text-muted-foreground">
               No funding approval linked to this appointment.
             </p>
@@ -281,18 +292,20 @@ export function AppointmentDetails({
                     approval: appointment.approvalTypeName ?? "—",
                     progress: formatApprovalProgress(
                       appointment.appointmentsAttended ?? 0,
-                      appointment.appointmentsApproved
+                      appointment.appointmentsApproved,
                     ),
-                    start: formatDisplayDate(appointment.fundingApprovalStartDate),
+                    start: formatDisplayDate(
+                      appointment.fundingApprovalStartDate,
+                    ),
                   },
                 },
               ]}
             />
           )}
-</SectionCard>
+        </SectionCard>
 
-      <SectionCard title="Admin">
-<DetailList>
+        <SectionCard title="Admin">
+          <DetailList>
             <DetailLine
               label="Status"
               value={
@@ -312,7 +325,9 @@ export function AppointmentDetails({
                 }`}
               />
             ) : null}
-            <LongTextValue label="Notes">{notes || <EmptyValue />}</LongTextValue>
+            <LongTextValue label="Notes">
+              {notes || <EmptyValue />}
+            </LongTextValue>
             <DetailLine
               label="Reminder"
               value={
@@ -350,11 +365,9 @@ export function AppointmentDetails({
               <DetailLine
                 label="Welcome email"
                 value={
-                  current.welcomeEmailSentAt ? (
-                    `Sent ${formatWelcomeSentDate(current.welcomeEmailSentAt)}`
-                  ) : (
-                    "Not sent"
-                  )
+                  current.welcomeEmailSentAt
+                    ? `Sent ${formatWelcomeSentDate(current.welcomeEmailSentAt)}`
+                    : "Not sent"
                 }
                 action={
                   current.welcomeEmailSentAt ? undefined : (
@@ -379,7 +392,8 @@ export function AppointmentDetails({
               />
             ) : null}
           </DetailList>
-</SectionCard>
+        </SectionCard>
+      </SectionCards>
 
       {current.templateVariables ? (
         <SendEmailPanel

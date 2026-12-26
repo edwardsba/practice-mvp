@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 
 import { SageSrDiagnosticReportEditor } from "@/app/clients/[client_id]/reports/sage-sr/[report_id]/sage-sr-diagnostic-report-editor"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { SageSrDiagnosticReportContentView } from "@/components/report/sage-sr-diagnostic-report-content-view"
 import { CardCorner } from "@/components/shared/card-corner"
@@ -40,15 +41,16 @@ export default async function SavedSageSrDiagnosticReportPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName, preferredName: clients.preferredName,
+      lastName: clients.lastName,
+      preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
       and(
         eq(clients.clientId, clientId),
         eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
-      )
+        eq(clients.isActive, true),
+      ),
     )
     .limit(1)
 
@@ -58,7 +60,8 @@ export default async function SavedSageSrDiagnosticReportPage({
 
   const [report] = await db
     .select({
-      sageSrDiagnosticReportId: sageSrDiagnosticReports.sageSrDiagnosticReportId,
+      sageSrDiagnosticReportId:
+        sageSrDiagnosticReports.sageSrDiagnosticReportId,
       reportStatus: sageSrDiagnosticReports.reportStatus,
       reportDate: sageSrDiagnosticReports.reportDate,
       versionNumber: sageSrDiagnosticReports.versionNumber,
@@ -71,8 +74,8 @@ export default async function SavedSageSrDiagnosticReportPage({
       and(
         eq(sageSrDiagnosticReports.sageSrDiagnosticReportId, reportId),
         eq(sageSrDiagnosticReports.clientId, clientId),
-        eq(sageSrDiagnosticReports.practiceId, context.practiceId)
-      )
+        eq(sageSrDiagnosticReports.practiceId, context.practiceId),
+      ),
     )
     .limit(1)
 
@@ -82,7 +85,7 @@ export default async function SavedSageSrDiagnosticReportPage({
 
   const content = resolveSageSrDiagnosticReportContent(
     report.editedContentJson,
-    report.generatedContentJson
+    report.generatedContentJson,
   )
   if (!content) {
     notFound()
@@ -96,30 +99,31 @@ export default async function SavedSageSrDiagnosticReportPage({
   const emailContext = isFinalised
     ? await getQuestionnaireEmailContext(
         context.practiceId,
-        context.practitionerProfileId
+        context.practitionerProfileId,
       )
     : null
 
   return (
     <AppShell>
-      <div className="no-print">
-        <PageHeader
-          page="/clients/[client_id]/reports/sage-sr/[report_id]"
-          data={{ clientId, clientName, reportId }}
-          kicker="Report"
-          title={clientName}
-          summary={reportTitle}
-          badge={
+      <PageBody page="/clients/[client_id]/reports/sage-sr/[report_id]">
+        <div className="no-print">
+          <PageHeader
+            page="/clients/[client_id]/reports/sage-sr/[report_id]"
+            data={{ clientId, clientName, reportId }}
+            kicker="Report"
+            title={clientName}
+            summary={reportTitle}
+            badge={
               <StatusBadge
                 status={report.reportStatus}
                 statusMap={REPORT_STATUS_CONFIG}
               />
             }
-        />
-      </div>
+          />
+        </div>
 
-      <SectionCard title="Status" screenOnly>
-{isFinalised ? (
+        <SectionCard title="Status" screenOnly>
+          {isFinalised ? (
             <CardCorner>
               <DocumentMenu
                 label="Report menu"
@@ -136,7 +140,8 @@ export default async function SavedSageSrDiagnosticReportPage({
                     client_name: clientName,
                     report_title: reportTitle,
                     report_title_lower: reportTitle.toLowerCase(),
-                    practice_name: emailContext?.practiceName ?? "your practice",
+                    practice_name:
+                      emailContext?.practiceName ?? "your practice",
                     practitioner_name:
                       emailContext?.practitionerName ?? "your practitioner",
                   },
@@ -144,7 +149,7 @@ export default async function SavedSageSrDiagnosticReportPage({
               />
             </CardCorner>
           ) : null}
-<DetailList>
+          <DetailList>
             <DetailLine
               label="Report date"
               value={
@@ -160,27 +165,30 @@ export default async function SavedSageSrDiagnosticReportPage({
               value={`Version ${report.versionNumber}${report.isCurrentVersion ? " · Current" : " · Superseded"}`}
             />
           </DetailList>
-</SectionCard>
+        </SectionCard>
 
-      {isFinalised ? (
-        <div id="report-print-area" className="report-print-area">
-          <div className={`rounded-xl border ${documentPaperClass} p-8 shadow-sm`}>
-            <SageSrDiagnosticReportContentView
-              title={reportTitle}
-              content={content}
-              showNoPdfCaveat={false}
-            />
+        {isFinalised ? (
+          <div id="report-print-area" className="report-print-area">
+            <div
+              className={`rounded-xl border ${documentPaperClass} p-8 shadow-sm`}
+            >
+              <SageSrDiagnosticReportContentView
+                title={reportTitle}
+                content={content}
+                showNoPdfCaveat={false}
+              />
+            </div>
           </div>
-        </div>
-      ) : (
-        <SageSrDiagnosticReportEditor
-          clientId={clientId}
-          reportId={reportId}
-          title={reportTitle}
-          initialContent={content}
-          cancelHref={reportsListUrl}
-        />
-      )}
+        ) : (
+          <SageSrDiagnosticReportEditor
+            clientId={clientId}
+            reportId={reportId}
+            title={reportTitle}
+            initialContent={content}
+            cancelHref={reportsListUrl}
+          />
+        )}
+      </PageBody>
     </AppShell>
   )
 }

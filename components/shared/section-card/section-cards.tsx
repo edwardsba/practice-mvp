@@ -14,11 +14,7 @@ export function SectionCards({
   children: ReactNode
 }) {
   return (
-    <div
-      className={cn(
-        sideBySide ? "grid gap-4 lg:grid-cols-3" : "flex flex-col gap-4"
-      )}
-    >
+    <div className={cn(sideBySide ? "grid gap-4 lg:grid-cols-3" : "space-y-4")}>
       {children}
     </div>
   )

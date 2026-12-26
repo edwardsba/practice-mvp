@@ -16,6 +16,7 @@ import {
 } from "@/app/session-notes/actions"
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
 import { SessionNotesEditor } from "@/components/session-notes/session-notes-editor"
+import { SectionCards } from "@/components/shared/section-card"
 import { Button } from "@/components/ui/button"
 
 const initialFinaliseState: FinaliseSessionNoteState = {}
@@ -45,7 +46,7 @@ export function SessionNoteEditorPanel({
 
   const [finaliseState, finaliseFormAction, finalisePending] = useActionState(
     finaliseSessionNote.bind(null, sessionNoteId),
-    initialFinaliseState
+    initialFinaliseState,
   )
   const [
     finaliseAndDownloadState,
@@ -53,11 +54,11 @@ export function SessionNoteEditorPanel({
     finaliseAndDownloadPending,
   ] = useActionState(
     finaliseSessionNoteAndDownload.bind(null, sessionNoteId),
-    initialFinaliseAndDownloadState
+    initialFinaliseAndDownloadState,
   )
   const [previewState, previewFormAction, previewPending] = useActionState(
     generateSessionNotePdfPreview.bind(null, sessionNoteId),
-    initialPreviewState
+    initialPreviewState,
   )
 
   const showPreviewModal = Boolean(previewState.pdfBase64) && !isFinalised
@@ -69,7 +70,10 @@ export function SessionNoteEditorPanel({
   }, [finaliseState.success, router])
 
   useEffect(() => {
-    if (finaliseAndDownloadState.success && finaliseAndDownloadState.pdfBase64) {
+    if (
+      finaliseAndDownloadState.success &&
+      finaliseAndDownloadState.pdfBase64
+    ) {
       const byteCharacters = atob(finaliseAndDownloadState.pdfBase64)
       const byteNumbers = new Array(byteCharacters.length)
       for (let i = 0; i < byteCharacters.length; i++) {
@@ -125,14 +129,18 @@ export function SessionNoteEditorPanel({
     <>
       <div className="no-print grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="order-2 lg:order-1">
-          <SessionNotesEditor
-            notes={notes}
-            onNotesChange={setNotes}
-            readOnly={isFinalised}
-          />
+          <SectionCards>
+            <SessionNotesEditor
+              notes={notes}
+              onNotesChange={setNotes}
+              readOnly={isFinalised}
+            />
+          </SectionCards>
         </div>
 
-        <div className="order-1 flex flex-col gap-6 lg:order-2">{rightColumn}</div>
+        <div className="order-1 lg:order-2">
+          <SectionCards>{rightColumn}</SectionCards>
+        </div>
       </div>
 
       {!isFinalised ? (
@@ -172,10 +180,14 @@ export function SessionNoteEditorPanel({
       ) : null}
 
       {previewState.error ? (
-        <p className="no-print mt-3 text-sm text-destructive">{previewState.error}</p>
+        <p className="no-print mt-3 text-sm text-destructive">
+          {previewState.error}
+        </p>
       ) : null}
       {finaliseState.error ? (
-        <p className="no-print mt-3 text-sm text-destructive">{finaliseState.error}</p>
+        <p className="no-print mt-3 text-sm text-destructive">
+          {finaliseState.error}
+        </p>
       ) : null}
       {finaliseAndDownloadState.error ? (
         <p className="no-print mt-3 text-sm text-destructive">

@@ -1,6 +1,6 @@
 import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
-import { SectionCard } from "@/components/shared/section-card"
+import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { formatProfessionalName } from "@/lib/contacts/format"
 import { formatAustralianPhone } from "@/lib/format/phone"
@@ -51,67 +51,84 @@ export function OrganisationDetails({
   const { organisation, linkedProfessionals = [] } = data
 
   return (
-    <div className="space-y-6">
+    <SectionCards>
       <SectionCard title="Details">
-{editHref ? (
-            <CardCorner>
-              <CardEditLink href={editHref} />
-            </CardCorner>
-          ) : null}
-<DetailList>
-            <DetailLine label="Organisation name" value={organisation.organisationName} />
-            <DetailLine label="Organisation type" value={shown(organisation.organisationType)} />
-            <DetailLine
-              label="Phone"
-              value={
-                organisation.phone?.trim()
-                  ? formatAustralianPhone(organisation.phone)
-                  : <EmptyValue />
-              }
-            />
-            <DetailLine label="Fax" value={shown(organisation.fax)} />
-            <DetailLine label="Fax email" value={shown(organisation.faxEmail)} />
-            <DetailLine label="Email" value={shown(organisation.email)} />
-            <DetailLine label="Secure messaging" value={shown(organisation.secureMessaging)} />
-            <DetailLine label="Website" value={shown(organisation.website)} />
-          </DetailList>
-</SectionCard>
+        {editHref ? (
+          <CardCorner>
+            <CardEditLink href={editHref} />
+          </CardCorner>
+        ) : null}
+        <DetailList>
+          <DetailLine
+            label="Organisation name"
+            value={organisation.organisationName}
+          />
+          <DetailLine
+            label="Organisation type"
+            value={shown(organisation.organisationType)}
+          />
+          <DetailLine
+            label="Phone"
+            value={
+              organisation.phone?.trim() ? (
+                formatAustralianPhone(organisation.phone)
+              ) : (
+                <EmptyValue />
+              )
+            }
+          />
+          <DetailLine label="Fax" value={shown(organisation.fax)} />
+          <DetailLine label="Fax email" value={shown(organisation.faxEmail)} />
+          <DetailLine label="Email" value={shown(organisation.email)} />
+          <DetailLine
+            label="Secure messaging"
+            value={shown(organisation.secureMessaging)}
+          />
+          <DetailLine label="Website" value={shown(organisation.website)} />
+        </DetailList>
+      </SectionCard>
 
       <SectionCard title="Address">
-<DetailList>
-            <DetailLine label="Street address" value={shown(organisation.streetAddress)} />
-            <DetailLine label="Postal address" value={shown(organisation.postalAddress)} />
-          </DetailList>
-</SectionCard>
+        <DetailList>
+          <DetailLine
+            label="Street address"
+            value={shown(organisation.streetAddress)}
+          />
+          <DetailLine
+            label="Postal address"
+            value={shown(organisation.postalAddress)}
+          />
+        </DetailList>
+      </SectionCard>
 
       {showLinkedProfessionals ? (
         <SectionCard title="Linked professionals">
-<RecordList
-              page={page}
-              empty="No linked professionals."
-              columns={[
-                { id: "name", label: "Name", part: "name" },
-                { id: "phone", label: "Phone", part: "fact" },
-                { id: "email", label: "Email", part: "fact" },
-              ]}
-              items={linkedProfessionals.map((professional) => ({
-                key: professional.professionalId,
-                href: `/contacts/professionals/${professional.professionalId}`,
-                cells: {
-                  name: formatProfessionalName(
-                    professional.title,
-                    professional.firstName,
-                    professional.lastName
-                  ),
-                  phone: professional.directPhone?.trim()
-                    ? formatAustralianPhone(professional.directPhone)
-                    : "—",
-                  email: professional.directEmail ?? "—",
-                },
-              }))}
-            />
-</SectionCard>
+          <RecordList
+            page={page}
+            empty="No linked professionals."
+            columns={[
+              { id: "name", label: "Name", part: "name" },
+              { id: "phone", label: "Phone", part: "fact" },
+              { id: "email", label: "Email", part: "fact" },
+            ]}
+            items={linkedProfessionals.map((professional) => ({
+              key: professional.professionalId,
+              href: `/contacts/professionals/${professional.professionalId}`,
+              cells: {
+                name: formatProfessionalName(
+                  professional.title,
+                  professional.firstName,
+                  professional.lastName,
+                ),
+                phone: professional.directPhone?.trim()
+                  ? formatAustralianPhone(professional.directPhone)
+                  : "—",
+                email: professional.directEmail ?? "—",
+              },
+            }))}
+          />
+        </SectionCard>
       ) : null}
-    </div>
+    </SectionCards>
   )
 }

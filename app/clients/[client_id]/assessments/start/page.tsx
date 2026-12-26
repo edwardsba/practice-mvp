@@ -6,6 +6,7 @@ import {
   type StartAssessmentListItem,
 } from "@/app/clients/[client_id]/assessments/start/start-assessment-list"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import {
   assessmentDefinitions,
@@ -44,15 +45,16 @@ export default async function StartAssessmentPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName, preferredName: clients.preferredName,
+      lastName: clients.lastName,
+      preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
       and(
         eq(clients.clientId, clientId),
         eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
-      )
+        eq(clients.isActive, true),
+      ),
     )
     .limit(1)
 
@@ -74,10 +76,10 @@ export default async function StartAssessmentPage({
         and(
           eq(
             assessmentElements.assessmentDefinitionId,
-            assessmentDefinitions.assessmentDefinitionId
+            assessmentDefinitions.assessmentDefinitionId,
           ),
-          eq(assessmentElements.isActive, true)
-        )
+          eq(assessmentElements.isActive, true),
+        ),
       )
       .groupBy(
         assessmentDefinitions.assessmentDefinitionId,
@@ -85,7 +87,7 @@ export default async function StartAssessmentPage({
         assessmentDefinitions.nickname,
         assessmentDefinitions.clientCompletable,
         assessmentDefinitions.practitionerCompletable,
-        assessmentDefinitions.isActive
+        assessmentDefinitions.isActive,
       )
       .orderBy(asc(assessmentDefinitions.assessmentCode)),
     db
@@ -98,8 +100,8 @@ export default async function StartAssessmentPage({
         and(
           eq(sessionNotes.clientId, clientId),
           eq(sessionNotes.practiceId, context.practiceId),
-          eq(sessionNotes.isActive, true)
-        )
+          eq(sessionNotes.isActive, true),
+        ),
       ),
     loadBackgroundInterviewCard(clientId, context.practiceId),
   ])
@@ -112,7 +114,7 @@ export default async function StartAssessmentPage({
       practitionerCompletable: row.practitionerCompletable,
       isActive: row.isActive,
       elementCount: Number(row.elementCount) || 0,
-    }))
+    })),
   )
 
   const today = todayDateString()
@@ -142,7 +144,7 @@ export default async function StartAssessmentPage({
           assessmentCode: row.assessmentCode,
           sessionNoteId: todaysNote?.sessionNoteId ?? null,
         }),
-      })
+      }),
     ),
   ]
 
@@ -159,7 +161,7 @@ export default async function StartAssessmentPage({
             sessionNoteId: todaysNote?.sessionNoteId ?? null,
           })
         : undefined,
-    })
+    }),
   )
 
   const initialPreselect = parsePreselectCode(preselect, [
@@ -169,25 +171,26 @@ export default async function StartAssessmentPage({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/clients/[client_id]/assessments/start"
-        data={{ clientId, clientName }}
-        kicker="Start assessment"
-        title={clientName}
-      />
+      <PageBody page="/clients/[client_id]/assessments/start">
+        <PageHeader
+          page="/clients/[client_id]/assessments/start"
+          data={{ clientId, clientName }}
+          kicker="Start assessment"
+          title={clientName}
+        />
 
-      <p className="mb-6 text-sm text-muted-foreground">
-        {startAttachmentLine(todaysNote, today)}
-      </p>
+        <p className="mb-6 text-sm text-muted-foreground">
+          {startAttachmentLine(todaysNote, today)}
+        </p>
 
-      <StartAssessmentList
-        clientId={clientId}
-        practitionerRows={practitionerRows}
-        clientRows={clientRows}
-        backgroundInterviewInProgress={backgroundInterviewInProgress}
-        initialPreselect={initialPreselect}
-      />
-
+        <StartAssessmentList
+          clientId={clientId}
+          practitionerRows={practitionerRows}
+          clientRows={clientRows}
+          backgroundInterviewInProgress={backgroundInterviewInProgress}
+          initialPreselect={initialPreselect}
+        />
+      </PageBody>
     </AppShell>
   )
 }

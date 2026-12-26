@@ -81,7 +81,7 @@ export function ClientSummaryPanel({
         setStatusMessage(result.error)
       } else if (result.links && result.links.length > 0) {
         setStatusMessage(
-          `${result.links.length} PDF${result.links.length !== 1 ? "s" : ""} ready — links expire in 5 minutes`
+          `${result.links.length} PDF${result.links.length !== 1 ? "s" : ""} ready — links expire in 5 minutes`,
         )
       } else {
         setStatusMessage("No session note PDFs to export")
@@ -94,7 +94,7 @@ export function ClientSummaryPanel({
   const newAppointmentHref = newAppointmentPanelHref(
     `/clients/${clientId}`,
     undefined,
-    { clientId }
+    { clientId },
   )
   const addNoteAction = createDraftSessionNote.bind(null, clientId, null)
 
@@ -172,7 +172,7 @@ export function ClientSummaryPanel({
   )
 
   return (
-    <div className="space-y-2">
+    <>
       <SectionCard
         title="Summary"
         corner={
@@ -225,6 +225,6 @@ export function ClientSummaryPanel({
           }}
         />
       ) : null}
-    </div>
+    </>
   )
 }

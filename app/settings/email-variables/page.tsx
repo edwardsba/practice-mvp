@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { SectionCard } from "@/components/shared/section-card"
@@ -10,13 +11,11 @@ export default async function EmailVariablesPage() {
 
   return (
     <AppShell>
-      <PageHeader
-        page="/settings/email-variables"
-        title="Email variables"
-      />
+      <PageBody page="/settings/email-variables">
+        <PageHeader page="/settings/email-variables" title="Email variables" />
 
-      <SectionCard title="Email variables">
-<RecordList
+        <SectionCard title="Email variables">
+          <RecordList
             page="/settings/email-variables"
             empty="No email variables."
             columns={[
@@ -33,7 +32,8 @@ export default async function EmailVariablesPage() {
               },
             }))}
           />
-</SectionCard>
+        </SectionCard>
+      </PageBody>
     </AppShell>
   )
 }

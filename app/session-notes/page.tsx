@@ -1,5 +1,6 @@
 import { SessionNotesFilter } from "@/app/session-notes/session-notes-filter"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
@@ -40,43 +41,52 @@ export default async function SessionNotesPage({
   const notes = await loadSessionNotesForPractice(
     context.practiceId,
     filter,
-    clientId
+    clientId,
   )
   return (
     <AppShell>
-      <PageHeader
-        page="/session-notes"
-        title="Session notes"
-      />
+      <PageBody page="/session-notes">
+        <PageHeader page="/session-notes" title="Session notes" />
 
-      <div className="mb-6">
-        <SessionNotesFilter currentFilter={filter} clientId={clientId} />
-      </div>
+        <div className="mb-6">
+          <SessionNotesFilter currentFilter={filter} clientId={clientId} />
+        </div>
 
-      <RecordList
-        page="/session-notes"
-        empty="No session notes yet."
-        columns={[
-          { id: "client", label: "Client", part: "name" },
-          { id: "date", label: "Date", part: "fact" },
-          { id: "time", label: "Time", part: "fact" },
-          { id: "status", label: "Status", part: "status" },
-          { id: "psq", label: "PSQ", part: "hidden" },
-          { id: "asq", label: "ASQ", part: "hidden" },
-        ]}
-        items={notes.map((note) => ({
-          key: note.sessionNoteId,
-          href: `/session-notes/${note.sessionNoteId}`,
-          cells: {
-            client: clientNameOnScreen({ firstName: note.clientFirstName, preferredName: note.clientPreferredName, lastName: note.clientLastName }),
-            date: formatSessionNoteDate(note.sessionDate),
-            time: formatSessionNoteTime(note.sessionTime),
-            status: { status: note.status, statusMap: SESSION_NOTE_STATUS_CONFIG },
-            psq: psqListStatus(note.preSessionBatterySentAt, note.psqBatteryStatus),
-            asq: asqListStatus(note.asqCompleted),
-          },
-        }))}
-      />
+        <RecordList
+          page="/session-notes"
+          empty="No session notes yet."
+          columns={[
+            { id: "client", label: "Client", part: "name" },
+            { id: "date", label: "Date", part: "fact" },
+            { id: "time", label: "Time", part: "fact" },
+            { id: "status", label: "Status", part: "status" },
+            { id: "psq", label: "PSQ", part: "hidden" },
+            { id: "asq", label: "ASQ", part: "hidden" },
+          ]}
+          items={notes.map((note) => ({
+            key: note.sessionNoteId,
+            href: `/session-notes/${note.sessionNoteId}`,
+            cells: {
+              client: clientNameOnScreen({
+                firstName: note.clientFirstName,
+                preferredName: note.clientPreferredName,
+                lastName: note.clientLastName,
+              }),
+              date: formatSessionNoteDate(note.sessionDate),
+              time: formatSessionNoteTime(note.sessionTime),
+              status: {
+                status: note.status,
+                statusMap: SESSION_NOTE_STATUS_CONFIG,
+              },
+              psq: psqListStatus(
+                note.preSessionBatterySentAt,
+                note.psqBatteryStatus,
+              ),
+              asq: asqListStatus(note.asqCompleted),
+            },
+          }))}
+        />
+      </PageBody>
     </AppShell>
   )
 }

@@ -1,6 +1,13 @@
 "use client"
 
-import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 
 import { FundingApprovalSelect } from "@/components/appointments/funding-approval-select"
 
@@ -16,7 +23,7 @@ import {
   SingleChoiceField,
 } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import { SectionCard } from "@/components/shared/section-card"
+import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import { getAppointmentTypesForDropdown } from "@/lib/actions/appointment-types"
 import {
   APPOINTMENT_DURATIONS,
@@ -95,7 +102,7 @@ export function AppointmentForm({
 }: {
   action: (
     prevState: AppointmentFormState,
-    formData: FormData
+    formData: FormData,
   ) => Promise<AppointmentFormState>
   clients: ClientOption[]
   practiceId: string
@@ -121,41 +128,45 @@ export function AppointmentForm({
   const appliedRelated = useRef<string | null>(null)
   const [clientOptions, setClientOptions] = useState<ClientOption[]>(clients)
   const [selectedClientId, setSelectedClientId] = useState(
-    initialValues?.clientId ?? ""
+    initialValues?.clientId ?? "",
   )
   const [selectedDate, setSelectedDate] = useState(
-    formatDateForInput(initialValues?.appointmentDate ?? null)
+    formatDateForInput(initialValues?.appointmentDate ?? null),
   )
   const [selectedTime, setSelectedTime] = useState(
-    formatTimeForInput(initialValues?.appointmentTime ?? null)
+    formatTimeForInput(initialValues?.appointmentTime ?? null),
   )
-  const [selectedFundingApprovalClaimTypeId, setSelectedFundingApprovalClaimTypeId] =
-    useState<string | null>(null)
+  const [
+    selectedFundingApprovalClaimTypeId,
+    setSelectedFundingApprovalClaimTypeId,
+  ] = useState<string | null>(null)
   const [appointmentTypeOptions, setAppointmentTypeOptions] = useState<
     AppointmentTypeOption[]
   >([])
   const [loadingAppointmentTypes, setLoadingAppointmentTypes] = useState(false)
   const [selectedAppointmentTypeId, setSelectedAppointmentTypeId] = useState(
-    initialValues?.appointmentTypeId ?? ""
+    initialValues?.appointmentTypeId ?? "",
   )
   const [duration, setDuration] = useState(
-    String(initialValues?.durationMinutes ?? 50)
+    String(initialValues?.durationMinutes ?? 50),
   )
   const [mode, setMode] = useState(initialValues?.mode ?? "face_to_face")
   const [membershipId, setMembershipId] = useState(
-    initialValues?.membershipId ?? ""
+    initialValues?.membershipId ?? "",
   )
   const [notes, setNotes] = useState(initialValues?.notes ?? "")
   const [fundingApprovalSelected, setFundingApprovalSelected] = useState(false)
-  const isManualTypeSelection = useRef(Boolean(initialValues?.appointmentTypeId))
+  const isManualTypeSelection = useRef(
+    Boolean(initialValues?.appointmentTypeId),
+  )
   const userPickedType = useRef(false)
 
   const selectedAppointmentType = useMemo(
     () =>
       appointmentTypeOptions.find(
-        (option) => option.appointmentTypeId === selectedAppointmentTypeId
+        (option) => option.appointmentTypeId === selectedAppointmentTypeId,
       ) ?? null,
-    [appointmentTypeOptions, selectedAppointmentTypeId]
+    [appointmentTypeOptions, selectedAppointmentTypeId],
   )
 
   const handleFundingApprovalChange = useCallback(
@@ -166,7 +177,7 @@ export function AppointmentForm({
       setFundingApprovalSelected(true)
       setSelectedFundingApprovalClaimTypeId(claimTypeId)
     },
-    []
+    [],
   )
 
   useEffect(() => {
@@ -179,7 +190,7 @@ export function AppointmentForm({
 
     getAppointmentTypesForDropdown(
       practiceId,
-      selectedFundingApprovalClaimTypeId
+      selectedFundingApprovalClaimTypeId,
     )
       .then((results) => {
         if (!cancelled) {
@@ -188,7 +199,7 @@ export function AppointmentForm({
             selectedDate,
             selectedTime,
             null,
-            availabilityBlocks
+            availabilityBlocks,
           )
           setSelectedAppointmentTypeId((current) => {
             if (current && isManualTypeSelection.current) return current
@@ -232,15 +243,10 @@ export function AppointmentForm({
       selectedDate,
       selectedTime,
       selectedAppointmentType,
-      availabilityBlocks
+      availabilityBlocks,
     )
     setMode(resolved)
-  }, [
-    selectedDate,
-    selectedTime,
-    selectedAppointmentType,
-    availabilityBlocks,
-  ])
+  }, [selectedDate, selectedTime, selectedAppointmentType, availabilityBlocks])
 
   useEffect(() => {
     if (!relatedChoice) return
@@ -250,7 +256,7 @@ export function AppointmentForm({
     setClientOptions((current) =>
       current.some((row) => row.clientId === next.clientId)
         ? current
-        : [...current, next]
+        : [...current, next],
     )
     setSelectedClientId(next.clientId)
   }, [relatedChoice])
@@ -276,8 +282,10 @@ export function AppointmentForm({
     if (!onDirtyChange) return
     const dirty =
       selectedClientId !== (initialValues?.clientId ?? "") ||
-      selectedDate !== formatDateForInput(initialValues?.appointmentDate ?? null) ||
-      selectedTime !== formatTimeForInput(initialValues?.appointmentTime ?? null) ||
+      selectedDate !==
+        formatDateForInput(initialValues?.appointmentDate ?? null) ||
+      selectedTime !==
+        formatTimeForInput(initialValues?.appointmentTime ?? null) ||
       duration !== String(initialValues?.durationMinutes ?? 50) ||
       mode !== (initialValues?.mode ?? "face_to_face") ||
       membershipId !== (initialValues?.membershipId ?? "") ||
@@ -300,11 +308,7 @@ export function AppointmentForm({
   const deleteAction = useMemo(() => {
     if (!appointmentId) return null
     return async (options?: { acknowledgeReports?: boolean }) => {
-      const result = await deleteAppointment(
-        appointmentId,
-        practiceId,
-        options
-      )
+      const result = await deleteAppointment(appointmentId, practiceId, options)
       if (result?.success) onDeleted?.()
       return result
     }
@@ -313,8 +317,9 @@ export function AppointmentForm({
   return (
     <>
       <form action={formAction} className="space-y-6">
-        <SectionCard>
-<SelectField
+        <SectionCards>
+          <SectionCard>
+            <SelectField
               id="client_id"
               label="Client"
               name="client_id"
@@ -341,7 +346,8 @@ export function AppointmentForm({
                   {clientLabel(client)}
                 </option>
               ))}
-            </SelectField><DateTimeField
+            </SelectField>
+            <DateTimeField
               id="appointment"
               date={selectedDate}
               time={selectedTime}
@@ -361,12 +367,14 @@ export function AppointmentForm({
                 }
                 setSelectedTime(next)
               }}
-            /><FundingApprovalSelect
+            />
+            <FundingApprovalSelect
               key={selectedClientId}
               clientId={selectedClientId}
               defaultValue={initialValues?.fundingApprovalId}
               onSelectionChange={handleFundingApprovalChange}
-            /><SelectField
+            />
+            <SelectField
               id="appointment_type_id"
               label="Appointment type"
               name="appointment_type_id"
@@ -382,7 +390,8 @@ export function AppointmentForm({
                 value: option.appointmentTypeId,
                 label: option.nickname,
               }))}
-            /><div className="grid gap-4 sm:grid-cols-2">
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
               <SingleChoiceField
                 id="duration_minutes"
                 label="Duration"
@@ -409,7 +418,8 @@ export function AppointmentForm({
                   label: APPOINTMENT_MODE_LABELS[modeOption],
                 }))}
               />
-            </div><div className="grid gap-4 sm:grid-cols-2">
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
               <SelectField
                 id="membership_id"
                 label="Location"
@@ -422,19 +432,22 @@ export function AppointmentForm({
                   label: membership.practiceName,
                 }))}
               />
-            </div><LongTextField
+            </div>
+            <LongTextField
               id="notes"
               label="Notes"
               name="notes"
               rows={4}
               value={notes}
               onChange={setNotes}
-            />{state.error ? (
+            />
+            {state.error ? (
               <p className="text-sm text-destructive" role="alert">
                 {state.error}
               </p>
             ) : null}
-</SectionCard>
+          </SectionCard>
+        </SectionCards>
 
         <div className="flex gap-3">
           <Button type="submit" disabled={pending}>
@@ -459,7 +472,7 @@ export function AppointmentForm({
 
 function pickAppointmentTypeByMode(
   options: AppointmentTypeOption[],
-  resolvedMode: string
+  resolvedMode: string,
 ): string {
   if (options.length === 0) return ""
 

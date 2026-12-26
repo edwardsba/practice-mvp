@@ -5,7 +5,12 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ChevronRight } from "lucide-react"
 
-import { NameWithStatus, RecordCard, RecordCardList, RecordStatusLine } from "@/components/shared/details"
+import {
+  NameWithStatus,
+  RecordCard,
+  RecordCardList,
+  RecordStatusLine,
+} from "@/components/shared/details"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   Table,
@@ -62,7 +67,9 @@ type RecordListCells<Columns extends readonly RecordListColumn[]> = {
   [Column in Columns[number] as Column["id"]]: CellFor<Column["part"]>
 }
 
-export type RecordListItem<Columns extends readonly RecordListColumn[] = readonly RecordListColumn[]> = {
+export type RecordListItem<
+  Columns extends readonly RecordListColumn[] = readonly RecordListColumn[],
+> = {
   key: string
   href?: string
   onOpen?: () => void
@@ -89,19 +96,24 @@ function isStatus(value: unknown): value is RecordListStatus {
       typeof value === "object" &&
       "status" in value &&
       "statusMap" in value &&
-      typeof (value as RecordListStatus).status === "string"
+      typeof (value as RecordListStatus).status === "string",
   )
 }
 
 function isEmpty(value: unknown): boolean {
   if (value == null || value === false || value === "") return true
-  if (typeof value === "string" && (value.trim() === "" || value.trim() === "—")) return true
+  if (
+    typeof value === "string" &&
+    (value.trim() === "" || value.trim() === "—")
+  )
+    return true
   if (isStatus(value) && !value.status.trim()) return true
   return false
 }
 
 function plainText(value: unknown): string {
-  if (typeof value === "string" || typeof value === "number") return String(value)
+  if (typeof value === "string" || typeof value === "number")
+    return String(value)
   if (isStatus(value)) {
     return value.statusMap[value.status]?.label ?? value.status
   }
@@ -139,9 +151,10 @@ function opens(item: DrawnItem): boolean {
 
 function phoneNameNode(
   columns: readonly RecordListColumn[],
-  item: DrawnItem
+  item: DrawnItem,
 ): ReactNode {
-  const parts = columns.filter((column) => column.part === "name")
+  const parts = columns
+    .filter((column) => column.part === "name")
     .map((column) => {
       const value = item.cells[column.id]
       if (isEmpty(value)) return null
@@ -169,7 +182,8 @@ function joinNameParts(parts: string[]): string {
   for (let index = 1; index < parts.length; index++) {
     const previous = parts[index - 1]!
     const next = parts[index]!
-    joined += isDatePart(previous) && isTimePart(next) ? `, ${next}` : ` ${next}`
+    joined +=
+      isDatePart(previous) && isTimePart(next) ? `, ${next}` : ` ${next}`
   }
   return joined
 }
@@ -177,11 +191,12 @@ function joinNameParts(parts: string[]): string {
 function factPieces(
   columns: readonly RecordListColumn[],
   item: DrawnItem,
-  includeHidden: boolean
+  includeHidden: boolean,
 ): ReactNode[] {
   const pieces: ReactNode[] = []
   for (const column of columns) {
-    if (column.part !== "fact" && !(includeHidden && column.part === "hidden")) continue
+    if (column.part !== "fact" && !(includeHidden && column.part === "hidden"))
+      continue
     const value = item.cells[column.id]
     if (isEmpty(value)) continue
     if (isStatus(value)) continue
@@ -196,7 +211,8 @@ function factPieces(
 
 function factLine(pieces: ReactNode[]): ReactNode {
   if (pieces.length === 0) return null
-  if (pieces.every((piece) => typeof piece === "string")) return pieces.join(" · ")
+  if (pieces.every((piece) => typeof piece === "string"))
+    return pieces.join(" · ")
   return pieces.map((piece, index) => (
     <span key={index}>
       {index > 0 ? " · " : null}
@@ -207,7 +223,7 @@ function factLine(pieces: ReactNode[]): ReactNode {
 
 function extraStatusLines(
   columns: readonly RecordListColumn[],
-  item: DrawnItem
+  item: DrawnItem,
 ): { label: string; status: ReactNode }[] {
   const lines: { label: string; status: ReactNode }[] = []
   for (const column of columns) {
@@ -221,7 +237,10 @@ function extraStatusLines(
   return lines
 }
 
-function actionNode(columns: readonly RecordListColumn[], item: DrawnItem): ReactNode {
+function actionNode(
+  columns: readonly RecordListColumn[],
+  item: DrawnItem,
+): ReactNode {
   const column = columns.find((entry) => entry.part === "action")
   if (!column) return null
   const value = item.cells[column.id]
@@ -242,25 +261,43 @@ function SlimRow({
   const statusValue = status ? item.cells[status.id] : null
   const extras = extraStatusLines(columns, item)
   const canOpen = opens(item)
-  const statusNode = status && !isEmpty(statusValue) ? drawValue(statusValue) : null
+  const statusNode =
+    status && !isEmpty(statusValue) ? drawValue(statusValue) : null
   const body = (
     <>
       <span className={cn("min-w-0 flex-1", wrap)}>
         {name || statusNode ? (
           <NameWithStatus
-            name={name ? <span className={cn("block text-sm font-semibold", wrap)}>{name}</span> : null}
+            name={
+              name ? (
+                <span className={cn("block text-sm font-semibold", wrap)}>
+                  {name}
+                </span>
+              ) : null
+            }
             status={statusNode}
           />
         ) : null}
         {facts ? (
-          <span className={cn("mt-0.5 block text-sm text-muted-foreground", wrap)}>{facts}</span>
+          <span
+            className={cn("mt-0.5 block text-sm text-muted-foreground", wrap)}
+          >
+            {facts}
+          </span>
         ) : null}
         {extras.map((line) => (
-          <RecordStatusLine key={line.label} label={line.label} status={line.status} />
+          <RecordStatusLine
+            key={line.label}
+            label={line.label}
+            status={line.status}
+          />
         ))}
       </span>
       {canOpen ? (
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <ChevronRight
+          className="size-4 shrink-0 text-muted-foreground"
+          aria-hidden
+        />
       ) : null}
     </>
   )
@@ -280,7 +317,11 @@ function SlimRow({
       </button>
     )
   }
-  return <div className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left">{body}</div>
+  return (
+    <div className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left">
+      {body}
+    </div>
+  )
 }
 
 function TableView({
@@ -327,7 +368,10 @@ function TableView({
               if (item.replace) {
                 return (
                   <TableRow key={item.key}>
-                    <TableCell colSpan={Math.max(columns.length, 1)} className="whitespace-normal">
+                    <TableCell
+                      colSpan={Math.max(columns.length, 1)}
+                      className="whitespace-normal"
+                    >
                       {item.replace}
                     </TableCell>
                   </TableRow>
@@ -339,14 +383,17 @@ function TableView({
                   key={item.key}
                   className={cn(
                     canOpen && "cursor-pointer hover:bg-muted/50",
-                    item.problem && statusColours.problem.soft
+                    item.problem && statusColours.problem.soft,
                   )}
                   onClick={
                     canOpen
                       ? (event) => {
                           const target = event.target as HTMLElement
                           const interactive = target.closest("a,button")
-                          if (interactive && !interactive.hasAttribute("data-record-list-name")) {
+                          if (
+                            interactive &&
+                            !interactive.hasAttribute("data-record-list-name")
+                          ) {
                             return
                           }
                           openItem(item)
@@ -359,7 +406,8 @@ function TableView({
                     const isTabName = column.id === tabNameId
                     let content: ReactNode
                     if (column.part === "action") {
-                      content = isEmpty(raw) && raw !== 0 ? "—" : (raw as ReactNode)
+                      content =
+                        isEmpty(raw) && raw !== 0 ? "—" : (raw as ReactNode)
                     } else if (isEmpty(raw)) {
                       content = "—"
                     } else {
@@ -390,10 +438,17 @@ function TableView({
                         </button>
                       )
                     } else if (column.part === "name") {
-                      content = <span className={cn("font-semibold", wrap)}>{content}</span>
+                      content = (
+                        <span className={cn("font-semibold", wrap)}>
+                          {content}
+                        </span>
+                      )
                     }
                     return (
-                      <TableCell key={column.id} className={cn("whitespace-normal", wrap)}>
+                      <TableCell
+                        key={column.id}
+                        className={cn("whitespace-normal", wrap)}
+                      >
                         {content}
                       </TableCell>
                     )
@@ -432,12 +487,22 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
   const drawn = items as readonly DrawnItem[]
 
   if (process.env.NODE_ENV !== "production") {
-    const opensSomething = drawn.some((item) => opens(item) || Boolean(item.replace))
-    const hides = columns.some((column) => column.part === "hidden" || (findList && column.part === "action"))
+    const opensSomething = drawn.some(
+      (item) => opens(item) || Boolean(item.replace),
+    )
+    const hides = columns.some(
+      (column) =>
+        column.part === "hidden" || (findList && column.part === "action"),
+    )
     if (hides && items.length > 0 && !opensSomething) {
-      throw new InternalError("RecordList can hide a detail only when the item opens something")
+      throw new InternalError(
+        "RecordList can hide a detail only when the item opens something",
+      )
     }
-    if (design.phone === "cards" && columns.some((column) => column.part === "hidden")) {
+    if (
+      design.phone === "cards" &&
+      columns.some((column) => column.part === "hidden")
+    ) {
       throw new InternalError("A card shows everything")
     }
   }
@@ -449,7 +514,11 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
       <div className="overflow-hidden rounded-lg border">
         {drawn.map((item, index) => (
           <div key={item.key} className={index > 0 ? "border-t" : undefined}>
-            {item.replace ? item.replace : <SlimRow item={item} columns={columns} />}
+            {item.replace ? (
+              item.replace
+            ) : (
+              <SlimRow item={item} columns={columns} />
+            )}
           </div>
         ))}
       </div>
@@ -486,7 +555,7 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
       <div className="sm:hidden" data-record-list={design.phone}>
         {phone}
       </div>
-      <div className="hidden sm:block" data-record-list="table">
+      <div className="hidden overflow-x-auto sm:block" data-record-list="table">
         <TableView items={drawn} columns={columns} empty={empty} />
       </div>
     </div>

@@ -7,6 +7,7 @@ import { CalendarControls } from "@/components/calendar/calendar-controls"
 import { CalendarMonthView } from "@/components/calendar/calendar-month-view"
 import { CalendarTimedGrid } from "@/components/calendar/calendar-timed-grid"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
 import { getMemberships } from "@/lib/actions/practitioner-practice"
@@ -30,11 +31,7 @@ export default async function CalendarPage({
     clientId?: string
   }>
 }) {
-  const {
-    view: viewParam,
-    date: dateParam,
-    clientId,
-  } = await searchParams
+  const { view: viewParam, date: dateParam, clientId } = await searchParams
   const calendarParams = new URLSearchParams()
   if (viewParam) calendarParams.set("view", viewParam)
   if (dateParam) calendarParams.set("date", dateParam)
@@ -49,15 +46,18 @@ export default async function CalendarPage({
       context.practiceId,
       context.practitionerProfileId,
       start,
-      end
+      end,
     ),
     getPractitionerProfile(),
     getMemberships(context.practitionerProfileId),
   ])
 
   const calendarSettings = {
-    startTime: formatTimeForInput(profile?.calendarStartTime ?? "07:00:00") || "07:00:00",
-    endTime: formatTimeForInput(profile?.calendarEndTime ?? "20:00:00") || "20:00:00",
+    startTime:
+      formatTimeForInput(profile?.calendarStartTime ?? "07:00:00") ||
+      "07:00:00",
+    endTime:
+      formatTimeForInput(profile?.calendarEndTime ?? "20:00:00") || "20:00:00",
     intervalMinutes: profile?.calendarIntervalMinutes ?? 30,
   }
 
@@ -67,59 +67,65 @@ export default async function CalendarPage({
       startTime: String(block.startTime),
       endTime: String(block.endTime),
       mode: block.mode,
-    }))
+    })),
   )
 
   const timedDays =
-    view === "day" ? [anchorDate] : view === "week" ? getWeekDays(anchorDate) : []
+    view === "day"
+      ? [anchorDate]
+      : view === "week"
+        ? getWeekDays(anchorDate)
+        : []
 
   return (
     <AppShell>
-      <PageHeader
-        page="/calendar"
-        title="Calendar"
-        action={
-          <Button asChild>
-            <Link
-              href={newAppointmentPanelHref("/calendar", calendarParams, {
-                date: anchorDate,
-                clientId,
-              })}
-            >
-              New appointment
-            </Link>
-          </Button>
-        }
-      />
+      <PageBody page="/calendar">
+        <PageHeader
+          page="/calendar"
+          title="Calendar"
+          action={
+            <Button asChild>
+              <Link
+                href={newAppointmentPanelHref("/calendar", calendarParams, {
+                  date: anchorDate,
+                  clientId,
+                })}
+              >
+                New appointment
+              </Link>
+            </Button>
+          }
+        />
 
-      <div className="mb-4 sm:mb-6">
-        <CalendarControls
-          view={view}
-          anchorDate={anchorDate}
-          clientId={clientId}
-        />
-      </div>
+        <div className="mb-4 sm:mb-6">
+          <CalendarControls
+            view={view}
+            anchorDate={anchorDate}
+            clientId={clientId}
+          />
+        </div>
 
-      {view === "month" ? (
-        <CalendarMonthView
-          anchorDate={anchorDate}
-          appointments={appointments}
-          clientId={clientId}
-        />
-      ) : (
-        <CalendarTimedGrid
-          days={timedDays}
-          appointments={appointments}
-          calendarSettings={calendarSettings}
-          availabilityBlocks={availabilityBlocks}
-          clientId={clientId}
-          calendarView={view}
-          calendarDate={anchorDate}
-        />
-      )}
-      <Suspense fallback={null}>
-        <AppointmentPanelHost practiceId={context.practiceId} />
-      </Suspense>
+        {view === "month" ? (
+          <CalendarMonthView
+            anchorDate={anchorDate}
+            appointments={appointments}
+            clientId={clientId}
+          />
+        ) : (
+          <CalendarTimedGrid
+            days={timedDays}
+            appointments={appointments}
+            calendarSettings={calendarSettings}
+            availabilityBlocks={availabilityBlocks}
+            clientId={clientId}
+            calendarView={view}
+            calendarDate={anchorDate}
+          />
+        )}
+        <Suspense fallback={null}>
+          <AppointmentPanelHost practiceId={context.practiceId} />
+        </Suspense>
+      </PageBody>
     </AppShell>
   )
 }

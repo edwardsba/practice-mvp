@@ -2,6 +2,7 @@ import Link from "next/link"
 
 import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { psqListStatus } from "@/lib/session-notes/format"
@@ -36,17 +37,19 @@ export default async function DashboardPage() {
     getPractitionerProfile(),
   ])
 
-  const firstNameForGreeting = profile?.preferredName?.trim() || profile?.firstName?.trim()
+  const firstNameForGreeting =
+    profile?.preferredName?.trim() || profile?.firstName?.trim()
   const welcomeHeading = firstNameForGreeting
     ? `Welcome, ${firstNameForGreeting}`
     : "Welcome"
 
   return (
     <AppShell>
-      <PageHeader page="/dashboard" title={welcomeHeading} />
-      <div className="space-y-6">
-        <SectionCard title="Today's appointments">
-            <p className="mb-4 text-sm text-muted-foreground">
+      <PageBody page="/dashboard">
+        <PageHeader page="/dashboard" title={welcomeHeading} />
+        <>
+          <SectionCard title="Today's appointments">
+            <p className="text-sm text-muted-foreground">
               {formatCalendarPeriodLabel("day", todayDateString())}
             </p>
             <RecordList
@@ -63,7 +66,11 @@ export default async function DashboardPage() {
                 href: `/appointments/${appt.appointmentId}`,
                 cells: {
                   time: formatAppointmentTime(appt.appointmentTime),
-                  client: clientNameOnScreen({ firstName: appt.clientFirstName, preferredName: appt.clientPreferredName, lastName: appt.clientLastName }),
+                  client: clientNameOnScreen({
+                    firstName: appt.clientFirstName,
+                    preferredName: appt.clientPreferredName,
+                    lastName: appt.clientLastName,
+                  }),
                   location:
                     appt.mode === "online"
                       ? "Online"
@@ -71,17 +78,20 @@ export default async function DashboardPage() {
                           appt.location,
                           appt.practiceLocationNickname,
                           appt.practiceAddress,
-                          appt.practiceName
+                          appt.practiceName,
                         ),
-                  psq: psqListStatus(appt.preSessionBatterySentAt, appt.psqBatteryStatus),
+                  psq: psqListStatus(
+                    appt.preSessionBatterySentAt,
+                    appt.psqBatteryStatus,
+                  ),
                 },
               }))}
             />
-        </SectionCard>
+          </SectionCard>
 
-        <SectionCards sideBySide>
-          <SectionCard title="Outstanding reports">
-{outstandingReportsCount === 0 ? (
+          <SectionCards sideBySide>
+            <SectionCard title="Outstanding reports">
+              {outstandingReportsCount === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   No outstanding reports.
                 </p>
@@ -94,10 +104,10 @@ export default async function DashboardPage() {
                   {outstandingReportsCount === 1 ? "report" : "reports"} →
                 </Link>
               )}
-</SectionCard>
+            </SectionCard>
 
-          <SectionCard title="Session notes">
-{missingNotesCount === 0 ? (
+            <SectionCard title="Session notes">
+              {missingNotesCount === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   All completed appointments have a finalised session note.
                 </p>
@@ -111,10 +121,10 @@ export default async function DashboardPage() {
                   without a finalised session note →
                 </Link>
               )}
-</SectionCard>
+            </SectionCard>
 
-          <SectionCard title="Clients without an appointment">
-{clientsWithoutAppointmentCount === 0 ? (
+            <SectionCard title="Clients without an appointment">
+              {clientsWithoutAppointmentCount === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   Every active client has an upcoming appointment.
                 </p>
@@ -128,9 +138,10 @@ export default async function DashboardPage() {
                   with no upcoming appointment →
                 </Link>
               )}
-</SectionCard>
-        </SectionCards>
-      </div>
+            </SectionCard>
+          </SectionCards>
+        </>
+      </PageBody>
     </AppShell>
   )
 }

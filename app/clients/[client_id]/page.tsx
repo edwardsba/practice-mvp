@@ -6,7 +6,11 @@ import { ClientSummaryPanel } from "@/app/clients/[client_id]/client-summary-men
 import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { ClientAgreementCard } from "@/components/clients/client-agreement-card"
 import { ClientContactDetailsCard } from "@/components/clients/client-contact-details-card"
-import { CardCorner, CardCornerLink, CardEditLink } from "@/components/shared/card-corner"
+import {
+  CardCorner,
+  CardCornerLink,
+  CardEditLink,
+} from "@/components/shared/card-corner"
 import { SectionCard } from "@/components/shared/section-card"
 import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
 import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
@@ -27,6 +31,7 @@ import {
 import { ClientStatusControl } from "@/components/clients/client-status-control"
 import { ReferralFundingQuickView } from "@/components/clients/referral-funding-quick-view"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { clients } from "@/db/schema"
@@ -69,10 +74,7 @@ import {
 } from "@/lib/clients/stressors-summary"
 import { loadMedicalContactsForClient } from "@/lib/medical-contacts/load"
 import { formatMedicalContactLabel } from "@/lib/medical-contacts/rules"
-import {
-  ATTENDANCE_RISK_CONFIG,
-  CLIENT_STATUS_CONFIG,
-} from "@/lib/status"
+import { ATTENDANCE_RISK_CONFIG, CLIENT_STATUS_CONFIG } from "@/lib/status"
 
 function formatDate(value: Date | string | null) {
   if (!value) return "—"
@@ -104,8 +106,8 @@ export default async function ClientDetailPage({
       and(
         eq(clients.clientId, clientId),
         eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
-      )
+        eq(clients.isActive, true),
+      ),
     )
     .limit(1)
 
@@ -131,7 +133,7 @@ export default async function ClientDetailPage({
     loadActiveCrisisPlanSummary(clientId, context.practiceId),
     getQuestionnaireEmailContext(
       context.practiceId,
-      context.practitionerProfileId
+      context.practitionerProfileId,
     ),
     loadNextAppointmentForClient(clientId, context.practiceId),
     loadClaimsPageForClient(clientId),
@@ -152,7 +154,7 @@ export default async function ClientDetailPage({
       activeClaims: [],
       inactiveClaims: [],
       calendarYear: new Date().getFullYear(),
-    }
+    },
   )
 
   const clientEmail = client.email?.trim() || null
@@ -170,7 +172,7 @@ export default async function ClientDetailPage({
   const defaultBatteryAssessments = buildSendAssessmentChips(
     sendableAssessments,
     activeTreatmentPlan?.ongoingAssessmentsJson,
-    activeTreatmentPlan?.smartGoalItems ?? []
+    activeTreatmentPlan?.smartGoalItems ?? [],
   )
 
   const [currentAgreement, latestAgreementAcceptance, needsAgreement] =
@@ -194,7 +196,7 @@ export default async function ClientDetailPage({
               }
             : null,
         }
-      : null
+      : null,
   )
   const agreementSendChips = defaultBatteryAssessments.map((chip) => ({
     ...chip,
@@ -205,7 +207,7 @@ export default async function ClientDetailPage({
   try {
     emergencyContacts = await loadEmergencyContacts(
       clientId,
-      context.practiceId
+      context.practiceId,
     )
   } catch {
     emergencyContacts = []
@@ -220,318 +222,337 @@ export default async function ClientDetailPage({
     : `/clients/${clientId}/treatment-plan/new`
 
   const smartGoalsCount = activeTreatmentPlan?.smartGoalItems.length ?? 0
-  const clientName = clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName
-   })
+  const clientName = clientNameOnScreen({
+    firstName: client.firstName,
+    preferredName: client.preferredName,
+    lastName: client.lastName,
+  })
 
   return (
     <AppShell>
-      <PageHeader
-        page="/clients/[client_id]"
-        data={{ clientId, clientName }}
-        kicker="Client details"
-        title={clientName}
-        summary={`Date of birth: ${formatDate(client.dateOfBirth)}`}
-        badge={
-          <StatusBadge
-            status={client.clientStatus}
-            statusMap={CLIENT_STATUS_CONFIG}
-          />
-        }
-      />
-
-      <div className="mx-auto flex max-w-3xl flex-col gap-4">
-        <ClientSummaryPanel
-          clientId={clientId}
-          clientEmail={clientEmail}
-          practiceId={context.practiceId}
-          practitionerProfileId={context.practitionerProfileId}
-          templateVariables={questionnaireTemplateVariables}
-          defaultAssessments={defaultBatteryAssessments}
-        >
-          <DetailList>
-            <DetailLine
-              label="Client status"
-              value={
-                <ClientStatusControl
-                  clientId={clientId}
-                  currentStatus={client.clientStatus}
-                />
-              }
+      <PageBody page="/clients/[client_id]">
+        <PageHeader
+          page="/clients/[client_id]"
+          data={{ clientId, clientName }}
+          kicker="Client details"
+          title={clientName}
+          summary={`Date of birth: ${formatDate(client.dateOfBirth)}`}
+          badge={
+            <StatusBadge
+              status={client.clientStatus}
+              statusMap={CLIENT_STATUS_CONFIG}
             />
-            <DetailLine
-              label="Next appointment"
-              value={
-                nextAppointment ? (
-                  <ValueLink href={`/appointments/${nextAppointment.appointmentId}`}>
-                    {formatAppointmentDate(nextAppointment.appointmentDate)} at{" "}
-                    {formatAppointmentTime(nextAppointment.appointmentTime)}
-                    {nextAppointment.location?.trim()
-                      ? ` — ${nextAppointment.location.trim()}`
-                      : ""}
-                  </ValueLink>
-                ) : (
-                  <EmptyValue />
-                )
-              }
-            />
-            <DetailLine
-              label="Attendance"
-              value={
-                <StatusBadge
-                  status={attendanceRisk.tier}
-                  statusMap={ATTENDANCE_RISK_CONFIG}
-                />
-              }
-            />
-            <LongTextValue label="Notes">{client.notes}</LongTextValue>
-          </DetailList>
-        </ClientSummaryPanel>
-
-        <ClientContactDetailsCard
-          clientId={clientId}
-          contact={{
-            firstName: client.firstName,
-            preferredName: client.preferredName,
-            lastName: client.lastName,
-            dateOfBirth: client.dateOfBirth,
-            email: client.email,
-            phone: client.phone,
-            address: client.address,
-            commsOptOut: client.commsOptOut,
-            reminderOptOut: client.reminderOptOut,
-            preSessionOptOut: client.preSessionOptOut,
-            postSessionOptOut: client.postSessionOptOut,
-            adminCommsOptOut: client.adminCommsOptOut,
-            onlineBookingPermitted: client.onlineBookingPermitted,
-          }}
-          identity={background?.demographics.identity ?? emptyIdentity()}
+          }
         />
 
-        {agreementCard ? (
-          <ClientAgreementCard
-            model={agreementCard}
-            practiceId={context.practiceId}
+        <>
+          <ClientSummaryPanel
             clientId={clientId}
-            clientEmail={client.email?.trim() || null}
+            clientEmail={clientEmail}
+            practiceId={context.practiceId}
             practitionerProfileId={context.practitionerProfileId}
             templateVariables={questionnaireTemplateVariables}
-            agreementChips={agreementSendChips}
-          />
-        ) : null}
-
-        <SectionCard
-          title="Emergency details"
-          corner={
-            <CardCorner>
-              <CardEditLink href={buildEditDetailsHref(clientId, "emergency")} />
-            </CardCorner>
-          }
-        >
-          <DetailStack>
-            {emergencyContacts.length === 0 ? (
-              <DetailList>
-                <DetailLine
-                  label="Emergency contacts"
-                  value={<EmptyValue list />}
-                />
-              </DetailList>
-            ) : (
-              <div>
-                <p className="text-sm text-muted-foreground">Emergency contacts</p>
-                <EmergencyContacts contacts={emergencyContacts} />
-              </div>
-            )}
-            <TreatingProfessionals
-              contacts={medicalContacts.map((contact) => ({
-                id: contact.medicalContactId,
-                professionalId: contact.professionalId,
-                name: formatMedicalContactLabel(contact.professional),
-                isMain: contact.isMain,
-                organisationName: contact.organisationName,
-                phone: contact.phone,
-              }))}
-              medication={medication}
-              scope="main-and-prescriber"
-              facts="organisation"
-            />
+            defaultAssessments={defaultBatteryAssessments}
+          >
             <DetailList>
-            <DetailLine
-              label="Crisis plan"
-              value={
-                activeCrisisPlan ? (
-                  <ValueLink
-                    href={`/clients/${clientId}/crisis-plan/${activeCrisisPlan.crisisPlanId}`}
-                  >
-                    {crisisPlanLabel}
-                  </ValueLink>
-                ) : (
-                  <EmptyValue />
-                )
-              }
-              action={
-                activeCrisisPlan ? undefined : (
-                  <ValueLink href={`/clients/${clientId}/crisis-plan/new`}>
-                    Create crisis plan
-                  </ValueLink>
-                )
-              }
-            />
-            <DetailLine
-              label="Risk"
-              value={
-                latestAsq ? (
-                  <span>
-                    ASQ · {formatDate(latestAsq.assessmentDate)}
-                    {latestAsq.score != null ? ` · ${latestAsq.score}` : ""}
-                    {latestAsq.severity ? ` · ${latestAsq.severity}` : ""}
-                  </span>
-                ) : (
-                  <EmptyValue />
-                )
-              }
-            />
-            </DetailList>
-          </DetailStack>
-        </SectionCard>
-
-        <SectionCard
-          title="Referrals and funding"
-          corner={
-            <CardCorner>
-              <CardCornerLink href={`/clients/${clientId}/claims`}>Open ›</CardCornerLink>
-            </CardCorner>
-          }
-        >
-          <ReferralFundingQuickView
-            clientId={clientId}
-            lines={referralQuickViewLines}
-          />
-        </SectionCard>
-
-        <SectionCard
-          title="Background and history"
-          corner={
-            <CardCorner>
-              <CardCornerLink href={`/clients/${clientId}/background`}>Open ›</CardCornerLink>
-            </CardCorner>
-          }
-        >
-          <DetailList>
-            {(
-              [
-                ["Relationship", backgroundPanel.relationship, false],
-                ["Children", backgroundPanel.children, false],
-                ["Living situation", backgroundPanel.livingSituation, false],
-                ["Occupation", backgroundPanel.occupation, false],
-                ["History", backgroundPanel.history, true],
-                ["Intake interview", backgroundPanel.intakeInterview, false],
-              ] as const
-            ).map(([label, value, list]) => (
               <DetailLine
-                key={label}
-                label={label}
+                label="Client status"
                 value={
-                  value === BACKGROUND_NOT_RECORDED || value === BACKGROUND_NONE_RECORDED ? (
-                    <EmptyValue list={list} />
+                  <ClientStatusControl
+                    clientId={clientId}
+                    currentStatus={client.clientStatus}
+                  />
+                }
+              />
+              <DetailLine
+                label="Next appointment"
+                value={
+                  nextAppointment ? (
+                    <ValueLink
+                      href={`/appointments/${nextAppointment.appointmentId}`}
+                    >
+                      {formatAppointmentDate(nextAppointment.appointmentDate)}{" "}
+                      at{" "}
+                      {formatAppointmentTime(nextAppointment.appointmentTime)}
+                      {nextAppointment.location?.trim()
+                        ? ` — ${nextAppointment.location.trim()}`
+                        : ""}
+                    </ValueLink>
                   ) : (
-                    value
+                    <EmptyValue />
                   )
                 }
               />
-            ))}
-          </DetailList>
-        </SectionCard>
+              <DetailLine
+                label="Attendance"
+                value={
+                  <StatusBadge
+                    status={attendanceRisk.tier}
+                    statusMap={ATTENDANCE_RISK_CONFIG}
+                  />
+                }
+              />
+              <LongTextValue label="Notes">{client.notes}</LongTextValue>
+            </DetailList>
+          </ClientSummaryPanel>
 
-        <SectionCard
-          title="Diagnosis and treatment plan"
-          corner={
-            <CardCorner>
-              <CardCornerLink href={treatmentPlanHref}>
-                {activeTreatmentPlan ? "Open ›" : "Create ›"}
-              </CardCornerLink>
-            </CardCorner>
-          }
-        >
-          <DetailList>
-            <DetailLine
-              label="Diagnosis"
-              value={
-                <span className="font-normal text-muted-foreground">
-                  Diagnosis — coming soon
-                </span>
-              }
+          <ClientContactDetailsCard
+            clientId={clientId}
+            contact={{
+              firstName: client.firstName,
+              preferredName: client.preferredName,
+              lastName: client.lastName,
+              dateOfBirth: client.dateOfBirth,
+              email: client.email,
+              phone: client.phone,
+              address: client.address,
+              commsOptOut: client.commsOptOut,
+              reminderOptOut: client.reminderOptOut,
+              preSessionOptOut: client.preSessionOptOut,
+              postSessionOptOut: client.postSessionOptOut,
+              adminCommsOptOut: client.adminCommsOptOut,
+              onlineBookingPermitted: client.onlineBookingPermitted,
+            }}
+            identity={background?.demographics.identity ?? emptyIdentity()}
+          />
+
+          {agreementCard ? (
+            <ClientAgreementCard
+              model={agreementCard}
+              practiceId={context.practiceId}
+              clientId={clientId}
+              clientEmail={client.email?.trim() || null}
+              practitionerProfileId={context.practitionerProfileId}
+              templateVariables={questionnaireTemplateVariables}
+              agreementChips={agreementSendChips}
             />
-            {activeTreatmentPlan ? (
-              <>
+          ) : null}
+
+          <SectionCard
+            title="Emergency details"
+            corner={
+              <CardCorner>
+                <CardEditLink
+                  href={buildEditDetailsHref(clientId, "emergency")}
+                />
+              </CardCorner>
+            }
+          >
+            <DetailStack>
+              {emergencyContacts.length === 0 ? (
+                <DetailList>
+                  <DetailLine
+                    label="Emergency contacts"
+                    value={<EmptyValue list />}
+                  />
+                </DetailList>
+              ) : (
+                <div>
+                  <p className="text-sm text-muted-foreground">
+                    Emergency contacts
+                  </p>
+                  <EmergencyContacts contacts={emergencyContacts} />
+                </div>
+              )}
+              <TreatingProfessionals
+                contacts={medicalContacts.map((contact) => ({
+                  id: contact.medicalContactId,
+                  professionalId: contact.professionalId,
+                  name: formatMedicalContactLabel(contact.professional),
+                  isMain: contact.isMain,
+                  organisationName: contact.organisationName,
+                  phone: contact.phone,
+                }))}
+                medication={medication}
+                scope="main-and-prescriber"
+                facts="organisation"
+              />
+              <DetailList>
                 <DetailLine
-                  label="Therapeutic target"
+                  label="Crisis plan"
                   value={
-                    activeTreatmentPlan.therapeuticTarget?.trim() || (
+                    activeCrisisPlan ? (
+                      <ValueLink
+                        href={`/clients/${clientId}/crisis-plan/${activeCrisisPlan.crisisPlanId}`}
+                      >
+                        {crisisPlanLabel}
+                      </ValueLink>
+                    ) : (
+                      <EmptyValue />
+                    )
+                  }
+                  action={
+                    activeCrisisPlan ? undefined : (
+                      <ValueLink href={`/clients/${clientId}/crisis-plan/new`}>
+                        Create crisis plan
+                      </ValueLink>
+                    )
+                  }
+                />
+                <DetailLine
+                  label="Risk"
+                  value={
+                    latestAsq ? (
+                      <span>
+                        ASQ · {formatDate(latestAsq.assessmentDate)}
+                        {latestAsq.score != null ? ` · ${latestAsq.score}` : ""}
+                        {latestAsq.severity ? ` · ${latestAsq.severity}` : ""}
+                      </span>
+                    ) : (
                       <EmptyValue />
                     )
                   }
                 />
+              </DetailList>
+            </DetailStack>
+          </SectionCard>
+
+          <SectionCard
+            title="Referrals and funding"
+            corner={
+              <CardCorner>
+                <CardCornerLink href={`/clients/${clientId}/claims`}>
+                  Open ›
+                </CardCornerLink>
+              </CardCorner>
+            }
+          >
+            <ReferralFundingQuickView
+              clientId={clientId}
+              lines={referralQuickViewLines}
+            />
+          </SectionCard>
+
+          <SectionCard
+            title="Background and history"
+            corner={
+              <CardCorner>
+                <CardCornerLink href={`/clients/${clientId}/background`}>
+                  Open ›
+                </CardCornerLink>
+              </CardCorner>
+            }
+          >
+            <DetailList>
+              {(
+                [
+                  ["Relationship", backgroundPanel.relationship, false],
+                  ["Children", backgroundPanel.children, false],
+                  ["Living situation", backgroundPanel.livingSituation, false],
+                  ["Occupation", backgroundPanel.occupation, false],
+                  ["History", backgroundPanel.history, true],
+                  ["Intake interview", backgroundPanel.intakeInterview, false],
+                ] as const
+              ).map(([label, value, list]) => (
                 <DetailLine
-                  label="SMART goals"
+                  key={label}
+                  label={label}
                   value={
-                    smartGoalsCount > 0 ? (
-                      `${smartGoalsCount} goal${smartGoalsCount === 1 ? "" : "s"}`
+                    value === BACKGROUND_NOT_RECORDED ||
+                    value === BACKGROUND_NONE_RECORDED ? (
+                      <EmptyValue list={list} />
                     ) : (
-                      <EmptyValue list />
+                      value
                     )
                   }
                 />
-              </>
-            ) : (
-              <DetailLine label="Treatment plan" value={<EmptyValue />} />
-            )}
-          </DetailList>
-        </SectionCard>
+              ))}
+            </DetailList>
+          </SectionCard>
 
-        {/* Progress panel is a holding area for now; full Progress design comes later. */}
-        <SectionCard
-          title="Progress"
-          corner={
-            <CardCorner>
-              <CardCornerLink href={`/clients/${clientId}/assessments/feedback`}>
-                Open ›
-              </CardCornerLink>
-            </CardCorner>
-          }
-        >
-          <DetailList>
-            <DetailLine
-              label="Feedback"
-              value={
-                latestPsf ? (
-                  <span>
-                    PSF · {formatDate(latestPsf.assessmentDate)}
-                    {latestPsf.severity ? ` · ${latestPsf.severity}` : ""}
+          <SectionCard
+            title="Diagnosis and treatment plan"
+            corner={
+              <CardCorner>
+                <CardCornerLink href={treatmentPlanHref}>
+                  {activeTreatmentPlan ? "Open ›" : "Create ›"}
+                </CardCornerLink>
+              </CardCorner>
+            }
+          >
+            <DetailList>
+              <DetailLine
+                label="Diagnosis"
+                value={
+                  <span className="font-normal text-muted-foreground">
+                    Diagnosis — coming soon
                   </span>
-                ) : (
-                  <EmptyValue />
-                )
-              }
-            />
-            <DetailLine
-              label="Stressors"
-              value={
-                stressorsLine === STRESSORS_NONE_RECORDED ? (
-                  <EmptyValue list />
-                ) : (
-                  stressorsLine
-                )
-              }
-            />
-          </DetailList>
-          <p className="mt-3 text-xs text-muted-foreground">
-            Holding area for now. The full Progress design comes later.
-          </p>
-        </SectionCard>
-      </div>
-      <Suspense fallback={null}>
-        <AppointmentPanelHost practiceId={context.practiceId} />
-      </Suspense>
+                }
+              />
+              {activeTreatmentPlan ? (
+                <>
+                  <DetailLine
+                    label="Therapeutic target"
+                    value={
+                      activeTreatmentPlan.therapeuticTarget?.trim() || (
+                        <EmptyValue />
+                      )
+                    }
+                  />
+                  <DetailLine
+                    label="SMART goals"
+                    value={
+                      smartGoalsCount > 0 ? (
+                        `${smartGoalsCount} goal${smartGoalsCount === 1 ? "" : "s"}`
+                      ) : (
+                        <EmptyValue list />
+                      )
+                    }
+                  />
+                </>
+              ) : (
+                <DetailLine label="Treatment plan" value={<EmptyValue />} />
+              )}
+            </DetailList>
+          </SectionCard>
+
+          {/* Progress panel is a holding area for now; full Progress design comes later. */}
+          <SectionCard
+            title="Progress"
+            corner={
+              <CardCorner>
+                <CardCornerLink
+                  href={`/clients/${clientId}/assessments/feedback`}
+                >
+                  Open ›
+                </CardCornerLink>
+              </CardCorner>
+            }
+          >
+            <DetailList>
+              <DetailLine
+                label="Feedback"
+                value={
+                  latestPsf ? (
+                    <span>
+                      PSF · {formatDate(latestPsf.assessmentDate)}
+                      {latestPsf.severity ? ` · ${latestPsf.severity}` : ""}
+                    </span>
+                  ) : (
+                    <EmptyValue />
+                  )
+                }
+              />
+              <DetailLine
+                label="Stressors"
+                value={
+                  stressorsLine === STRESSORS_NONE_RECORDED ? (
+                    <EmptyValue list />
+                  ) : (
+                    stressorsLine
+                  )
+                }
+              />
+            </DetailList>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Holding area for now. The full Progress design comes later.
+            </p>
+          </SectionCard>
+        </>
+        <Suspense fallback={null}>
+          <AppointmentPanelHost practiceId={context.practiceId} />
+        </Suspense>
+      </PageBody>
     </AppShell>
   )
 }

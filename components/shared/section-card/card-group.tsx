@@ -15,9 +15,9 @@ export function CardGroup({
   children?: ReactNode
 }) {
   return (
-    <div className="border-t border-border pt-4 first:border-t-0 first:pt-0 [&+&]:mt-4">
-      {title != null && title !== "" || action ? (
-        <div className="mb-3 flex items-center justify-between gap-3">
+    <div className="space-y-4 border-t border-border pt-4 first:border-t-0 first:pt-0">
+      {(title != null && title !== "") || action ? (
+        <div className="flex items-center justify-between gap-3">
           {title != null && title !== "" ? (
             <h3 className="text-sm font-semibold">{title}</h3>
           ) : (

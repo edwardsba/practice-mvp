@@ -1,6 +1,7 @@
 import { getActiveClients } from "@/app/clients/actions"
 import { ClaimForm } from "@/components/funding/claim-form"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { getClaimTypes } from "@/lib/actions/funding"
 import { getProfessionalOrganisations } from "@/lib/actions/contacts"
@@ -25,30 +26,30 @@ export default async function NewClaimPage({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/funding/claims/new"
-        data={{ clientId, queryClientId: clientId }}
-        identifyingSearchKeys={["client_id"]}
-        title="New claim"
-      />
+      <PageBody page="/funding/claims/new">
+        <PageHeader
+          page="/funding/claims/new"
+          data={{ clientId, queryClientId: clientId }}
+          identifyingSearchKeys={["client_id"]}
+          title="New claim"
+        />
 
-      <ClaimForm
-        clients={clients}
-        claimTypes={claimTypes.map((type) => ({
-          claimTypeId: type.claimTypeId,
-          claimTypeName: type.claimTypeName,
-          code: type.code,
-        }))}
-        organisations={organisations.map((org) => ({
-          organisationId: org.organisationId,
-          organisationName: org.organisationName,
-        }))}
-        initialValues={
-          clientId ? { clientId } : undefined
-        }
-        lockClient={Boolean(clientId)}
-        cancelHref={cancelHref}
-      />
+        <ClaimForm
+          clients={clients}
+          claimTypes={claimTypes.map((type) => ({
+            claimTypeId: type.claimTypeId,
+            claimTypeName: type.claimTypeName,
+            code: type.code,
+          }))}
+          organisations={organisations.map((org) => ({
+            organisationId: org.organisationId,
+            organisationName: org.organisationName,
+          }))}
+          initialValues={clientId ? { clientId } : undefined}
+          lockClient={Boolean(clientId)}
+          cancelHref={cancelHref}
+        />
+      </PageBody>
     </AppShell>
   )
 }

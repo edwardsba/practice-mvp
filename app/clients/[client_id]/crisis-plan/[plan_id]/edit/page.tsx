@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { deleteCrisisPlan } from "@/app/clients/[client_id]/crisis-plan/actions"
 import { CrisisPlanForm } from "@/components/crisis-plan/crisis-plan-form"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import {
@@ -30,7 +31,7 @@ export default async function EditCrisisPlanPage({
   const plan = await loadCrisisPlanForPractice(
     planId,
     clientId,
-    context.practiceId
+    context.practiceId,
   )
   if (!plan || !plan.isActive) {
     notFound()
@@ -41,27 +42,29 @@ export default async function EditCrisisPlanPage({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/clients/[client_id]/crisis-plan/[plan_id]/edit"
-        data={{ clientId, clientName, planId }}
-        kicker="Edit crisis plan"
-        title={clientName}
-        summary={`Version ${plan.versionNumber} · Saving creates version ${plan.versionNumber + 1} and archives prior versions.`}
-      />
+      <PageBody page="/clients/[client_id]/crisis-plan/[plan_id]/edit">
+        <PageHeader
+          page="/clients/[client_id]/crisis-plan/[plan_id]/edit"
+          data={{ clientId, clientName, planId }}
+          kicker="Edit crisis plan"
+          title={clientName}
+          summary={`Version ${plan.versionNumber} · Saving creates version ${plan.versionNumber + 1} and archives prior versions.`}
+        />
 
-      <CrisisPlanForm
-        clientId={clientId}
-        sourcePlanId={planId}
-        initialPlan={plan}
-        initialContacts={contacts}
-        cancelHref={`/clients/${clientId}/crisis-plan/${planId}`}
-      />
+        <CrisisPlanForm
+          clientId={clientId}
+          sourcePlanId={planId}
+          initialPlan={plan}
+          initialContacts={contacts}
+          cancelHref={`/clients/${clientId}/crisis-plan/${planId}`}
+        />
 
-      <EntityDeleteSection
-        kind="crisis_plan"
-        id={planId}
-        deleteAction={deleteCrisisPlan.bind(null, planId, context.practiceId)}
-      />
+        <EntityDeleteSection
+          kind="crisis_plan"
+          id={planId}
+          deleteAction={deleteCrisisPlan.bind(null, planId, context.practiceId)}
+        />
+      </PageBody>
     </AppShell>
   )
 }

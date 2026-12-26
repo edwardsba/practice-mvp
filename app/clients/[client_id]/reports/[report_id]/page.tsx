@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 
 import { SavedReportView } from "@/app/clients/[client_id]/reports/[report_id]/saved-report-view"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
@@ -22,7 +23,11 @@ import { loadReportVersionHistory } from "@/lib/reports/version-history"
 import { REPORT_STATUS_CONFIG } from "@/lib/status"
 
 import "@/components/report/report-print.css"
-import { clientNameOnRecord, clientNameOnScreen, clientNameToGreet } from "@/lib/clients/client-name"
+import {
+  clientNameOnRecord,
+  clientNameOnScreen,
+  clientNameToGreet,
+} from "@/lib/clients/client-name"
 
 export default async function SavedReportPage({
   params,
@@ -38,7 +43,8 @@ export default async function SavedReportPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName, preferredName: clients.preferredName,
+      lastName: clients.lastName,
+      preferredName: clients.preferredName,
       email: clients.email,
     })
     .from(clients)
@@ -46,8 +52,8 @@ export default async function SavedReportPage({
       and(
         eq(clients.clientId, clientId),
         eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
-      )
+        eq(clients.isActive, true),
+      ),
     )
     .limit(1)
 
@@ -72,8 +78,8 @@ export default async function SavedReportPage({
       and(
         eq(simpleReports.simpleReportId, reportId),
         eq(simpleReports.clientId, clientId),
-        eq(simpleReports.practiceId, context.practiceId)
-      )
+        eq(simpleReports.practiceId, context.practiceId),
+      ),
     )
     .limit(1)
 
@@ -108,14 +114,14 @@ export default async function SavedReportPage({
         fundingApprovalTypes,
         eq(
           fundingApprovals.fundingApprovalTypeId,
-          fundingApprovalTypes.fundingApprovalTypeId
-        )
+          fundingApprovalTypes.fundingApprovalTypeId,
+        ),
       )
       .where(
         and(
           eq(fundingApprovals.fundingApprovalId, report.fundingApprovalId),
-          eq(fundingApprovals.practiceId, context.practiceId)
-        )
+          eq(fundingApprovals.practiceId, context.practiceId),
+        ),
       )
       .limit(1)
 
@@ -142,8 +148,8 @@ export default async function SavedReportPage({
       .where(
         eq(
           fundingApprovalTypeReports.reportRequirementId,
-          report.reportRequirementId
-        )
+          report.reportRequirementId,
+        ),
       )
       .limit(1)
 
@@ -156,12 +162,15 @@ export default async function SavedReportPage({
 
   const referrerOptions =
     report.recipientType === "referrer" && report.fundingApprovalId
-      ? await getReferrerEmailOptions(report.fundingApprovalId, context.practiceId)
+      ? await getReferrerEmailOptions(
+          report.fundingApprovalId,
+          context.practiceId,
+        )
       : null
 
   const emailContext = await getQuestionnaireEmailContext(
     context.practiceId,
-    context.practitionerProfileId
+    context.practitionerProfileId,
   )
 
   const addressOptions: { label: string; value: string }[] = []
@@ -169,7 +178,10 @@ export default async function SavedReportPage({
     addressOptions.push({ label: "Fax email", value: referrerOptions.faxEmail })
   }
   if (referrerOptions?.claimsEmail) {
-    addressOptions.push({ label: "Claims email", value: referrerOptions.claimsEmail })
+    addressOptions.push({
+      label: "Claims email",
+      value: referrerOptions.claimsEmail,
+    })
   }
   if (referrerOptions?.secureMessaging) {
     addressOptions.push({
@@ -178,60 +190,72 @@ export default async function SavedReportPage({
     })
   }
   if (referrerOptions?.email) {
-    addressOptions.push({ label: "General email", value: referrerOptions.email })
+    addressOptions.push({
+      label: "General email",
+      value: referrerOptions.email,
+    })
   }
 
   const defaultSendTo =
     report.recipientType === "client"
       ? client.email?.trim() || ""
-      : addressOptions[0]?.value ?? ""
+      : (addressOptions[0]?.value ?? "")
   const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const isFinalised = report.reportStatus === "finalised"
 
   return (
     <AppShell>
-      <div className="no-print">
-        <PageHeader
-          page="/clients/[client_id]/reports/[report_id]"
-          data={{ clientId, clientName, reportId }}
-          kicker="Report"
-          title={clientName}
-          summary={`${snapshot.reportTitle}${fundingApproval ? ` — ${fundingApproval.approvalTypeName}` : ""}`}
-          badge={
+      <PageBody page="/clients/[client_id]/reports/[report_id]">
+        <div className="no-print">
+          <PageHeader
+            page="/clients/[client_id]/reports/[report_id]"
+            data={{ clientId, clientName, reportId }}
+            kicker="Report"
+            title={clientName}
+            summary={`${snapshot.reportTitle}${fundingApproval ? ` — ${fundingApproval.approvalTypeName}` : ""}`}
+            badge={
               <StatusBadge
                 status={isFinalised ? "finalised" : "draft"}
                 statusMap={REPORT_STATUS_CONFIG}
               />
             }
-        />
-      </div>
+          />
+        </div>
 
-      <SavedReportView
-        clientId={clientId}
-        reportId={reportId}
-        isFinalised={isFinalised}
-        versionNumber={report.versionNumber}
-        isCurrentVersion={report.isCurrentVersion}
-        snapshot={displaySnapshot}
-        useLegacyProgressBody={useLegacyProgressBody}
-        fundingApproval={fundingApproval}
-        reportingRequirement={reportingRequirement}
-        versions={versions}
-        defaultSendTo={defaultSendTo}
-        addressOptions={addressOptions}
-        autoOpenSend={openSend === "1"}
-        templateVariables={{
-          recipient_name:
-            report.recipientType === "referrer"
-              ? snapshot.recipient?.name || "Colleague"
-              : clientNameToGreet({ firstName: client.firstName, preferredName: client.preferredName }),
-          client_name: clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName  }),
-          report_title: snapshot.reportTitle,
-          report_title_lower: snapshot.reportTitle.toLowerCase(),
-          practice_name: emailContext?.practiceName ?? "your practice",
-          practitioner_name: emailContext?.practitionerName ?? "your practitioner",
-        }}
-      />
+        <SavedReportView
+          clientId={clientId}
+          reportId={reportId}
+          isFinalised={isFinalised}
+          versionNumber={report.versionNumber}
+          isCurrentVersion={report.isCurrentVersion}
+          snapshot={displaySnapshot}
+          useLegacyProgressBody={useLegacyProgressBody}
+          fundingApproval={fundingApproval}
+          reportingRequirement={reportingRequirement}
+          versions={versions}
+          defaultSendTo={defaultSendTo}
+          addressOptions={addressOptions}
+          autoOpenSend={openSend === "1"}
+          templateVariables={{
+            recipient_name:
+              report.recipientType === "referrer"
+                ? snapshot.recipient?.name || "Colleague"
+                : clientNameToGreet({
+                    firstName: client.firstName,
+                    preferredName: client.preferredName,
+                  }),
+            client_name: clientNameOnRecord({
+              firstName: client.firstName,
+              lastName: client.lastName,
+            }),
+            report_title: snapshot.reportTitle,
+            report_title_lower: snapshot.reportTitle.toLowerCase(),
+            practice_name: emailContext?.practiceName ?? "your practice",
+            practitioner_name:
+              emailContext?.practitionerName ?? "your practitioner",
+          }}
+        />
+      </PageBody>
     </AppShell>
   )
 }

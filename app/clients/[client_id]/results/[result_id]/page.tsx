@@ -7,6 +7,7 @@ import { ResultHeader } from "@/components/assessments/answers/result-header"
 import { SharedPractitionerResultView } from "@/components/assessments/answers/shared-practitioner-result"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { SectionCard } from "@/components/shared/section-card"
@@ -40,10 +41,7 @@ import {
   getFunctionalImpairmentLabelForResult,
   PHQ9_IMPAIRMENT_ELEMENT_KEY,
 } from "@/lib/assessments/impairment"
-import {
-  formalNameOf,
-  nicknameOf,
-} from "@/lib/assessments/assessment-names"
+import { formalNameOf, nicknameOf } from "@/lib/assessments/assessment-names"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import { getMaxScoreForAssessmentDefinition } from "@/lib/assessments/max-score"
 import {
@@ -109,15 +107,16 @@ export default async function AssessmentResultDetailPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName, preferredName: clients.preferredName,
+      lastName: clients.lastName,
+      preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
       and(
         eq(clients.clientId, clientId),
         eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
-      )
+        eq(clients.isActive, true),
+      ),
     )
     .limit(1)
 
@@ -150,22 +149,22 @@ export default async function AssessmentResultDetailPage({
       assessmentInstances,
       eq(
         assessmentResults.assessmentInstanceId,
-        assessmentInstances.assessmentInstanceId
-      )
+        assessmentInstances.assessmentInstanceId,
+      ),
     )
     .innerJoin(
       assessmentDefinitions,
       eq(
         assessmentInstances.assessmentDefinitionId,
-        assessmentDefinitions.assessmentDefinitionId
-      )
+        assessmentDefinitions.assessmentDefinitionId,
+      ),
     )
     .where(
       and(
         eq(assessmentResults.assessmentResultId, resultId),
         eq(assessmentResults.clientId, clientId),
-        eq(assessmentResults.practiceId, context.practiceId)
-      )
+        eq(assessmentResults.practiceId, context.practiceId),
+      ),
     )
     .limit(1)
 
@@ -202,22 +201,22 @@ export default async function AssessmentResultDetailPage({
         assessmentElements,
         eq(
           assessmentResponses.assessmentElementId,
-          assessmentElements.assessmentElementId
-        )
+          assessmentElements.assessmentElementId,
+        ),
       )
       .where(
         and(
           eq(
             assessmentResponses.assessmentInstanceId,
-            result.assessmentInstanceId
+            result.assessmentInstanceId,
           ),
           eq(assessmentResponses.clientId, clientId),
-          eq(assessmentResponses.practiceId, context.practiceId)
-        )
+          eq(assessmentResponses.practiceId, context.practiceId),
+        ),
       )
       .orderBy(
         asc(assessmentElements.displayOrder),
-        asc(assessmentResponses.responseOrder)
+        asc(assessmentResponses.responseOrder),
       )
 
     const answers = answersFromResponseRows(responseRows)
@@ -231,8 +230,8 @@ export default async function AssessmentResultDetailPage({
           and(
             eq(sessionNotes.sessionNoteId, result.sessionNoteId),
             eq(sessionNotes.practiceId, context.practiceId),
-            eq(sessionNotes.clientId, clientId)
-          )
+            eq(sessionNotes.clientId, clientId),
+          ),
         )
         .limit(1)
       sessionDate = note?.sessionDate ?? null
@@ -273,23 +272,27 @@ export default async function AssessmentResultDetailPage({
     })
 
     return (
-      <SharedPractitionerResultView
-        clientId={clientId}
-        displayName={definition.displayName}
-        formalName={definition.formalName}
-        template={definition.template}
-        clientName={`${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`.trim()}
-        assessmentDate={result.assessmentDate}
-        sessionNoteId={result.sessionNoteId}
-        sessionDate={sessionDate}
-        instanceId={result.assessmentInstanceId}
-        resultId={resultId}
-        summaryRows={summaryRows}
-        elements={definition.elements}
-        answers={answers}
-        completedBy={completedBy}
-        canEdit={canEdit}
-      />
+      <AppShell>
+        <PageBody page="/clients/[client_id]/results/[result_id]">
+          <SharedPractitionerResultView
+            clientId={clientId}
+            displayName={definition.displayName}
+            formalName={definition.formalName}
+            template={definition.template}
+            clientName={`${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`.trim()}
+            assessmentDate={result.assessmentDate}
+            sessionNoteId={result.sessionNoteId}
+            sessionDate={sessionDate}
+            instanceId={result.assessmentInstanceId}
+            resultId={resultId}
+            summaryRows={summaryRows}
+            elements={definition.elements}
+            answers={answers}
+            completedBy={completedBy}
+            canEdit={canEdit}
+          />
+        </PageBody>
+      </AppShell>
     )
   }
 
@@ -310,83 +313,90 @@ export default async function AssessmentResultDetailPage({
       assessmentElements,
       eq(
         assessmentResponses.assessmentElementId,
-        assessmentElements.assessmentElementId
-      )
+        assessmentElements.assessmentElementId,
+      ),
     )
     .innerJoin(
       assessmentOptions,
       and(
         eq(
           assessmentOptions.assessmentElementId,
-          assessmentResponses.assessmentElementId
+          assessmentResponses.assessmentElementId,
         ),
-        eq(assessmentOptions.optionValue, assessmentResponses.responseValue)
-      )
+        eq(assessmentOptions.optionValue, assessmentResponses.responseValue),
+      ),
     )
     .where(
       and(
-        eq(assessmentResponses.assessmentInstanceId, result.assessmentInstanceId),
-        eq(assessmentElements.dataType, "integer")
-      )
+        eq(
+          assessmentResponses.assessmentInstanceId,
+          result.assessmentInstanceId,
+        ),
+        eq(assessmentElements.dataType, "integer"),
+      ),
     )
     .orderBy(asc(assessmentElements.displayOrder))
 
   const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   if (isSageSrCore) {
-    const sageSrData = (result.structuredScoreJson ?? {}) as SageSrCoreStructuredData
+    const sageSrData = (result.structuredScoreJson ??
+      {}) as SageSrCoreStructuredData
     const clinician = sageSrData.clinician
     const responseItems = sageSrData.response?.responses ?? []
 
     return (
       <AppShell>
-        <div className="mb-6">
-          <ResultHeader
-            clientId={clientId}
-            clientName={clientName}
-            resultId={resultId}
-            nickname={assessmentDisplayName}
-            formalName={assessmentFormalName}
-            assessmentDate={result.assessmentDate}
-            template={result.template}
-            completedBy="client"
-          />
-        </div>
+        <PageBody page="/clients/[client_id]/results/[result_id]">
+          <>
+            <ResultHeader
+              clientId={clientId}
+              clientName={clientName}
+              resultId={resultId}
+              nickname={assessmentDisplayName}
+              formalName={assessmentFormalName}
+              assessmentDate={result.assessmentDate}
+              template={result.template}
+              completedBy="client"
+            />
+          </>
 
-        {!clinician && !sageSrData.response ? (
-          <SectionCard>
-            <p className="text-sm text-muted-foreground">
-              No SAGE-SR data has been imported for this instance yet.
-            </p>
-          </SectionCard>
-        ) : null}
-
-        {clinician && clinician.alerts.length > 0 ? (
-          <SectionCard title="Alerts" problem>
-            <div className="flex flex-wrap gap-2">
-              {clinician.alerts.map((alert, index) => (
-                <Badge key={index} variant="destructive">
-                  {alert}
-                </Badge>
-              ))}
-            </div>
-          </SectionCard>
-        ) : null}
-
-        {clinician ? (
-          <SectionCard title="Possible diagnoses">
-<SageSrDiagnosisTable clinician={clinician} /><p className="mt-3 text-sm text-muted-foreground">
-                ICD-10 codes are provided as a starting reference only — a licensed
-                clinician determines the actual diagnosis. Codes marked &ldquo;Requires
-                clinical determination&rdquo; need a specifier (episode history,
-                severity, or subtype) that only clinical judgment can supply.
+          {!clinician && !sageSrData.response ? (
+            <SectionCard>
+              <p className="text-sm text-muted-foreground">
+                No SAGE-SR data has been imported for this instance yet.
               </p>
-</SectionCard>
-        ) : null}
+            </SectionCard>
+          ) : null}
 
-        {clinician && clinician.endorsedSymptomsByDiagnosis.length > 0 ? (
-          <SectionCard title="Endorsed symptoms by diagnosis">
-{clinician.endorsedSymptomsByDiagnosis.map((entry, index) => (
+          {clinician && clinician.alerts.length > 0 ? (
+            <SectionCard title="Alerts" problem>
+              <div className="flex flex-wrap gap-2">
+                {clinician.alerts.map((alert, index) => (
+                  <Badge key={index} variant="destructive">
+                    {alert}
+                  </Badge>
+                ))}
+              </div>
+            </SectionCard>
+          ) : null}
+
+          {clinician ? (
+            <SectionCard title="Possible diagnoses">
+              <SageSrDiagnosisTable clinician={clinician} />
+              <p className="text-sm text-muted-foreground">
+                ICD-10 codes are provided as a starting reference only — a
+                licensed clinician determines the actual diagnosis. Codes marked
+                &ldquo;Requires clinical determination&rdquo; need a specifier
+                (episode history, severity, or subtype) that only clinical
+                judgment can supply.
+              </p>
+            </SectionCard>
+          ) : null}
+
+          {clinician && clinician.endorsedSymptomsByDiagnosis.length > 0 ? (
+            <SectionCard title="Endorsed symptoms by diagnosis">
+              {clinician.endorsedSymptomsByDiagnosis.map((entry, index) => (
                 <div key={index}>
                   <p className="mb-2 font-medium">{entry.diagnosis}</p>
                   <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
@@ -396,12 +406,12 @@ export default async function AssessmentResultDetailPage({
                   </ul>
                 </div>
               ))}
-</SectionCard>
-        ) : null}
+            </SectionCard>
+          ) : null}
 
-        {clinician ? (
-          <SectionCard title="Completion metrics">
-<DetailList>
+          {clinician ? (
+            <SectionCard title="Completion metrics">
+              <DetailList>
                 <DetailLine
                   label="Reliability items correct"
                   value={
@@ -411,9 +421,11 @@ export default async function AssessmentResultDetailPage({
                 <DetailLine
                   label="Duration"
                   value={
-                    clinician.metrics.durationMinutes !== null
-                      ? `${clinician.metrics.durationMinutes} min`
-                      : <EmptyValue />
+                    clinician.metrics.durationMinutes !== null ? (
+                      `${clinician.metrics.durationMinutes} min`
+                    ) : (
+                      <EmptyValue />
+                    )
                   }
                 />
                 <DetailLine
@@ -421,47 +433,50 @@ export default async function AssessmentResultDetailPage({
                   value={clinician.metrics.itemsSkipped ?? <EmptyValue />}
                 />
               </DetailList>
-</SectionCard>
-        ) : null}
+            </SectionCard>
+          ) : null}
 
-        <SectionCard title="Raw item responses">
-<SageSrResponseTable rows={responseItems} />
-</SectionCard>
+          <SectionCard title="Raw item responses">
+            <SageSrResponseTable rows={responseItems} />
+          </SectionCard>
+        </PageBody>
       </AppShell>
     )
   }
 
   if (isSageSrBackground) {
-    const sageSrData = (result.structuredScoreJson ?? {}) as SageSrBackgroundStructuredData
+    const sageSrData = (result.structuredScoreJson ??
+      {}) as SageSrBackgroundStructuredData
     const sections = sageSrData.interpreted?.sections ?? []
     const responseItems = sageSrData.response?.responses ?? []
 
     return (
       <AppShell>
-        <div className="mb-6">
-          <ResultHeader
-            clientId={clientId}
-            clientName={clientName}
-            resultId={resultId}
-            nickname={assessmentDisplayName}
-            formalName={assessmentFormalName}
-            assessmentDate={result.assessmentDate}
-            template={result.template}
-            completedBy="client"
-          />
-        </div>
+        <PageBody page="/clients/[client_id]/results/[result_id]">
+          <>
+            <ResultHeader
+              clientId={clientId}
+              clientName={clientName}
+              resultId={resultId}
+              nickname={assessmentDisplayName}
+              formalName={assessmentFormalName}
+              assessmentDate={result.assessmentDate}
+              template={result.template}
+              completedBy="client"
+            />
+          </>
 
-        {sections.length === 0 && responseItems.length === 0 ? (
-          <SectionCard>
-            <p className="text-sm text-muted-foreground">
-              No SAGE-SR data has been imported for this instance yet.
-            </p>
-          </SectionCard>
-        ) : null}
+          {sections.length === 0 && responseItems.length === 0 ? (
+            <SectionCard>
+              <p className="text-sm text-muted-foreground">
+                No SAGE-SR data has been imported for this instance yet.
+              </p>
+            </SectionCard>
+          ) : null}
 
-        {sections.length > 0 ? (
-          <SectionCard title="Background information">
-{sections.map((section, index) => (
+          {sections.length > 0 ? (
+            <SectionCard title="Background information">
+              {sections.map((section, index) => (
                 <div key={index}>
                   <p className="mb-2 font-medium">{section.section}</p>
                   {section.lines.length === 0 ? (
@@ -477,21 +492,27 @@ export default async function AssessmentResultDetailPage({
                   )}
                 </div>
               ))}
-</SectionCard>
-        ) : null}
+            </SectionCard>
+          ) : null}
 
-        <SectionCard title="Raw item responses">
-<SageSrResponseTable rows={responseItems} />
-</SectionCard>
+          <SectionCard title="Raw item responses">
+            <SageSrResponseTable rows={responseItems} />
+          </SectionCard>
+        </PageBody>
       </AppShell>
     )
   }
 
   if (isSageSrPersonality) {
-    const sageSrData = (result.structuredScoreJson ?? {}) as SageSrPersonalityStructuredData
+    const sageSrData = (result.structuredScoreJson ??
+      {}) as SageSrPersonalityStructuredData
     const traits = sageSrData.interpreted?.traits ?? []
-    const highConcernTraits = traits.filter((trait) => trait.concernTier === "high")
-    const mediumConcernTraits = traits.filter((trait) => trait.concernTier === "medium")
+    const highConcernTraits = traits.filter(
+      (trait) => trait.concernTier === "high",
+    )
+    const mediumConcernTraits = traits.filter(
+      (trait) => trait.concernTier === "medium",
+    )
     const responseItems = sageSrData.response?.responses ?? []
     // Scoring only needs the Response Report's raw answers, not the interpreted Clinician
     // Report — so this works even for a trait TeleSage's own report didn't surface at all
@@ -503,94 +524,116 @@ export default async function AssessmentResultDetailPage({
     // Response Report yet) shows nothing here rather than a misleading "0 met" for every
     // disorder.
     const criteriaScores =
-      responseItems.length > 0 ? await scoreSageSrPersonalityCriteria(responseItems) : []
+      responseItems.length > 0
+        ? await scoreSageSrPersonalityCriteria(responseItems)
+        : []
 
     return (
       <AppShell>
-        <div className="mb-6">
-          <ResultHeader
-            clientId={clientId}
-            clientName={clientName}
-            resultId={resultId}
-            nickname={assessmentDisplayName}
-            formalName={assessmentFormalName}
-            assessmentDate={result.assessmentDate}
-            template={result.template}
-            completedBy="client"
-          />
-        </div>
+        <PageBody page="/clients/[client_id]/results/[result_id]">
+          <>
+            <ResultHeader
+              clientId={clientId}
+              clientName={clientName}
+              resultId={resultId}
+              nickname={assessmentDisplayName}
+              formalName={assessmentFormalName}
+              assessmentDate={result.assessmentDate}
+              template={result.template}
+              completedBy="client"
+            />
+          </>
 
-        {traits.length === 0 && responseItems.length === 0 ? (
-          <SectionCard>
-            <p className="text-sm text-muted-foreground">
-              No SAGE-SR data has been imported for this instance yet.
-            </p>
+          {traits.length === 0 && responseItems.length === 0 ? (
+            <SectionCard>
+              <p className="text-sm text-muted-foreground">
+                No SAGE-SR data has been imported for this instance yet.
+              </p>
+            </SectionCard>
+          ) : null}
+
+          {traits.length > 0 ? (
+            <SectionCard title="Trait concerns">
+              <SageSrTraitTable
+                highConcernTraits={highConcernTraits}
+                mediumConcernTraits={mediumConcernTraits}
+              />
+              <p className="text-sm text-muted-foreground">
+                ICD-10 codes are provided as a starting reference only — a
+                licensed clinician determines the actual diagnosis. Codes marked
+                &ldquo;Requires clinical determination&rdquo; need a specifier
+                that only clinical judgment can supply.
+              </p>
+            </SectionCard>
+          ) : null}
+
+          {criteriaScores.length > 0 ? (
+            <SectionCard title="DSM-5-TR criteria">
+              <SageSrCriteriaTable scores={criteriaScores} />
+              <p className="text-sm text-muted-foreground">
+                Computed from every answer in the SAGE-SR Personality Response
+                Report, not only the items TeleSage&apos;s own diagnostic report
+                chooses to display — this can show a disorder meeting threshold
+                that doesn&apos;t appear in the Trait concerns table above. This
+                is not a diagnosis; only a licensed clinician can make one.
+              </p>
+            </SectionCard>
+          ) : null}
+
+          {traits.map((trait, traitIndex) => (
+            <SectionCard
+              key={traitIndex}
+              title={
+                <>
+                  {trait.trait}
+                  <Badge
+                    variant={
+                      trait.concernTier === "high" ? "destructive" : "warning"
+                    }
+                  >
+                    {trait.concernTier === "high" ? "High" : "Medium"}
+                  </Badge>
+                </>
+              }
+            >
+              <SageSrTraitItemsTable items={trait.items} />
+            </SectionCard>
+          ))}
+
+          <SectionCard title="Raw item responses">
+            <SageSrResponseTable rows={responseItems} />
           </SectionCard>
-        ) : null}
-
-        {traits.length > 0 ? (
-          <SectionCard title="Trait concerns">
-<SageSrTraitTable highConcernTraits={highConcernTraits} mediumConcernTraits={mediumConcernTraits} /><p className="mt-3 text-sm text-muted-foreground">
-                ICD-10 codes are provided as a starting reference only — a licensed
-                clinician determines the actual diagnosis. Codes marked &ldquo;Requires
-                clinical determination&rdquo; need a specifier that only clinical
-                judgment can supply.
-              </p>
-</SectionCard>
-        ) : null}
-
-        {criteriaScores.length > 0 ? (
-          <SectionCard title="DSM-5-TR criteria">
-<SageSrCriteriaTable scores={criteriaScores} /><p className="mt-3 text-sm text-muted-foreground">
-                Computed from every answer in the SAGE-SR Personality Response Report,
-                not only the items TeleSage&apos;s own diagnostic report chooses to
-                display — this can show a disorder meeting threshold that
-                doesn&apos;t appear in the Trait concerns table above. This is not a
-                diagnosis; only a licensed clinician can make one.
-              </p>
-</SectionCard>
-        ) : null}
-
-        {traits.map((trait, traitIndex) => (
-          <SectionCard key={traitIndex} title={<>{trait.trait}<Badge variant={trait.concernTier === "high" ? "destructive" : "warning"}>
-                  {trait.concernTier === "high" ? "High" : "Medium"}
-                </Badge></>}>
-<SageSrTraitItemsTable items={trait.items} />
-</SectionCard>
-        ))}
-
-        <SectionCard title="Raw item responses">
-<SageSrResponseTable rows={responseItems} />
-</SectionCard>
+        </PageBody>
       </AppShell>
     )
   }
 
   if (isPsf) {
     const psfResult = calculatePsfScore(
-      responses.map((response) => response.scoreValue)
+      responses.map((response) => response.scoreValue),
     )
     const completedBy = await loadCompletedByForInstance(
-      result.assessmentInstanceId
+      result.assessmentInstanceId,
     )
 
     return (
       <AppShell>
-        <div className="mb-6">
-          <ResultHeader
-            clientId={clientId}
-            clientName={clientName}
-            resultId={resultId}
-            nickname={assessmentDisplayName}
-            formalName={assessmentFormalName}
-            assessmentDate={result.assessmentDate}
-            template={result.template}
-            completedBy={completedBy}
-          />
-        </div>
+        <PageBody page="/clients/[client_id]/results/[result_id]">
+          <>
+            <ResultHeader
+              clientId={clientId}
+              clientName={clientName}
+              resultId={resultId}
+              nickname={assessmentDisplayName}
+              formalName={assessmentFormalName}
+              assessmentDate={result.assessmentDate}
+              template={result.template}
+              completedBy={completedBy}
+            />
+          </>
 
-        <SectionCard title="Assessment results summary">
-<DetailList>
+          <SectionCard title="Assessment results summary">
+            <DetailList>
               <DetailLine
                 label="Positive feedback"
                 value={`${psfResult.positiveFeedback}/10`}
@@ -600,11 +643,12 @@ export default async function AssessmentResultDetailPage({
                 value={`${psfResult.negativeFeedback}/10`}
               />
             </DetailList>
-</SectionCard>
+          </SectionCard>
 
-        <SectionCard title="Questions &amp; results">
-<PsfQuestionsTable rows={responses} />
-</SectionCard>
+          <SectionCard title="Questions &amp; results">
+            <PsfQuestionsTable rows={responses} />
+          </SectionCard>
+        </PageBody>
       </AppShell>
     )
   }
@@ -617,12 +661,12 @@ export default async function AssessmentResultDetailPage({
   if (result.scoringEnabled && result.assessmentCode === "PHQ9") {
     functionalImpairmentLabel = await getFunctionalImpairmentLabelForResult(
       result.assessmentInstanceId,
-      PHQ9_IMPAIRMENT_ELEMENT_KEY
+      PHQ9_IMPAIRMENT_ELEMENT_KEY,
     )
   } else if (result.scoringEnabled && result.assessmentCode === "GAD7") {
     functionalImpairmentLabel = await getFunctionalImpairmentLabelForResult(
       result.assessmentInstanceId,
-      GAD7_IMPAIRMENT_ELEMENT_KEY
+      GAD7_IMPAIRMENT_ELEMENT_KEY,
     )
   }
 
@@ -641,22 +685,22 @@ export default async function AssessmentResultDetailPage({
           assessmentElements,
           eq(
             assessmentResponses.assessmentElementId,
-            assessmentElements.assessmentElementId
-          )
+            assessmentElements.assessmentElementId,
+          ),
         )
         .where(
           and(
             eq(
               assessmentResponses.assessmentInstanceId,
-              result.assessmentInstanceId
+              result.assessmentInstanceId,
             ),
             eq(assessmentResponses.clientId, clientId),
-            eq(assessmentResponses.practiceId, context.practiceId)
-          )
+            eq(assessmentResponses.practiceId, context.practiceId),
+          ),
         )
         .orderBy(
           asc(assessmentElements.displayOrder),
-          asc(assessmentResponses.responseOrder)
+          asc(assessmentResponses.responseOrder),
         )
     : []
   const formAnswers = answersFromResponseRows(answerResponseRows)
@@ -665,7 +709,7 @@ export default async function AssessmentResultDetailPage({
       ? buildAnswerSections(formDefinition.elements, formAnswers)
       : []
   const completedBy = await loadCompletedByForInstance(
-    result.assessmentInstanceId
+    result.assessmentInstanceId,
   )
   const canShowSharedEdit = canShowResultEdit({
     template: result.template,
@@ -690,28 +734,34 @@ export default async function AssessmentResultDetailPage({
 
   return (
     <AppShell>
-      <div className="mb-6">
-        <ResultHeader
-          clientId={clientId}
-          clientName={clientName}
-          resultId={resultId}
-          nickname={assessmentDisplayName}
-          formalName={assessmentFormalName}
-          assessmentDate={result.assessmentDate}
-          template={result.template}
-          completedBy={completedBy}
-          actions={
-            sharedEditHref ? (
-              <Button variant="outline" size="sm" className="min-h-11" asChild>
-                <Link href={sharedEditHref}>Edit</Link>
-              </Button>
-            ) : null
-          }
-        />
-      </div>
+      <PageBody page="/clients/[client_id]/results/[result_id]">
+        <>
+          <ResultHeader
+            clientId={clientId}
+            clientName={clientName}
+            resultId={resultId}
+            nickname={assessmentDisplayName}
+            formalName={assessmentFormalName}
+            assessmentDate={result.assessmentDate}
+            template={result.template}
+            completedBy={completedBy}
+            actions={
+              sharedEditHref ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  asChild
+                >
+                  <Link href={sharedEditHref}>Edit</Link>
+                </Button>
+              ) : null
+            }
+          />
+        </>
 
-      <SectionCard title="Summary">
-{result.scoringEnabled ? (
+        <SectionCard title="Summary">
+          {result.scoringEnabled ? (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:gap-6">
               <div>
                 <p className="text-sm text-muted-foreground">Total score</p>
@@ -725,7 +775,9 @@ export default async function AssessmentResultDetailPage({
               </div>
               <div className="sm:border-l sm:pl-6">
                 <p className="text-sm text-muted-foreground">Severity</p>
-                <p className="text-xl font-medium capitalize">{result.severity}</p>
+                <p className="text-xl font-medium capitalize">
+                  {result.severity}
+                </p>
               </div>
             </div>
           ) : (
@@ -735,7 +787,8 @@ export default async function AssessmentResultDetailPage({
                 {formatNavDate(result.assessmentDate)}
               </p>
             </div>
-          )}{result.scoringEnabled && functionalImpairmentLabel ? (
+          )}
+          {result.scoringEnabled && functionalImpairmentLabel ? (
             <p className="text-sm">
               <span className="font-medium text-muted-foreground">
                 Functional impairment:{" "}
@@ -743,22 +796,23 @@ export default async function AssessmentResultDetailPage({
               {functionalImpairmentLabel}
             </p>
           ) : null}
-</SectionCard>
+        </SectionCard>
 
-      <div className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight">
-          Question responses
-        </h2>
-        {answerSections.length > 0 ? (
-          <AnswerSections sections={answerSections} />
-        ) : (
-          <SectionCard>
-            <p className="text-sm text-muted-foreground">
-              No response data available.
-            </p>
-          </SectionCard>
-        )}
-      </div>
+        <div className="space-y-3">
+          <h2 className="text-lg font-semibold tracking-tight">
+            Question responses
+          </h2>
+          {answerSections.length > 0 ? (
+            <AnswerSections sections={answerSections} />
+          ) : (
+            <SectionCard>
+              <p className="text-sm text-muted-foreground">
+                No response data available.
+              </p>
+            </SectionCard>
+          )}
+        </div>
+      </PageBody>
     </AppShell>
   )
 }

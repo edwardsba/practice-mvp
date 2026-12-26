@@ -15,6 +15,7 @@ import { RelationshipTreeSection } from "@/components/client-background/relation
 import { EmergencyContactsSection } from "@/components/emergency-contacts/emergency-contacts-section"
 import { MedicalContactsSection } from "@/components/medical-contacts/medical-contacts-section"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { clients } from "@/db/schema"
@@ -52,7 +53,8 @@ export default async function EditClientPage({
 
   const [client] = await db
     .select({
-      firstName: clients.firstName, preferredName: clients.preferredName,
+      firstName: clients.firstName,
+      preferredName: clients.preferredName,
       lastName: clients.lastName,
       dateOfBirth: clients.dateOfBirth,
       email: clients.email,
@@ -72,8 +74,8 @@ export default async function EditClientPage({
       and(
         eq(clients.clientId, clientId),
         eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
-      )
+        eq(clients.isActive, true),
+      ),
     )
     .limit(1)
 
@@ -103,14 +105,17 @@ export default async function EditClientPage({
   try {
     emergencyContacts = await loadEmergencyContacts(
       clientId,
-      context.practiceId
+      context.practiceId,
     )
   } catch {
     emergencyContacts = []
   }
 
-  const clientName = clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName
-   })
+  const clientName = clientNameOnScreen({
+    firstName: client.firstName,
+    preferredName: client.preferredName,
+    lastName: client.lastName,
+  })
   const communicationSummary = formatCommunicationSummary({
     commsOptOut: client.commsOptOut,
     reminderOptOut: client.reminderOptOut,
@@ -132,177 +137,184 @@ export default async function EditClientPage({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/clients/[client_id]/edit"
-        data={{ clientId, clientName }}
-        kicker="Edit client"
-        title={clientName}
-      />
-
-      <ScrollToOpenPanel panelId={openPanel} />
-
-      <div className="mx-auto flex max-w-3xl flex-col gap-4">
-        <ClientEditExpandCard
-          id={editDetailsPanelElementId("details")}
-          title="Details"
-          defaultExpanded={openPanel === "details"}
-          expandedContent={
-            <div className="space-y-8">
-              <section className="space-y-3">
-                <h3 className="text-sm font-semibold">Account status</h3>
-                <ClientStatusControl
-                  clientId={clientId}
-                  currentStatus={client.clientStatus}
-                />
-              </section>
-
-              <section className="space-y-3 border-t pt-6">
-                <h3 className="text-sm font-semibold">Contact information</h3>
-                <ContactDetailsForm
-                  clientId={clientId}
-                  client={{ ...client, notes: client.notes }}
-                  mode="page"
-                  showNotes
-                  redirectPanel="details"
-                  showSaved={showSaved && openPanel === "details"}
-                />
-              </section>
-            </div>
-          }
-        >
-          <p className="text-sm text-muted-foreground">
-            Account status · Contact information
-          </p>
-        </ClientEditExpandCard>
-
-        <ClientEditExpandCard
-          id={editDetailsPanelElementId("demographics")}
-          title="Demographics"
-          defaultExpanded={openPanel === "demographics"}
-          expandedContent={
-            <div className="space-y-6">
-              <DemographicsSection
-                clientId={clientId}
-                demographics={background.demographics}
-                contactClient={client}
-              />
-              <LivingSituationSection
-                clientId={clientId}
-                livingSituation={background.demographics.livingSituation}
-                relationships={background.relationships}
-              />
-            </div>
-          }
-        >
-          <p className="text-sm text-muted-foreground">
-            Demographics · Living situation
-          </p>
-        </ClientEditExpandCard>
-
-        <ClientEditExpandCard
-          id={editDetailsPanelElementId("relationships")}
-          title="Relationships"
-          defaultExpanded={openPanel === "relationships"}
-          expandedContent={
-            <RelationshipTreeSection
-              clientId={clientId}
-              clientName={client.firstName || clientName}
-              relationships={background.relationships}
-              blocks={background.relationshipBlocks ?? []}
-              blockAnswers={background.blockAnswers ?? emptyBlockAnswers()}
-              relationshipStatus={background.relationshipStatus}
-              dateOfBirth={background.dateOfBirth}
-              events={background.events}
-            />
-          }
-        >
-          <p className="text-sm text-muted-foreground">
-            Intimate relationships and children · Primary caregivers and
-            siblings
-          </p>
-        </ClientEditExpandCard>
-
-        <ClientEditExpandCard
-          id={editDetailsPanelElementId("history")}
-          title="History"
-          defaultExpanded={openPanel === "history"}
-          expandedContent={
-            <HistoryTreeSection
-              clientId={clientId}
-              clientName={client.firstName || clientName}
-              dateOfBirth={background.dateOfBirth}
-              events={background.events}
-              relationships={background.relationships}
-              screening={interview?.latest?.screening ?? {}}
-              professionals={reasonSupport.professionals}
-              medicalContacts={medicalBundle.contacts.map(
-                (row) => row.professional
-              )}
-              issues={background.issues}
-            />
-          }
-        >
-          <p className="text-sm text-muted-foreground">
-            Client history · Significant other history
-          </p>
-        </ClientEditExpandCard>
-
-        <ClientEditExpandCard
-          id={editDetailsPanelElementId("emergency")}
-          title="Emergency"
-          defaultExpanded={openPanel === "emergency"}
-          expandedContent={
-            <div className="space-y-6">
-              <section className="space-y-3">
-                <h3 className="text-sm font-semibold">Emergency contacts</h3>
-                <div className="-mx-4">
-                  <EmergencyContactsSection
-                    clientId={clientId}
-                    contacts={emergencyContacts}
-                  />
-                </div>
-              </section>
-              <section className="space-y-3 border-t pt-6">
-                <h3 className="text-sm font-semibold">Medical contacts</h3>
-                <MedicalContactsSection
-                  clientId={clientId}
-                  contacts={medicalContactItems}
-                  professionals={reasonSupport.professionals}
-                  medication={background.medication}
-                />
-              </section>
-            </div>
-          }
-        >
-          <p className="text-sm text-muted-foreground">
-            Emergency contacts · Medical contacts
-          </p>
-        </ClientEditExpandCard>
-
-        <ClientEditExpandCard
-          id={editDetailsPanelElementId("communication")}
-          title="Communication preferences"
-          defaultExpanded={openPanel === "communication"}
-          expandedContent={
-            <ContactDetailsForm
-              clientId={clientId}
-              client={client}
-              mode="page"
-              showNotes={false}
-              redirectPanel="communication"
-              showSaved={showSaved && openPanel === "communication"}
-            />
-          }
-        >
-          <p className="text-sm text-muted-foreground">{communicationSummary}</p>
-        </ClientEditExpandCard>
-
-        <EntityDeleteSection
-          kind="client"
-          id={clientId}
-          deleteAction={deleteClient.bind(null, clientId)}
+      <PageBody page="/clients/[client_id]/edit">
+        <PageHeader
+          page="/clients/[client_id]/edit"
+          data={{ clientId, clientName }}
+          kicker="Edit client"
+          title={clientName}
         />
-      </div>
+
+        <ScrollToOpenPanel panelId={openPanel} />
+
+        <>
+          <ClientEditExpandCard
+            id={editDetailsPanelElementId("details")}
+            title="Details"
+            defaultExpanded={openPanel === "details"}
+            expandedContent={
+              <div className="space-y-8">
+                <section className="space-y-3">
+                  <h3 className="text-sm font-semibold">Account status</h3>
+                  <ClientStatusControl
+                    clientId={clientId}
+                    currentStatus={client.clientStatus}
+                  />
+                </section>
+
+                <section className="space-y-3 border-t pt-6">
+                  <h3 className="text-sm font-semibold">Contact information</h3>
+                  <ContactDetailsForm
+                    clientId={clientId}
+                    client={{ ...client, notes: client.notes }}
+                    mode="page"
+                    showNotes
+                    redirectPanel="details"
+                    showSaved={showSaved && openPanel === "details"}
+                  />
+                </section>
+              </div>
+            }
+          >
+            <p className="text-sm text-muted-foreground">
+              Account status · Contact information
+            </p>
+          </ClientEditExpandCard>
+
+          <ClientEditExpandCard
+            id={editDetailsPanelElementId("demographics")}
+            title="Demographics"
+            defaultExpanded={openPanel === "demographics"}
+            expandedContent={
+              <div className="space-y-6">
+                <DemographicsSection
+                  clientId={clientId}
+                  demographics={background.demographics}
+                  contactClient={client}
+                />
+                <LivingSituationSection
+                  clientId={clientId}
+                  livingSituation={background.demographics.livingSituation}
+                  relationships={background.relationships}
+                />
+              </div>
+            }
+          >
+            <p className="text-sm text-muted-foreground">
+              Demographics · Living situation
+            </p>
+          </ClientEditExpandCard>
+
+          <ClientEditExpandCard
+            id={editDetailsPanelElementId("relationships")}
+            title="Relationships"
+            defaultExpanded={openPanel === "relationships"}
+            expandedContent={
+              <RelationshipTreeSection
+                clientId={clientId}
+                clientName={client.firstName || clientName}
+                relationships={background.relationships}
+                blocks={background.relationshipBlocks ?? []}
+                blockAnswers={background.blockAnswers ?? emptyBlockAnswers()}
+                relationshipStatus={background.relationshipStatus}
+                dateOfBirth={background.dateOfBirth}
+                events={background.events}
+                hidePartnersCardChrome
+                hideParentsCardChrome
+              />
+            }
+          >
+            <p className="text-sm text-muted-foreground">
+              Intimate relationships and children · Primary caregivers and
+              siblings
+            </p>
+          </ClientEditExpandCard>
+
+          <ClientEditExpandCard
+            id={editDetailsPanelElementId("history")}
+            title="History"
+            defaultExpanded={openPanel === "history"}
+            expandedContent={
+              <HistoryTreeSection
+                clientId={clientId}
+                clientName={client.firstName || clientName}
+                dateOfBirth={background.dateOfBirth}
+                events={background.events}
+                relationships={background.relationships}
+                screening={interview?.latest?.screening ?? {}}
+                professionals={reasonSupport.professionals}
+                medicalContacts={medicalBundle.contacts.map(
+                  (row) => row.professional,
+                )}
+                issues={background.issues}
+                hideChrome
+              />
+            }
+          >
+            <p className="text-sm text-muted-foreground">
+              Client history · Significant other history
+            </p>
+          </ClientEditExpandCard>
+
+          <ClientEditExpandCard
+            id={editDetailsPanelElementId("emergency")}
+            title="Emergency"
+            defaultExpanded={openPanel === "emergency"}
+            expandedContent={
+              <div className="space-y-6">
+                <section className="space-y-3">
+                  <h3 className="text-sm font-semibold">Emergency contacts</h3>
+                  <div className="-mx-4">
+                    <EmergencyContactsSection
+                      clientId={clientId}
+                      contacts={emergencyContacts}
+                    />
+                  </div>
+                </section>
+                <section className="space-y-3 border-t pt-6">
+                  <h3 className="text-sm font-semibold">Medical contacts</h3>
+                  <MedicalContactsSection
+                    clientId={clientId}
+                    contacts={medicalContactItems}
+                    professionals={reasonSupport.professionals}
+                    medication={background.medication}
+                  />
+                </section>
+              </div>
+            }
+          >
+            <p className="text-sm text-muted-foreground">
+              Emergency contacts · Medical contacts
+            </p>
+          </ClientEditExpandCard>
+
+          <ClientEditExpandCard
+            id={editDetailsPanelElementId("communication")}
+            title="Communication preferences"
+            defaultExpanded={openPanel === "communication"}
+            expandedContent={
+              <ContactDetailsForm
+                clientId={clientId}
+                client={client}
+                mode="page"
+                showNotes={false}
+                redirectPanel="communication"
+                showSaved={showSaved && openPanel === "communication"}
+              />
+            }
+          >
+            <p className="text-sm text-muted-foreground">
+              {communicationSummary}
+            </p>
+          </ClientEditExpandCard>
+
+          <EntityDeleteSection
+            kind="client"
+            id={clientId}
+            deleteAction={deleteClient.bind(null, clientId)}
+          />
+        </>
+      </PageBody>
     </AppShell>
   )
 }

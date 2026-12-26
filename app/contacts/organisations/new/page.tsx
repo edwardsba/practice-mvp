@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { OrganisationForm } from "@/components/contacts/organisation-form"
 import { saveProfessionalOrganisationAction } from "@/lib/actions/contacts"
@@ -14,20 +15,22 @@ export default async function NewOrganisationPage({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/contacts/organisations/new"
-        title="New organisation"
-      />
-      <OrganisationForm
-        action={saveProfessionalOrganisationAction.bind(
-          null,
-          context.practiceId,
-          undefined,
-          returnTo ?? null
-        )}
-        submitLabel="Save organisation"
-        cancelHref={returnTo ?? "/contacts/organisations"}
-      />
+      <PageBody page="/contacts/organisations/new">
+        <PageHeader
+          page="/contacts/organisations/new"
+          title="New organisation"
+        />
+        <OrganisationForm
+          action={saveProfessionalOrganisationAction.bind(
+            null,
+            context.practiceId,
+            undefined,
+            returnTo ?? null,
+          )}
+          submitLabel="Save organisation"
+          cancelHref={returnTo ?? "/contacts/organisations"}
+        />
+      </PageBody>
     </AppShell>
   )
 }

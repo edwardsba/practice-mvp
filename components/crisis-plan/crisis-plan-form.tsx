@@ -20,7 +20,7 @@ import {
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
 import { DateField } from "@/components/shared/date-fields"
 import { Button } from "@/components/ui/button"
-import { SectionCard } from "@/components/shared/section-card"
+import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import {
   BECOMING_UNWELL_OPTIONS,
   CRISIS_RESPONSE_OPTIONS,
@@ -75,21 +75,24 @@ export function CrisisPlanForm({
 
   const [previewState, previewFormAction, previewPending] = useActionState(
     previewCrisisPlan.bind(null, clientId, sourcePlanId),
-    {} as PreviewCrisisPlanState
+    {} as PreviewCrisisPlanState,
   )
   const [saveState, saveFormAction, savePending] = useActionState(
     saveCrisisPlan.bind(null, clientId, sourcePlanId),
-    {} as SaveCrisisPlanState
+    {} as SaveCrisisPlanState,
   )
-  const [saveAndDownloadState, saveAndDownloadFormAction, saveAndDownloadPending] =
-    useActionState(
-      saveCrisisPlanAndDownload.bind(null, clientId, sourcePlanId),
-      {} as SaveCrisisPlanAndDownloadState
-    )
+  const [
+    saveAndDownloadState,
+    saveAndDownloadFormAction,
+    saveAndDownloadPending,
+  ] = useActionState(
+    saveCrisisPlanAndDownload.bind(null, clientId, sourcePlanId),
+    {} as SaveCrisisPlanAndDownloadState,
+  )
   const [saveAndSendState, saveAndSendFormAction, saveAndSendPending] =
     useActionState(
       saveCrisisPlanAndSend.bind(null, clientId, sourcePlanId),
-      {} as SaveCrisisPlanAndSendState
+      {} as SaveCrisisPlanAndSendState,
     )
 
   const [previewDismissed, setPreviewDismissed] = useState(false)
@@ -104,7 +107,7 @@ export function CrisisPlanForm({
       name: contact.name,
       phone: contact.phone ?? "",
       email: contact.email ?? "",
-    }))
+    })),
   )
 
   useEffect(() => {
@@ -115,7 +118,7 @@ export function CrisisPlanForm({
     ) {
       downloadBase64Pdf(
         saveAndDownloadState.pdfBase64,
-        saveAndDownloadState.filename ?? "crisis-plan.pdf"
+        saveAndDownloadState.filename ?? "crisis-plan.pdf",
       )
       window.location.href = `/clients/${clientId}/crisis-plan/${saveAndDownloadState.newPlanId}`
     }
@@ -128,7 +131,7 @@ export function CrisisPlanForm({
       <form
         action={previewFormAction}
         onSubmit={() => setPreviewDismissed(false)}
-        className="space-y-6"
+        className="space-y-4"
       >
         <input
           type="hidden"
@@ -136,8 +139,9 @@ export function CrisisPlanForm({
           value={JSON.stringify(emergencyContacts)}
         />
 
-        <SectionCard title="Crisis plan details">
-<DateField
+        <SectionCards>
+          <SectionCard title="Crisis plan details">
+            <DateField
               id="date_of_plan"
               name="date_of_plan"
               label="Date of plan"
@@ -146,26 +150,26 @@ export function CrisisPlanForm({
                 formatDateForInput(plan?.dateOfPlan ?? null) || todayDateInput()
               }
             />
-</SectionCard>
+          </SectionCard>
 
-        <SectionCard title="Emergency contacts">
-<EmergencyContactsFormFields
+          <SectionCard title="Emergency contacts">
+            <EmergencyContactsFormFields
               initialContacts={initialContacts}
               onChange={setEmergencyContacts}
             />
-</SectionCard>
+          </SectionCard>
 
-        <SectionCard title="Emergency numbers">
-<MultiSelectSectionFields
+          <SectionCard title="Emergency numbers">
+            <MultiSelectSectionFields
               prefix="en"
               options={EMERGENCY_NUMBERS_OPTIONS}
               value={plan?.emergencyNumbersJson ?? emptyMulti}
               includeOther={false}
             />
-</SectionCard>
+          </SectionCard>
 
-        <SectionCard title="Doing well / Staying well">
-<div>
+          <SectionCard title="Doing well / Staying well">
+            <div>
               <h3 className="mb-3 text-sm font-semibold">
                 Signs that I am doing well
               </h3>
@@ -174,7 +178,8 @@ export function CrisisPlanForm({
                 options={DOING_WELL_OPTIONS}
                 value={plan?.doingWellJson ?? emptyMulti}
               />
-            </div><div>
+            </div>
+            <div>
               <h3 className="mb-3 text-sm font-semibold">
                 Things I need to do to stay well
               </h3>
@@ -184,10 +189,10 @@ export function CrisisPlanForm({
                 value={plan?.stayWellJson ?? emptyMulti}
               />
             </div>
-</SectionCard>
+          </SectionCard>
 
-        <SectionCard title="Becoming unwell / Getting better">
-<div>
+          <SectionCard title="Becoming unwell / Getting better">
+            <div>
               <h3 className="mb-3 text-sm font-semibold">
                 Signs that I am becoming unwell
               </h3>
@@ -196,7 +201,8 @@ export function CrisisPlanForm({
                 options={BECOMING_UNWELL_OPTIONS}
                 value={plan?.becomingUnwellJson ?? emptyMulti}
               />
-            </div><div>
+            </div>
+            <div>
               <h3 className="mb-3 text-sm font-semibold">
                 Things I need to do to get better
               </h3>
@@ -206,10 +212,10 @@ export function CrisisPlanForm({
                 value={plan?.getBetterJson ?? emptyMulti}
               />
             </div>
-</SectionCard>
+          </SectionCard>
 
-        <SectionCard title="Unwell / Crisis response">
-<div>
+          <SectionCard title="Unwell / Crisis response">
+            <div>
               <h3 className="mb-3 text-sm font-semibold">
                 Signs that I am unwell or in crisis
               </h3>
@@ -218,7 +224,8 @@ export function CrisisPlanForm({
                 options={UNWELL_OPTIONS}
                 value={plan?.unwellJson ?? emptyMulti}
               />
-            </div><div>
+            </div>
+            <div>
               <h3 className="mb-3 text-sm font-semibold">
                 Things to do when I am unwell — Crisis response
               </h3>
@@ -228,7 +235,8 @@ export function CrisisPlanForm({
                 value={plan?.crisisResponseJson ?? emptyMulti}
               />
             </div>
-</SectionCard>
+          </SectionCard>
+        </SectionCards>
 
         {previewState.error ? (
           <p className="text-sm text-destructive" role="alert">
@@ -240,7 +248,11 @@ export function CrisisPlanForm({
           <Button type="submit" disabled={previewPending}>
             {previewPending ? "Generating preview…" : "Finalise"}
           </Button>
-          <Button type="button" variant="outline" onClick={() => router.push(cancelHref)}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push(cancelHref)}
+          >
             Cancel
           </Button>
         </div>

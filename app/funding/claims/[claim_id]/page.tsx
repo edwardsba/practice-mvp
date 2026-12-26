@@ -1,8 +1,13 @@
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { CardCorner, CardCornerLink, CardEditLink } from "@/components/shared/card-corner"
+import {
+  CardCorner,
+  CardCornerLink,
+  CardEditLink,
+} from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import {
   APPOINTMENT_STATUS_CONFIG,
@@ -64,28 +69,38 @@ export default async function ClaimDetailPage({
     claim.fundingApprovals.map((approval) => [
       approval.fundingApprovalId,
       approval.approvalTypeName ?? "Funding approval",
-    ])
+    ]),
   )
 
   return (
     <AppShell>
-      <PageHeader
-        page="/funding/claims/[claim_id]"
-        data={{ clientId: claim.clientId, claimId }}
-        kicker="Claim"
-        title={`${clientNameOnScreen({ firstName: claim.clientFirstName, preferredName: claim.clientPreferredName, lastName: claim.clientLastName })}`}
-        summary={claim.claimTypeName}
-      />
+      <PageBody page="/funding/claims/[claim_id]">
+        <PageHeader
+          page="/funding/claims/[claim_id]"
+          data={{ clientId: claim.clientId, claimId }}
+          kicker="Claim"
+          title={`${clientNameOnScreen({ firstName: claim.clientFirstName, preferredName: claim.clientPreferredName, lastName: claim.clientLastName })}`}
+          summary={claim.claimTypeName}
+        />
 
-      <SectionCard title="Overview" corner={<CardCorner>
-            <CardEditLink href={editHref} />
-          </CardCorner>}>
-<DetailList>
+        <SectionCard
+          title="Overview"
+          corner={
+            <CardCorner>
+              <CardEditLink href={editHref} />
+            </CardCorner>
+          }
+        >
+          <DetailList>
             <DetailLine
               label="Client"
               value={
                 <ValueLink href={`/clients/${claim.clientId}`}>
-                  {clientNameOnScreen({ firstName: claim.clientFirstName, preferredName: claim.clientPreferredName, lastName: claim.clientLastName })}
+                  {clientNameOnScreen({
+                    firstName: claim.clientFirstName,
+                    preferredName: claim.clientPreferredName,
+                    lastName: claim.clientLastName,
+                  })}
                 </ValueLink>
               }
             />
@@ -97,8 +112,8 @@ export default async function ClaimDetailPage({
                   value={shown(
                     formatMedicareCardDisplay(
                       claim.medicareCardNumber,
-                      claim.medicareIrn
-                    )
+                      claim.medicareIrn,
+                    ),
                   )}
                 />
                 <DetailLine
@@ -116,11 +131,13 @@ export default async function ClaimDetailPage({
                 <DetailLine
                   label="Plan management"
                   value={
-                    claim.planManagement === "plan_managed"
-                      ? "Plan managed"
-                      : claim.planManagement === "self_managed"
-                        ? "Self-managed"
-                        : <EmptyValue />
+                    claim.planManagement === "plan_managed" ? (
+                      "Plan managed"
+                    ) : claim.planManagement === "self_managed" ? (
+                      "Self-managed"
+                    ) : (
+                      <EmptyValue />
+                    )
                   }
                 />
                 <DetailLine
@@ -144,18 +161,20 @@ export default async function ClaimDetailPage({
             <DetailLine label="Start date" value={shownDate(claim.startDate)} />
             <DetailLine label="End date" value={shownDate(claim.endDate)} />
           </DetailList>
-</SectionCard>
+        </SectionCard>
 
-      <SectionCard
-        title="Funding approvals"
-        corner={
-          <CardCorner>
-            <CardCornerLink href={`/funding/approvals/new?claimId=${claimId}`}>
-              Add funding approval
-            </CardCornerLink>
-          </CardCorner>
-        }
-      >
+        <SectionCard
+          title="Funding approvals"
+          corner={
+            <CardCorner>
+              <CardCornerLink
+                href={`/funding/approvals/new?claimId=${claimId}`}
+              >
+                Add funding approval
+              </CardCornerLink>
+            </CardCorner>
+          }
+        >
           <RecordList
             page="/funding/claims/[claim_id]"
             empty="No funding approvals linked to this claim."
@@ -173,7 +192,7 @@ export default async function ClaimDetailPage({
                 type: approval.approvalTypeName ?? "—",
                 sessions: formatApprovalProgress(
                   approval.appointmentsAttended,
-                  approval.appointmentsApproved
+                  approval.appointmentsApproved,
                 ),
                 status: {
                   status: approval.approvalStatus,
@@ -182,10 +201,10 @@ export default async function ClaimDetailPage({
               },
             }))}
           />
-      </SectionCard>
+        </SectionCard>
 
-      <SectionCard title="Appointments">
-<RecordList
+        <SectionCard title="Appointments">
+          <RecordList
             page="/funding/claims/[claim_id]"
             empty="No appointments linked yet."
             columns={[
@@ -212,10 +231,10 @@ export default async function ClaimDetailPage({
               },
             }))}
           />
-</SectionCard>
+        </SectionCard>
 
-      <SectionCard title="Reporting">
-<RecordList
+        <SectionCard title="Reporting">
+          <RecordList
             page="/funding/claims/[claim_id]"
             empty="No reports yet."
             columns={[
@@ -227,16 +246,20 @@ export default async function ClaimDetailPage({
               key: report.simpleReportId,
               href: `/clients/${claim.clientId}/reports/${report.simpleReportId}`,
               cells: {
-                date: formatDisplayDate(report.createdAt.toISOString().slice(0, 10)),
+                date: formatDisplayDate(
+                  report.createdAt.toISOString().slice(0, 10),
+                ),
                 report: formatReportType(report.reportTypeName),
                 status: {
-                  status: report.reportStatus === "finalised" ? "finalised" : "draft",
+                  status:
+                    report.reportStatus === "finalised" ? "finalised" : "draft",
                   statusMap: REPORT_STATUS_CONFIG,
                 },
               },
             }))}
           />
-</SectionCard>
+        </SectionCard>
+      </PageBody>
     </AppShell>
   )
 }

@@ -26,7 +26,7 @@ import { DocumentPreviewModal } from "@/components/documents/document-preview-mo
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import { LongTextField, TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import { SectionCard } from "@/components/shared/section-card"
+import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
 import {
   DEFAULT_NEW_PLAN_MODALITY_KEYS,
@@ -74,12 +74,14 @@ function CrisisPlanSummaryLine({
   } | null
 }) {
   if (!crisisPlanSummary) {
-    return <p className="text-sm text-muted-foreground">No current crisis plan</p>
+    return (
+      <p className="text-sm text-muted-foreground">No current crisis plan</p>
+    )
   }
   const date = new Date(
     crisisPlanSummary.dateOfPlan.includes("T")
       ? crisisPlanSummary.dateOfPlan
-      : `${crisisPlanSummary.dateOfPlan}T00:00:00`
+      : `${crisisPlanSummary.dateOfPlan}T00:00:00`,
   )
   const dateLabel = Number.isNaN(date.getTime())
     ? crisisPlanSummary.dateOfPlan
@@ -127,21 +129,24 @@ export function TreatmentPlanForm({
 
   const [previewState, previewFormAction, previewPending] = useActionState(
     previewTreatmentPlan.bind(null, clientId, sourcePlanId),
-    {} as PreviewTreatmentPlanState
+    {} as PreviewTreatmentPlanState,
   )
   const [saveState, saveFormAction, savePending] = useActionState(
     saveTreatmentPlan.bind(null, clientId, sourcePlanId),
-    {} as SaveTreatmentPlanState
+    {} as SaveTreatmentPlanState,
   )
-  const [saveAndDownloadState, saveAndDownloadFormAction, saveAndDownloadPending] =
-    useActionState(
-      saveTreatmentPlanAndDownload.bind(null, clientId, sourcePlanId),
-      {} as SaveTreatmentPlanAndDownloadState
-    )
+  const [
+    saveAndDownloadState,
+    saveAndDownloadFormAction,
+    saveAndDownloadPending,
+  ] = useActionState(
+    saveTreatmentPlanAndDownload.bind(null, clientId, sourcePlanId),
+    {} as SaveTreatmentPlanAndDownloadState,
+  )
   const [saveAndSendState, saveAndSendFormAction, saveAndSendPending] =
     useActionState(
       saveTreatmentPlanAndSend.bind(null, clientId, sourcePlanId),
-      {} as SaveTreatmentPlanAndSendState
+      {} as SaveTreatmentPlanAndSendState,
     )
 
   const [previewDismissed, setPreviewDismissed] = useState(false)
@@ -156,7 +161,7 @@ export function TreatmentPlanForm({
     ) {
       downloadBase64Pdf(
         saveAndDownloadState.pdfBase64,
-        saveAndDownloadState.filename ?? "treatment-plan.pdf"
+        saveAndDownloadState.filename ?? "treatment-plan.pdf",
       )
       window.location.href = `/clients/${clientId}/treatment-plan/${saveAndDownloadState.newPlanId}`
     }
@@ -180,7 +185,10 @@ export function TreatmentPlanForm({
   const treatmentModelValue = plan?.treatmentModelJson ?? { selected: null }
   const medicationSupervisionValue: MedicationSupervisionJson =
     initialMedicationSupervision ??
-    plan?.medicationSupervisionJson ?? { supervised: false, supervisorName: null }
+      plan?.medicationSupervisionJson ?? {
+        supervised: false,
+        supervisorName: null,
+      }
   const resolvedMedicationLine =
     medicationSupervisedLine ??
     formatTreatmentPlanMedicationLine(medicationSupervisionValue)
@@ -192,8 +200,9 @@ export function TreatmentPlanForm({
         onSubmit={() => setPreviewDismissed(false)}
         className="space-y-6"
       >
-        <SectionCard title="Meta details">
-<DateRangeField
+        <SectionCards>
+          <SectionCard title="Meta details">
+            <DateRangeField
               id="treatment_plan"
               startName="start_date"
               endName="end_date"
@@ -205,10 +214,10 @@ export function TreatmentPlanForm({
               }
               defaultEnd={formatDateForInput(plan?.endDate ?? null)}
             />
-</SectionCard>
+          </SectionCard>
 
-        <SectionCard title="Diagnosis">
-<div className="sm:col-span-2">
+          <SectionCard title="Diagnosis">
+            <div className="sm:col-span-2">
               <LongTextField
                 id="diagnosis"
                 name="diagnosis"
@@ -218,61 +227,64 @@ export function TreatmentPlanForm({
                 rows={3}
                 hint="Entered manually for now. Once the diagnostic assessment feature is built, this will be autofilled from the client's finalised diagnosis."
               />
-            </div><DateField
+            </div>
+            <DateField
               id="diagnosis_report_date"
               name="diagnosis_report_date"
               label="Report date"
               defaultValue={formatDateForInput(
-                plan?.diagnosisReportDate ?? null
+                plan?.diagnosisReportDate ?? null,
               )}
             />
-</SectionCard>
+          </SectionCard>
 
-        <SectionCard title="Therapeutic Target and Goals">
-<TextField
+          <SectionCard title="Therapeutic Target and Goals">
+            <TextField
               id="therapeutic_target"
               name="therapeutic_target"
               label="Therapeutic target"
               defaultValue={plan?.therapeuticTarget ?? ""}
               placeholder="e.g. Reduce alcohol use"
-            /><div className="space-y-2">
+            />
+            <div className="space-y-2">
               <SmartGoalsFields initialItems={smartGoalItems} />
             </div>
-</SectionCard>
+          </SectionCard>
 
-        <SectionCard title="Treatment modalities">
-<MultiSelectSectionFields
+          <SectionCard title="Treatment modalities">
+            <MultiSelectSectionFields
               prefix="modality"
               options={TREATMENT_MODALITY_OPTIONS}
               value={treatmentModalitiesValue}
             />
-</SectionCard>
+          </SectionCard>
 
-        <SectionCard title="Treatment Model">
-<SingleSelectSectionFields
+          <SectionCard title="Treatment Model">
+            <SingleSelectSectionFields
               name="treatment_model"
               options={TREATMENT_MODEL_OPTIONS}
               value={treatmentModelValue}
             />
-</SectionCard>
+          </SectionCard>
 
-        <SectionCard title="Ongoing assessment tools">
-<OngoingAssessmentsFields value={ongoing} />
-</SectionCard>
+          <SectionCard title="Ongoing assessment tools">
+            <OngoingAssessmentsFields value={ongoing} />
+          </SectionCard>
 
-        <SectionCard title="Risk">
-<div className="space-y-2">
+          <SectionCard title="Risk">
+            <div className="space-y-2">
               <Label>Suicide attempt history (lifetime)</Label>
               <p className="text-xs text-muted-foreground">
-                This is an ongoing, cumulative record. Add a new entry any time a
-                new attempt occurs during treatment — do not remove prior entries
-                unless correcting a data-entry error.
+                This is an ongoing, cumulative record. Add a new entry any time
+                a new attempt occurs during treatment — do not remove prior
+                entries unless correcting a data-entry error.
               </p>
               <SuicideAttemptsFields
                 initialItems={suicideAttemptItems}
                 clientDateOfBirth={clientDateOfBirth}
               />
-            </div><div className="space-y-2">
+            </div>
+            <div className="space-y-2">
               <Label>Medication supervision</Label>
               <input
                 type="hidden"
@@ -291,30 +303,32 @@ export function TreatmentPlanForm({
               >
                 Change in Background
               </Link>
-            </div><div className="space-y-2">
+            </div>
+            <div className="space-y-2">
               <Label>Crisis plan</Label>
               <CrisisPlanSummaryLine
                 clientId={clientId}
                 crisisPlanSummary={crisisPlanSummary}
               />
             </div>
-</SectionCard>
+          </SectionCard>
 
-        <SectionCard title="Other Support Services">
-<SupportServicesFields
+          <SectionCard title="Other Support Services">
+            <SupportServicesFields
               prefix="support"
               options={SUPPORT_SERVICES_OPTIONS}
               value={supportServicesValue}
             />
-</SectionCard>
+          </SectionCard>
 
-        <SectionCard title="Treatment Summary">
-<ul className="list-inside list-disc space-y-1 text-sm">
+          <SectionCard title="Treatment Summary">
+            <ul className="list-inside list-disc space-y-1 text-sm">
               {TREATMENT_SUMMARY_ITEMS.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
-</SectionCard>
+          </SectionCard>
+        </SectionCards>
 
         {previewState.error ? (
           <p className="text-sm text-destructive" role="alert">
@@ -326,7 +340,11 @@ export function TreatmentPlanForm({
           <Button type="submit" disabled={previewPending}>
             {previewPending ? "Generating preview…" : "Finalise"}
           </Button>
-          <Button type="button" variant="outline" onClick={() => router.push(cancelHref)}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push(cancelHref)}
+          >
             Cancel
           </Button>
         </div>

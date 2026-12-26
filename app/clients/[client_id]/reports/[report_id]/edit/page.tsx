@@ -4,6 +4,7 @@ import { and, desc, eq } from "drizzle-orm"
 import { ReportForm } from "@/app/clients/[client_id]/reports/new/report-form"
 import { deleteReport } from "@/app/clients/[client_id]/reports/[report_id]/edit/actions"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import {
@@ -47,15 +48,16 @@ export default async function EditReportPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName, preferredName: clients.preferredName,
+      lastName: clients.lastName,
+      preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
       and(
         eq(clients.clientId, clientId),
         eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
-      )
+        eq(clients.isActive, true),
+      ),
     )
     .limit(1)
 
@@ -85,8 +87,8 @@ export default async function EditReportPage({
       and(
         eq(simpleReports.simpleReportId, reportId),
         eq(simpleReports.clientId, clientId),
-        eq(simpleReports.practiceId, context.practiceId)
-      )
+        eq(simpleReports.practiceId, context.practiceId),
+      ),
     )
     .limit(1)
 
@@ -121,8 +123,8 @@ export default async function EditReportPage({
         .where(
           eq(
             practitionerProfiles.practitionerProfileId,
-            context.practitionerProfileId
-          )
+            context.practitionerProfileId,
+          ),
         )
         .limit(1)
         .then((rows) => rows[0] ?? null),
@@ -158,8 +160,8 @@ export default async function EditReportPage({
         and(
           eq(treatmentPlans.clientId, clientId),
           eq(treatmentPlans.practiceId, context.practiceId),
-          eq(treatmentPlans.isActive, true)
-        )
+          eq(treatmentPlans.isActive, true),
+        ),
       )
       .orderBy(desc(treatmentPlans.versionNumber))
       .limit(1)
@@ -174,15 +176,19 @@ export default async function EditReportPage({
   const behaviouralTargets =
     (activePlan?.smartGoalsJson as { items?: string[] } | null)?.items ?? []
   const assistEnabled =
-    (activePlan?.ongoingAssessmentsJson as { assist?: boolean } | null)?.assist ?? false
-  const suicideAttempts = suicideAttemptItemsFromJson(activePlan?.suicideAttemptsJson)
+    (activePlan?.ongoingAssessmentsJson as { assist?: boolean } | null)
+      ?.assist ?? false
+  const suicideAttempts = suicideAttemptItemsFromJson(
+    activePlan?.suicideAttemptsJson,
+  )
   const crisisPlanDate = activeCrisisPlan?.dateOfPlan ?? null
 
   const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const isFinalised = report.reportStatus === "finalised"
   const existingDraftReportId = isFinalised ? null : reportId
   const previousVersionId = isFinalised ? reportId : report.previousVersionId
-  const showBackgroundNotice = !isFinalised && snapshot.templateKey === "background_report"
+  const showBackgroundNotice =
+    !isFinalised && snapshot.templateKey === "background_report"
   let backgroundCheckInput: BackgroundCheckInput | null = null
   if (showBackgroundNotice) {
     const [background, interview, selfReport] = await Promise.all([
@@ -193,96 +199,98 @@ export default async function EditReportPage({
     if (background) {
       backgroundCheckInput = {
         data: background,
-        numberOfChildren: selfReport?.answers.familyHome.numberOfChildren ?? null,
+        numberOfChildren:
+          selfReport?.answers.familyHome.numberOfChildren ?? null,
         screening: interview?.latest?.screening ?? null,
         // Card agent will load from funding; keep quiet until then when snapshot already has referral.
-        referralRecorded: Boolean(snapshot.background?.referral?.referrer || snapshot.background?.referral?.referralSource),
+        referralRecorded: Boolean(
+          snapshot.background?.referral?.referrer ||
+            snapshot.background?.referral?.referralSource,
+        ),
       }
     }
   }
 
   return (
     <AppShell>
-      <PageHeader
-        page="/clients/[client_id]/reports/[report_id]/edit"
-        data={{ clientId, clientName, reportId }}
-        kicker="Edit report"
-        title={clientName}
-        summary={
-          isFinalised
-            ? "Saving creates a new version; the original stays on file."
-            : undefined
-        }
-      />
-
-      <ReportForm
-        clientId={clientId}
-        fundingApprovals={fundingApprovals}
-        reportTypes={reportTypes}
-        initialFundingApprovalId={report.fundingApprovalId ?? null}
-        initialRequirementId={report.reportRequirementId ?? null}
-        initialReportTypeId={report.reportTypeId ?? null}
-        initialReportDate={
-          report.reportDate ? String(report.reportDate) : undefined
-        }
-        initialRecipientType={report.recipientType ?? "client"}
-        initialSelectedAppointmentIds={snapshot.selectedAppointmentIds ?? []}
-        initialDateRangeStart={
-          report.dateRangeStart ? String(report.dateRangeStart) : undefined
-        }
-        initialDateRangeEnd={
-          report.dateRangeEnd ? String(report.dateRangeEnd) : undefined
-        }
-        initialClinicalSummary={report.clinicalSummaryText ?? ""}
-        initialRecommendations={report.recommendationsText ?? ""}
-        initialLetterBodyJson={initialLetterBodyJson}
-        initialSnapshot={{
-          client: snapshotForForm.client,
-          practitioner: {
-            title: practitioner.title,
-            fullName: formatPractitionerName(practitioner),
-            displayName: formatPractitionerFormalName(practitioner),
-            signatureDataUrl,
-          },
-          practice: {
-            practiceName: practice.practiceName,
-            practiceAddress: practice.practiceAddress ?? null,
-          },
-          recipient: snapshotForForm.recipient,
-          fundingApproval: snapshotForForm.fundingApproval,
-          therapeuticTarget: snapshotForForm.therapeuticTarget ?? null,
-          behaviouralTargets: snapshotForForm.behaviouralTargets ?? [],
-          assistEnabled: snapshotForForm.assistEnabled ?? false,
-          suicideAttempts: snapshotForForm.suicideAttempts ?? [],
-          crisisPlanDate: snapshotForForm.crisisPlanDate ?? null,
-          background: snapshot.background,
-          backgroundOmissions: snapshot.backgroundOmissions ?? [],
-        }}
-        backgroundCheckInput={backgroundCheckInput}
-        showBackgroundNotice={showBackgroundNotice}
-        existingDraftReportId={existingDraftReportId}
-        previousVersionId={previousVersionId}
-        therapeuticTarget={therapeuticTarget}
-        behaviouralTargets={behaviouralTargets}
-        assistEnabled={assistEnabled}
-        suicideAttempts={suicideAttempts}
-        crisisPlanDate={crisisPlanDate}
-        navPage="/clients/[client_id]/reports/[report_id]/edit"
-        navData={{ clientId, clientName, reportId }}
-        cancelHref={`/clients/${clientId}/reports/${reportId}`}
-      />
-
-      {!isFinalised ? (
-        <EntityDeleteSection
-          kind="report"
-          id={reportId}
-          deleteAction={deleteReport.bind(
-            null,
-            reportId,
-            context.practiceId
-          )}
+      <PageBody page="/clients/[client_id]/reports/[report_id]/edit">
+        <PageHeader
+          page="/clients/[client_id]/reports/[report_id]/edit"
+          data={{ clientId, clientName, reportId }}
+          kicker="Edit report"
+          title={clientName}
+          summary={
+            isFinalised
+              ? "Saving creates a new version; the original stays on file."
+              : undefined
+          }
         />
-      ) : null}
+
+        <ReportForm
+          clientId={clientId}
+          fundingApprovals={fundingApprovals}
+          reportTypes={reportTypes}
+          initialFundingApprovalId={report.fundingApprovalId ?? null}
+          initialRequirementId={report.reportRequirementId ?? null}
+          initialReportTypeId={report.reportTypeId ?? null}
+          initialReportDate={
+            report.reportDate ? String(report.reportDate) : undefined
+          }
+          initialRecipientType={report.recipientType ?? "client"}
+          initialSelectedAppointmentIds={snapshot.selectedAppointmentIds ?? []}
+          initialDateRangeStart={
+            report.dateRangeStart ? String(report.dateRangeStart) : undefined
+          }
+          initialDateRangeEnd={
+            report.dateRangeEnd ? String(report.dateRangeEnd) : undefined
+          }
+          initialClinicalSummary={report.clinicalSummaryText ?? ""}
+          initialRecommendations={report.recommendationsText ?? ""}
+          initialLetterBodyJson={initialLetterBodyJson}
+          initialSnapshot={{
+            client: snapshotForForm.client,
+            practitioner: {
+              title: practitioner.title,
+              fullName: formatPractitionerName(practitioner),
+              displayName: formatPractitionerFormalName(practitioner),
+              signatureDataUrl,
+            },
+            practice: {
+              practiceName: practice.practiceName,
+              practiceAddress: practice.practiceAddress ?? null,
+            },
+            recipient: snapshotForForm.recipient,
+            fundingApproval: snapshotForForm.fundingApproval,
+            therapeuticTarget: snapshotForForm.therapeuticTarget ?? null,
+            behaviouralTargets: snapshotForForm.behaviouralTargets ?? [],
+            assistEnabled: snapshotForForm.assistEnabled ?? false,
+            suicideAttempts: snapshotForForm.suicideAttempts ?? [],
+            crisisPlanDate: snapshotForForm.crisisPlanDate ?? null,
+            background: snapshot.background,
+            backgroundOmissions: snapshot.backgroundOmissions ?? [],
+          }}
+          backgroundCheckInput={backgroundCheckInput}
+          showBackgroundNotice={showBackgroundNotice}
+          existingDraftReportId={existingDraftReportId}
+          previousVersionId={previousVersionId}
+          therapeuticTarget={therapeuticTarget}
+          behaviouralTargets={behaviouralTargets}
+          assistEnabled={assistEnabled}
+          suicideAttempts={suicideAttempts}
+          crisisPlanDate={crisisPlanDate}
+          navPage="/clients/[client_id]/reports/[report_id]/edit"
+          navData={{ clientId, clientName, reportId }}
+          cancelHref={`/clients/${clientId}/reports/${reportId}`}
+        />
+
+        {!isFinalised ? (
+          <EntityDeleteSection
+            kind="report"
+            id={reportId}
+            deleteAction={deleteReport.bind(null, reportId, context.practiceId)}
+          />
+        ) : null}
+      </PageBody>
     </AppShell>
   )
 }

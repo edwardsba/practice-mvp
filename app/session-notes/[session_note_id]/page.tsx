@@ -14,6 +14,7 @@ import { SessionNoteActions } from "@/components/session-notes/session-note-acti
 import { SessionNoteDocument } from "@/components/session-notes/session-note-document"
 import { SessionNoteEditorPanel } from "@/components/session-notes/session-note-editor-panel"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { StatusBadge } from "@/components/ui/status-badge"
@@ -31,7 +32,10 @@ import { loadSessionNoteVersionHistory } from "@/lib/session-notes/version-histo
 import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
 
 import "@/components/session-notes/session-note-print.css"
-import { clientNameOnRecord, clientNameOnScreen } from "@/lib/clients/client-name"
+import {
+  clientNameOnRecord,
+  clientNameOnScreen,
+} from "@/lib/clients/client-name"
 
 export default async function SessionNoteViewPage({
   params,
@@ -41,7 +45,10 @@ export default async function SessionNoteViewPage({
   const { session_note_id: sessionNoteId } = await params
   const context = await requirePractitionerContext()
 
-  const note = await loadSessionNoteForPractice(sessionNoteId, context.practiceId)
+  const note = await loadSessionNoteForPractice(
+    sessionNoteId,
+    context.practiceId,
+  )
 
   if (!note) {
     notFound()
@@ -50,60 +57,68 @@ export default async function SessionNoteViewPage({
   const viewContext = await loadSessionNoteViewContext(note)
   const versions = await loadSessionNoteVersionHistory(
     sessionNoteId,
-    context.practiceId
+    context.practiceId,
   )
-  const clientName = clientNameOnScreen({ firstName: note.clientFirstName, preferredName: note.clientPreferredName, lastName: note.clientLastName })
-  const clientRecordName = clientNameOnRecord({ firstName: note.clientFirstName, lastName: note.clientLastName  })
+  const clientName = clientNameOnScreen({
+    firstName: note.clientFirstName,
+    preferredName: note.clientPreferredName,
+    lastName: note.clientLastName,
+  })
+  const clientRecordName = clientNameOnRecord({
+    firstName: note.clientFirstName,
+    lastName: note.clientLastName,
+  })
   const isFinalised = note.status === "finalised"
   const cancelHref = `/clients/${note.clientId}/session-notes`
 
   return (
     <AppShell>
-      <PageHeader
-        page="/session-notes/[session_note_id]"
-        data={{
+      <PageBody page="/session-notes/[session_note_id]">
+        <PageHeader
+          page="/session-notes/[session_note_id]"
+          data={{
             clientId: note.clientId,
             sessionNoteId,
             sessionNoteDate: note.sessionDate,
           }}
-        kicker="Session note"
-        title={clientName}
-        summary={formatSessionNoteDate(note.sessionDate)}
-        badge={
-          <StatusBadge
-            status={isFinalised ? "finalised" : note.status}
-            statusMap={SESSION_NOTE_STATUS_CONFIG}
-          />
-        }
-      />
-
-      <SessionNoteEditorPanel
-        sessionNoteId={sessionNoteId}
-        initialNotes={note.practitionerNotes ?? ""}
-        isFinalised={isFinalised}
-        cancelHref={cancelHref}
-        rightColumn={
-          <>
-            <SessionNoteActions
-              sessionNoteId={sessionNoteId}
-              clientId={note.clientId}
-              clientName={clientName}
-              status={note.status}
-              isFinalised={isFinalised}
-              pdfStoragePath={note.pdfStoragePath ?? null}
-              appointmentId={note.appointmentId ?? null}
-              sessionDate={note.sessionDate}
-              sessionTime={note.sessionTime}
-              nextAppointment={viewContext.nextAppointment ?? null}
-              preSessionBatterySentAt={note.preSessionBatterySentAt}
-              psqBatteryStatus={note.psqBatteryStatus}
-              asqCompleted={Boolean(viewContext.asqResult)}
-              versionNumber={note.versionNumber}
-              previousVersionId={note.previousVersionId ?? null}
+          kicker="Session note"
+          title={clientName}
+          summary={formatSessionNoteDate(note.sessionDate)}
+          badge={
+            <StatusBadge
+              status={isFinalised ? "finalised" : note.status}
+              statusMap={SESSION_NOTE_STATUS_CONFIG}
             />
+          }
+        />
 
-            <SectionCard title="Mental status examination">
-{viewContext.mseInstance ? (
+        <SessionNoteEditorPanel
+          sessionNoteId={sessionNoteId}
+          initialNotes={note.practitionerNotes ?? ""}
+          isFinalised={isFinalised}
+          cancelHref={cancelHref}
+          rightColumn={
+            <>
+              <SessionNoteActions
+                sessionNoteId={sessionNoteId}
+                clientId={note.clientId}
+                clientName={clientName}
+                status={note.status}
+                isFinalised={isFinalised}
+                pdfStoragePath={note.pdfStoragePath ?? null}
+                appointmentId={note.appointmentId ?? null}
+                sessionDate={note.sessionDate}
+                sessionTime={note.sessionTime}
+                nextAppointment={viewContext.nextAppointment ?? null}
+                preSessionBatterySentAt={note.preSessionBatterySentAt}
+                psqBatteryStatus={note.psqBatteryStatus}
+                asqCompleted={Boolean(viewContext.asqResult)}
+                versionNumber={note.versionNumber}
+                previousVersionId={note.previousVersionId ?? null}
+              />
+
+              <SectionCard title="Mental status examination">
+                {viewContext.mseInstance ? (
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-3">
                       <MseStatusBadge instance={viewContext.mseInstance} />
@@ -144,10 +159,10 @@ export default async function SessionNoteViewPage({
                     Administer MSE
                   </Link>
                 )}
-</SectionCard>
+              </SectionCard>
 
-            <SectionCard title="LRAMP">
-{viewContext.lrampInstance ? (
+              <SectionCard title="LRAMP">
+                {viewContext.lrampInstance ? (
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-3">
                       <p className="text-sm text-muted-foreground">
@@ -202,30 +217,32 @@ export default async function SessionNoteViewPage({
                     </Link>
                   </div>
                 )}
-</SectionCard>
+              </SectionCard>
 
-            <SectionCard title="Mood Assessment">
-{!isFinalised &&
+              <SectionCard title="Mood Assessment">
+                {!isFinalised &&
                 note.appointmentId &&
                 viewContext.assessments.some((a) => !a.assessmentResultId) ? (
                   <ResendBatteryButton appointmentId={note.appointmentId} />
                 ) : null}
-<OngoingAssessmentsTable
+                <OngoingAssessmentsTable
                   assessments={viewContext.assessments}
                   clientId={note.clientId}
                 />
-</SectionCard>
+              </SectionCard>
 
-            <SectionCard title="Risk assessment">
-<RiskAssessmentTable
+              <SectionCard title="Risk assessment">
+                <RiskAssessmentTable
                   rows={[
                     {
                       code: "ASQ",
                       name: "ASQ",
-                      assessmentResultId: viewContext.asqResult?.assessmentResultId ?? null,
+                      assessmentResultId:
+                        viewContext.asqResult?.assessmentResultId ?? null,
                       score: viewContext.asqResult?.score ?? null,
                       maxScore: viewContext.asqResult?.maxScore ?? null,
-                      acuteRiskRating: viewContext.asqResult?.acuteRiskRating ?? null,
+                      acuteRiskRating:
+                        viewContext.asqResult?.acuteRiskRating ?? null,
                       administerHref: buildPractitionerStartHref({
                         clientId: note.clientId,
                         assessmentCode: "ASQ",
@@ -234,7 +251,8 @@ export default async function SessionNoteViewPage({
                     } satisfies RiskAssessmentRow,
                   ]}
                   clientId={note.clientId}
-                /><div>
+                />
+                <div>
                   <p className="mb-1 text-sm font-medium">Crisis plan</p>
                   {viewContext.crisisPlan ? (
                     <Link
@@ -242,16 +260,19 @@ export default async function SessionNoteViewPage({
                       className="text-sm text-primary hover:underline"
                     >
                       v{viewContext.crisisPlan.versionNumber} (
-                      {formatSessionNoteDate(viewContext.crisisPlan.dateOfPlan)})
+                      {formatSessionNoteDate(viewContext.crisisPlan.dateOfPlan)}
+                      )
                     </Link>
                   ) : (
-                    <p className="text-sm text-muted-foreground">No active crisis plan.</p>
+                    <p className="text-sm text-muted-foreground">
+                      No active crisis plan.
+                    </p>
                   )}
                 </div>
-</SectionCard>
+              </SectionCard>
 
-            <SectionCard title="Treatment Plan Progress">
-{viewContext.treatmentPlan ? (
+              <SectionCard title="Treatment Plan Progress">
+                {viewContext.treatmentPlan ? (
                   <Link
                     href={`/clients/${note.clientId}/treatment-plan/${viewContext.treatmentPlan.treatmentPlanId}`}
                     className="mb-3 block text-sm font-medium text-primary hover:underline"
@@ -263,24 +284,28 @@ export default async function SessionNoteViewPage({
                   <p className="mb-3 text-sm text-muted-foreground">
                     No treatment plan
                   </p>
-                )}{viewContext.treatmentPlan?.therapeuticTarget ? (
+                )}
+                {viewContext.treatmentPlan?.therapeuticTarget ? (
                   <p className="mb-3 text-sm">
                     <span className="font-medium">Therapeutic target: </span>
                     {viewContext.treatmentPlan.therapeuticTarget}
                   </p>
-                ) : null}{viewContext.btpTargets.length === 0 ? (
+                ) : null}
+                {viewContext.btpTargets.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
                     No BTP results for this session.
                   </p>
                 ) : (
                   <BtpTargetsTable rows={viewContext.btpTargets} />
-                )}{viewContext.assistResult ? (
+                )}
+                {viewContext.assistResult ? (
                   <RiskAssessmentTable
                     rows={[
                       {
                         code: "ASSIST",
                         name: "ASSIST",
-                        assessmentResultId: viewContext.assistResult.assessmentResultId,
+                        assessmentResultId:
+                          viewContext.assistResult.assessmentResultId,
                         score: viewContext.assistResult.score,
                         maxScore: viewContext.assistResult.maxScore,
                         acuteRiskRating: viewContext.assistResult.severity,
@@ -291,11 +316,11 @@ export default async function SessionNoteViewPage({
                     outcomeColumnLabel="Risk Level"
                   />
                 ) : null}
-</SectionCard>
+              </SectionCard>
 
-            {versions.length > 1 ? (
-              <SectionCard title="Version history">
-<ul className="space-y-2">
+              {versions.length > 1 ? (
+                <SectionCard title="Version history">
+                  <ul className="space-y-2">
                     {versions.map((version) => (
                       <li key={version.sessionNoteId}>
                         <Link
@@ -319,42 +344,45 @@ export default async function SessionNoteViewPage({
                       </li>
                     ))}
                   </ul>
-</SectionCard>
-            ) : null}
-          </>
-        }
-        deleteSection={
-          <EntityDeleteSection
-            kind="session_note"
-            id={sessionNoteId}
-            deleteAction={deleteSessionNote.bind(
-              null,
-              sessionNoteId,
-              context.practiceId
-            )}
-          />
-        }
-      />
-
-      <div className="session-note-print-area hidden print:block">
-        <SessionNoteDocument
-          clientName={clientRecordName}
-          dateOfBirth={note.clientDateOfBirth}
-          sessionDate={note.sessionDate}
-          sessionTime={note.sessionTime}
-          therapeuticTarget={viewContext.treatmentPlan?.therapeuticTarget ?? null}
-          btpTargets={viewContext.btpTargets}
-          assessments={viewContext.assessments}
-          assistResult={viewContext.assistResult}
-          mseSentence={viewContext.mseInstance?.sentence ?? null}
-          asqResult={viewContext.asqResult}
-          crisisPlan={viewContext.crisisPlan}
-          practitionerNotes={note.practitionerNotes}
-          nextAppointment={viewContext.nextAppointment}
-          practitionerName={viewContext.practitionerName}
-          practitionerTitle={viewContext.practitionerTitle}
+                </SectionCard>
+              ) : null}
+            </>
+          }
+          deleteSection={
+            <EntityDeleteSection
+              kind="session_note"
+              id={sessionNoteId}
+              deleteAction={deleteSessionNote.bind(
+                null,
+                sessionNoteId,
+                context.practiceId,
+              )}
+            />
+          }
         />
-      </div>
+
+        <div className="session-note-print-area hidden print:block">
+          <SessionNoteDocument
+            clientName={clientRecordName}
+            dateOfBirth={note.clientDateOfBirth}
+            sessionDate={note.sessionDate}
+            sessionTime={note.sessionTime}
+            therapeuticTarget={
+              viewContext.treatmentPlan?.therapeuticTarget ?? null
+            }
+            btpTargets={viewContext.btpTargets}
+            assessments={viewContext.assessments}
+            assistResult={viewContext.assistResult}
+            mseSentence={viewContext.mseInstance?.sentence ?? null}
+            asqResult={viewContext.asqResult}
+            crisisPlan={viewContext.crisisPlan}
+            practitionerNotes={note.practitionerNotes}
+            nextAppointment={viewContext.nextAppointment}
+            practitionerName={viewContext.practitionerName}
+            practitionerTitle={viewContext.practitionerTitle}
+          />
+        </div>
+      </PageBody>
     </AppShell>
   )
 }

@@ -2,12 +2,11 @@
 
 import { useId, useState, type ReactNode } from "react"
 
-import { FoldBody, FoldHeading } from "@/components/shared/section-card/fold-heading"
 import {
-  Card,
-  CardContent,
-  CardHeader,
-} from "@/components/ui/card"
+  FoldBody,
+  FoldHeading,
+} from "@/components/shared/section-card/fold-heading"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import {
   SectionNumberBadge,
   SectionStatusPill,
@@ -43,7 +42,14 @@ export function FoldingCard({
   letter?: Pick<SectionStatus, "letter" | "status"> & { isCurrent?: boolean }
   progress?: Pick<
     SectionStatus,
-    "status" | "left" | "toConfirm" | "hasDefaults" | "clientChanges" | "toCheck" | "warnings" | "toLink"
+    | "status"
+    | "left"
+    | "toConfirm"
+    | "hasDefaults"
+    | "clientChanges"
+    | "toCheck"
+    | "warnings"
+    | "toLink"
   >
   interviewNumber?: boolean
   summary?: ReactNode
@@ -60,7 +66,11 @@ export function FoldingCard({
   const headingId = `${id ?? generatedId}-heading`
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen)
   const isControlled = openProp !== undefined
-  const open = notAsked ? false : isControlled ? Boolean(openProp) : uncontrolledOpen
+  const open = notAsked
+    ? false
+    : isControlled
+      ? Boolean(openProp)
+      : uncontrolledOpen
 
   function setOpen(next: boolean) {
     if (notAsked) return
@@ -72,9 +82,8 @@ export function FoldingCard({
     <Card
       id={id}
       className={cn(
-        "scroll-mt-36 gap-4 py-4 shadow-sm",
-        highlighted && sectionSaveHighlightClass(true),
-        highlighted && "transition-colors duration-300"
+        "scroll-mt-36 gap-4 py-4 shadow-sm transition-colors duration-300",
+        sectionSaveHighlightClass(Boolean(highlighted)),
       )}
     >
       <CardHeader className="px-4 py-0">
@@ -88,10 +97,14 @@ export function FoldingCard({
           {letter ? (
             <SectionNumberBadge
               section={letter}
-              className={interviewNumber ? interviewSectionNumberClass : undefined}
+              className={
+                interviewNumber ? interviewSectionNumberClass : undefined
+              }
             />
           ) : null}
-          <span className="min-w-0 flex-1 text-base font-semibold break-words">{title}</span>
+          <span className="min-w-0 flex-1 text-base font-semibold break-words">
+            {title}
+          </span>
           {notAsked ? (
             <span className="text-xs text-muted-foreground">Not asked</span>
           ) : (
@@ -107,7 +120,7 @@ export function FoldingCard({
         </FoldHeading>
       </CardHeader>
       <FoldBody id={bodyId} open={open}>
-        <CardContent className="min-w-0 px-4">{children}</CardContent>
+        <CardContent className="min-w-0 space-y-4 px-4">{children}</CardContent>
       </FoldBody>
     </Card>
   )

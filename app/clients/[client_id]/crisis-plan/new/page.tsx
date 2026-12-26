@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 
 import { CrisisPlanForm } from "@/components/crisis-plan/crisis-plan-form"
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import {
   loadEmergencyContacts,
@@ -29,19 +30,21 @@ export default async function NewCrisisPlanPage({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/clients/[client_id]/crisis-plan/new"
-        data={{ clientId, clientName }}
-        kicker="New crisis plan"
-        title={clientName}
-      />
+      <PageBody page="/clients/[client_id]/crisis-plan/new">
+        <PageHeader
+          page="/clients/[client_id]/crisis-plan/new"
+          data={{ clientId, clientName }}
+          kicker="New crisis plan"
+          title={clientName}
+        />
 
-      <CrisisPlanForm
-        clientId={clientId}
-        sourcePlanId={null}
-        initialContacts={contacts}
-        cancelHref={`/clients/${clientId}`}
-      />
+        <CrisisPlanForm
+          clientId={clientId}
+          sourcePlanId={null}
+          initialContacts={contacts}
+          cancelHref={`/clients/${clientId}`}
+        />
+      </PageBody>
     </AppShell>
   )
 }

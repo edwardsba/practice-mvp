@@ -2,7 +2,10 @@
 
 import { useId, useState, type ReactNode } from "react"
 
-import { FoldBody, FoldHeading } from "@/components/shared/section-card/fold-heading"
+import {
+  FoldBody,
+  FoldHeading,
+} from "@/components/shared/section-card/fold-heading"
 import {
   fundingStrongBorderClass,
   fundingStrongDividerClass,
@@ -58,7 +61,7 @@ export function FundingFoldingCard({
         "scroll-mt-24 overflow-hidden rounded-lg",
         variant === "strong"
           ? fundingStrongBorderClass
-          : "ml-3 border border-border bg-background sm:ml-4"
+          : "ml-3 border border-border bg-background sm:ml-4",
       )}
     >
       <FoldHeading
@@ -70,7 +73,7 @@ export function FundingFoldingCard({
         className={cn(
           "items-start px-3 py-2.5 transition-colors hover:bg-muted/40",
           variant === "strong" && fundingStrongFillClass,
-          open && variant === "strong" && fundingStrongDividerClass
+          open && variant === "strong" && fundingStrongDividerClass,
         )}
       >
         <div className="min-w-0 flex-1 space-y-1">
@@ -80,7 +83,7 @@ export function FundingFoldingCard({
           ) : null}
         </div>
       </FoldHeading>
-      <FoldBody id={bodyId} open={open} className="px-3 py-3">
+      <FoldBody id={bodyId} open={open} className="space-y-4 px-3 py-3">
         {children}
       </FoldBody>
     </div>

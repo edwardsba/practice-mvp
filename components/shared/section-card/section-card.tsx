@@ -1,11 +1,6 @@
 import type { ReactNode } from "react"
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { sectionSaveHighlightClass } from "@/lib/ui/section-form-panel"
 import { problemBorderClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
@@ -37,24 +32,27 @@ export function SectionCard({
     <Card
       id={id}
       className={cn(
-        "scroll-mt-24 gap-4 py-4 shadow-sm",
+        "scroll-mt-24 gap-4 py-4 shadow-sm transition-colors duration-300",
         problem && problemBorderClass,
         screenOnly && "no-print",
-        highlighted && sectionSaveHighlightClass(true),
-        highlighted && "transition-colors duration-300"
+        sectionSaveHighlightClass(Boolean(highlighted)),
       )}
     >
       {showHeader ? (
         <CardHeader className="px-4 py-0">
           {title != null && title !== "" ? (
-            <CardTitle className="text-base font-semibold">{title}</CardTitle>
+            <CardTitle className="text-base font-semibold">
+              <h2 className="text-base font-semibold">{title}</h2>
+            </CardTitle>
           ) : (
             <span className="text-base font-semibold" />
           )}
           {corner}
         </CardHeader>
       ) : null}
-      {children != null ? <CardContent className="px-4">{children}</CardContent> : null}
+      {children != null ? (
+        <CardContent className="space-y-4 px-4">{children}</CardContent>
+      ) : null}
     </Card>
   )
 }

@@ -9,7 +9,7 @@ import type {
 } from "@/lib/actions/contacts"
 import { TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import { SectionCard } from "@/components/shared/section-card"
+import { SectionCard, SectionCards } from "@/components/shared/section-card"
 type OrganisationInitialValues = {
   organisationName: string
   organisationType: string | null
@@ -35,7 +35,7 @@ export function OrganisationForm({
 }: {
   action: (
     prevState: ContactsFormState,
-    formData: FormData
+    formData: FormData,
   ) => Promise<ContactsFormState>
   initialValues?: OrganisationInitialValues
   submitLabel: string
@@ -47,26 +47,26 @@ export function OrganisationForm({
   const [state, formAction, pending] = useActionState(action, {})
   const handledSave = useRef<string | null>(null)
   const [organisationName, setOrganisationName] = useState(
-    initialValues?.organisationName ?? ""
+    initialValues?.organisationName ?? "",
   )
   const [organisationType, setOrganisationType] = useState(
-    initialValues?.organisationType ?? ""
+    initialValues?.organisationType ?? "",
   )
   const [streetAddress, setStreetAddress] = useState(
-    initialValues?.streetAddress ?? ""
+    initialValues?.streetAddress ?? "",
   )
   const [postalAddress, setPostalAddress] = useState(
-    initialValues?.postalAddress ?? ""
+    initialValues?.postalAddress ?? "",
   )
   const [phone, setPhone] = useState(initialValues?.phone ?? "")
   const [fax, setFax] = useState(initialValues?.fax ?? "")
   const [faxEmail, setFaxEmail] = useState(initialValues?.faxEmail ?? "")
   const [email, setEmail] = useState(initialValues?.email ?? "")
   const [claimsEmail, setClaimsEmail] = useState(
-    initialValues?.claimsEmail ?? ""
+    initialValues?.claimsEmail ?? "",
   )
   const [secureMessaging, setSecureMessaging] = useState(
-    initialValues?.secureMessaging ?? ""
+    initialValues?.secureMessaging ?? "",
   )
   const [website, setWebsite] = useState(initialValues?.website ?? "")
 
@@ -113,21 +113,24 @@ export function OrganisationForm({
     <form action={formAction} className="space-y-6">
       {onSaved ? <input type="hidden" name="stay_on_page" value="1" /> : null}
 
-      <SectionCard title="Organisation details">
-<TextField
+      <SectionCards>
+        <SectionCard title="Organisation details">
+          <TextField
             id="organisation_name"
             name="organisation_name"
             label="Organisation name"
             required
             value={organisationName}
             onChange={setOrganisationName}
-          /><TextField
+          />
+          <TextField
             id="organisation_type"
             name="organisation_type"
             label="Organisation type"
             value={organisationType}
             onChange={setOrganisationType}
-          /><div className="grid gap-4 sm:grid-cols-2">
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
             <TextField
               id="street_address"
               name="street_address"
@@ -142,7 +145,8 @@ export function OrganisationForm({
               value={postalAddress}
               onChange={setPostalAddress}
             />
-          </div><div className="grid gap-4 sm:grid-cols-2">
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
             <TextField
               id="phone"
               name="phone"
@@ -157,7 +161,8 @@ export function OrganisationForm({
               value={fax}
               onChange={setFax}
             />
-          </div><TextField
+          </div>
+          <TextField
             id="fax_email"
             name="fax_email"
             label="Fax email"
@@ -165,7 +170,8 @@ export function OrganisationForm({
             value={faxEmail}
             onChange={setFaxEmail}
             placeholder="e.g. fax@organisation.com.au"
-          /><div className="grid gap-4 sm:grid-cols-2">
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
             <TextField
               id="email"
               name="email"
@@ -182,7 +188,8 @@ export function OrganisationForm({
               value={claimsEmail}
               onChange={setClaimsEmail}
             />
-          </div><div className="grid gap-4 sm:grid-cols-2">
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
             <TextField
               id="secure_messaging"
               name="secure_messaging"
@@ -197,12 +204,14 @@ export function OrganisationForm({
               value={website}
               onChange={setWebsite}
             />
-          </div>{state.error ? (
+          </div>
+          {state.error ? (
             <p className="text-sm text-destructive" role="alert">
               {state.error}
             </p>
           ) : null}
-</SectionCard>
+        </SectionCard>
+      </SectionCards>
 
       <div className="flex gap-3">
         <Button type="submit" disabled={pending} className="min-h-11">

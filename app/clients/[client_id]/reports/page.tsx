@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { and, eq, ne } from "drizzle-orm"
 
 import { AppShell } from "@/components/app-shell"
+import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
@@ -50,15 +51,16 @@ export default async function ClientReportsPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName, preferredName: clients.preferredName,
+      lastName: clients.lastName,
+      preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
       and(
         eq(clients.clientId, clientId),
         eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
-      )
+        eq(clients.isActive, true),
+      ),
     )
     .limit(1)
 
@@ -79,31 +81,32 @@ export default async function ClientReportsPage({
     .from(simpleReports)
     .leftJoin(
       reportTypes,
-      eq(simpleReports.reportTypeId, reportTypes.reportTypeId)
+      eq(simpleReports.reportTypeId, reportTypes.reportTypeId),
     )
     .leftJoin(
       fundingApprovals,
-      eq(simpleReports.fundingApprovalId, fundingApprovals.fundingApprovalId)
+      eq(simpleReports.fundingApprovalId, fundingApprovals.fundingApprovalId),
     )
     .leftJoin(
       fundingApprovalTypes,
       eq(
         fundingApprovals.fundingApprovalTypeId,
-        fundingApprovalTypes.fundingApprovalTypeId
-      )
+        fundingApprovalTypes.fundingApprovalTypeId,
+      ),
     )
     .where(
       and(
         eq(simpleReports.clientId, clientId),
         eq(simpleReports.practiceId, context.practiceId),
         eq(simpleReports.isCurrentVersion, true),
-        ne(simpleReports.reportStatus, "deleted")
-      )
+        ne(simpleReports.reportStatus, "deleted"),
+      ),
     )
 
   const sageSrReportRows = await db
     .select({
-      sageSrDiagnosticReportId: sageSrDiagnosticReports.sageSrDiagnosticReportId,
+      sageSrDiagnosticReportId:
+        sageSrDiagnosticReports.sageSrDiagnosticReportId,
       reportStatus: sageSrDiagnosticReports.reportStatus,
       reportDate: sageSrDiagnosticReports.reportDate,
       createdAt: sageSrDiagnosticReports.createdAt,
@@ -113,8 +116,8 @@ export default async function ClientReportsPage({
       and(
         eq(sageSrDiagnosticReports.clientId, clientId),
         eq(sageSrDiagnosticReports.practiceId, context.practiceId),
-        eq(sageSrDiagnosticReports.isCurrentVersion, true)
-      )
+        eq(sageSrDiagnosticReports.isCurrentVersion, true),
+      ),
     )
 
   const reports: ClientReportRow[] = [
@@ -145,7 +148,7 @@ export default async function ClientReportsPage({
         reportDate: row.reportDate,
         createdAt: row.createdAt,
         fundingApprovalLabel: "—",
-      })
+      }),
     ),
   ].sort((a, b) => {
     // Mirrors the previous single-query orderBy(desc(reportDate), desc(createdAt)) —
@@ -163,52 +166,53 @@ export default async function ClientReportsPage({
 
   return (
     <AppShell>
-      <PageHeader
-        page="/clients/[client_id]/reports"
-        data={{ clientId, clientName }}
-        kicker="Reports"
-        title={clientName}
-        summary={`${reports.length} report${reports.length === 1 ? "" : "s"}`}
-        action={
-          <Button asChild>
-            <Link
-              href={`/clients/${clientId}/reports/new`}
-            >
-              Add report
-            </Link>
-          </Button>
-        }
-      />
-
-      <RecordList
-        page="/clients/[client_id]/reports"
-        empty="No reports yet."
-        columns={[
-          { id: "date", label: "Report date", part: "name" },
-          { id: "type", label: "Type", part: "fact" },
-          { id: "status", label: "Status", part: "status" },
-          { id: "funding", label: "Funding Approval", part: "hidden" },
-        ]}
-        items={reports.map((report) => {
-          const reportPath =
-            report.kind === "sage_sr"
-              ? `/clients/${clientId}/reports/sage-sr/${report.id}`
-              : `/clients/${clientId}/reports/${report.id}`
-          return {
-            key: `${report.kind}-${report.id}`,
-            href: reportPath,
-            cells: {
-              date: report.reportDate ? formatDisplayDate(report.reportDate) : "—",
-              type: report.reportTypeLabel,
-              status: {
-                status: report.reportStatus === "finalised" ? "finalised" : "draft",
-                statusMap: REPORT_STATUS_CONFIG,
-              },
-              funding: report.fundingApprovalLabel,
-            },
+      <PageBody page="/clients/[client_id]/reports">
+        <PageHeader
+          page="/clients/[client_id]/reports"
+          data={{ clientId, clientName }}
+          kicker="Reports"
+          title={clientName}
+          summary={`${reports.length} report${reports.length === 1 ? "" : "s"}`}
+          action={
+            <Button asChild>
+              <Link href={`/clients/${clientId}/reports/new`}>Add report</Link>
+            </Button>
           }
-        })}
-      />
+        />
+
+        <RecordList
+          page="/clients/[client_id]/reports"
+          empty="No reports yet."
+          columns={[
+            { id: "date", label: "Report date", part: "name" },
+            { id: "type", label: "Type", part: "fact" },
+            { id: "status", label: "Status", part: "status" },
+            { id: "funding", label: "Funding Approval", part: "hidden" },
+          ]}
+          items={reports.map((report) => {
+            const reportPath =
+              report.kind === "sage_sr"
+                ? `/clients/${clientId}/reports/sage-sr/${report.id}`
+                : `/clients/${clientId}/reports/${report.id}`
+            return {
+              key: `${report.kind}-${report.id}`,
+              href: reportPath,
+              cells: {
+                date: report.reportDate
+                  ? formatDisplayDate(report.reportDate)
+                  : "—",
+                type: report.reportTypeLabel,
+                status: {
+                  status:
+                    report.reportStatus === "finalised" ? "finalised" : "draft",
+                  statusMap: REPORT_STATUS_CONFIG,
+                },
+                funding: report.fundingApprovalLabel,
+              },
+            }
+          })}
+        />
+      </PageBody>
     </AppShell>
   )
 }

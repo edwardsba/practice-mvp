@@ -5,7 +5,7 @@ import {
   DetailList,
   EmptyValue,
 } from "@/components/shared/details"
-import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { DocumentMenu } from "@/components/shared/document-menu"
 import type { CrisisPlanEmailVariables } from "@/lib/email/crisis-plan-templates"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
@@ -77,7 +77,7 @@ export function CrisisPlanView({
       <SectionCard
         title="Crisis plan details"
         corner={
-          <CardCorner>
+          <>
             {editHref ? <CardEditLink href={editHref} /> : null}
             <DocumentMenu
               label="Crisis plan menu"
@@ -96,7 +96,7 @@ export function CrisisPlanView({
               }
               autoOpenSend={autoOpenSend}
             />
-          </CardCorner>
+          </>
         }
       >
         <DetailList>

@@ -4,7 +4,7 @@ import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
@@ -59,11 +59,7 @@ export default async function PractitionerPage() {
 
         <SectionCard
           title="Practitioner details"
-          corner={
-            <CardCorner>
-              <CardEditLink href="/practitioner/edit" />
-            </CardCorner>
-          }
+          corner={<CardEditLink href="/practitioner/edit" />}
         >
           <DetailList>
             <DetailLine

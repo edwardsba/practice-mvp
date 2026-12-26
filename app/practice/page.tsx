@@ -2,7 +2,7 @@ import { getPractice } from "@/app/practice/actions"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { SectionCard } from "@/components/shared/section-card"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 
@@ -39,11 +39,7 @@ export default async function PracticePage() {
 
         <SectionCard
           title="Practice details"
-          corner={
-            <CardCorner>
-              <CardEditLink href="/practice/edit" />
-            </CardCorner>
-          }
+          corner={<CardEditLink href="/practice/edit" />}
         >
           <DetailList>
             <DetailLine

@@ -16,7 +16,7 @@ import {
 } from "@/lib/contacts/professional-form-draft"
 import { SelectField, TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import { CardCorner, CardCornerButton } from "@/components/shared/card-corner"
+import { CardCornerButton } from "@/components/shared/card-corner"
 import {
   CardGroup,
   SectionCard,
@@ -328,11 +328,9 @@ export function ProfessionalForm({
         <SectionCard
           title="Organisations"
           corner={
-            <CardCorner>
-              <CardCornerButton onClick={handleCreateOrganisationClick}>
-                Create Organisation
-              </CardCornerButton>
-            </CardCorner>
+            <CardCornerButton onClick={handleCreateOrganisationClick}>
+              Create Organisation
+            </CardCornerButton>
           }
         >
           <div className="space-y-4">

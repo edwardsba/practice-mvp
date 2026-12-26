@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { CardCorner } from "@/components/shared/card-corner/card-corner"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { sectionSaveHighlightClass } from "@/lib/ui/section-form-panel"
 import { problemBorderClass } from "@/lib/ui/status-colours"
@@ -47,7 +48,7 @@ export function SectionCard({
           ) : (
             <span className="text-base font-semibold" />
           )}
-          {corner}
+          {corner ? <CardCorner>{corner}</CardCorner> : null}
         </CardHeader>
       ) : null}
       {children != null ? (

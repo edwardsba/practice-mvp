@@ -387,24 +387,6 @@ const EXCEPTIONS: Exception[] = [
     reason: "RecordList",
   },
   {
-    file: "components/client-background/demographics-section.tsx",
-    component: "DemographicsSection",
-    classes: "max-w-xl min-w-0 space-y-6",
-    reason: "a form column inside a panel, not the page column",
-  },
-  {
-    file: "components/client-background/demographics-section.tsx",
-    component: "LivingSituationSection",
-    classes: "max-w-xl min-w-0 space-y-6",
-    reason: "a form column inside a panel, not the page column",
-  },
-  {
-    file: "components/client-background/demographics-section.tsx",
-    component: "DemographicsReadOnly",
-    classes: "max-w-xl space-y-6",
-    reason: "a form column inside a panel, not the page column",
-  },
-  {
     file: "components/shared/side-panel.tsx",
     component: "SidePanel",
     classes:
@@ -603,7 +585,10 @@ function propHost(
           ? parent.tagName.getText()
           : ""
       ts.forEachChild(node, (child) =>
-        visit(child, tag ? { component: tag, prop: node.name.getText() } : host),
+        visit(
+          child,
+          tag ? { component: tag, prop: node.name.getText() } : host,
+        ),
       )
       return
     }
@@ -637,8 +622,11 @@ function visibleEdge(tokens: string[]): boolean {
     )
       return false
     if (bare === "border" || /^border-\d/.test(bare)) return true
+    if (bare === "border-x" || bare === "border-y") {
+      return tokens.includes("border-x") && tokens.includes("border-y")
+    }
     if (bare.startsWith("border-")) {
-      if (/^border-[tblrxy](?:-|$)/.test(bare)) return false
+      if (/^border-[tblr](?:-|$)/.test(bare)) return false
       if (bare === "border-collapse" || bare.startsWith("border-spacing"))
         return false
       if (/^border-(?:solid|dashed|dotted|double|hidden|none)$/.test(bare))
@@ -754,7 +742,9 @@ function readPages(
 ): string[] | null {
   const page = attribute(element, "page")
   if (page.status === "known") return [page.value]
-  const same = elementsOf(parsed).filter((item) => item.localName === element.localName)
+  const same = elementsOf(parsed).filter(
+    (item) => item.localName === element.localName,
+  )
   const target = same.indexOf(element)
   let seen = -1
   let found: string[] | null = null
@@ -1073,9 +1063,7 @@ export function checkSectionCardSource(rel: string, source: string): string[] {
         !nearestStack(element) &&
         (pageUsesAppShell(parsed) || !rel.endsWith("/page.tsx"))
       ) {
-        hits.push(
-          `${rel}: ${element.realName} is not in SectionCards or PageBody`,
-        )
+        hits.push(`${rel}: a card's parent must be the stack`)
       }
     }
 
@@ -1197,7 +1185,200 @@ export function checkSectionCardSource(rel: string, source: string): string[] {
     }
   }
 
+  hits.push(...createElementBoxes(rel, parsed))
+  hits.push(...handMadeFolds(rel, parsed))
+  hits.push(...cornerControlsOutOfPlace(rel, parsed))
+  for (const binding of collectImports(parsed)) {
+    if (
+      (binding.imported === "CardCorner" || binding.local === "CardCorner") &&
+      !rel.startsWith("components/shared/")
+    ) {
+      hits.push(`${rel}: CardCorner imported outside components/shared`)
+    }
+  }
+
   return [...new Set(hits)]
+}
+
+function createElementBoxes(rel: string, parsed: ParsedSource): string[] {
+  const hits: string[] = []
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression
+      const isCreate =
+        (ts.isIdentifier(callee) && callee.text === "createElement") ||
+        (ts.isPropertyAccessExpression(callee) &&
+          callee.name.text === "createElement")
+      const props = node.arguments[1]
+      if (isCreate && props && ts.isObjectLiteralExpression(props)) {
+        for (const prop of props.properties) {
+          if (
+            !ts.isPropertyAssignment(prop) ||
+            prop.name.getText() !== "className"
+          )
+            continue
+          const resolved = resolveAllStaticStrings(prop.initializer, parsed)
+          const classes =
+            resolved.status === "known"
+              ? resolved.values.join(" ")
+              : prop.initializer.getText()
+          if (
+            resolved.status !== "known" &&
+            /border|ring|outline|shadow/.test(classes)
+          ) {
+            hits.push(`${rel}: classes cannot be read`)
+          }
+          if (visibleEdge(classes.split(/\s+/).filter(Boolean))) {
+            hits.push(`${rel}: hand-made box`)
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(parsed.sf)
+  return hits
+}
+
+function handMadeFolds(rel: string, parsed: ParsedSource): string[] {
+  if (rel.startsWith("components/shared/section-card/")) return []
+  const hits: string[] = []
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isFunctionDeclaration(node) ||
+      ts.isFunctionExpression(node) ||
+      ts.isArrowFunction(node)
+    ) {
+      const text = node.getText()
+      const states: { state: string; set: string }[] = []
+      const findState = (inner: ts.Node) => {
+        if (
+          ts.isVariableDeclaration(inner) &&
+          inner.initializer &&
+          ts.isCallExpression(inner.initializer) &&
+          inner.initializer.expression.getText().endsWith("useState") &&
+          ts.isArrayBindingPattern(inner.name) &&
+          inner.name.elements.length >= 2
+        ) {
+          const state = inner.name.elements[0]
+          const set = inner.name.elements[1]
+          if (
+            state &&
+            set &&
+            ts.isBindingElement(state) &&
+            ts.isBindingElement(set) &&
+            ts.isIdentifier(state.name) &&
+            ts.isIdentifier(set.name)
+          ) {
+            states.push({ state: state.name.text, set: set.name.text })
+          }
+        }
+        ts.forEachChild(inner, findState)
+      }
+      findState(node)
+      for (const { state, set } of states) {
+        const toggled =
+          text.includes(`${set}(!${state})`) ||
+          text.includes(`${set}(! ${state})`) ||
+          new RegExp(`${set}\\(\\s*\\(?\\s*\\w+\\s*\\)?\\s*=>\\s*!`).test(text)
+        if (!toggled) continue
+        if (!/<button\b|<Button\b/.test(text)) continue
+        if (/aria-expanded|aria-haspopup|createPortal/.test(text)) continue
+        const decides =
+          new RegExp(`\\b${state}\\s*\\?`).test(text) ||
+          new RegExp(`\\b${state}\\s*&&`).test(text) ||
+          new RegExp(`hidden=\\{!?${state}`).test(text) ||
+          (text.includes(state) && /className=\{[^}]*hidden/.test(text))
+        if (!decides) continue
+        const opensShared =
+          /\b(SidePanel|Dialog|Sheet|DropdownMenu|ConfirmDialog|SendEmailPanel|RecordPanel)\b/.test(
+            text,
+          ) && new RegExp(`\\b(open|isOpen)=\\{${state}\\}`).test(text)
+        if (opensShared) continue
+        if (
+          rel === "components/practitioner/membership-form.tsx" &&
+          state === "showCreatePractice"
+        ) {
+          usedExceptions.add(
+            "components/practitioner/membership-form.tsx|MembershipForm|showCreatePractice",
+          )
+          continue
+        }
+        hits.push(`${rel}: hand-made fold`)
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(parsed.sf)
+  return hits
+}
+
+function insideNamedAttribute(
+  parsed: ParsedSource,
+  element: JsxElementInfo,
+  attributeName: string,
+): boolean {
+  const same = elementsOf(parsed).filter(
+    (item) => item.localName === element.localName,
+  )
+  const target = same.indexOf(element)
+  let seen = -1
+  let found = false
+  const visit = (node: ts.Node, inAttr: boolean) => {
+    if (found) return
+    if (ts.isJsxAttribute(node) && node.name.getText() === attributeName) {
+      ts.forEachChild(node, (child) => visit(child, true))
+      return
+    }
+    if (
+      (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
+      node.tagName.getText() === element.localName
+    ) {
+      seen += 1
+      if (seen === target) found = inAttr
+    }
+    ts.forEachChild(node, (child) => visit(child, inAttr))
+  }
+  visit(parsed.sf, false)
+  return found
+}
+
+function cornerControlsOutOfPlace(rel: string, parsed: ParsedSource): string[] {
+  if (rel.startsWith("components/shared/")) return []
+  const controls = new Set([
+    "CardEditLink",
+    "CardEditButton",
+    "CardCornerLink",
+    "CardCornerButton",
+    "DocumentMenu",
+    "ClientMenu",
+  ])
+  const hits: string[] = []
+  for (const element of elementsOf(parsed)) {
+    if (!controls.has(element.realName)) continue
+    if (insideNamedAttribute(parsed, element, "corner")) continue
+    const owner = enclosingComponent(parsed, element)
+    const returnedOnlyIntoCorner =
+      owner &&
+      elementsOf(parsed).some(
+        (use) =>
+          use.realName === owner && insideNamedAttribute(parsed, use, "corner"),
+      )
+    if (returnedOnlyIntoCorner) continue
+    hits.push(`${rel}: ${element.realName} is not in a corner`)
+  }
+  return hits
+}
+
+function allowedBetweenCardAndStack(parent: JsxElementInfo): boolean {
+  if (parent.realName === "form") return true
+  const id = attribute(parent, "id")
+  return (
+    id.status !== "absent" &&
+    attribute(parent, "className").status === "absent" &&
+    attribute(parent, "style").status === "absent" &&
+    !parent.classNameUnknown
+  )
 }
 
 function nearestStack(element: JsxElementInfo): boolean {
@@ -1205,6 +1386,7 @@ function nearestStack(element: JsxElementInfo): boolean {
   while (parent) {
     if (STACKS.has(parent.realName)) return true
     if (CARD_OWNERS.has(parent.realName)) return false
+    if (!allowedBetweenCardAndStack(parent)) return false
     parent = parent.parent
   }
   return false
@@ -1348,7 +1530,10 @@ function propHostForUse(
           ? parent.tagName.getText()
           : ""
       ts.forEachChild(node, (child) =>
-        visit(child, tag ? { component: tag, prop: node.name.getText() } : host),
+        visit(
+          child,
+          tag ? { component: tag, prop: node.name.getText() } : host,
+        ),
       )
       return
     }
@@ -1607,6 +1792,23 @@ caught(
   `import { FoldingCard } from "@/components/shared/section-card"\nexport function Page({ page }: { page: string }) { return <FoldingCard page={page} title="A" /> }\n// page="/clients/[client_id]/background"`,
   "cannot be read",
 )
+caught(
+  `import { useState } from "react"\nfunction More() { const [open, setOpen] = useState(false); return <><button onClick={() => setOpen(!open)}>More</button>{open ? <p>x</p> : null}</> }\nexport function Page() { return <More /> }`,
+  "hand-made fold",
+)
+caught(
+  `import { SectionCard, SectionCards } from "@/components/shared/section-card"\nexport function Page() { return <SectionCards><div className="mt-8"><SectionCard title="A" /></div></SectionCards> }`,
+  "a card's parent must be the stack",
+  "components/example.tsx",
+)
+caught(
+  `export function Page() { return <div className="border-x border-y">x</div> }`,
+  "hand-made box",
+)
+caught(
+  `import { createElement } from "react"\nexport function Page() { return createElement("div", { className: "rounded-lg border p-4" }) }`,
+  "hand-made box",
+)
 
 const correct = `
 import { PageBody } from "@/components/shared/page-body"
@@ -1641,6 +1843,18 @@ failures.push(...followCardParents())
 failures.push(...checkSignedInPages())
 
 const stale = EXCEPTIONS.filter((row) => !usedExceptions.has(exceptionKey(row)))
+if (
+  !usedExceptions.has(
+    "components/practitioner/membership-form.tsx|MembershipForm|showCreatePractice",
+  )
+) {
+  stale.push({
+    file: "components/practitioner/membership-form.tsx",
+    component: "MembershipForm",
+    classes: "showCreatePractice",
+    reason: "waiting for Ben",
+  })
+}
 assert.deepEqual(failures, [], failures.join("\n"))
 assert.deepEqual(
   stale.map((row) => `${row.file} ${row.classes}`),

@@ -6,11 +6,7 @@ import { ClientSummaryPanel } from "@/app/clients/[client_id]/client-summary-men
 import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { ClientAgreementCard } from "@/components/clients/client-agreement-card"
 import { ClientContactDetailsCard } from "@/components/clients/client-contact-details-card"
-import {
-  CardCorner,
-  CardCornerLink,
-  CardEditLink,
-} from "@/components/shared/card-corner"
+import { CardCornerLink, CardEditLink } from "@/components/shared/card-corner"
 import { SectionCard } from "@/components/shared/section-card"
 import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
 import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
@@ -331,11 +327,9 @@ export default async function ClientDetailPage({
           <SectionCard
             title="Emergency details"
             corner={
-              <CardCorner>
-                <CardEditLink
-                  href={buildEditDetailsHref(clientId, "emergency")}
-                />
-              </CardCorner>
+              <CardEditLink
+                href={buildEditDetailsHref(clientId, "emergency")}
+              />
             }
           >
             <DetailStack>
@@ -410,11 +404,9 @@ export default async function ClientDetailPage({
           <SectionCard
             title="Referrals and funding"
             corner={
-              <CardCorner>
-                <CardCornerLink href={`/clients/${clientId}/claims`}>
-                  Open ›
-                </CardCornerLink>
-              </CardCorner>
+              <CardCornerLink href={`/clients/${clientId}/claims`}>
+                Open ›
+              </CardCornerLink>
             }
           >
             <ReferralFundingQuickView
@@ -426,11 +418,9 @@ export default async function ClientDetailPage({
           <SectionCard
             title="Background and history"
             corner={
-              <CardCorner>
-                <CardCornerLink href={`/clients/${clientId}/background`}>
-                  Open ›
-                </CardCornerLink>
-              </CardCorner>
+              <CardCornerLink href={`/clients/${clientId}/background`}>
+                Open ›
+              </CardCornerLink>
             }
           >
             <DetailList>
@@ -463,11 +453,9 @@ export default async function ClientDetailPage({
           <SectionCard
             title="Diagnosis and treatment plan"
             corner={
-              <CardCorner>
-                <CardCornerLink href={treatmentPlanHref}>
-                  {activeTreatmentPlan ? "Open ›" : "Create ›"}
-                </CardCornerLink>
-              </CardCorner>
+              <CardCornerLink href={treatmentPlanHref}>
+                {activeTreatmentPlan ? "Open ›" : "Create ›"}
+              </CardCornerLink>
             }
           >
             <DetailList>
@@ -510,13 +498,11 @@ export default async function ClientDetailPage({
           <SectionCard
             title="Progress"
             corner={
-              <CardCorner>
-                <CardCornerLink
-                  href={`/clients/${clientId}/assessments/feedback`}
-                >
-                  Open ›
-                </CardCornerLink>
-              </CardCorner>
+              <CardCornerLink
+                href={`/clients/${clientId}/assessments/feedback`}
+              >
+                Open ›
+              </CardCornerLink>
             }
           >
             <DetailList>

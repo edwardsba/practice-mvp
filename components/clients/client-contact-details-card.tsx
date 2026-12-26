@@ -3,7 +3,7 @@
 import { useState } from "react"
 
 import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
-import { CardCorner, CardEditButton } from "@/components/shared/card-corner"
+import { CardEditButton } from "@/components/shared/card-corner"
 import { SectionCard } from "@/components/shared/section-card"
 import {
   DetailLine,
@@ -43,9 +43,13 @@ export function ClientContactDetailsCard({
   const { highlightClass, triggerHighlight } = useSectionHighlight()
 
   const contact =
-    contactOverride?.basis === initialContact ? contactOverride.value : initialContact
+    contactOverride?.basis === initialContact
+      ? contactOverride.value
+      : initialContact
   const identity =
-    identityOverride?.basis === initialIdentity ? identityOverride.value : initialIdentity
+    identityOverride?.basis === initialIdentity
+      ? identityOverride.value
+      : initialIdentity
 
   const communicationLine = formatCommunicationSummary({
     commsOptOut: contact.commsOptOut,
@@ -61,11 +65,7 @@ export function ClientContactDetailsCard({
       <SectionCard
         title="Contact details"
         highlighted={Boolean(highlightClass("contact"))}
-        corner={
-          <CardCorner>
-            <CardEditButton onClick={() => setOpen(true)} />
-          </CardCorner>
-        }
+        corner={<CardEditButton onClick={() => setOpen(true)} />}
       >
         <DetailList>
           <DetailLine
@@ -104,8 +104,14 @@ export function ClientContactDetailsCard({
           identity={identity}
           initialSection="contact"
           onSaved={(updated) => {
-            setContactOverride({ basis: initialContact, value: updated.contact })
-            setIdentityOverride({ basis: initialIdentity, value: updated.identity })
+            setContactOverride({
+              basis: initialContact,
+              value: updated.contact,
+            })
+            setIdentityOverride({
+              basis: initialIdentity,
+              value: updated.identity,
+            })
             triggerHighlight("contact")
           }}
           onClose={() => setOpen(false)}

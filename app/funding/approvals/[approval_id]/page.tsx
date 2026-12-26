@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
 import { SectionCard } from "@/components/shared/section-card"
@@ -182,11 +182,7 @@ export default async function FundingApprovalDetailPage({
 
         <SectionCard
           title="Approval details"
-          corner={
-            <CardCorner>
-              <CardEditLink href={editHref} />
-            </CardCorner>
-          }
+          corner={<CardEditLink href={editHref} />}
         >
           <DetailList>
             <DetailLine

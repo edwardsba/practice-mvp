@@ -2,7 +2,7 @@ import Link from "next/link"
 
 import { ReportDocument } from "@/components/report/report-document"
 import { AssessmentSummaryMethodologyNote } from "@/components/report/assessment-summary-methodology-note"
-import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { DocumentMenu } from "@/components/shared/document-menu"
 import type { ReportEmailVariables } from "@/lib/email/report-templates"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
@@ -59,24 +59,51 @@ export function SavedReportView({
 
   return (
     <SectionCards>
-      <SectionCard title="Status" screenOnly>
-        {!isFinalised ? (
-          <CardCorner>
-            <CardEditLink
-              href={`/clients/${clientId}/reports/${reportId}/edit`}
-            >
-              Continue editing
-            </CardEditLink>
-            <DocumentMenu
-              label="Report menu"
-              downloadHref={`/api/reports/${reportId}/pdf`}
-            />
-          </CardCorner>
-        ) : isCurrentVersion ? (
-          <CardCorner>
-            <CardEditLink
-              href={`/clients/${clientId}/reports/${reportId}/edit`}
-            />
+      <SectionCard
+        title="Status"
+        screenOnly
+        corner={
+          !isFinalised ? (
+            <>
+              <CardEditLink
+                href={`/clients/${clientId}/reports/${reportId}/edit`}
+              >
+                Continue editing
+              </CardEditLink>
+              <DocumentMenu
+                label="Report menu"
+                downloadHref={`/api/reports/${reportId}/pdf`}
+              />
+            </>
+          ) : isCurrentVersion ? (
+            <>
+              <CardEditLink
+                href={`/clients/${clientId}/reports/${reportId}/edit`}
+              />
+              <DocumentMenu
+                label="Report menu"
+                downloadHref={`/api/reports/${reportId}/pdf`}
+                sendLabel={isFinalised ? "Send report" : undefined}
+                sendDisabledReason={
+                  isFinalised && !defaultSendTo
+                    ? "No recipient address on file"
+                    : null
+                }
+                send={
+                  isFinalised && defaultSendTo && templateVariables
+                    ? {
+                        kind: "report",
+                        reportId,
+                        defaultTo: defaultSendTo,
+                        addressOptions: addressOptions ?? [],
+                        templateVariables,
+                      }
+                    : undefined
+                }
+                autoOpenSend={autoOpenSend}
+              />
+            </>
+          ) : (
             <DocumentMenu
               label="Report menu"
               downloadHref={`/api/reports/${reportId}/pdf`}
@@ -99,33 +126,9 @@ export function SavedReportView({
               }
               autoOpenSend={autoOpenSend}
             />
-          </CardCorner>
-        ) : (
-          <CardCorner>
-            <DocumentMenu
-              label="Report menu"
-              downloadHref={`/api/reports/${reportId}/pdf`}
-              sendLabel={isFinalised ? "Send report" : undefined}
-              sendDisabledReason={
-                isFinalised && !defaultSendTo
-                  ? "No recipient address on file"
-                  : null
-              }
-              send={
-                isFinalised && defaultSendTo && templateVariables
-                  ? {
-                      kind: "report",
-                      reportId,
-                      defaultTo: defaultSendTo,
-                      addressOptions: addressOptions ?? [],
-                      templateVariables,
-                    }
-                  : undefined
-              }
-              autoOpenSend={autoOpenSend}
-            />
-          </CardCorner>
-        )}
+          )
+        }
+      >
         <DetailList>
           <DetailLine
             label="Linked funding approval"

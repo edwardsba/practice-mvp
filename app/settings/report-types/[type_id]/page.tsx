@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { SectionCard } from "@/components/shared/section-card"
 import { DetailLine, DetailList } from "@/components/shared/details"
 import { getReportTypeById } from "@/lib/actions/report-types"
@@ -42,9 +42,7 @@ export default async function ReportTypeDetailPage({
         <SectionCard
           title="Details"
           corner={
-            <CardCorner>
-              <CardEditLink href={`/settings/report-types/${typeId}/edit`} />
-            </CardCorner>
+            <CardEditLink href={`/settings/report-types/${typeId}/edit`} />
           }
         >
           <DetailList>

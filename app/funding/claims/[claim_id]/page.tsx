@@ -3,11 +3,7 @@ import { notFound } from "next/navigation"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import {
-  CardCorner,
-  CardCornerLink,
-  CardEditLink,
-} from "@/components/shared/card-corner"
+import { CardCornerLink, CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import {
   APPOINTMENT_STATUS_CONFIG,
@@ -83,14 +79,7 @@ export default async function ClaimDetailPage({
           summary={claim.claimTypeName}
         />
 
-        <SectionCard
-          title="Overview"
-          corner={
-            <CardCorner>
-              <CardEditLink href={editHref} />
-            </CardCorner>
-          }
-        >
+        <SectionCard title="Overview" corner={<CardEditLink href={editHref} />}>
           <DetailList>
             <DetailLine
               label="Client"
@@ -166,13 +155,9 @@ export default async function ClaimDetailPage({
         <SectionCard
           title="Funding approvals"
           corner={
-            <CardCorner>
-              <CardCornerLink
-                href={`/funding/approvals/new?claimId=${claimId}`}
-              >
-                Add funding approval
-              </CardCornerLink>
-            </CardCorner>
+            <CardCornerLink href={`/funding/approvals/new?claimId=${claimId}`}>
+              Add funding approval
+            </CardCornerLink>
           }
         >
           <RecordList

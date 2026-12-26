@@ -6,7 +6,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { SageSrDiagnosticReportContentView } from "@/components/report/sage-sr-diagnostic-report-content-view"
-import { CardCorner } from "@/components/shared/card-corner"
+
 import { DocumentMenu } from "@/components/shared/document-menu"
 import { SectionCard } from "@/components/shared/section-card"
 import { StatusBadge } from "@/components/ui/status-badge"
@@ -122,9 +122,11 @@ export default async function SavedSageSrDiagnosticReportPage({
           />
         </div>
 
-        <SectionCard title="Status" screenOnly>
-          {isFinalised ? (
-            <CardCorner>
+        <SectionCard
+          title="Status"
+          screenOnly
+          corner={
+            isFinalised ? (
               <DocumentMenu
                 label="Report menu"
                 downloadHref={`/api/sage-sr-diagnostic-reports/${reportId}/pdf`}
@@ -147,8 +149,9 @@ export default async function SavedSageSrDiagnosticReportPage({
                   },
                 }}
               />
-            </CardCorner>
-          ) : null}
+            ) : undefined
+          }
+        >
           <DetailList>
             <DetailLine
               label="Report date"

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 
-import { CardCorner, CardCornerButton } from "@/components/shared/card-corner"
+import { CardCornerButton } from "@/components/shared/card-corner"
 import { SectionCard } from "@/components/shared/section-card"
 
 /**
@@ -28,14 +28,12 @@ export function ClientEditExpandCard({
       id={id}
       title={title}
       corner={
-        <CardCorner>
-          <CardCornerButton
-            expanded={expanded}
-            onClick={() => setExpanded((value) => !value)}
-          >
-            {expanded ? "Collapse ⌃" : "Expand ⌄"}
-          </CardCornerButton>
-        </CardCorner>
+        <CardCornerButton
+          expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          {expanded ? "Collapse ⌃" : "Expand ⌄"}
+        </CardCornerButton>
       }
     >
       {expanded ? expandedContent : children}

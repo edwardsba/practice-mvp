@@ -17,7 +17,7 @@ import {
   ValueLink,
 } from "@/components/shared/details"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
-import { CardCorner, CardEditButton } from "@/components/shared/card-corner"
+import { CardEditButton } from "@/components/shared/card-corner"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/ui/button"
@@ -191,11 +191,7 @@ export function AppointmentDetails({
       <SectionCards>
         <SectionCard
           title="Details"
-          corner={
-            <CardCorner>
-              <CardEditButton onClick={onEdit} />
-            </CardCorner>
-          }
+          corner={<CardEditButton onClick={onEdit} />}
         >
           <DetailList>
             <DetailLine

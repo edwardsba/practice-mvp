@@ -8,7 +8,7 @@ import {
   exportSessionNotePdfs,
   type ExportSessionNotesState,
 } from "@/app/session-notes/actions"
-import { CardCorner } from "@/components/shared/card-corner"
+
 import { MenuTriggerButton } from "@/components/shared/document-menu"
 import { SectionCard } from "@/components/shared/section-card"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
@@ -175,11 +175,7 @@ export function ClientSummaryPanel({
     <>
       <SectionCard
         title="Summary"
-        corner={
-          <CardCorner>
-            <ClientMenu menuContent={menuContent} />
-          </CardCorner>
-        }
+        corner={<ClientMenu menuContent={menuContent} />}
       >
         {children}
       </SectionCard>

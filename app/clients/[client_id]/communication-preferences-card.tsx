@@ -1,4 +1,4 @@
-import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import { DetailLine, DetailList } from "@/components/shared/details"
 import { RecordList } from "@/components/shared/record-list"
@@ -50,9 +50,7 @@ export function CommunicationPreferencesCard({
     <SectionCard
       title="Communication Preferences"
       corner={
-        <CardCorner>
-          <CardEditLink href={`/clients/${clientId}/edit?open=communication`} />
-        </CardCorner>
+        <CardEditLink href={`/clients/${clientId}/edit?open=communication`} />
       }
     >
       <div className="space-y-4">
@@ -63,7 +61,7 @@ export function CommunicationPreferencesCard({
               value={
                 <span
                   className={cn(
-                    preferences.commsOptOut && statusColours.problem.text
+                    preferences.commsOptOut && statusColours.problem.text,
                   )}
                 >
                   {formatOptOut(preferences.commsOptOut)}
@@ -73,7 +71,10 @@ export function CommunicationPreferencesCard({
           </DetailList>
           {preferences.commsOptOut ? (
             <p
-              className={cn("mt-3 px-3 py-2 text-sm", statusColours.problem.soft)}
+              className={cn(
+                "mt-3 px-3 py-2 text-sm",
+                statusColours.problem.soft,
+              )}
               role="status"
             >
               This client has opted out of all communications

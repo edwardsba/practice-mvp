@@ -40,9 +40,10 @@ export function PageBody({
       {items.map((child, index) => (
         <div
           key={index}
-          className={
-            index === 0 || (headerFirst && index === 1) ? undefined : "mt-4"
-          }
+          className={cn(
+            index === 0 || (headerFirst && index === 1) ? undefined : "mt-4",
+            "[&:not(:has(*))]:mt-0 [&:not(:has(*))]:hidden",
+          )}
         >
           {child}
         </div>

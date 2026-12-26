@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 
-import { CardCorner } from "@/components/shared/card-corner"
 import { SectionCard } from "@/components/shared/section-card"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { Button } from "@/components/ui/button"
@@ -37,15 +36,18 @@ export function ClientAgreementCard({
       <SectionCard
         title="Agreement"
         corner={
-          <CardCorner>
-            <StatusBadge status={model.status} statusMap={AGREEMENT_STATUS_CONFIG} />
-          </CardCorner>
+          <StatusBadge
+            status={model.status}
+            statusMap={AGREEMENT_STATUS_CONFIG}
+          />
         }
       >
         <div className="space-y-3">
           <p className="text-sm">{model.primaryLine}</p>
           {model.secondaryLine ? (
-            <p className="text-sm text-muted-foreground">{model.secondaryLine}</p>
+            <p className="text-sm text-muted-foreground">
+              {model.secondaryLine}
+            </p>
           ) : null}
           <div className="flex flex-col gap-2 sm:flex-row">
             {model.showSend ? (
@@ -59,10 +61,12 @@ export function ClientAgreementCard({
               </Button>
             ) : null}
             {model.showDownload && model.downloadAcceptanceId ? (
-              <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
-                <a
-                  href={`/api/agreements/${model.downloadAcceptanceId}/pdf`}
-                >
+              <Button
+                asChild
+                variant="outline"
+                className="min-h-11 w-full sm:w-auto"
+              >
+                <a href={`/api/agreements/${model.downloadAcceptanceId}/pdf`}>
                   Download PDF
                 </a>
               </Button>

@@ -4,7 +4,7 @@ import { useState } from "react"
 
 import { LongTextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
-import { CardCorner, CardCornerButton } from "@/components/shared/card-corner"
+import { CardCornerButton } from "@/components/shared/card-corner"
 import { SectionCard } from "@/components/shared/section-card"
 
 export function SessionNotesEditor({
@@ -33,22 +33,24 @@ export function SessionNotesEditor({
         title="Practitioner notes"
         corner={
           !readOnly ? (
-            <CardCorner>
-              <CardCornerButton onClick={() => setExpanded(true)}>Expand</CardCornerButton>
-            </CardCorner>
+            <CardCornerButton onClick={() => setExpanded(true)}>
+              Expand
+            </CardCornerButton>
           ) : undefined
         }
       >
-{expanded ? (
-            <p className="text-sm text-muted-foreground">Notes are open in fullscreen.</p>
-          ) : (
-            <LongTextField
-              id="session-notes-inline"
-              {...sharedFieldProps}
-              fullHeight="inline"
-            />
-          )}
-</SectionCard>
+        {expanded ? (
+          <p className="text-sm text-muted-foreground">
+            Notes are open in fullscreen.
+          </p>
+        ) : (
+          <LongTextField
+            id="session-notes-inline"
+            {...sharedFieldProps}
+            fullHeight="inline"
+          />
+        )}
+      </SectionCard>
 
       {expanded ? (
         <div className="no-print fixed inset-0 z-50 flex flex-col gap-3 bg-background p-4 sm:p-8">

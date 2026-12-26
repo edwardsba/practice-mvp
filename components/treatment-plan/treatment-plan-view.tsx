@@ -6,7 +6,7 @@ import {
   LongTextValue,
   ValueLink,
 } from "@/components/shared/details"
-import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { DocumentMenu } from "@/components/shared/document-menu"
 import type { TreatmentPlanEmailVariables } from "@/lib/email/treatment-plan-templates"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
@@ -109,7 +109,7 @@ export function TreatmentPlanView({
       <SectionCard
         title="Meta details"
         corner={
-          <CardCorner>
+          <>
             {editHref ? <CardEditLink href={editHref} /> : null}
             <DocumentMenu
               label="Treatment plan menu"
@@ -128,7 +128,7 @@ export function TreatmentPlanView({
               }
               autoOpenSend={autoOpenSend}
             />
-          </CardCorner>
+          </>
         }
       >
         <DetailList>

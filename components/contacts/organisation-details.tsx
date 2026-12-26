@@ -1,4 +1,4 @@
-import { CardCorner, CardEditLink } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
@@ -52,12 +52,10 @@ export function OrganisationDetails({
 
   return (
     <SectionCards>
-      <SectionCard title="Details">
-        {editHref ? (
-          <CardCorner>
-            <CardEditLink href={editHref} />
-          </CardCorner>
-        ) : null}
+      <SectionCard
+        title="Details"
+        corner={editHref ? <CardEditLink href={editHref} /> : undefined}
+      >
         <DetailList>
           <DetailLine
             label="Organisation name"

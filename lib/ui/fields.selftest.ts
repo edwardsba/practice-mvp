@@ -74,12 +74,18 @@ for (const id of ["sexual_orientation", "housing_type", "education_level", "work
   assert.match(demographics, new RegExp(`<SingleChoiceField[\\s\\S]*?id="${id}"`))
   assert.doesNotMatch(demographics, new RegExp(`<SelectField[\\s\\S]*?id="${id}"`))
 }
-assert.match(demographics, /sexualOrientationOther: sexualOrientation === "another"/)
+assert.match(
+  demographics,
+  /sexualOrientationOther:\s*sexualOrientation === "another"/,
+)
 assert.match(demographics, /value\.sexualOrientation === "another"/)
 assert.match(demographics, /withWorkStatus\(value, next as WorkStatus \| ""\)/)
 assert.match(demographics, /employedWorkStatus\(value\.workStatus\)/)
 assert.match(demographics, /value\.workStatus === "other"/)
-assert.match(demographics, /sexualOrientation: sexualOrientation as IdentityFields\["sexualOrientation"\]/)
+assert.match(
+  demographics,
+  /sexualOrientation:\s*sexualOrientation as IdentityFields\["sexualOrientation"\]/,
+)
 assert.match(demographics, /onChange=\{\(next\) => onChange\(\{ \.\.\.value, housingType: next \}\)\}/)
 assert.match(demographics, /onChange=\{\(next\) => onChange\(\{ \.\.\.value, level: next \}\)\}/)
 assert.match(

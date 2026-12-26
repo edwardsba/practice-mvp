@@ -86,7 +86,7 @@ export function FoldingCard({
         sectionSaveHighlightClass(Boolean(highlighted)),
       )}
     >
-      <CardHeader className="px-4 py-0">
+      <CardHeader className="grid-rows-1 items-center px-4 py-0">
         <FoldHeading
           open={open}
           disabled={notAsked}

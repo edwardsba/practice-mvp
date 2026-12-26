@@ -798,20 +798,18 @@ export default async function AssessmentResultDetailPage({
           ) : null}
         </SectionCard>
 
-        <div className="space-y-3">
-          <h2 className="text-lg font-semibold tracking-tight">
-            Question responses
-          </h2>
-          {answerSections.length > 0 ? (
-            <AnswerSections sections={answerSections} />
-          ) : (
-            <SectionCard>
-              <p className="text-sm text-muted-foreground">
-                No response data available.
-              </p>
-            </SectionCard>
-          )}
-        </div>
+        <h2 className="text-lg font-semibold tracking-tight">
+          Question responses
+        </h2>
+        {answerSections.length > 0 ? (
+          <AnswerSections sections={answerSections} />
+        ) : (
+          <SectionCard>
+            <p className="text-sm text-muted-foreground">
+              No response data available.
+            </p>
+          </SectionCard>
+        )}
       </PageBody>
     </AppShell>
   )

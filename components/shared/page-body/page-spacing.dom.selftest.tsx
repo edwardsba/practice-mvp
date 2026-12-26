@@ -7,6 +7,10 @@ import { show } from "@/lib/testing/real-dom"
 import assert from "node:assert/strict"
 
 import { PageBody } from "@/components/shared/page-body"
+
+function DrawsNothing() {
+  return null
+}
 import {
   CardGroup,
   SectionCard,
@@ -113,6 +117,24 @@ async function main() {
     "a later group keeps the thin line",
   )
   assert.ok(groups[1]?.className.includes("pt-4"), "16 px below the line")
+  await close()
+
+  close = await show(
+    <PageBody page="/clients/[client_id]">
+      <p id="before">Before</p>
+      <DrawsNothing />
+      <p id="after">After</p>
+    </PageBody>,
+  )
+  const empty = [...document.querySelectorAll("[data-page-body] > div")].find(
+    (node) => node.childNodes.length === 0 || !node.querySelector("*"),
+  )
+  assert.ok(empty, "a child that draws nothing still has a wrapper")
+  assert.equal(
+    empty?.className.includes("hidden"),
+    true,
+    "PageBody gives no gap to a child that draws nothing",
+  )
   await close()
 
   console.log("page-spacing.dom.selftest.tsx: ok")

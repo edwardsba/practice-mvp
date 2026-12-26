@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useActionState, useEffect, useMemo, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
@@ -45,7 +44,7 @@ import {
   type RelationshipToClient,
 } from "@/lib/client-background/types"
 import { personRoleLabel } from "@/lib/client-background/tree"
-import { Button } from "@/components/ui/button"
+import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import {
@@ -580,10 +579,7 @@ export function FundingApprovalForm({
             value={claimId}
             onChange={onClaimChange}
             action={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
+              <AddButton
                 onClick={() => {
                   saveCurrentDraft()
                   const returnToUrl = currentUrl
@@ -592,7 +588,7 @@ export function FundingApprovalForm({
                 }}
               >
                 + Add claim
-              </Button>
+              </AddButton>
             }
           >
             <option value="" disabled={!isReferral}>
@@ -679,14 +675,9 @@ export function FundingApprovalForm({
               }
             })}
             action={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setAddingProfessional(true)}
-              >
+              <AddButton onClick={() => setAddingProfessional(true)}>
                 + Add professional
-              </Button>
+              </AddButton>
             }
           />
         </div>
@@ -732,14 +723,9 @@ export function FundingApprovalForm({
                   }}
                   action={
                     !addingPerson ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setAddingPerson(true)}
-                      >
+                      <AddButton onClick={() => setAddingPerson(true)}>
                         + Add person
-                      </Button>
+                      </AddButton>
                     ) : undefined
                   }
                 >
@@ -804,27 +790,25 @@ export function FundingApprovalForm({
                     {personError ? (
                       <p className="text-sm text-destructive">{personError}</p>
                     ) : null}
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={personPending}
-                        onClick={() => void handleAddPerson()}
+                    <ButtonRow
+        main={
+          <Button kind="main" type="button" disabled={personPending} onClick={() => void handleAddPerson()}
                       >
-                        {personPending ? "Saving…" : "Save person"}
+                        {personPending ? "Saving…" : "Save"}
                       </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
+        }
+        secondary={
+          <>
+          <Button kind="secondary" type="button" onClick={() => {
                           setAddingPerson(false)
                           setPersonError(null)
                         }}
                       >
                         Cancel
                       </Button>
-                    </div>
+          </>
+        }
+      />
                   </CardGroup>
                 ) : null}
               </div>
@@ -951,20 +935,24 @@ export function FundingApprovalForm({
       ) : null}
 
       {hideActions ? null : (
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={pending}>
+        <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
             {pending ? "Saving…" : "Save"}
           </Button>
-          {embedded ? (
-            <Button type="button" variant="outline" onClick={() => onCancel?.()}>
+        }
+        secondary={
+          embedded ? (
+            <Button kind="secondary" type="button" onClick={() => onCancel?.()}>
               Cancel
             </Button>
           ) : (
-            <Button type="button" variant="outline" asChild>
-              <Link href={cancelHref ?? "/funding/approvals"}>Cancel</Link>
+            <Button kind="secondary" href={cancelHref ?? "/funding/approvals"}>
+              Cancel
             </Button>
-          )}
-        </div>
+          )
+        }
+      />
       )}
 
       <Sheet open={addingProfessional} onOpenChange={setAddingProfessional}>
@@ -983,7 +971,6 @@ export function FundingApprovalForm({
                 )}
                 professions={professions}
                 organisations={organisations}
-                submitLabel="Save professional"
                 onSaved={(professional) => {
                   setReferrerOptions((current) => {
                     if (

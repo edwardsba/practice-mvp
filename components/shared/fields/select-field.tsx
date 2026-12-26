@@ -1,11 +1,8 @@
 "use client"
 
 import { type ReactNode } from "react"
-import { ChevronDown } from "lucide-react"
-
+import { Dropdown } from "@/components/shared/fields/dropdown"
 import { Field } from "@/components/shared/fields/field"
-import { selectClassName } from "@/components/shared/fields/select-class"
-import { cn } from "@/lib/utils"
 
 export type SelectOption = {
   value: string
@@ -73,42 +70,31 @@ export function SelectField({
       action={action}
     >
       {(control) => (
-        <div className="relative min-w-0">
-          <select
-            {...control}
-            name={name}
-            disabled={disabled}
-            required={required}
-            aria-label={hideLabel ? label : undefined}
-            {...(controlled
-              ? { value, onChange: (event) => onChange?.(event.target.value) }
-              : {
-                  defaultValue,
-                  onChange: onChange ? (event) => onChange(event.target.value) : undefined,
-                })}
-            className={cn(selectClassName, error && "border-destructive")}
-          >
-            {options ? (
-              <>
-                {includeEmpty ? <option value="">{emptyLabel}</option> : null}
-                {options.map((option) => (
-                  <option key={option.value || option.label} value={option.value} disabled={option.disabled}>
-                    {option.label}
-                  </option>
-                ))}
-              </>
-            ) : (
-              children
-            )}
-          </select>
-          <ChevronDown
-            aria-hidden
-            className={cn(
-              "pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground",
-              disabled && "opacity-50"
-            )}
-          />
-        </div>
+        <Dropdown
+          id={control.id}
+          name={name}
+          disabled={disabled}
+          required={required}
+          invalid={Boolean(error || control["aria-invalid"])}
+          ariaLabel={hideLabel ? label : undefined}
+          describedBy={control["aria-describedby"]}
+          value={controlled ? value : undefined}
+          defaultValue={controlled ? undefined : defaultValue}
+          onChange={onChange}
+        >
+          {options ? (
+            <>
+              {includeEmpty ? <option value="">{emptyLabel}</option> : null}
+              {options.map((option) => (
+                <option key={option.value || option.label} value={option.value} disabled={option.disabled}>
+                  {option.label}
+                </option>
+              ))}
+            </>
+          ) : (
+            children
+          )}
+        </Dropdown>
       )}
     </Field>
   )

@@ -1,6 +1,4 @@
-import Link from "next/link"
-
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { BACKGROUND_INTERVIEW_START_CODE } from "@/lib/assessments/start-list"
 
 /**
@@ -15,12 +13,12 @@ export function StartBackgroundInterviewButton({
   inProgress?: boolean
 }) {
   return (
-    <Button asChild className="min-h-11">
-      <Link
-        href={`/clients/${clientId}/assessments/start?preselect=${BACKGROUND_INTERVIEW_START_CODE}`}
-      >
-        Start background interview
-      </Link>
-    </Button>
+    <ButtonRow
+      main={
+        <Button kind="main" href={`/clients/${clientId}/assessments/start?preselect=${BACKGROUND_INTERVIEW_START_CODE}`}>
+          Start background interview
+        </Button>
+      }
+    />
   )
 }

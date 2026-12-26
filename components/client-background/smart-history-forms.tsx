@@ -6,6 +6,7 @@ import {
   TextAreaField,
   TextField,
 } from "@/components/client-background/fields"
+import { AddButton } from "@/components/shared/buttons"
 import { FlexibleDateField } from "@/components/shared/date-fields"
 import { storedPartial } from "@/lib/dates/partial-date"
 import {
@@ -77,9 +78,7 @@ export function NewIssueForm({
             }}
             action={
               onAddPerson ? (
-                <button type="button" className="text-sm text-primary underline-offset-2 hover:underline" onClick={onAddPerson}>
-                  + Add person
-                </button>
+                <AddButton onClick={onAddPerson}>+ Add person</AddButton>
               ) : undefined
             }
           >

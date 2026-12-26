@@ -3,7 +3,7 @@
 import { useId, useState, type ChangeEvent, type ReactNode } from "react"
 
 import { Field } from "@/components/shared/fields/field"
-import { cn } from "@/lib/utils"
+import { fieldFileBoxLook } from "@/lib/ui/field-look"
 
 /** File upload: bordered 44 px box with Choose file and the file name. */
 export function FileField({
@@ -65,11 +65,7 @@ export function FileField({
       {(control) => (
         <label
           htmlFor={fieldId}
-          className={cn(
-            "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg border border-input px-3 text-base lg:text-sm",
-            error && "border-destructive",
-            disabled && "cursor-not-allowed"
-          )}
+          className={fieldFileBoxLook({ error: Boolean(error), disabled })}
         >
           <span className="shrink-0 font-medium">Choose file</span>
           <span className="min-w-0 truncate text-muted-foreground">

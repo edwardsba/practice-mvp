@@ -4,7 +4,7 @@ import { useState } from "react"
 
 import { SectionCard } from "@/components/shared/section-card"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { StatusBadge } from "@/components/ui/status-badge"
 import type { AgreementCardModel } from "@/lib/agreement/card-state"
 import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
@@ -49,29 +49,25 @@ export function ClientAgreementCard({
               {model.secondaryLine}
             </p>
           ) : null}
-          <div className="flex flex-col gap-2 sm:flex-row">
-            {model.showSend ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11 w-full sm:w-auto"
-                onClick={() => setSendOpen(true)}
-              >
-                Send agreement
-              </Button>
-            ) : null}
-            {model.showDownload && model.downloadAcceptanceId ? (
-              <Button
-                asChild
-                variant="outline"
-                className="min-h-11 w-full sm:w-auto"
-              >
-                <a href={`/api/agreements/${model.downloadAcceptanceId}/pdf`}>
-                  Download PDF
-                </a>
-              </Button>
-            ) : null}
-          </div>
+          <ButtonRow
+            secondary={
+              <>
+                {model.showSend ? (
+                  <Button kind="secondary" type="button" onClick={() => setSendOpen(true)}>
+                    Send agreement
+                  </Button>
+                ) : null}
+                {model.showDownload && model.downloadAcceptanceId ? (
+                  <Button
+                    kind="secondary"
+                    href={`/api/agreements/${model.downloadAcceptanceId}/pdf`}
+                  >
+                    Download PDF
+                  </Button>
+                ) : null}
+              </>
+            }
+          />
         </div>
       </SectionCard>
 

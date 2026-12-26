@@ -1,10 +1,9 @@
-import Link from "next/link"
 
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { getReportTypes } from "@/lib/actions/report-types"
 import { requirePractitionerContext } from "@/lib/auth"
 import {
@@ -23,9 +22,7 @@ export default async function ReportTypesPage() {
           page="/settings/report-types"
           title="Report types"
           action={
-            <Button asChild>
-              <Link href="/settings/report-types/new">Add report type</Link>
-            </Button>
+            <ButtonRow main={<Button kind="main" href="/settings/report-types/new">+ Add report type</Button>} />
           }
         />
 

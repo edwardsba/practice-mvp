@@ -32,7 +32,7 @@ import {
 import { LockedField, LongTextField, TextField } from "@/components/shared/fields"
 import { SidePanel } from "@/components/shared/side-panel"
 import { getAppointmentEmailTemplateVariables } from "@/lib/actions/appointments"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import {
   ConfirmDialog,
   discardChangesCopy,
@@ -280,26 +280,29 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
         title={entry.title}
         onDismiss={requestDismiss}
         footer={
-          <div className="flex flex-col-reverse gap-2 p-4 sm:flex-row sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 w-full sm:w-auto"
-              disabled={fields.sending}
-              onClick={requestDismiss}
-            >
-              Cancel
-            </Button>
-            {showSend ? (
-              <Button
-                type="button"
-                className="min-h-11 w-full sm:w-auto"
-                disabled={fields.sending || !canSend}
-                onClick={() => void handleSend()}
-              >
-                {fields.sending ? "Sending…" : "Send"}
-              </Button>
-            ) : null}
+          <div className="p-4">
+            <ButtonRow
+              pending={fields.sending}
+              main={
+                showSend ? (
+                  <Button
+                    kind="main"
+                    type="button"
+                    disabled={!canSend}
+                    pending={fields.sending}
+                    pendingWords="Sending…"
+                    onClick={() => void handleSend()}
+                  >
+                    Send
+                  </Button>
+                ) : undefined
+              }
+              secondary={
+                <Button kind="secondary" type="button" onClick={requestDismiss}>
+                  Cancel
+                </Button>
+              }
+            />
           </div>
         }
       >

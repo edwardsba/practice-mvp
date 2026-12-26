@@ -1,15 +1,23 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useState, type ComponentProps } from "react"
 
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
+import { buttonLook } from "@/lib/ui/button-look"
+
+function ImportTrigger({ children, ...rest }: ComponentProps<"button">) {
+  return (
+    <button type="button" className={buttonLook("secondary")} {...rest}>
+      {children}
+    </button>
+  )
+}
 import { logError, logWarning } from "@/lib/log-error"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -202,7 +210,7 @@ export function ImportSageSrDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       {hideTrigger ? null : (
         <DialogTrigger asChild>
-          <Button variant="outline">Import SAGE-SR report</Button>
+          <ImportTrigger>Import SAGE-SR report</ImportTrigger>
         </DialogTrigger>
       )}
       <DialogContent
@@ -269,40 +277,43 @@ export function ImportSageSrDialog({
           ) : null}
         </div>
 
-        <DialogFooter>
-          {allDone ? (
-            <>
-              {entries.some((entry) => entry.status.state === "error") ? (
-                <Button type="button" variant="outline" onClick={copyErrors}>
-                  Copy errors
-                </Button>
-              ) : null}
-              <Button type="button" onClick={() => handleOpenChange(false)}>
+        {allDone ? (
+          <ButtonRow
+            main={
+              <Button kind="main" type="button" onClick={() => handleOpenChange(false)}>
                 Done
               </Button>
-            </>
-          ) : (
-            <>
+            }
+            secondary={
+              entries.some((entry) => entry.status.state === "error") ? (
+                <Button kind="secondary" type="button" onClick={copyErrors}>
+                  Copy errors
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <ButtonRow
+            pending={importing}
+            main={
               <Button
+                kind="main"
                 type="button"
-                variant="outline"
-                onClick={() => handleOpenChange(false)}
-                disabled={importing}
+                disabled={entries.length === 0 || hasResults}
+                pending={importing}
+                pendingWords="Importing…"
+                onClick={handleImport}
               >
+                {`Import ${entries.length || ""} file${entries.length === 1 ? "" : "s"}`.trim()}
+              </Button>
+            }
+            secondary={
+              <Button kind="secondary" type="button" onClick={() => handleOpenChange(false)}>
                 Cancel
               </Button>
-              <Button
-                type="button"
-                onClick={handleImport}
-                disabled={entries.length === 0 || importing || hasResults}
-              >
-                {importing
-                  ? "Importing…"
-                  : `Import ${entries.length || ""} file${entries.length === 1 ? "" : "s"}`.trim()}
-              </Button>
-            </>
-          )}
-        </DialogFooter>
+            }
+          />
+        )}
       </DialogContent>
     </Dialog>
   )

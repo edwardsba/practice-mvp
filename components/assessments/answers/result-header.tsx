@@ -18,7 +18,7 @@ export function ResultHeader({
   assessmentDate,
   template,
   completedBy,
-  actions,
+  corner,
   belowCard,
 }: {
   clientId: string
@@ -31,7 +31,7 @@ export function ResultHeader({
   template: string
   /** client when completed through a client link; practitioner otherwise. */
   completedBy: "client" | "practitioner"
-  actions?: ReactNode
+  corner?: ReactNode
   /** e.g. session note line. */
   belowCard?: ReactNode
 }) {
@@ -68,9 +68,7 @@ export function ResultHeader({
             <p className="text-sm text-muted-foreground">{formalName}</p>
           ) : null}
         </div>
-        {actions ? (
-          <div className="flex flex-wrap items-center gap-3">{actions}</div>
-        ) : null}
+        {corner ? <div className="flex shrink-0 items-center">{corner}</div> : null}
       </div>
 
       {imported ? (

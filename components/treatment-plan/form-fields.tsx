@@ -5,7 +5,7 @@ import { useState } from "react"
 import { FlexibleDateField } from "@/components/shared/date-fields"
 import { ListField, SingleChoiceField, TextField, TickField } from "@/components/shared/fields"
 import { CardGroup } from "@/components/shared/section-card"
-import { Button } from "@/components/ui/button"
+import { AddButton, RemoveEntry } from "@/components/shared/buttons"
 import {
   partialDateFromYearMonthDay,
   yearMonthDayFromPartialDate,
@@ -304,19 +304,10 @@ export function SuicideAttemptsFields({
             onChange={(notes) => updateRow(index, { notes })}
             placeholder="Method, circumstances, etc. (clinician record only — not shown in reports)"
           />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => removeRow(index)}
-          >
-            Remove
-          </Button>
+          <RemoveEntry entry="suicide attempt" onClick={() => removeRow(index)} />
         </CardGroup>
       ))}
-      <Button type="button" variant="outline" size="sm" onClick={addRow}>
-        Add suicide attempt
-      </Button>
+      <AddButton onClick={addRow}>+ Add suicide attempt</AddButton>
     </div>
   )
 }

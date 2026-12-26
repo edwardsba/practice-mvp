@@ -73,7 +73,6 @@ export default async function EditProfessionalPage({
               directSecureMessaging: link.directSecureMessaging,
             })),
           }}
-          submitLabel="Save professional"
           cancelHref={`/contacts/professionals/${professionalId}`}
         />
 

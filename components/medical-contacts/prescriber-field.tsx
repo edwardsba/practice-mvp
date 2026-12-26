@@ -6,11 +6,10 @@ import Link from "next/link"
 
 import { ensureMedicalContactAction } from "@/app/clients/[client_id]/medical-contacts/actions"
 import { SelectField } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -119,40 +118,44 @@ export function PrescriberField({
               </p>
             ) : null}
           </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setAddOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              disabled={busy || !pendingId}
-              onClick={() => {
-                void (async () => {
-                  setBusy(true)
-                  setError(null)
-                  const result = await ensureMedicalContactAction(
-                    clientId,
-                    pendingId
-                  )
-                  setBusy(false)
-                  if (result.error) {
-                    setError(result.error)
-                    return
-                  }
-                  onChange(pendingId)
-                  setAddOpen(false)
-                  setPendingId("")
-                  router.refresh()
-                })()
-              }}
-            >
-              {busy ? "Adding…" : "Add and select"}
-            </Button>
-          </DialogFooter>
+          <ButtonRow
+            pending={busy}
+            main={
+              <Button
+                kind="main"
+                type="button"
+                disabled={!pendingId}
+                pending={busy}
+                pendingWords="Adding…"
+                onClick={() => {
+                  void (async () => {
+                    setBusy(true)
+                    setError(null)
+                    const result = await ensureMedicalContactAction(
+                      clientId,
+                      pendingId
+                    )
+                    setBusy(false)
+                    if (result.error) {
+                      setError(result.error)
+                      return
+                    }
+                    onChange(pendingId)
+                    setAddOpen(false)
+                    setPendingId("")
+                    router.refresh()
+                  })()
+                }}
+              >
+                Add and select
+              </Button>
+            }
+            secondary={
+              <Button kind="secondary" type="button" onClick={() => setAddOpen(false)}>
+                Cancel
+              </Button>
+            }
+          />
         </DialogContent>
       </Dialog>
     </div>

@@ -44,6 +44,8 @@ export type JsxElementInfo = {
   classNameUnknown: boolean
   /** A wrapper that sets width or maxWidth in style, including through a named object. */
   styleNarrows: boolean
+  /** The opening tag, so a guard can read this element's own children. */
+  opening: ts.JsxOpeningLikeElement | null
 }
 
 export type ResolvedString =
@@ -93,6 +95,10 @@ const SHARED_PART_NAMES = new Set([
   "CardGroup",
   "FundingFoldingCard",
   "PageBody",
+  "Button",
+  "ButtonRow",
+  "AddButton",
+  "IconButton",
 ])
 
 function scriptKind(fileName: string): ts.ScriptKind {
@@ -102,7 +108,12 @@ function scriptKind(fileName: string): ts.ScriptKind {
   return ts.ScriptKind.TS
 }
 
+const parsedCache = new Map<string, ParsedSource>()
+
 export function parseSource(rel: string, source: string): ParsedSource {
+  const key = `${rel}\0${source}`
+  const cached = parsedCache.get(key)
+  if (cached) return cached
   const sf = ts.createSourceFile(
     rel,
     source,
@@ -110,7 +121,45 @@ export function parseSource(rel: string, source: string): ParsedSource {
     true,
     scriptKind(rel),
   )
-  return { rel, source, sf }
+  const parsed = { rel, source, sf }
+  parsedCache.set(key, parsed)
+  return parsed
+}
+
+/** Which look family a class sets. The same family twice is a conflict. */
+export function lookFamily(token: string): string {
+  const bare = token.replace(/^(?:sm:|md:|lg:|dark:|hover:|focus-visible:|disabled:)+/, "")
+  const prefix = token.slice(0, token.length - bare.length)
+  if (/^w-/.test(bare)) return `${prefix}width`
+  if (/^min-w-/.test(bare)) return `${prefix}min-width`
+  if (/^max-w-/.test(bare)) return `${prefix}max-width`
+  if (/^(?:h-|min-h-|max-h-|size-)/.test(bare)) return `${prefix}height`
+  if (/^border(?:-[trblxy])?(?:-\d+)?$/.test(bare) || bare === "border-0") return `${prefix}border-width`
+  if (/^border-(?:solid|dashed|dotted|double|hidden|none)$/.test(bare)) return `${prefix}border-style`
+  if (/^border-/.test(bare)) return `${prefix}border-colour`
+  if (/^bg-/.test(bare)) return `${prefix}fill`
+  if (/^text-(?:xs|sm|base|lg|xl|\d|\[)/.test(bare)) return `${prefix}text-size`
+  if (/^text-(?:left|center|right)$/.test(bare)) return `${prefix}text-align`
+  if (/^text-/.test(bare)) return `${prefix}text-colour`
+  if (/^(?:px|pl|pr)-/.test(bare)) return `${prefix}padding-x`
+  if (/^(?:py|pt|pb)-/.test(bare)) return `${prefix}padding-y`
+  if (/^p-/.test(bare)) return `${prefix}padding`
+  if (/^rounded/.test(bare)) return `${prefix}corners`
+  if (/^ring(?:-\d+)?$/.test(bare)) return `${prefix}ring-width`
+  if (/^ring-/.test(bare)) return `${prefix}ring-colour`
+  if (/^break-/.test(bare) || bare.startsWith("[overflow-wrap:")) return `${prefix}wrap`
+  if (bare === "appearance-none" || bare.startsWith("appearance-")) return `${prefix}appearance`
+  return `${prefix}${bare}`
+}
+
+export function lookConflicts(base: string, kind: string): string[] {
+  const baseFamilies = new Set(base.split(/\s+/).filter(Boolean).map(lookFamily))
+  const hits: string[] = []
+  for (const token of kind.split(/\s+/).filter(Boolean)) {
+    const family = lookFamily(token)
+    if (baseFamilies.has(family)) hits.push(family)
+  }
+  return hits
 }
 
 export function parseRepoFile(rel: string): ParsedSource {
@@ -688,13 +737,57 @@ function classNameFromSpreads(
   return null
 }
 
+/** String pieces inside a template, a + join, or .concat, even when the look itself cannot be read. */
+function collectLiteralClassTokens(expr: ts.Expression, out: string[]): void {
+  const node = unwrapExpression(expr)
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    out.push(...node.text.split(/\s+/).filter(Boolean))
+    return
+  }
+  if (ts.isTemplateExpression(node)) {
+    out.push(...node.head.text.split(/\s+/).filter(Boolean))
+    for (const span of node.templateSpans) {
+      collectLiteralClassTokens(span.expression, out)
+      out.push(...span.literal.text.split(/\s+/).filter(Boolean))
+    }
+    return
+  }
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    collectLiteralClassTokens(node.left, out)
+    collectLiteralClassTokens(node.right, out)
+    return
+  }
+  if (ts.isCallExpression(node)) {
+    const callee = node.expression
+    const concat = ts.isPropertyAccessExpression(callee) && callee.name.text === "concat"
+    if (concat || isCnCall(node)) {
+      if (concat) collectLiteralClassTokens(callee.expression, out)
+      for (const arg of node.arguments) {
+        if (!ts.isSpreadElement(arg)) collectLiteralClassTokens(arg, out)
+      }
+    }
+  }
+}
+
 function classNamesFromExpression(
   expr: ts.Expression,
   parsed: ParsedSource,
   consts: Map<string, ts.Expression>,
 ): { classNames: string[]; unknown: boolean } {
   const resolved = resolveAllStaticStrings(expr, parsed, consts)
-  if (resolved.status === "unknown") return { classNames: [], unknown: true }
+  if (resolved.status === "unknown") {
+    const known: string[] = []
+    const call = unwrapExpression(expr)
+    if (ts.isCallExpression(call)) {
+      for (const arg of call.arguments) {
+        if (ts.isStringLiteral(arg) || ts.isNoSubstitutionTemplateLiteral(arg)) {
+          known.push(...arg.text.split(/\s+/).filter(Boolean))
+        }
+      }
+    }
+    collectLiteralClassTokens(expr, known)
+    return { classNames: [...new Set(known)], unknown: true }
+  }
   const classNames: string[] = []
   for (const value of resolved.values) {
     classNames.push(...value.split(/\s+/).filter(Boolean))
@@ -777,6 +870,7 @@ export function collectJsxElements(parsed: ParsedSource): JsxElementInfo[] {
         parsed,
         consts,
       ),
+      opening,
     }
     info.spreadOnSharedPart =
       info.unknownSpread && SHARED_PART_NAMES.has(info.realName)
@@ -835,6 +929,7 @@ export function collectJsxElements(parsed: ParsedSource): JsxElementInfo[] {
             classNames: [],
             classNameUnknown: false,
             styleNarrows: false,
+            opening: null,
           })
         }
       }

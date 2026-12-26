@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useRef, useState } from "react"
 
@@ -15,7 +14,7 @@ import {
   type ProfessionalFormDraft,
 } from "@/lib/contacts/professional-form-draft"
 import { SelectField, TextField } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
 import { CardCornerButton } from "@/components/shared/card-corner"
 import {
   CardGroup,
@@ -56,7 +55,6 @@ export function ProfessionalForm({
   professions,
   organisations,
   initialValues,
-  submitLabel,
   cancelHref,
   onSaved,
   onCancel,
@@ -74,7 +72,6 @@ export function ProfessionalForm({
   professions: ProfessionOption[]
   organisations: OrganisationOption[]
   initialValues?: ProfessionalInitialValues
-  submitLabel: string
   cancelHref?: string
   onSaved?: (professional: {
     professionalId: string
@@ -329,7 +326,7 @@ export function ProfessionalForm({
           title="Organisations"
           corner={
             <CardCornerButton onClick={handleCreateOrganisationClick}>
-              Create Organisation
+              Create organisation
             </CardCornerButton>
           }
         >
@@ -381,28 +378,10 @@ export function ProfessionalForm({
                     onChange={(next) => updateLink(index, "directEmail", next)}
                   />
                 </div>
-                <div className="flex justify-end">
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => removeLink(index)}
-                  >
-                    Remove
-                  </Button>
-                </div>
+                <RemoveEntry entry="organisation" onClick={() => removeLink(index)} />
               </CardGroup>
             ))}
-            <div className="flex justify-start">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={addLink}
-              >
-                Add Linked Organisation
-              </Button>
-            </div>
+            <AddButton onClick={addLink}>+ Add organisation</AddButton>
           </div>
         </SectionCard>
       </SectionCards>
@@ -413,20 +392,24 @@ export function ProfessionalForm({
         </p>
       ) : null}
 
-      <div className="flex gap-3">
-        <Button type="submit" disabled={pending}>
-          {pending ? "Saving…" : submitLabel}
+      <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
         </Button>
-        {onCancel ? (
-          <Button type="button" variant="outline" onClick={onCancel}>
-            Cancel
-          </Button>
-        ) : cancelHref ? (
-          <Button type="button" variant="outline" asChild>
-            <Link href={cancelHref}>Cancel</Link>
-          </Button>
-        ) : null}
-      </div>
+        }
+        secondary={
+          onCancel ? (
+            <Button kind="secondary" type="button" onClick={onCancel}>
+              Cancel
+            </Button>
+          ) : cancelHref ? (
+            <Button kind="secondary" href={cancelHref}>
+              Cancel
+            </Button>
+          ) : undefined
+        }
+      />
     </form>
   )
 }

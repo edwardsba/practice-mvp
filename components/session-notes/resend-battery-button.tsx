@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 
 export function ResendBatteryButton({ appointmentId }: { appointmentId: string }) {
@@ -12,11 +12,7 @@ export function ResendBatteryButton({ appointmentId }: { appointmentId: string }
 
   return (
     <div className="flex items-center gap-3">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={() => {
+      <Button kind="secondary" type="button" onClick={() => {
           setMessage(null)
           setModalOpen(true)
         }}

@@ -3,11 +3,15 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-import { Button } from "@/components/ui/button"
 import {
   APPOINTMENT_FILTER_VALUES,
   type AppointmentFilter,
 } from "@/lib/appointments/constants"
+import {
+  filterButtonActiveLook,
+  filterButtonIdleLook,
+  filterButtonLook,
+} from "@/lib/ui/button-look"
 import { cn } from "@/lib/utils"
 
 const FILTER_LABELS: Record<AppointmentFilter, string> = {
@@ -31,15 +35,16 @@ export function AppointmentsFilter({
           filter === "all" ? pathname : `${pathname}?filter=${filter}`
 
         return (
-          <Button
+          <Link
             key={filter}
-            variant={isActive ? "default" : "outline"}
-            size="sm"
-            asChild
-            className={cn(!isActive && "bg-background")}
+            href={href}
+            className={cn(
+              filterButtonLook,
+              isActive ? filterButtonActiveLook : filterButtonIdleLook,
+            )}
           >
-            <Link href={href}>{FILTER_LABELS[filter]}</Link>
-          </Button>
+            {FILTER_LABELS[filter]}
+          </Link>
         )
       })}
     </div>

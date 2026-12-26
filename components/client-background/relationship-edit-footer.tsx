@@ -1,5 +1,6 @@
 "use client"
 
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SidePanelFooter } from "@/components/shared/side-panel"
 
 /**
@@ -29,12 +30,11 @@ export function RelationshipEditFooter({
       onRemove={onRemove}
       onCancel={onCancel}
       onSave={onSave}
-      className="border-t-0"
     />
   )
 }
 
-/** Interview section footer: Discard + Save section. */
+/** Interview section footer: Discard + Save. */
 export function RelationshipSectionFooter({
   unsavedCount,
   saving = false,
@@ -53,25 +53,31 @@ export function RelationshipSectionFooter({
           {unsavedCount} unsaved change{unsavedCount === 1 ? "" : "s"}
         </p>
       ) : null}
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className="inline-flex min-h-10 items-center rounded-md border px-3 text-sm"
-          disabled={saving || unsavedCount === 0}
-          onClick={onDiscard}
-        >
-          Discard
-        </button>
-        <span className="flex-1" />
-        <button
-          type="button"
-          className="inline-flex min-h-10 items-center rounded-md bg-primary px-3 text-sm text-primary-foreground disabled:opacity-60"
-          disabled={saving || unsavedCount === 0}
-          onClick={onSave}
-        >
-          Save section
-        </button>
-      </div>
+      <ButtonRow
+        pending={saving}
+        main={
+          <Button
+            kind="main"
+            type="button"
+            disabled={unsavedCount === 0}
+            pending={saving}
+            pendingWords="Saving…"
+            onClick={onSave}
+          >
+            Save
+          </Button>
+        }
+        secondary={
+          <Button
+            kind="secondary"
+            type="button"
+            disabled={unsavedCount === 0}
+            onClick={onDiscard}
+          >
+            Discard
+          </Button>
+        }
+      />
     </div>
   )
 }

@@ -59,7 +59,6 @@ export default async function EditOrganisationPage({
             secureMessaging: organisation.secureMessaging,
             website: organisation.website,
           }}
-          submitLabel="Save organisation"
           cancelHref={`/contacts/organisations/${organisationId}`}
         />
 

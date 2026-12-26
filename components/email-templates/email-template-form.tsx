@@ -1,12 +1,12 @@
 "use client"
 
 import { UserMessage } from "@/lib/ui/user-message"
-import Link from "next/link"
 import { useActionState, useState } from "react"
 
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { LongTextField, TextField, TickField } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
+import { emailChipLook } from "@/lib/ui/button-look"
 import { SectionCard } from "@/components/shared/section-card"
 import {
   deleteEmailTemplate,
@@ -185,17 +185,16 @@ export function EmailTemplateForm({
                 )
 
                 return (
-                  <Button
+                  <button
                     key={chip.variable}
                     type="button"
-                    variant="outline"
-                    size="sm"
                     disabled={!available}
                     title={
                       !available ? chipUnavailableTitle(chip) : undefined
                     }
                     className={cn(
-                      !available && "cursor-not-allowed opacity-40"
+                      emailChipLook,
+                      !available && "cursor-not-allowed opacity-40",
                     )}
                     onClick={() => {
                       if (!available) return
@@ -203,7 +202,7 @@ export function EmailTemplateForm({
                     }}
                   >
                     {chip.label}
-                  </Button>
+                  </button>
                 )
               })}
             </div>
@@ -268,14 +267,19 @@ export function EmailTemplateForm({
             </p>
           ) : null}
 
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save"}
-            </Button>
-            <Button type="button" variant="outline" asChild>
-              <Link href={cancelHref}>Cancel</Link>
-            </Button>
-          </div>
+          <ButtonRow
+            pending={pending}
+            main={
+              <Button kind="main" type="submit" pending={pending} pendingWords="Saving…">
+                Save
+              </Button>
+            }
+            secondary={
+              <Button kind="secondary" href={cancelHref}>
+                Cancel
+              </Button>
+            }
+          />
 
           {deleteError ? (
             <p className="text-sm text-destructive" role="alert">

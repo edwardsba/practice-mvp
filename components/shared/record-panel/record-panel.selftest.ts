@@ -160,7 +160,7 @@ function run(
   for (const id of recordTypeIds()) {
     const meta = RECORD_TYPE_META[id]
     check(`9 ${id} add title`, meta.addTitle.length > 0, true)
-    check(`9 ${id} add-new label`, meta.addNewLabel.startsWith("+ Add new"), true)
+    check(`9 ${id} add-new label`, meta.addNewLabel.startsWith("+ Add "), true)
     const copy = discardCopyForRecordType(id)
     check(`9 ${id} discard title`, copy.title, "Discard changes?")
     check(

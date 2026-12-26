@@ -10,11 +10,10 @@ import { ensureMedicalContactAction } from "@/app/clients/[client_id]/medical-co
 import { SingleChoiceField, SelectField } from "@/components/shared/fields"
 import { DetailLine, EmptyValue, ValueButton } from "@/components/shared/details"
 import { SidePanel } from "@/components/shared/side-panel"
-import { Button } from "@/components/ui/button"
+import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -233,9 +232,7 @@ export function MedicalSupervisionPanel({
                   />
                 )}
 
-                <button
-                  type="button"
-                  className="inline-flex min-h-11 items-center text-sm text-primary underline-offset-2 hover:underline"
+                <AddButton
                   onClick={() => {
                     setAddError(null)
                     setPendingProfessionalId("")
@@ -243,7 +240,7 @@ export function MedicalSupervisionPanel({
                   }}
                 >
                   + Add professional
-                </button>
+                </AddButton>
               </div>
             ) : null}
 
@@ -294,26 +291,28 @@ export function MedicalSupervisionPanel({
               </p>
             ) : null}
           </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              onClick={() => setAddOpen(false)}
-            >
-              Cancel
-            </Button>
-            {availableToAdd.length > 0 ? (
-              <Button
-                type="button"
-                className="min-h-11"
-                disabled={addBusy || !pendingProfessionalId}
-                onClick={() => void handleAddProfessional()}
-              >
-                {addBusy ? "Adding…" : "Add and select"}
+          <ButtonRow
+            pending={addBusy}
+            main={
+              availableToAdd.length > 0 ? (
+                <Button
+                  kind="main"
+                  type="button"
+                  disabled={!pendingProfessionalId}
+                  pending={addBusy}
+                  pendingWords="Adding…"
+                  onClick={() => void handleAddProfessional()}
+                >
+                  Add and select
+                </Button>
+              ) : undefined
+            }
+            secondary={
+              <Button kind="secondary" type="button" onClick={() => setAddOpen(false)}>
+                Cancel
               </Button>
-            ) : null}
-          </DialogFooter>
+            }
+          />
         </DialogContent>
       </Dialog>
     </>

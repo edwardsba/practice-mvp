@@ -2,10 +2,9 @@
 
 import { type ReactNode } from "react"
 
+import { AnswerRow } from "@/components/shared/fields/answer-row"
 import { Field } from "@/components/shared/fields/field"
 import { type RadioOption } from "@/components/shared/fields/radio-option-list"
-import { TickBox } from "@/components/shared/fields/tick-box"
-import { cn } from "@/lib/utils"
 
 /**
  * FD-6: multiple choice as full-width bordered rows with square ticks.
@@ -80,24 +79,22 @@ export function MultiChoiceField({
             const optionId = `${id}-${option.value || "empty"}`
             const checked = values.includes(option.value)
             return (
-              <label
+              <AnswerRow
                 key={option.value || option.label}
                 htmlFor={optionId}
-                className={cn(
-                  "flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 transition-colors",
-                  checked ? "border-primary bg-primary/5" : "border-input hover:bg-muted/60",
-                  showInvalid && "border-destructive"
-                )}
+                selected={checked}
+                error={showInvalid}
+                disabled={disabled || option.disabled}
+                control={{
+                  kind: "tick",
+                  id: optionId,
+                  checked,
+                  disabled,
+                  onChange: () => onChange(nextValues(option.value)),
+                }}
               >
-                <TickBox
-                  id={optionId}
-                  checked={checked}
-                  disabled={disabled}
-                  onChange={() => onChange(nextValues(option.value))}
-                  className="mt-0.5"
-                />
-                <span className="text-base leading-snug lg:text-sm">{option.label}</span>
-              </label>
+                {option.label}
+              </AnswerRow>
             )
           })}
         </div>

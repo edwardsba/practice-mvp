@@ -22,7 +22,7 @@ import {
   SelectField,
   SingleChoiceField,
 } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import { getAppointmentTypesForDropdown } from "@/lib/actions/appointment-types"
 import {
@@ -91,7 +91,6 @@ export function AppointmentForm({
   practiceMemberships,
   timeIntervalMinutes,
   initialValues,
-  submitLabel,
   appointmentId,
   onSaved,
   onCancel,
@@ -110,7 +109,6 @@ export function AppointmentForm({
   practiceMemberships: PracticeMembership[]
   timeIntervalMinutes: number
   initialValues?: AppointmentInitialValues
-  submitLabel: string
   appointmentId?: string
   onSaved?: (saved: {
     appointmentId: string
@@ -328,13 +326,7 @@ export function AppointmentForm({
               onChange={setSelectedClientId}
               action={
                 onCreateRelated ? (
-                  <button
-                    type="button"
-                    className="inline-flex min-h-11 items-center text-sm font-medium text-primary"
-                    onClick={onCreateRelated}
-                  >
-                    + Add new client
-                  </button>
+                  <AddButton onClick={onCreateRelated}>+ Add client</AddButton>
                 ) : undefined
               }
             >
@@ -449,14 +441,20 @@ export function AppointmentForm({
           </SectionCard>
         </SectionCards>
 
-        <div className="flex gap-3">
-          <Button type="submit" disabled={pending}>
-            {pending ? "Saving…" : submitLabel}
+        <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
+            {pending ? "Saving…" : "Save"}
           </Button>
-          <Button type="button" variant="outline" onClick={onCancel}>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" type="button" onClick={onCancel}>
             Cancel
           </Button>
-        </div>
+          </>
+        }
+      />
       </form>
 
       {appointmentId && deleteAction ? (

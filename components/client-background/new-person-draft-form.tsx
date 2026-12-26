@@ -10,6 +10,7 @@ import {
   type PersonDraft,
 } from "@/components/client-background/relationship-panel-shared"
 import { RelationshipEditFooter } from "@/components/client-background/relationship-edit-footer"
+import { Button } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   addingToContextLine,
@@ -204,14 +205,14 @@ export function NewPersonDraftForm({
         {onDelete ? (
           <div className="space-y-2 border-t pt-4">
             <p className="text-sm text-muted-foreground">Not needed, or a duplicate?</p>
-            <button
+            <Button
+              kind="delete"
               type="button"
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-destructive px-3 text-sm font-medium text-destructive"
               disabled={saving}
               onClick={requestDelete}
             >
               {deleteLabel}
-            </button>
+            </Button>
           </div>
         ) : null}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}

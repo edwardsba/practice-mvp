@@ -1,4 +1,3 @@
-import Link from "next/link"
 
 import { getPractice } from "@/app/practice/actions"
 import { PracticeForm } from "@/app/practice/practice-form"

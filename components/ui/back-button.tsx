@@ -10,11 +10,11 @@ import {
   type MouseEvent,
 } from "react"
 
-import { Button } from "@/components/ui/button"
 import {
   ConfirmDialog,
   discardChangesCopy,
 } from "@/components/ui/confirm-dialog"
+import { backButtonLook } from "@/lib/ui/button-look"
 import {
   getDefaultParent,
   getOwnLabel,
@@ -81,11 +81,9 @@ export function BackButton({
   return (
     <Suspense
       fallback={
-        <Button variant="ghost" size="sm" className="mb-1 -ml-2 min-h-11 max-w-full min-w-0" asChild>
-          <Link href={defaultParent.href} className="min-w-0 break-words [overflow-wrap:anywhere]">
-            {defaultParent.label}
-          </Link>
-        </Button>
+        <Link href={defaultParent.href} className={backButtonLook}>
+          {defaultParent.label}
+        </Link>
       }
     >
       <BackButtonInner
@@ -158,15 +156,9 @@ function BackButtonInner({
 
   return (
     <>
-      <Button variant="ghost" size="sm" className="mb-1 -ml-2 min-h-11 max-w-full min-w-0" asChild>
-        <Link
-          href={target.href}
-          onClick={onClick}
-          className="min-w-0 break-words [overflow-wrap:anywhere]"
-        >
-          {target.label}
-        </Link>
-      </Button>
+      <Link href={target.href} onClick={onClick} className={backButtonLook}>
+        {target.label}
+      </Link>
       <ConfirmDialog
         open={discardOpen}
         onOpenChange={(next) => {

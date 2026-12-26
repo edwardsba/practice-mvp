@@ -1,9 +1,6 @@
 "use client"
 
-import Link from "next/link"
 import { useActionState, useMemo, useState } from "react"
-import { XIcon } from "lucide-react"
-
 import {
   upsertAppointmentType,
   type AppointmentTypeFormState,
@@ -17,7 +14,7 @@ import {
   TextField,
   TickField,
 } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
 
@@ -211,12 +208,7 @@ export function AppointmentTypeForm({
           />
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-4">
-              <Label>Fee details</Label>
-              <Button type="button" variant="outline" size="sm" onClick={addFeeRow}>
-                Add fee row
-              </Button>
-            </div>
+            <Label>Fee details</Label>
 
             <div className="space-y-4">
               {feeRows.map((row, index) => (
@@ -275,21 +267,15 @@ export function AppointmentTypeForm({
                     />
                   </div>
 
-                  <div className="flex justify-end">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => removeFeeRow(index)}
-                      disabled={feeRows.length <= 1}
-                      aria-label="Remove fee row"
-                    >
-                      <XIcon className="size-4" />
-                    </Button>
-                  </div>
+                  <RemoveEntry
+                    entry="fee row"
+                    disabled={feeRows.length <= 1}
+                    onClick={() => removeFeeRow(index)}
+                  />
                 </CardGroup>
               ))}
             </div>
+            <AddButton onClick={addFeeRow}>+ Add fee row</AddButton>
           </div>
 
           {state.error ? (
@@ -298,14 +284,18 @@ export function AppointmentTypeForm({
             </p>
           ) : null}
 
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={pending}>
+          <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
               {pending ? "Saving…" : "Save"}
             </Button>
-            <Button type="button" variant="outline" asChild>
-              <Link href={cancelHref}>Cancel</Link>
-            </Button>
-          </div>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" href={cancelHref}>Cancel</Button>
+          </>
+        }
+      />
         </form>
 </SectionCard>
   )

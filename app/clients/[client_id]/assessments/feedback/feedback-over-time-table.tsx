@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react"
 
+import { Button } from "@/components/shared/buttons"
 import { DateRangeField } from "@/components/shared/date-fields"
 import { RecordList } from "@/components/shared/record-list"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
@@ -84,16 +85,16 @@ export function FeedbackOverTimeTable({
           />
         </div>
         {(dateStart || dateEnd) && (
-          <button
+          <Button
+            kind="secondary"
             type="button"
             onClick={() => {
               setDateStart("")
               setDateEnd("")
             }}
-            className="h-9 self-end px-2 text-sm text-muted-foreground hover:underline"
           >
             Clear range
-          </button>
+          </Button>
         )}
       </div>
 

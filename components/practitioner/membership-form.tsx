@@ -1,10 +1,7 @@
 "use client"
 
-import Link from "next/link"
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { XIcon } from "lucide-react"
-
 import { createPracticeInline } from "@/app/practice/actions"
 import {
   upsertMembership,
@@ -20,7 +17,7 @@ import {
   TextField,
 } from "@/components/shared/fields"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
-import { Button } from "@/components/ui/button"
+import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
 import {
   CardGroup,
   SectionCard,
@@ -156,18 +153,21 @@ export function MembershipForm({
                 {createState.error}
               </p>
             ) : null}
-            <div className="flex flex-wrap gap-3">
-              <Button type="submit" disabled={createPending}>
+            <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={createPending}>
                 {createPending ? "Creating…" : "Create practice"}
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setShowCreatePractice(false)}
+        }
+        secondary={
+          <>
+          <Button kind="secondary" type="button" onClick={() => setShowCreatePractice(false)}
               >
                 Cancel
               </Button>
-            </div>
+          </>
+        }
+      />
           </form>
         </SectionCard>
       ) : null}
@@ -209,11 +209,7 @@ export function MembershipForm({
                       showCreatePractice || practiceOptions.length === 0
                     }
                     action={
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
+                      <Button kind="secondary" type="button" onClick={() =>
                           setShowCreatePractice((current) => !current)
                         }
                       >
@@ -258,19 +254,7 @@ export function MembershipForm({
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label>Availability blocks</Label>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  setBlocks((current) => [...current, emptyBlock()])
-                }
-              >
-                Add availability block
-              </Button>
-            </div>
+            <Label>Availability blocks</Label>
 
             {blocks.length === 0 ? (
               <p className="text-sm text-muted-foreground">
@@ -280,7 +264,7 @@ export function MembershipForm({
               <div className="space-y-3">
                 {blocks.map((block, index) => (
                   <CardGroup key={index}>
-                    <div className="grid min-w-0 gap-3 sm:grid-cols-[1.2fr_1fr_1fr_1fr_auto]">
+                    <div className="grid min-w-0 gap-3 sm:grid-cols-[1.2fr_1fr_1fr_1fr]">
                       <SelectField
                         id={`availability_day_${index}`}
                         label="Day"
@@ -334,22 +318,19 @@ export function MembershipForm({
                           label: AVAILABILITY_MODE_LABELS[mode],
                         }))}
                       />
-                      <div className="flex min-w-0 items-end">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="Remove availability block"
-                          onClick={() => removeBlock(index)}
-                        >
-                          <XIcon />
-                        </Button>
-                      </div>
                     </div>
+                    <RemoveEntry entry="availability block" onClick={() => removeBlock(index)} />
                   </CardGroup>
                 ))}
               </div>
             )}
+            <AddButton
+              onClick={() =>
+                setBlocks((current) => [...current, emptyBlock()])
+              }
+            >
+              + Add availability block
+            </AddButton>
           </div>
 
           {state.error ? (
@@ -358,14 +339,18 @@ export function MembershipForm({
             </p>
           ) : null}
 
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save membership"}
+          <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
+              {pending ? "Saving…" : "Save"}
             </Button>
-            <Button type="button" variant="outline" asChild>
-              <Link href="/practitioner">Cancel</Link>
-            </Button>
-          </div>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" href="/practitioner">Cancel</Button>
+          </>
+        }
+      />
         </form>
       </SectionCard>
 

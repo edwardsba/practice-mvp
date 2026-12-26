@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { EmergencyContactDialog } from "@/components/emergency-contacts/emergency-contact-dialog"
 import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
+import { AddButton } from "@/components/shared/buttons"
 import { EmptyValue } from "@/components/shared/details"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 
@@ -42,13 +43,7 @@ export function EmergencyContactsSection({
         />
       )}
 
-      <button
-        type="button"
-        className="px-1 text-sm text-primary underline-offset-2 hover:underline"
-        onClick={openAdd}
-      >
-        + Add emergency contact
-      </button>
+      <AddButton onClick={openAdd}>+ Add emergency contact</AddButton>
 
       <EmergencyContactDialog
         key={editingContact?.contactId ?? "new"}

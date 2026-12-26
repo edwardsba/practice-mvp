@@ -1,7 +1,6 @@
 "use client"
 
 import { useMemo, useState, type ReactNode } from "react"
-import { PlusCircle } from "lucide-react"
 
 import {
   DisabilityPanel,
@@ -28,6 +27,7 @@ import {
 } from "@/components/client-background/medical-supervision-panel"
 import { CaregiversSection } from "@/components/client-background/caregivers-section"
 import { IntakeLinkLines } from "@/components/client-background/intake-link-lines"
+import { AddButton } from "@/components/shared/buttons"
 import { DetailStack } from "@/components/shared/details"
 import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
 import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
@@ -335,14 +335,9 @@ export function BackgroundSectionsView({
                 onOpenSection={() => setOpenEditor("emergency")}
               />
               <div className="pt-2.5">
-                <button
-                  type="button"
-                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                  onClick={() => setOpenEditor("emergency")}
-                >
-                  <PlusCircle className="size-4" aria-hidden />
-                  Add emergency contact
-                </button>
+                <AddButton onClick={() => setOpenEditor("emergency")}>
+                  + Add emergency contact
+                </AddButton>
               </div>
             </>
           )}

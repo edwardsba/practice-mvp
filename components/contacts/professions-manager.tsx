@@ -8,7 +8,7 @@ import {
 } from "@/lib/actions/contacts"
 import { TextField } from "@/components/shared/fields"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 
 export function ProfessionsManager({
   practiceId,
@@ -32,9 +32,13 @@ export function ProfessionsManager({
           required
           placeholder="e.g. GP, Caseworker"
           action={
-            <Button type="submit" disabled={pending}>
-              {pending ? "Adding…" : "Add profession"}
-            </Button>
+            <ButtonRow
+              main={
+                <Button kind="main" type="submit" disabled={pending}>
+                  {pending ? "Adding…" : "+ Add profession"}
+                </Button>
+              }
+            />
           }
         />
       </form>

@@ -3,7 +3,7 @@
 import { ChevronRight } from "lucide-react"
 
 import { ClientAnswerBox } from "@/components/client-background/client-answer-line"
-import { Button } from "@/components/ui/button"
+import { AddButton } from "@/components/shared/buttons"
 import type {
   RelationshipComparisonLineModel,
   StatusLineModel,
@@ -33,7 +33,7 @@ export function InterviewRelationshipLine({
   /** When set, the whole line is a tappable button with a chevron (status picker). */
   onClick?: () => void
   busy?: boolean
-  /** Optional outlined action button on the right (e.g. "Add child" on yellow Children). */
+  /** Optional add action under the line (e.g. "+ Add child"). */
   actionLabel?: string
   onAction?: () => void
 }) {
@@ -70,12 +70,12 @@ export function InterviewRelationshipLine({
 
   return (
     <ClientAnswerBox state={state}>
-      <div className="flex min-h-12 w-full flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+      <div className="min-h-12 w-full space-y-2 px-3 py-2.5">
         {body}
         {actionLabel && onAction ? (
-          <Button type="button" variant="outline" className="min-h-10" disabled={busy} onClick={onAction}>
+          <AddButton disabled={busy} onClick={onAction}>
             {actionLabel}
-          </Button>
+          </AddButton>
         ) : null}
       </div>
     </ClientAnswerBox>

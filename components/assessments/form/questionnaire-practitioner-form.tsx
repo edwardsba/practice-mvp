@@ -12,7 +12,8 @@ import {
 import { AssessmentDetailsCard } from "@/components/assessments/form/assessment-details-card"
 import { AssessmentHeader } from "@/components/assessments/form/assessment-header"
 import { AssessmentInstructions } from "@/components/assessments/form/assessment-instructions"
-import { FormActions } from "@/components/assessments/form/form-actions"
+import { SubmitErrorLine } from "@/components/assessments/form/submit-error-line"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import {
   QuestionPanel,
   QuestionnaireNote,
@@ -311,14 +312,25 @@ function QuestionnairePractitionerFormInner({
       </div>
 
       <div className="mt-6 border-t pt-4">
-        <FormActions
-          errorMessage={pending ? null : countLine}
-          primaryLabel="Submit"
-          primaryPendingLabel="Submitting…"
+        <ButtonRow
           pending={pending}
-          onPrimary={handleSubmit}
-          secondaryLabel="Cancel"
-          onSecondary={() => requestLeave(cancelHref)}
+          error={<SubmitErrorLine message={pending ? null : countLine} />}
+          main={
+            <Button
+              kind="main"
+              type="button"
+              pending={pending}
+              pendingWords="Submitting…"
+              onClick={handleSubmit}
+            >
+              Submit
+            </Button>
+          }
+          secondary={
+            <Button kind="secondary" type="button" onClick={() => requestLeave(cancelHref)}>
+              Cancel
+            </Button>
+          }
         />
       </div>
 

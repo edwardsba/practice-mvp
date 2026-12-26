@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { Suspense } from "react"
 
 import { AppointmentsFilter } from "@/app/appointments/appointments-filter"
@@ -8,7 +7,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import {
   APPOINTMENT_FILTER_VALUES,
   type AppointmentFilter,
@@ -55,11 +54,7 @@ export default async function AppointmentsPage({
           page="/appointments"
           title="Appointments"
           action={
-            <Button asChild>
-              <Link href={newAppointmentPanelHref("/appointments")}>
-                Add appointment
-              </Link>
-            </Button>
+            <ButtonRow main={<Button kind="main" href={newAppointmentPanelHref("/appointments")}>+ Add appointment</Button>} />
           }
         />
 

@@ -7,7 +7,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { clients } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
@@ -67,7 +67,7 @@ export default async function ClientSessionNotesPage({
           summary={`${notes.length} session note${notes.length === 1 ? "" : "s"}`}
           action={
             <form action={createDraftSessionNote.bind(null, clientId, null)}>
-              <Button type="submit">Add session note</Button>
+              <ButtonRow main={<Button kind="main" type="submit">+ Add session note</Button>} />
             </form>
           }
         />

@@ -1,10 +1,7 @@
 "use client"
 
-import Link from "next/link"
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { XIcon } from "lucide-react"
-
 import {
   upsertFundingApprovalType,
   type FundingFormState,
@@ -15,7 +12,7 @@ import {
   SingleChoiceField,
   TextField,
 } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
 
@@ -144,25 +141,10 @@ export function ApprovalTypeForm({
           />
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label>Reporting requirements</Label>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  setReports((current) => [
-                    ...current,
-                    { appointmentNumber: 1, reportType: "", reportTypeId: null },
-                  ])
-                }
-              >
-                Add reporting requirement
-              </Button>
-            </div>
+            <Label>Reporting requirements</Label>
             {reports.map((report, index) => (
               <CardGroup key={index}>
-              <div className="grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
+              <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
                 <NumberField
                   id={`report_appointment_${index}`}
                   label="Appointment no."
@@ -207,24 +189,25 @@ export function ApprovalTypeForm({
                     label: rt.name,
                   }))}
                 />
-                <div className="flex items-end">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Remove reporting requirement"
-                    onClick={() =>
-                      setReports((current) =>
-                        current.filter((_, rowIndex) => rowIndex !== index)
-                      )
-                    }
-                  >
-                    <XIcon />
-                  </Button>
-                </div>
               </div>
+              <RemoveEntry
+                entry="reporting requirement"
+                onClick={() =>
+                  setReports((current) => current.filter((_, rowIndex) => rowIndex !== index))
+                }
+              />
               </CardGroup>
             ))}
+            <AddButton
+              onClick={() =>
+                setReports((current) => [
+                  ...current,
+                  { appointmentNumber: 1, reportType: "", reportTypeId: null },
+                ])
+              }
+            >
+              + Add reporting requirement
+            </AddButton>
           </div>
 
           {state.error ? (
@@ -233,14 +216,18 @@ export function ApprovalTypeForm({
             </p>
           ) : null}
 
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={pending}>
+          <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
               {pending ? "Saving…" : "Save"}
             </Button>
-            <Button type="button" variant="outline" asChild>
-              <Link href={cancelHref}>Cancel</Link>
-            </Button>
-          </div>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" href={cancelHref}>Cancel</Button>
+          </>
+        }
+      />
         </form>
 </SectionCard>
   )

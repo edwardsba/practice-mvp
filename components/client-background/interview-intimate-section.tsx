@@ -19,7 +19,7 @@ import {
   type PersonDraft,
 } from "@/components/client-background/relationship-panel-shared"
 import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
-import { Button } from "@/components/ui/button"
+import { AddButton, Button } from "@/components/shared/buttons"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import {
   blockHeadingNeedsStatusAttention,
@@ -433,7 +433,7 @@ export function InterviewIntimateSection({
                 <YellowPrompt
                   key={prompt.id}
                   label={prompt.label}
-                  actionLabel={prompt.id === "partner_needed" ? "Add partner" : "Add"}
+                  actionLabel={prompt.id === "partner_needed" ? "+ Add partner" : "+ Add"}
                   onAction={() => promptAction(prompt)}
                 />
               ))}
@@ -447,7 +447,7 @@ export function InterviewIntimateSection({
         label="Children"
         model={counts.childrenLine}
         busy={busy || confirming}
-        actionLabel="Add child"
+        actionLabel="+ Add child"
         onAction={() => {
           setError("")
           setPanel({ type: "add_child" })
@@ -590,14 +590,12 @@ function YellowPrompt({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-2 px-3 py-2",
+        "space-y-2 px-3 py-2",
         statusColours.attention.soft
       )}
     >
-      <p className="min-w-0 flex-1 text-sm font-medium">{label}</p>
-      <Button type="button" variant="outline" className="min-h-10" onClick={onAction}>
-        {actionLabel}
-      </Button>
+      <p className="min-w-0 text-sm font-medium">{label}</p>
+      <AddButton onClick={onAction}>{actionLabel}</AddButton>
     </div>
   )
 }
@@ -754,7 +752,7 @@ function AddToBlockPanel({
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </div>
       <div className="border-t p-4">
-        <Button type="button" variant="outline" className="min-h-11 w-full" onClick={onCancel}>
+        <Button kind="secondary" type="button" onClick={onCancel}>
           Cancel
         </Button>
       </div>

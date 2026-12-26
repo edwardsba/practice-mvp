@@ -8,19 +8,20 @@ import {
   updateBlockMemberAction,
 } from "@/app/clients/[client_id]/background/actions"
 import {
-  AddButton,
   SingleChoiceField,
   SaveRow,
   TextField,
   TickField,
   YesNoDetail,
 } from "@/components/shared/fields"
+import { AddButton, RemoveEntry } from "@/components/shared/buttons"
 import {
   ClientAnswerLine,
   FieldClientAnswer,
 } from "@/components/client-background/client-answer-line"
 import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
 import { FlexibleRangeField } from "@/components/shared/date-fields"
+import { CardEditButton, CardCornerButton } from "@/components/shared/card-corner"
 import { CardGroup } from "@/components/shared/section-card"
 import {
   AnswerList,
@@ -30,7 +31,6 @@ import {
 } from "@/components/shared/details"
 import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
-import { Button } from "@/components/ui/button"
 import {
   dependantTickFromDependency,
   dependencyAfterDependantTick,
@@ -134,36 +134,30 @@ export function DemographicsSection({
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        {editing ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={pending}
-            onClick={() => {
-              setDraft(saved)
-              setError(null)
-              setEditing(false)
-            }}
-          >
-            Cancel
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setDraft(saved)
-              setError(null)
-              setEditing(true)
-            }}
-          >
-            Edit
-          </Button>
-        )}
-      </div>
+      <CardGroup
+        corner={
+          editing ? (
+            <CardCornerButton
+              disabled={pending}
+              onClick={() => {
+                setDraft(saved)
+                setError(null)
+                setEditing(false)
+              }}
+            >
+              Cancel
+            </CardCornerButton>
+          ) : (
+            <CardEditButton
+              onClick={() => {
+                setDraft(saved)
+                setError(null)
+                setEditing(true)
+              }}
+            />
+          )
+        }
+      />
       {editing ? (
         <form
           className="min-w-0 space-y-6"
@@ -264,36 +258,31 @@ export function LivingSituationSection({
 
   return (
     <div className="space-y-4" id="check-living">
-      <div className="flex justify-end">
-        {editing ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={pending}
-            onClick={() => {
-              setDraft(saved)
-              setError(null)
-              setEditing(false)
-            }}
-          >
-            Cancel
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setDraft(saved)
-              setError(null)
-              setEditing(true)
-            }}
-          >
-            Edit
-          </Button>
-        )}
-      </div>
+      <CardGroup
+        title="Living situation"
+        corner={
+          editing ? (
+            <CardCornerButton
+              disabled={pending}
+              onClick={() => {
+                setDraft(saved)
+                setError(null)
+                setEditing(false)
+              }}
+            >
+              Cancel
+            </CardCornerButton>
+          ) : (
+            <CardEditButton
+              onClick={() => {
+                setDraft(saved)
+                setError(null)
+                setEditing(true)
+              }}
+            />
+          )
+        }
+      />
       {editing ? (
         <form
           className="min-w-0 space-y-6"
@@ -478,26 +467,18 @@ function DemographicsReadOnly({
 
         <div
           className={cn(
-            "space-y-3 border-t pt-4 transition-colors duration-300",
+            "transition-colors duration-300",
             ethnicityHighlightClass && cn("p-3", ethnicityHighlightClass),
           )}
         >
-          <div className="flex items-center justify-between gap-2">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Ethnicity and religion
-            </h4>
-            {onEditEthnicity ? (
-              <Button
-                ref={ethnicityButtonRef}
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onEditEthnicity}
-              >
-                Edit
-              </Button>
-            ) : null}
-          </div>
+          <CardGroup
+            title="Ethnicity and religion"
+            corner={
+              onEditEthnicity ? (
+                <CardEditButton buttonRef={ethnicityButtonRef} onClick={onEditEthnicity} />
+              ) : undefined
+            }
+          >
           <DetailList>
             <DetailLine
               label="Born in Australia?"
@@ -544,6 +525,7 @@ function DemographicsReadOnly({
               value={religionText.trim() ? religionText : <EmptyValue />}
             />
           </DetailList>
+          </CardGroup>
         </div>
       </Subsection>
       <Subsection title="Education" divided>
@@ -1095,22 +1077,18 @@ export function LivingFieldsEditor({
                     onChange({ ...value, othersInHome })
                   }}
                 />
-                <button
-                  type="button"
-                  className="min-h-10 text-sm text-destructive underline"
+                <RemoveEntry
+                  entry="person"
                   onClick={() => {
                     const othersInHome = (value.othersInHome ?? []).filter(
                       (item) => item.id !== row.id,
                     )
                     apply({ ...value, othersInHome })
                   }}
-                >
-                  Remove
-                </button>
+                />
               </CardGroup>
             ))}
             <AddButton
-              label="Add someone"
               onClick={() =>
                 apply({
                   ...value,
@@ -1120,7 +1098,9 @@ export function LivingFieldsEditor({
                   ],
                 })
               }
-            />
+            >
+              + Add person
+            </AddButton>
           </div>
         </div>
       ) : null}
@@ -1435,10 +1415,8 @@ export function OccupationFieldsEditor({
               onStartChange={(started) => updateJob(job.id, { started })}
               onEndChange={(ended) => updateJob(job.id, { ended })}
             />
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
+            <RemoveEntry
+              entry={`job ${index + 1}`}
               onClick={() => {
                 onChange({
                   ...value,
@@ -1448,13 +1426,10 @@ export function OccupationFieldsEditor({
                 })
                 onCommit?.()
               }}
-            >
-              Remove job {index + 1}
-            </Button>
+            />
           </CardGroup>
         ))}
         <AddButton
-          label="+ Add job"
           onClick={() => {
             onChange({
               ...value,
@@ -1471,7 +1446,9 @@ export function OccupationFieldsEditor({
             })
             onCommit?.()
           }}
-        />
+        >
+          + Add job
+        </AddButton>
       </div>
       <SingleChoiceField
         id="financial_concerns"

@@ -1,0 +1,56 @@
+"use client"
+
+import { Children, type ReactNode } from "react"
+
+import { ButtonRowContext } from "@/components/shared/buttons/button-row-context"
+import {
+  buttonRowLook,
+  buttonRowMainSlotLook,
+  buttonRowRemoveSlotLook,
+  buttonRowSecondarySlotLook,
+} from "@/lib/ui/button-look"
+
+/**
+ * The only layout for buttons (BT-8).
+ * Main is first in the document so Enter in a form presses it, and so a
+ * screen reader meets Save before Cancel. The phone stack matches that order.
+ */
+export function ButtonRow({
+  main,
+  secondary,
+  remove,
+  error,
+  pending = false,
+}: {
+  main?: ReactNode
+  secondary?: ReactNode | ReactNode[]
+  remove?: ReactNode
+  error?: ReactNode
+  pending?: boolean
+}) {
+  const extras = secondary == null ? [] : Children.toArray(secondary)
+  return (
+    <ButtonRowContext.Provider value={pending}>
+      <div className="min-w-0 space-y-3" data-button-row="">
+        {error}
+        <div className={buttonRowLook}>
+          {main ? (
+            <div data-button-slot="main" className={buttonRowMainSlotLook}>
+              {main}
+            </div>
+          ) : null}
+          {extras.length > 0 ? (
+            <div data-button-slot="secondary" className={buttonRowSecondarySlotLook}>
+              {extras}
+            </div>
+          ) : null}
+          {remove ? (
+            <div data-button-slot="remove" className={buttonRowRemoveSlotLook}>
+              {remove}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </ButtonRowContext.Provider>
+  )
+}

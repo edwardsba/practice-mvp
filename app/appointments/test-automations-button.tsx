@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 
 import { testAppointmentAutomations } from "@/app/appointments/actions"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 
 export function TestAutomationsButton() {
   const [message, setMessage] = useState<string | null>(null)
@@ -32,12 +32,7 @@ export function TestAutomationsButton() {
 
   return (
     <div className="flex flex-col items-end gap-2">
-      <Button
-        type="button"
-        variant="outline"
-        onClick={handleClick}
-        disabled={pending}
-      >
+      <Button kind="secondary" type="button" onClick={handleClick} disabled={pending}>
         {pending ? "Running…" : "Test automations"}
       </Button>
       {message ? (

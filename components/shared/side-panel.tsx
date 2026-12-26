@@ -3,7 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowLeft, X } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow, IconButton } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   discardSectionFormCopy,
@@ -166,8 +166,6 @@ export function SidePanel({
   }, [])
 
   const discardCopy = discardSectionFormCopy(title)
-  const resolvedSaveLabel = saveLabel ?? (saving ? "Saving…" : "Save")
-
   return (
     <>
       <div ref={rootRef} className="fixed inset-0 z-50 mt-0! h-dvh">
@@ -192,15 +190,15 @@ export function SidePanel({
           <style>{`@keyframes side-panel-in { from { transform: translateX(100%); } to { transform: translateX(0); } }`}</style>
           {isSectionForm ? (
             <header className="flex shrink-0 items-center gap-2 border-b px-3 py-3 sm:px-4">
-              <button
+              <Button
+                kind="secondary"
                 type="button"
-                className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
                 disabled={saving}
                 onClick={() => requestDismiss()}
               >
                 <ArrowLeft className="size-4" aria-hidden />
-                <span>Back</span>
-              </button>
+                Back
+              </Button>
               <h2
                 id={titleId}
                 className="min-w-0 flex-1 truncate text-base font-semibold leading-snug sm:text-lg"
@@ -217,14 +215,9 @@ export function SidePanel({
                 </h2>
                 {summary ? <p className="mt-0.5 text-sm text-muted-foreground break-words">{summary}</p> : null}
               </div>
-              <button
-                type="button"
-                className="inline-flex size-10 shrink-0 items-center justify-center rounded-md hover:bg-muted"
-                aria-label="Close"
-                onClick={() => requestDismiss()}
-              >
+              <IconButton name="Close" onClick={() => requestDismiss()}>
                 <X className="size-4" />
-              </button>
+              </IconButton>
             </header>
           )}
           {context ? (
@@ -240,41 +233,54 @@ export function SidePanel({
             {children}
           </div>
           {isSectionForm && onSave ? (
-            <div className="shrink-0 border-t bg-background">
-              {/* Phone: full-width 48px Save fixed to bottom (FM-13). */}
-              <div className="p-3 sm:hidden">
-                <Button
-                  type="button"
-                  className="h-12 w-full text-base"
-                  disabled={saving || saveDisabled}
-                  onClick={onSave}
-                >
-                  {resolvedSaveLabel}
-                </Button>
+            <div className="shrink-0 border-t bg-background p-3 sm:p-4">
+              {/* Phone: only Save at the bottom, because Back is at the top. */}
+              <div className="sm:hidden">
+                <ButtonRow
+                  pending={saving}
+                  main={
+                    <Button
+                      kind="main"
+                      type="button"
+                      disabled={saveDisabled}
+                      pending={saving}
+                      pendingWords="Saving…"
+                      onClick={onSave}
+                    >
+                      {saveLabel ?? "Save"}
+                    </Button>
+                  }
+                />
               </div>
-              {/* Desktop: Back (outline) + Save (primary) on the right (FM-13). */}
-              <div className="hidden items-center justify-end gap-2 p-4 sm:flex">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-11"
-                  disabled={saving}
-                  onClick={() => requestDismiss()}
-                >
-                  Back
-                </Button>
-                <Button
-                  type="button"
-                  className="min-h-11"
-                  disabled={saving || saveDisabled}
-                  onClick={onSave}
-                >
-                  {resolvedSaveLabel}
-                </Button>
+              <div className="hidden sm:block">
+                <ButtonRow
+                  pending={saving}
+                  main={
+                    <Button
+                      kind="main"
+                      type="button"
+                      disabled={saveDisabled}
+                      pending={saving}
+                      pendingWords="Saving…"
+                      onClick={onSave}
+                    >
+                      {saveLabel ?? "Save"}
+                    </Button>
+                  }
+                  secondary={
+                    <Button
+                      kind="secondary"
+                      type="button"
+                      onClick={() => requestDismiss()}
+                    >
+                      Back
+                    </Button>
+                  }
+                />
               </div>
             </div>
           ) : footer ? (
-            <div className="shrink-0 border-t">{footer}</div>
+            <div className="shrink-0 border-t p-4">{footer}</div>
           ) : null}
         </aside>
       </div>
@@ -319,37 +325,36 @@ export function SidePanelFooter({
   onSave: () => void
   className?: string
 }) {
+  void className
   return (
-    <footer className={cn("flex flex-wrap items-center gap-2 p-4", className)}>
-      {onRemove ? (
-        <button
+    <ButtonRow
+      pending={saving}
+      main={
+        <Button
+          kind="main"
           type="button"
-          className="inline-flex min-h-10 items-center text-sm text-destructive underline-offset-2 hover:underline"
-          disabled={saving}
-          onClick={onRemove}
+          disabled={saveDisabled}
+          pending={saving}
+          pendingWords="Saving…"
+          onClick={onSave}
         >
-          Remove
-        </button>
-      ) : null}
-      <span className="flex-1" />
-      {onCancel ? (
-        <button
-          type="button"
-          className="inline-flex min-h-10 items-center rounded-md border px-3 text-sm"
-          disabled={saving}
-          onClick={onCancel}
-        >
-          Cancel
-        </button>
-      ) : null}
-      <button
-        type="button"
-        className="inline-flex min-h-10 items-center rounded-md bg-primary px-3 text-sm text-primary-foreground disabled:opacity-60"
-        disabled={saving || saveDisabled}
-        onClick={onSave}
-      >
-        {saveLabel}
-      </button>
-    </footer>
+          {saveLabel === "Saving…" ? "Save" : saveLabel}
+        </Button>
+      }
+      secondary={
+        onCancel ? (
+          <Button kind="secondary" type="button" onClick={onCancel}>
+            Cancel
+          </Button>
+        ) : undefined
+      }
+      remove={
+        onRemove ? (
+          <Button kind="delete" type="button" onClick={onRemove}>
+            Remove
+          </Button>
+        ) : undefined
+      }
+    />
   )
 }

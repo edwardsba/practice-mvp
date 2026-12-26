@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 
 import { FlexibleDateField, FlexibleRangeField } from "@/components/shared/date-fields"
 import { SingleChoiceField, TextField, TickField } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   addAnotherListButtonLabel,
@@ -931,23 +931,12 @@ export function ListEntryInput({
                   error && "border-destructive"
                 )}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold">
-                    {listCardTitle("person", person, config, index, {
-                      seedTitle,
-                      omitNumber: omitCardNumber,
-                    })}
-                  </p>
-                  {!disabled ? (
-                    <button
-                      type="button"
-                      className="text-sm text-muted-foreground underline-offset-4 hover:text-destructive hover:underline"
-                      onClick={() => requestRemoveCard(index)}
-                    >
-                      Remove
-                    </button>
-                  ) : null}
-                </div>
+                <p className="text-sm font-semibold">
+                  {listCardTitle("person", person, config, index, {
+                    seedTitle,
+                    omitNumber: omitCardNumber,
+                  })}
+                </p>
                 {showSeedHint ? (
                   <p className="text-xs text-muted-foreground">
                     {CONDITION_PREFILL_HINT}
@@ -959,6 +948,15 @@ export function ListEntryInput({
                   `${id}-card-${index}`,
                   { cardIndex: index }
                 )}
+                {!disabled ? (
+                  <RemoveEntry
+                    entry={listCardTitle("person", person, config, index, {
+                      seedTitle,
+                      omitNumber: omitCardNumber,
+                    })}
+                    onClick={() => requestRemoveCard(index)}
+                  />
+                ) : null}
               </div>
             )
           }
@@ -971,37 +969,29 @@ export function ListEntryInput({
                 error && "border-destructive"
               )}
             >
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-semibold">
-                  {listCardTitle("history", history, config, index, {
+              <p className="text-sm font-semibold">
+                {listCardTitle("history", history, config, index, {
+                  omitNumber: omitCardNumber,
+                })}
+              </p>
+              {renderHistoryFields(history, (next) => updateCard(index, next), index)}
+              {!disabled ? (
+                <RemoveEntry
+                  entry={listCardTitle("history", history, config, index, {
                     omitNumber: omitCardNumber,
                   })}
-                </p>
-                {!disabled ? (
-                  <button
-                    type="button"
-                    className="text-sm text-muted-foreground underline-offset-4 hover:text-destructive hover:underline"
-                    onClick={() => requestRemoveCard(index)}
-                  >
-                    Remove
-                  </button>
-                ) : null}
-              </div>
-              {renderHistoryFields(history, (next) => updateCard(index, next), index)}
+                  onClick={() => requestRemoveCard(index)}
+                />
+              ) : null}
             </div>
           )
         })}
 
         {!disabled && allowAdd ? (
           <div className="space-y-1">
-            <button
-              type="button"
-              disabled={addBlocked}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-dashed px-3 text-sm disabled:opacity-50"
-              onClick={startAdd}
-            >
+            <AddButton disabled={addBlocked} onClick={startAdd}>
               {addButtonText}
-            </button>
+            </AddButton>
             {addBlocked ? (
               <button
                 type="button"
@@ -1034,43 +1024,38 @@ export function ListEntryInput({
             error && "border-destructive"
           )}
         >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-medium">
-              {maxItems === 1 && values.length <= 1
-                ? mode === "person"
-                  ? "Person"
-                  : "Entry"
-                : mode === "person"
-                  ? `Person ${personNumber}`
-                  : `Entry ${personNumber}`}
-            </p>
-            {!disabled ? (
-              <button
-                type="button"
-                className="text-sm text-muted-foreground hover:text-destructive"
-                onClick={removeOpen}
-              >
-                Remove
-              </button>
-            ) : null}
-          </div>
+          <p className="text-sm font-medium">
+            {maxItems === 1 && values.length <= 1
+              ? mode === "person"
+                ? "Person"
+                : "Entry"
+              : mode === "person"
+                ? `Person ${personNumber}`
+                : `Entry ${personNumber}`}
+          </p>
           {mode === "person" ? renderPersonFields() : renderHistoryFields(draft as HistoryListEntry, setDraft)}
           {!disabled ? (
-            <Button type="button" className="min-h-11 w-full" onClick={commitOpen}>
-              Done
-            </Button>
+            <div>
+              <RemoveEntry
+                entry={mode === "person" ? `person ${personNumber}` : `entry ${personNumber}`}
+                onClick={removeOpen}
+              />
+            </div>
+          ) : null}
+          {!disabled ? (
+            <ButtonRow
+              main={
+                <Button kind="main" type="button" onClick={commitOpen}>
+                  Done
+                </Button>
+              }
+            />
           ) : null}
         </div>
       ) : null}
 
       {!disabled && allowAdd && openIndex == null ? (
-        <button
-          type="button"
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-dashed px-3 text-sm"
-          onClick={startAdd}
-        >
-          {addButtonText}
-        </button>
+        <AddButton onClick={startAdd}>{addButtonText}</AddButton>
       ) : null}
     </div>
   )

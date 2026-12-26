@@ -4,7 +4,7 @@ import { useState } from "react"
 
 import { ListField, TextField, TickField } from "@/components/shared/fields"
 import { CardGroup } from "@/components/shared/section-card"
-import { Button } from "@/components/ui/button"
+import { AddButton, RemoveEntry } from "@/components/shared/buttons"
 import type { CheckboxOption } from "@/lib/crisis-plans/fields"
 import type {
   EmergencyContactInput,
@@ -166,22 +166,13 @@ export function EmergencyContactsFormFields({
               placeholder="Email address"
             />
             <div className="sm:col-span-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => removeRow(index)}
-              >
-                Remove contact
-              </Button>
+              <RemoveEntry entry="contact" onClick={() => removeRow(index)} />
             </div>
           </div>
           </CardGroup>
         ))
       )}
-      <Button type="button" variant="outline" size="sm" onClick={addRow}>
-        Add contact
-      </Button>
+      <AddButton onClick={addRow}>+ Add contact</AddButton>
     </div>
   )
 }

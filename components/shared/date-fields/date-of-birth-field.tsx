@@ -192,7 +192,6 @@ export function DateOfBirthField({
         disabled={disabled}
         invalid={showInvalid}
         dayLabel="plain"
-        selectClassName="min-w-0 flex-1"
         onYearChange={(nextYear) => {
           if (nextYear == null) {
             emit(null, null, null)

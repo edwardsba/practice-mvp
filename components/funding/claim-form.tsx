@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useActionState, useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 
@@ -12,7 +11,7 @@ import {
   SingleChoiceField,
   TextField,
 } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard } from "@/components/shared/section-card"
 import {
   isInsurerClaim,
@@ -241,14 +240,18 @@ export function ClaimForm({
             </p>
           ) : null}
 
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={pending}>
+          <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
               {pending ? "Saving…" : "Save"}
             </Button>
-            <Button type="button" variant="outline" asChild>
-              <Link href={cancelHref}>Cancel</Link>
-            </Button>
-          </div>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" href={cancelHref}>Cancel</Button>
+          </>
+        }
+      />
         </form>
 </SectionCard>
   )

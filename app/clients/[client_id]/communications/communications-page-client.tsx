@@ -16,11 +16,10 @@ import { RecordList } from "@/components/shared/record-list"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { COMMUNICATION_STATUS_CONFIG } from "@/lib/status"
 import { statusColours } from "@/lib/ui/status-colours"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -125,13 +124,13 @@ export function CommunicationsPageClient({
         title={clientName}
         summary={`${communications.length} communication${communications.length === 1 ? "" : "s"}`}
         action={
-          <Button
-            type="button"
-            onClick={() => setSendModalOpen(true)}
-            disabled={!templateVariables}
-          >
-            Send communication
-          </Button>
+          <ButtonRow
+            main={
+              <Button kind="main" type="button" onClick={() => setSendModalOpen(true)} disabled={!templateVariables}>
+                Send communication
+              </Button>
+            }
+          />
         }
       />
 
@@ -254,15 +253,13 @@ export function CommunicationsPageClient({
                 </DetailList>
               </div>
 
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setSelectedCommunication(null)}
-                >
-                  Close
-                </Button>
-              </DialogFooter>
+              <ButtonRow
+                main={
+                  <Button kind="secondary" type="button" onClick={() => setSelectedCommunication(null)}>
+                    Close
+                  </Button>
+                }
+              />
             </>
           ) : null}
         </DialogContent>

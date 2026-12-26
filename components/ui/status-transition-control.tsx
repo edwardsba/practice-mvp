@@ -4,7 +4,6 @@ import { useState } from "react"
 import { ChevronDown, Loader2 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -116,29 +115,17 @@ export function StatusTransitionControl({
               Confirm: {confirmConfig.label}?
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-auto w-full justify-start px-2 py-1.5 font-normal"
-                disabled={loading}
-                onClick={() => void handleTransition(confirmStatus)}
-              >
-                Confirm
-              </Button>
+            <DropdownMenuItem
+              disabled={loading}
+              onSelect={() => void handleTransition(confirmStatus)}
+            >
+              Confirm
             </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-auto w-full justify-start px-2 py-1.5 font-normal"
-                disabled={loading}
-                onClick={() => setConfirmStatus(null)}
-              >
-                Cancel
-              </Button>
+            <DropdownMenuItem
+              disabled={loading}
+              onSelect={() => setConfirmStatus(null)}
+            >
+              Cancel
             </DropdownMenuItem>
           </>
         ) : (

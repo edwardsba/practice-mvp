@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { notFound } from "next/navigation"
 import { and, asc, eq } from "drizzle-orm"
 
@@ -9,7 +8,7 @@ import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { SectionCard } from "@/components/shared/section-card"
 import {
   PsfQuestionsTable,
@@ -745,18 +744,7 @@ export default async function AssessmentResultDetailPage({
             assessmentDate={result.assessmentDate}
             template={result.template}
             completedBy={completedBy}
-            actions={
-              sharedEditHref ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="min-h-11"
-                  asChild
-                >
-                  <Link href={sharedEditHref}>Edit</Link>
-                </Button>
-              ) : null
-            }
+            corner={sharedEditHref ? <CardEditLink href={sharedEditHref} /> : null}
           />
         </>
 

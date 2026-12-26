@@ -27,7 +27,6 @@ export default async function NewOrganisationPage({
             undefined,
             returnTo ?? null,
           )}
-          submitLabel="Save organisation"
           cancelHref={returnTo ?? "/contacts/organisations"}
         />
       </PageBody>

@@ -6,7 +6,7 @@ import {
   exportSessionNotePdfs,
   type ExportSessionNotesState,
 } from "@/app/session-notes/actions"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/shared/buttons"
 import { formatSessionNoteDate } from "@/lib/session-notes/format"
 
 const initialState: ExportSessionNotesState = {}
@@ -20,7 +20,7 @@ export function ExportSessionNotesButton({ clientId }: { clientId: string }) {
   return (
     <div className="space-y-3">
       <form action={formAction}>
-        <Button type="submit" variant="outline" disabled={pending}>
+        <Button kind="secondary" type="submit" disabled={pending}>
           {pending ? "Preparing…" : "Export session notes (PDF)"}
         </Button>
       </form>

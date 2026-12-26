@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect } from "react"
 
@@ -11,7 +10,7 @@ import {
 } from "@/app/clients/[client_id]/emergency-contacts/actions"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { TextField } from "@/components/shared/fields"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 
 export function EmergencyContactEditForm({
@@ -71,14 +70,18 @@ export function EmergencyContactEditForm({
           </p>
         ) : null}
 
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={pending}>
-            {pending ? "Saving…" : "Save changes"}
+        <ButtonRow
+        main={
+          <Button kind="main" type="submit" disabled={pending}>
+            {pending ? "Saving…" : "Save"}
           </Button>
-          <Button type="button" variant="outline" asChild>
-            <Link href={`/clients/${clientId}`}>Cancel</Link>
-          </Button>
-        </div>
+        }
+        secondary={
+          <>
+          <Button kind="secondary" type="button" href={`/clients/${clientId}`}>Cancel</Button>
+          </>
+        }
+      />
       </form>
 
       <EntityDeleteSection

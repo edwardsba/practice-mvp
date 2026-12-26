@@ -81,7 +81,7 @@ export async function POST(
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName, preferredName: clients.preferredName,
+      lastName: clients.lastName,
       dateOfBirth: clients.dateOfBirth,
     })
     .from(clients)
@@ -103,7 +103,7 @@ export async function POST(
     )
   }
 
-  const clientName = `${clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
+  const clientName = `${clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName  })}`
   const reportTitle = REPORT_TEMPLATE_LABELS.sage_sr_diagnostic
   const variables: ReportEmailVariables = {
     recipient_name: "Colleague",

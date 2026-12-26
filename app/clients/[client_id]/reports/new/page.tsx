@@ -152,7 +152,6 @@ export default async function NewReportPage({
         initialSnapshot={{
           client: {
             firstName: client.firstName,
-            preferredName: client.preferredName,
             lastName: client.lastName,
             dateOfBirth: client.dateOfBirth,
           },

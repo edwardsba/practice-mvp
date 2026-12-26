@@ -556,7 +556,7 @@ export function ReportForm({
       : recipientType === "client"
         ? {
             type: "client",
-            name: `${clientNameOnRecord({ firstName: initialSnapshot.client.firstName, preferredName: initialSnapshot.client.preferredName ?? null, lastName: initialSnapshot.client.lastName })}`,
+            name: `${clientNameOnRecord({ firstName: initialSnapshot.client.firstName, lastName: initialSnapshot.client.lastName  })}`,
             title: null,
             firstName: null,
             lastName: null,

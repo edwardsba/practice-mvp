@@ -45,7 +45,9 @@ export function clientNameToGreet(
 }
 
 /** Someone else, or the record: Alexandra Sample. Never the preferred name. */
-export function clientNameOnRecord(client: ClientNameFields): string {
+export function clientNameOnRecord(
+  client: Pick<ClientNameFields, "firstName" | "lastName">
+): string {
   const first = trimName(client.firstName)
   const last = trimName(client.lastName)
   return [first, last].filter(Boolean).join(" ")

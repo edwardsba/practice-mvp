@@ -104,7 +104,7 @@ export async function previewCrisisPlan(
     })
   )
 
-  const clientName = `${clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
+  const clientName = `${clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName  })}`
   const pdfData = buildCrisisPlanPdfData(previewRow, previewContacts, clientName)
   const buffer = await generateCrisisPlanPdf(pdfData)
 
@@ -217,7 +217,7 @@ export async function saveCrisisPlanAndDownload(
   }
 
   const contacts = await loadEmergencyContacts(clientId, context.practiceId)
-  const clientName = `${clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
+  const clientName = `${clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName  })}`
 
   let pdfBuffer: Buffer
   try {

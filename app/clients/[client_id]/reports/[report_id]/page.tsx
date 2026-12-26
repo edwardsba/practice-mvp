@@ -225,7 +225,7 @@ export default async function SavedReportPage({
             report.recipientType === "referrer"
               ? snapshot.recipient?.name || "Colleague"
               : clientNameToGreet({ firstName: client.firstName, preferredName: client.preferredName }),
-          client_name: clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName }),
+          client_name: clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName  }),
           report_title: snapshot.reportTitle,
           report_title_lower: snapshot.reportTitle.toLowerCase(),
           practice_name: emailContext?.practiceName ?? "your practice",

@@ -283,7 +283,14 @@ export function RecordPanel(props: RecordPanelProps) {
     dispatch({ type: "dismiss-related" })
   }, [])
   const savePrimary = useCallback(
-    (saved: { id: string; title: string; details?: RecordDetailsFlags }) => {
+    (saved: {
+      id: string
+      title: string
+      details?: RecordDetailsFlags
+      firstName?: string
+      preferredName?: string | null
+      lastName?: string
+    }) => {
       dispatch({
         type: "save",
         id: saved.id,
@@ -293,9 +300,25 @@ export function RecordPanel(props: RecordPanelProps) {
     },
     []
   )
-  const saveRelated = useCallback((saved: { id: string; title: string }) => {
-    dispatch({ type: "related-save", id: saved.id, title: saved.title })
-  }, [])
+  const saveRelated = useCallback(
+    (saved: {
+      id: string
+      title: string
+      firstName?: string
+      preferredName?: string | null
+      lastName?: string
+    }) => {
+      dispatch({
+        type: "related-save",
+        id: saved.id,
+        title: saved.title,
+        firstName: saved.firstName,
+        preferredName: saved.preferredName,
+        lastName: saved.lastName,
+      })
+    },
+    []
+  )
   const openRelated = useCallback(() => {
     if (!relatedType) return
     setRelatedFormLoad(null)

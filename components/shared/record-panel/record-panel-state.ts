@@ -18,6 +18,9 @@ export type RecordPanelLevel = {
   recordId: string | null
   recordTitle: string | null
   dirty: boolean
+  firstName?: string
+  preferredName?: string | null
+  lastName?: string
 }
 
 export type DiscardThen = "close" | "choose" | "details"
@@ -31,7 +34,13 @@ export type RecordPanelProcessState = {
   discardLevel: 1 | 2 | null
   discardThen: DiscardThen | null
   /** Set when the second panel's details are closed after Save. */
-  relatedApplied: { id: string; label: string } | null
+  relatedApplied: {
+    id: string
+    label: string
+    firstName?: string
+    preferredName?: string | null
+    lastName?: string
+  } | null
   /** True after a related request from the second panel was refused. */
   relatedRefused: boolean
   /** Id waiting for onChosen after pick or after closing saved details. */
@@ -57,7 +66,14 @@ export type RecordPanelEvent =
   | { type: "confirm-discard" }
   | { type: "cancel-discard" }
   | { type: "open-related"; recordType: string }
-  | { type: "related-save"; id: string; title: string }
+  | {
+      type: "related-save"
+      id: string
+      title: string
+      firstName?: string
+      preferredName?: string | null
+      lastName?: string
+    }
   | { type: "close-related-details" }
   | { type: "dismiss-related" }
   | { type: "refresh-form-load" }
@@ -367,6 +383,9 @@ export function reduceRecordPanel(
           recordId: event.id,
           recordTitle: event.title,
           dirty: false,
+          firstName: event.firstName,
+          preferredName: event.preferredName,
+          lastName: event.lastName,
         },
       }
 
@@ -379,6 +398,13 @@ export function reduceRecordPanel(
         relatedApplied: {
           id: state.secondary.recordId,
           label: state.secondary.recordTitle ?? "",
+          ...(state.secondary.firstName !== undefined
+            ? {
+                firstName: state.secondary.firstName,
+                preferredName: state.secondary.preferredName ?? null,
+                lastName: state.secondary.lastName ?? "",
+              }
+            : {}),
         },
       }
     }

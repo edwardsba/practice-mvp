@@ -45,6 +45,9 @@ type ClientOption = {
 type RelatedClientChoice = {
   id: string
   label: string
+  firstName?: string
+  preferredName?: string | null
+  lastName?: string
 }
 
 type PracticeMembership = {
@@ -71,9 +74,9 @@ function clientLabel(client: ClientOption): string {
 function parseRelatedClient(choice: RelatedClientChoice): ClientOption {
   return {
     clientId: choice.id,
-    firstName: choice.label,
-    preferredName: null,
-    lastName: "",
+    firstName: choice.firstName ?? "",
+    preferredName: choice.preferredName ?? null,
+    lastName: choice.lastName ?? "",
   }
 }
 

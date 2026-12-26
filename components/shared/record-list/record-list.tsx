@@ -152,7 +152,26 @@ function phoneNameNode(
     })
     .filter((value): value is string => Boolean(value))
   if (parts.length === 0) return null
-  return parts.join(" ")
+  return joinNameParts(parts)
+}
+
+function isTimePart(text: string): boolean {
+  return /^\d{1,2}:\d{2}\s*[ap]m$/i.test(text.trim())
+}
+
+function isDatePart(text: string): boolean {
+  return /\d/.test(text) && !isTimePart(text)
+}
+
+/** Date then time join with ", " (DT-1). Every other name part joins with a space. */
+function joinNameParts(parts: string[]): string {
+  let joined = parts[0] ?? ""
+  for (let index = 1; index < parts.length; index++) {
+    const previous = parts[index - 1]!
+    const next = parts[index]!
+    joined += isDatePart(previous) && isTimePart(next) ? `, ${next}` : ` ${next}`
+  }
+  return joined
 }
 
 function factPieces(

@@ -162,3 +162,36 @@ The name guard now fails if any of those leftover full-name joins come back for 
 - Client appointments still has an unused `returnTo`.
 - PDF file names still put the surname first.
 - Interview trees still take the first word of the screen name, so a preferred name in brackets is not the word they use.
+
+# Round NM.1.1 — checks that really guard the two rules
+
+Branch `test/nm1-1-checks` from `main` at `275e2aeb5afe2dcfeda5b842bc0f69e7488d7ddd`. `main` had not moved. Pushed only. No pull request. Not merged. No migration. No database writes.
+
+## What changed
+
+- `RecordList` joins a date and a following time with ", ". Other name parts still join with a space. The page sets nothing.
+- The client name guard fails by default. It follows `trim()`, `??`, `||`, destructuring and simple constants, and nested tags in one element. Other people's names and PDF file names are allowed by file and expression.
+- The chip guard fails by default. A status badge may only be the status of `NameWithStatus` or `RecordStatusLine`, the badge of `PageHeader`, the value of a `DetailLine`, in a table cell, or in a `ClientPanel` heading. The calendar, the report form picker, the claims quick view, the claims folding cards and the session note MSE block are named, with a reason. Their look is unchanged.
+- Adding a client from the appointment form carries first name, preferred name and last name. The label is written by `clientNameOnScreen`.
+- `clientNameOnRecord` takes only first and last name. `preferredName` is out of the report snapshot.
+- Design guide TX-6, LS-6, GU-9 and the change log. The name allow list is file and the exact expression. The chip allow list names the file and the badge, with the reason.
+
+## Checks
+
+- `npx tsc --noEmit` — pass.
+- `npm run test:guards` — pass.
+- `npm run build` — pass.
+- Every `*.selftest.ts` and `*.selftest.tsx` except `lib/reports/tom-example-db.selftest.ts` — 172 files, all pass.
+- `npx eslint .` — 23 errors, 67 warnings.
+- Back arrows: the registry guard passed. Destinations are unchanged.
+- Phone width was already checked by Claude on NM.1. This round did not open the app again.
+
+## Choices
+
+- A date is any name part with a digit that is not a time. A time is `2:30 pm` or `11:00 am`.
+- The appointment form is the only form whose shared add-new choice adds a client. The three name fields travel with that choice.
+- PDF file names are on the name guard's allow list, because they still put surname and first initial together.
+
+## Completeness
+
+Searched again for hand-written first and last names, and for status badges outside the allowed places. The guards now fail on the five planted name writes and the two planted chips.

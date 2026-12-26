@@ -92,7 +92,7 @@ export async function POST(
     )
   }
 
-  const clientName = `${clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
+  const clientName = `${clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName  })}`
   const recipientName =
     snapshot.recipient?.type === "referrer"
       ? snapshot.recipient.name || "Colleague"

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 
 import { FlexibleDateField, FlexibleRangeField } from "@/components/shared/date-fields"
 import { SingleChoiceField, TextField, TickField } from "@/components/shared/fields"
-import { AddButton, Button, RemoveEntry } from "@/components/shared/buttons"
+import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   addAnotherListButtonLabel,
@@ -1043,9 +1043,13 @@ export function ListEntryInput({
             </div>
           ) : null}
           {!disabled ? (
-            <Button kind="main" type="button" onClick={commitOpen}>
-              Done
-            </Button>
+            <ButtonRow
+              main={
+                <Button kind="main" type="button" onClick={commitOpen}>
+                  Done
+                </Button>
+              }
+            />
           ) : null}
         </div>
       ) : null}

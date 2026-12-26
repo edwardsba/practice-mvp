@@ -60,11 +60,13 @@ export function ListField({
               onChange={(next) => updateAt(index, next)}
             />
           </div>
-          <RemoveEntry
-            entry={`${label} ${index + 1}`}
-            disabled={disabled}
-            onClick={() => removeAt(index)}
-          />
+          <div className="shrink-0">
+            <RemoveEntry
+              entry={`${label} ${index + 1}`}
+              disabled={disabled}
+              onClick={() => removeAt(index)}
+            />
+          </div>
         </div>
       ))}
       <AddButton disabled={disabled} onClick={() => onChange([...rows, ""])}>

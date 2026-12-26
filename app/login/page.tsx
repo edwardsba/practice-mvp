@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { TextField } from "@/components/shared/fields"
-import { Button } from "@/components/shared/buttons"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard } from "@/components/shared/section-card"
 import { createClient } from "@/lib/supabase/client"
 
@@ -66,9 +66,13 @@ export default function LoginPage() {
                 {error}
               </p>
             ) : null}
-            <Button kind="main" type="submit" disabled={loading}>
-              {loading ? "Signing in…" : "Sign in"}
-            </Button>
+            <ButtonRow
+              main={
+                <Button kind="main" type="submit" disabled={loading}>
+                  {loading ? "Signing in…" : "Sign in"}
+                </Button>
+              }
+            />
           </form>
 </SectionCard>
       </div>

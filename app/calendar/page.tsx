@@ -8,7 +8,7 @@ import { CalendarTimedGrid } from "@/components/calendar/calendar-timed-grid"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { Button } from "@/components/shared/buttons"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { getMemberships } from "@/lib/actions/practitioner-practice"
 import { loadAppointmentsForPractitionerInRange } from "@/lib/appointments/load"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -83,10 +83,10 @@ export default async function CalendarPage({
           page="/calendar"
           title="Calendar"
           action={
-            <Button kind="main" href={newAppointmentPanelHref("/calendar", calendarParams, {
+            <ButtonRow main={<Button kind="main" href={newAppointmentPanelHref("/calendar", calendarParams, {
                   date: anchorDate,
                   clientId,
-                })}>+ Add appointment</Button>
+                })}>+ Add appointment</Button>} />
           }
         />
 

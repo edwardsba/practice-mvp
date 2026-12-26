@@ -1366,13 +1366,17 @@ export function InterviewPage({
           }
         />
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+        <div className="mt-6 space-y-3 border-t pt-4">
           <p className="text-sm text-muted-foreground">
             {confirmedCount} of {INTERVIEW_SECTIONS.length} sections confirmed
           </p>
-          <Button kind="main" type="button" onClick={beginComplete}>
-            Complete
-          </Button>
+          <ButtonRow
+            main={
+              <Button kind="main" type="button" onClick={beginComplete}>
+                Complete
+              </Button>
+            }
+          />
         </div>
 
       {/* Browser back with held taps confirmation (FM-8, PN-5) */}

@@ -115,7 +115,6 @@ export function FlexibleDateField({
       ariaLabel={`${dateLabel} month`}
       invalid={showInvalid}
       disabled={disabled || parsed.year == null}
-      empty={parsed.month == null}
       value={parsed.month == null ? "" : String(parsed.month)}
       onChange={(next) => {
         if (parsed.year == null) return
@@ -142,7 +141,6 @@ export function FlexibleDateField({
       ariaLabel={`${dateLabel} day`}
       invalid={showInvalid}
       disabled={disabled || parsed.year == null || parsed.month == null}
-      empty={parsed.day == null}
       value={parsed.day == null ? "" : String(parsed.day)}
       onChange={(next) => {
         if (parsed.year == null || parsed.month == null) return
@@ -165,7 +163,6 @@ export function FlexibleDateField({
       ariaLabel={`${dateLabel} year`}
       invalid={showInvalid}
       disabled={disabled}
-      empty={parsed.year == null}
       value={parsed.year == null ? "" : String(parsed.year)}
       onChange={(next) => {
         pickYear(next === "" ? null : Number(next))
@@ -221,7 +218,6 @@ export function FlexibleDateField({
                 ariaLabel={mode === "person" ? `${dateLabel} age now` : `${dateLabel} client's age`}
                 invalid={showInvalid}
                 disabled={disabled}
-                empty={parsed.year == null && !legacyAge.trim()}
                 value={parsed.year == null ? "" : String(parsed.year)}
                 onChange={(next) => {
                   pickYear(next === "" ? null : Number(next))

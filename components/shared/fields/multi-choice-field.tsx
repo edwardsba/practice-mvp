@@ -5,14 +5,7 @@ import { type ReactNode } from "react"
 import { Field } from "@/components/shared/fields/field"
 import { type RadioOption } from "@/components/shared/fields/radio-option-list"
 import { TickBox } from "@/components/shared/fields/tick-box"
-import {
-  fieldAnswerRowLook,
-  fieldAnswerRowPlainLook,
-  fieldAnswerRowSelectedLook,
-  fieldAnswerTextLook,
-  fieldErrorLook,
-} from "@/lib/ui/field-look"
-import { cn } from "@/lib/utils"
+import { fieldAnswerLook, fieldAnswerTextLook } from "@/lib/ui/field-look"
 
 /**
  * FD-6: multiple choice as full-width bordered rows with square ticks.
@@ -90,11 +83,7 @@ export function MultiChoiceField({
               <label
                 key={option.value || option.label}
                 htmlFor={optionId}
-                className={cn(
-                  fieldAnswerRowLook,
-                  checked ? fieldAnswerRowSelectedLook : fieldAnswerRowPlainLook,
-                  showInvalid && fieldErrorLook
-                )}
+                className={fieldAnswerLook({ selected: checked, error: showInvalid })}
               >
                 <span className="mt-0.5">
                   <TickBox

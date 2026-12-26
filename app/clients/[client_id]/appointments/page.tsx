@@ -7,7 +7,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/shared/buttons"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { clients } from "@/db/schema"
 import {
   APPOINTMENT_MODE_LABELS,
@@ -72,11 +72,11 @@ export default async function ClientAppointmentsPage({
           title={clientName}
           summary={`${appointments.length} appointment${appointments.length === 1 ? "" : "s"}`}
           action={
-            <Button kind="main" href={newAppointmentPanelHref(
+            <ButtonRow main={<Button kind="main" href={newAppointmentPanelHref(
                   `/clients/${clientId}/appointments`,
                   undefined,
                   { clientId },
-                )}>+ Add appointment</Button>
+                )}>+ Add appointment</Button>} />
           }
         />
 

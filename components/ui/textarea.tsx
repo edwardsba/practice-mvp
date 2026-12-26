@@ -1,7 +1,6 @@
 import * as React from "react"
 
-import { fieldLongBoxLook, fieldLongExpandedLook, fieldLongInlineLook } from "@/lib/ui/field-look"
-import { cn } from "@/lib/utils"
+import { fieldLongBoxLook, fieldLongInlineLook } from "@/lib/ui/field-look"
 
 function Textarea({
   fullHeight,
@@ -12,7 +11,7 @@ function Textarea({
   const className =
     fullHeight === "inline"
       ? fieldLongInlineLook
-      : cn(fieldLongBoxLook({ error: invalid }), fullHeight === "expanded" && fieldLongExpandedLook)
+      : fieldLongBoxLook({ error: invalid, expanded: fullHeight === "expanded" })
   return <textarea data-slot="textarea" aria-invalid={ariaInvalid} className={className} {...props} />
 }
 

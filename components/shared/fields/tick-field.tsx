@@ -4,8 +4,7 @@ import { type ReactNode } from "react"
 
 import { Field } from "@/components/shared/fields/field"
 import { TickBox } from "@/components/shared/fields/tick-box"
-import { fieldAnswerTextLook, fieldErrorLook, fieldTickRowLook } from "@/lib/ui/field-look"
-import { cn } from "@/lib/utils"
+import { fieldAnswerTextLook, fieldTickLook } from "@/lib/ui/field-look"
 
 /**
  * FD-6: a single tick row. Words sit once beside the box.
@@ -69,7 +68,7 @@ export function TickField({
       {(control) => (
         <label
           htmlFor={id}
-          className={cn(fieldTickRowLook, showInvalid && fieldErrorLook)}
+          className={fieldTickLook({ error: showInvalid })}
         >
           <TickBox
             id={control.id}

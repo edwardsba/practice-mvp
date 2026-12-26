@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 
 import { startBackgroundInterviewAction } from "@/app/clients/[client_id]/background/actions"
 import { StartAssessmentRow } from "@/app/clients/[client_id]/assessments/start/start-assessment-row"
-import { Button } from "@/components/shared/buttons"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import {
   BACKGROUND_INTERVIEW_START_CODE,
   startActionButtonLabel,
@@ -187,16 +187,21 @@ export function StartAssessmentList({
 
       {selectableMode && selectedRow && buttonLabel ? (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-4 py-3 backdrop-blur">
-          <div className="mx-auto flex max-w-3xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-            {error ? (
-              <p className="text-sm text-destructive sm:mr-auto" role="alert">
-                {error}
-              </p>
-            ) : null}
-            <Button kind="main" type="button" disabled={pending} onClick={() => void launchRow(selectedRow)}
-            >
-              {buttonLabel}
-            </Button>
+          <div className="mx-auto max-w-3xl">
+            <ButtonRow
+              error={
+                error ? (
+                  <p className="text-sm text-destructive" role="alert">
+                    {error}
+                  </p>
+                ) : null
+              }
+              main={
+                <Button kind="main" type="button" disabled={pending} onClick={() => void launchRow(selectedRow)}>
+                  {buttonLabel}
+                </Button>
+              }
+            />
           </div>
         </div>
       ) : null}

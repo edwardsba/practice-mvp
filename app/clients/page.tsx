@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { getActiveClients } from "@/app/clients/actions"
 import { ClientPanelHost } from "@/components/clients/client-panel-host"
 import { ClientsTable } from "@/app/clients/clients-table"
-import { Button } from "@/components/shared/buttons"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { newClientPanelHref } from "@/lib/appointments/panel-url"
 import { requirePractitionerContext } from "@/lib/auth"
 
@@ -23,7 +23,7 @@ export default async function ClientsPage() {
           page="/clients"
           title="Clients"
           action={
-            <Button kind="main" href={newClientPanelHref()}>+ Add client</Button>
+            <ButtonRow main={<Button kind="main" href={newClientPanelHref()}>+ Add client</Button>} />
           }
         />
         <ClientsTable clients={clients} />

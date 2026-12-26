@@ -63,9 +63,13 @@ function AddClaimTypeForm({ practiceId }: { practiceId: string }) {
         required
         placeholder="e.g. Medicare"
         action={
-          <Button kind="main" type="submit" disabled={pending}>
-            {pending ? "Adding…" : "+ Add claim type"}
-          </Button>
+          <ButtonRow
+            main={
+              <Button kind="main" type="submit" disabled={pending}>
+                {pending ? "Adding…" : "+ Add claim type"}
+              </Button>
+            }
+          />
         }
       />
       {state.error ? (

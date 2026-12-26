@@ -135,7 +135,6 @@ export function DemographicsSection({
   return (
     <div className="space-y-4">
       <CardGroup
-        title="Demographics"
         corner={
           editing ? (
             <CardCornerButton

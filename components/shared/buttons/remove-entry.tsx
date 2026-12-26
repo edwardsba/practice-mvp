@@ -17,7 +17,7 @@ export function RemoveEntry({
   disabled?: boolean
 }) {
   return (
-    <div className="flex justify-end" data-remove-entry="">
+    <div className="flex w-full justify-end" data-remove-entry="">
       <Button
         kind="delete"
         type="button"

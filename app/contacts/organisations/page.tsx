@@ -3,7 +3,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/shared/buttons"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { getProfessionalOrganisations } from "@/lib/actions/contacts"
 import { formatOrganisationAddress } from "@/lib/contacts/format"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -19,7 +19,7 @@ export default async function OrganisationsPage() {
           page="/contacts/organisations"
           title="Professional organisations"
           action={
-            <Button kind="main" href="/contacts/organisations/new">+ Add organisation</Button>
+            <ButtonRow main={<Button kind="main" href="/contacts/organisations/new">+ Add organisation</Button>} />
           }
         />
 

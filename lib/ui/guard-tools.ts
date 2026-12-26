@@ -108,7 +108,12 @@ function scriptKind(fileName: string): ts.ScriptKind {
   return ts.ScriptKind.TS
 }
 
+const parsedCache = new Map<string, ParsedSource>()
+
 export function parseSource(rel: string, source: string): ParsedSource {
+  const key = `${rel}\0${source}`
+  const cached = parsedCache.get(key)
+  if (cached) return cached
   const sf = ts.createSourceFile(
     rel,
     source,
@@ -116,7 +121,45 @@ export function parseSource(rel: string, source: string): ParsedSource {
     true,
     scriptKind(rel),
   )
-  return { rel, source, sf }
+  const parsed = { rel, source, sf }
+  parsedCache.set(key, parsed)
+  return parsed
+}
+
+/** Which look family a class sets. The same family twice is a conflict. */
+export function lookFamily(token: string): string {
+  const bare = token.replace(/^(?:sm:|md:|lg:|dark:|hover:|focus-visible:|disabled:)+/, "")
+  const prefix = token.slice(0, token.length - bare.length)
+  if (/^w-/.test(bare)) return `${prefix}width`
+  if (/^min-w-/.test(bare)) return `${prefix}min-width`
+  if (/^max-w-/.test(bare)) return `${prefix}max-width`
+  if (/^(?:h-|min-h-|max-h-|size-)/.test(bare)) return `${prefix}height`
+  if (/^border(?:-[trblxy])?(?:-\d+)?$/.test(bare) || bare === "border-0") return `${prefix}border-width`
+  if (/^border-(?:solid|dashed|dotted|double|hidden|none)$/.test(bare)) return `${prefix}border-style`
+  if (/^border-/.test(bare)) return `${prefix}border-colour`
+  if (/^bg-/.test(bare)) return `${prefix}fill`
+  if (/^text-(?:xs|sm|base|lg|xl|\d|\[)/.test(bare)) return `${prefix}text-size`
+  if (/^text-(?:left|center|right)$/.test(bare)) return `${prefix}text-align`
+  if (/^text-/.test(bare)) return `${prefix}text-colour`
+  if (/^(?:px|pl|pr)-/.test(bare)) return `${prefix}padding-x`
+  if (/^(?:py|pt|pb)-/.test(bare)) return `${prefix}padding-y`
+  if (/^p-/.test(bare)) return `${prefix}padding`
+  if (/^rounded/.test(bare)) return `${prefix}corners`
+  if (/^ring(?:-\d+)?$/.test(bare)) return `${prefix}ring-width`
+  if (/^ring-/.test(bare)) return `${prefix}ring-colour`
+  if (/^break-/.test(bare) || bare.startsWith("[overflow-wrap:")) return `${prefix}wrap`
+  if (bare === "appearance-none" || bare.startsWith("appearance-")) return `${prefix}appearance`
+  return `${prefix}${bare}`
+}
+
+export function lookConflicts(base: string, kind: string): string[] {
+  const baseFamilies = new Set(base.split(/\s+/).filter(Boolean).map(lookFamily))
+  const hits: string[] = []
+  for (const token of kind.split(/\s+/).filter(Boolean)) {
+    const family = lookFamily(token)
+    if (baseFamilies.has(family)) hits.push(family)
+  }
+  return hits
 }
 
 export function parseRepoFile(rel: string): ParsedSource {

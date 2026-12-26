@@ -76,7 +76,6 @@ export function YearMonthDaySelects({
         ariaLabel={yearAriaLabel}
         invalid={invalid}
         disabled={disabled}
-        empty={year == null}
         value={year == null ? "" : String(year)}
         onChange={(next) => onYearChange(next === "" ? null : Number(next))}
         onBlur={onBlur}
@@ -97,7 +96,6 @@ export function YearMonthDaySelects({
         ariaLabel={monthAriaLabel}
         invalid={invalid}
         disabled={disabled || (monthRequiresYear && year == null)}
-        empty={month == null}
         value={month == null ? "" : String(month)}
         onChange={(next) => onMonthChange(next === "" ? null : Number(next))}
         onBlur={onBlur}
@@ -118,7 +116,6 @@ export function YearMonthDaySelects({
         ariaLabel={dayAriaLabel}
         invalid={invalid}
         disabled={disabled || year == null || month == null}
-        empty={day == null}
         value={day == null ? "" : String(day)}
         onChange={(next) => onDayChange?.(next === "" ? null : Number(next))}
         onBlur={onBlur}

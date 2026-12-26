@@ -162,7 +162,7 @@ export function AppointmentDetails({
         )}
         action={
           linkedSessionNote ? (
-            <Button kind="main" href={`/session-notes/${linkedSessionNote.sessionNoteId}`}>View session note</Button>
+            <ButtonRow main={<Button kind="main" href={`/session-notes/${linkedSessionNote.sessionNoteId}`}>View session note</Button>} />
           ) : (
             <form
               action={createDraftSessionNote.bind(
@@ -171,9 +171,13 @@ export function AppointmentDetails({
                 appointmentId,
               )}
             >
-              <Button kind="main" type="submit">
-                Add session note
-              </Button>
+              <ButtonRow
+                main={
+                  <Button kind="main" type="submit">
+                    Add session note
+                  </Button>
+                }
+              />
             </form>
           )
         }

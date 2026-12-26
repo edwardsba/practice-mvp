@@ -3,7 +3,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/shared/buttons"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { getFundingApprovals } from "@/lib/actions/funding"
 import { formatApprovalProgress, formatDisplayDate } from "@/lib/funding/format"
 import { REPORTING_OVERALL_STATUS_CONFIG } from "@/lib/funding/reporting-status"
@@ -21,7 +21,7 @@ export default async function FundingApprovalsPage() {
           page="/funding/approvals"
           title="Funding approvals"
           action={
-            <Button kind="main" href="/funding/approvals/new">+ Add funding approval</Button>
+            <ButtonRow main={<Button kind="main" href="/funding/approvals/new">+ Add funding approval</Button>} />
           }
         />
 

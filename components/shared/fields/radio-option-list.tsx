@@ -1,15 +1,7 @@
 "use client"
 
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import {
-  fieldAnswerRowDisabledLook,
-  fieldAnswerRowLook,
-  fieldAnswerRowPlainLook,
-  fieldAnswerRowSelectedLook,
-  fieldAnswerTextLook,
-  fieldErrorLook,
-} from "@/lib/ui/field-look"
-import { cn } from "@/lib/utils"
+import { fieldAnswerLook, fieldAnswerTextLook } from "@/lib/ui/field-look"
 
 export type RadioOption = {
   label: string
@@ -99,12 +91,11 @@ export function RadioOptionList({
           <label
             key={option.value || option.label}
             htmlFor={optionId}
-            className={cn(
-              fieldAnswerRowLook,
-              option.disabled && fieldAnswerRowDisabledLook,
-              isSelected ? fieldAnswerRowSelectedLook : fieldAnswerRowPlainLook,
-              invalid && fieldErrorLook
-            )}
+            className={fieldAnswerLook({
+              selected: isSelected,
+              error: invalid,
+              disabled: option.disabled,
+            })}
             onClickCapture={(event) => {
               // Inside a form, Radix clicks its hidden radio when the value changes.
               // That click bubbles here after the row is selected, and would clear it.

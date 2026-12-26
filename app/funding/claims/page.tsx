@@ -3,7 +3,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/shared/buttons"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { getClaims } from "@/lib/actions/funding"
 import { formatDisplayDate } from "@/lib/funding/format"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -20,7 +20,7 @@ export default async function ClaimsPage() {
           page="/funding/claims"
           title="Claims"
           action={
-            <Button kind="main" href="/funding/claims/new">+ Add claim</Button>
+            <ButtonRow main={<Button kind="main" href="/funding/claims/new">+ Add claim</Button>} />
           }
         />
 

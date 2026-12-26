@@ -78,7 +78,6 @@ export function SelectField({
           invalid={Boolean(error || control["aria-invalid"])}
           ariaLabel={hideLabel ? label : undefined}
           describedBy={control["aria-describedby"]}
-          empty={controlled ? !value : undefined}
           value={controlled ? value : undefined}
           defaultValue={controlled ? undefined : defaultValue}
           onChange={onChange}

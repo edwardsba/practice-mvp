@@ -25,6 +25,7 @@ import {
   unwrapExpression,
   visit,
   walkRepoFiles,
+  lookConflicts,
   type JsxElementInfo,
   type ParsedSource,
 } from "@/lib/ui/guard-tools"
@@ -470,38 +471,6 @@ function looksLikeButton(element: JsxElementInfo): boolean {
   return LOOK_TOKENS.test(classes)
 }
 
-function lookFamily(token: string): string {
-  const bare = token.replace(/^(?:sm:|md:|lg:|dark:|hover:|focus-visible:|disabled:)+/, "")
-  const prefix = token.slice(0, token.length - bare.length)
-  if (/^w-/.test(bare)) return `${prefix}width`
-  if (/^min-w-/.test(bare)) return `${prefix}min-width`
-  if (/^max-w-/.test(bare)) return `${prefix}max-width`
-  if (/^(?:h-|min-h-|max-h-|size-)/.test(bare)) return `${prefix}height`
-  if (/^border(?:-[trblxy])?(?:-\d+)?$/.test(bare) || bare === "border-0") return `${prefix}border-width`
-  if (/^border-(?:solid|dashed|dotted|double|hidden|none)$/.test(bare)) return `${prefix}border-style`
-  if (/^border-/.test(bare)) return `${prefix}border-colour`
-  if (/^bg-/.test(bare)) return `${prefix}fill`
-  if (/^text-(?:xs|sm|base|lg|xl|\d|\[)/.test(bare)) return `${prefix}text-size`
-  if (/^text-(?:left|center|right)$/.test(bare)) return `${prefix}text-align`
-  if (/^text-/.test(bare)) return `${prefix}text-colour`
-  if (/^(?:p|px|py|pt|pb|pl|pr)-/.test(bare)) return `${prefix}padding`
-  if (/^rounded/.test(bare)) return `${prefix}corners`
-  if (/^ring(?:-\d+)?$/.test(bare)) return `${prefix}ring-width`
-  if (/^ring-/.test(bare)) return `${prefix}ring-colour`
-  if (/^break-/.test(bare) || bare.startsWith("[overflow-wrap:")) return `${prefix}wrap`
-  return `${prefix}${bare}`
-}
-
-export function lookConflicts(base: string, kind: string): string[] {
-  const baseFamilies = new Set(base.split(/\s+/).filter(Boolean).map(lookFamily))
-  const hits: string[] = []
-  for (const token of kind.split(/\s+/).filter(Boolean)) {
-    const family = lookFamily(token)
-    if (baseFamilies.has(family)) hits.push(family)
-  }
-  return hits
-}
-
 function localFunctions(parsed: ParsedSource): Map<string, ts.ConciseBody | ts.Block> {
   const found = new Map<string, ts.ConciseBody | ts.Block>()
   visit(parsed.sf, (node) => {
@@ -681,7 +650,20 @@ function defaultProp(parsed: ParsedSource, component: string, prop: string): ts.
   return found
 }
 
+const propertyStringCache = new Map<string, string[]>()
+const jsxCache = new WeakMap<ParsedSource, JsxElementInfo[]>()
+
+function elementsOf(parsed: ParsedSource): JsxElementInfo[] {
+  const cached = jsxCache.get(parsed)
+  if (cached) return cached
+  const elements = collectJsxElements(parsed)
+  jsxCache.set(parsed, elements)
+  return elements
+}
+
 function propertyStrings(prop: string): string[] {
+  const cached = propertyStringCache.get(prop)
+  if (cached) return cached
   if (!repoSources) return []
   const values: string[] = []
   for (const [rel, source] of repoSources) {
@@ -693,7 +675,9 @@ function propertyStrings(prop: string): string[] {
       if (read.status === "known") values.push(...read.values)
     })
   }
-  return [...new Set(values)]
+  const unique = [...new Set(values)]
+  propertyStringCache.set(prop, unique)
+  return unique
 }
 
 function wordLiterals(node: ts.Node, parsed: ParsedSource, seen: Set<string>): string[] {
@@ -823,7 +807,7 @@ function resolveWordValues(
     for (const [rel, source] of repoSources) {
       if (!/\.(ts|tsx)$/.test(rel) || rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) continue
       const other = parseSource(rel, source)
-      for (const element of collectJsxElements(other)) {
+      for (const element of elementsOf(other)) {
         if (element.realName !== component || !element.opening) continue
         if (inner.text === "children" && ts.isJsxElement(element.opening.parent)) {
           saw = true
@@ -1242,7 +1226,7 @@ export function checkButtonSource(rel: string, source: string): string[] {
 
     if (element.realName === "Button") {
       const words = element.opening ? wordsOf(parsed, element.opening) : { status: "unknown" as const, values: [] }
-      if (words.status === "known" && words.values.some((text) => text === "Edit")) {
+      if (words.status === "known" && words.values.some((text) => text.startsWith("Edit"))) {
         const kind = attribute(element, "kind")
         const owners = enclosingComponents(element.opening)
         const panelFooter =
@@ -1250,6 +1234,26 @@ export function checkButtonSource(rel: string, source: string): string[] {
           kind.value === "main" &&
           owners.includes("SidePanelInfoFooter")
         if (!panelFooter) hits.push(`${rel}: Edit drawn as an ordinary button`)
+      }
+    }
+
+    if (element.realName === "Button" && element.opening && !isShared(rel)) {
+      const kind = attribute(element, "kind")
+      if (kind.status === "known" && kind.value === "main" && !insideNamed(element.opening, "ButtonRow")) {
+        hits.push(`${rel}: main button outside a ButtonRow`)
+      }
+    }
+
+    if (
+      (element.realName === "Link" || element.realName === "button" || element.realName === "a") &&
+      element.opening &&
+      insideCard(element.opening) &&
+      !insideNamed(element.opening, "form") &&
+      !insideNamed(element.opening, "ListEntryInput")
+    ) {
+      const words = wordsOf(parsed, element.opening)
+      if (words.status === "known" && words.values.some((text) => text.trim() === "Edit" || text.trim().startsWith("Edit "))) {
+        hits.push(`${rel}: blue Edit in a card`)
       }
     }
 
@@ -1385,7 +1389,89 @@ export function checkButtonSource(rel: string, source: string): string[] {
     }
   }
 
+  hits.push(...repeatedGroupTitles(rel, parsed, elements))
+
   return [...new Set(hits)]
+}
+
+function insideNamed(opening: ts.Node, name: string): boolean {
+  let node: ts.Node | undefined = opening.parent
+  while (node) {
+    if (ts.isJsxElement(node)) {
+      const tag = node.openingElement.tagName.getText()
+      if (tag === name || tag.endsWith(`.${name}`)) return true
+    }
+    if (ts.isJsxSelfClosingElement(node)) {
+      const tag = node.tagName.getText()
+      if (tag === name || tag.endsWith(`.${name}`)) return true
+    }
+    node = node.parent
+  }
+  return false
+}
+
+function insideCard(opening: ts.Node): boolean {
+  return insideNamed(opening, "SectionCard") || insideNamed(opening, "CardGroup")
+}
+
+function titleOf(element: JsxElementInfo): string | null {
+  const title = attribute(element, "title")
+  return title.status === "known" ? title.value : null
+}
+
+function repeatedGroupTitles(rel: string, parsed: ParsedSource, elements: JsxElementInfo[]): string[] {
+  const hits: string[] = []
+  for (const card of elements) {
+    if (!["SectionCard", "ClientEditExpandCard", "FoldingCard"].includes(card.realName) || !card.opening) continue
+    const cardTitle = titleOf(card)
+    if (!cardTitle) continue
+    const parentNode = card.opening.parent
+    const root = ts.isJsxElement(parentNode) && parentNode.openingElement === card.opening ? parentNode : card.opening
+    visit(root, (node) => {
+      if (!ts.isJsxElement(node) && !ts.isJsxSelfClosingElement(node)) return
+      const opening = ts.isJsxElement(node) ? node.openingElement : node
+      const tag = opening.tagName.getText()
+      if (tag === "CardGroup" || tag.endsWith(".CardGroup")) {
+        const group = elements.find((item) => item.opening === opening)
+        if (group && titleOf(group) === cardTitle) hits.push(`${rel}: group repeats the card title`)
+      }
+    })
+    if (!repoSources) continue
+    for (const child of elements) {
+      if (!child.opening || child === card) continue
+      if (!insideElement(child.opening, card.opening)) continue
+      const file = componentFile(child.realName)
+      if (!file) continue
+      const other = parseSource(file.rel, file.source)
+      for (const group of elementsOf(other)) {
+        if (group.realName === "CardGroup" && titleOf(group) === cardTitle) {
+          hits.push(`${rel}: group repeats the card title`)
+        }
+      }
+    }
+  }
+  void parsed
+  return hits
+}
+
+function insideElement(opening: ts.Node, cardOpening: ts.Node): boolean {
+  let node: ts.Node | undefined = opening.parent
+  while (node) {
+    if (node === cardOpening || (ts.isJsxElement(node) && node.openingElement === cardOpening)) return true
+    node = node.parent
+  }
+  return false
+}
+
+function componentFile(name: string): { rel: string; source: string } | null {
+  if (!repoSources) return null
+  for (const [rel, source] of repoSources) {
+    if (!rel.endsWith(".tsx") || rel.endsWith(".selftest.tsx")) continue
+    if (source.includes(`export function ${name}`) || source.includes(`export function ${name}(`)) {
+      return { rel, source }
+    }
+  }
+  return null
 }
 
 function insideCornerAttribute(element: JsxElementInfo): boolean {
@@ -1548,6 +1634,20 @@ caught(
 caught(`export function Page() { return <IconButton name="Remove fee row"><span>×</span></IconButton> }`, "remove or delete")
 caught(`export function Page() { return <div><Button kind="delete">Remove</Button></div> }`, "Remove drawn")
 caught(`export function Page() { return <Button kind="secondary">Edit</Button> }`, "Edit drawn")
+caught(`export function Page() { return <Button kind="secondary">Edit details</Button> }`, "Edit drawn")
+caught(`export function Page() { return <Button kind="main">Save</Button> }`, "ButtonRow")
+caught(
+  `import Link from "next/link"; import { SectionCard } from "@/components/shared/section-card"; export function Page() { return <SectionCard title="Details"><Link href="/x">Edit</Link></SectionCard> }`,
+  "blue Edit",
+)
+caught(
+  `import { CardGroup } from "@/components/shared/section-card"; export function Page() { return <CardGroup title="Details"><button type="button">Edit</button></CardGroup> }`,
+  "blue Edit",
+)
+caught(
+  `import { SectionCard, CardGroup } from "@/components/shared/section-card"; export function Page() { return <SectionCard title="Demographics"><CardGroup title="Demographics" /></SectionCard> }`,
+  "repeats the card title",
+)
 caught(`const edit = <Button kind="secondary">Edit</Button>; export function Page() { return edit }`, "Edit drawn")
 caught(`function EditButton() { return <Button kind="secondary">Edit</Button> } export function Page() { return <EditButton /> }`, "Edit drawn")
 caught(

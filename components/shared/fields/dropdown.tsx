@@ -1,12 +1,12 @@
 "use client"
 
-import type { FocusEvent, ReactNode, SelectHTMLAttributes } from "react"
+import type { FocusEvent, ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 
 import { fieldDropdownArrowLook, fieldSelectLook } from "@/lib/ui/field-look"
 import { cn } from "@/lib/utils"
 
-/** The one dropdown (FD-7). Native select, appearance none, one arrow. */
+/** The one dropdown (FD-7). Native select, appearance none, one arrow. Empty words are grey. */
 export function Dropdown({
   id,
   name,
@@ -15,7 +15,6 @@ export function Dropdown({
   disabled,
   required,
   invalid,
-  empty,
   ariaLabel,
   describedBy,
   onChange,
@@ -29,13 +28,12 @@ export function Dropdown({
   disabled?: boolean
   required?: boolean
   invalid?: boolean
-  empty?: boolean
   ariaLabel?: string
   describedBy?: string
   onChange?: (value: string) => void
   onBlur?: (event: FocusEvent<HTMLSelectElement>) => void
   children: ReactNode
-} & Pick<SelectHTMLAttributes<HTMLSelectElement>, never>) {
+}) {
   const controlled = value !== undefined
   return (
     <div className="relative min-w-0">
@@ -47,7 +45,7 @@ export function Dropdown({
         aria-label={ariaLabel}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
-        className={cn(fieldSelectLook({ error: invalid, empty }))}
+        className={fieldSelectLook({ error: invalid })}
         onBlur={onBlur}
         {...(controlled
           ? { value, onChange: (event) => onChange?.(event.target.value) }

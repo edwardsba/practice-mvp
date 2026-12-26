@@ -124,11 +124,13 @@ export function CommunicationsPageClient({
         title={clientName}
         summary={`${communications.length} communication${communications.length === 1 ? "" : "s"}`}
         action={
-          <Button kind="main" type="button" onClick={() => setSendModalOpen(true)}
-            disabled={!templateVariables}
-          >
-            Send communication
-          </Button>
+          <ButtonRow
+            main={
+              <Button kind="main" type="button" onClick={() => setSendModalOpen(true)} disabled={!templateVariables}>
+                Send communication
+              </Button>
+            }
+          />
         }
       />
 

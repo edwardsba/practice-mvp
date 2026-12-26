@@ -13,7 +13,7 @@ import {
   TextField,
   TickField,
 } from "@/components/shared/fields"
-import { Button } from "@/components/shared/buttons"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import type { EditDetailsPanelId } from "@/lib/clients/edit-details-panels"
 import { formatDateForInput } from "@/lib/dates/practice-time"
 
@@ -304,9 +304,13 @@ export function ContactDetailsForm({
       ) : null}
 
       {hideSubmit ? null : (
-        <Button kind="main" type="submit" disabled={pending}>
-          {pending ? "Saving…" : "Save"}
-        </Button>
+        <ButtonRow
+          main={
+            <Button kind="main" type="submit" disabled={pending}>
+              {pending ? "Saving…" : "Save"}
+            </Button>
+          }
+        />
       )}
     </form>
   )

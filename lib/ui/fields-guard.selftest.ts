@@ -10,11 +10,11 @@ import { join } from "node:path"
 
 import {
   fieldBaseLook,
-  fieldBorderLook,
+  fieldBoxLook,
   fieldDropdownLook,
   fieldLineLook,
-  fieldLongLook,
-  fieldPadLook,
+  fieldLockedLook,
+  fieldLookCombinations,
 } from "@/lib/ui/field-look"
 import {
   REPO_ROOT,
@@ -22,6 +22,7 @@ import {
   collectImports,
   collectJsxElements,
   collectTexts,
+  lookConflicts,
   parseSource,
   ts,
   visit,
@@ -89,45 +90,130 @@ const EXCEPTIONS: {
   },
 ]
 
+/** Files that may draw a raw field control. Named one by one, not by folder. */
+const CONTROL_OWNERS = new Set([
+  "components/ui/input.tsx",
+  "components/ui/textarea.tsx",
+  "components/ui/checkbox.tsx",
+  "components/ui/radio-group.tsx",
+  "components/shared/fields/dropdown.tsx",
+  "components/shared/fields/locked-field.tsx",
+  "components/shared/fields/tick-box.tsx",
+  "components/shared/fields/file-field.tsx",
+  "components/shared/fields/document-text-field.tsx",
+])
+
+const PRIMITIVE_OWNERS = new Set([
+  ...CONTROL_OWNERS,
+  "components/shared/fields/text-field.tsx",
+  "components/shared/fields/number-field.tsx",
+  "components/shared/fields/long-text-field.tsx",
+  "components/shared/fields/radio-option-list.tsx",
+  "components/shared/date-fields/date-field.tsx",
+])
+
+const LABEL_OWNERS = new Set([
+  "components/shared/fields/multi-choice-field.tsx",
+  "components/shared/fields/tick-field.tsx",
+  "components/shared/fields/radio-option-list.tsx",
+  "components/shared/fields/file-field.tsx",
+  "components/client-background/tree-levels.tsx",
+])
+
+const LOOK_OWNERS = new Set([
+  ...CONTROL_OWNERS,
+  "components/shared/fields/radio-option-list.tsx",
+  "components/shared/fields/multi-choice-field.tsx",
+  "components/shared/fields/tick-field.tsx",
+  LOOK_FILE,
+])
+
+const DROPDOWN_OWNERS = new Set([
+  "components/shared/fields/select-field.tsx",
+  "components/shared/fields/dropdown.tsx",
+  "components/shared/date-fields/time-field.tsx",
+  "components/shared/date-fields/year-month-day-selects.tsx",
+  "components/shared/date-fields/flexible-date-field.tsx",
+  "components/client-background/tree-levels.tsx",
+])
+
+/** Direct wrappers that already set a width or height. Named for Ben. */
+const WRAPPER_EXCEPTIONS: { path: string; field: string; classes: string; reason: string }[] = [
+  {
+    path: "app/clients/[client_id]/assessments/assessments-table.tsx",
+    field: "SelectField",
+    classes: "max-w-xs",
+    reason: "The assessment filter is narrower than the table.",
+  },
+  {
+    path: "app/clients/clients-table.tsx",
+    field: "SearchField",
+    classes: "max-w-sm",
+    reason: "The client search box is narrower than the list.",
+  },
+  {
+    path: "components/ui/confirm-dialog.tsx",
+    field: "TextField",
+    classes: "max-w-md",
+    reason: "The confirm dialog is max-w-md. The field fills the dialog.",
+  },
+  {
+    path: "components/client-background/interview-intimate-section.tsx",
+    field: "TextField",
+    classes: "min-h-0",
+    reason: "The interview section scrolls. min-h-0 lets that scroll area shrink.",
+  },
+  {
+    path: "components/client-background/relationship-panel-shared.tsx",
+    field: "SingleChoiceField",
+    classes: "min-h-0",
+    reason: "The relationship panel scrolls. min-h-0 lets that scroll area shrink.",
+  },
+  {
+    path: "app/clients/[client_id]/reports/new/report-form.tsx",
+    field: "TickBox",
+    classes: "min-h-11",
+    reason: "Appointment ticks sit in a 44 px row in the report table.",
+  },
+]
+
+const LAYOUT_OWNERS = new Set([
+  ...CONTROL_OWNERS,
+  ...PRIMITIVE_OWNERS,
+  ...DROPDOWN_OWNERS,
+  "components/shared/fields/list-field.tsx",
+  "components/shared/fields/field.tsx",
+])
+
+/** CSS rules that already set a field or button look, named one by one. */
+const CSS_EXCEPTIONS: { path: string; selector: string; reason: string }[] = [
+  {
+    path: "app/globals.css",
+    selector: "button:not(:disabled)",
+    reason: "Sets the pointer cursor only. It does not set height, fill or border.",
+  },
+  {
+    path: "app/globals.css",
+    selector: "input[type=\"date\"]::-webkit-date-and-time-value",
+    reason: "Lets the browser date value shrink and sit on the left.",
+  },
+  {
+    path: "components/report/report-print.css",
+    selector: ".report-document textarea",
+    reason: "Printed report text is the document field, with no box.",
+  },
+]
+
 function ownsFieldControls(rel: string): boolean {
-  return (
-    rel.startsWith("components/shared/fields/") ||
-    rel === "components/ui/input.tsx" ||
-    rel === "components/ui/textarea.tsx" ||
-    rel === "components/ui/checkbox.tsx" ||
-    rel === "components/ui/radio-group.tsx"
-  )
+  return CONTROL_OWNERS.has(rel)
 }
 
 function mayImportPrimitives(rel: string): boolean {
-  return ownsFieldControls(rel) || rel.startsWith("components/shared/date-fields/")
+  return PRIMITIVE_OWNERS.has(rel)
 }
 
 function mayUseFieldLabel(rel: string): boolean {
-  return ownsFieldControls(rel) || rel.startsWith("components/shared/date-fields/")
-}
-
-function lookFamily(token: string): string {
-  const bare = token
-  if (/^(?:h-|min-h-|max-h-|size-)/.test(bare)) return "height"
-  if (/^border(?:-[trblxy])?(?:-\d+)?$/.test(bare) || bare === "border-0") return "border-width"
-  if (/^border-/.test(bare)) return "border-colour"
-  if (/^text-(?:xs|sm|base|lg|xl|\d|\[)/.test(bare)) return "text-size"
-  if (/^px-/.test(bare) || /^pl-/.test(bare) || /^pr-/.test(bare)) return "padding-x"
-  if (/^py-/.test(bare) || /^pt-/.test(bare) || /^pb-/.test(bare)) return "padding-y"
-  if (/^p-/.test(bare)) return "padding"
-  if (/^rounded/.test(bare)) return "corners"
-  return bare
-}
-
-function lookConflicts(base: string, variation: string): string[] {
-  const families = new Set(base.split(/\s+/).filter(Boolean).map(lookFamily))
-  const hits: string[] = []
-  for (const token of variation.split(/\s+/).filter(Boolean)) {
-    const family = lookFamily(token)
-    if (families.has(family) && family !== token) hits.push(family)
-  }
-  return hits
+  return LABEL_OWNERS.has(rel)
 }
 
 function looksLikeFieldString(text: string): boolean {
@@ -157,14 +243,20 @@ function ancestorNarrows(element: JsxElementInfo): boolean {
 }
 
 function wrapperSetsLook(element: JsxElementInfo): boolean {
-  return element.classNames.some(
-    (token) =>
-      /^(?:w-\d|w-\[|w-\d+\/\d+|border-input|px-2\.5)/.test(token) ||
+  return element.classNames.some((token) => {
+    if (/^(?:w-full|w-auto|w-fit|min-w-0)$/.test(token)) return false
+    return (
+      /^(?:w-|max-w-|min-w-|h-|min-h-|max-h-|border-input|px-2\.5)/.test(token) ||
       token.includes("[&_select]") ||
       token.includes("[&_input]") ||
       token.includes("[&_textarea]") ||
-      token.includes("[&>select]"),
-  )
+      token.includes("[&>select]")
+    )
+  })
+}
+
+function lookToken(token: string): boolean {
+  return /^(?:h-|min-h-|max-h-|bg-|border-|px-|py-|p-|pl-|pr-|appearance-|text-base|text-sm|text-xs)/.test(token)
 }
 
 function primitiveSpecifier(specifier: string): boolean {
@@ -180,17 +272,25 @@ export function checkFieldsSource(rel: string, source: string): string[] {
   const owner = ownsFieldControls(rel)
 
   if (rel === LOOK_FILE) {
-    const pairs: [string, string][] = [
-      [fieldBaseLook, fieldLineLook],
-      [fieldBaseLook, fieldBorderLook],
-      [fieldBaseLook, fieldPadLook],
-      [fieldBaseLook, fieldDropdownLook],
-      [fieldBaseLook, fieldLongLook],
-    ]
-    for (const [base, variation] of pairs) {
-      const conflicts = lookConflicts(base, variation)
-      if (conflicts.length) hits.push(`${rel}: base and a variation both set ${conflicts.join(", ")}`)
+    for (const combination of fieldLookCombinations()) {
+      for (let i = 0; i < combination.parts.length; i++) {
+        for (let j = i + 1; j < combination.parts.length; j++) {
+          const conflicts = lookConflicts(combination.parts[i]!, combination.parts[j]!)
+          if (conflicts.length) {
+            hits.push(`${rel}: ${combination.name} sets ${conflicts.join(", ")} twice`)
+          }
+        }
+      }
     }
+    const oldLocked = lookConflicts(
+      "flex w-full min-w-0 rounded-lg border bg-transparent shadow-xs outline-none text-base dark:bg-input/30",
+      fieldLockedLook,
+    )
+    if (!oldLocked.includes("fill")) hits.push(`${rel}: locked look conflict is not checked`)
+    if (fieldBoxLook({ locked: true }).includes("bg-transparent")) {
+      hits.push(`${rel}: locked look still sets the ordinary fill`)
+    }
+    if (!fieldBoxLook({ locked: true }).includes("bg-muted")) hits.push(`${rel}: locked look is not grey`)
     if (!fieldDropdownLook.includes("appearance-none")) hits.push(`${rel}: dropdown without appearance-none`)
     if (!/\bh-11\b/.test(fieldLineLook)) hits.push(`${rel}: one-line field is not 44 px`)
     if (!fieldBaseLook.includes("lg:text-sm") || !fieldBaseLook.includes("text-base")) {
@@ -220,6 +320,23 @@ export function checkFieldsSource(rel: string, source: string): string[] {
     if (primitiveSpecifier(binding.specifier) && !mayImportPrimitives(rel)) {
       hits.push(`${rel}: ${binding.specifier} imported outside the shared field parts`)
     }
+    if (
+      (binding.specifier === "@/lib/ui/field-look" || binding.specifier.endsWith("/lib/ui/field-look")) &&
+      !LOOK_OWNERS.has(rel)
+    ) {
+      hits.push(`${rel}: field look imported outside a named owner`)
+    }
+    if (
+      (binding.specifier === "@/components/shared/fields/dropdown" ||
+        binding.specifier.endsWith("/fields/dropdown") ||
+        binding.imported === "Dropdown") &&
+      !DROPDOWN_OWNERS.has(rel)
+    ) {
+      hits.push(`${rel}: Dropdown used outside a named owner`)
+    }
+  }
+  if (rel === "components/shared/fields/index.ts" && /Dropdown/.test(source)) {
+    hits.push(`${rel}: Dropdown exported from the fields index`)
   }
 
   visit(parsed.sf, (node) => {
@@ -275,6 +392,14 @@ export function checkFieldsSource(rel: string, source: string): string[] {
     }
     if (tag === "textarea" && !owner) hits.push(`${rel}: raw textarea`)
     if (tag === "select" && rel !== DROPDOWN_FILE) hits.push(`${rel}: raw select`)
+    if (tag === "Dropdown" && !DROPDOWN_OWNERS.has(rel)) hits.push(`${rel}: Dropdown used outside a named owner`)
+    if (
+      ownsFieldControls(rel) &&
+      ["input", "select", "textarea"].includes(tag) &&
+      element.classNames.some((token) => lookToken(token))
+    ) {
+      hits.push(`${rel}: owner file adds its own field look`)
+    }
     if (tag === "select") {
       const look = element.classNames.join(" ")
       if (!look.includes("appearance-none") && !source.includes("fieldSelectLook")) {
@@ -306,7 +431,7 @@ export function checkFieldsSource(rel: string, source: string): string[] {
       for (const banned of ["className", "style", "size", "width", "height", "controlClassName"]) {
         if (element.attributes.has(banned)) hits.push(`${rel}: look passed to ${tag}`)
       }
-      const layoutOwner = owner || rel.startsWith("components/shared/date-fields/")
+      const layoutOwner = LAYOUT_OWNERS.has(rel)
       if (!layoutOwner && ancestorNarrows(element)) hits.push(`${rel}: ${tag} sits in a wrapper that narrows it`)
       const parent = element.parent
       if (
@@ -314,13 +439,16 @@ export function checkFieldsSource(rel: string, source: string): string[] {
         parent &&
         (wrapperSetsLook(parent) || parent.styleNarrows || parent.attributes.has("style"))
       ) {
-        hits.push(`${rel}: wrapper sets a field's width or look`)
+        const allowed = WRAPPER_EXCEPTIONS.some(
+          (row) => row.path === rel && parent.classNames.includes(row.classes),
+        )
+        if (!allowed) hits.push(`${rel}: wrapper sets a field's width or look`)
       }
       if (element.classNameUnknown) hits.push(`${rel}: look the guard can't read`)
     }
   }
 
-  if (rel.endsWith(".tsx") && !owner && !rel.startsWith("components/shared/date-fields/")) {
+  if (rel.endsWith(".tsx") && !LAYOUT_OWNERS.has(rel)) {
     const byParent = new Map<JsxElementInfo, { field: boolean; remove: boolean; button: boolean; row: boolean }>()
     for (const element of elements) {
       const parent = element.parent
@@ -341,7 +469,12 @@ export function checkFieldsSource(rel: string, source: string): string[] {
     }
   }
 
-  if (/\bfullHeight\b/.test(source) && rel !== "components/session-notes/session-notes-editor.tsx" && !owner) {
+  if (
+    /\bfullHeight\b/.test(source) &&
+    rel !== "components/session-notes/session-notes-editor.tsx" &&
+    rel !== "components/shared/fields/long-text-field.tsx" &&
+    rel !== "components/ui/textarea.tsx"
+  ) {
     hits.push(`${rel}: fullHeight`)
   }
 
@@ -381,6 +514,29 @@ caught(`export const look = "flex h-11 rounded-lg border border-input px-2.5 tex
 caught(`export function F() { return <div contentEditable /> }`, "contentEditable")
 caught(`export function F() { return <input /> }`, "raw input")
 caught(`export function F() { return <input type={kind} /> }`, "could not be read")
+caught(
+  `export function F() { return <input className="h-9 border" /> }`,
+  "raw input",
+  "components/shared/fields/broken.tsx",
+)
+caught(
+  `import { fieldSelectLook } from "@/lib/ui/field-look"; import { cn } from "@/lib/utils"; export function Dropdown() { return <select className={cn(fieldSelectLook(), "h-9")} /> }`,
+  "own field look",
+  DROPDOWN_FILE,
+)
+caught(
+  `import { fieldBoxLook } from "@/lib/ui/field-look"; export function F() { return fieldBoxLook() }`,
+  "field look imported",
+  "app/broken/page.tsx",
+)
+caught(
+  `import { Dropdown } from "@/components/shared/fields/dropdown"; export function F() { return <Dropdown /> }`,
+  "Dropdown used",
+)
+caught(
+  `import { TextField } from "@/components/shared/fields"; export function F() { return <div className="max-w-40"><TextField id="a" label="A" /></div> }`,
+  "wrapper",
+)
 
 assert.deepEqual(
   checkFieldsSource(
@@ -391,10 +547,44 @@ assert.deepEqual(
 )
 console.log("correct hidden input and TextField: ok")
 
+function checkCssSource(rel: string, source: string): string[] {
+  const hits: string[] = []
+  const rule = /([^{}]+)\{([^{}]+)\}/g
+  let match: RegExpExecArray | null
+  while ((match = rule.exec(source))) {
+    const selector = match[1]!.replace(/\/\*[\s\S]*?\*\//g, "").trim()
+    const body = match[2]!
+    if (!/(^|[\s,>+~])(input|select|textarea|button)\b/.test(selector)) continue
+    if (!/(?:^|[^-])(?:height|width|min-height|max-height|padding|border|background|font-size|appearance)\s*:/.test(body) && !/\b(?:height|width|padding|border|background|appearance)\s*:/.test(body)) {
+      continue
+    }
+    const named = CSS_EXCEPTIONS.some((row) => row.path === rel && selector.includes(row.selector))
+    if (!named) hits.push(`${rel}: CSS sets a field or button look`)
+  }
+  return hits
+}
+
+assert.ok(
+  checkCssSource("app/broken.css", "select{height:30px}").some((hit) => hit.includes("CSS")),
+  "css select height",
+)
+assert.ok(checkCssSource("app/broken.css", "input{height:30px}").length > 0, "css input height")
+assert.ok(checkCssSource("app/broken.css", "textarea{height:30px}").length > 0, "css textarea height")
+assert.ok(checkCssSource("app/broken.css", "button{height:30px}").length > 0, "css button height")
+console.log("broken css field height: caught")
+
 const offenders: string[] = []
 for (const rel of walkRepoFiles(["app", "components", "lib"])) {
   if (rel === "lib/ui/fields-guard.selftest.ts") continue
   offenders.push(...checkFieldsSource(rel, readFileSync(join(REPO_ROOT, rel), "utf8")))
+}
+for (const rel of walkRepoFiles(["app", "components"], [".css"])) {
+  offenders.push(...checkCssSource(rel, readFileSync(join(REPO_ROOT, rel), "utf8")))
+}
+for (const row of CSS_EXCEPTIONS) {
+  assert.ok(row.reason.trim().length > 0, `CSS exception needs a reason: ${row.path}`)
+  const source = readFileSync(join(REPO_ROOT, row.path), "utf8")
+  if (!source.includes(row.selector)) offenders.push(`CSS exception matches nothing: ${row.path} ${row.selector}`)
 }
 
 const unused: string[] = []
@@ -405,6 +595,11 @@ for (const row of EXCEPTIONS) {
   if (count !== row.count) unused.push(`${row.path} ${row.component} ${row.element} (found ${count}, expected ${row.count})`)
 }
 
+for (const row of WRAPPER_EXCEPTIONS) {
+  assert.ok(row.reason.trim().length > 0, `Wrapper exception needs a reason: ${row.path}`)
+  const source = readFileSync(join(REPO_ROOT, row.path), "utf8")
+  if (!source.includes(row.classes)) offenders.push(`wrapper exception matches nothing: ${row.path} ${row.classes}`)
+}
 assert.deepEqual(offenders, [], `Fields guard failed:\n${offenders.map((row) => `  - ${row}`).join("\n")}`)
 assert.deepEqual(unused, [], `Fields guard exceptions no longer match:\n${unused.map((row) => `  - ${row}`).join("\n")}`)
 console.log(`fields-guard.selftest.ts: ok (exceptions ${EXCEPTIONS.length})`)

@@ -3,7 +3,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/shared/buttons"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { formatCurrency } from "@/lib/appointment-types/format"
 import { getAppointmentTypes } from "@/lib/actions/appointment-types"
 import { formatAppointmentDuration } from "@/lib/appointments/format"
@@ -21,7 +21,7 @@ export default async function AppointmentTypesPage() {
           page="/settings/appointment-types"
           title="Appointment types"
           action={
-            <Button kind="main" href="/settings/appointment-types/new">+ Add appointment type</Button>
+            <ButtonRow main={<Button kind="main" href="/settings/appointment-types/new">+ Add appointment type</Button>} />
           }
         />
 

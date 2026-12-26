@@ -3,7 +3,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/shared/buttons"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { getFundingApprovalTypes } from "@/lib/actions/funding"
 import { requirePractitionerContext } from "@/lib/auth"
 
@@ -18,7 +18,7 @@ export default async function FundingApprovalTypesPage() {
           page="/funding/approval-types"
           title="Funding approval types"
           action={
-            <Button kind="main" href="/funding/approval-types/new">+ Add funding approval type</Button>
+            <ButtonRow main={<Button kind="main" href="/funding/approval-types/new">+ Add funding approval type</Button>} />
           }
         />
 

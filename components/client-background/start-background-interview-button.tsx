@@ -1,4 +1,4 @@
-import { Button } from "@/components/shared/buttons"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { BACKGROUND_INTERVIEW_START_CODE } from "@/lib/assessments/start-list"
 
 /**
@@ -13,6 +13,12 @@ export function StartBackgroundInterviewButton({
   inProgress?: boolean
 }) {
   return (
-    <Button kind="main" href={`/clients/${clientId}/assessments/start?preselect=${BACKGROUND_INTERVIEW_START_CODE}`}>Start background interview</Button>
+    <ButtonRow
+      main={
+        <Button kind="main" href={`/clients/${clientId}/assessments/start?preselect=${BACKGROUND_INTERVIEW_START_CODE}`}>
+          Start background interview
+        </Button>
+      }
+    />
   )
 }

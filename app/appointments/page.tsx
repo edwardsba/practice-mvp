@@ -7,7 +7,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { Button } from "@/components/shared/buttons"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import {
   APPOINTMENT_FILTER_VALUES,
   type AppointmentFilter,
@@ -54,7 +54,7 @@ export default async function AppointmentsPage({
           page="/appointments"
           title="Appointments"
           action={
-            <Button kind="main" href={newAppointmentPanelHref("/appointments")}>+ Add appointment</Button>
+            <ButtonRow main={<Button kind="main" href={newAppointmentPanelHref("/appointments")}>+ Add appointment</Button>} />
           }
         />
 

@@ -61,7 +61,6 @@ export function TimeField({
         defaultValue={value === undefined ? formatTimeForInput(defaultValue ?? "") : undefined}
         ariaLabel={hideLabel ? label : undefined}
         invalid={Boolean(error)}
-        empty={!current}
         onChange={onChange}
       >
         {allowEmpty || !required ? (

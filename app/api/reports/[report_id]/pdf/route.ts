@@ -47,7 +47,7 @@ export async function GET(
   }
 
   const [client] = await db
-    .select({ firstName: clients.firstName, lastName: clients.lastName, preferredName: clients.preferredName })
+    .select({ firstName: clients.firstName, lastName: clients.lastName })
     .from(clients)
     .where(eq(clients.clientId, report.clientId))
     .limit(1)

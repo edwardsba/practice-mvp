@@ -54,7 +54,7 @@ export async function GET(
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName, preferredName: clients.preferredName,
+      lastName: clients.lastName,
       dateOfBirth: clients.dateOfBirth,
     })
     .from(clients)
@@ -71,7 +71,7 @@ export async function GET(
   const meta = {
     title: reportTitle,
     clientName: client
-      ? `${clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
+      ? `${clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName  })}`
       : "Unknown",
     dateOfBirth: client?.dateOfBirth ?? null,
     reportDate: report.reportDate,

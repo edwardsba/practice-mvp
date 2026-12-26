@@ -1,8 +1,8 @@
 /**
- * Guard (LS-6, DP-6, PG-1, CL-7): a status chip in a card, row or header
- * is drawn by NameWithStatus or RecordStatusLine.
- * Tables, detail lines, ClientPanel headings and the client's claims folding
- * cards are not covered.
+ * Guard (LS-6, DP-6, PG-1, CL-7): a status badge may only be the status of
+ * NameWithStatus or RecordStatusLine, the badge of PageHeader, the value of a
+ * DetailLine, in a table cell, or in a ClientPanel heading.
+ * Named places that are not those are listed with a reason.
  */
 
 import assert from "node:assert/strict"
@@ -17,7 +17,7 @@ import {
 } from "@/lib/ui/guard-tools"
 
 const BADGES = new Set(["StatusBadge", "PsqStatusBadge", "AsqStatusBadge", "MseStatusBadge"])
-const ALLOWED_DRAWERS = new Set([
+const DRAWERS = new Set([
   "components/shared/details/name-with-status.tsx",
   "components/shared/details/record-status-line.tsx",
   "components/shared/details/record-card.tsx",
@@ -25,16 +25,35 @@ const ALLOWED_DRAWERS = new Set([
   "components/shared/page-header/page-header.tsx",
   "components/ui/status-badge.tsx",
   "components/ui/status-transition-control.tsx",
-])
-const NOT_COVERED = new Set([
-  "components/clients/client-panel.tsx",
-  "components/funding/claims-funding-page.tsx",
+  "components/session-notes/asq-status-badge.tsx",
+  "components/session-notes/mse-status-badge.tsx",
+  "components/session-notes/psq-status-badge.tsx",
 ])
 
-function inside(element: { parent: { realName: string; parent: unknown } | null }, names: Set<string>): boolean {
+/** Places that are not one of the allowed homes. The look does not change. */
+const NAMED: Record<string, string> = {
+  "components/calendar/calendar-timed-grid.tsx": "calendar design later",
+  "app/clients/[client_id]/reports/new/report-form.tsx": "decided with cards and sections",
+  "components/clients/referral-funding-quick-view.tsx": "decided with cards and sections",
+  "components/funding/claims-funding-page.tsx": "decided with cards and sections",
+  "app/session-notes/[session_note_id]/page.tsx": "decided with cards and sections",
+}
+
+const ALLOWED_PARENTS = new Set([
+  "NameWithStatus",
+  "RecordStatusLine",
+  "PageHeader",
+  "DetailLine",
+  "TableCell",
+  "Table",
+  "ClientPanel",
+  "CardCorner",
+])
+
+function insideAllowed(element: { parent: { realName: string; parent: unknown } | null }): boolean {
   let parent = element.parent
   while (parent) {
-    if (names.has(parent.realName)) return true
+    if (ALLOWED_PARENTS.has(parent.realName)) return true
     parent = parent.parent as typeof parent
   }
   return false
@@ -44,65 +63,32 @@ export function checkNameStatusSource(rel: string, source: string): string[] {
   if (!/\.(ts|tsx)$/.test(rel)) return []
   if (rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) return []
   if (!rel.startsWith("app/") && !rel.startsWith("components/")) return []
-  if (ALLOWED_DRAWERS.has(rel) || NOT_COVERED.has(rel)) return []
+  if (DRAWERS.has(rel) || NAMED[rel]) return []
   const parsed = parseSource(rel, source)
-  const elements = collectJsxElements(parsed)
   const hits: string[] = []
-  for (const element of elements) {
+  for (const element of collectJsxElements(parsed)) {
     if (!BADGES.has(element.realName)) continue
-    if (inside(element, new Set(["DetailLine", "Table", "TableCell", "ClientPanel"]))) continue
-    if (inside(element, new Set(["PageHeader", "RecordCard", "RecordList"]))) {
-      // Pages pass a badge into the shared part. That is not placing the chip.
-      continue
-    }
-    if (
-      rel.includes("record-card") ||
-      rel.includes("page-header") ||
-      /className=.*card|RecordCard|SlimRow/.test(source)
-    ) {
-      hits.push(`${rel}: a status chip is drawn outside NameWithStatus`)
-    }
-  }
-  if (
-    (rel === "components/shared/details/record-card.tsx" ||
-      rel === "components/shared/record-list/record-list.tsx" ||
-      rel === "components/shared/page-header/page-header.tsx") &&
-    !source.includes("NameWithStatus")
-  ) {
-    hits.push(`${rel}: a card, row or header places a chip without NameWithStatus`)
+    if (insideAllowed(element)) continue
+    hits.push(`${rel}: a status badge is drawn outside its allowed place`)
   }
   return hits
 }
 
 const brokenCard = `export function Cardish() { return <div className="card"><StatusBadge status="active" statusMap={{}} /></div> }`
-const brokenHeader = `export function Head() { return <PageHeader page="/clients/[client_id]" title="A" badge={<StatusBadge status="active" statusMap={{}} />} /> }`
+const brokenPlainCard = `export function Box() { return <Card><StatusBadge status="active" statusMap={{}} /></Card> }`
 const correctHeader = `export function Head() { return <PageHeader page="/clients/[client_id]" title="A" badge={<StatusBadge status="active" statusMap={{}} />} /> }`
 const correctDetail = `export function Line() { return <DetailLine label="Status" value={<StatusBadge status="active" statusMap={{}} />} /> }`
 
-assert.ok(checkNameStatusSource("components/broken-card.tsx", brokenCard).some((hit) => hit.includes("NameWithStatus")))
-assert.deepEqual(checkNameStatusSource("app/clients/[client_id]/page.tsx", brokenHeader), [])
+assert.ok(checkNameStatusSource("components/broken-card.tsx", brokenCard).length > 0)
+assert.ok(checkNameStatusSource("components/broken-plain-card.tsx", brokenPlainCard).length > 0)
 assert.deepEqual(checkNameStatusSource("app/clients/[client_id]/page.tsx", correctHeader), [])
 assert.deepEqual(checkNameStatusSource("app/settings/assessments/[assessment_code]/page.tsx", correctDetail), [])
-console.log("broken chip in a card:", checkNameStatusSource("components/broken-card.tsx", brokenCard).join(" | "))
+console.log("broken chip in a hand-made card:", checkNameStatusSource("components/broken-card.tsx", brokenCard).join(" | "))
+console.log("broken chip in a Card:", checkNameStatusSource("components/broken-plain-card.tsx", brokenPlainCard).join(" | "))
 
-const uncovered: string[] = []
 const offenders: string[] = []
 for (const rel of walkRepoFiles(["app", "components"])) {
-  const source = readFileSync(join(REPO_ROOT, rel), "utf8")
-  offenders.push(...checkNameStatusSource(rel, source))
-  if (!source.includes("StatusBadge") && !source.includes("PsqStatusBadge") && !source.includes("AsqStatusBadge") && !source.includes("MseStatusBadge")) {
-    continue
-  }
-  if (ALLOWED_DRAWERS.has(rel) || NOT_COVERED.has(rel)) continue
-  const parsed = parseSource(rel, source)
-  const elements = collectJsxElements(parsed)
-  for (const element of elements) {
-    if (!BADGES.has(element.realName) && element.realName !== "StatusBadge") continue
-    if (inside(element, new Set(["DetailLine", "Table", "TableCell", "ClientPanel", "PageHeader"]))) continue
-    uncovered.push(`${rel}: ${element.realName}`)
-  }
+  offenders.push(...checkNameStatusSource(rel, readFileSync(join(REPO_ROOT, rel), "utf8")))
 }
 assert.deepEqual(offenders, [], `Name status guard failed:\n${offenders.map((row) => `  - ${row}`).join("\n")}`)
-console.log("uncovered chips:")
-for (const row of [...new Set(uncovered)].sort()) console.log(" ", row)
 console.log("name-status-guard.selftest.ts: ok")

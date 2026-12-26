@@ -89,7 +89,13 @@ export function ClientRecordForm({
   onCancel,
   onDirtyChange,
 }: {
-  onSaved: (saved: { clientId: string; title: string }) => void
+  onSaved: (saved: {
+    clientId: string
+    title: string
+    firstName: string
+    preferredName: string | null
+    lastName: string
+  }) => void
   onCancel: () => void
   onDirtyChange: (dirty: boolean) => void
 }) {
@@ -114,7 +120,14 @@ export function ClientRecordForm({
     handledSave.current = state.clientId
     onSaved({
       clientId: state.clientId,
-      title: `${clientNameOnScreen({ firstName: contact.firstName, preferredName: contact.preferredName, lastName: contact.lastName })}`.trim(),
+      title: clientNameOnScreen({
+        firstName: contact.firstName,
+        preferredName: contact.preferredName,
+        lastName: contact.lastName,
+      }),
+      firstName: contact.firstName,
+      preferredName: contact.preferredName,
+      lastName: contact.lastName,
     })
   }, [contact.firstName, contact.preferredName, contact.lastName, onSaved, state.clientId, state.success])
 

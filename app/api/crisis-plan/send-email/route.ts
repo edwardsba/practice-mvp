@@ -96,7 +96,7 @@ export async function POST(request: Request) {
   }
 
   const contacts = await loadEmergencyContacts(plan.clientId, context.practiceId)
-  const clientName = `${clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
+  const clientName = `${clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName  })}`
 
   try {
     const pdfBuffer = await getOrGenerateCrisisPlanPdfBuffer(

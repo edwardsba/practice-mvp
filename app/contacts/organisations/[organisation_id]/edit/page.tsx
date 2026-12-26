@@ -7,7 +7,6 @@ import {
   getProfessionalOrganisationById,
   saveProfessionalOrganisationAction,
   deleteOrganisation,
-  getOrganisationDeleteStatus,
 } from "@/lib/actions/contacts"
 import { requirePractitionerContext } from "@/lib/auth"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
@@ -26,8 +25,6 @@ export default async function EditOrganisationPage({
   }
 
   const { organisation } = data
-  const deleteStatus = await getOrganisationDeleteStatus(organisationId)
-
   return (
     <AppShell>
       <PageHeader
@@ -62,8 +59,8 @@ export default async function EditOrganisationPage({
       />
 
       <EntityDeleteSection
-        entityName="Organisation"
-        blockedReason={deleteStatus.blockedReason}
+        kind="organisation"
+        id={organisationId}
         deleteAction={deleteOrganisation.bind(
           null,
           organisationId,

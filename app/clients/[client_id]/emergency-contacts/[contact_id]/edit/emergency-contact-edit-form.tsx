@@ -1,6 +1,5 @@
 "use client"
 
-import { UserMessage } from "@/lib/ui/user-message"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect } from "react"
@@ -10,7 +9,7 @@ import {
   updateEmergencyContact,
   type EmergencyContactFormState,
 } from "@/app/clients/[client_id]/emergency-contacts/actions"
-import { DeleteConfirmationButton } from "@/components/delete-confirmation-button"
+import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { TextField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
@@ -82,14 +81,15 @@ export function EmergencyContactEditForm({
         </div>
       </form>
 
-      <DeleteConfirmationButton
-        entityName="emergency contact"
-        onDelete={async () => {
+      <EntityDeleteSection
+        kind="emergency_contact"
+        id={contact.contactId}
+        deleteAction={async () => {
           const result = await deleteEmergencyContact(
             clientId,
             contact.contactId
           )
-          if (result.error) throw new UserMessage(result.error)
+          if (result.error) return { error: result.error }
           router.push(`/clients/${clientId}`)
         }}
       />

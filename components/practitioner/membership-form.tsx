@@ -14,7 +14,7 @@ import {
 } from "@/lib/actions/practitioner-practice"
 import { TimeField } from "@/components/shared/date-fields"
 import { LockedField, SelectField, SingleChoiceField, TextField } from "@/components/shared/fields"
-import { DeleteConfirmationButton } from "@/components/delete-confirmation-button"
+import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -28,7 +28,6 @@ import {
   AVAILABILITY_MODES,
   AVAILABILITY_MODE_LABELS,
 } from "@/lib/practitioner/format"
-import { UserMessage } from "@/lib/ui/user-message"
 
 type PracticeOption = {
   practiceId: string
@@ -369,13 +368,12 @@ export function MembershipForm({
       </Card>
 
       {isEditing && initialValues?.membershipId ? (
-        <DeleteConfirmationButton
-          entityName="Membership"
-          onDelete={async () => {
+        <EntityDeleteSection
+          kind="membership"
+          id={initialValues.membershipId!}
+          deleteAction={async () => {
             const result = await deleteMembership(initialValues.membershipId!)
-            if (result?.error) {
-              throw new UserMessage(result.error)
-            }
+            if (result?.error) return { error: result.error }
           }}
         />
       ) : null}

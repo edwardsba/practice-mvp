@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import { ApprovalTypeForm } from "@/components/funding/approval-type-form"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
-import { getClaimTypes, getFundingApprovalTypeById, deleteFundingApprovalType, getFundingApprovalTypeDeleteStatus } from "@/lib/actions/funding"
+import { getClaimTypes, getFundingApprovalTypeById, deleteFundingApprovalType } from "@/lib/actions/funding"
 import { getReportTypes } from "@/lib/actions/report-types"
 import { requirePractitionerContext } from "@/lib/auth"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
@@ -24,11 +24,6 @@ export default async function EditFundingApprovalTypePage({
   if (!type) {
     notFound()
   }
-
-  const deleteStatus = await getFundingApprovalTypeDeleteStatus(
-    context.practiceId,
-    typeId
-  )
 
   return (
     <AppShell>
@@ -61,8 +56,8 @@ export default async function EditFundingApprovalTypePage({
       />
 
       <EntityDeleteSection
-        entityName="Funding Approval Type"
-        blockedReason={deleteStatus.blockedReason}
+        kind="funding_approval_type"
+        id={typeId}
         deleteAction={deleteFundingApprovalType.bind(
           null,
           typeId,

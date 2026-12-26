@@ -16,6 +16,7 @@ import {
 } from "@/lib/appointments/run-automations"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { runDelete } from "@/lib/delete/run-delete"
 import { buildSessionNotePdfData } from "@/lib/session-notes/build-pdf-data"
 import { createSessionNoteVersion } from "@/lib/session-notes/commit"
 import {
@@ -453,68 +454,26 @@ export async function resendPreSessionBattery(
   return sendPreSessionBatteryForAppointment(row, { userId: context.userId })
 }
 
-export async function getSessionNoteDeleteStatus(sessionNoteId: string) {
-  const context = await requirePractitionerContext()
-  const note = await loadSessionNoteForPractice(sessionNoteId, context.practiceId)
-
-  if (!note) {
-    return { blockedReason: "Session note not found." }
-  }
-
-  if (note.status === "finalised") {
-    return {
-      blockedReason:
-        "Cannot delete: this session note has been finalised. Finalised notes are retained as part of the clinical record.",
-    }
-  }
-
-  return {}
-}
-
 export async function deleteSessionNote(
   sessionNoteId: string,
   practiceId: string
 ): Promise<{ success?: boolean; error?: string; blockedReason?: string }> {
-  const context = await requirePractitionerContext()
-  if (context.practiceId !== practiceId) {
-    return { error: "Unauthorized practice access." }
-  }
-
-  const status = await getSessionNoteDeleteStatus(sessionNoteId)
-  if (status.blockedReason) {
-    return { blockedReason: status.blockedReason }
-  }
-
-  const note = await loadSessionNoteForPractice(sessionNoteId, practiceId)
-  if (!note) {
-    return { error: "Session note not found." }
-  }
-
-  try {
-    await db
-      .update(sessionNotes)
-      .set({ isActive: false, updatedAt: new Date() })
-      .where(
-        and(
-          eq(sessionNotes.sessionNoteId, sessionNoteId),
-          eq(sessionNotes.practiceId, practiceId)
-        )
-      )
-
-    await db.insert(auditEvents).values({
-      practiceId,
-      userId: context.userId,
-      clientId: note.clientId,
-      eventType: "session_note.deleted",
-      entityType: "session_note",
-      entityId: sessionNoteId,
-    })
-  } catch {
-    return { error: "Unable to delete session note. Please try again." }
+  const result = await runDelete({
+    kind: "session_note",
+    id: sessionNoteId,
+    practiceId,
+    unable: "Unable to delete session note. Please try again.",
+  })
+  if (result.blockedReason) return { blockedReason: result.blockedReason }
+  if (!result.success) {
+    return { error: result.error ?? "Unable to delete session note. Please try again." }
   }
 
   revalidatePath("/session-notes")
-  revalidatePath(`/clients/${note.clientId}`)
-  revalidatePath(`/clients/${note.clientId}/session-notes`)
-  redirect(`/clients/${note.clientId}`)
+  if (result.clientId) {
+    revalidatePath(`/clients/${result.clientId}`)
+    revalidatePath(`/clients/${result.clientId}/session-notes`)
+    redirect(`/clients/${result.clientId}`)
+  }
+  redirect("/session-notes")
 }

@@ -17,6 +17,7 @@ import { db } from "@/lib/db"
 
 type DbClient = typeof db
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+type CascadeExecutor = DbClient | DbTransaction
 
 export type AppointmentCascadeSummary = {
   totalSessionNoteCount: number
@@ -49,7 +50,7 @@ export type AppointmentCascadeSummary = {
  * query builder shape.
  */
 async function gatherCascadeIds(
-  client: DbClient | DbTransaction,
+  client: CascadeExecutor,
   appointmentId: string
 ) {
   const linkedSessionNotes = await client
@@ -163,9 +164,11 @@ async function gatherCascadeIds(
  */
 export async function getAppointmentCascadeSummary(
   appointmentId: string,
-  practiceId: string
+  practiceId: string,
+  executor: CascadeExecutor = db
 ): Promise<AppointmentCascadeSummary> {
-  const ids = await gatherCascadeIds(db, appointmentId)
+  void practiceId
+  const ids = await gatherCascadeIds(executor, appointmentId)
   return {
     totalSessionNoteCount: ids.totalSessionNoteCount,
     finalisedSessionNoteCount: ids.finalisedSessionNoteCount,
@@ -203,10 +206,11 @@ export async function getAppointmentCascadeSummary(
  * anywhere else in the app.
  */
 export async function cascadeDeleteAppointment(
-  tx: DbTransaction,
+  tx: CascadeExecutor,
   appointmentId: string,
   practiceId: string
 ) {
+  void practiceId
   const ids = await gatherCascadeIds(tx, appointmentId)
 
   if (ids.assessmentAccessLinkIds.length) {

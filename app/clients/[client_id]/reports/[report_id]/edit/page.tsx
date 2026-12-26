@@ -2,7 +2,7 @@ import { notFound } from "next/navigation"
 import { and, desc, eq } from "drizzle-orm"
 
 import { ReportForm } from "@/app/clients/[client_id]/reports/new/report-form"
-import { deleteReportDraft } from "@/app/clients/[client_id]/reports/[report_id]/edit/actions"
+import { deleteReport } from "@/app/clients/[client_id]/reports/[report_id]/edit/actions"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
@@ -274,8 +274,9 @@ export default async function EditReportPage({
 
       {!isFinalised ? (
         <EntityDeleteSection
-          entityName="Report draft"
-          deleteAction={deleteReportDraft.bind(
+          kind="report"
+          id={reportId}
+          deleteAction={deleteReport.bind(
             null,
             reportId,
             context.practiceId

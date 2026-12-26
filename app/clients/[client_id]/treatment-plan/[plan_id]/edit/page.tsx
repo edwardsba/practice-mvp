@@ -91,7 +91,8 @@ export default async function EditTreatmentPlanPage({
       />
 
       <EntityDeleteSection
-        entityName="Treatment Plan"
+        kind="treatment_plan"
+        id={planId}
         deleteAction={deleteTreatmentPlan.bind(null, planId, context.practiceId)}
       />
     </AppShell>

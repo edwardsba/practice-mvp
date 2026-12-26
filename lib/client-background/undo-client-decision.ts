@@ -22,7 +22,7 @@ import {
   type ClientDecisionUndoSnapshot,
 } from "@/lib/client-background/client-decision-undo"
 import { sanitizeMedicationSupervision } from "@/lib/client-background/medication"
-import { claimDeleteStatus, deleteClaimRecord } from "@/lib/funding/claim-delete"
+import { deleteClaimRecord, whyBlocked } from "@/lib/delete/delete-record"
 import { deleteMedicalContact, medicalContactRemovalBlock } from "@/lib/medical-contacts/mutations"
 import { MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE } from "@/lib/medical-contacts/rules"
 import { db } from "@/lib/db"
@@ -312,10 +312,9 @@ async function loadUndoSnapshot(
   const restore = input.decision?.restore
   let claimDeleteBlock: string | null = null
   if (restore?.kind === "claim") {
-    const status = await claimDeleteStatus(
-      restore.createdClaimId,
-      input.practiceId,
-      tx as unknown as typeof db
+    const status = await whyBlocked(
+      { kind: "claim", id: restore.createdClaimId, practiceId: input.practiceId },
+      tx
     )
     claimDeleteBlock = status.blockedReason ?? null
   }

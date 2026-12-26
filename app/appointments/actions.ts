@@ -13,14 +13,10 @@ import {
 import { parseAppointmentFormData } from "@/lib/appointments/parse-form"
 import type { AppointmentAutomationSummary } from "@/lib/appointments/run-automations"
 import { loadAppointmentForPractice } from "@/lib/appointments/load"
-import {
-  cascadeDeleteAppointment,
-  getAppointmentCascadeSummary,
-} from "@/lib/appointments/cascade-delete"
 import { requirePractitionerContext } from "@/lib/auth"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
-import { logDeleteAuditEvent } from "@/lib/delete/delete-utils"
+import { runDelete } from "@/lib/delete/run-delete"
 import { logError } from "@/lib/log-error"
 import { getNoShowAppointmentType } from "@/lib/actions/appointment-types"
 import { APPOINTMENT_STATUS_TRANSITIONS } from "@/lib/status"
@@ -328,104 +324,27 @@ export async function updateAppointment(
   }
 }
 
-export async function getAppointmentDeleteStatus(appointmentId: string) {
-  const context = await requirePractitionerContext()
-  const appointment = await loadAppointmentForPractice(
-    appointmentId,
-    context.practiceId
-  )
-
-  if (!appointment) {
-    return { blockedReason: "Appointment not found." }
-  }
-
-  const summary = await getAppointmentCascadeSummary(
-    appointmentId,
-    context.practiceId
-  )
-
-  const hasAttachedData =
-    summary.totalSessionNoteCount > 0 || summary.assessmentInstanceCount > 0
-
-  if (!hasAttachedData) {
-    return {}
-  }
-
-  const parts: string[] = []
-  if (summary.totalSessionNoteCount > 0) {
-    const finalisedNote =
-      summary.finalisedSessionNoteCount > 0
-        ? ` (${summary.finalisedSessionNoteCount} finalised)`
-        : ""
-    parts.push(
-      `${summary.totalSessionNoteCount} session note${summary.totalSessionNoteCount === 1 ? "" : "s"}${finalisedNote}`
-    )
-  }
-  if (summary.assessmentInstanceCount > 0) {
-    parts.push(
-      `${summary.assessmentInstanceCount} assessment${summary.assessmentInstanceCount === 1 ? "" : "s"}`
-    )
-  }
-
-  return {
-    requiresCascadeConfirmation: true,
-    cascadeConfirmationMessage: `This appointment has ${parts.join(" and ")} attached. Deleting it will permanently remove all of it as well. You must type the word "DELETE" below to confirm you understand this action cannot be undone.`,
-  }
-}
-
 export async function deleteAppointment(
   appointmentId: string,
   practiceId: string,
   options?: { acknowledgeReports?: boolean }
 ): Promise<{ success?: boolean; error?: string; blockedReason?: string }> {
-  const context = await requirePractitionerContext()
-  if (context.practiceId !== practiceId) {
-    return { error: "Unauthorized practice access." }
-  }
-
-  const status = await getAppointmentDeleteStatus(appointmentId)
-  if (status.blockedReason) {
-    return { blockedReason: status.blockedReason }
-  }
-
-  if (status.requiresCascadeConfirmation && !options?.acknowledgeReports) {
-    return {
-      blockedReason:
-        status.cascadeConfirmationMessage ??
-        "Extra confirmation required: this appointment has clinical data attached.",
-    }
-  }
-
-  const appointment = await loadAppointmentForPractice(
-    appointmentId,
-    practiceId
-  )
-  if (!appointment) {
-    return { error: "Appointment not found." }
-  }
-
-  try {
-    await db.transaction(async (tx) => {
-      await cascadeDeleteAppointment(tx, appointmentId, practiceId)
-    })
-
-    await logDeleteAuditEvent({
-      practiceId,
-      userId: context.userId,
-      clientId: appointment.clientId,
-      eventType: "appointment.deleted",
-      entityType: "appointment",
-      entityId: appointmentId,
-    })
-  } catch (error) {
-    logError("deleteAppointment failed", error)
-    return { error: "Unable to delete appointment. Please try again." }
+  const result = await runDelete({
+    kind: "appointment",
+    id: appointmentId,
+    practiceId,
+    acknowledgeExtra: options?.acknowledgeReports,
+    unable: "Unable to delete appointment. Please try again.",
+  })
+  if (result.blockedReason) return { blockedReason: result.blockedReason }
+  if (!result.success) {
+    return { error: result.error ?? "Unable to delete appointment. Please try again." }
   }
 
   revalidatePath("/appointments")
   revalidatePath("/calendar")
   revalidatePath(`/appointments/${appointmentId}`)
-  revalidatePath(`/clients/${appointment.clientId}`)
+  if (result.clientId) revalidatePath(`/clients/${result.clientId}`)
   return { success: true }
 }
 

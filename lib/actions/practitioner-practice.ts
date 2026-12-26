@@ -5,13 +5,13 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import {
-  auditEvents,
   practitionerAvailabilityBlocks,
   practitionerPracticeMemberships,
   practices,
 } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { runDelete } from "@/lib/delete/run-delete"
 import type { AvailabilityMode } from "@/lib/practitioner/format"
 import { AVAILABILITY_MODES } from "@/lib/practitioner/format"
 
@@ -382,33 +382,13 @@ export async function upsertMembership(
 }
 
 export async function deleteMembership(membershipId: string) {
-  const context = await requirePractitionerContext()
-  const membership = await verifyMembershipOwnership(membershipId)
-  if (!membership) {
-    return { error: "Membership not found." }
-  }
-
-  const now = new Date()
-
-  await db.transaction(async (tx) => {
-    await tx
-      .update(practitionerPracticeMemberships)
-      .set({ isActive: false, updatedAt: now })
-      .where(eq(practitionerPracticeMemberships.membershipId, membershipId))
-
-    await tx
-      .update(practitionerAvailabilityBlocks)
-      .set({ isActive: false, updatedAt: now })
-      .where(eq(practitionerAvailabilityBlocks.membershipId, membershipId))
-
-    await tx.insert(auditEvents).values({
-      practiceId: membership.practiceId,
-      userId: context.userId,
-      eventType: "membership.deleted",
-      entityType: "membership",
-      entityId: membershipId,
-    })
+  const result = await runDelete({
+    kind: "membership",
+    id: membershipId,
+    unable: "Unable to delete membership.",
   })
+  if (result.blockedReason) return { error: result.blockedReason }
+  if (!result.success) return { error: result.error ?? "Unable to delete membership." }
 
   revalidatePath("/practitioner")
   redirect("/practitioner")

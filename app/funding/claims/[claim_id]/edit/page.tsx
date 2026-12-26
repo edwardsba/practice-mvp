@@ -4,7 +4,7 @@ import { getActiveClients } from "@/app/clients/actions"
 import { ClaimForm } from "@/components/funding/claim-form"
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
-import { getClaimById, getClaimTypes, deleteClaim, getClaimDeleteStatus } from "@/lib/actions/funding"
+import { getClaimById, getClaimTypes, deleteClaim } from "@/lib/actions/funding"
 import { getProfessionalOrganisations } from "@/lib/actions/contacts"
 import { requirePractitionerContext } from "@/lib/auth"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
@@ -29,8 +29,6 @@ export default async function EditClaimPage({
   }
 
   const detailHref = `/funding/claims/${claimId}`
-
-  const deleteStatus = await getClaimDeleteStatus(claimId, context.practiceId)
 
   return (
     <AppShell>
@@ -70,8 +68,8 @@ export default async function EditClaimPage({
       />
 
       <EntityDeleteSection
-        entityName="Claim"
-        blockedReason={deleteStatus.blockedReason}
+        kind="claim"
+        id={claimId}
         deleteAction={deleteClaim.bind(null, claimId, context.practiceId)}
       />
     </AppShell>

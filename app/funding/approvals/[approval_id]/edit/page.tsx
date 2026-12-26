@@ -123,7 +123,8 @@ export default async function EditFundingApprovalPage({
       />
 
       <EntityDeleteSection
-        entityName="Funding Approval"
+        kind="funding_approval"
+        id={approvalId}
         deleteAction={deleteFundingApproval.bind(
           null,
           approvalId,

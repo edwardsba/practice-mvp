@@ -50,7 +50,7 @@ const PROP_HOMES: Record<string, string> = {
 
 function tagName(tag: ts.JsxTagNameExpression, parsed: ReturnType<typeof parseSource>): string {
   const local = tag.getText()
-  const resolved = local.includes(".") ? resolveImportedName(parsed, local) : local
+  const resolved = resolveImportedName(parsed, local)
   const name = resolved.includes(".") ? resolved.split(".").pop()! : resolved
   return name === "default" ? local : name
 }
@@ -106,15 +106,18 @@ export function checkNameStatusSource(rel: string, source: string): string[] {
 
 const brokenCard = `export function Cardish() { return <div className="card"><StatusBadge status="active" statusMap={{}} /></div> }`
 const brokenPlainCard = `export function Box() { return <Card><StatusBadge status="active" statusMap={{}} /></Card> }`
+const brokenAliased = `import { StatusBadge as SB } from "@/components/ui/status-badge"\nexport function Cardish() { return <div className="card"><SB status="active" statusMap={{}} /></div> }`
 const correctHeader = `export function Head() { return <PageHeader page="/clients/[client_id]" title="A" badge={<StatusBadge status="active" statusMap={{}} />} /> }`
 const correctDetail = `export function Line() { return <DetailLine label="Status" value={<StatusBadge status="active" statusMap={{}} />} /> }`
 
 assert.ok(checkNameStatusSource("components/broken-card.tsx", brokenCard).length > 0)
 assert.ok(checkNameStatusSource("components/broken-plain-card.tsx", brokenPlainCard).length > 0)
+assert.ok(checkNameStatusSource("components/broken-aliased-card.tsx", brokenAliased).length > 0)
 assert.deepEqual(checkNameStatusSource("app/clients/[client_id]/page.tsx", correctHeader), [])
 assert.deepEqual(checkNameStatusSource("app/settings/assessments/[assessment_code]/page.tsx", correctDetail), [])
 console.log("broken chip in a hand-made card:", checkNameStatusSource("components/broken-card.tsx", brokenCard).join(" | "))
 console.log("broken chip in a Card:", checkNameStatusSource("components/broken-plain-card.tsx", brokenPlainCard).join(" | "))
+console.log("broken chip imported under another name:", checkNameStatusSource("components/broken-aliased-card.tsx", brokenAliased).join(" | "))
 
 const offenders: string[] = []
 for (const rel of walkRepoFiles(["app", "components"])) {

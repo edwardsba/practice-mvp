@@ -7,6 +7,7 @@ import { auditEvents, clientEmergencyContacts } from "@/db/schema"
 import { verifyClientInPractice } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { runDelete } from "@/lib/delete/run-delete"
 import { messageForUser, UserMessage } from "@/lib/ui/user-message"
 
 export type EmergencyContactFormState = {
@@ -149,36 +150,18 @@ export async function deleteEmergencyContact(
   clientId: string,
   contactId: string
 ): Promise<EmergencyContactFormState> {
-  const context = await requirePractitionerContext()
-  const client = await verifyClientInPractice(clientId, context.practiceId)
-
-  if (!client) {
-    return { error: "Client not found." }
+  const result = await runDelete({
+    kind: "emergency_contact",
+    id: contactId,
+    unable: "Unable to delete emergency contact.",
+  })
+  if (result.blockedReason) return { error: result.blockedReason }
+  if (!result.success) {
+    return { error: result.error ?? "Emergency contact not found." }
   }
-
-  const [deleted] = await db
-    .delete(clientEmergencyContacts)
-    .where(
-      and(
-        eq(clientEmergencyContacts.contactId, contactId),
-        eq(clientEmergencyContacts.clientId, clientId),
-        eq(clientEmergencyContacts.practiceId, context.practiceId)
-      )
-    )
-    .returning({ contactId: clientEmergencyContacts.contactId })
-
-  if (!deleted) {
+  if (result.clientId && result.clientId !== clientId) {
     return { error: "Emergency contact not found." }
   }
-
-  await db.insert(auditEvents).values({
-    practiceId: context.practiceId,
-    userId: context.userId,
-    clientId,
-    eventType: "emergency_contact.deleted",
-    entityType: "client_emergency_contact",
-    entityId: deleted.contactId,
-  })
 
   revalidatePath(`/clients/${clientId}`)
   revalidatePath(`/clients/${clientId}/edit`)

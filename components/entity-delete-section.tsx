@@ -1,7 +1,12 @@
 "use client"
 
+import { useEffect, useState } from "react"
+
 import { DeleteConfirmationButton } from "@/components/delete-confirmation-button"
 import { throwDeleteFailure } from "@/lib/delete/throw-delete-failure"
+import { DELETE_KIND_LABELS, type DeleteKind } from "@/lib/delete/delete-kinds"
+import { whyBlockedForUi } from "@/lib/delete/why-blocked-action"
+import type { WhyBlockedResult } from "@/lib/delete/delete-types"
 
 type DeleteResult = {
   error?: string
@@ -14,30 +19,37 @@ type DeleteAction = (options?: {
 }) => Promise<DeleteResult | void>
 
 export function EntityDeleteSection({
-  entityName,
-  blockedReason,
-  requiresReportConfirmation,
-  confirmationMessage,
+  kind,
+  id,
   deleteAction,
 }: {
-  entityName: string
-  blockedReason?: string
-  requiresReportConfirmation?: boolean
-  /** Custom message for the extra-confirmation dialog, passed through to
-   * DeleteConfirmationButton. Optional — omit to use the default
-   * client/reports wording. */
-  confirmationMessage?: string
+  kind: DeleteKind
+  id: string
   deleteAction: DeleteAction
 }) {
+  const [status, setStatus] = useState<WhyBlockedResult | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void whyBlockedForUi(kind, id).then((next) => {
+      if (!cancelled) setStatus(next)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [kind, id])
+
+  if (!status) return null
+
   return (
     <DeleteConfirmationButton
-      entityName={entityName}
-      blockedReason={blockedReason}
-      dangerouslyRequireConfirmation={requiresReportConfirmation}
-      confirmationMessage={confirmationMessage}
+      entityName={DELETE_KIND_LABELS[kind]}
+      blockedReason={status.blockedReason}
+      dangerouslyRequireConfirmation={status.extraConfirm}
+      confirmationMessage={status.confirmationMessage}
       onDelete={async () => {
         const result = await deleteAction(
-          requiresReportConfirmation ? { acknowledgeReports: true } : undefined
+          status.extraConfirm ? { acknowledgeReports: true } : undefined
         )
         throwDeleteFailure(result)
       }}

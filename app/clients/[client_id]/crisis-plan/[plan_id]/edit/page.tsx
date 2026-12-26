@@ -58,7 +58,8 @@ export default async function EditCrisisPlanPage({
       />
 
       <EntityDeleteSection
-        entityName="Crisis Plan"
+        kind="crisis_plan"
+        id={planId}
         deleteAction={deleteCrisisPlan.bind(null, planId, context.practiceId)}
       />
     </AppShell>

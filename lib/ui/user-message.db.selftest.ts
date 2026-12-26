@@ -88,7 +88,7 @@ async function main() {
 
   const claimShown = await shown(() => deleteClaim(claim!.claimId, practice!.practiceId))
   assert.match(claimShown, /^Cannot delete:/)
-  assert.equal(claimShown, "Cannot delete: 1 active funding approvals use this claim.")
+  assert.equal(claimShown, "Cannot delete: 1 active funding approval uses this claim.")
 
   const organisationShown = await shown(() =>
     deleteOrganisation(organisation!.organisationId, practice!.practiceId)
@@ -96,7 +96,7 @@ async function main() {
   assert.match(organisationShown, /^Cannot delete:/)
   assert.equal(
     organisationShown,
-    "Cannot delete: 1 claims require this organisation. All claims must have an organisation."
+    "Cannot delete: 1 claim requires this organisation. All claims must have an organisation."
   )
   console.log("ok — an in-use claim and organisation keep the Cannot delete wording")
 

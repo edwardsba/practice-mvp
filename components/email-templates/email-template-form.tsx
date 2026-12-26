@@ -4,7 +4,7 @@ import { UserMessage } from "@/lib/ui/user-message"
 import Link from "next/link"
 import { useActionState, useState } from "react"
 
-import { DeleteConfirmationButton } from "@/components/delete-confirmation-button"
+import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { LongTextField, TextField, TickField } from "@/components/shared/fields"
 import { Button } from "@/components/ui/button"
 import {
@@ -144,22 +144,6 @@ export function EmailTemplateForm({
       const position = start + variable.length
       el.setSelectionRange(position, position)
     })
-  }
-
-  async function handleDelete() {
-    if (!initialValues?.emailTemplateId || isProtectedTemplate) return
-
-    setDeleteError(null)
-
-    const result = await deleteEmailTemplate(
-      practiceId,
-      initialValues.emailTemplateId
-    )
-
-    if (result?.error) {
-      setDeleteError(result.error)
-      throw new UserMessage(result.error)
-    }
   }
 
   return (
@@ -314,14 +298,21 @@ export function EmailTemplateForm({
         </form>
 
         {initialValues?.emailTemplateId ? (
-          <DeleteConfirmationButton
-            entityName="Email Template"
-            blockedReason={
-              isProtectedTemplate
-                ? "This system template cannot be deleted."
-                : undefined
-            }
-            onDelete={handleDelete}
+          <EntityDeleteSection
+            kind="email_template"
+            id={initialValues.emailTemplateId}
+            deleteAction={async () => {
+              if (!initialValues?.emailTemplateId || isProtectedTemplate) return
+              setDeleteError(null)
+              const result = await deleteEmailTemplate(
+                practiceId,
+                initialValues.emailTemplateId
+              )
+              if (result?.error) {
+                setDeleteError(result.error)
+                throw new UserMessage(result.error)
+              }
+            }}
           />
         ) : null}
       </CardContent>

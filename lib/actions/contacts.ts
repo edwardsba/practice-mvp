@@ -18,14 +18,7 @@ import {
 } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
-import {
-  countActiveFundingApprovalsForProfessional,
-  countClaimsByOrganisation,
-  logDeleteAuditEvent,
-  performSoftDelete,
-  verifyOrganisationInPractice,
-  verifyProfessionalInPractice,
-} from "@/lib/delete/delete-utils"
+import { runDelete } from "@/lib/delete/run-delete"
 import type { ProfessionalOption } from "@/lib/client-background/professionals"
 
 export type SavedOrganisationSummary = {
@@ -721,122 +714,36 @@ export async function saveProfessionAction(
   return {}
 }
 
-export async function getProfessionalDeleteStatus(professionalId: string) {
-  const context = await requirePractitionerContext()
-
-  if (!(await verifyProfessionalInPractice(professionalId, context.practiceId))) {
-    return { blockedReason: "Professional not found." }
-  }
-
-  const approvalCount = await countActiveFundingApprovalsForProfessional(
-    professionalId,
-    context.practiceId
-  )
-
-  if (approvalCount > 0) {
-    return {
-      blockedReason: `Cannot delete: professional is referrer on ${approvalCount} active funding approvals.`,
-    }
-  }
-
-  return {}
-}
-
 export async function deleteProfessional(
   professionalId: string,
   practiceId: string
 ): Promise<{ success?: boolean; error?: string; blockedReason?: string }> {
-  const context = await requirePractitionerContext()
-  if (context.practiceId !== practiceId) {
-    return { error: "Unauthorized practice access." }
-  }
-
-  const status = await getProfessionalDeleteStatus(professionalId)
-  if (status.blockedReason) {
-    return { blockedReason: status.blockedReason }
-  }
-
-  const result = await performSoftDelete({
-    table: professionals,
+  const result = await runDelete({
+    kind: "professional",
     id: professionalId,
-    idField: professionals.professionalId,
     practiceId,
-    practiceIdField: professionals.practiceId,
+    unable: "Unable to delete professional.",
   })
-
-  if (!result.success) {
-    return { error: result.error ?? "Unable to delete professional." }
-  }
-
-  await logDeleteAuditEvent({
-    practiceId,
-    userId: context.userId,
-    eventType: "professional.deleted",
-    entityType: "professional",
-    entityId: professionalId,
-  })
+  if (result.blockedReason) return { blockedReason: result.blockedReason }
+  if (!result.success) return { error: result.error ?? "Unable to delete professional." }
 
   revalidatePath("/contacts/professionals")
   revalidatePath(`/contacts/professionals/${professionalId}`)
   redirect(`/contacts/professionals`)
 }
 
-export async function getOrganisationDeleteStatus(organisationId: string) {
-  const context = await requirePractitionerContext()
-
-  if (
-    !(await verifyOrganisationInPractice(organisationId, context.practiceId))
-  ) {
-    return { blockedReason: "Organisation not found." }
-  }
-
-  const claimCount = await countClaimsByOrganisation(
-    organisationId,
-    context.practiceId
-  )
-
-  if (claimCount > 0) {
-    return {
-      blockedReason: `Cannot delete: ${claimCount} claims require this organisation. All claims must have an organisation.`,
-    }
-  }
-
-  return {}
-}
-
 export async function deleteOrganisation(
   organisationId: string,
   practiceId: string
 ): Promise<{ success?: boolean; error?: string; blockedReason?: string }> {
-  const context = await requirePractitionerContext()
-  if (context.practiceId !== practiceId) {
-    return { error: "Unauthorized practice access." }
-  }
-
-  const status = await getOrganisationDeleteStatus(organisationId)
-  if (status.blockedReason) {
-    return { blockedReason: status.blockedReason }
-  }
-
-  const result = await performSoftDelete({
-    table: professionalOrganisations,
+  const result = await runDelete({
+    kind: "organisation",
     id: organisationId,
-    idField: professionalOrganisations.organisationId,
     practiceId,
-    practiceIdField: professionalOrganisations.practiceId,
+    unable: "Unable to delete organisation.",
   })
-
-  if (!result.success) {
-    return { error: result.error ?? "Unable to delete organisation." }
-  }
-
-  await logDeleteAuditEvent({
-    practiceId,
-    userId: context.userId,
-    eventType: "organisation.deleted",
-    entityType: "organisation",
-    entityId: organisationId,
-  })
+  if (result.blockedReason) return { blockedReason: result.blockedReason }
+  if (!result.success) return { error: result.error ?? "Unable to delete organisation." }
 
   revalidatePath("/contacts/organisations")
   revalidatePath(`/contacts/organisations/${organisationId}`)

@@ -4,16 +4,13 @@ import { and, asc, eq, isNull, notInArray, or } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import {
-  emailTemplates,
-  auditEvents,
-} from "@/db/schema"
+import { emailTemplates } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { runDelete } from "@/lib/delete/run-delete"
 import {
   EXCLUDED_FROM_MANUAL_SEND_TEMPLATE_KEYS,
   NO_ACTION_BUTTON_TEMPLATE_KEYS,
-  PROTECTED_TEMPLATE_KEYS,
   SYSTEM_LINK_TEMPLATE_KEYS,
 } from "@/lib/email/templates"
 import { UserMessage } from "@/lib/ui/user-message"
@@ -204,38 +201,15 @@ export async function upsertEmailTemplate(
 export async function deleteEmailTemplate(
   practiceId: string,
   templateId: string
-): Promise<{ error?: string }> {
-  const context = await verifyPracticeId(practiceId)
-
-  const existing = await getEmailTemplateById(practiceId, templateId)
-  if (!existing) {
-    return { error: "Email template not found." }
-  }
-
-  if (
-    existing.templateKey &&
-    PROTECTED_TEMPLATE_KEYS.includes(existing.templateKey)
-  ) {
-    return { error: "This system template cannot be deleted." }
-  }
-
-  await db
-    .update(emailTemplates)
-    .set({ isActive: false, updatedAt: new Date() })
-    .where(
-      and(
-        eq(emailTemplates.emailTemplateId, templateId),
-        eq(emailTemplates.practiceId, practiceId)
-      )
-    )
-
-  await db.insert(auditEvents).values({
+): Promise<{ error?: string; blockedReason?: string }> {
+  const result = await runDelete({
+    kind: "email_template",
+    id: templateId,
     practiceId,
-    userId: context.userId,
-    eventType: "email_template.deleted",
-    entityType: "email_template",
-    entityId: templateId,
+    unable: "Unable to delete email template.",
   })
+  if (result.blockedReason) return { error: result.blockedReason }
+  if (!result.success) return { error: result.error ?? "Unable to delete email template." }
 
   revalidatePath("/settings/email-templates")
   redirect("/settings/email-templates")

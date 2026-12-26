@@ -6,7 +6,6 @@ import { FundingApprovalSelect } from "@/components/appointments/funding-approva
 
 import {
   deleteAppointment,
-  getAppointmentDeleteStatus,
   type AppointmentFormState,
 } from "@/app/appointments/actions"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
@@ -151,11 +150,6 @@ export function AppointmentForm({
   )
   const [notes, setNotes] = useState(initialValues?.notes ?? "")
   const [fundingApprovalSelected, setFundingApprovalSelected] = useState(false)
-  const [deleteStatus, setDeleteStatus] = useState<{
-    blockedReason?: string
-    requiresCascadeConfirmation?: boolean
-    cascadeConfirmationMessage?: string
-  } | null>(null)
   const isManualTypeSelection = useRef(Boolean(initialValues?.appointmentTypeId))
   const userPickedType = useRef(false)
 
@@ -305,17 +299,6 @@ export function AppointmentForm({
     selectedDate,
     selectedTime,
   ])
-
-  useEffect(() => {
-    if (!appointmentId) return
-    let cancelled = false
-    void getAppointmentDeleteStatus(appointmentId).then((status) => {
-      if (!cancelled) setDeleteStatus(status)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [appointmentId])
 
   const deleteAction = useMemo(() => {
     if (!appointmentId) return null
@@ -482,12 +465,10 @@ export function AppointmentForm({
         </div>
       </form>
 
-      {appointmentId && deleteAction && deleteStatus ? (
+      {appointmentId && deleteAction ? (
         <EntityDeleteSection
-          entityName="Appointment"
-          blockedReason={deleteStatus.blockedReason}
-          requiresReportConfirmation={deleteStatus.requiresCascadeConfirmation}
-          confirmationMessage={deleteStatus.cascadeConfirmationMessage}
+          kind="appointment"
+          id={appointmentId}
           deleteAction={deleteAction}
         />
       ) : null}

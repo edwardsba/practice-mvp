@@ -11,7 +11,7 @@ import {
   type MedicalContactFormState,
 } from "@/app/clients/[client_id]/medical-contacts/actions"
 import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
-import { DeleteConfirmationButton } from "@/components/delete-confirmation-button"
+import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { FormCheckboxField } from "@/components/treatment-plan/form-fields"
 import { Button } from "@/components/ui/button"
 import {
@@ -27,11 +27,7 @@ import {
   type ProfessionalOption,
 } from "@/lib/client-background/professionals"
 import type { MedicationSupervisionRecord } from "@/lib/client-background/types"
-import {
-  formatMedicalContactLabel,
-  MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE,
-} from "@/lib/medical-contacts/rules"
-import { UserMessage } from "@/lib/ui/user-message"
+import { formatMedicalContactLabel } from "@/lib/medical-contacts/rules"
 
 export type MedicalContactListItem = {
   medicalContactId: string
@@ -150,11 +146,6 @@ function MedicalContactDialog({
     : addMedicalContactAction.bind(null, clientId)
 
   const [state, formAction, pending] = useActionState(action, emptyState)
-  const removalBlocked =
-    contact != null && contact.supervisesLine.length > 0
-      ? MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE
-      : undefined
-
   useEffect(() => {
     if (state.success) {
       onOpenChange(false)
@@ -223,15 +214,15 @@ function MedicalContactDialog({
           <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-end sm:justify-between">
             {contact ? (
               <div className="[&>div]:mt-0 [&>div]:border-0 [&>div]:pt-0">
-                <DeleteConfirmationButton
-                  entityName="medical contact"
-                  blockedReason={removalBlocked}
-                  onDelete={async () => {
+                <EntityDeleteSection
+                  kind="medical_contact"
+                  id={contact.medicalContactId}
+                  deleteAction={async () => {
                     const result = await deleteMedicalContactAction(
                       clientId,
                       contact.medicalContactId
                     )
-                    if (result.error) throw new UserMessage(result.error)
+                    if (result.error) return { error: result.error }
                     onOpenChange(false)
                     onDone()
                   }}

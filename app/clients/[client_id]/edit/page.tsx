@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm"
 
 import { ContactDetailsForm } from "@/components/clients/contact-details-form"
 import { ScrollToOpenPanel } from "@/app/clients/[client_id]/edit/scroll-to-open-panel"
-import { deleteClient, getClientDeleteStatus } from "@/app/clients/actions"
+import { deleteClient } from "@/app/clients/actions"
 import { ClientPanel } from "@/components/clients/client-panel"
 import { ClientStatusControl } from "@/components/clients/client-status-control"
 import {
@@ -87,9 +87,8 @@ export default async function EditClientPage({
     userId: context.userId,
   })
 
-  const [deleteStatus, background, interview, reasonSupport, medicalBundle] =
+  const [background, interview, reasonSupport, medicalBundle] =
     await Promise.all([
-      getClientDeleteStatus(clientId),
       loadClientBackground(clientId, context.practiceId),
       loadBackgroundInterviewCard(clientId, context.practiceId),
       loadReasonSupport(clientId, context.practiceId, null),
@@ -305,9 +304,8 @@ export default async function EditClientPage({
         </ClientPanel>
 
         <EntityDeleteSection
-          entityName="Client"
-          blockedReason={deleteStatus.blockedReason}
-          requiresReportConfirmation={deleteStatus.requiresReportConfirmation}
+          kind="client"
+          id={clientId}
           deleteAction={deleteClient.bind(null, clientId)}
         />
       </div>

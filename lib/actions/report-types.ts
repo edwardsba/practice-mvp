@@ -4,10 +4,10 @@ import { and, asc, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { fundingApprovalTypeReports, reportTypes } from "@/db/schema"
+import { reportTypes } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { performSoftDelete } from "@/lib/delete/delete-utils"
+import { runDelete } from "@/lib/delete/run-delete"
 import {
   DEFAULT_TEMPLATE_KEY,
   isReportTemplateKey,
@@ -106,66 +106,18 @@ export async function upsertReportType(
   return { success: true, reportTypeId: savedId }
 }
 
-export async function getReportTypeDeleteStatus(
-  practiceId: string,
-  reportTypeId: string
-): Promise<{ blockedReason?: string }> {
-  const context = await requirePractitionerContext()
-  if (context.practiceId !== practiceId) {
-    return { blockedReason: "Unauthorized." }
-  }
-
-  const [existing] = await db
-    .select({ reportTypeId: reportTypes.reportTypeId, name: reportTypes.name })
-    .from(reportTypes)
-    .where(
-      and(
-        eq(reportTypes.reportTypeId, reportTypeId),
-        eq(reportTypes.practiceId, practiceId),
-        eq(reportTypes.isActive, true)
-      )
-    )
-    .limit(1)
-
-  if (!existing) return { blockedReason: "Report type not found." }
-
-  const [usage] = await db
-    .select({ reportRequirementId: fundingApprovalTypeReports.reportRequirementId })
-    .from(fundingApprovalTypeReports)
-    .where(eq(fundingApprovalTypeReports.reportType, existing.name))
-    .limit(1)
-
-  if (usage) {
-    return {
-      blockedReason:
-        "Cannot delete: this report type is used in funding approval type requirements.",
-    }
-  }
-
-  return {}
-}
-
 export async function deleteReportType(
   reportTypeId: string,
   practiceId: string
 ): Promise<{ success?: boolean; error?: string; blockedReason?: string }> {
-  const context = await requirePractitionerContext()
-  if (context.practiceId !== practiceId) return { error: "Unauthorized." }
-
-  const status = await getReportTypeDeleteStatus(practiceId, reportTypeId)
-  if (status.blockedReason) return { blockedReason: status.blockedReason }
-
-  const result = await performSoftDelete({
-    table: reportTypes,
+  const result = await runDelete({
+    kind: "report_type",
     id: reportTypeId,
-    idField: reportTypes.reportTypeId,
     practiceId,
-    practiceIdField: reportTypes.practiceId,
+    unable: "Unable to delete report type.",
   })
-
-  if (!result.success) {
-    return { error: result.error ?? "Unable to delete report type." }
-  }
+  if (result.blockedReason) return { blockedReason: result.blockedReason }
+  if (!result.success) return { error: result.error ?? "Unable to delete report type." }
 
   revalidatePath("/settings/report-types")
   redirect("/settings/report-types")

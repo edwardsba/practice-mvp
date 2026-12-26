@@ -7,7 +7,6 @@ import { EntityDeleteSection } from "@/components/entity-delete-section"
 import {
   deleteReportType,
   getReportTypeById,
-  getReportTypeDeleteStatus,
 } from "@/lib/actions/report-types"
 import { requirePractitionerContext } from "@/lib/auth"
 
@@ -23,11 +22,6 @@ export default async function EditReportTypePage({
   if (!reportType) {
     notFound()
   }
-
-  const deleteStatus = await getReportTypeDeleteStatus(
-    context.practiceId,
-    typeId
-  )
 
   return (
     <AppShell>
@@ -49,8 +43,8 @@ export default async function EditReportTypePage({
       />
 
       <EntityDeleteSection
-        entityName="Report Type"
-        blockedReason={deleteStatus.blockedReason}
+        kind="report_type"
+        id={typeId}
         deleteAction={deleteReportType.bind(null, typeId, context.practiceId)}
       />
     </AppShell>

@@ -302,44 +302,24 @@ export async function deleteMedicalContact(input: {
   medicalContactId: string
   executor?: typeof db
 }): Promise<{ error?: string }> {
-  const executor = input.executor ?? db
-  const [target] = await executor
-    .select({
-      medicalContactId: clientMedicalContacts.medicalContactId,
-      professionalId: clientMedicalContacts.professionalId,
-    })
-    .from(clientMedicalContacts)
-    .where(
-      and(
-        eq(clientMedicalContacts.medicalContactId, input.medicalContactId),
-        eq(clientMedicalContacts.clientId, input.clientId),
-        eq(clientMedicalContacts.practiceId, input.practiceId)
-      )
+  const { deleteRecord } = await import("@/lib/delete/delete-record")
+  const run = async (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => {
+    const result = await deleteRecord(
+      {
+        kind: "medical_contact",
+        id: input.medicalContactId,
+        practiceId: input.practiceId,
+        userId: input.userId,
+        clientId: input.clientId,
+      },
+      tx
     )
-    .limit(1)
-
-  if (!target) return { error: "Medical contact not found." }
-
-  const blocked = await medicalContactRemovalBlock({
-    clientId: input.clientId,
-    practiceId: input.practiceId,
-    professionalId: target.professionalId,
-    executor,
-  })
-  if (blocked) return { error: blocked }
-
-  await executor
-    .delete(clientMedicalContacts)
-    .where(eq(clientMedicalContacts.medicalContactId, input.medicalContactId))
-
-  await executor.insert(auditEvents).values({
-    practiceId: input.practiceId,
-    userId: input.userId,
-    clientId: input.clientId,
-    eventType: "client_medical_contact.deleted",
-    entityType: "client_medical_contact",
-    entityId: input.medicalContactId,
-  })
-
-  return {}
+    if (result.blockedReason) return { error: result.blockedReason }
+    if (!result.success) return { error: result.error ?? "Medical contact not found." }
+    return {}
+  }
+  if (input.executor && input.executor !== db) {
+    return run(input.executor as unknown as Parameters<Parameters<typeof db.transaction>[0]>[0])
+  }
+  return db.transaction((tx) => run(tx))
 }

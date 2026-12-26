@@ -4,10 +4,7 @@ import { notFound } from "next/navigation"
 import { BtpTargetsTable } from "@/components/session-notes/btp-targets-table"
 import { OngoingAssessmentsTable } from "@/components/session-notes/ongoing-assessments-table"
 import { ResendBatteryButton } from "@/components/session-notes/resend-battery-button"
-import {
-  deleteSessionNote,
-  getSessionNoteDeleteStatus,
-} from "@/app/session-notes/actions"
+import { deleteSessionNote } from "@/app/session-notes/actions"
 import {
   RiskAssessmentTable,
   type RiskAssessmentRow,
@@ -56,7 +53,6 @@ export default async function SessionNoteViewPage({
   }
 
   const viewContext = await loadSessionNoteViewContext(note)
-  const deleteStatus = await getSessionNoteDeleteStatus(sessionNoteId)
   const versions = await loadSessionNoteVersionHistory(
     sessionNoteId,
     context.practiceId
@@ -368,8 +364,8 @@ export default async function SessionNoteViewPage({
         }
         deleteSection={
           <EntityDeleteSection
-            entityName="Session note"
-            blockedReason={deleteStatus.blockedReason}
+            kind="session_note"
+            id={sessionNoteId}
             deleteAction={deleteSessionNote.bind(
               null,
               sessionNoteId,

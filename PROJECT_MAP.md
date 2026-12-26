@@ -52,7 +52,7 @@ Open sub-questions (left unresolved on purpose — do not guess in a session):
 
 | # | Item | Status | Notes |
 |---|------|--------|-------|
-| 1 | Audit logging | Partial | `audit_events` (`db/schema/04-reports-and-audit.ts`) is written on significant mutations (deletes, clinical state changes, automations, email send). There is no practitioner-facing audit log to review or export those events. |
+| 1 | Audit logging | Partial | `audit_events` (`db/schema/04-reports-and-audit.ts`) is written on significant mutations (deletes, clinical state changes, automations, email send). Deletes go through one shared `deleteRecord` (`lib/delete/delete-record.ts`). There is no practitioner-facing audit log to review or export those events. |
 | 2 | CI / automated test gate | Not built | No GitHub Action (or other CI) that runs `tsc` / ESLint / selftests on push or PR. The only workflow is the appointment-automations cron ping (`.github/workflows/appointment-automations-cron.yml`). Ad-hoc `*.selftest.ts` files exist under `lib/` and are run with `npx tsx`; they are not a gate. |
 | 3 | Error monitoring | Not built | No Sentry (or similar). Failures surface as action/API error strings and server logs only. |
 | 4 | Two-factor authentication | Not built | Supabase Auth email/password only (`lib/auth.ts`, `/login`). No TOTP/MFA enrolment or challenge. |

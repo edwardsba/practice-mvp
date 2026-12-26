@@ -17,11 +17,10 @@ export function DeleteConfirmationButton({
   entityName: string
   blockedReason?: string
   isLoading?: boolean
-  dangerouslyRequireConfirmation?: boolean
-  /** Custom message shown when extra confirmation is required. Falls back
-   * to the client/reports wording below if not provided. */
-  confirmationMessage?: string
-}) {
+} & (
+  | { dangerouslyRequireConfirmation?: false; confirmationMessage?: string }
+  | { dangerouslyRequireConfirmation: true; confirmationMessage: string }
+)) {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
 
@@ -29,8 +28,7 @@ export function DeleteConfirmationButton({
   const isBlocked = Boolean(blockedReason)
 
   const description = dangerouslyRequireConfirmation
-    ? (confirmationMessage ??
-      'This client has reports on file. You must type the word "DELETE" below to confirm you understand this action cannot be undone.')
+    ? confirmationMessage
     : `This permanently deletes this ${entityName.toLowerCase()}. This can't be undone.`
 
   async function handleConfirm() {

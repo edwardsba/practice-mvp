@@ -1,12 +1,9 @@
 "use server"
 
-import { and, eq } from "drizzle-orm"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 
-import { crisisPlans } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
-import { db } from "@/lib/db"
 import { buildCrisisPlanPdfData } from "@/lib/crisis-plan/build-pdf-data"
 import { generateAndStoreCrisisPlanPdf } from "@/lib/crisis-plan/generate-pdf"
 import { buildCrisisPlanFilename } from "@/lib/crisis-plan/filename"
@@ -26,7 +23,7 @@ import type {
   CrisisPlanRow,
   EmergencyContactRow,
 } from "@/lib/crisis-plans/types"
-import { logDeleteAuditEvent, performSoftDelete } from "@/lib/delete/delete-utils"
+import { runDelete } from "@/lib/delete/run-delete"
 import { messageForUser } from "@/lib/ui/user-message"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
 
@@ -302,52 +299,21 @@ export async function deleteCrisisPlan(
   crisisPlanId: string,
   practiceId: string
 ): Promise<{ success?: boolean; error?: string; blockedReason?: string }> {
-  const context = await requirePractitionerContext()
-  if (context.practiceId !== practiceId) {
-    return { error: "Unauthorized practice access." }
-  }
-
-  const [plan] = await db
-    .select({
-      crisisPlanId: crisisPlans.crisisPlanId,
-      clientId: crisisPlans.clientId,
-    })
-    .from(crisisPlans)
-    .where(
-      and(
-        eq(crisisPlans.crisisPlanId, crisisPlanId),
-        eq(crisisPlans.practiceId, practiceId),
-        eq(crisisPlans.isActive, true)
-      )
-    )
-    .limit(1)
-
-  if (!plan) {
-    return { error: "Crisis plan not found." }
-  }
-
-  const result = await performSoftDelete({
-    table: crisisPlans,
+  const result = await runDelete({
+    kind: "crisis_plan",
     id: crisisPlanId,
-    idField: crisisPlans.crisisPlanId,
     practiceId,
-    practiceIdField: crisisPlans.practiceId,
+    unable: "Unable to delete crisis plan.",
   })
-
+  if (result.blockedReason) return { blockedReason: result.blockedReason }
   if (!result.success) {
     return { error: result.error ?? "Unable to delete crisis plan." }
   }
 
-  await logDeleteAuditEvent({
-    practiceId,
-    userId: context.userId,
-    clientId: plan.clientId,
-    eventType: "crisis_plan.deleted",
-    entityType: "crisis_plan",
-    entityId: crisisPlanId,
-  })
-
-  revalidatePath(`/clients/${plan.clientId}`)
-  revalidatePath(`/clients/${plan.clientId}/crisis-plan`)
-  redirect(`/clients/${plan.clientId}/crisis-plan`)
+  if (result.clientId) {
+    revalidatePath(`/clients/${result.clientId}`)
+    revalidatePath(`/clients/${result.clientId}/crisis-plan`)
+    redirect(`/clients/${result.clientId}/crisis-plan`)
+  }
+  redirect("/clients")
 }

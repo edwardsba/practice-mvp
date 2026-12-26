@@ -7,7 +7,6 @@ import {
   getAppointmentTypeById,
   getClaimTypesForAppointmentTypes,
   deleteAppointmentType,
-  getAppointmentTypeDeleteStatus,
 } from "@/lib/actions/appointment-types"
 import { requirePractitionerContext } from "@/lib/auth"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
@@ -28,11 +27,6 @@ export default async function EditAppointmentTypePage({
   if (!type) {
     notFound()
   }
-
-  const deleteStatus = await getAppointmentTypeDeleteStatus(
-    context.practiceId,
-    typeId
-  )
 
   return (
     <AppShell>
@@ -68,8 +62,8 @@ export default async function EditAppointmentTypePage({
       />
 
       <EntityDeleteSection
-        entityName="Appointment Type"
-        blockedReason={deleteStatus.blockedReason}
+        kind="appointment_type"
+        id={typeId}
         deleteAction={deleteAppointmentType.bind(
           null,
           typeId,

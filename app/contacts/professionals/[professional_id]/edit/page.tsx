@@ -9,7 +9,6 @@ import {
   getProfessions,
   saveProfessionalAction,
   deleteProfessional,
-  getProfessionalDeleteStatus,
 } from "@/lib/actions/contacts"
 import { formatProfessionalName } from "@/lib/contacts/format"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -33,7 +32,6 @@ export default async function EditProfessionalPage({
     notFound()
   }
 
-  const deleteStatus = await getProfessionalDeleteStatus(professionalId)
   const displayName = formatProfessionalName(
     data.professional.title,
     data.professional.firstName,
@@ -78,8 +76,8 @@ export default async function EditProfessionalPage({
       />
 
       <EntityDeleteSection
-        entityName="Professional"
-        blockedReason={deleteStatus.blockedReason}
+        kind="professional"
+        id={professionalId}
         deleteAction={deleteProfessional.bind(
           null,
           professionalId,

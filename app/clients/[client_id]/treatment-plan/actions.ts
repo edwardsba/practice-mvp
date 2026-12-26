@@ -1,12 +1,9 @@
 "use server"
 
-import { and, eq } from "drizzle-orm"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 
-import { treatmentPlans } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
-import { db } from "@/lib/db"
 import { rangeError } from "@/lib/dates/range"
 import { commitTreatmentPlan } from "@/lib/treatment-plans/commit"
 import { buildTreatmentPlanFilename } from "@/lib/treatment-plans/filename"
@@ -23,7 +20,7 @@ import {
 } from "@/lib/treatment-plans/parse-form"
 import type { TreatmentPlanFormValues, TreatmentPlanRow } from "@/lib/treatment-plans/types"
 import { uploadTreatmentPlanPdf } from "@/lib/treatment-plans/upload-pdf"
-import { logDeleteAuditEvent, performSoftDelete } from "@/lib/delete/delete-utils"
+import { runDelete } from "@/lib/delete/run-delete"
 
 export type TreatmentPlanFormState = {
   error?: string
@@ -298,52 +295,21 @@ export async function deleteTreatmentPlan(
   treatmentPlanId: string,
   practiceId: string
 ): Promise<{ success?: boolean; error?: string; blockedReason?: string }> {
-  const context = await requirePractitionerContext()
-  if (context.practiceId !== practiceId) {
-    return { error: "Unauthorized practice access." }
-  }
-
-  const [plan] = await db
-    .select({
-      treatmentPlanId: treatmentPlans.treatmentPlanId,
-      clientId: treatmentPlans.clientId,
-    })
-    .from(treatmentPlans)
-    .where(
-      and(
-        eq(treatmentPlans.treatmentPlanId, treatmentPlanId),
-        eq(treatmentPlans.practiceId, practiceId),
-        eq(treatmentPlans.isActive, true)
-      )
-    )
-    .limit(1)
-
-  if (!plan) {
-    return { error: "Treatment plan not found." }
-  }
-
-  const result = await performSoftDelete({
-    table: treatmentPlans,
+  const result = await runDelete({
+    kind: "treatment_plan",
     id: treatmentPlanId,
-    idField: treatmentPlans.treatmentPlanId,
     practiceId,
-    practiceIdField: treatmentPlans.practiceId,
+    unable: "Unable to delete treatment plan.",
   })
-
+  if (result.blockedReason) return { blockedReason: result.blockedReason }
   if (!result.success) {
     return { error: result.error ?? "Unable to delete treatment plan." }
   }
 
-  await logDeleteAuditEvent({
-    practiceId,
-    userId: context.userId,
-    clientId: plan.clientId,
-    eventType: "treatment_plan.deleted",
-    entityType: "treatment_plan",
-    entityId: treatmentPlanId,
-  })
-
-  revalidatePath(`/clients/${plan.clientId}`)
-  revalidatePath(`/clients/${plan.clientId}/treatment-plan`)
-  redirect(`/clients/${plan.clientId}/treatment-plan`)
+  if (result.clientId) {
+    revalidatePath(`/clients/${result.clientId}`)
+    revalidatePath(`/clients/${result.clientId}/treatment-plan`)
+    redirect(`/clients/${result.clientId}/treatment-plan`)
+  }
+  redirect("/clients")
 }

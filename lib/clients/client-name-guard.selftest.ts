@@ -198,6 +198,9 @@ export function checkClientNameSource(rel: string, source: string): string[] {
     } else if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === "join") {
       texts = arrayExpressions(node.expression.expression, bindings)
       how = "join"
+    } else if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === "concat") {
+      texts = [node.expression.expression, ...node.arguments.filter(ts.isExpression)]
+      how = "concat"
     } else if (ts.isJsxElement(node) || ts.isJsxFragment(node)) {
       texts = expressionsIn(node)
       how = "JSX"
@@ -229,6 +232,7 @@ const brokenConstants = `export function n(client) { const first = client.firstN
 const brokenNullish = `export function n(client) { return \`\${client.firstName ?? ""} \${client.lastName || ""}\` }`
 const brokenMapJoin = `export function n(client) { return [client.firstName, client.lastName].map((part) => part).join(" ") }`
 const brokenHeldJoin = `export function n(client) { const parts = [client.firstName, client.lastName]; return parts.join(" ") }`
+const brokenConcat = `export function n(client) { return client.firstName.concat(" ", client.lastName) }`
 const correct = `import { clientNameOnScreen } from "@/lib/clients/client-name"\nexport function n(client) { return clientNameOnScreen(client) }`
 const saving = `export function n(contact) { if (!contact.firstName.trim() || !contact.lastName.trim()) return }`
 const fields = `export function n(client) { return <><input value={client.firstName} /><input value={client.lastName} /></> }`
@@ -248,6 +252,7 @@ assert.ok(checkClientNameSource("app/example.tsx", brokenConstants).length > 0)
 assert.ok(checkClientNameSource("app/example.tsx", brokenNullish).length > 0)
 assert.ok(checkClientNameSource("app/example.tsx", brokenMapJoin).length > 0)
 assert.ok(checkClientNameSource("app/example.tsx", brokenHeldJoin).length > 0)
+assert.ok(checkClientNameSource("app/example.tsx", brokenConcat).length > 0)
 assert.deepEqual(checkClientNameSource("app/example.tsx", correct), [])
 assert.deepEqual(checkClientNameSource("app/example.tsx", saving), [])
 assert.deepEqual(checkClientNameSource("app/example.tsx", fields), [])

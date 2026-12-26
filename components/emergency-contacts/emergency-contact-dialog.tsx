@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect } from "react"
 
+import { ActionError } from "@/components/shared/messages"
 import {
   createEmergencyContact,
   deleteEmergencyContact,
@@ -86,9 +87,7 @@ export function EmergencyContactDialog({
           />
 
           {state.error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {state.error}
-            </p>
+            <ActionError>{state.error}</ActionError>
           ) : null}
 
           <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-end sm:justify-between">

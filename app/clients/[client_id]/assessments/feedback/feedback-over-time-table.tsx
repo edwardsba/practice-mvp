@@ -6,6 +6,7 @@ import { Button } from "@/components/shared/buttons"
 import { DateRangeField } from "@/components/shared/date-fields"
 import { RecordList } from "@/components/shared/record-list"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
+import { emptyList } from "@/lib/ui/message-words"
 import type {
   CompletedAppointment,
   PsfFeedbackSession,
@@ -123,7 +124,7 @@ export function FeedbackOverTimeTable({
 
       <RecordList
         page="/clients/[client_id]/assessments/feedback"
-        empty="No feedback recorded in this range."
+        empty={emptyList("feedback recorded in this range", { yet: false })}
         columns={[
           { id: "date", label: "Date", part: "name" },
           { id: "positive", label: "Positive", part: "fact" },

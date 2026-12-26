@@ -1,12 +1,11 @@
 import Link from "next/link"
 
+import { Notice } from "@/components/shared/messages"
 import type { BackgroundCheck } from "@/lib/client-background/checks"
 import type {
   BackgroundReportOmission,
   BackgroundReportOmissionTarget,
 } from "@/lib/reports/generate-background-report"
-import { statusColours } from "@/lib/ui/status-colours"
-import { cn } from "@/lib/utils"
 
 function hrefFor(clientId: string, target: BackgroundCheck["target"] | BackgroundReportOmissionTarget): string {
   if (target === "practitioner") return `/practitioner/edit`
@@ -43,17 +42,14 @@ export function BackgroundWorthChecking({
   if (items.length === 0) return null
 
   return (
-    <div className={cn("px-4 py-3 text-sm", statusColours.attention.soft)}>
-      <p className="font-medium">Worth checking before finalising ({items.length})</p>
-      <ul className="mt-2 list-disc space-y-1 pl-5">
-        {items.map((item) => (
-          <li key={item.id}>
-            <Link href={item.href} className="underline">
-              {item.message}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <Notice
+      tone="attention"
+      heading={`Worth checking before finalising (${items.length})`}
+      items={items.map((item) => (
+        <Link key={item.id} href={item.href} className="underline">
+          {item.message}
+        </Link>
+      ))}
+    />
   )
 }

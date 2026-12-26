@@ -1,6 +1,8 @@
 "use client"
 
 import Link from "next/link"
+import { ActionError, Notice } from "@/components/shared/messages"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   useCallback,
   useEffect,
@@ -163,8 +165,6 @@ import { isInsurerClaim, isNdisClaim } from "@/lib/funding/format"
 import type { ReferralFundingCardFormOptions } from "@/lib/funding/referral-funding-card-props"
 import type { SectionStatus } from "@/lib/section-status"
 import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
-import { statusColours } from "@/lib/ui/status-colours"
-import { cn } from "@/lib/utils"
 
 const DISCARD_HELD_DESCRIPTION =
   "Your unconfirmed choices in this interview won't be saved."
@@ -574,7 +574,7 @@ export function InterviewPage({
     if (result.error || !result.answers) {
       setConfirmErrors((current) => ({
         ...current,
-        [sectionNumber]: result.error ?? "Could not update this section.",
+        [sectionNumber]: result.error ?? couldNot("update", "this section"),
       }))
       return
     }
@@ -787,7 +787,7 @@ export function InterviewPage({
     if (result.error || !result.answers) {
       setConfirmErrors((current) => ({
         ...current,
-        [sectionNumber]: result.error ?? "Could not confirm this section.",
+        [sectionNumber]: result.error ?? couldNot("confirm", "this section"),
       }))
       return
     }
@@ -1486,12 +1486,7 @@ export function InterviewPage({
             Complete this background interview?
           </p>
           {worthChecks.length > 0 ? (
-            <div
-              className={cn("px-3 py-2 text-sm", statusColours.attention.soft)}
-            >
-              <p className="font-medium">
-                Worth checking ({worthChecks.length})
-              </p>
+            <Notice tone="attention" heading={`Worth checking (${worthChecks.length})`}>
               <div className="mt-2">
                 <WorthCheckingLinks
                   checks={worthChecks}
@@ -1501,10 +1496,10 @@ export function InterviewPage({
                   }}
                 />
               </div>
-            </div>
+            </Notice>
           ) : null}
           {completeError ? (
-            <p className="text-sm text-destructive">{completeError}</p>
+            <ActionError>{completeError}</ActionError>
           ) : null}
           <ButtonRow
             pending={completing}

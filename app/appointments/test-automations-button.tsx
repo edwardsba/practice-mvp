@@ -4,16 +4,20 @@ import { useState, useTransition } from "react"
 
 import { testAppointmentAutomations } from "@/app/appointments/actions"
 import { Button } from "@/components/shared/buttons"
+import { ActionError, StatusLine } from "@/components/shared/messages"
 
 export function TestAutomationsButton() {
   const [message, setMessage] = useState<string | null>(null)
+  const [isError, setIsError] = useState(false)
   const [pending, startTransition] = useTransition()
 
   function handleClick() {
     setMessage(null)
+    setIsError(false)
     startTransition(async () => {
       const result = await testAppointmentAutomations()
       if (result.error) {
+        setIsError(true)
         setMessage(result.error)
         return
       }
@@ -36,9 +40,7 @@ export function TestAutomationsButton() {
         {pending ? "Running…" : "Test automations"}
       </Button>
       {message ? (
-        <p className="max-w-md text-right text-sm text-muted-foreground" role="status">
-          {message}
-        </p>
+        isError ? <ActionError>{message}</ActionError> : <StatusLine>{message}</StatusLine>
       ) : null}
     </div>
   )

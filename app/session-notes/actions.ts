@@ -7,6 +7,7 @@ import { redirect } from "next/navigation"
 
 import { appointments, auditEvents, clients, sessionNotes } from "@/db/schema"
 import { loadAppointmentForPractice } from "@/lib/appointments/load"
+import { couldNot, enter } from "@/lib/ui/message-words"
 import {
   todayDateString,
 } from "@/lib/appointments/format"
@@ -147,7 +148,7 @@ export async function updateSessionNoteNotes(
         )
       )
   } catch {
-    return { error: "Unable to save notes." }
+    return { error: couldNot("save", "the notes") }
   }
 
   return {}
@@ -172,7 +173,7 @@ export async function updateSessionNoteDateTime(
     return { error: "This session note has been finalised." }
   }
   if (!sessionDate) {
-    return { error: "Session date is required." }
+    return { error: enter("a session date") }
   }
 
   try {
@@ -201,7 +202,7 @@ export async function updateSessionNoteDateTime(
       })
     })
   } catch {
-    return { error: "Unable to update session date and time." }
+    return { error: couldNot("save", "the session date and time") }
   }
 
   revalidatePath(`/session-notes/${sessionNoteId}`)
@@ -274,7 +275,7 @@ export async function finaliseSessionNote(
       })
     })
   } catch {
-    return { error: "Unable to finalise session note. Please try again." }
+    return { error: couldNot("finalise", "the session note") }
   }
 
   revalidatePath("/session-notes")
@@ -329,7 +330,7 @@ export async function finaliseSessionNoteAndDownload(
         })
       })
     } catch {
-      return { error: "Unable to finalise session note. Please try again." }
+      return { error: couldNot("finalise", "the session note") }
     }
   }
 
@@ -412,7 +413,7 @@ export async function exportSessionNotePdfs(
   }
 
   if (links.length === 0) {
-    return { error: "Unable to generate download links." }
+    return { error: couldNot("prepare", "the download") }
   }
 
   return { links }
@@ -462,11 +463,11 @@ export async function deleteSessionNote(
     kind: "session_note",
     id: sessionNoteId,
     practiceId,
-    unable: "Unable to delete session note. Please try again.",
+    unable: couldNot("delete", "the session note"),
   })
   if (result.blockedReason) return { blockedReason: result.blockedReason }
   if (!result.success) {
-    return { error: result.error ?? "Unable to delete session note. Please try again." }
+    return { error: result.error ?? couldNot("delete", "the session note") }
   }
 
   revalidatePath("/session-notes")

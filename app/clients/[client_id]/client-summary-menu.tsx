@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 
 import { createDraftSessionNote } from "@/app/session-notes/actions"
+import { StatusLine } from "@/components/shared/messages"
 import {
   exportSessionNotePdfs,
   type ExportSessionNotesState,
@@ -181,9 +182,7 @@ export function ClientSummaryPanel({
       </SectionCard>
 
       {statusMessage ? (
-        <p className="px-1 text-sm text-muted-foreground" role="status">
-          {statusMessage}
-        </p>
+        <StatusLine>{statusMessage}</StatusLine>
       ) : null}
 
       {exportState.links && exportState.links.length > 0 ? (

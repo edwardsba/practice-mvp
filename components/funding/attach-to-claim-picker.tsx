@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 
+import { ActionError } from "@/components/shared/messages"
 import {
   attachFundingApprovalToClaim,
   type FundingFormState,
@@ -96,9 +97,7 @@ export function AttachToClaimPicker({
         }))}
       />
       {state.error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {state.error}
-        </p>
+        <ActionError>{state.error}</ActionError>
       ) : null}
       <ButtonRow
         main={

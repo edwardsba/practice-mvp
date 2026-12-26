@@ -48,13 +48,7 @@ export function InterviewConfirmSection({
     <div className="space-y-2 border-t pt-4">
       <ButtonRow
         pending={confirming}
-        error={
-          error ? (
-            <p className="text-center text-sm text-destructive" role="alert">
-              {error}
-            </p>
-          ) : null
-        }
+        error={error}
         main={
           <Button
             kind="main"

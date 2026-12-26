@@ -5,6 +5,8 @@ import { useState, type ComponentProps } from "react"
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { buttonLook } from "@/lib/ui/button-look"
+import { ActionError } from "@/components/shared/messages"
+import { working } from "@/lib/ui/message-words"
 
 function ImportTrigger({ children, ...rest }: ComponentProps<"button">) {
   return (
@@ -256,7 +258,7 @@ export function ImportSageSrDialog({
                   <div className="truncate font-medium">{entry.file.name}</div>
                   <div className="text-muted-foreground">
                     {entry.status.state === "pending" ? "Ready to upload" : null}
-                    {entry.status.state === "uploading" ? "Uploading…" : null}
+                    {entry.status.state === "uploading" ? working("Uploading") : null}
                     {entry.status.state === "success" ? (
                       <span className={cn(statusColours.done.text)}>
                         {KIND_LABELS[entry.status.kind] ?? entry.status.kind}
@@ -266,9 +268,7 @@ export function ImportSageSrDialog({
                       </span>
                     ) : null}
                     {entry.status.state === "error" ? (
-                      <span className="block whitespace-pre-wrap break-words text-destructive">
-                        {entry.status.message}
-                      </span>
+                      <ActionError>{entry.status.message}</ActionError>
                     ) : null}
                   </div>
                 </li>

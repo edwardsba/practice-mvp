@@ -1,9 +1,11 @@
 "use client"
 
+import { emptyList } from "@/lib/ui/message-words"
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 
+import { ActionError, EmptyLine } from "@/components/shared/messages"
 import {
   previewTreatmentPlan,
   saveTreatmentPlan,
@@ -75,7 +77,7 @@ function CrisisPlanSummaryLine({
 }) {
   if (!crisisPlanSummary) {
     return (
-      <p className="text-sm text-muted-foreground">No current crisis plan</p>
+      <EmptyLine>{emptyList("current crisis plan", { yet: false })}</EmptyLine>
     )
   }
   const date = new Date(
@@ -331,9 +333,7 @@ export function TreatmentPlanForm({
         </SectionCards>
 
         {previewState.error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {previewState.error}
-          </p>
+          <ActionError>{previewState.error}</ActionError>
         ) : null}
 
         <ButtonRow
@@ -373,19 +373,13 @@ export function TreatmentPlanForm({
       ) : null}
 
       {saveState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {saveState.error}
-        </p>
+        <ActionError>{saveState.error}</ActionError>
       ) : null}
       {saveAndDownloadState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {saveAndDownloadState.error}
-        </p>
+        <ActionError>{saveAndDownloadState.error}</ActionError>
       ) : null}
       {saveAndSendState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {saveAndSendState.error}
-        </p>
+        <ActionError>{saveAndSendState.error}</ActionError>
       ) : null}
     </>
   )

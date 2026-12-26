@@ -9,6 +9,7 @@ import { auditEvents, clients, sageSrDiagnosticReports } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { todayDateString } from "@/lib/appointments/format"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   loadSageSrDiagnosticReportContentForClient,
   type SageSrDiagnosticReportContent,
@@ -119,7 +120,7 @@ export async function saveSageDiagnosticReportDraftAction(
 
   const parsed = parseSelectedInstances(formData)
   if (parsed.error || !parsed.values) {
-    return { error: parsed.error ?? "Could not read the selected imports." }
+    return { error: parsed.error ?? couldNot("read", "the selected imports") }
   }
 
   const reportDate =
@@ -157,7 +158,7 @@ export async function saveSageDiagnosticReportDraftAction(
       })
 
     if (!row) {
-      throw new UserMessage("Failed to create SAGE-SR Diagnostic Report.")
+      throw new UserMessage(couldNot("create", "the diagnostic report"))
     }
 
     await tx.insert(auditEvents).values({
@@ -223,7 +224,7 @@ export async function finaliseSageDiagnosticReportAction(
     String(formData.get("edited_content_json") ?? "")
   )
   if (!edited) {
-    return { error: "Could not read the edited report content." }
+    return { error: couldNot("read", "the edited report") }
   }
 
   const now = new Date()

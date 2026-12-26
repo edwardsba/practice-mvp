@@ -6,6 +6,7 @@ import { useState, type ComponentProps } from "react"
 import { ImportSageSrDialog } from "@/app/clients/[client_id]/assessments/import-sage-sr-dialog"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { buttonLook } from "@/lib/ui/button-look"
+import { StatusLine } from "@/components/shared/messages"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -99,9 +100,7 @@ export function AddAssessmentMenu({
       </DropdownMenu>
 
       {statusMessage ? (
-        <p className="text-xs text-muted-foreground" role="status">
-          {statusMessage}
-        </p>
+        <StatusLine>{statusMessage}</StatusLine>
       ) : null}
 
       {templateVariables ? (

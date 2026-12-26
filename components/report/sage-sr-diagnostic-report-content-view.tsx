@@ -57,7 +57,7 @@ export function SageSrDiagnosticReportContentView({
       <div className="space-y-2">
         <h3 className="font-medium">Core</h3>
         {content.core.alertsSentence ? (
-          <p className="text-sm font-medium text-destructive">
+          <p className={`text-sm font-medium ${statusColours.problem.text}`}>
             {content.core.alertsSentence}
           </p>
         ) : null}

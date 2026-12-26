@@ -9,6 +9,7 @@ import { SectionCard } from "@/components/shared/section-card"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { getFundingApprovalTypeById } from "@/lib/actions/funding"
 import { requirePractitionerContext } from "@/lib/auth"
+import { emptyList } from "@/lib/ui/message-words"
 
 export default async function FundingApprovalTypeDetailPage({
   params,
@@ -72,7 +73,7 @@ export default async function FundingApprovalTypeDetailPage({
         <SectionCard title="Reporting requirements">
           <RecordList
             page="/funding/approval-types/[type_id]"
-            empty="No reporting requirements configured."
+            empty={emptyList("reporting requirements configured", { yet: false })}
             columns={[
               { id: "no", label: "Appointment no.", part: "name" },
               { id: "type", label: "Report type", part: "fact" },

@@ -3,6 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 
+import { ActionError } from "@/components/shared/messages"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   deleteRelationshipBlockAction,
   moveBlockMemberAction,
@@ -272,7 +274,7 @@ export function RelationshipTreeSection({
     try {
       const result = (await work()) as EditorState | null
       if (!result) {
-        setError("Could not save.")
+        setError(couldNot("save"))
         return null
       }
       if (result.error) {
@@ -1278,7 +1280,7 @@ function PersonPanel({
               />
             )}
             {error ? (
-              <p className="mt-3 text-sm text-destructive">{error}</p>
+              <ActionError>{error}</ActionError>
             ) : null}
           </div>
           {mode === "view" ? (
@@ -1469,7 +1471,7 @@ function BlockPanel({
           </div>
         )}
         {error ? (
-          <p className="mt-3 text-sm text-destructive">{error}</p>
+          <ActionError>{error}</ActionError>
         ) : null}
       </div>
       {mode === "view" ? (

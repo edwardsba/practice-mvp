@@ -3,6 +3,8 @@
 import { useActionState, useEffect, useMemo, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
+import { ActionError } from "@/components/shared/messages"
+import { couldNot, choose } from "@/lib/ui/message-words"
 import {
   createUnplacedReferrerPerson,
   upsertFundingApproval,
@@ -488,7 +490,7 @@ export function FundingApprovalForm({
   async function handleAddPerson() {
     setPersonError(null)
     if (!clientId) {
-      setPersonError("Client is required.")
+      setPersonError(choose("a client"))
       return
     }
     if (!newPersonName.trim() || !newPersonRole) {
@@ -502,7 +504,7 @@ export function FundingApprovalForm({
     })
     setPersonPending(false)
     if ("error" in result) {
-      setPersonError(result.error ?? "Unable to add person.")
+      setPersonError(result.error ?? couldNot("add", "the person"))
       return
     }
     const person: RelationshipOption = {
@@ -788,7 +790,7 @@ export function FundingApprovalForm({
                       ))}
                     </SelectField>
                     {personError ? (
-                      <p className="text-sm text-destructive">{personError}</p>
+                      <ActionError>{personError}</ActionError>
                     ) : null}
                     <ButtonRow
         main={
@@ -929,9 +931,7 @@ export function FundingApprovalForm({
       )}
 
       {state.error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {state.error}
-        </p>
+        <ActionError>{state.error}</ActionError>
       ) : null}
 
       {hideActions ? null : (

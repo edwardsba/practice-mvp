@@ -12,6 +12,7 @@ import { readContactFormData } from "@/lib/clients/contact-form-data"
 import { db } from "@/lib/db"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { runDelete } from "@/lib/delete/run-delete"
+import { couldNot } from "@/lib/ui/message-words"
 
 export type ClientFormState = {
   error?: string
@@ -152,10 +153,10 @@ export async function deleteClient(
     id: clientId,
     acknowledgeExtra: options?.acknowledgeReports,
     deletionReason: options?.deletionReason,
-    unable: "Unable to delete client.",
+    unable: couldNot("delete", "the client"),
   })
   if (result.blockedReason) return { blockedReason: result.blockedReason, hasReports: result.hasReports }
-  if (!result.success) return { error: result.error ?? "Unable to delete client." }
+  if (!result.success) return { error: result.error ?? couldNot("delete", "the client") }
 
   revalidatePath("/clients")
   revalidatePath(`/clients/${clientId}`)

@@ -6,6 +6,7 @@ import { DateField } from "@/components/shared/date-fields"
 import { LockedField } from "@/components/shared/fields"
 import { RecordCard } from "@/components/shared/details"
 import { SidePanel } from "@/components/shared/side-panel"
+import { ActionError } from "@/components/shared/messages"
 import {
   IMPORTED_DATE_SAVE_FAILED_MESSAGE,
   validateImportedAssessmentDate,
@@ -139,9 +140,7 @@ export function AssessmentDetailsCard({
               }}
             />
             {saveError ? (
-              <p className="text-sm text-destructive" role="alert">
-                {saveError}
-              </p>
+              <ActionError>{saveError}</ActionError>
             ) : null}
           </div>
         </SidePanel>

@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import { AssessmentHeader } from "@/components/assessments/form/assessment-header"
 import { AssessmentInstructions } from "@/components/assessments/form/assessment-instructions"
-import { SubmitErrorLine } from "@/components/assessments/form/submit-error-line"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import {
   QuestionPanel,
@@ -24,7 +23,6 @@ import {
 } from "@/lib/assessments/form-rules"
 import { clientPrimarySubmitLabel } from "@/lib/assessments/client-submit-label"
 import {
-  REQUIRED_QUESTION_ERROR,
   SUBMIT_SEND_FAILED_MESSAGE,
   requiredAnswerCountMessage,
 } from "@/lib/assessments/submit-error-copy"
@@ -135,9 +133,7 @@ export function ClientQuestionnaireForm({
     for (const error of errors) {
       map.set(
         error.elementKey,
-        error.message === "This question is required."
-          ? REQUIRED_QUESTION_ERROR
-          : error.message
+        error.message
       )
     }
     return map
@@ -164,10 +160,7 @@ export function ClientQuestionnaireForm({
       const nextAnswers = { ...answers, [elementKey]: values }
       return validateAnswers(data.elements, nextAnswers).map((error) => ({
         ...error,
-        message:
-          error.message === "This question is required."
-            ? REQUIRED_QUESTION_ERROR
-            : error.message,
+        message: error.message,
       }))
     })
     if (submitError && !submitError.includes("weren't sent")) {
@@ -243,10 +236,7 @@ export function ClientQuestionnaireForm({
         setErrors(
           body.fieldErrors.map((error) => ({
             ...error,
-            message:
-              error.message === "This question is required."
-                ? REQUIRED_QUESTION_ERROR
-                : error.message,
+            message: error.message,
           }))
         )
         setSubmitError(requiredAnswerCountMessage(body.fieldErrors.length))
@@ -263,9 +253,7 @@ export function ClientQuestionnaireForm({
     const fieldErrors = validateAnswers(data.elements, answers).map((error) => ({
       ...error,
       message:
-        error.message === "This question is required."
-          ? REQUIRED_QUESTION_ERROR
-          : error.message,
+        error.message,
     }))
     if (fieldErrors.length > 0) {
       setErrors(fieldErrors)
@@ -361,7 +349,7 @@ export function ClientQuestionnaireForm({
       <div className="mt-8 space-y-3 border-t pt-4">
         <ButtonRow
           pending={loading}
-          error={<SubmitErrorLine message={countLine} />}
+          error={countLine}
           main={
             <Button
               kind="main"

@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto"
 import { and, eq, inArray } from "drizzle-orm"
 
+import { couldNot, choose } from "@/lib/ui/message-words"
 import {
   assessmentAccessLinks,
   assessmentDefinitions,
@@ -62,7 +63,7 @@ export async function createBatteryInstance(
   const { codes: requestedCodes, smartGoals } = resolved
 
   if (requestedCodes.length === 0) {
-    return { ok: false, error: "At least one valid assessment code is required." }
+    return { ok: false, error: choose("at least one assessment") }
   }
 
   const [client] = await db
@@ -257,7 +258,7 @@ export async function createBatteryInstance(
   } catch {
     return {
       ok: false,
-      error: "Unable to create pre-session questionnaire link. Please try again.",
+      error: couldNot("create", "the questionnaire link"),
     }
   }
 

@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/shared/page-header"
 import { useEffect, useState } from "react"
 
 import { CommunicationPreferencesCard } from "@/app/clients/[client_id]/communication-preferences-card"
+import { StatusLine } from "@/components/shared/messages"
+import { emptyList } from "@/lib/ui/message-words"
 import {
   DetailLine,
   DetailList,
@@ -137,14 +139,12 @@ export function CommunicationsPageClient({
       <CommunicationPreferencesCard clientId={clientId} preferences={preferences} />
 
       {statusMessage ? (
-        <p className="mb-4 text-sm text-muted-foreground" role="status">
-          {statusMessage}
-        </p>
+        <StatusLine>{statusMessage}</StatusLine>
       ) : null}
 
       <RecordList
         page="/clients/[client_id]/communications"
-        empty="No communications recorded yet."
+        empty={emptyList("communications")}
         columns={[
           { id: "date", label: "Date", part: "name" },
           { id: "type", label: "Type", part: "fact" },

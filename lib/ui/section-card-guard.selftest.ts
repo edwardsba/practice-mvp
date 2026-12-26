@@ -408,13 +408,6 @@ const EXCEPTIONS: Exception[] = [
     reason: "the white paper a document is shown on",
   },
   {
-    file: "components/report/background-worth-checking.tsx",
-    component: "BackgroundWorthChecking",
-    classes:
-      'className={cn("px-4 py-3 text-sm", statusColours.attention.soft)}',
-    reason: "status notice, not a section card",
-  },
-  {
     file: "app/clients/[client_id]/reports/sage-sr/[report_id]/sage-sr-diagnostic-report-editor.tsx",
     component: "SageSrDiagnosticReportEditor",
     classes:

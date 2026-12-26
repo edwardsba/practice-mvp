@@ -6,6 +6,7 @@ import { getAssessmentDefinitions } from "@/lib/actions/assessment-definitions"
 import { nicknameOf, templateLabelOf } from "@/lib/assessments/assessment-names"
 import { requirePractitionerContext } from "@/lib/auth"
 import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
+import { emptyList } from "@/lib/ui/message-words"
 
 function formatYesNo(value: boolean) {
   return value ? "Yes" : "No"
@@ -25,7 +26,7 @@ export default async function AssessmentDefinitionsPage() {
 
         <RecordList
           page="/settings/assessments"
-          empty="No assessment definitions found."
+          empty={emptyList("assessment definitions found", { yet: false })}
           columns={[
             { id: "name", label: "Name", part: "name" },
             { id: "code", label: "Code", part: "hidden" },

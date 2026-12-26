@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react"
 import type * as PdfJsLib from "pdfjs-dist"
 
+import { StatusLine } from "@/components/shared/messages"
+import { working } from "@/lib/ui/message-words"
 import { pdfViewerPageClass } from "@/lib/ui/status-colours"
 import { logError } from "@/lib/log-error"
 import { InternalError } from "@/lib/ui/user-message"
@@ -211,8 +213,8 @@ export function PdfViewer({
       ) : (
         <div className="mx-auto flex flex-col items-center gap-4 p-4">
           {status === "loading" ? (
-            <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">
-              Loading preview…
+            <div className="flex h-40 items-center justify-center">
+              <StatusLine>{working("Loading preview")}</StatusLine>
             </div>
           ) : null}
           {Array.from({ length: numPages }).map((_, index) => (

@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 
+import { ActionError } from "@/components/shared/messages"
 import {
   previewCrisisPlan,
   saveCrisisPlan,
@@ -239,9 +240,7 @@ export function CrisisPlanForm({
         </SectionCards>
 
         {previewState.error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {previewState.error}
-          </p>
+          <ActionError>{previewState.error}</ActionError>
         ) : null}
 
         <ButtonRow
@@ -281,19 +280,13 @@ export function CrisisPlanForm({
       ) : null}
 
       {saveState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {saveState.error}
-        </p>
+        <ActionError>{saveState.error}</ActionError>
       ) : null}
       {saveAndDownloadState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {saveAndDownloadState.error}
-        </p>
+        <ActionError>{saveAndDownloadState.error}</ActionError>
       ) : null}
       {saveAndSendState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {saveAndSendState.error}
-        </p>
+        <ActionError>{saveAndSendState.error}</ActionError>
       ) : null}
     </>
   )

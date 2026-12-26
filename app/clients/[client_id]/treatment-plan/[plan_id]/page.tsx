@@ -1,3 +1,5 @@
+import { emptyList } from "@/lib/ui/message-words"
+import { EmptyLine } from "@/components/shared/messages"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
@@ -133,7 +135,7 @@ export default async function TreatmentPlanViewPage({
 
         <SectionCard title="Version history">
           {versions.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No versions found.</p>
+            <EmptyLine>{emptyList("versions found", { yet: false })}</EmptyLine>
           ) : (
             <ul className="space-y-2">
               {versions.map((version) => (

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto"
 
 import { and, desc, eq, inArray, isNull } from "drizzle-orm"
 
+import { couldNot } from "@/lib/ui/message-words"
 import {
   auditEvents,
   assessmentDefinitions,
@@ -397,7 +398,7 @@ export async function ensureFamilyOfOrigin(input: {
     })
     return {}
   } catch {
-    return { error: "Could not prepare family of origin." }
+    return { error: couldNot("prepare", "the family of origin") }
   }
 }
 
@@ -484,7 +485,7 @@ export async function saveIdentity(
     })
     return { ...result, identity }
   } catch {
-    return { error: "Could not save identity." }
+    return { error: couldNot("save", "the identity details") }
   }
 }
 
@@ -635,7 +636,7 @@ export async function savePersonalDetails(input: {
 
     return { contact, identity }
   } catch {
-    return { error: "Could not save personal details." }
+    return { error: couldNot("save", "the personal details") }
   }
 }
 
@@ -677,7 +678,7 @@ export async function saveMedicationSupervision(input: {
     })
     return { ...result, medication }
   } catch {
-    return { error: "Could not save medical supervision." }
+    return { error: couldNot("save", "the medical supervision") }
   }
 }
 
@@ -691,7 +692,7 @@ export async function saveLivingSituation(
     })
     return { ...result, livingSituation }
   } catch {
-    return { error: "Could not save living situation." }
+    return { error: couldNot("save", "the living situation") }
   }
 }
 
@@ -705,7 +706,7 @@ export async function saveEducation(
     })
     return { ...result, education }
   } catch {
-    return { error: "Could not save education." }
+    return { error: couldNot("save", "the education details") }
   }
 }
 
@@ -738,7 +739,7 @@ export async function saveDemographics(input: {
       demographics: { identity, livingSituation, education, occupation },
     }
   } catch {
-    return { error: "Could not save demographics." }
+    return { error: couldNot("save", "the demographics") }
   }
 }
 
@@ -756,7 +757,7 @@ export async function saveOccupation(
     })
     return { ...result, occupation }
   } catch {
-    return { error: "Could not save occupation and financial concerns." }
+    return { error: couldNot("save", "the occupation details") }
   }
 }
 
@@ -780,7 +781,7 @@ export async function saveClientRelationshipStatus(input: {
     )
     return { error: undefined, ...saved }
   } catch {
-    return { error: "Could not save relationship status." }
+    return { error: couldNot("save", "the relationship status") }
   }
 }
 
@@ -992,7 +993,7 @@ export async function createEvent(input: {
       return { event: toEvent(created) }
     })
   } catch {
-    return { error: "Could not add this entry." }
+    return { error: couldNot("add", "this entry") }
   }
 }
 
@@ -1053,7 +1054,7 @@ export async function updateEvent(input: {
       return { event: toEvent(updated) }
     })
   } catch {
-    return { error: "Could not save this entry." }
+    return { error: couldNot("save", "this entry") }
   }
 }
 
@@ -1100,7 +1101,7 @@ export async function deleteEvent(input: {
       return {}
     })
   } catch {
-    return { error: "Could not remove this entry." }
+    return { error: couldNot("remove", "this entry") }
   }
 }
 
@@ -1228,7 +1229,7 @@ export async function createHistoryIssue(input: {
     return await db.transaction(run)
   } catch (error) {
     if (input.executor) throw error
-    return { error: "Could not add this issue." }
+    return { error: couldNot("add", "this issue") }
   }
 }
 
@@ -1318,7 +1319,7 @@ export async function deleteHistoryIssue(input: {
     if (input.executor) return await run(input.executor)
     return await db.transaction(run)
   } catch {
-    return { error: "Could not remove this issue." }
+    return { error: couldNot("remove", "this issue") }
   }
 }
 
@@ -1375,7 +1376,7 @@ export async function updateHistoryIssue(input: {
       return { issue: toHistoryIssue(updated) }
     })
   } catch {
-    return { error: "Could not save this issue." }
+    return { error: couldNot("save", "this issue") }
   }
 }
 
@@ -1406,7 +1407,7 @@ export async function updateHistoryIssueTreatmentAnswer(input: {
     if (!existing) return { error: "That issue was not found." }
     return { issue: toHistoryIssue(existing) }
   } catch {
-    return { error: "Could not save the treatment answer." }
+    return { error: couldNot("save", "the treatment answer") }
   }
 }
 
@@ -1484,7 +1485,7 @@ export async function startBackgroundInterview(input: {
   } catch {
     const raced = await inProgressInterview(input.clientId, input.practiceId)
     if (raced) return { interviewId: raced.clientBackgroundInterviewId }
-    return { error: "Could not start the background interview." }
+    return { error: couldNot("start", "the background interview") }
   }
 }
 
@@ -1637,7 +1638,7 @@ export async function saveInterviewItemAnswer(input: {
       return result
     })
   } catch {
-    return { error: "Could not save the interview answer." }
+    return { error: couldNot("save", "the interview answer") }
   }
 }
 
@@ -1707,7 +1708,7 @@ export async function saveInterviewAnswersBulk(input: {
       return result
     })
   } catch {
-    return { error: "Could not save the interview answers." }
+    return { error: couldNot("save", "the interview answers") }
   }
 }
 
@@ -1749,7 +1750,7 @@ export async function saveInterviewScreening(input: {
       return { screening }
     })
   } catch {
-    return { error: "Could not save the screening answers." }
+    return { error: couldNot("save", "the screening answers") }
   }
 }
 
@@ -2210,7 +2211,7 @@ export async function confirmInterviewSection(input: {
       return result
     })
   } catch {
-    return { error: "Could not confirm the interview section." }
+    return { error: couldNot("confirm", "the interview section") }
   }
 }
 
@@ -2323,7 +2324,7 @@ export async function decideInterviewClientAnswer(input: {
       return { answers: decided.answers, demographics: changed }
     })
   } catch {
-    return { error: "Could not save your choice." }
+    return { error: couldNot("save", "your choice") }
   }
 }
 
@@ -2409,7 +2410,7 @@ export async function acceptInterviewClientChangesAndConfirm(input: {
         return result
       })
   } catch {
-    return { error: "Could not confirm the interview section." }
+    return { error: couldNot("confirm", "the interview section") }
   }
 }
 
@@ -2511,7 +2512,7 @@ export async function acceptSection5ClientChangesAndConfirm(input: {
     await writeBlockAnswerMirrors(input.clientId, input.practiceId, prepared.answers)
     return { answers: prepared.answers, screening, relationshipStatus }
   } catch {
-    return { error: "Could not confirm the interview section." }
+    return { error: couldNot("confirm", "the interview section") }
   }
 }
 
@@ -2561,7 +2562,7 @@ export async function markInterviewRelationshipStatusDecision(input: {
       return { answers }
     })
   } catch {
-    return { error: "Could not save relationship status." }
+    return { error: couldNot("save", "the relationship status") }
   }
 }
 
@@ -2668,7 +2669,7 @@ export async function acceptHistoryYnSectionClientChangesAndConfirm(input: {
         eventType: "client_background_interview.client_answer_used",
         entityType: "client_history_issue",
         entityId: input.clientId,
-        fallback: "Could not confirm the interview section.",
+        fallback: couldNot("confirm", "the interview section"),
         change: async (tx) => {
           const made = await createHistoryIssue({
             clientId: input.clientId,
@@ -2688,7 +2689,7 @@ export async function acceptHistoryYnSectionClientChangesAndConfirm(input: {
             executor: tx,
           })
           if (made.error || !made.issue) {
-            throw new UserMessage(made.error ?? "Could not add this issue.")
+            throw new UserMessage(made.error ?? couldNot("add", "this issue"))
           }
           createdIssue = made.issue
           createdEvent = made.event
@@ -2754,7 +2755,7 @@ export async function acceptHistoryYnSectionClientChangesAndConfirm(input: {
       events: newEvents,
     }
   } catch {
-    return { error: "Could not confirm the interview section." }
+    return { error: couldNot("confirm", "the interview section") }
   }
 }
 
@@ -2810,7 +2811,7 @@ export async function tickHistoryEntry(input: {
     eventType: "client_background_interview.client_answer_used",
     entityType: "client_history_issue",
     entityId: input.clientId,
-    fallback: "Could not save your choice.",
+    fallback: couldNot("save", "your choice"),
     change: async (tx) => {
       const created = await createHistoryIssue({
         clientId: input.clientId,
@@ -2830,7 +2831,7 @@ export async function tickHistoryEntry(input: {
         executor: tx,
       })
       if (created.error || !created.issue) {
-        throw new UserMessage(created.error ?? "Could not add this issue.")
+        throw new UserMessage(created.error ?? couldNot("add", "this issue"))
       }
       issue = created.issue
       event = created.event
@@ -2875,7 +2876,7 @@ export async function decideHistoryEntry(input: {
     eventType: "client_background_interview.client_answer_kept",
     entityType: "client_background_interview",
     entityId: input.clientId,
-    fallback: "Could not save your choice.",
+    fallback: couldNot("save", "your choice"),
   })
 }
 
@@ -3008,6 +3009,6 @@ export async function completeBackgroundInterview(input: {
       return {}
     })
   } catch {
-    return { error: "Could not complete the background interview." }
+    return { error: couldNot("complete", "the background interview") }
   }
 }

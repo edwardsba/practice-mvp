@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { runDelete } from "@/lib/delete/run-delete"
+import { couldNot } from "@/lib/ui/message-words"
 
 export async function deleteReport(
   reportId: string,
@@ -13,11 +14,11 @@ export async function deleteReport(
     kind: "report",
     id: reportId,
     practiceId,
-    unable: "Unable to delete report. Please try again.",
+    unable: couldNot("delete", "the report"),
   })
   if (result.blockedReason) return { blockedReason: result.blockedReason }
   if (!result.success) {
-    return { error: result.error ?? "Unable to delete report. Please try again." }
+    return { error: result.error ?? couldNot("delete", "the report") }
   }
 
   if (result.clientId) {

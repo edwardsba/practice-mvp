@@ -8,6 +8,7 @@ import { rangeError } from "@/lib/dates/range"
 import { commitTreatmentPlan } from "@/lib/treatment-plans/commit"
 import { buildTreatmentPlanFilename } from "@/lib/treatment-plans/filename"
 import { generateTreatmentPlanPdf } from "@/lib/treatment-plans/generate-pdf"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   loadTreatmentPlanForPractice,
   verifyClientInPractice,
@@ -115,7 +116,7 @@ export async function saveTreatmentPlan(
   try {
     values = parseValuesJson(formData)
   } catch {
-    return { error: "Unable to save treatment plan. Please try again." }
+    return { error: couldNot("save", "the treatment plan") }
   }
   const invalidRange = rangeError(values.startDate, values.endDate)
   if (invalidRange) {
@@ -138,7 +139,7 @@ export async function saveTreatmentPlan(
     })
     treatmentPlanId = result.treatmentPlanId
   } catch {
-    return { error: "Unable to save treatment plan. Please try again." }
+    return { error: couldNot("save", "the treatment plan") }
   }
 
   revalidatePath(`/clients/${clientId}`)
@@ -173,7 +174,7 @@ export async function saveTreatmentPlanAndDownload(
   try {
     values = parseValuesJson(formData)
   } catch {
-    return { error: "Unable to save treatment plan. Please try again." }
+    return { error: couldNot("save", "the treatment plan") }
   }
   const downloadRangeError = rangeError(values.startDate, values.endDate)
   if (downloadRangeError) {
@@ -196,7 +197,7 @@ export async function saveTreatmentPlanAndDownload(
     })
     treatmentPlanId = result.treatmentPlanId
   } catch {
-    return { error: "Unable to save treatment plan. Please try again." }
+    return { error: couldNot("save", "the treatment plan") }
   }
 
   const plan = await loadTreatmentPlanForPractice(
@@ -257,7 +258,7 @@ export async function saveTreatmentPlanAndSend(
   try {
     values = parseValuesJson(formData)
   } catch {
-    return { error: "Unable to save treatment plan. Please try again." }
+    return { error: couldNot("save", "the treatment plan") }
   }
   const sendRangeError = rangeError(values.startDate, values.endDate)
   if (sendRangeError) {
@@ -280,7 +281,7 @@ export async function saveTreatmentPlanAndSend(
     })
     treatmentPlanId = result.treatmentPlanId
   } catch {
-    return { error: "Unable to save treatment plan. Please try again." }
+    return { error: couldNot("save", "the treatment plan") }
   }
 
   revalidatePath(`/clients/${clientId}`)
@@ -299,11 +300,11 @@ export async function deleteTreatmentPlan(
     kind: "treatment_plan",
     id: treatmentPlanId,
     practiceId,
-    unable: "Unable to delete treatment plan.",
+    unable: couldNot("delete", "the treatment plan"),
   })
   if (result.blockedReason) return { blockedReason: result.blockedReason }
   if (!result.success) {
-    return { error: result.error ?? "Unable to delete treatment plan." }
+    return { error: result.error ?? couldNot("delete", "the treatment plan") }
   }
 
   if (result.clientId) {

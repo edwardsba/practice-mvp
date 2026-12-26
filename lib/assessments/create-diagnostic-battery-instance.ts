@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto"
 import { and, eq } from "drizzle-orm"
 
+import { couldNot } from "@/lib/ui/message-words"
 import {
   assessmentAccessLinks,
   assessmentDefinitions,
@@ -231,7 +232,7 @@ export async function createDiagnosticBatteryInstance(
   } catch {
     return {
       ok: false,
-      error: "Unable to create diagnostic assessment battery. Please try again.",
+      error: couldNot("create", "the assessment battery"),
     }
   }
 

@@ -1,3 +1,4 @@
+import { couldNot } from "@/lib/ui/message-words"
 /** Shared delete wording. A count of 1 uses the singular. */
 
 export function counted(n: number, one: string, many: string): string {
@@ -9,7 +10,7 @@ export function usesCount(n: number, one: string, many: string): string {
 }
 
 export const CHECK_FAILED =
-  "Cannot delete: the check could not be completed. Try again."
+  couldNot("delete", "The check wasn’t completed.")
 
 export const CLIENT_REPORTS_CONFIRM =
   "Extra confirmation required: this client has reports on file."

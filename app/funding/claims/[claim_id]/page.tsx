@@ -5,6 +5,7 @@ import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardCornerLink, CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
+import { emptyList } from "@/lib/ui/message-words"
 import {
   APPOINTMENT_STATUS_CONFIG,
   FUNDING_APPROVAL_STATUS_CONFIG,
@@ -162,7 +163,7 @@ export default async function ClaimDetailPage({
         >
           <RecordList
             page="/funding/claims/[claim_id]"
-            empty="No funding approvals linked to this claim."
+            empty={emptyList("funding approvals linked to this claim", { yet: false })}
             columns={[
               { id: "start", label: "Start date", part: "name" },
               { id: "type", label: "Approval type", part: "fact" },
@@ -191,7 +192,7 @@ export default async function ClaimDetailPage({
         <SectionCard title="Appointments">
           <RecordList
             page="/funding/claims/[claim_id]"
-            empty="No appointments linked yet."
+            empty={emptyList("appointments linked")}
             columns={[
               { id: "date", label: "Date", part: "name" },
               { id: "time", label: "Time", part: "name" },
@@ -221,7 +222,7 @@ export default async function ClaimDetailPage({
         <SectionCard title="Reporting">
           <RecordList
             page="/funding/claims/[claim_id]"
-            empty="No reports yet."
+            empty={emptyList("reports")}
             columns={[
               { id: "date", label: "Date", part: "name" },
               { id: "report", label: "Report", part: "fact" },

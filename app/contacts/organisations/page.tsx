@@ -7,6 +7,7 @@ import { Button, ButtonRow } from "@/components/shared/buttons"
 import { getProfessionalOrganisations } from "@/lib/actions/contacts"
 import { formatOrganisationAddress } from "@/lib/contacts/format"
 import { requirePractitionerContext } from "@/lib/auth"
+import { emptyList } from "@/lib/ui/message-words"
 
 export default async function OrganisationsPage() {
   const context = await requirePractitionerContext()
@@ -25,7 +26,7 @@ export default async function OrganisationsPage() {
 
         <RecordList
           page="/contacts/organisations"
-          empty="No organisations yet."
+          empty={emptyList("organisations")}
           columns={[
             { id: "name", label: "Name", part: "name" },
             { id: "type", label: "Organisation type", part: "fact" },

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useLayoutEffect, useRef } from "react"
 
+import { ActionError, StatusLine } from "@/components/shared/messages"
 import {
   updateClientContactDetails,
   type UpdateClientFormState,
@@ -293,14 +294,10 @@ export function ContactDetailsForm({
       </fieldset>
 
       {state.error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {state.error}
-        </p>
+        <ActionError>{state.error}</ActionError>
       ) : null}
       {savedVisible && !hideSubmit ? (
-        <p className="text-sm text-muted-foreground" role="status">
-          Saved
-        </p>
+        <StatusLine>Saved</StatusLine>
       ) : null}
 
       {hideSubmit ? null : (

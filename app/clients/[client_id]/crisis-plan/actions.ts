@@ -9,6 +9,7 @@ import { generateAndStoreCrisisPlanPdf } from "@/lib/crisis-plan/generate-pdf"
 import { buildCrisisPlanFilename } from "@/lib/crisis-plan/filename"
 import { generateCrisisPlanPdf } from "@/lib/crisis-plan/pdf-document"
 import { commitCrisisPlan } from "@/lib/crisis-plans/commit"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   loadCrisisPlanForPractice,
   loadEmergencyContacts,
@@ -135,7 +136,7 @@ export async function saveCrisisPlan(
   try {
     values = parseValuesJson(formData)
   } catch {
-    return { error: "Unable to save crisis plan. Please try again." }
+    return { error: couldNot("save", "the crisis plan") }
   }
 
   let crisisPlanId: string
@@ -152,7 +153,7 @@ export async function saveCrisisPlan(
   } catch (error) {
     return {
       error:
-        messageForUser(error, "Unable to save crisis plan. Please try again."),
+        messageForUser(error, couldNot("save", "the crisis plan")),
     }
   }
 
@@ -187,7 +188,7 @@ export async function saveCrisisPlanAndDownload(
   try {
     values = parseValuesJson(formData)
   } catch {
-    return { error: "Unable to save crisis plan. Please try again." }
+    return { error: couldNot("save", "the crisis plan") }
   }
 
   let crisisPlanId: string
@@ -204,7 +205,7 @@ export async function saveCrisisPlanAndDownload(
   } catch (error) {
     return {
       error:
-        messageForUser(error, "Unable to save crisis plan. Please try again."),
+        messageForUser(error, couldNot("save", "the crisis plan")),
     }
   }
 
@@ -267,7 +268,7 @@ export async function saveCrisisPlanAndSend(
   try {
     values = parseValuesJson(formData)
   } catch {
-    return { error: "Unable to save crisis plan. Please try again." }
+    return { error: couldNot("save", "the crisis plan") }
   }
 
   let crisisPlanId: string
@@ -284,7 +285,7 @@ export async function saveCrisisPlanAndSend(
   } catch (error) {
     return {
       error:
-        messageForUser(error, "Unable to save crisis plan. Please try again."),
+        messageForUser(error, couldNot("save", "the crisis plan")),
     }
   }
 
@@ -303,11 +304,11 @@ export async function deleteCrisisPlan(
     kind: "crisis_plan",
     id: crisisPlanId,
     practiceId,
-    unable: "Unable to delete crisis plan.",
+    unable: couldNot("delete", "the crisis plan"),
   })
   if (result.blockedReason) return { blockedReason: result.blockedReason }
   if (!result.success) {
-    return { error: result.error ?? "Unable to delete crisis plan." }
+    return { error: result.error ?? couldNot("delete", "the crisis plan") }
   }
 
   if (result.clientId) {

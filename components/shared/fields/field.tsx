@@ -2,7 +2,9 @@
 
 import { type ReactNode } from "react"
 
+import { FieldError } from "@/components/shared/messages"
 import { Label } from "@/components/ui/label"
+import { requiredStarLook } from "@/lib/ui/message-look"
 import { cn } from "@/lib/utils"
 
 export type FieldControlProps = {
@@ -71,7 +73,7 @@ export function Field({
         <Label id={labelId} htmlFor={fieldId} className="text-sm font-medium leading-none text-foreground">
           {label}
           {requiredMark ? (
-            <span className="text-destructive" aria-hidden>
+            <span className={requiredStarLook} aria-hidden>
               {" "}
               *
             </span>
@@ -81,9 +83,7 @@ export function Field({
       {client}
       {typeof children === "function" ? children(control) : children}
       {error ? (
-        <p id={errorId} className="text-[13px] leading-snug text-destructive" role="alert">
-          {error}
-        </p>
+        <FieldError id={errorId}>{error}</FieldError>
       ) : hint ? (
         <p id={hintId} className="text-[13px] leading-snug text-muted-foreground">
           {hint}

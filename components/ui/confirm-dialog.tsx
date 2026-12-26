@@ -3,6 +3,7 @@
 import { useRef, useState } from "react"
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { fallbackMessage } from "@/lib/ui/message-words"
 import {
   Dialog,
   DialogContent,
@@ -87,7 +88,7 @@ export function ConfirmDialog({
       onOpenChange(false)
     } catch (err) {
       setError(
-        messageForUser(err, "Something went wrong. Please try again.")
+        messageForUser(err, fallbackMessage())
       )
       setPending(false)
     }
@@ -138,13 +139,8 @@ export function ConfirmDialog({
           />
         ) : null}
 
-        {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        ) : null}
-
         <ButtonRow
+          error={error}
           pending={pending}
           main={
             tone === "destructive" ? (

@@ -2,6 +2,8 @@
 
 import { useActionState } from "react"
 
+import { ActionError } from "@/components/shared/messages"
+import { emptyList } from "@/lib/ui/message-words"
 import {
   saveProfessionAction,
   type ContactsFormState,
@@ -44,14 +46,12 @@ export function ProfessionsManager({
       </form>
 
       {state.error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {state.error}
-        </p>
+        <ActionError>{state.error}</ActionError>
       ) : null}
 
       <RecordList
         page="/settings/professions"
-        empty="No professions yet."
+        empty={emptyList("professions")}
         columns={[{ id: "name", label: "Profession", part: "name" }]}
         items={professions.map((profession) => ({
           key: profession.professionId,

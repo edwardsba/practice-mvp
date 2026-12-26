@@ -1,7 +1,9 @@
 "use client"
 
+import { FieldError } from "@/components/shared/messages"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { requiredStarLook } from "@/lib/ui/message-look"
 
 export function DateField({
   id,
@@ -45,7 +47,7 @@ export function DateField({
         <Label htmlFor={id}>
           {label}
           {required ? (
-            <span className="text-destructive" aria-hidden>
+            <span className={requiredStarLook} aria-hidden>
               {" "}
               *
             </span>
@@ -68,9 +70,7 @@ export function DateField({
         onBlur={(event) => onBlur?.(event.target.value)}
       />
       {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
+        <FieldError>{error}</FieldError>
       ) : hint ? (
         <p className="text-xs text-muted-foreground">{hint}</p>
       ) : null}

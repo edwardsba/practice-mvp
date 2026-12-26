@@ -1,5 +1,7 @@
 "use client"
 
+import { emptyList } from "@/lib/ui/message-words"
+import { EmptyLine } from "@/components/shared/messages"
 import { useState } from "react"
 
 import { ListField, TextField, TickField } from "@/components/shared/fields"
@@ -131,7 +133,7 @@ export function EmergencyContactsFormFields({
   return (
     <div className="space-y-4">
       {contacts.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No emergency contacts added.</p>
+        <EmptyLine>{emptyList("emergency contacts added", { yet: false })}</EmptyLine>
       ) : (
         contacts.map((contact, index) => (
           <CardGroup key={contact.contactId ?? `new-${index}`}>

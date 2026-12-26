@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
+import { couldNot } from "@/lib/ui/message-words"
 import {
   buildReferrerRecipient,
   buildSnapshot,
@@ -175,7 +176,7 @@ async function parseReportForm(
       reportDate
     )
     if (!snapshot) {
-      return { error: "Unable to save report. Client or practice not found." }
+      return { error: couldNot("save", "the report", "The client or practice wasn’t found.") }
     }
 
     return {
@@ -233,7 +234,7 @@ async function parseReportForm(
     )
 
     if (!snapshot) {
-      return { error: "Unable to save report. Client or practice not found." }
+      return { error: couldNot("save", "the report", "The client or practice wasn’t found.") }
     }
 
     return {
@@ -321,7 +322,7 @@ async function parseReportForm(
   )
 
   if (!snapshot) {
-    return { error: "Unable to save report. Client or practice not found." }
+    return { error: couldNot("save", "the report", "The client or practice wasn’t found.") }
   }
 
   const reportType = resolveReportType(
@@ -370,7 +371,7 @@ export async function previewReport(
     _previousVersionId
   )
   if (result.error || !result.values) {
-    return { error: result.error ?? "Unable to build preview." }
+    return { error: result.error ?? couldNot("build", "the preview") }
   }
 
   const buffer = await generateReportPdf(result.values.snapshot)
@@ -399,7 +400,7 @@ export async function saveReportDraftAction(
     previousVersionId
   )
   if (result.error || !result.values) {
-    return { error: result.error ?? "Unable to save report." }
+    return { error: result.error ?? couldNot("save", "the report") }
   }
 
   const { simpleReportId } = await commitReportDraft({
@@ -443,7 +444,7 @@ export async function finaliseReportAction(
     previousVersionId
   )
   if (result.error || !result.values) {
-    return { error: result.error ?? "Unable to finalise report." }
+    return { error: result.error ?? couldNot("finalise", "the report") }
   }
 
   const { simpleReportId } = await commitReportFinalise({
@@ -497,7 +498,7 @@ export async function finaliseReportAndDownloadAction(
     previousVersionId
   )
   if (result.error || !result.values) {
-    return { error: result.error ?? "Unable to finalise report." }
+    return { error: result.error ?? couldNot("finalise", "the report") }
   }
 
   const { simpleReportId } = await commitReportFinalise({
@@ -559,7 +560,7 @@ export async function finaliseReportAndSendAction(
     previousVersionId
   )
   if (result.error || !result.values) {
-    return { error: result.error ?? "Unable to finalise report." }
+    return { error: result.error ?? couldNot("finalise", "the report") }
   }
 
   const { simpleReportId } = await commitReportFinalise({

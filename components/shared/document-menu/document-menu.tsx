@@ -7,6 +7,7 @@ import { Menu } from "lucide-react"
 
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { cardCornerIconLook } from "@/lib/ui/button-look"
+import { StatusLine } from "@/components/shared/messages"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -184,9 +185,7 @@ export function DocumentMenu({
   }
 
   const statusLine = status ? (
-    <p className="mt-2 px-1 text-sm text-muted-foreground" role="status">
-      {status}
-    </p>
+    <StatusLine>{status}</StatusLine>
   ) : null
 
   return (

@@ -581,7 +581,7 @@ const brokenHandComponent = `import Link from "next/link"\nexport function Rows(
 const brokenHandAppFile = `import Link from "next/link"\nexport function SomeList({ rows }) { return <ul>{rows.map((row) => <li key={row.id}><Link href={"/clients/" + row.id}>{row.name}</Link></li>)}</ul> }`
 const brokenBadgeCondition = `export function Pill({ active }) { const w = active ? "Active" : "Inactive"; return <Badge>{w}</Badge> }`
 const brokenCardStatus = `export function Page() { return <RecordList page="/funding/approvals/[approval_id]" columns={[{ id: "no", label: "No.", part: "name" }, { id: "psq", label: "PSQ", part: "fact" }]} items={[{ key: "1", href: "/appointments/sample", cells: { no: "1", psq: { status: "completed", statusMap: {} } } }]} empty="x" /> }`
-const correct = `export function Page() { return <RecordList page="/clients" items={[]} columns={[]} empty="No clients yet." /> }`
+const correct = `export function Page() { return <RecordList page="/clients" items={[]} columns={[]} empty={emptyList("clients")} /> }`
 
 assert.ok(checkRecordListSource("app/clients/page.tsx", brokenTable).some((hit) => hit.includes("table")))
 assert.ok(checkRecordListSource("app/clients/page.tsx", brokenLook).some((hit) => hit.includes("look")))

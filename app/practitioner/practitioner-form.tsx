@@ -1,7 +1,9 @@
 "use client"
 
+import { emptyList } from "@/lib/ui/message-words"
 import { useActionState, useEffect, useState } from "react"
 
+import { ActionError, EmptyLine } from "@/components/shared/messages"
 import {
   updatePractitionerProfile,
   type PractitionerFormState,
@@ -178,9 +180,7 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
                   </p>
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground">
-                  No signature image uploaded.
-                </p>
+                <EmptyLine>{emptyList("signature image uploaded", { yet: false })}</EmptyLine>
               )}
               <FileField
                 id="signature_image"
@@ -197,7 +197,7 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
                 <p className="text-xs text-muted-foreground">Uploading…</p>
               ) : null}
               {sigError ? (
-                <p className="text-xs text-destructive">{sigError}</p>
+                <ActionError>{sigError}</ActionError>
               ) : null}
               <p className="text-xs text-muted-foreground">
                 PNG, JPEG or WebP, max 2MB. White or transparent background
@@ -244,9 +244,7 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
           </div>
 
           {state.error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {state.error}
-            </p>
+            <ActionError>{state.error}</ActionError>
           ) : null}
           {state.success ? (
             <p className={doneSuccessMessageClass}>Profile saved.</p>

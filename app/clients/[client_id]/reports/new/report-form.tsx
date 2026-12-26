@@ -1,5 +1,7 @@
 "use client"
 
+import { couldNot, working, emptyList } from "@/lib/ui/message-words"
+import { ActionError, StatusLine, EmptyLine } from "@/components/shared/messages"
 import {
   useActionState,
   useCallback,
@@ -931,7 +933,7 @@ export function ReportForm({
                 allowNone
               />
               {sagePreviewError ? (
-                <p className="text-sm text-destructive">{sagePreviewError}</p>
+                <ActionError>{sagePreviewError}</ActionError>
               ) : null}
             </SectionCard>
           ) : isReferralAck || isBackground ? null : (
@@ -939,9 +941,7 @@ export function ReportForm({
               {selectedApproval ? (
                 <SectionCard title="Appointments">
                   {selectedApproval.appointments.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      No appointments linked to this funding approval.
-                    </p>
+                    <EmptyLine>{emptyList("appointments linked to this funding approval", { yet: false })}</EmptyLine>
                   ) : (
                     <div
                       data-slot="table-container"
@@ -1014,9 +1014,7 @@ export function ReportForm({
                     </p>
                   )}
                   {previewError ? (
-                    <p className="pt-2 text-sm text-destructive">
-                      {previewError}
-                    </p>
+                    <ActionError>{previewError}</ActionError>
                   ) : null}
                 </SectionCard>
               ) : (
@@ -1031,9 +1029,7 @@ export function ReportForm({
                     onEndChange={handleEndChange}
                   />
                   {previewError ? (
-                    <p className="mt-3 text-sm text-destructive">
-                      {previewError}
-                    </p>
+                    <ActionError>{previewError}</ActionError>
                   ) : null}
                 </SectionCard>
               )}
@@ -1071,9 +1067,7 @@ export function ReportForm({
               </SectionCard>
             ) : isPendingSagePreview ? (
               <SectionCard>
-                <p className="text-sm text-muted-foreground">
-                  Loading preview…
-                </p>
+                <StatusLine>{working("Loading preview")}</StatusLine>
               </SectionCard>
             ) : sagePreviewContent ? (
               <div
@@ -1086,18 +1080,15 @@ export function ReportForm({
               </div>
             ) : (
               <SectionCard>
-                <p className="text-sm text-muted-foreground">
-                  {sagePreviewError ??
-                    "Could not load a preview for the selected imports."}
-                </p>
+                <ActionError>
+                  {sagePreviewError ?? couldNot("load", "a preview for the selected imports")}
+                </ActionError>
               </SectionCard>
             )}
           </SectionCards>
 
           {sageSaveState.error ? (
-            <p className="no-print text-sm text-destructive">
-              {sageSaveState.error}
-            </p>
+            <ActionError>{sageSaveState.error}</ActionError>
           ) : null}
 
           <ButtonRow
@@ -1138,14 +1129,10 @@ export function ReportForm({
           )}
 
           {saveState.error ? (
-            <p className="no-print text-sm text-destructive">
-              {saveState.error}
-            </p>
+            <ActionError>{saveState.error}</ActionError>
           ) : null}
           {previewState.error ? (
-            <p className="no-print text-sm text-destructive">
-              {previewState.error}
-            </p>
+            <ActionError>{previewState.error}</ActionError>
           ) : null}
 
           <ButtonRow
@@ -1173,9 +1160,7 @@ export function ReportForm({
           <SectionCards>
             {previewLoading ? (
               <SectionCard>
-                <p className="text-sm text-muted-foreground">
-                  Loading results…
-                </p>
+                <StatusLine>{working("Loading results")}</StatusLine>
               </SectionCard>
             ) : previewSnapshot ? (
               <div
@@ -1212,14 +1197,10 @@ export function ReportForm({
           </SectionCards>
 
           {saveState.error ? (
-            <p className="no-print text-sm text-destructive">
-              {saveState.error}
-            </p>
+            <ActionError>{saveState.error}</ActionError>
           ) : null}
           {previewState.error ? (
-            <p className="no-print text-sm text-destructive">
-              {previewState.error}
-            </p>
+            <ActionError>{previewState.error}</ActionError>
           ) : null}
 
           <ButtonRow
@@ -1289,19 +1270,13 @@ export function ReportForm({
         />
       ) : null}
       {finaliseState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {finaliseState.error}
-        </p>
+        <ActionError>{finaliseState.error}</ActionError>
       ) : null}
       {finaliseAndDownloadState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {finaliseAndDownloadState.error}
-        </p>
+        <ActionError>{finaliseAndDownloadState.error}</ActionError>
       ) : null}
       {finaliseAndSendState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {finaliseAndSendState.error}
-        </p>
+        <ActionError>{finaliseAndSendState.error}</ActionError>
       ) : null}
     </>
   )
@@ -1340,9 +1315,7 @@ function SageSrModuleInstancePicker({
     return (
       <div className="space-y-2">
         <p className="text-sm font-medium">{label}</p>
-        <p className="text-sm text-muted-foreground">
-          No imports on file for this module.
-        </p>
+        <EmptyLine>{emptyList("imports on file for this module", { yet: false })}</EmptyLine>
       </div>
     )
   }

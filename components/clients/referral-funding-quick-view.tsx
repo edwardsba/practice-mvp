@@ -1,5 +1,9 @@
 "use client"
 
+import { emptyList } from "@/lib/ui/message-words"
+
+import { EmptyLine } from "@/components/shared/messages"
+
 import Link from "next/link"
 
 import { Badge } from "@/components/ui/badge"
@@ -29,9 +33,7 @@ export function ReferralFundingQuickView({
     return (
       <div className="space-y-2">
         <div className="flex min-h-11 items-center justify-between gap-3 text-sm">
-          <span className="text-muted-foreground">
-            No referrals or funding recorded
-          </span>
+          <EmptyLine>{emptyList("referrals or funding recorded", { yet: false })}</EmptyLine>
           <Link
             href={claimsHref}
             className="shrink-0 font-medium text-primary hover:underline"

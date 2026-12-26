@@ -2,6 +2,7 @@
 
 import { useActionState } from "react"
 
+import { ActionError } from "@/components/shared/messages"
 import {
   updatePractice,
   type PracticeFormState,
@@ -98,9 +99,7 @@ export function PracticeForm({ practice }: { practice: Practice }) {
             defaultValue={practice.address ?? ""}
           />
           {state.error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {state.error}
-            </p>
+            <ActionError>{state.error}</ActionError>
           ) : null}
           {state.success ? (
             <p className={doneSuccessMessageClass}>Practice details saved.</p>

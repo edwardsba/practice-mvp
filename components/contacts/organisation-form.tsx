@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react"
 
+import { ActionError } from "@/components/shared/messages"
 import type {
   ContactsFormState,
   SavedOrganisationSummary,
@@ -203,9 +204,7 @@ export function OrganisationForm({
             />
           </div>
           {state.error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {state.error}
-            </p>
+            <ActionError>{state.error}</ActionError>
           ) : null}
         </SectionCard>
       </SectionCards>

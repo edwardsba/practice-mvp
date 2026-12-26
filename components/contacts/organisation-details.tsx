@@ -5,6 +5,7 @@ import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { formatProfessionalName } from "@/lib/contacts/format"
 import { formatAustralianPhone } from "@/lib/format/phone"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
+import { emptyList } from "@/lib/ui/message-words"
 
 function shown(value: string | null | undefined) {
   const trimmed = value?.trim()
@@ -103,7 +104,7 @@ export function OrganisationDetails({
         <SectionCard title="Linked professionals">
           <RecordList
             page={page}
-            empty="No linked professionals."
+            empty={emptyList("linked professionals", { yet: false })}
             columns={[
               { id: "name", label: "Name", part: "name" },
               { id: "phone", label: "Phone", part: "fact" },

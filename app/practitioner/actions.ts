@@ -8,6 +8,7 @@ import { practitionerProfiles } from "@/db/schema"
 import { getMemberships } from "@/lib/actions/practitioner-practice"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { enter } from "@/lib/ui/message-words"
 
 export type PractitionerFormState = {
   error?: string
@@ -67,11 +68,11 @@ export async function updatePractitionerProfile(
   )
 
   if (!firstName) {
-    return { error: "First name is required." }
+    return { error: enter("a first name") }
   }
 
   if (!lastName) {
-    return { error: "Last name is required." }
+    return { error: enter("a last name") }
   }
 
   const calendarStartTime = normalizeTimeInput(calendarStartTimeRaw)

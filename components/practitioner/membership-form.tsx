@@ -1,8 +1,10 @@
 "use client"
 
+import { emptyList } from "@/lib/ui/message-words"
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { createPracticeInline } from "@/app/practice/actions"
+import { ActionError, EmptyLine } from "@/components/shared/messages"
 import {
   upsertMembership,
   deleteMembership,
@@ -149,9 +151,7 @@ export function MembershipForm({
               defaultValue="Australia/Sydney"
             />
             {createState.error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {createState.error}
-              </p>
+              <ActionError>{createState.error}</ActionError>
             ) : null}
             <ButtonRow
         main={
@@ -257,9 +257,7 @@ export function MembershipForm({
             <Label>Availability blocks</Label>
 
             {blocks.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No availability blocks added yet.
-              </p>
+              <EmptyLine>{emptyList("availability blocks")}</EmptyLine>
             ) : (
               <div className="space-y-3">
                 {blocks.map((block, index) => (
@@ -334,9 +332,7 @@ export function MembershipForm({
           </div>
 
           {state.error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {state.error}
-            </p>
+            <ActionError>{state.error}</ActionError>
           ) : null}
 
           <ButtonRow

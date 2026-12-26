@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation"
 import { startBackgroundInterviewAction } from "@/app/clients/[client_id]/background/actions"
 import { StartAssessmentRow } from "@/app/clients/[client_id]/assessments/start/start-assessment-row"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { ActionError } from "@/components/shared/messages"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   BACKGROUND_INTERVIEW_START_CODE,
   startActionButtonLabel,
@@ -78,7 +80,7 @@ export function StartAssessmentList({
     const result = await startBackgroundInterviewAction(clientId)
     if (result.error || !result.interviewId) {
       setPending(false)
-      setError(result.error ?? "Could not start the background interview.")
+      setError(result.error ?? couldNot("start", "the background interview"))
       return
     }
     router.push(`/clients/${clientId}/background/interview`)
@@ -162,9 +164,7 @@ export function StartAssessmentList({
   return (
     <div className={cn(selectableMode && "pb-24")}>
       {error && !selectableMode ? (
-        <p className="mb-4 text-sm text-destructive" role="alert">
-          {error}
-        </p>
+        <ActionError>{error}</ActionError>
       ) : null}
 
       <section className="mb-8 space-y-3">
@@ -189,13 +189,7 @@ export function StartAssessmentList({
         <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto max-w-3xl">
             <ButtonRow
-              error={
-                error ? (
-                  <p className="text-sm text-destructive" role="alert">
-                    {error}
-                  </p>
-                ) : null
-              }
+              error={error}
               main={
                 <Button kind="main" type="button" disabled={pending} onClick={() => void launchRow(selectedRow)}>
                   {buttonLabel}

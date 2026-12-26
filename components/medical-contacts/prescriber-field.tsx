@@ -7,6 +7,7 @@ import Link from "next/link"
 import { ensureMedicalContactAction } from "@/app/clients/[client_id]/medical-contacts/actions"
 import { SelectField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { ActionError } from "@/components/shared/messages"
 import {
   Dialog,
   DialogContent,
@@ -113,9 +114,7 @@ export function PrescriberField({
               </Link>
             </p>
             {error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {error}
-              </p>
+              <ActionError>{error}</ActionError>
             ) : null}
           </div>
           <ButtonRow

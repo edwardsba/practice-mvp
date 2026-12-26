@@ -8,6 +8,7 @@ import { LongTextField, TextField, TickField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { emailChipLook } from "@/lib/ui/button-look"
 import { SectionCard } from "@/components/shared/section-card"
+import { ActionError } from "@/components/shared/messages"
 import {
   deleteEmailTemplate,
   upsertEmailTemplate,
@@ -262,9 +263,7 @@ export function EmailTemplateForm({
           ) : null}
 
           {state.error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {state.error}
-            </p>
+            <ActionError>{state.error}</ActionError>
           ) : null}
 
           <ButtonRow
@@ -282,9 +281,7 @@ export function EmailTemplateForm({
           />
 
           {deleteError ? (
-            <p className="text-sm text-destructive" role="alert">
-              {deleteError}
-            </p>
+            <ActionError>{deleteError}</ActionError>
           ) : null}
         </form>{initialValues?.emailTemplateId ? (
           <EntityDeleteSection

@@ -4,6 +4,8 @@ import { useState } from "react"
 
 import { Button } from "@/components/shared/buttons"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
+import { ActionError, StatusLine } from "@/components/shared/messages"
+import { couldNot } from "@/lib/ui/message-words"
 
 export function ResendBatteryButton({ appointmentId }: { appointmentId: string }) {
   const [modalOpen, setModalOpen] = useState(false)
@@ -20,13 +22,7 @@ export function ResendBatteryButton({ appointmentId }: { appointmentId: string }
         Resend questionnaire
       </Button>
       {message ? (
-        <span
-          className={
-            isError ? "text-sm text-destructive" : "text-sm text-muted-foreground"
-          }
-        >
-          {message}
-        </span>
+        isError ? <ActionError>{message}</ActionError> : <StatusLine>{message}</StatusLine>
       ) : null}
 
       <SendEmailPanel
@@ -47,7 +43,7 @@ export function ResendBatteryButton({ appointmentId }: { appointmentId: string }
             )
           } else {
             setIsError(true)
-            setMessage(result.error ?? "Unable to send email.")
+            setMessage(result.error ?? couldNot("send", "the email"))
           }
         }}
       />

@@ -4,6 +4,8 @@
  * Shared record panel process (PN-2): choose, form, details, and one nested panel.
  */
 
+import { couldNot, working } from "@/lib/ui/message-words"
+import { ActionError, StatusLine } from "@/components/shared/messages"
 import {
   useCallback,
   useEffect,
@@ -263,7 +265,7 @@ export function RecordPanel(props: RecordPanelProps) {
       .catch((caught: unknown) => {
         dispatch({ type: "chosen-result", accepted: false })
         setLocalError(
-          messageForUser(caught, "Couldn't save. Try again.")
+          messageForUser(caught, couldNot("save"))
         )
       })
       .finally(() => {
@@ -444,9 +446,7 @@ export function RecordPanel(props: RecordPanelProps) {
                 {entry.addNewLabel}
               </AddButton>
               {shownError ? (
-                <p className="text-sm text-destructive" role="alert">
-                  {shownError}
-                </p>
+                <ActionError>{shownError}</ActionError>
               ) : null}
             </div>
           ) : null}
@@ -466,7 +466,7 @@ export function RecordPanel(props: RecordPanelProps) {
                 onDeleted: closeAfterDelete,
               })
             ) : (
-              <p className="text-sm text-muted-foreground">Loading…</p>
+              <StatusLine>{working("Loading")}</StatusLine>
             )
           ) : null}
 
@@ -478,12 +478,10 @@ export function RecordPanel(props: RecordPanelProps) {
                   detailsFlags: state.detailsFlags,
                 })
               ) : (
-                <p className="text-sm text-muted-foreground">Loading…</p>
+                <StatusLine>{working("Loading")}</StatusLine>
               )}
               {shownError ? (
-                <p className="text-sm text-destructive" role="alert">
-                  {shownError}
-                </p>
+                <ActionError>{shownError}</ActionError>
               ) : null}
             </div>
           ) : null}
@@ -513,12 +511,12 @@ export function RecordPanel(props: RecordPanelProps) {
                   }),
               })
             ) : (
-              <p className="text-sm text-muted-foreground">Loading…</p>
+              <StatusLine>{working("Loading")}</StatusLine>
             )
           ) : relatedDetails ? (
             relatedEntry.renderDetails(relatedDetails)
           ) : (
-            <p className="text-sm text-muted-foreground">Loading…</p>
+            <StatusLine>{working("Loading")}</StatusLine>
           )}
         </SidePanel>
       ) : null}

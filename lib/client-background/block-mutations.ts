@@ -6,6 +6,7 @@ import { auditEvents, clientBackgrounds, clientRelationshipBlocks, clientRelatio
 import { db } from "@/lib/db"
 import { flexibleRangeError } from "@/lib/dates/range"
 import { toBlockAnswers, toClientRelationshipStatus, toRelationship, toRelationshipBlock } from "@/lib/client-background/map"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   answerAfterBlockCount,
   answerKeyForBlock,
@@ -907,12 +908,12 @@ export async function moveBlockMember(input: Scope & {
       ...input,
       kind,
     })
-    if (!created || !("blocks" in created) || !created.blocks) return created ?? { error: "Could not add the relationship." }
+    if (!created || !("blocks" in created) || !created.blocks) return created ?? { error: couldNot("add", "the relationship") }
     if ("error" in created && created.error) return created
     const newest = created.blocks
       .filter((block) => block.kind === kind)
       .sort((a, b) => b.displayOrder - a.displayOrder)[0]
-    if (!newest) return { error: "Could not add the relationship." }
+    if (!newest) return { error: couldNot("add", "the relationship") }
     destinationId = newest.relationshipBlockId
   }
   const blockRow = await ownedBlock(input, destinationId)

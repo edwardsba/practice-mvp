@@ -1,5 +1,9 @@
 "use client"
 
+import { emptyList } from "@/lib/ui/message-words"
+
+import { EmptyLine } from "@/components/shared/messages"
+
 import Link from "next/link"
 
 import { FoldingCard, SectionCard } from "@/components/shared/section-card"
@@ -62,9 +66,7 @@ export function CurrentStressorsSection({
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">
-          No current stressors recorded
-        </p>
+        <EmptyLine>{emptyList("current stressors recorded", { yet: false })}</EmptyLine>
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-2">
         <Link
@@ -83,9 +85,7 @@ export function CurrentStressorsSection({
     </div>
   ) : (
     <div className="space-y-2">
-      <p className="text-sm text-muted-foreground">
-        No stressors assessment yet
-      </p>
+      <EmptyLine>{emptyList("stressors assessments")}</EmptyLine>
       <div>
         <Link
           href={startHref}

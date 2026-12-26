@@ -5,6 +5,7 @@
 
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import type { HistoryListEntry } from "@/lib/assessments/form-lists"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   confirmSectionAnswers,
   INTERVIEW_SECTIONS,
@@ -424,7 +425,7 @@ export function finishAcceptHistoryYnSection(input: {
   for (const row of input.created) {
     const decision = answers.clientDecisions[row.fieldKey]
     if (decision?.recordId !== row.recordId || decision.restore?.kind !== "history_entry") {
-      return { ok: false, error: "Could not confirm the interview section." }
+      return { ok: false, error: couldNot("confirm", "the interview section") }
     }
   }
   const confirmed = confirmSectionAnswers(answers, input.sectionNumber, {}, [], input.at)

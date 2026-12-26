@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react"
 import { X } from "lucide-react"
 
 import { FlexibleDateField } from "@/components/shared/date-fields"
+import { ActionError } from "@/components/shared/messages"
 import {
   SingleChoiceField,
   LongTextField,
@@ -683,7 +684,7 @@ export function MoveStep({
             }))}
           />
         ) : null}
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        {error ? <ActionError>{error}</ActionError> : null}
       </div>
       <footer className="border-t p-4">
         <ButtonRow

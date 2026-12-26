@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 
 import { appointments, auditEvents, clients } from "@/db/schema"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   appointmentSaveDetailsFlags,
   isClientsFirstAppointment,
@@ -115,7 +116,7 @@ export async function testAppointmentAutomations(): Promise<TestAutomationsState
   } catch (error) {
     return {
       error:
-        messageForUser(error, "Unable to run appointment automations."),
+        messageForUser(error, couldNot("run", "the automations")),
     }
   }
 }
@@ -191,7 +192,7 @@ export async function createAppointment(
       })
     })
   } catch {
-    return { error: "Unable to save appointment. Please try again." }
+    return { error: couldNot("save", "the appointment") }
   }
 
   revalidatePath("/appointments")
@@ -199,7 +200,7 @@ export async function createAppointment(
   revalidatePath(`/clients/${parsed.clientId}`)
 
   if (!createdAppointmentId) {
-    return { error: "Unable to save appointment. Please try again." }
+    return { error: couldNot("save", "the appointment") }
   }
 
   const [isFirstAppointment, welcomeSentAt] = await Promise.all([
@@ -289,7 +290,7 @@ export async function updateAppointment(
       })
     })
   } catch {
-    return { error: "Unable to save appointment. Please try again." }
+    return { error: couldNot("save", "the appointment") }
   }
 
   revalidatePath("/appointments")
@@ -334,11 +335,11 @@ export async function deleteAppointment(
     id: appointmentId,
     practiceId,
     acknowledgeExtra: options?.acknowledgeReports,
-    unable: "Unable to delete appointment. Please try again.",
+    unable: couldNot("delete", "the appointment"),
   })
   if (result.blockedReason) return { blockedReason: result.blockedReason }
   if (!result.success) {
-    return { error: result.error ?? "Unable to delete appointment. Please try again." }
+    return { error: result.error ?? couldNot("delete", "the appointment") }
   }
 
   revalidatePath("/appointments")

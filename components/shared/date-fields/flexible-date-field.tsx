@@ -1,5 +1,6 @@
 "use client"
 
+import { FieldError } from "@/components/shared/messages"
 import { Dropdown } from "@/components/shared/fields/dropdown"
 import {
   allMonthChoices,
@@ -237,9 +238,7 @@ export function FlexibleDateField({
         </div>
       )}
       {error ? (
-        <p className="mt-1 text-sm text-destructive" role="alert">
-          {error}
-        </p>
+        <FieldError>{error}</FieldError>
       ) : helpLine ? (
         <p className="mt-1 text-xs text-muted-foreground">{helpLine}</p>
       ) : null}

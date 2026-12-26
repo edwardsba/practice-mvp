@@ -8,8 +8,7 @@ import {
   type InterviewItemAnswer,
   type InterviewItemDef,
 } from "@/lib/client-background/interview-answers"
-import { statusColours } from "@/lib/ui/status-colours"
-import { cn } from "@/lib/utils"
+import { Notice } from "@/components/shared/messages"
 
 /** Whether a tree heading has anything of its interview item to show. */
 export function headingAnswerHasContent(
@@ -56,7 +55,7 @@ export function InterviewHeadingAnswer({
         </p>
       ) : null}
       {contradictionNote ? (
-        <p className={cn("px-2 py-1.5 text-sm", statusColours.attention.soft)}>{contradictionNote}</p>
+        <Notice tone="attention">{contradictionNote}</Notice>
       ) : null}
     </div>
   )

@@ -7,6 +7,7 @@ import { SingleChoiceField, TextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard } from "@/components/shared/section-card"
 import { upsertReportType } from "@/lib/actions/report-types"
+import { ActionError } from "@/components/shared/messages"
 import {
   DEFAULT_TEMPLATE_KEY,
   REPORT_TEMPLATE_LABELS,
@@ -60,9 +61,7 @@ export function ReportTypeForm({
           />
 
           {state.error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {state.error}
-            </p>
+            <ActionError>{state.error}</ActionError>
           ) : null}
 
           <ButtonRow

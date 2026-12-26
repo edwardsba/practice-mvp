@@ -9,6 +9,7 @@ import assert from "node:assert/strict"
 import { RecordList, type RecordListColumn, type RecordListItem } from "@/components/shared/record-list"
 import { recordListDesign } from "@/lib/ui/record-list"
 import { CLIENT_STATUS_CONFIG, PSQ_STATUS_CONFIG, SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
+import { emptyList } from "@/lib/ui/message-words"
 
 const longName = "Samplelongnamethatmustwrapratherthanrunoffthesideofthephone"
 
@@ -43,7 +44,7 @@ async function main() {
   let close = await show(
     <RecordList
       page="/clients"
-      empty="No clients yet."
+      empty={emptyList("clients")}
       columns={findColumns}
       items={[findItem()]}
     />
@@ -69,7 +70,7 @@ async function main() {
   await close()
 
   close = await show(
-    <RecordList page="/clients" empty="No clients yet." columns={findColumns} items={[]} />
+    <RecordList page="/clients" empty={emptyList("clients")} columns={findColumns} items={[]} />
   )
   assert.match(listView("slim").textContent ?? "", /No clients yet/)
   assert.match(listView("table").textContent ?? "", /No clients yet/)
@@ -78,7 +79,7 @@ async function main() {
   close = await show(
     <RecordList
       page="/clients/[client_id]/appointments"
-      empty="No appointments scheduled."
+      empty={emptyList("appointments scheduled", { yet: false })}
       columns={[
         { id: "when", label: "Date", part: "name" },
         { id: "mode", label: "Mode", part: "fact" },
@@ -100,7 +101,7 @@ async function main() {
   close = await show(
     <RecordList
       page="/clients/[client_id]/appointments"
-      empty="No appointments scheduled."
+      empty={emptyList("appointments scheduled", { yet: false })}
       columns={[
         { id: "date", label: "Date", part: "name" },
         { id: "time", label: "Time", part: "name" },
@@ -121,7 +122,7 @@ async function main() {
   close = await show(
     <RecordList
       page="/clients"
-      empty="No clients yet."
+      empty={emptyList("clients")}
       columns={findColumns}
       items={[findItem()]}
     />
@@ -133,7 +134,7 @@ async function main() {
   close = await show(
     <RecordList
       page="/settings/professions"
-      empty="No professions yet."
+      empty={emptyList("professions")}
       columns={[{ id: "name", label: "Profession", part: "name" }]}
       items={[{ key: "p", cells: { name: "Psychologist" } }]}
     />
@@ -148,7 +149,7 @@ async function main() {
     return (
       <RecordList
         page="/funding/claim-types"
-        empty="No claim types yet."
+        empty={emptyList("claim types")}
         columns={[{ id: "name", label: "Claim type name", part: "name" }]}
         items={[
           {
@@ -170,7 +171,7 @@ async function main() {
   close = await show(
     <RecordList
       page="/funding/claim-types"
-      empty="No claim types yet."
+      empty={emptyList("claim types")}
       columns={[{ id: "name", label: "Claim type name", part: "name" }]}
       items={[{ key: "c", cells: { name: "Medicare" }, replace: <form>Edit claim type</form> }]}
     />
@@ -182,7 +183,7 @@ async function main() {
   close = await show(
     <RecordList
       page="/appointments/[appointment_id]"
-      empty="No appointment type selected."
+      empty={emptyList("appointment type selected", { yet: false })}
       columns={[
         { id: "name", label: "Name", part: "name" },
         { id: "fee", label: "Fee", part: "fact" },
@@ -200,7 +201,7 @@ async function main() {
   close = await show(
     <RecordList
       page="/dashboard"
-      empty="No appointments scheduled today."
+      empty={emptyList("appointments scheduled today", { yet: false })}
       columns={[
         { id: "client", label: "Client", part: "name" },
         { id: "when", label: "Time", part: "fact" },
@@ -224,7 +225,7 @@ async function main() {
   close = await show(
     <RecordList
       page="/dashboard"
-      empty="No appointments scheduled today."
+      empty={emptyList("appointments scheduled today", { yet: false })}
       columns={[
         { id: "client", label: "Client", part: "name" },
         { id: "when", label: "Time", part: "fact" },
@@ -251,7 +252,7 @@ async function main() {
   close = await show(
     <RecordList
       page="/clients/[client_id]/communications"
-      empty="No communications recorded yet."
+      empty={emptyList("communications")}
       columns={[
         { id: "date", label: "Date", part: "name" },
         { id: "type", label: "Type", part: "fact" },
@@ -282,7 +283,7 @@ async function main() {
   close = await show(
     <RecordList
       page="/clients/[client_id]/session-notes"
-      empty="No session notes yet."
+      empty={emptyList("session notes")}
       columns={[
         { id: "when", label: "Date", part: "name" },
         { id: "pdf", label: "PDF", part: "action" },
@@ -320,7 +321,7 @@ async function main() {
   close = await show(
     <RecordList
       page="/settings/assessments/[assessment_code]"
-      empty="No questions configured."
+      empty={emptyList("questions configured", { yet: false })}
       columns={[
         { id: "no", label: "#", part: "name" },
         { id: "required", label: "Required", part: "fact" },
@@ -338,7 +339,7 @@ async function main() {
   close = await show(
     <RecordList
       page="/funding/approvals/[approval_id]"
-      empty="No reporting requirements configured for this approval type."
+      empty={emptyList("reporting requirements configured for this approval type", { yet: false })}
       columns={[
         { id: "session", label: "Session", part: "name" },
         { id: "action", label: "Linked Report", part: "action" },
@@ -367,7 +368,7 @@ async function main() {
   close = await show(
     <RecordList
       page="/contacts/professionals"
-      empty="No professionals yet."
+      empty={emptyList("professionals")}
       columns={[{ id: "name", label: "Name", part: "name" }]}
       items={[{ key: "pro", href: "/contacts/professionals/sample", cells: { name: longName } }]}
     />
@@ -378,7 +379,7 @@ async function main() {
   close = await show(
     <RecordList
       page="/funding/approvals/[approval_id]"
-      empty="No linked appointments."
+      empty={emptyList("linked appointments", { yet: false })}
       columns={[
         { id: "no", label: "No.", part: "name" },
         { id: "date", label: "Date", part: "fact" },

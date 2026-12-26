@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation"
 import { savePersonalDetailsAction } from "@/app/clients/[client_id]/background/actions"
 import { SingleChoiceField, TextField } from "@/components/shared/fields"
 import { FormClientAnswerLine } from "@/components/client-background/form-client-answer-line"
+import { ActionError } from "@/components/shared/messages"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   ControlledContactDetailsFields,
   type ContactDetailsClient,
@@ -220,7 +222,7 @@ export function PersonalDetailsPanel({
     setSaving(false)
 
     if (result.error || !result.contact || !result.identity) {
-      setError(result.error ?? "Could not save personal details.")
+      setError(result.error ?? couldNot("save", "the personal details"))
       return
     }
 
@@ -551,9 +553,7 @@ export function PersonalDetailsPanel({
         </section>
 
         {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
+          <ActionError>{error}</ActionError>
         ) : null}
       </div>
     </SidePanel>,

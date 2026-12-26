@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 
 import { withAgreementStep } from "@/lib/agreement/chain"
+import { answerThis } from "@/lib/ui/message-words"
 import { agreementCardModel } from "@/lib/agreement/card-state"
 import {
   agreementAcceptedFilenameDate,
@@ -150,7 +151,7 @@ const plainRequired: FormElement = {
   options: [],
 }
 check("default required message", validateAnswers([plainRequired], {}), [
-  { elementKey: "plain", message: "This question is required." },
+  { elementKey: "plain", message: answerThis() },
 ])
 
 // 5. Button label

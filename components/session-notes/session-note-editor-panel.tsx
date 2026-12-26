@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import { startTransition, useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 
+import { ActionError } from "@/components/shared/messages"
 import {
   finaliseSessionNote,
   finaliseSessionNoteAndDownload,
@@ -183,25 +184,19 @@ export function SessionNoteEditorPanel({
             </span>
           ) : null}
           {saveError ? (
-            <span className="text-sm text-destructive">{saveError}</span>
+            <ActionError>{saveError}</ActionError>
           ) : null}
         </div>
       ) : null}
 
       {previewState.error ? (
-        <p className="no-print mt-3 text-sm text-destructive">
-          {previewState.error}
-        </p>
+        <ActionError>{previewState.error}</ActionError>
       ) : null}
       {finaliseState.error ? (
-        <p className="no-print mt-3 text-sm text-destructive">
-          {finaliseState.error}
-        </p>
+        <ActionError>{finaliseState.error}</ActionError>
       ) : null}
       {finaliseAndDownloadState.error ? (
-        <p className="no-print mt-3 text-sm text-destructive">
-          {finaliseAndDownloadState.error}
-        </p>
+        <ActionError>{finaliseAndDownloadState.error}</ActionError>
       ) : null}
 
       <div className="no-print mt-6">{deleteSection}</div>

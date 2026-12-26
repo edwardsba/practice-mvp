@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { upsertClaim, type FundingFormState } from "@/lib/actions/funding"
 import { MedicareFields } from "@/components/funding/medicare-fields"
 import { DateRangeField } from "@/components/shared/date-fields"
+import { ActionError } from "@/components/shared/messages"
 import {
   SelectField,
   SingleChoiceField,
@@ -235,9 +236,7 @@ export function ClaimForm({
           />
 
           {state.error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {state.error}
-            </p>
+            <ActionError>{state.error}</ActionError>
           ) : null}
 
           <ButtonRow

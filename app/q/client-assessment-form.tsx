@@ -8,7 +8,6 @@ import { ClientThankYou } from "@/components/assessments/client-thank-you"
 import { AssessmentFormCore } from "@/components/assessments/form/assessment-form-core"
 import { AssessmentHeader } from "@/components/assessments/form/assessment-header"
 import { AssessmentInstructions } from "@/components/assessments/form/assessment-instructions"
-import { SubmitErrorLine } from "@/components/assessments/form/submit-error-line"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import type { ClientFormAgreement } from "@/lib/assessments/load-client-form"
@@ -717,7 +716,7 @@ export function ClientAssessmentForm({
         {isOnePage ? (
           <ButtonRow
             pending={loading}
-            error={<SubmitErrorLine message={loading ? null : countLine} />}
+            error={loading ? null : countLine}
             main={
               <Button
                 kind="main"
@@ -733,7 +732,7 @@ export function ClientAssessmentForm({
         ) : isLast ? (
           <ButtonRow
             pending={loading}
-            error={<SubmitErrorLine message={loading ? null : countLine} />}
+            error={loading ? null : countLine}
             main={
               <Button
                 kind="main"
@@ -761,7 +760,7 @@ export function ClientAssessmentForm({
         ) : (
           <ButtonRow
             pending={loading}
-            error={<SubmitErrorLine message={loading ? null : countLine} />}
+            error={loading ? null : countLine}
             main={
               <Button kind="main" type="button" onClick={handleNext}>
                 Next

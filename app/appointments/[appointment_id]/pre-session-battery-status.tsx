@@ -4,6 +4,8 @@ import { useState } from "react"
 
 import { Button } from "@/components/shared/buttons"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
+import { ActionError, StatusLine } from "@/components/shared/messages"
+import { couldNot } from "@/lib/ui/message-words"
 
 export function PreSessionBatteryStatus({
   appointmentId,
@@ -31,15 +33,7 @@ export function PreSessionBatteryStatus({
           Send pre-session questionnaire
         </Button>
         {message ? (
-          <span
-            className={
-              isError
-                ? "text-sm text-destructive"
-                : "text-sm text-muted-foreground"
-            }
-          >
-            {message}
-          </span>
+          isError ? <ActionError>{message}</ActionError> : <StatusLine>{message}</StatusLine>
         ) : null}
       </div>
 
@@ -61,7 +55,7 @@ export function PreSessionBatteryStatus({
             )
           } else {
             setIsError(true)
-            setMessage(result.error ?? "Unable to send email.")
+            setMessage(result.error ?? couldNot("send", "the email"))
           }
         }}
       />

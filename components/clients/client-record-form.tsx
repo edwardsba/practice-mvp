@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useEffect, useRef, useState } from "react"
 
 import { createClient, type ClientFormState } from "@/app/clients/actions"
+import { ActionError } from "@/components/shared/messages"
 import {
   ControlledContactDetailsFields,
   type ContactDetailsClient,
@@ -214,9 +215,7 @@ export function ClientRecordForm({
           </Button>
         )}
         {state.error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {state.error}
-          </p>
+          <ActionError>{state.error}</ActionError>
         ) : null}
         <ButtonRow
         main={

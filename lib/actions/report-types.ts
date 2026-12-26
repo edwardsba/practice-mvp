@@ -8,6 +8,7 @@ import { reportTypes } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { runDelete } from "@/lib/delete/run-delete"
+import { couldNot, enter } from "@/lib/ui/message-words"
 import {
   DEFAULT_TEMPLATE_KEY,
   isReportTemplateKey,
@@ -69,7 +70,7 @@ export async function upsertReportType(
   if (context.practiceId !== practiceId) return { error: "Unauthorized." }
 
   const name = String(formData.get("name") ?? "").trim()
-  if (!name) return { error: "Name is required." }
+  if (!name) return { error: enter("a name") }
 
   const templateKeyRaw = String(formData.get("template_key") ?? "").trim()
   const templateKey = isReportTemplateKey(templateKeyRaw)
@@ -98,7 +99,7 @@ export async function upsertReportType(
       savedId = created.reportTypeId
     }
   } catch {
-    return { error: "Unable to save report type." }
+    return { error: couldNot("save", "the report type") }
   }
 
   revalidatePath("/settings/report-types")
@@ -114,10 +115,10 @@ export async function deleteReportType(
     kind: "report_type",
     id: reportTypeId,
     practiceId,
-    unable: "Unable to delete report type.",
+    unable: couldNot("delete", "the report type"),
   })
   if (result.blockedReason) return { blockedReason: result.blockedReason }
-  if (!result.success) return { error: result.error ?? "Unable to delete report type." }
+  if (!result.success) return { error: result.error ?? couldNot("delete", "the report type") }
 
   revalidatePath("/settings/report-types")
   redirect("/settings/report-types")

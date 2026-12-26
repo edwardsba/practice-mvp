@@ -6,6 +6,8 @@ import { upsertClaimType, type FundingFormState } from "@/lib/actions/funding"
 import { TextField } from "@/components/shared/fields"
 import { RecordList } from "@/components/shared/record-list"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { ActionError } from "@/components/shared/messages"
+import { emptyList } from "@/lib/ui/message-words"
 
 export function ClaimTypesManager({
   practiceId,
@@ -22,7 +24,7 @@ export function ClaimTypesManager({
 
       <RecordList
         page="/funding/claim-types"
-        empty="No claim types yet."
+        empty={emptyList("claim types")}
         columns={[{ id: "name", label: "Claim type name", part: "name" }]}
         items={claimTypes.map((claimType) => {
           const isEditing = editingId === claimType.claimTypeId
@@ -73,9 +75,7 @@ function AddClaimTypeForm({ practiceId }: { practiceId: string }) {
         }
       />
       {state.error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {state.error}
-        </p>
+        <ActionError>{state.error}</ActionError>
       ) : null}
     </form>
   )

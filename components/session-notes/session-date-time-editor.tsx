@@ -9,6 +9,7 @@ import { CardEditButton } from "@/components/shared/card-corner"
 import { CardGroup } from "@/components/shared/section-card"
 import { formatDateForInput } from "@/lib/appointments/format"
 import { formatTimeForInput } from "@/lib/dates/time"
+import { ActionError } from "@/components/shared/messages"
 import {
   formatSessionNoteDate,
   formatSessionNoteTime,
@@ -106,7 +107,7 @@ export function SessionDateTimeEditor({
           </>
         }
       />
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error ? <ActionError>{error}</ActionError> : null}
     </div>
   )
 }

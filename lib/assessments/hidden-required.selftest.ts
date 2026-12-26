@@ -69,7 +69,7 @@ const elements: FormElement[] = [
   check(
     "count wording",
     requiredAnswerCountMessage(errors.length),
-    "1 question needs an answer"
+    "1 question needs an answer."
   )
 }
 

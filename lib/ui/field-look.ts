@@ -5,6 +5,8 @@
  * gets its fill and its border colour from exactly one place.
  */
 
+import { fieldErrorBorderLook } from "@/lib/ui/message-look"
+
 /** Shared box. No fill, border colour, text colour, padding, height or appearance. */
 export const fieldBaseLook =
   "flex w-full min-w-0 rounded-lg border shadow-xs transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 text-base lg:text-sm"
@@ -38,7 +40,7 @@ export const fieldLongLook = "min-h-24 py-2"
 export const fieldLockedLook = "bg-muted text-foreground"
 
 /** Error border. Replaces the ordinary border colour. */
-export const fieldErrorLook = "border-destructive focus-visible:border-ring"
+export const fieldErrorLook = fieldErrorBorderLook
 
 /** Date box keeps the look it already had. */
 export const fieldDateLook = "box-border max-w-full appearance-none text-left"

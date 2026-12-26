@@ -9,6 +9,8 @@ import { DiscardChangesDialog } from "@/components/client-background/discard-cha
 import { SingleChoiceField, TextField } from "@/components/client-background/fields"
 import { FieldClientAnswer } from "@/components/client-background/client-answer-line"
 import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
+import { ActionError, Notice } from "@/components/shared/messages"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   InterviewRelationshipComparisonLine,
   InterviewRelationshipStatusLine,
@@ -41,8 +43,6 @@ import {
   type RelationshipBlockAnswers,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
-import { statusColours } from "@/lib/ui/status-colours"
-import { cn } from "@/lib/utils"
 
 type PanelState =
   | { type: "status" }
@@ -253,7 +253,7 @@ export function InterviewIntimateSection({
         },
       })
       if (!result || ("error" in result && result.error)) {
-        setError((result && "error" in result && result.error) || "Could not save.")
+        setError((result && "error" in result && result.error) || couldNot("save"))
         return
       }
       applyDraftResult(result)
@@ -306,7 +306,7 @@ export function InterviewIntimateSection({
         },
       })
       if (!result || ("error" in result && result.error)) {
-        setError((result && "error" in result && result.error) || "Could not save.")
+        setError((result && "error" in result && result.error) || couldNot("save"))
         return
       }
       applyDraftResult(result)
@@ -340,7 +340,7 @@ export function InterviewIntimateSection({
         },
       })
       if (!result || ("error" in result && result.error)) {
-        setError((result && "error" in result && result.error) || "Could not save.")
+        setError((result && "error" in result && result.error) || couldNot("save"))
         return
       }
       applyDraftResult(result)
@@ -588,15 +588,10 @@ function YellowPrompt({
   onAction: () => void
 }) {
   return (
-    <div
-      className={cn(
-        "space-y-2 px-3 py-2",
-        statusColours.attention.soft
-      )}
-    >
+    <Notice tone="attention">
       <p className="min-w-0 text-sm font-medium">{label}</p>
       <AddButton onClick={onAction}>{actionLabel}</AddButton>
-    </div>
+    </Notice>
   )
 }
 
@@ -658,7 +653,7 @@ function StatusPickerPanel({
             }
           />
         ) : null}
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        {error ? <ActionError>{error}</ActionError> : null}
       </div>
     </div>
   )
@@ -749,7 +744,7 @@ function AddToBlockPanel({
           New child
           <ChevronRight className="size-5 opacity-70" aria-hidden />
         </button>
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        {error ? <ActionError>{error}</ActionError> : null}
       </div>
       <div className="border-t p-4">
         <Button kind="secondary" type="button" onClick={onCancel}>

@@ -4,11 +4,11 @@
 
 import { todayDateInput } from "@/lib/dates/practice-time"
 
-export const IMPORTED_DATE_SAVE_FAILED_MESSAGE =
-  "Your change wasn't saved. Check your connection and try again."
+import { importedDateNotSaved, signedOutChangeNotSaved } from "@/lib/ui/message-words"
 
-export const IMPORTED_DATE_SIGNED_OUT_MESSAGE =
-  "You've been signed out. Sign in again; your change wasn't saved."
+export const IMPORTED_DATE_SAVE_FAILED_MESSAGE = importedDateNotSaved()
+
+export const IMPORTED_DATE_SIGNED_OUT_MESSAGE = signedOutChangeNotSaved()
 
 /** FM-4 style validation for Date completed. Returns an error message or null. */
 export function validateImportedAssessmentDate(value: string): string | null {

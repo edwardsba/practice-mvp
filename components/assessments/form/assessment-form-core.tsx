@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 
 import { ElementControl } from "@/components/assessments/form/element-control"
 import type { ListEntryPresentation } from "@/components/assessments/form/list-entry-input"
+import { FieldError } from "@/components/shared/messages"
 import { PrefilledTag } from "@/components/shared/prefilled-tag"
 import { Label } from "@/components/ui/label"
 import {
@@ -17,7 +18,7 @@ import {
 } from "@/lib/assessments/form-rules"
 import { subgroupCardNeedsPanel } from "@/lib/assessments/subgroup-card-panel"
 import type { QuestionNumber } from "@/lib/assessments/question-numbers"
-import { REQUIRED_QUESTION_ERROR } from "@/lib/assessments/submit-error-copy"
+import { requiredStarLook } from "@/lib/ui/message-look"
 import { cn } from "@/lib/utils"
 
 function firstVisibleGroupMember(
@@ -137,11 +138,7 @@ export function AssessmentFormCore({
       groupFirstMember.get(element.requiredGroupKey) === element.elementKey
 
     const showRequiredMark = element.isRequired || Boolean(isGroupFirst)
-    const rawError = errorByKey.get(element.elementKey)
-    const errorMessage =
-      rawError === "This question is required."
-        ? REQUIRED_QUESTION_ERROR
-        : rawError
+    const errorMessage = errorByKey.get(element.elementKey)
     const isTick = element.elementType === "tick"
     const isNote = element.elementType === "note"
     if (
@@ -221,7 +218,7 @@ export function AssessmentFormCore({
                   questionDisplayLabel(element)
                 )}
                 {showRequiredMark ? (
-                  <span className="ml-1 text-destructive" aria-hidden>
+                  <span className={`ml-1 ${requiredStarLook}`} aria-hidden>
                     *
                   </span>
                 ) : null}
@@ -271,11 +268,7 @@ export function AssessmentFormCore({
             </p>
           ) : null}
 
-          {errorMessage ? (
-            <p className="text-sm text-destructive" role="alert">
-              {errorMessage}
-            </p>
-          ) : null}
+          {errorMessage ? <FieldError>{errorMessage}</FieldError> : null}
         </div>
 
         {children.map((child) => renderElement(child, depth + 1))}

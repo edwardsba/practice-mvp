@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 
+import { ActionError } from "@/components/shared/messages"
 import {
   addMedicalContactAction,
   deleteMedicalContactAction,
@@ -199,9 +200,7 @@ function MedicalContactDialog({
           />
 
           {state.error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {state.error}
-            </p>
+            <ActionError>{state.error}</ActionError>
           ) : null}
 
           <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-end sm:justify-between">

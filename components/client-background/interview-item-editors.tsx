@@ -1,5 +1,6 @@
 "use client"
 
+import { ActionError } from "@/components/shared/messages"
 import {
   useActionState,
   useEffect,
@@ -172,9 +173,7 @@ export function InterviewMedicareEditor({
           medicareExpiry={medicareExpiry}
         />
         {state.error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {state.error}
-          </p>
+          <ActionError>{state.error}</ActionError>
         ) : null}
       </form>
     </InterviewEditorShell>
@@ -287,9 +286,7 @@ export function InterviewFieldsEditor<T>({
       <div className="space-y-4">
         {children(value, setValue)}
         {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
+          <ActionError>{error}</ActionError>
         ) : null}
       </div>
     </InterviewEditorShell>
@@ -358,9 +355,7 @@ export function InterviewLivingEditor({
           }
         />
         {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
+          <ActionError>{error}</ActionError>
         ) : null}
       </div>
     </InterviewEditorShell>

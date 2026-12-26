@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 
+import { ActionError } from "@/components/shared/messages"
 import {
   ClientAnswerCrossButton,
   ClientAnswerLine,
@@ -193,7 +194,7 @@ export function IntakeLinkLines({
 
   return (
     <div className="space-y-2 py-2">
-      {error && !openItem ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error && !openItem ? <ActionError>{error}</ActionError> : null}
       {visible.map((item) => {
         const view = intakeLinkLineView(item)
         return (

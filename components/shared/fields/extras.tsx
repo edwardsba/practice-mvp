@@ -60,7 +60,7 @@ export function SaveRow({
   return (
     <ButtonRow
       pending={pending}
-      error={error ? <p className="text-sm text-destructive">{error}</p> : null}
+      error={error}
       main={
         <Button kind="main" type="button" pending={pending} pendingWords="Saving…" onClick={onSave}>
           Save

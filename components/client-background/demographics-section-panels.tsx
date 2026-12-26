@@ -4,6 +4,8 @@ import { useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 
+import { ActionError } from "@/components/shared/messages"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   saveEducationAction,
   saveIdentityAction,
@@ -80,9 +82,7 @@ function SectionValuePanel<T>({
       <div className="space-y-4 pb-4">
         {children(draft, setDraft)}
         {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
+          <ActionError>{error}</ActionError>
         ) : null}
       </div>
     </SidePanel>,
@@ -110,7 +110,7 @@ export function GenderSexualityPanel({
       save={async (value) => {
         const result = await saveIdentityAction(clientId, value)
         if ("error" in result && result.error) return { error: result.error }
-        if (!("identity" in result) || !result.identity) return { error: "Could not save." }
+        if (!("identity" in result) || !result.identity) return { error: couldNot("save") }
         return { value: result.identity }
       }}
       onSaved={onSaved}
@@ -143,7 +143,7 @@ export function DisabilityPanel({
       save={async (value) => {
         const result = await saveIdentityAction(clientId, value)
         if ("error" in result && result.error) return { error: result.error }
-        if (!("identity" in result) || !result.identity) return { error: "Could not save." }
+        if (!("identity" in result) || !result.identity) return { error: couldNot("save") }
         return { value: result.identity }
       }}
       onSaved={onSaved}
@@ -176,7 +176,7 @@ export function EducationPanel({
       save={async (value) => {
         const result = await saveEducationAction(clientId, value)
         if ("error" in result && result.error) return { error: result.error }
-        if (!("education" in result) || !result.education) return { error: "Could not save." }
+        if (!("education" in result) || !result.education) return { error: couldNot("save") }
         return { value: result.education }
       }}
       onSaved={onSaved}
@@ -209,7 +209,7 @@ export function OccupationFinancePanel({
       save={async (value) => {
         const result = await saveOccupationAction(clientId, value)
         if ("error" in result && result.error) return { error: result.error }
-        if (!("occupation" in result) || !result.occupation) return { error: "Could not save." }
+        if (!("occupation" in result) || !result.occupation) return { error: couldNot("save") }
         return { value: result.occupation }
       }}
       onSaved={onSaved}
@@ -270,7 +270,7 @@ export function LivingSituationPanel({
       const res = await updateBlockMemberAction(clientId, person)
       if (!res || ("error" in res && res.error)) {
         setSaving(false)
-        setError((res && "error" in res && res.error) || "Could not save.")
+        setError((res && "error" in res && res.error) || couldNot("save"))
         return
       }
       nextPeople =
@@ -287,7 +287,7 @@ export function LivingSituationPanel({
       return
     }
     if (!("livingSituation" in result) || !result.livingSituation) {
-      setError("Could not save.")
+      setError(couldNot("save"))
       return
     }
     onSaved?.({ livingSituation: result.livingSituation, relationships: nextPeople })
@@ -321,9 +321,7 @@ export function LivingSituationPanel({
           }
         />
         {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
+          <ActionError>{error}</ActionError>
         ) : null}
       </div>
     </SidePanel>,

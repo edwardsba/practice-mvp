@@ -1,7 +1,9 @@
 "use client"
 
+import { EmptyLine } from "@/components/shared/messages"
 import { useRef, useState, type ReactNode } from "react"
 
+import { couldNot, emptyList } from "@/lib/ui/message-words"
 import {
   saveDemographicsAction,
   saveLivingSituationAction,
@@ -120,7 +122,7 @@ export function DemographicsSection({
       !demographicsResult.demographics
     ) {
       setPending(false)
-      setError(demographicsResult.error ?? "Could not save demographics.")
+      setError(demographicsResult.error ?? couldNot("save", "the demographics"))
       return
     }
     setSavedOverride({
@@ -247,7 +249,7 @@ export function LivingSituationSection({
       !result.livingSituation
     ) {
       setPending(false)
-      setError(result.error ?? "Could not save living situation.")
+      setError(result.error ?? couldNot("save", "the living situation"))
       return
     }
     setSaved(result.livingSituation)
@@ -1002,9 +1004,7 @@ export function LivingFieldsEditor({
             People from relationships
           </p>
           {householdPeople.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No partners, children, parents, caregivers or siblings recorded.
-            </p>
+            <EmptyLine>{emptyList("partners, children, parents, caregivers or siblings recorded", { yet: false })}</EmptyLine>
           ) : (
             householdPeople.map((person) => {
               const choice = livingChoiceFromSituation(person.livingSituation)

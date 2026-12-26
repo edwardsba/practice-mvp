@@ -4,6 +4,8 @@ import { DetailLine, DetailList } from "@/components/shared/details"
 import { RecordList } from "@/components/shared/record-list"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
+import { Notice } from "@/components/shared/messages"
+import { emptyList, optedOutOfCommunications } from "@/lib/ui/message-words"
 
 function formatOptOut(value: boolean) {
   return value ? "Yes" : "No"
@@ -70,21 +72,13 @@ export function CommunicationPreferencesCard({
             />
           </DetailList>
           {preferences.commsOptOut ? (
-            <p
-              className={cn(
-                "mt-3 px-3 py-2 text-sm",
-                statusColours.problem.soft,
-              )}
-              role="status"
-            >
-              This client has opted out of all communications
-            </p>
+            <Notice tone="problem">{optedOutOfCommunications()}</Notice>
           ) : null}
         </CardGroup>
 
         <RecordList
           page="/clients/[client_id]/communications"
-          empty="No communication preferences."
+          empty={emptyList("communication preferences", { yet: false })}
           columns={[
             { id: "type", label: "Type", part: "name" },
             { id: "modality", label: "Modality", part: "fact" },

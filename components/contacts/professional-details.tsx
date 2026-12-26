@@ -1,5 +1,7 @@
+import { EmptyLine } from "@/components/shared/messages"
 import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
+import { emptyList } from "@/lib/ui/message-words"
 import {
   CardGroup,
   SectionCard,
@@ -98,9 +100,7 @@ export function ProfessionalDetails({
 
       <SectionCard title="Organisations">
         {organisationLinks.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No linked organisations.
-          </p>
+          <EmptyLine>{emptyList("linked organisations", { yet: false })}</EmptyLine>
         ) : (
           organisationLinks.map((link) => (
             <CardGroup key={link.linkId}>
@@ -151,7 +151,7 @@ export function ProfessionalDetails({
         <SectionCard title="Referrals">
           <RecordList
             page={page}
-            empty="No linked referrals yet."
+            empty={emptyList("linked referrals")}
             columns={[
               { id: "date", label: "Date", part: "name" },
               { id: "client", label: "Client", part: "fact" },

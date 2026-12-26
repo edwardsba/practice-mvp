@@ -1,5 +1,6 @@
 "use client"
 
+import { ActionError } from "@/components/shared/messages"
 import {
   useActionState,
   useCallback,
@@ -434,9 +435,7 @@ export function AppointmentForm({
               onChange={setNotes}
             />
             {state.error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {state.error}
-              </p>
+              <ActionError>{state.error}</ActionError>
             ) : null}
           </SectionCard>
         </SectionCards>

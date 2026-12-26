@@ -4,6 +4,7 @@ import { useActionState, useState, type ReactNode } from "react"
 
 import { DocumentTextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { ActionError } from "@/components/shared/messages"
 import {
   finaliseSageDiagnosticReportAction,
   type FinaliseSageDiagnosticReportState,
@@ -251,9 +252,7 @@ export function SageSrDiagnosticReportEditor({
       </div>
 
       {state.error ? (
-        <p className="no-print text-sm text-destructive" role="alert">
-          {state.error}
-        </p>
+        <ActionError>{state.error}</ActionError>
       ) : null}
 
       <ButtonRow

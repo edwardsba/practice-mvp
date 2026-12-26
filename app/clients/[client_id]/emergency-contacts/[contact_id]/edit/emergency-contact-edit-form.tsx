@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect } from "react"
 
+import { ActionError } from "@/components/shared/messages"
 import {
   deleteEmergencyContact,
   updateEmergencyContact,
@@ -65,9 +66,7 @@ export function EmergencyContactEditForm({
         />
 
         {state.error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {state.error}
-          </p>
+          <ActionError>{state.error}</ActionError>
         ) : null}
 
         <ButtonRow

@@ -6,6 +6,7 @@ import { FlexibleDateField } from "@/components/shared/date-fields"
 import { ListField, SingleChoiceField, TextField, TickField } from "@/components/shared/fields"
 import { CardGroup } from "@/components/shared/section-card"
 import { AddButton, RemoveEntry } from "@/components/shared/buttons"
+import { ActionError } from "@/components/shared/messages"
 import {
   partialDateFromYearMonthDay,
   yearMonthDayFromPartialDate,
@@ -291,9 +292,7 @@ export function SuicideAttemptsFields({
               }}
             />
             {item.year == null ? (
-              <p className="mt-1 text-sm text-destructive" role="alert">
-                {SUICIDE_ATTEMPT_YEAR_REQUIRED}
-              </p>
+              <ActionError>{SUICIDE_ATTEMPT_YEAR_REQUIRED}</ActionError>
             ) : null}
           </div>
           <TextField

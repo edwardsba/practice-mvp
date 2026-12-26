@@ -2,6 +2,7 @@
 
 import { Children, type ReactNode } from "react"
 
+import { ActionError } from "@/components/shared/messages"
 import { ButtonRowContext } from "@/components/shared/buttons/button-row-context"
 import {
   buttonRowLook,
@@ -25,14 +26,14 @@ export function ButtonRow({
   main?: ReactNode
   secondary?: ReactNode | ReactNode[]
   remove?: ReactNode
-  error?: ReactNode
+  error?: string | null
   pending?: boolean
 }) {
   const extras = secondary == null ? [] : Children.toArray(secondary)
   return (
     <ButtonRowContext.Provider value={pending}>
       <div className="min-w-0 space-y-3" data-button-row="">
-        {error}
+        <ActionError>{error}</ActionError>
         <div className={buttonRowLook}>
           {main ? (
             <div data-button-slot="main" className={buttonRowMainSlotLook}>

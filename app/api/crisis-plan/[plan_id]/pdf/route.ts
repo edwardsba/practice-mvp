@@ -13,6 +13,7 @@ import {
 import { rowToCrisisPlan } from "@/lib/crisis-plans/serialize"
 import { messageForUser } from "@/lib/ui/user-message"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
+import { couldNot } from "@/lib/ui/message-words"
 
 export async function GET(
   _request: Request,
@@ -63,7 +64,7 @@ export async function GET(
     )
   } catch (error) {
     return NextResponse.json(
-      { error: messageForUser(error, "PDF generation failed") },
+      { error: messageForUser(error, couldNot("prepare", "the PDF")) },
       { status: 500 }
     )
   }

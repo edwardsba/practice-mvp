@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
+import { couldNot, choose } from "@/lib/ui/message-words"
 import {
   assessmentAccessLinks,
   auditEvents,
@@ -126,7 +127,7 @@ export async function POST(request: Request) {
   ) {
     return NextResponse.json(
       {
-        error: `assessmentAccessLinkId is required for ${templateType} emails.`,
+        error: couldNot("send", "the email", "The assessment link wasn’t found."),
       },
       { status: 400 }
     )
@@ -134,7 +135,7 @@ export async function POST(request: Request) {
 
   if (!ASSESSMENT_LINK_TEMPLATE_TYPES.includes(templateType) && !clientIdParam) {
     return NextResponse.json(
-      { error: "clientId is required for this email template." },
+      { error: choose("a client") },
       { status: 400 }
     )
   }

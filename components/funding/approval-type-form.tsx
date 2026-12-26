@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import { ActionError } from "@/components/shared/messages"
 import {
   upsertFundingApprovalType,
   type FundingFormState,
@@ -211,9 +212,7 @@ export function ApprovalTypeForm({
           </div>
 
           {state.error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {state.error}
-            </p>
+            <ActionError>{state.error}</ActionError>
           ) : null}
 
           <ButtonRow

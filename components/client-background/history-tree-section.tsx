@@ -3,6 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 
+import { ActionError } from "@/components/shared/messages"
+import { couldNot, emptyList } from "@/lib/ui/message-words"
 import {
   createEventAction,
   createHistoryIssueAction,
@@ -405,7 +407,7 @@ export function HistoryTreeSection({
       const result = await createHistoryIssueAction(clientId, issueDraft, first)
       setPending(false)
       if (result.error || !result.issue) {
-        setError(result.error ?? "Could not save this issue.")
+        setError(result.error ?? couldNot("save", "this issue"))
         return
       }
       publishIssues([...issues, result.issue])
@@ -425,7 +427,7 @@ export function HistoryTreeSection({
       : await updateEventAction(clientId, draft)
     setPending(false)
     if (result.error || !result.event) {
-      setError(result.error ?? "Could not save this entry.")
+      setError(result.error ?? couldNot("save", "this entry"))
       return
     }
     publishEvents(
@@ -485,7 +487,7 @@ export function HistoryTreeSection({
         setUnplacedDraftError(
           result && "error" in result && result.error
             ? String(result.error)
-            : "Could not add a person.",
+            : couldNot("add", "the person"),
         )
         return
       }
@@ -953,7 +955,7 @@ export function HistoryTreeSection({
                     />
                   ) : null}
                   {error ? (
-                    <p className="mt-2 text-sm text-destructive">{error}</p>
+                    <ActionError>{error}</ActionError>
                   ) : null}
                 </>
               ) : (
@@ -976,14 +978,14 @@ export function HistoryTreeSection({
                             label: `${EVENT_TYPE_LABELS[event.eventType] ?? event.eventType} · ${dated(event.startPrecision, event.startValue, dateOfBirth) || "No date"}`,
                             onOpen: () => openEntry(event.eventRecordId),
                           }))}
-                        empty="No events"
+                        empty={emptyList("events", { yet: false })}
                       />
                     </>
                   ) : draft ? (
                     <PanelInfoFields groups={eventInfoGroups(draft)} />
                   ) : null}
                   {error ? (
-                    <p className="mt-2 text-sm text-destructive">{error}</p>
+                    <ActionError>{error}</ActionError>
                   ) : null}
                 </>
               )}

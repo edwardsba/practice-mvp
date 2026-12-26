@@ -1,6 +1,7 @@
 "use client"
 
 import { useActionState, useMemo, useState } from "react"
+import { ActionError } from "@/components/shared/messages"
 import {
   upsertAppointmentType,
   type AppointmentTypeFormState,
@@ -279,9 +280,7 @@ export function AppointmentTypeForm({
           </div>
 
           {state.error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {state.error}
-            </p>
+            <ActionError>{state.error}</ActionError>
           ) : null}
 
           <ButtonRow

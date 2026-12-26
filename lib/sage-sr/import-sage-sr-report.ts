@@ -1,5 +1,6 @@
 import { and, eq, gte, lt } from "drizzle-orm"
 
+import { couldNot } from "@/lib/ui/message-words"
 import {
   assessmentDefinitions,
   assessmentInstances,
@@ -184,7 +185,7 @@ export async function importSageSrReport(params: {
   const { module: sageSrModule, dataKey } = routing
 
   if (!detection.evaluationDate) {
-    return { ok: false, error: "Could not find an Evaluation Date on this report.", code: "missing_evaluation_date" }
+    return { ok: false, error: couldNot("read", "the report", "The evaluation date wasn’t found."), code: "missing_evaluation_date" }
   }
   const evaluationDate = parseEvaluationDate(detection.evaluationDate)
   if (!evaluationDate) {

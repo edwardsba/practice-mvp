@@ -3,6 +3,7 @@ import type { TreatmentPlanPdfClient } from "@/lib/treatment-plans/generate-pdf"
 import type { TreatmentPlanRow } from "@/lib/treatment-plans/types"
 import { uploadTreatmentPlanPdf } from "@/lib/treatment-plans/upload-pdf"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { couldNot } from "@/lib/ui/message-words"
 
 const BUCKET = "treatment-plan-pdfs"
 
@@ -29,7 +30,7 @@ export async function getOrGenerateTreatmentPlanPdfBuffer(
   }
   const { data } = await supabase.storage.from(BUCKET).download(result.path)
   if (!data) {
-    throw new UserMessage("PDF generation failed")
+    throw new UserMessage(couldNot("prepare", "the PDF"))
   }
   return Buffer.from(await data.arrayBuffer())
 }

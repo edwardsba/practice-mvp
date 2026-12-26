@@ -2,6 +2,7 @@
 
 import { useActionState } from "react"
 
+import { ActionError } from "@/components/shared/messages"
 import {
   exportSessionNotePdfs,
   type ExportSessionNotesState,
@@ -25,7 +26,7 @@ export function ExportSessionNotesButton({ clientId }: { clientId: string }) {
         </Button>
       </form>
       {state.error ? (
-        <p className="text-sm text-destructive">{state.error}</p>
+        <ActionError>{state.error}</ActionError>
       ) : null}
       {state.links && state.links.length > 0 ? (
         <div className="space-y-1">

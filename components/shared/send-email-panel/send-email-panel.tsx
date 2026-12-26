@@ -7,6 +7,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 
+import { working } from "@/lib/ui/message-words"
+import { ActionError, StatusLine } from "@/components/shared/messages"
 import {
   applyLoadedCommunicationTemplate,
   communicationHasUnfilledVariables,
@@ -308,15 +310,11 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
       >
         <div className="space-y-4">
           {loading ? (
-            <p className="text-sm text-muted-foreground">Loading email…</p>
+            <StatusLine>{working("Loading email")}</StatusLine>
           ) : skipReason ? (
-            <p className="text-sm text-destructive" role="alert">
-              {skipMessage(skipReason)}
-            </p>
+            <ActionError>{skipMessage(skipReason)}</ActionError>
           ) : loadError ? (
-            <p className="text-sm text-destructive" role="alert">
-              {loadError}
-            </p>
+            <ActionError>{loadError}</ActionError>
           ) : showForm ? (
             <>
               {entry.toEditable ? (
@@ -457,9 +455,7 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
               ) : null}
 
               {sendError ? (
-                <p className="text-sm text-destructive" role="alert">
-                  {sendError}
-                </p>
+                <ActionError>{sendError}</ActionError>
               ) : null}
             </>
           ) : null}

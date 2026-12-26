@@ -9,6 +9,7 @@ import { Button } from "@/components/shared/buttons"
 import { SectionCard } from "@/components/shared/section-card"
 import { psqListStatus } from "@/lib/session-notes/format"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { emptyList } from "@/lib/ui/message-words"
 import {
   DetailLine,
   DetailList,
@@ -271,7 +272,7 @@ export default async function FundingApprovalDetailPage({
         <SectionCard title="Appointments">
           <RecordList
             page="/funding/approvals/[approval_id]"
-            empty="No linked appointments."
+            empty={emptyList("linked appointments", { yet: false })}
             columns={[
               { id: "no", label: "No.", part: "name" },
               { id: "date", label: "Date", part: "fact" },
@@ -309,7 +310,7 @@ export default async function FundingApprovalDetailPage({
         <SectionCard title="Reporting">
           <RecordList
             page="/funding/approvals/[approval_id]"
-            empty="No reporting requirements configured for this approval type."
+            empty={emptyList("reporting requirements configured for this approval type", { yet: false })}
             columns={[
               { id: "session", label: "Session", part: "name" },
               { id: "type", label: "Report Type", part: "fact" },

@@ -7,6 +7,7 @@ import { RecordList } from "@/components/shared/record-list"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
 import { SectionCard } from "@/components/shared/section-card"
+import { emptyList } from "@/lib/ui/message-words"
 import {
   DetailLine,
   DetailList,
@@ -121,7 +122,7 @@ export default async function AssessmentDefinitionDetailPage({
         <SectionCard title="Questions">
           <RecordList
             page="/settings/assessments/[assessment_code]"
-            empty="No questions configured."
+            empty={emptyList("questions configured", { yet: false })}
             columns={[
               { id: "no", label: "#", part: "name" },
               { id: "question", label: "Question", part: "fact" },

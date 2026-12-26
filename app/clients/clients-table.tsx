@@ -7,6 +7,7 @@ import { SearchField } from "@/components/shared/fields"
 import { CLIENT_STATUS_CONFIG } from "@/lib/status"
 import { formatAppointmentDate, formatAppointmentTime } from "@/lib/appointments/format"
 import { clientFirstNameOnScreen, clientNameMatchesSearch } from "@/lib/clients/client-name"
+import { emptyList } from "@/lib/ui/message-words"
 import { formatAustralianPhone } from "@/lib/format/phone"
 
 export type ClientRow = {
@@ -67,8 +68,8 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
         page="/clients"
         empty={
           clients.length === 0
-            ? "No clients yet. Add your first client to get started."
-            : "No clients match your search."
+            ? emptyList("clients")
+            : emptyList("clients match your search", { yet: false })
         }
         columns={COLUMNS}
         items={filtered.map((client) => ({

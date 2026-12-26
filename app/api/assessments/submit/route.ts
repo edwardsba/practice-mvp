@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
+import { couldNot } from "@/lib/ui/message-words"
 import {
   assessmentAccessLinks,
   assessmentDefinitions,
@@ -354,7 +355,7 @@ export async function POST(request: Request) {
       )
     }
     return NextResponse.json(
-      { error: "Unable to submit your responses. Please try again." },
+      { error: couldNot("submit", "your answers") },
       { status: 500 }
     )
   }

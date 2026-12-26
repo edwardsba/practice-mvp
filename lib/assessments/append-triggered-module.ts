@@ -2,6 +2,7 @@ import { randomBytes } from "crypto"
 import { and, eq, max } from "drizzle-orm"
 
 import { assessmentAccessLinks, assessmentDefinitions, assessmentInstances } from "@/db/schema"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   batteryInstanceModules,
   diagnosticBatteryInstances,
@@ -157,7 +158,7 @@ export async function appendTriggeredModule(
   } catch {
     return {
       ok: false,
-      error: `Unable to append ${params.targetAssessmentCode} to the battery chain.`,
+      error: couldNot("add", "the assessment"),
     }
   }
 

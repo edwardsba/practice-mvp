@@ -3,6 +3,7 @@ import type { SageSrDiagnosticReportContent } from "@/lib/assessment-summary/loa
 import type { SageSrDiagnosticReportPdfMeta } from "@/lib/reports/generate-sage-sr-diagnostic-pdf"
 import { uploadSageSrDiagnosticPdf } from "@/lib/reports/upload-sage-sr-diagnostic-pdf"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { couldNot } from "@/lib/ui/message-words"
 
 const BUCKET = "report-pdfs"
 
@@ -37,7 +38,7 @@ export async function getOrGenerateSageSrDiagnosticPdfBuffer(
   }
   const { data } = await supabase.storage.from(BUCKET).download(result.path)
   if (!data) {
-    throw new UserMessage("PDF generation failed")
+    throw new UserMessage(couldNot("prepare", "the PDF"))
   }
   return Buffer.from(await data.arrayBuffer())
 }

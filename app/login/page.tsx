@@ -7,6 +7,7 @@ import { TextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard } from "@/components/shared/section-card"
 import { createClient } from "@/lib/supabase/client"
+import { signInFailed } from "@/lib/ui/message-words"
 
 export default function LoginPage() {
   const router = useRouter()
@@ -29,7 +30,7 @@ export default function LoginPage() {
     setLoading(false)
 
     if (signInError) {
-      setError(signInError.message)
+      setError(signInFailed())
       return
     }
 
@@ -61,12 +62,8 @@ export default function LoginPage() {
               value={password}
               onChange={setPassword}
             />
-            {error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {error}
-              </p>
-            ) : null}
             <ButtonRow
+              error={error}
               main={
                 <Button kind="main" type="submit" disabled={loading}>
                   {loading ? "Signing in…" : "Sign in"}

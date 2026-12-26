@@ -89,7 +89,11 @@ export function Field({
           {hint}
         </p>
       ) : null}
-      {action ? <div className="flex justify-start">{action}</div> : null}
+      {action ? (
+        <div className="flex justify-start has-[[data-button-row]]:w-full sm:has-[[data-button-row]]:w-auto [&>[data-button-row]]:w-full sm:[&>[data-button-row]]:w-auto">
+          {action}
+        </div>
+      ) : null}
     </div>
   )
 }

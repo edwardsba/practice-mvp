@@ -1,10 +1,9 @@
 "use client"
 
-import { type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 
+import { AnswerRow } from "@/components/shared/fields/answer-row"
 import { Field } from "@/components/shared/fields/field"
-import { TickBox } from "@/components/shared/fields/tick-box"
-import { fieldAnswerTextLook, fieldTickLook } from "@/lib/ui/field-look"
 
 /**
  * FD-6: a single tick row. Words sit once beside the box.
@@ -51,6 +50,8 @@ export function TickField({
   const showHeading = hideLabel ? false : Boolean(rowLabel)
   const text = rowLabel ?? label
   const showInvalid = Boolean(invalid || error)
+  const [innerChecked, setInnerChecked] = useState(Boolean(defaultChecked))
+  const on = checked ?? innerChecked
 
   return (
     <Field
@@ -66,31 +67,35 @@ export function TickField({
       action={action}
     >
       {(control) => (
-        <label
+        <AnswerRow
           htmlFor={id}
-          className={fieldTickLook({ error: showInvalid })}
+          selected={on}
+          error={showInvalid}
+          disabled={disabled}
+          control={{
+            kind: "tick",
+            id: control.id,
+            name,
+            value: checkboxValue,
+            checked,
+            defaultChecked,
+            onChange: (next) => {
+              if (checked === undefined) setInnerChecked(next)
+              onChange?.(next)
+            },
+            disabled,
+            required,
+            "aria-describedby": control["aria-describedby"],
+            "aria-invalid": control["aria-invalid"],
+          }}
         >
-          <TickBox
-            id={control.id}
-            name={name}
-            value={checkboxValue}
-            checked={checked}
-            defaultChecked={defaultChecked}
-            onChange={onChange}
-            disabled={disabled}
-            required={required}
-            aria-describedby={control["aria-describedby"]}
-            aria-invalid={control["aria-invalid"]}
-          />
-          <span className={fieldAnswerTextLook}>
-            {text}
-            {!showHeading && requiredMark ? (
-              <span className="ml-1 text-destructive" aria-hidden>
-                *
-              </span>
-            ) : null}
-          </span>
-        </label>
+          {text}
+          {!showHeading && requiredMark ? (
+            <span className="ml-1 text-destructive" aria-hidden>
+              *
+            </span>
+          ) : null}
+        </AnswerRow>
       )}
     </Field>
   )

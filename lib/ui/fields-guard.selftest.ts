@@ -36,7 +36,6 @@ const DROPDOWN_FILE = "components/shared/fields/dropdown.tsx"
 const PRIMITIVE_IMPORTS = [
   "components/ui/input",
   "components/ui/textarea",
-  "components/ui/checkbox",
   "components/ui/radio-group",
 ]
 
@@ -94,7 +93,6 @@ const EXCEPTIONS: {
 const CONTROL_OWNERS = new Set([
   "components/ui/input.tsx",
   "components/ui/textarea.tsx",
-  "components/ui/checkbox.tsx",
   "components/ui/radio-group.tsx",
   "components/shared/fields/dropdown.tsx",
   "components/shared/fields/locked-field.tsx",
@@ -109,24 +107,29 @@ const PRIMITIVE_OWNERS = new Set([
   "components/shared/fields/number-field.tsx",
   "components/shared/fields/long-text-field.tsx",
   "components/shared/fields/radio-option-list.tsx",
+  "components/shared/fields/answer-row.tsx",
   "components/shared/date-fields/date-field.tsx",
 ])
 
 const LABEL_OWNERS = new Set([
-  "components/shared/fields/multi-choice-field.tsx",
-  "components/shared/fields/tick-field.tsx",
-  "components/shared/fields/radio-option-list.tsx",
+  "components/shared/fields/answer-row.tsx",
   "components/shared/fields/file-field.tsx",
   "components/client-background/tree-levels.tsx",
 ])
 
 const LOOK_OWNERS = new Set([
   ...CONTROL_OWNERS,
+  "components/shared/fields/answer-row.tsx",
+  LOOK_FILE,
+])
+
+const ANSWER_ROW_USERS = new Set([
   "components/shared/fields/radio-option-list.tsx",
   "components/shared/fields/multi-choice-field.tsx",
   "components/shared/fields/tick-field.tsx",
-  LOOK_FILE,
 ])
+
+const REPORT_TICK_FILE = "app/clients/[client_id]/reports/new/report-form.tsx"
 
 const DROPDOWN_OWNERS = new Set([
   "components/shared/fields/select-field.tsx",
@@ -393,6 +396,19 @@ export function checkFieldsSource(rel: string, source: string): string[] {
     if (tag === "textarea" && !owner) hits.push(`${rel}: raw textarea`)
     if (tag === "select" && rel !== DROPDOWN_FILE) hits.push(`${rel}: raw select`)
     if (tag === "Dropdown" && !DROPDOWN_OWNERS.has(rel)) hits.push(`${rel}: Dropdown used outside a named owner`)
+    if (tag === "AnswerRow" && !ANSWER_ROW_USERS.has(rel)) hits.push(`${rel}: AnswerRow used outside the three choice fields`)
+    if (tag === "RadioGroupItem" && rel !== "components/shared/fields/answer-row.tsx" && rel !== "components/ui/radio-group.tsx") {
+      hits.push(`${rel}: RadioGroupItem drawn outside AnswerRow`)
+    }
+    if (tag === "TickBox" && rel !== "components/shared/fields/answer-row.tsx" && rel !== REPORT_TICK_FILE) {
+      hits.push(`${rel}: TickBox drawn outside AnswerRow`)
+    }
+    if (tag === "RadioGroupItem" || tag === "TickBox" || element.classNames.includes("h-[1lh]")) {
+      const tokens = [...element.classNames, ...(element.parent?.classNames ?? [])]
+      if (tokens.some((token) => /^(?:-?m[trblxy]?-|top-|bottom-|translate-|-translate-|self-)/.test(token))) {
+        hits.push(`${rel}: offset on a circle, a tick, or the place round them`)
+      }
+    }
     if (
       ownsFieldControls(rel) &&
       ["input", "select", "textarea"].includes(tag) &&
@@ -536,6 +552,28 @@ caught(
 caught(
   `import { TextField } from "@/components/shared/fields"; export function F() { return <div className="max-w-40"><TextField id="a" label="A" /></div> }`,
   "wrapper",
+)
+caught(
+  `import { RadioGroupItem } from "@/components/ui/radio-group"; export function F() { return <RadioGroupItem value="a" /> }`,
+  "RadioGroupItem drawn",
+)
+caught(
+  `import { TickBox } from "@/components/shared/fields"; export function F() { return <TickBox /> }`,
+  "TickBox drawn",
+)
+caught(
+  `import { AnswerRow } from "@/components/shared/fields/answer-row"; export function F() { return <AnswerRow control={{ kind: "tick" }}>A</AnswerRow> }`,
+  "AnswerRow used",
+)
+caught(
+  `import { RadioGroupItem } from "@/components/ui/radio-group"; export function AnswerRow() { return <span className="mt-0.5"><RadioGroupItem value="a" /></span> }`,
+  "offset",
+  "components/shared/fields/answer-row.tsx",
+)
+caught(
+  `import { fieldSelectLook } from "@/lib/ui/field-look"; export function Dropdown() { return <select className={\`\${fieldSelectLook()} h-9\`} /> }`,
+  "own field look",
+  DROPDOWN_FILE,
 )
 
 assert.deepEqual(

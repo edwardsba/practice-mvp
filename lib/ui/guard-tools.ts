@@ -737,6 +737,38 @@ function classNameFromSpreads(
   return null
 }
 
+/** String pieces inside a template, a + join, or .concat, even when the look itself cannot be read. */
+function collectLiteralClassTokens(expr: ts.Expression, out: string[]): void {
+  const node = unwrapExpression(expr)
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    out.push(...node.text.split(/\s+/).filter(Boolean))
+    return
+  }
+  if (ts.isTemplateExpression(node)) {
+    out.push(...node.head.text.split(/\s+/).filter(Boolean))
+    for (const span of node.templateSpans) {
+      collectLiteralClassTokens(span.expression, out)
+      out.push(...span.literal.text.split(/\s+/).filter(Boolean))
+    }
+    return
+  }
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    collectLiteralClassTokens(node.left, out)
+    collectLiteralClassTokens(node.right, out)
+    return
+  }
+  if (ts.isCallExpression(node)) {
+    const callee = node.expression
+    const concat = ts.isPropertyAccessExpression(callee) && callee.name.text === "concat"
+    if (concat || isCnCall(node)) {
+      if (concat) collectLiteralClassTokens(callee.expression, out)
+      for (const arg of node.arguments) {
+        if (!ts.isSpreadElement(arg)) collectLiteralClassTokens(arg, out)
+      }
+    }
+  }
+}
+
 function classNamesFromExpression(
   expr: ts.Expression,
   parsed: ParsedSource,
@@ -753,7 +785,8 @@ function classNamesFromExpression(
         }
       }
     }
-    return { classNames: known, unknown: true }
+    collectLiteralClassTokens(expr, known)
+    return { classNames: [...new Set(known)], unknown: true }
   }
   const classNames: string[] = []
   for (const value of resolved.values) {

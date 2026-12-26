@@ -49,7 +49,7 @@ export const fieldFileLook =
 
 export const fieldFileDisabledLook = "cursor-not-allowed"
 
-/** Answer row (FD-4, FD-6). Border colour comes from plain, selected or error. */
+/** Answer row (FD-4, FD-6). One row for a circle or a tick. Border colour comes from plain, selected or error. */
 export const fieldAnswerRowLook =
   "flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 transition-colors"
 
@@ -61,19 +61,15 @@ export const fieldAnswerRowDisabledLook = "cursor-not-allowed"
 
 export const fieldAnswerTextLook = "text-base leading-snug lg:text-sm"
 
-export const fieldTickRowLook =
-  "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-3 transition-colors hover:bg-muted/60 has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+/** Place for the circle or tick: one line of the words, content centred. */
+export const fieldAnswerControlLook =
+  "flex h-[1lh] shrink-0 items-center text-base leading-snug lg:text-sm"
 
-export const fieldTickRowPlainLook = "border-input"
-
-/** Square tick and round choice. */
-export const fieldTickBoxLook = "size-4 shrink-0 rounded-sm border border-muted-foreground"
+/** Square tick and round choice. Block, so nothing inside can move them. */
+export const fieldTickBoxLook = "block size-4 shrink-0 rounded-sm border border-muted-foreground"
 
 export const fieldRadioLook =
-  "aspect-square size-4 shrink-0 rounded-full border border-muted-foreground text-primary shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
-
-export const fieldChoiceLook =
-  "peer size-4 shrink-0 rounded-[4px] border border-input shadow-xs transition-shadow outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:bg-input/30"
+  "block aspect-square size-4 shrink-0 rounded-full border border-muted-foreground text-primary shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
 
 /** Session notes long text. Inline is its own look, with no box. */
 export const fieldLongInlineLook = "h-full min-h-[280px] resize-none border-0 p-0 shadow-none focus-visible:ring-0"
@@ -141,10 +137,6 @@ export function fieldAnswerLook(options?: { selected?: boolean; error?: boolean;
     .join(" ")
 }
 
-export function fieldTickLook(options?: { error?: boolean }): string {
-  return [fieldTickRowLook, options?.error ? fieldErrorLook : fieldTickRowPlainLook].join(" ")
-}
-
 /** Every combination the look file can draw, for the guard. */
 export function fieldLookCombinations(): { name: string; parts: string[] }[] {
   return [
@@ -162,8 +154,7 @@ export function fieldLookCombinations(): { name: string; parts: string[] }[] {
     { name: "answer row", parts: [fieldAnswerRowLook, fieldAnswerRowPlainLook] },
     { name: "answer row selected", parts: [fieldAnswerRowLook, fieldAnswerRowSelectedLook] },
     { name: "answer row error", parts: [fieldAnswerRowLook, fieldErrorLook] },
-    { name: "tick row", parts: [fieldTickRowLook, fieldTickRowPlainLook] },
-    { name: "tick row error", parts: [fieldTickRowLook, fieldErrorLook] },
+    { name: "answer control", parts: [fieldAnswerControlLook] },
     { name: "file", parts: [fieldFileLook, fieldBorderLook] },
     { name: "file error", parts: [fieldFileLook, fieldErrorLook] },
   ]

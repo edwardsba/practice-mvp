@@ -21,6 +21,7 @@ const AGENTS_HINT =
 /** Shared implementations, not page exceptions. */
 const SHARED_RADIO = new Set([
   "components/shared/fields/radio-option-list.tsx",
+  "components/shared/fields/answer-row.tsx",
   "components/ui/radio-group.tsx",
   "components/ui/dropdown-menu.tsx",
 ])

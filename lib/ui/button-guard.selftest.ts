@@ -1603,6 +1603,18 @@ caught(`import { Button as B } from "@/components/ui/button"; export function Pa
 caught(`import * as Buttons from "@/components/ui/button"; export function Page() { return <Buttons.Button /> }`, "imported outside")
 caught(`export async function load() { return await import("@/components/ui/button") }`, "imported outside")
 caught(`export function Page() { return <Button kind="main" className="h-12">Save</Button> }`, "look passed")
+caught(
+  `export function Page() { return <button type="button" className={\`inline-flex h-9\`}>Save</button> }`,
+  "button look",
+)
+caught(
+  `export function Page() { return <button type="button" className={"inline-flex " + "h-9"}>Save</button> }`,
+  "button look",
+)
+caught(
+  `export function Page() { return <button type="button" className={"inline-flex".concat(" h-9")}>Save</button> }`,
+  "button look",
+)
 caught(`export function Page() { return <div style={{ height: 48 }}><Button kind="main">Save</Button></div> }`, "wrapper")
 caught(`import { createElement } from "react"; export function Page() { return createElement("button") }`, "createElement")
 caught(`export function Page() { return <div role="button">Go</div> }`, "hand-made")

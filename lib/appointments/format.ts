@@ -57,13 +57,6 @@ export function formatAppointmentDuration(minutes: number): string {
   return `${minutes} min`
 }
 
-export function formatClientNameLastFirst(
-  firstName: string,
-  lastName: string
-): string {
-  return `${lastName}, ${firstName}`
-}
-
 export function formatAppointmentStatus(status: string): string {
   if (status in APPOINTMENT_STATUS_LABELS) {
     return APPOINTMENT_STATUS_LABELS[status as AppointmentStatus]

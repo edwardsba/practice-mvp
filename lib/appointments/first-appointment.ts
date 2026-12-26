@@ -127,6 +127,7 @@ export async function loadAppointmentEmailTemplateVariables(
 
   const fromAppointment = buildTemplateVariablesFromLinkResponse({
     clientFirstName: "there",
+    clientPreferredName: null,
     practiceName: emailContext.practiceName,
     practitionerName: emailContext.practitionerName,
     expiresAt: new Date(),

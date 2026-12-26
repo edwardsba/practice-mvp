@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { NameWithStatus } from "@/components/shared/details/name-with-status"
 import { BackButton, RecordPageVisit } from "@/components/ui/back-button"
 import {
   getPageEntry,
@@ -15,6 +16,8 @@ import {
 /**
  * One page header (PG-1). The page's type sets the layout.
  * Pages pass words, never a look.
+ * On details:entity the chip describes the thing named in the title.
+ * On every other label the chip describes the record named in the small words.
  */
 export function PageHeader({
   page,
@@ -41,6 +44,7 @@ export function PageHeader({
   const plainTitle = isOverviewType(type) || isPracticeListType(type)
   const smallWords = plainTitle ? undefined : kicker
   const calendar = type === "overview:calendar"
+  const chipOnTitle = type === "details:entity"
 
   return (
     <div className="mb-6">
@@ -60,25 +64,44 @@ export function PageHeader({
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
-          {smallWords || badge ? (
-            <div className="flex items-start justify-between gap-3">
-              {smallWords ? (
-                <p className="text-sm text-muted-foreground">{smallWords}</p>
-              ) : (
-                <span />
-              )}
-              {badge ? <div className="shrink-0">{badge}</div> : null}
-            </div>
+          {smallWords || (badge && !chipOnTitle) ? (
+            <NameWithStatus
+              name={
+                smallWords ? (
+                  <p className="text-sm text-muted-foreground">{smallWords}</p>
+                ) : (
+                  <span />
+                )
+              }
+              status={chipOnTitle ? null : badge}
+            />
           ) : null}
-          <h1
-            className={
-              calendar
-                ? "sr-only text-2xl font-semibold tracking-tight sm:not-sr-only"
-                : "text-2xl font-semibold tracking-tight"
-            }
-          >
-            {title}
-          </h1>
+          {chipOnTitle ? (
+            <NameWithStatus
+              name={
+                <h1
+                  className={
+                    calendar
+                      ? "sr-only text-2xl font-semibold tracking-tight sm:not-sr-only"
+                      : "text-2xl font-semibold tracking-tight"
+                  }
+                >
+                  {title}
+                </h1>
+              }
+              status={badge}
+            />
+          ) : (
+            <h1
+              className={
+                calendar
+                  ? "sr-only text-2xl font-semibold tracking-tight sm:not-sr-only"
+                  : "text-2xl font-semibold tracking-tight"
+              }
+            >
+              {title}
+            </h1>
+          )}
           {summary && !plainTitle ? (
             <div className="mt-1 text-sm text-muted-foreground">{summary}</div>
           ) : null}

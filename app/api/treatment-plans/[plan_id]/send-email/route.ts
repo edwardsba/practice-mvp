@@ -14,6 +14,7 @@ import { buildTreatmentPlanFilename } from "@/lib/treatment-plans/filename"
 import { getOrGenerateTreatmentPlanPdfBuffer } from "@/lib/treatment-plans/get-pdf-buffer"
 import { verifyClientInPractice } from "@/lib/treatment-plans/load"
 import { rowToTreatmentPlan } from "@/lib/treatment-plans/serialize"
+import { clientNameToGreet } from "@/lib/clients/client-name"
 import { logError } from "@/lib/log-error"
 import { messageForUser } from "@/lib/ui/user-message"
 
@@ -84,7 +85,10 @@ export async function POST(
   }
 
   const variables: TreatmentPlanEmailVariables = {
-    client_first_name: client.firstName.trim() || "there",
+    client_first_name: clientNameToGreet({
+      firstName: client.firstName,
+      preferredName: client.preferredName,
+    }),
     practice_name: emailContext.practiceName,
     practitioner_name: emailContext.practitionerName,
   }

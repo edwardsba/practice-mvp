@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { getClaims } from "@/lib/actions/funding"
 import { formatDisplayDate } from "@/lib/funding/format"
 import { requirePractitionerContext } from "@/lib/auth"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function ClaimsPage() {
   const context = await requirePractitionerContext()
@@ -37,7 +38,7 @@ export default async function ClaimsPage() {
           key: claim.claimId,
           href: `/funding/claims/${claim.claimId}`,
           cells: {
-            client: `${claim.clientLastName}, ${claim.clientFirstName}`,
+            client: `${clientNameOnScreen({ firstName: claim.clientFirstName, preferredName: claim.clientPreferredName, lastName: claim.clientLastName })}`,
             type: claim.claimTypeName,
             start: formatDisplayDate(claim.startDate),
             end: formatDisplayDate(claim.endDate),

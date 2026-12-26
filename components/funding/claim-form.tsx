@@ -25,10 +25,12 @@ import {
   isNdisClaim,
 } from "@/lib/funding/format"
 import { safeReturnTo } from "@/lib/navigation/safe-return-to"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 type ClientOption = {
   clientId: string
   firstName: string
+  preferredName: string | null
   lastName: string
 }
 
@@ -150,7 +152,7 @@ export function ClaimForm({
             </option>
             {clients.map((client) => (
               <option key={client.clientId} value={client.clientId}>
-                {client.lastName}, {client.firstName}
+                {clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}
               </option>
             ))}
           </SelectField>

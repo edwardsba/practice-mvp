@@ -8,6 +8,7 @@ import { getClaimById, getClaimTypes, deleteClaim, getClaimDeleteStatus } from "
 import { getProfessionalOrganisations } from "@/lib/actions/contacts"
 import { requirePractitionerContext } from "@/lib/auth"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function EditClaimPage({
   params,
@@ -37,7 +38,7 @@ export default async function EditClaimPage({
         page="/funding/claims/[claim_id]/edit"
         data={{ clientId: claim.clientId, claimId }}
         kicker="Edit claim"
-        title={`${claim.clientFirstName} ${claim.clientLastName}`}
+        title={`${clientNameOnScreen({ firstName: claim.clientFirstName, preferredName: claim.clientPreferredName, lastName: claim.clientLastName })}`}
         summary={claim.claimTypeName}
       />
 

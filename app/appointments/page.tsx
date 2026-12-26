@@ -12,17 +12,13 @@ import {
   APPOINTMENT_FILTER_VALUES,
   type AppointmentFilter,
 } from "@/lib/appointments/constants"
-import {
-  formatAppointmentDate,
-  formatAppointmentDuration,
-  formatAppointmentTime,
-  formatClientNameLastFirst,
-} from "@/lib/appointments/format"
+import { formatAppointmentDate, formatAppointmentDuration, formatAppointmentTime } from "@/lib/appointments/format"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import { loadAppointmentsForPractice } from "@/lib/appointments/load"
 import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
 import { requirePractitionerContext } from "@/lib/auth"
 import { APPOINTMENT_STATUS_CONFIG, SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 function parseFilter(value: string | undefined): AppointmentFilter {
   if (value && APPOINTMENT_FILTER_VALUES.includes(value as AppointmentFilter)) {
@@ -83,10 +79,7 @@ export default async function AppointmentsPage({
           key: appointment.appointmentId,
           href: `/appointments/${appointment.appointmentId}`,
           cells: {
-            client: formatClientNameLastFirst(
-              appointment.clientFirstName,
-              appointment.clientLastName
-            ),
+            client: clientNameOnScreen({ firstName: appointment.clientFirstName, preferredName: appointment.clientPreferredName, lastName: appointment.clientLastName }),
             date: formatAppointmentDate(appointment.appointmentDate),
             time: formatAppointmentTime(appointment.appointmentTime),
             status: { status: appointment.status, statusMap: APPOINTMENT_STATUS_CONFIG },

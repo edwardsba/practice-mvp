@@ -34,6 +34,7 @@ import {
 import { getSignatureAsDataUrl } from "@/lib/practitioner/signature"
 
 import "@/components/report/report-print.css"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function EditReportPage({
   params,
@@ -46,7 +47,7 @@ export default async function EditReportPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
@@ -177,7 +178,7 @@ export default async function EditReportPage({
   const suicideAttempts = suicideAttemptItemsFromJson(activePlan?.suicideAttemptsJson)
   const crisisPlanDate = activeCrisisPlan?.dateOfPlan ?? null
 
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const isFinalised = report.reportStatus === "finalised"
   const existingDraftReportId = isFinalised ? null : reportId
   const previousVersionId = isFinalised ? reportId : report.previousVersionId

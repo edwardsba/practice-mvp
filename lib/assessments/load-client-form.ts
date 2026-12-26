@@ -205,8 +205,7 @@ export async function loadClientFormForToken(
     const [client] = await db
       .select({
         firstName: clients.firstName,
-        lastName: clients.lastName,
-        preferredName: clients.preferredName,
+        lastName: clients.lastName, preferredName: clients.preferredName,
         dateOfBirth: clients.dateOfBirth,
         phone: clients.phone,
         email: clients.email,

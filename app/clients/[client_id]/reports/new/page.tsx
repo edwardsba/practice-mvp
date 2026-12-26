@@ -19,6 +19,7 @@ import { db } from "@/lib/db"
 import { suicideAttemptItemsFromJson } from "@/lib/treatment-plans/serialize"
 
 import "@/components/report/report-print.css"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function NewReportPage({
   params,
@@ -40,7 +41,7 @@ export default async function NewReportPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
       dateOfBirth: clients.dateOfBirth,
     })
     .from(clients)
@@ -128,7 +129,7 @@ export default async function NewReportPage({
   const suicideAttempts = suicideAttemptItemsFromJson(activePlan?.suicideAttemptsJson)
   const crisisPlanDate = activeCrisisPlan?.dateOfPlan ?? null
 
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   return (
     <AppShell>
@@ -151,6 +152,7 @@ export default async function NewReportPage({
         initialSnapshot={{
           client: {
             firstName: client.firstName,
+            preferredName: client.preferredName,
             lastName: client.lastName,
             dateOfBirth: client.dateOfBirth,
           },

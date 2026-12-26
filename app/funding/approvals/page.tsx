@@ -8,6 +8,7 @@ import { getFundingApprovals } from "@/lib/actions/funding"
 import { formatApprovalProgress, formatDisplayDate } from "@/lib/funding/format"
 import { REPORTING_OVERALL_STATUS_CONFIG } from "@/lib/funding/reporting-status"
 import { requirePractitionerContext } from "@/lib/auth"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function FundingApprovalsPage() {
   const context = await requirePractitionerContext()
@@ -40,7 +41,7 @@ export default async function FundingApprovalsPage() {
           key: approval.fundingApprovalId,
           href: `/funding/approvals/${approval.fundingApprovalId}`,
           cells: {
-            client: `${approval.clientLastName}, ${approval.clientFirstName}`,
+            client: `${clientNameOnScreen({ firstName: approval.clientFirstName, preferredName: approval.clientPreferredName, lastName: approval.clientLastName })}`,
             type: approval.approvalTypeName ?? "—",
             start: formatDisplayDate(approval.startDate),
             end: formatDisplayDate(approval.endDate),

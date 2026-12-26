@@ -19,6 +19,7 @@ import {
   loadMedicationSupervisionForClient,
   loadProfessionalsByIds,
 } from "@/lib/medical-contacts/load"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function EditTreatmentPlanPage({
   params,
@@ -65,7 +66,7 @@ export default async function EditTreatmentPlanPage({
     initialMedicationSupervision
   )
 
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   return (
     <AppShell>

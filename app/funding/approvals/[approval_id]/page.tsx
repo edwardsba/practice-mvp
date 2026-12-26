@@ -46,6 +46,7 @@ import {
   formatAppointmentDate,
   formatAppointmentTime,
 } from "@/lib/appointments/format"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 function shown(value: string | null | undefined) {
   const trimmed = value?.trim()
@@ -124,7 +125,7 @@ export default async function FundingApprovalDetailPage({
             claimId: approval.claimId ?? undefined,
           }}
         kicker="Funding approval"
-        title={`${approval.clientFirstName} ${approval.clientLastName}`}
+        title={`${clientNameOnScreen({ firstName: approval.clientFirstName, preferredName: approval.clientPreferredName, lastName: approval.clientLastName })}`}
         summary={approval.approvalTypeName ?? undefined}
         badge={
           <StatusBadge
@@ -200,7 +201,7 @@ export default async function FundingApprovalDetailPage({
               label="Client"
               value={
                 <ValueLink href={`/clients/${approval.clientId}`}>
-                  {approval.clientLastName}, {approval.clientFirstName}
+                  {clientNameOnScreen({ firstName: approval.clientFirstName, preferredName: approval.clientPreferredName, lastName: approval.clientLastName })}
                 </ValueLink>
               }
             />

@@ -31,7 +31,7 @@ import { professionalOptionLabel } from "@/lib/client-background/professionals"
 import {
   loadMedicalContactsWithSupervises,
 } from "@/lib/medical-contacts/load"
-import { formatClientDisplayName } from "@/lib/clients/display-name"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function BackgroundInterviewRoute({
   params,
@@ -44,8 +44,7 @@ export default async function BackgroundInterviewRoute({
 
   const [client] = await db
     .select({
-      firstName: clients.firstName,
-      preferredName: clients.preferredName,
+      firstName: clients.firstName, preferredName: clients.preferredName,
       lastName: clients.lastName,
       phone: clients.phone,
       email: clients.email,
@@ -149,11 +148,8 @@ export default async function BackgroundInterviewRoute({
       <InterviewPage
         clientId={clientId}
         practiceId={context.practiceId}
-        clientName={formatClientDisplayName(
-          client.firstName,
-          client.preferredName,
-          client.lastName
-        )}
+        clientName={clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName
+         })}
         data={data}
         screening={interview.screening}
         answers={interview.answers}

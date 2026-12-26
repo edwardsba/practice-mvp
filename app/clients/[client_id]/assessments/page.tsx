@@ -14,6 +14,7 @@ import { db } from "@/lib/db"
 import { buildTemplateVariablesFromLinkResponse } from "@/lib/email/link-response"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 function estimatedLinkExpiry(): Date {
   return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
@@ -30,7 +31,7 @@ export default async function ClientAssessmentsPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
       email: clients.email,
     })
     .from(clients)
@@ -58,12 +59,13 @@ export default async function ClientAssessmentsPage({
       loadSendableAssessments(),
     ])
 
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const clientEmail = client.email?.trim() || null
   const estimatedExpiry = estimatedLinkExpiry()
   const templateVariables = emailContext
     ? buildTemplateVariablesFromLinkResponse({
         clientFirstName: client.firstName,
+        clientPreferredName: client.preferredName,
         practiceName: emailContext.practiceName,
         practitionerName: emailContext.practitionerName,
         expiresAt: estimatedExpiry,

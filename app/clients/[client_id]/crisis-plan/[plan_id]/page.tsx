@@ -21,6 +21,7 @@ import {
   verifyClientInPractice,
 } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
+import { clientNameOnRecord, clientNameOnScreen, clientNameToGreet } from "@/lib/clients/client-name"
 
 
 function formatVersionDate(value: Date) {
@@ -65,7 +66,8 @@ export default async function CrisisPlanViewPage({
     ),
   ])
 
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })
+  const clientRecordName = clientNameOnRecord({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })
 
   return (
     <AppShell>
@@ -86,7 +88,7 @@ export default async function CrisisPlanViewPage({
       <CrisisPlanView
         plan={plan}
         contacts={contacts}
-        clientName={clientName}
+        clientName={clientRecordName}
         editHref={
           plan.isActive
             ? `/clients/${clientId}/crisis-plan/${planId}/edit`
@@ -94,7 +96,10 @@ export default async function CrisisPlanViewPage({
         }
         clientEmail={client.email?.trim() || null}
         templateVariables={{
-          client_first_name: client.firstName.trim() || "there",
+          client_first_name: clientNameToGreet({
+            firstName: client.firstName,
+            preferredName: client.preferredName,
+          }),
           practice_name: emailContext?.practiceName ?? "your practice",
           practitioner_name:
             emailContext?.practitionerName ?? "your practitioner",

@@ -1,9 +1,7 @@
-import {
-  formatAppointmentTime,
-  formatClientNameLastFirst,
-} from "@/lib/appointments/format"
+import { formatAppointmentTime } from "@/lib/appointments/format"
 
 import type { CalendarAppointment } from "@/lib/appointments/load"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export const CALENDAR_SLOT_HEIGHT_PX = 48
 
@@ -176,9 +174,6 @@ export function groupAppointmentsByDate(
 export function formatAppointmentClientName(
   appointment: CalendarAppointment
 ): string {
-  return formatClientNameLastFirst(
-    appointment.clientFirstName,
-    appointment.clientLastName
-  )
+  return clientNameOnScreen({ firstName: appointment.clientFirstName, preferredName: appointment.clientPreferredName, lastName: appointment.clientLastName })
 }
 

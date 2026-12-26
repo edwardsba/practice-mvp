@@ -8,6 +8,7 @@ import {
   toAssessmentPoints,
 } from "@/lib/assessment-summary/templates"
 import type { LetterBodyDoc, LetterBodyNode } from "@/lib/reports/letter-body-types"
+import { clientNameOnRecord } from "@/lib/clients/client-name"
 import type { ReportSnapshot } from "@/lib/reports/snapshot"
 import {
   getAsqResultsFromSnapshot,
@@ -44,14 +45,18 @@ function getReferrerFirstName(snapshot: ReportSnapshot): string | null {
 export function generateLetterBody(snapshot: ReportSnapshot): LetterBodyDoc {
   const content: LetterBodyNode[] = []
   const clientFirstName = snapshot.client.firstName
-  const clientLastName = snapshot.client.lastName
+  const clientRecordName = clientNameOnRecord({
+    firstName: snapshot.client.firstName,
+    preferredName: snapshot.client.preferredName ?? null,
+    lastName: snapshot.client.lastName,
+  })
 
   const referrerFirstName = getReferrerFirstName(snapshot)
   if (referrerFirstName) {
     content.push(paragraph(`Dear ${referrerFirstName},`))
     content.push(
       paragraph(
-        `Thank you for your referral of ${clientFirstName} ${clientLastName}. This is a progress report for your review.`
+        `Thank you for your referral of ${clientRecordName}. This is a progress report for your review.`
       )
     )
   }
@@ -167,14 +172,17 @@ export function generateReferralAcknowledgementLetterBody(
   snapshot: ReportSnapshot
 ): LetterBodyDoc {
   const content: LetterBodyNode[] = []
-  const clientFirstName = snapshot.client.firstName
-  const clientLastName = snapshot.client.lastName
+  const clientRecordName = clientNameOnRecord({
+    firstName: snapshot.client.firstName,
+    preferredName: snapshot.client.preferredName ?? null,
+    lastName: snapshot.client.lastName,
+  })
   const referrerFirstName = snapshot.recipient?.firstName?.trim() || "Colleague"
 
   content.push(paragraph(`Dear ${referrerFirstName},`))
   content.push(
     paragraph(
-      `Thank you for your referral of ${clientFirstName} ${clientLastName}. ` +
+      `Thank you for your referral of ${clientRecordName}. ` +
         `I am writing to confirm that the referral has been received and treatment has commenced.`
     )
   )

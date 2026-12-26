@@ -12,7 +12,7 @@ import { loadClientBackground } from "@/lib/client-background/load"
 import { parsePartialDate } from "@/lib/dates/partial-date"
 import { professionalOptionLabel } from "@/lib/client-background/professionals"
 import { emptyDemographics } from "@/lib/client-background/types"
-import { formatClientDisplayName } from "@/lib/clients/display-name"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { loadEmergencyContacts } from "@/lib/crisis-plans/load"
 import { clients } from "@/db/schema"
 import { todayDateString } from "@/lib/dates/practice-time"
@@ -26,8 +26,7 @@ export async function loadInterviewConfirmFile(
 ): Promise<InterviewConfirmFile | null> {
   const [client] = await db
     .select({
-      firstName: clients.firstName,
-      preferredName: clients.preferredName,
+      firstName: clients.firstName, preferredName: clients.preferredName,
       lastName: clients.lastName,
       phone: clients.phone,
       email: clients.email,
@@ -71,7 +70,7 @@ export async function loadInterviewConfirmFile(
   )
 
   return {
-    clientDisplayName: formatClientDisplayName(client.firstName, client.preferredName, client.lastName),
+    clientDisplayName: clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName }),
     preferredName: client.preferredName,
     dateOfBirth: client.dateOfBirth,
     ageLabel,

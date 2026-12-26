@@ -32,11 +32,7 @@ import {
   APPOINTMENT_MODE_LABELS,
   type AppointmentMode,
 } from "@/lib/appointments/constants"
-import {
-  formatAppointmentTime,
-  formatAutomationTimestamp,
-  formatClientNameLastFirst,
-} from "@/lib/appointments/format"
+import { formatAppointmentTime, formatAutomationTimestamp } from "@/lib/appointments/format"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import { getAppointmentDetails } from "@/lib/actions/appointments"
 import { PRACTICE_TIMEZONE } from "@/lib/dates/practice-time"
@@ -45,6 +41,7 @@ import {
   formatApprovalProgress,
   formatDisplayDate,
 } from "@/lib/funding/format"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export type AppointmentDetailsData = NonNullable<
   Awaited<ReturnType<typeof getAppointmentDetails>>
@@ -101,10 +98,7 @@ export function AppointmentDetails({
   const appointment = current.appointment
   const linkedSessionNote = current.linkedSessionNote
   const appointmentId = appointment.appointmentId
-  const clientName = formatClientNameLastFirst(
-    appointment.clientFirstName,
-    appointment.clientLastName
-  )
+  const clientName = clientNameOnScreen({ firstName: appointment.clientFirstName, preferredName: appointment.clientPreferredName, lastName: appointment.clientLastName })
   const notes = appointment.notes?.trim() ?? ""
   const blockedReason = welcomeSendBlockedReason(current)
   const showWelcomePrompt =

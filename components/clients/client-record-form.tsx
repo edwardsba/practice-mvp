@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { findClientsWithSameContact } from "@/lib/actions/appointments"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 const initialState: ClientFormState = {}
 
@@ -29,13 +30,13 @@ const emptyContact: ContactDetailsClient = {
   onlineBookingPermitted: false,
 }
 
-type DuplicateName = { firstName: string; lastName: string }
+type DuplicateName = { firstName: string; preferredName: string | null; lastName: string }
 
 function duplicateLine(
   match: DuplicateName,
   kind: "email" | "phone"
 ): string {
-  const name = `${match.firstName} ${match.lastName}`.trim()
+  const name = `${clientNameOnScreen({ firstName: match.firstName, preferredName: match.preferredName, lastName: match.lastName })}`.trim()
   if (kind === "email") {
     return `${name} has this email. Check it's not the same person. You can still save.`
   }
@@ -113,9 +114,9 @@ export function ClientRecordForm({
     handledSave.current = state.clientId
     onSaved({
       clientId: state.clientId,
-      title: `${contact.lastName}, ${contact.firstName}`.trim(),
+      title: `${clientNameOnScreen({ firstName: contact.firstName, preferredName: contact.preferredName, lastName: contact.lastName })}`.trim(),
     })
-  }, [contact.firstName, contact.lastName, onSaved, state.clientId, state.success])
+  }, [contact.firstName, contact.preferredName, contact.lastName, onSaved, state.clientId, state.success])
 
   useEffect(() => {
     onDirtyChange(contactIsDirty(contact))

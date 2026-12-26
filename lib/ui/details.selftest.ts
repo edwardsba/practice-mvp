@@ -119,7 +119,7 @@ const statusCard = html(
 assert.match(statusCard, /Draft/)
 assert.match(statusCard, /Session note/)
 assert.match(statusCard, /Finalised/)
-console.log("ok — a card can show a status under the facts")
+console.log("ok — a card can show a status beside the name")
 
 const cardList = html(
   createElement(

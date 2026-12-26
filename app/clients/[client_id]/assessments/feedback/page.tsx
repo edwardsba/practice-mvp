@@ -8,6 +8,7 @@ import { clients } from "@/db/schema"
 import { loadPsfFeedbackForClient } from "@/lib/assessments/load-psf-feedback"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function ClientFeedbackPage({
   params,
@@ -20,7 +21,7 @@ export default async function ClientFeedbackPage({
   const [client] = await db
     .select({
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
     })
     .from(clients)
     .where(
@@ -40,7 +41,7 @@ export default async function ClientFeedbackPage({
     clientId,
     context.practiceId
   )
-  const clientName = `${client.firstName} ${client.lastName}`
+  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   return (
     <AppShell>

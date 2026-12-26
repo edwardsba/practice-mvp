@@ -76,7 +76,7 @@ async function verifyClient(clientId: string, practiceId: string) {
     .select({
       clientId: clients.clientId,
       firstName: clients.firstName,
-      lastName: clients.lastName,
+      lastName: clients.lastName, preferredName: clients.preferredName,
       dateOfBirth: clients.dateOfBirth,
     })
     .from(clients)
@@ -721,6 +721,7 @@ export async function buildSnapshot(
     reportDate: reportDate?.trim() || todayDateString(),
     client: {
       firstName: client.firstName,
+      preferredName: client.preferredName,
       lastName: client.lastName,
       dateOfBirth: client.dateOfBirth,
     },

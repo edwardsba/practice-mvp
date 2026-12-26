@@ -34,7 +34,7 @@ const sample: ReferralFundingCardData = {
       reportingRequirements: [],
     },
   ],
-  clients: [{ clientId: "client-1", firstName: "Tom", lastName: "Example" }],
+  clients: [{ clientId: "client-1", firstName: "Sample", preferredName: null, lastName: "Client" }],
   approvalTypes: [],
   claims: [],
   privateClaimTypeId: null,

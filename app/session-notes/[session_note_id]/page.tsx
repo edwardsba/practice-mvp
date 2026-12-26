@@ -26,7 +26,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { formatClientNameLastFirst } from "@/lib/appointments/format"
 import {
   buildPractitionerEditHref,
   buildPractitionerStartHref,
@@ -40,6 +39,7 @@ import { loadSessionNoteVersionHistory } from "@/lib/session-notes/version-histo
 import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
 
 import "@/components/session-notes/session-note-print.css"
+import { clientNameOnRecord, clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function SessionNoteViewPage({
   params,
@@ -61,10 +61,8 @@ export default async function SessionNoteViewPage({
     sessionNoteId,
     context.practiceId
   )
-  const clientName = formatClientNameLastFirst(
-    note.clientFirstName,
-    note.clientLastName
-  )
+  const clientName = clientNameOnScreen({ firstName: note.clientFirstName, preferredName: note.clientPreferredName, lastName: note.clientLastName })
+  const clientRecordName = clientNameOnRecord({ firstName: note.clientFirstName, preferredName: note.clientPreferredName, lastName: note.clientLastName })
   const isFinalised = note.status === "finalised"
   const cancelHref = `/clients/${note.clientId}/session-notes`
 
@@ -383,7 +381,7 @@ export default async function SessionNoteViewPage({
 
       <div className="session-note-print-area hidden print:block">
         <SessionNoteDocument
-          clientName={clientName}
+          clientName={clientRecordName}
           dateOfBirth={note.clientDateOfBirth}
           sessionDate={note.sessionDate}
           sessionTime={note.sessionTime}

@@ -65,6 +65,7 @@ import type { ReportRecipient, ReportSnapshot } from "@/lib/reports/snapshot"
 import type { LetterBodyDoc } from "@/lib/reports/letter-body-types"
 import { parseLetterBodyJson } from "@/lib/reports/letter-body-types"
 import { resolveTemplateKey } from "@/lib/reports/templates"
+import { clientNameOnRecord } from "@/lib/clients/client-name"
 const initialSaveState: SaveReportDraftState = {}
 
 export function ReportForm({
@@ -555,7 +556,7 @@ export function ReportForm({
       : recipientType === "client"
         ? {
             type: "client",
-            name: `${initialSnapshot.client.firstName} ${initialSnapshot.client.lastName}`,
+            name: `${clientNameOnRecord({ firstName: initialSnapshot.client.firstName, preferredName: initialSnapshot.client.preferredName ?? null, lastName: initialSnapshot.client.lastName })}`,
             title: null,
             firstName: null,
             lastName: null,

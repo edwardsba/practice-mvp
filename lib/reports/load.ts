@@ -25,6 +25,7 @@ export type ReportListRow = {
   kind: "simple" | "sage_sr"
   clientId: string
   clientFirstName: string
+  clientPreferredName: string | null
   clientLastName: string
   reportTypeLabel: string
   reportStatus: string
@@ -46,6 +47,7 @@ export async function loadReportsForPractice(
       clientId: simpleReports.clientId,
       clientFirstName: clients.firstName,
       clientLastName: clients.lastName,
+       clientPreferredName: clients.preferredName,
       fundingApprovalTypeName: fundingApprovalTypes.name,
       fundingApprovalStartDate: fundingApprovals.startDate,
     })
@@ -83,6 +85,7 @@ export async function loadReportsForPractice(
       clientId: sageSrDiagnosticReports.clientId,
       clientFirstName: clients.firstName,
       clientLastName: clients.lastName,
+       clientPreferredName: clients.preferredName,
     })
     .from(sageSrDiagnosticReports)
     .innerJoin(clients, eq(sageSrDiagnosticReports.clientId, clients.clientId))
@@ -107,6 +110,7 @@ export async function loadReportsForPractice(
         kind: "simple",
         clientId: row.clientId,
         clientFirstName: row.clientFirstName,
+        clientPreferredName: row.clientPreferredName,
         clientLastName: row.clientLastName,
         reportTypeLabel: formatReportType(row.reportTypeName),
         reportStatus: row.reportStatus,
@@ -121,6 +125,7 @@ export async function loadReportsForPractice(
         kind: "sage_sr",
         clientId: row.clientId,
         clientFirstName: row.clientFirstName,
+        clientPreferredName: row.clientPreferredName,
         clientLastName: row.clientLastName,
         reportTypeLabel: REPORT_TEMPLATE_LABELS.sage_sr_diagnostic,
         reportStatus: row.reportStatus,

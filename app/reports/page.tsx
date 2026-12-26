@@ -1,11 +1,11 @@
 import { AppShell } from "@/components/app-shell"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { formatClientNameLastFirst } from "@/lib/appointments/format"
 import { requirePractitionerContext } from "@/lib/auth"
 import { formatDisplayDate } from "@/lib/funding/format"
 import { loadReportsForPractice } from "@/lib/reports/load"
 import { REPORT_STATUS_CONFIG } from "@/lib/status"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function AllReportsPage() {
   const context = await requirePractitionerContext()
@@ -37,10 +37,7 @@ export default async function AllReportsPage() {
             key: `${report.kind}-${report.id}`,
             href,
             cells: {
-              client: formatClientNameLastFirst(
-                report.clientFirstName,
-                report.clientLastName
-              ),
+              client: clientNameOnScreen({ firstName: report.clientFirstName, preferredName: report.clientPreferredName, lastName: report.clientLastName }),
               date: report.reportDate ? formatDisplayDate(report.reportDate) : "—",
               type: report.reportTypeLabel,
               status: {

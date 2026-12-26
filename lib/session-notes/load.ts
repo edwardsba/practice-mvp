@@ -35,6 +35,7 @@ export async function loadSessionNotesForPractice(
       pdfStoragePath: sessionNotes.pdfStoragePath,
       clientFirstName: clients.firstName,
       clientLastName: clients.lastName,
+       clientPreferredName: clients.preferredName,
       preSessionBatterySentAt: appointments.preSessionBatterySentAt,
       psqBatteryStatus: sql<string | null>`(
         SELECT
@@ -104,6 +105,7 @@ export async function loadSessionNoteForPractice(
       previousVersionId: sessionNotes.previousVersionId,
       clientFirstName: clients.firstName,
       clientLastName: clients.lastName,
+       clientPreferredName: clients.preferredName,
       clientDateOfBirth: clients.dateOfBirth,
       preSessionBatterySentAt: appointments.preSessionBatterySentAt,
       psqBatteryStatus: sql<string | null>`(

@@ -1,7 +1,7 @@
 import type { loadSessionNoteForPractice } from "@/lib/session-notes/load"
 import type { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
-import { formatClientNameLastFirst } from "@/lib/appointments/format"
 import type { SessionNotePdfData } from "@/lib/session-notes/generate-pdf"
+import { clientNameOnRecord } from "@/lib/clients/client-name"
 
 export async function buildSessionNotePdfData(
   note: NonNullable<Awaited<ReturnType<typeof loadSessionNoteForPractice>>>,
@@ -9,10 +9,7 @@ export async function buildSessionNotePdfData(
 ): Promise<SessionNotePdfData> {
   return {
     clientId: note.clientId,
-    clientName: formatClientNameLastFirst(
-      note.clientFirstName,
-      note.clientLastName
-    ),
+    clientName: clientNameOnRecord({ firstName: note.clientFirstName, preferredName: note.clientPreferredName, lastName: note.clientLastName }),
     dateOfBirth: note.clientDateOfBirth,
     sessionDate: note.sessionDate,
     sessionTime: note.sessionTime,

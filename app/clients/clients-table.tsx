@@ -6,7 +6,7 @@ import { RecordList } from "@/components/shared/record-list"
 import { SearchField } from "@/components/shared/fields"
 import { CLIENT_STATUS_CONFIG } from "@/lib/status"
 import { formatAppointmentDate, formatAppointmentTime } from "@/lib/appointments/format"
-import { formatClientDisplayName } from "@/lib/clients/display-name"
+import { clientFirstNameOnScreen, clientNameMatchesSearch } from "@/lib/clients/client-name"
 import { formatAustralianPhone } from "@/lib/format/phone"
 
 export type ClientRow = {
@@ -48,17 +48,7 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
   const [query, setQuery] = useState("")
 
   const filtered = useMemo(() => {
-    const normalized = query.trim().toLowerCase()
-    if (!normalized) return clients
-
-    return clients.filter((client) => {
-      const fullName = formatClientDisplayName(
-        client.firstName,
-        client.preferredName,
-        client.lastName
-      ).toLowerCase()
-      return fullName.includes(normalized)
-    })
+    return clients.filter((client) => clientNameMatchesSearch(client, query))
   }, [clients, query])
 
   return (
@@ -81,12 +71,11 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
             : "No clients match your search."
         }
         columns={COLUMNS}
-        phoneName={["last", "first"]}
         items={filtered.map((client) => ({
           key: client.clientId,
           href: `/clients/${client.clientId}`,
           cells: {
-            first: client.firstName,
+            first: clientFirstNameOnScreen(client),
             last: client.lastName,
             status: { status: client.clientStatus, statusMap: CLIENT_STATUS_CONFIG },
             next: client.nextAppointmentDate

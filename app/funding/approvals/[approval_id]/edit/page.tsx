@@ -19,6 +19,7 @@ import { PRIVATE_CLAIM_TYPE_NAME } from "@/lib/funding/referral"
 import { and, eq } from "drizzle-orm"
 import { claimTypes } from "@/db/schema"
 import { db } from "@/lib/db"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function EditFundingApprovalPage({
   params,
@@ -75,7 +76,7 @@ export default async function EditFundingApprovalPage({
             claimId: approval.claimId ?? undefined,
           }}
         kicker="Edit funding approval"
-        title={`${approval.clientFirstName} ${approval.clientLastName}`}
+        title={`${clientNameOnScreen({ firstName: approval.clientFirstName, preferredName: approval.clientPreferredName, lastName: approval.clientLastName })}`}
         summary={approval.approvalTypeName ?? undefined}
       />
 

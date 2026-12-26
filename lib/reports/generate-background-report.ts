@@ -1,3 +1,4 @@
+import { clientNameOnRecord } from "@/lib/clients/client-name"
 import { compareEventsChronologically } from "@/lib/client-background/age"
 import { assessAge } from "@/lib/dates/age"
 import { backgroundChecks, type BackgroundCheckTarget } from "@/lib/client-background/checks"
@@ -968,7 +969,11 @@ function pushNumberedSection(
 
 export function generateBackgroundReport(source: BackgroundReportSource): BackgroundReportDraft {
   const first = source.clientFirstName.trim() || "the client"
-  const full = [first, source.clientLastName.trim()].filter(Boolean).join(" ")
+  const full = clientNameOnRecord({
+    firstName: source.clientFirstName,
+    preferredName: null,
+    lastName: source.clientLastName,
+  })
   const voice = voiceFor(
     source.data.demographics.identity.pronouns,
     source.data.demographics.identity.sex,

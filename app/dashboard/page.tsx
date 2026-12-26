@@ -6,10 +6,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { psqListStatus } from "@/lib/session-notes/format"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  formatAppointmentTime,
-  formatClientNameLastFirst,
-} from "@/lib/appointments/format"
+import { formatAppointmentTime } from "@/lib/appointments/format"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import { requirePractitionerContext } from "@/lib/auth"
 import { formatCalendarPeriodLabel } from "@/lib/calendar/dates"
@@ -20,6 +17,7 @@ import {
   loadTodaysAppointments,
 } from "@/lib/dashboard/load"
 import { todayDateString } from "@/lib/dates/practice-time"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function DashboardPage() {
   const context = await requirePractitionerContext()
@@ -59,20 +57,17 @@ export default async function DashboardPage() {
               page="/dashboard"
               empty="No appointments scheduled today."
               columns={[
-                { id: "time", label: "Time", part: "name" },
                 { id: "client", label: "Client", part: "name" },
+                { id: "time", label: "Time", part: "fact" },
                 { id: "location", label: "Location", part: "fact" },
-                { id: "psq", label: "PSQ", part: "status" },
+                { id: "psq", label: "PSQ", part: "second-status" },
               ]}
               items={todaysAppointments.map((appt) => ({
                 key: appt.appointmentId,
                 href: `/appointments/${appt.appointmentId}`,
                 cells: {
                   time: formatAppointmentTime(appt.appointmentTime),
-                  client: formatClientNameLastFirst(
-                    appt.clientFirstName,
-                    appt.clientLastName
-                  ),
+                  client: clientNameOnScreen({ firstName: appt.clientFirstName, preferredName: appt.clientPreferredName, lastName: appt.clientLastName }),
                   location:
                     appt.mode === "online"
                       ? "Online"

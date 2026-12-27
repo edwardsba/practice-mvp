@@ -13,7 +13,6 @@ import {
   updateRelationshipBlockAction,
 } from "@/app/clients/[client_id]/background/actions"
 import { Button } from "@/components/shared/buttons"
-import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
 import {
   TreeAddControl,
   TreeLineRow,
@@ -219,37 +218,17 @@ export function RelationshipTreeSection({
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
   const [ready, setReady] = useState(false)
-  const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [panelDirty, setPanelDirty] = useState(false)
   useEffect(() => setReady(true), [])
-  useEffect(() => {
-    if (!selection) return
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        requestClose()
-      }
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-    // requestClose closes over selection/mode; rebind when those change.
-  }, [selection, mode])
 
   function close() {
     setSelection(null)
     setMode("view")
     setError("")
-    setConfirmDiscard(false)
+    setPanelDirty(false)
   }
 
   function requestClose() {
-    if (
-      selection?.type === "new_relationship_draft" ||
-      selection?.type === "new_person_draft" ||
-      (selection?.type === "person" && mode === "edit") ||
-      (selection?.type === "block" && mode === "edit")
-    ) {
-      setConfirmDiscard(true)
-      return
-    }
     close()
   }
 
@@ -525,6 +504,9 @@ export function RelationshipTreeSection({
                 summary={mode === "view" ? panelShell.summary : undefined}
                 leading={mode === "view" ? panelShell.leading : undefined}
                 onDismiss={requestClose}
+                dirty={panelDirty}
+                saving={saving}
+                error={error || null}
               >
                 {selection.type === "new_relationship_draft" ? (
                   <NewRelationshipPanel
@@ -537,6 +519,7 @@ export function RelationshipTreeSection({
                     saving={saving}
                     onSave={(draft) => void saveNewRelationship(draft)}
                     onCancel={close}
+                    onDirtyChange={setPanelDirty}
                   />
                 ) : selection.type === "new_person_draft" && draftBlock ? (
                   <NewPersonDraftForm
@@ -554,6 +537,7 @@ export function RelationshipTreeSection({
                       )
                     }
                     onCancel={close}
+                    onDirtyChange={setPanelDirty}
                   />
                 ) : selection.type === "person" && person ? (
                   <PersonPanel
@@ -596,6 +580,7 @@ export function RelationshipTreeSection({
                       )
                       if (saved) setMode("view")
                     }}
+                    onDirtyChange={setPanelDirty}
                     onRemove={async () => {
                       const removed = await apply(() =>
                         removeBlockMemberAction(
@@ -641,6 +626,7 @@ export function RelationshipTreeSection({
                     onOpenPerson={(id) =>
                       openPerson(id, mode === "edit" ? "edit" : "view")
                     }
+                    onDirtyChange={setPanelDirty}
                     onSave={async (draft) => {
                       const saved = await apply(() =>
                         updateRelationshipBlockAction(clientId, draft),
@@ -662,11 +648,6 @@ export function RelationshipTreeSection({
               document.body,
             )
           : null}
-        <DiscardChangesDialog
-          open={confirmDiscard}
-          onKeepEditing={() => setConfirmDiscard(false)}
-          onDiscard={close}
-        />
       </SectionCards>
     </div>
   )
@@ -1172,6 +1153,7 @@ function PersonPanel({
   onCancel,
   onOpenBlock,
   onSave,
+  onDirtyChange,
   onRemove,
   onMove,
 }: {
@@ -1191,6 +1173,7 @@ function PersonPanel({
   onCancel: () => void
   onOpenBlock: (blockId: string) => void
   onSave: (draft: PersonDraft) => Promise<void>
+  onDirtyChange?: (dirty: boolean) => void
   onRemove: () => Promise<void>
   onMove: (
     destinationId: string,
@@ -1200,6 +1183,11 @@ function PersonPanel({
 }) {
   const [draft, setDraft] = useState<PersonDraft>(() => draftFromPerson(person))
   useEffect(() => setDraft(draftFromPerson(person)), [person])
+  const personDirty =
+    mode === "edit" && JSON.stringify(draft) !== JSON.stringify(draftFromPerson(person))
+  useEffect(() => {
+    onDirtyChange?.(personDirty)
+  }, [personDirty, onDirtyChange])
   const nodeName =
     person.notKnown && person.blockRole === "parent"
       ? person.blockRoleType === "father"
@@ -1319,6 +1307,7 @@ function BlockPanel({
   onEdit,
   onCancel,
   onSave,
+  onDirtyChange,
   onRemove,
   onOpenPerson,
 }: {
@@ -1332,11 +1321,16 @@ function BlockPanel({
   onEdit: () => void
   onCancel: () => void
   onSave: (draft: RelationshipBlock) => Promise<void>
+  onDirtyChange?: (dirty: boolean) => void
   onRemove: () => Promise<void>
   onOpenPerson: (id: string) => void
 }) {
   const [draft, setDraft] = useState(block)
   useEffect(() => setDraft(block), [block])
+  const blockDirty = mode === "edit" && JSON.stringify(draft) !== JSON.stringify(block)
+  useEffect(() => {
+    onDirtyChange?.(blockDirty)
+  }, [blockDirty, onDirtyChange])
   const removable =
     block.kind !== "biological_parents" &&
     block.kind !== "client_other_children"

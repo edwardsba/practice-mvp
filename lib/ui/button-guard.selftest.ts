@@ -341,6 +341,12 @@ const EXCEPTIONS: {
     reason: "Jump link, not a button action (BT-5).",
   },
   {
+    path: "components/ui/confirm-dialog.tsx",
+    component: "ConfirmDialog",
+    classes: "text-left underline",
+    reason: "Worth-checking jump link, not a button action (BT-5).",
+  },
+  {
     path: "components/funding/claims-funding-page.tsx",
     component: "ApprovalCardBody",
     classes: "text-sm font-medium text-primary hover:underline",
@@ -1232,7 +1238,7 @@ export function checkButtonSource(rel: string, source: string): string[] {
         const panelFooter =
           kind.status === "known" &&
           kind.value === "main" &&
-          owners.includes("SidePanelInfoFooter")
+          owners.includes("SidePanelFooter")
         if (!panelFooter) hits.push(`${rel}: Edit drawn as an ordinary button`)
       }
     }

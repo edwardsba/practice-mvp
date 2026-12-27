@@ -1,3 +1,4 @@
+import { discardChangesCopy } from "@/components/ui/confirm-dialog"
 import { statusColours } from "@/lib/ui/status-colours"
 
 /** How long a section stays softly highlighted after Save in a section form (FM-13). */
@@ -46,11 +47,12 @@ export function discardSectionFormCopy(formTitle: string): {
   confirmLabel: string
 } {
   const name = formTitle.trim() || "this form"
+  const copy = discardChangesCopy()
   return {
-    title: "Discard changes?",
+    title: copy.title,
     description: `Your changes to ${name} won't be saved.`,
-    cancelLabel: "Cancel",
-    confirmLabel: "Discard",
+    cancelLabel: copy.cancelLabel,
+    confirmLabel: copy.confirmLabel,
   }
 }
 

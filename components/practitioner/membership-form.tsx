@@ -2,6 +2,7 @@
 
 import { emptyList, SAVING } from "@/lib/ui/message-words"
 import { useActionState, useEffect, useState } from "react"
+import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { createPracticeInline } from "@/app/practice/actions"
 import { EmptyLine } from "@/components/shared/messages"
@@ -20,6 +21,7 @@ import {
 } from "@/components/shared/fields"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
+import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
 import {
   CardGroup,
   SectionCard,
@@ -81,6 +83,8 @@ export function MembershipForm({
     initialValues?.practiceId ?? practices[0]?.practiceId ?? "",
   )
   const [showCreatePractice, setShowCreatePractice] = useState(false)
+  const [practiceName, setPracticeName] = useState("")
+  const [timezone, setTimezone] = useState("Australia/Sydney")
   const [blocks, setBlocks] = useState<AvailabilityBlockInput[]>(
     initialValues?.availabilityBlocks?.map((block) => ({
       ...block,
@@ -112,6 +116,8 @@ export function MembershipForm({
       ])
       setSelectedPracticeId(createState.practiceId)
       setShowCreatePractice(false)
+      setPracticeName("")
+      setTimezone("Australia/Sydney")
     }
   }, [createState.practiceId, createState.practiceName])
 
@@ -135,41 +141,47 @@ export function MembershipForm({
 
   return (
     <SectionCards>
-      {showCreatePractice && !isEditing ? (
-        <SectionCard title="Create new practice">
-          <form action={createAction} className="space-y-4">
-            <TextField
-              id="inline_practice_name"
-              name="practice_name"
-              label="Practice name"
-              required
-            />
-            <TextField
-              id="inline_timezone"
-              name="timezone"
-              label="Timezone"
-              defaultValue="Australia/Sydney"
-            />
-            
-            <ButtonRow
-          error={createState.error}
-        main={
-          <Button kind="main" type="submit" disabled={createPending}>
-                Create practice
-              </Button>
-        }
-        secondary={
-          <>
-          <Button kind="secondary" type="button" onClick={() => setShowCreatePractice(false)}
-              >
-                Cancel
-              </Button>
-          </>
-        }
-      />
-          </form>
-        </SectionCard>
-      ) : null}
+      {showCreatePractice && !isEditing && typeof document !== "undefined"
+        ? createPortal(
+            <SidePanel
+              title="Create new practice"
+              dirty={Boolean(practiceName.trim()) || timezone !== "Australia/Sydney"}
+              saving={createPending}
+              error={createState.error}
+              onDismiss={() => setShowCreatePractice(false)}
+              footer={
+                <SidePanelFooter
+                  saving={createPending}
+                  error={createState.error}
+                  saveLabel="Create practice"
+                  onSave={() => {
+                    const form = document.getElementById("create-practice-form")
+                    if (form instanceof HTMLFormElement) form.requestSubmit()
+                  }}
+                />
+              }
+            >
+              <form id="create-practice-form" action={createAction} className="space-y-4">
+                <TextField
+                  id="inline_practice_name"
+                  name="practice_name"
+                  label="Practice name"
+                  required
+                  value={practiceName}
+                  onChange={setPracticeName}
+                />
+                <TextField
+                  id="inline_timezone"
+                  name="timezone"
+                  label="Timezone"
+                  value={timezone}
+                  onChange={setTimezone}
+                />
+              </form>
+            </SidePanel>,
+            document.body
+          )
+        : null}
 
       <SectionCard
         title={
@@ -212,9 +224,7 @@ export function MembershipForm({
                           setShowCreatePractice((current) => !current)
                         }
                       >
-                        {showCreatePractice
-                          ? "Cancel new practice"
-                          : "Create new practice"}
+                        Create new practice
                       </Button>
                     }
                   >

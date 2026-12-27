@@ -2,6 +2,7 @@
 
 import { PdfViewer } from "@/components/documents/pdf-viewer"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { FullSizeView } from "@/components/shared/full-size"
 import { SAVING } from "@/lib/ui/message-words"
 
 function HiddenFields({ fields }: { fields?: Record<string, string> }) {
@@ -54,12 +55,14 @@ export function DocumentPreviewModal({
     savePending || Boolean(saveAndDownloadPending) || Boolean(saveAndSendPending)
 
   return (
-    <div className="no-print fixed inset-0 z-50 mt-0! flex min-h-0 flex-col bg-background/95 backdrop-blur-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
-        <div>
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <p className="text-sm text-muted-foreground">{description}</p>
-        </div>
+    <FullSizeView
+      title={title}
+      description={description}
+      onClose={onCancel}
+      closeDisabled={Boolean(cancelDisabled) || anyPending}
+      pending={anyPending}
+      error={anyPending ? null : error}
+      footer={
         <ButtonRow
           pending={anyPending}
           error={anyPending ? null : error}
@@ -114,10 +117,9 @@ export function DocumentPreviewModal({
             </Button>,
           ]}
         />
-      </div>
-      <div className="min-h-0 flex-1 overflow-hidden p-4">
-        <PdfViewer pdfBase64={pdfBase64} title={title} />
-      </div>
-    </div>
+      }
+    >
+      <PdfViewer pdfBase64={pdfBase64} title={title} />
+    </FullSizeView>
   )
 }

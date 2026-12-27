@@ -7,6 +7,8 @@
 
 import { useMemo, type ReactNode } from "react"
 
+import { useSidePanelDismiss } from "@/components/shared/side-panel-dismiss"
+
 import {
   createAppointment,
   updateAppointment,
@@ -178,6 +180,7 @@ function ProfessionalRecordForm({
   onCreateRelated,
   relatedChoice,
 }: RecordFormRenderProps) {
+  const dismiss = useSidePanelDismiss()
   const action = useMemo(
     () => saveProfessionalAction.bind(null, practiceId, undefined, null),
     [practiceId]
@@ -226,7 +229,7 @@ function ProfessionalRecordForm({
           : null
       }
       onDirtyChange={onDirtyChange}
-      onCancel={onCancel}
+      onCancel={() => (dismiss ?? onCancel)()}
       onSaved={(professional) => {
         onSaved({
           id: professional.professionalId,
@@ -248,6 +251,7 @@ function OrganisationRecordForm({
   onCancel,
   onDirtyChange,
 }: RecordFormRenderProps) {
+  const dismiss = useSidePanelDismiss()
   const action = useMemo(
     () =>
       saveProfessionalOrganisationAction.bind(
@@ -271,7 +275,7 @@ function OrganisationRecordForm({
       action={action}
       initialValues={initialValues}
       onDirtyChange={onDirtyChange}
-      onCancel={onCancel}
+      onCancel={() => (dismiss ?? onCancel)()}
       onSaved={(organisation: SavedOrganisationSummary) => {
         onSaved({
           id: organisation.organisationId,
@@ -294,6 +298,7 @@ function AppointmentRecordForm({
   relatedChoice,
   onDeleted,
 }: RecordFormRenderProps) {
+  const dismiss = useSidePanelDismiss()
   const context = formContext as AppointmentFormContext & {
     appointment?: AppointmentLoaded["appointment"] | null
   }
@@ -361,7 +366,7 @@ function AppointmentRecordForm({
       onCreateRelated={onCreateRelated}
       relatedChoice={relatedChoice}
       onDirtyChange={onDirtyChange}
-      onCancel={onCancel}
+      onCancel={() => (dismiss ?? onCancel)()}
       onDeleted={onDeleted}
       onSaved={(saved) => {
         const details =
@@ -386,6 +391,7 @@ function ClientRecordFormEntry({
   onCancel,
   onDirtyChange,
 }: RecordFormRenderProps) {
+  const dismiss = useSidePanelDismiss()
   return (
     <ClientRecordForm
       onSaved={(saved) => {
@@ -397,7 +403,7 @@ function ClientRecordFormEntry({
           lastName: saved.lastName,
         })
       }}
-      onCancel={onCancel}
+      onCancel={() => (dismiss ?? onCancel)()}
       onDirtyChange={onDirtyChange}
     />
   )

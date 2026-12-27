@@ -5,7 +5,6 @@ import { createPortal } from "react-dom"
 import { ChevronRight } from "lucide-react"
 
 import { saveRelationshipPersonDraftAction } from "@/app/clients/[client_id]/background/actions"
-import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
 import { SingleChoiceField, TextField } from "@/components/client-background/fields"
 import { FieldClientAnswer } from "@/components/client-background/client-answer-line"
 import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
@@ -122,7 +121,7 @@ export function InterviewIntimateSection({
   const [showOtherInput, setShowOtherInput] = useState(false)
   const [placementValue, setPlacementValue] = useState("")
   const [placementForKey, setPlacementForKey] = useState<string | null>(null)
-  const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [panelDirty, setPanelDirty] = useState(false)
 
   const placementOptions: PlacementOption[] = useMemo(() => {
     if (panel?.type === "add_child") {
@@ -148,15 +147,6 @@ export function InterviewIntimateSection({
     setReady(true)
   }, [])
 
-  useEffect(() => {
-    if (!panel) return
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") requestClosePanel()
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-    // requestClosePanel closes over panel; rebind when panel changes.
-  }, [panel])
 
   function openStatusPanel() {
     setError("")
@@ -173,18 +163,10 @@ export function InterviewIntimateSection({
     setError("")
     setPlacementValue("")
     setShowOtherInput(false)
-    setConfirmDiscard(false)
+    setPanelDirty(false)
   }
 
   function requestClosePanel() {
-    if (
-      panel?.type === "add_partner" ||
-      panel?.type === "add_previous_partner" ||
-      panel?.type === "add_child"
-    ) {
-      setConfirmDiscard(true)
-      return
-    }
     closePanel()
   }
 
@@ -461,6 +443,9 @@ export function InterviewIntimateSection({
               title={panelShell.title}
               summary={panelShell.summary}
               onDismiss={requestClosePanel}
+              dirty={panelDirty}
+              saving={busy}
+              error={error || null}
             >
               {panel.type === "status" ? (
                 <StatusPickerPanel
@@ -495,6 +480,7 @@ export function InterviewIntimateSection({
                   contextLine="Adding a partner to the current relationship"
                   onSave={(draft) => void createPartnerFromPrompt(draft, "client_current")}
                   onCancel={closePanel}
+                  onDirtyChange={setPanelDirty}
                 />
               ) : panel.type === "add_previous_partner" ? (
                 <NewPersonDraftForm
@@ -506,6 +492,7 @@ export function InterviewIntimateSection({
                   contextLine="Adding a former partner"
                   onSave={(draft) => void createPartnerFromPrompt(draft, "client_previous")}
                   onCancel={closePanel}
+                  onDirtyChange={setPanelDirty}
                 />
               ) : panel.type === "add_child" ? (
                 <NewPersonDraftForm
@@ -521,6 +508,7 @@ export function InterviewIntimateSection({
                   hideContextStrip
                   onSave={(draft) => void createChildFromPrompt(draft)}
                   onCancel={closePanel}
+                  onDirtyChange={setPanelDirty}
                 />
               ) : null}
             </RelationshipPanelShell>,
@@ -528,14 +516,6 @@ export function InterviewIntimateSection({
           )
         : null}
 
-      <DiscardChangesDialog
-        open={confirmDiscard}
-        onKeepEditing={() => setConfirmDiscard(false)}
-        onDiscard={() => {
-          setConfirmDiscard(false)
-          closePanel()
-        }}
-      />
     </div>
   )
 }

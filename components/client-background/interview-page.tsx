@@ -1,8 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Notice } from "@/components/shared/messages"
-import { couldNot, COMPLETING } from "@/lib/ui/message-words"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   useCallback,
   useEffect,
@@ -40,23 +39,14 @@ import {
   writeSectionOpenState,
 } from "@/components/client-background/interview-section-open"
 import { InterviewYnLine } from "@/components/client-background/interview-yn-line"
-import {
-  scrollToBackgroundCheck,
-  WorthCheckingLinks,
-} from "@/components/client-background/worth-checking"
+import { scrollToBackgroundCheck } from "@/components/client-background/worth-checking"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
 import { SectionProgressChips } from "@/components/shared/section-progress-chips"
 import { BackButton } from "@/components/ui/back-button"
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import { ConfirmDialog } from "@/components/ui/confirm-dialog"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { ConfirmDialog, discardChangesCopy } from "@/components/ui/confirm-dialog"
+import { UserMessage } from "@/lib/ui/user-message"
 import type { StressorsCategoryKey } from "@/lib/assessments/definitions/stressors"
 import { formatStressorsDate } from "@/lib/assessments/stressors-summary"
 import { backgroundSelfReportToClientBackground } from "@/lib/background-questionnaire/to-client-background"
@@ -301,7 +291,6 @@ export function InterviewPage({
   const [worthCheckingOpen, setWorthCheckingOpen] = useState(false)
   const [worthChecks, setWorthChecks] = useState<BackgroundCheck[]>([])
   const [completing, setCompleting] = useState(false)
-  const [completeError, setCompleteError] = useState<string | null>(null)
   const [historyEntryBusy, setHistoryEntryBusy] = useState(false)
   const [undoEntryConfirm, setUndoEntryConfirm] = useState<{
     fieldKey: string
@@ -929,21 +918,18 @@ export function InterviewPage({
       } satisfies BackgroundCheck
     })
     setWorthChecks([...base, ...contradictionChecks])
-    setCompleteError(null)
     setWorthCheckingOpen(true)
   }
 
   async function finishComplete() {
     setCompleting(true)
-    setCompleteError(null)
     const result = await completeBackgroundInterviewAction(
       clientId,
       selfReport?.resultId ?? null,
     )
     if (result.error) {
       setCompleting(false)
-      setCompleteError(result.error)
-      return
+      throw new UserMessage(result.error)
     }
     router.push(`/clients/${clientId}/background`)
   }
@@ -1388,9 +1374,9 @@ export function InterviewPage({
             window.history.pushState({ interviewHeldGuard: true }, "")
           }
         }}
-        title="Discard changes?"
+        title={discardChangesCopy().title}
         description={DISCARD_HELD_DESCRIPTION}
-        cancelLabel="Cancel"
+        cancelLabel="Keep editing"
         confirmLabel="Discard"
         tone="destructive"
         onConfirm={() => {
@@ -1439,88 +1425,46 @@ export function InterviewPage({
         }}
       />
 
-      <Dialog
+      <ConfirmDialog
         open={notFinishedOpen}
         onOpenChange={(next) => {
           if (!next) setNotFinishedOpen(false)
         }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Not finished</DialogTitle>
-            <DialogDescription>
-              {formatSectionList(
-                notFinishedSections.map(interviewSectionDisplayNumber),
-              )}{" "}
-              {notFinishedSections.length === 1 ? "isn't" : "aren't"} confirmed
-              yet. Answer any questions left, press Confirm section, then press
-              Complete again.
-            </DialogDescription>
-          </DialogHeader>
-          <ButtonRow
-            main={
-              <Button
-                kind="secondary"
-                type="button"
-                onClick={() => {
-                  setNotFinishedOpen(false)
-                  openSections(notFinishedSections)
-                }}
-              >
-                Go back
-              </Button>
-            }
-          />
-        </DialogContent>
-      </Dialog>
+        title="Not finished"
+        description={`${formatSectionList(
+          notFinishedSections.map(interviewSectionDisplayNumber),
+        )} ${
+          notFinishedSections.length === 1 ? "isn't" : "aren't"
+        } confirmed yet. Answer any questions left, press Confirm section, then press Complete again.`}
+        confirmLabel="Go back"
+        singleButton
+        tone="default"
+        onConfirm={() => {
+          openSections(notFinishedSections)
+        }}
+      />
 
-      <Dialog
+      <ConfirmDialog
         open={worthCheckingOpen}
         onOpenChange={(next) => !completing && setWorthCheckingOpen(next)}
-      >
-        <DialogContent className="max-h-[85dvh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Complete background interview</DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            Complete this background interview?
-          </p>
-          {worthChecks.length > 0 ? (
-            <Notice tone="attention" heading={`Worth checking (${worthChecks.length})`}>
-              <div className="mt-2">
-                <WorthCheckingLinks
-                  checks={worthChecks}
-                  onJump={(check) => {
-                    setWorthCheckingOpen(false)
-                    jumpToCheck(check)
-                  }}
-                />
-              </div>
-            </Notice>
-          ) : null}
-          
-          <ButtonRow
-          error={completing ? null : completeError}
-            pending={completing}
-            main={
-              <Button
-                kind="main"
-                type="button"
-                pending={completing}
-                pendingWords={COMPLETING}
-                onClick={() => void finishComplete()}
-              >
-                Complete
-              </Button>
-            }
-            secondary={
-              <Button kind="secondary" type="button" onClick={() => setWorthCheckingOpen(false)}>
-                Cancel
-              </Button>
-            }
-          />
-        </DialogContent>
-      </Dialog>
+        title="Complete background interview"
+        description="Complete this background interview?"
+        confirmLabel="Complete"
+        tone="default"
+        worthChecking={
+          worthChecks.length > 0
+            ? {
+                heading: `Worth checking (${worthChecks.length})`,
+                links: worthChecks.map((check) => ({
+                  key: check.id,
+                  label: check.message,
+                  onSelect: () => jumpToCheck(check),
+                })),
+              }
+            : undefined
+        }
+        onConfirm={() => finishComplete()}
+      />
     </div>
   )
 }

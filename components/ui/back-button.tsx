@@ -167,7 +167,8 @@ function BackButtonInner({
         }}
         title={discardTitle ?? copy.title}
         description={discardDescription ?? copy.description}
-        confirmLabel={copy.confirmLabel}
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
         onConfirm={() => {
           const href = pendingHref ?? target.href
           setPendingHref(null)

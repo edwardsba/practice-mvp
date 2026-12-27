@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type * as PdfJsLib from "pdfjs-dist"
 
 import { ActionWithMessage, StatusLine } from "@/components/shared/messages"
@@ -89,19 +89,24 @@ export function PdfViewer({
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading"
   )
-  const downloadUrl = useMemo(() => {
-    if (typeof URL.createObjectURL !== "function") return null
-    const bytes = base64ToUint8Array(pdfBase64)
-    const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" })
-    return URL.createObjectURL(blob)
-  }, [pdfBase64])
+  const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!downloadUrl) return
-    return () => {
-      URL.revokeObjectURL(downloadUrl)
+    if (typeof URL.createObjectURL !== "function") {
+      return
     }
-  }, [downloadUrl])
+    const bytes = base64ToUint8Array(pdfBase64)
+    const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" })
+    const url = URL.createObjectURL(blob)
+    const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0) as unknown as number
+    const frame = raf(() => setDownloadUrl(url))
+    return () => {
+      if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(frame)
+      else clearTimeout(frame)
+      URL.revokeObjectURL(url)
+      setDownloadUrl(null)
+    }
+  }, [pdfBase64])
 
   useEffect(() => {
     let cancelled = false

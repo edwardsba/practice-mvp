@@ -720,6 +720,9 @@ export function RelationshipPanelShell({
   leading,
   context,
   footer,
+  dirty = false,
+  saving = false,
+  error,
   children,
 }: {
   ariaLabel: string
@@ -729,6 +732,9 @@ export function RelationshipPanelShell({
   leading?: ReactNode
   context?: ReactNode
   footer?: ReactNode
+  dirty?: boolean
+  saving?: boolean
+  error?: string | null
   children: ReactNode
 }) {
   return (
@@ -740,6 +746,9 @@ export function RelationshipPanelShell({
       onDismiss={onDismiss}
       context={context}
       footer={footer}
+      dirty={dirty}
+      saving={saving}
+      error={error}
     >
       {children}
     </SidePanel>

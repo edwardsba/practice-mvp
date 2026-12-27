@@ -1,10 +1,10 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { ContextStrip } from "@/components/client-background/context-strip"
-import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
 import { SingleChoiceField, TextField } from "@/components/client-background/fields"
+import { useSidePanelDismiss } from "@/components/shared/side-panel-dismiss"
 import { FlexibleDateField } from "@/components/shared/date-fields"
 import { RelationshipEditFooter } from "@/components/client-background/relationship-edit-footer"
 import {
@@ -82,6 +82,7 @@ export function NewRelationshipPanel({
   saving = false,
   onSave,
   onCancel,
+  onDirtyChange,
 }: {
   kind: BlockKind
   parentSide?: "mother" | "father" | ""
@@ -91,10 +92,11 @@ export function NewRelationshipPanel({
   saving?: boolean
   onSave: (draft: NewRelationshipDraftSave) => void | Promise<void>
   onCancel: () => void
+  onDirtyChange?: (dirty: boolean) => void
 }) {
   const [blockDraft, setBlockDraft] = useState(() => draftBlock(kind, parentSide))
   const [personDraft, setPersonDraft] = useState<PersonDraft>(emptyPersonDraft)
-  const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const dismiss = useSidePanelDismiss()
   const isArrangement = kind === "caregiver_arrangement"
   const context = resolveFormContext(
     {
@@ -128,9 +130,13 @@ export function NewRelationshipPanel({
     Boolean(personDraft.dateOfBirth.trim()) ||
     Boolean(personDraft.healthStatus)
 
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+  }, [dirty, onDirtyChange])
+
   function requestClose() {
-    if (dirty) {
-      setConfirmDiscard(true)
+    if (dismiss) {
+      dismiss()
       return
     }
     onCancel()
@@ -209,14 +215,6 @@ export function NewRelationshipPanel({
             person: personDraft,
           })
         }
-      />
-      <DiscardChangesDialog
-        open={confirmDiscard}
-        onKeepEditing={() => setConfirmDiscard(false)}
-        onDiscard={() => {
-          setConfirmDiscard(false)
-          onCancel()
-        }}
       />
     </div>
   )

@@ -13,7 +13,7 @@ import assert from "node:assert/strict"
 import { useState } from "react"
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import { RelationshipEditFooter } from "@/components/client-background/relationship-edit-footer"
+import { SidePanelFooter } from "@/components/shared/side-panel"
 import { DocumentMenu } from "@/components/shared/document-menu"
 import { TextField } from "@/components/shared/fields"
 import { ActionWithMessage } from "@/components/shared/messages"
@@ -36,23 +36,28 @@ function PanelForm() {
   const [saving, setSaving] = useState(false)
   return (
     <SidePanel
-      variant="section-form"
       title="Details"
       saving={saving}
       error={error}
-      onSave={() => {
-        setError(null)
-        setSaving(true)
-        window.setTimeout(() => {
-          void import("react").then(({ act }) => {
-            void act(() => {
-              setSaving(false)
-              setError(couldNot("save"))
-            })
-          })
-        }, 30)
-      }}
       onDismiss={() => {}}
+      footer={
+        <SidePanelFooter
+          saving={saving}
+          error={error}
+          onSave={() => {
+            setError(null)
+            setSaving(true)
+            window.setTimeout(() => {
+              void import("react").then(({ act }) => {
+                void act(() => {
+                  setSaving(false)
+                  setError(couldNot("save"))
+                })
+              })
+            }, 30)
+          }}
+        />
+      }
     >
       <div>
         {Array.from({ length: 12 }, (_, index) => (
@@ -237,7 +242,7 @@ async function main() {
         error={error}
         onDismiss={() => {}}
         footer={
-          <RelationshipEditFooter
+          <SidePanelFooter
             onCancel={() => {}}
             onSave={() => setError(couldNot("save"))}
           />
@@ -268,6 +273,8 @@ async function main() {
   const download = find("link", downloadPdfInstead())
   assert.equal(download.getAttribute("download"), "Session note.pdf")
   assert.ok(download.getAttribute("href"))
+  await tap(download)
+  assert.ok(download.getAttribute("href"), "download still works after the click")
   assert.ok(download.compareDocumentPosition(document.querySelector('[role="alert"]')!) & Node.DOCUMENT_POSITION_PRECEDING)
   await close()
 

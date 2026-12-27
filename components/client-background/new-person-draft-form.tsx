@@ -1,9 +1,9 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 
-import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
 import { SingleChoiceField } from "@/components/shared/fields"
+import { useSidePanelDismiss } from "@/components/shared/side-panel-dismiss"
 import {
   PersonFields,
   emptyPersonDraft,
@@ -51,6 +51,7 @@ export function NewPersonDraftForm({
   name: confirmName,
   onSave,
   onCancel,
+  onDirtyChange,
 }: {
   /** Null for History unplaced-person drafts. */
   block: RelationshipBlock | null
@@ -76,6 +77,7 @@ export function NewPersonDraftForm({
   name?: string
   onSave: (draft: PersonDraft) => void | Promise<void>
   onCancel: () => void
+  onDirtyChange?: (dirty: boolean) => void
 }) {
   const siblingDefault =
     role === "sibling" && block ? siblingTypesForBlock(block.kind)[0] ?? "" : ""
@@ -85,8 +87,8 @@ export function NewPersonDraftForm({
     blockRoleType: initialDraft?.blockRoleType ?? siblingDefault,
   }
   const [draft, setDraft] = useState<PersonDraft>(() => seed)
-  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const dismiss = useSidePanelDismiss()
   const partnerName = block ? firstPartnerGivenName(people, block.relationshipBlockId) : ""
   const dirty = JSON.stringify(draft) !== JSON.stringify(seed)
   const canSave = personDraftHasRequiredContent(draft)
@@ -122,9 +124,13 @@ export function NewPersonDraftForm({
     }
   }, [block?.relationshipBlockId, draft, role])
 
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+  }, [dirty, onDirtyChange])
+
   function requestClose() {
-    if (dirty) {
-      setConfirmDiscard(true)
+    if (dismiss) {
+      dismiss()
       return
     }
     onCancel()
@@ -222,14 +228,6 @@ export function NewPersonDraftForm({
         saveDisabled={!canSave || (Boolean(placementOptions?.length) && !placementValue)}
         onCancel={requestClose}
         onSave={() => void onSave(draft)}
-      />
-      <DiscardChangesDialog
-        open={confirmDiscard}
-        onKeepEditing={() => setConfirmDiscard(false)}
-        onDiscard={() => {
-          setConfirmDiscard(false)
-          onCancel()
-        }}
       />
       {confirmName && onDelete ? (
         <ConfirmDialog

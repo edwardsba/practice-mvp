@@ -31,8 +31,7 @@ import {
   type RecordTypeId,
 } from "@/components/shared/record-panel/record-types"
 import { AddButton } from "@/components/shared/buttons"
-import { SidePanel } from "@/components/shared/side-panel"
-import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
 import { SearchField } from "@/components/shared/fields"
 import { messageForUser } from "@/lib/ui/user-message"
 
@@ -53,6 +52,7 @@ type SharedProps = {
   onChosen?: (id: string) => boolean | Promise<boolean>
   onClose: () => void
   onDeleted?: (id: string) => void
+  onSavedRecord?: (id: string) => void
   error?: string | null
 }
 
@@ -300,8 +300,9 @@ export function RecordPanel(props: RecordPanelProps) {
         title: saved.title,
         details: saved.details,
       })
+      props.onSavedRecord?.(saved.id)
     },
-    []
+    [props]
   )
   const saveRelated = useCallback(
     (saved: {
@@ -345,8 +346,6 @@ export function RecordPanel(props: RecordPanelProps) {
   if (!open) return null
 
   const shownError = localError ?? props.error ?? null
-  const discardLevel = state.discardLevel === 2 ? relatedEntry : entry
-  const discardCopy = (discardLevel ?? entry).discardCopy()
   const relatedChoice = state.relatedApplied
   const primaryDetails =
     state.primary.recordId && primaryLoaded?.id === state.primary.recordId
@@ -396,13 +395,35 @@ export function RecordPanel(props: RecordPanelProps) {
     return relatedDetailsTitle ?? relatedEntry.addTitle
   }
 
+  function leavePrimary() {
+    dispatch({ type: "set-dirty", dirty: false, level: 1 })
+    dispatch({ type: "request-close" })
+  }
+
+  function leaveRelated() {
+    dispatch({ type: "set-dirty", dirty: false, level: 2 })
+    dispatch({ type: "dismiss-related" })
+  }
+
+  const primaryDirty = state.primary.step === "form" && state.primary.dirty
+  const relatedDirty = Boolean(
+    state.secondary && state.secondary.step === "form" && state.secondary.dirty
+  )
+
   return (
     <>
       <SidePanel
         title={primaryTitle()}
-        dirty={false}
+        dirty={primaryDirty}
         error={state.primary.step === "form" ? null : shownError}
-        onDismiss={() => dispatch({ type: "request-close" })}
+        onDismiss={leavePrimary}
+        footer={
+          state.primary.step === "details" ? (
+            <SidePanelFooter onEdit={startEdit} error={shownError} />
+          ) : state.primary.step === "choose" ? (
+            <SidePanelFooter onCancel={leavePrimary} error={shownError} />
+          ) : undefined
+        }
       >
         <PanelBody>
           {state.primary.step === "choose" && props.mode === "choose" ? (
@@ -485,10 +506,9 @@ export function RecordPanel(props: RecordPanelProps) {
 
       {state.secondary && relatedEntry ? (
         <SidePanel
-          variant="section-form"
           title={relatedTitle()}
-          dirty={false}
-          onDismiss={dismissRelated}
+          dirty={relatedDirty}
+          onDismiss={leaveRelated}
         >
           {state.secondary.step === "form" ? (
             relatedFormLoad ? (
@@ -515,18 +535,6 @@ export function RecordPanel(props: RecordPanelProps) {
           )}
         </SidePanel>
       ) : null}
-
-      <ConfirmDialog
-        open={state.discardOpen}
-        onOpenChange={(next) => {
-          if (!next) dispatch({ type: "cancel-discard" })
-        }}
-        title={discardCopy.title}
-        description={discardCopy.description}
-        confirmLabel={discardCopy.confirmLabel}
-        cancelLabel={discardCopy.cancelLabel}
-        onConfirm={() => dispatch({ type: "confirm-discard" })}
-      />
     </>
   )
 }

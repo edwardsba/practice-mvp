@@ -19,7 +19,7 @@ import {
   LivingFieldsEditor,
   OccupationFieldsEditor,
 } from "@/components/client-background/demographics-section"
-import { SidePanel } from "@/components/shared/side-panel"
+import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import type {
   EducationFields,
@@ -71,13 +71,18 @@ function SectionValuePanel<T>({
 
   return createPortal(
     <SidePanel
-      variant="section-form"
       title={title}
       dirty={dirty}
       saving={saving}
-      onSave={() => void handleSave()}
       error={error}
       onDismiss={onClose}
+      footer={
+        <SidePanelFooter
+          saving={saving}
+          error={error}
+          onSave={() => void handleSave()}
+        />
+      }
     >
       <div className="space-y-4 pb-4">
         {children(draft, setDraft)}
@@ -296,13 +301,18 @@ export function LivingSituationPanel({
 
   return createPortal(
     <SidePanel
-      variant="section-form"
       title="Living situation"
       dirty={dirty}
       saving={saving}
-      onSave={() => void handleSave()}
       error={error}
       onDismiss={onClose}
+      footer={
+        <SidePanelFooter
+          saving={saving}
+          error={error}
+          onSave={() => void handleSave()}
+        />
+      }
     >
       <div className="space-y-4 pb-4">
         <LivingFieldsEditor

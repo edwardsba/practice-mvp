@@ -71,14 +71,17 @@ export function CardCornerButton({
   onClick,
   expanded,
   disabled,
+  buttonRef,
 }: {
   children: ReactNode
   onClick: () => void
   expanded?: boolean
   disabled?: boolean
+  buttonRef?: Ref<HTMLButtonElement>
 }) {
   return (
     <button
+      ref={buttonRef}
       type="button"
       className={cardCornerLook}
       aria-expanded={expanded}

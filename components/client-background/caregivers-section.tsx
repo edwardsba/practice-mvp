@@ -41,8 +41,7 @@ import {
   treeLayer3MetaClassName,
   treeLayer3TitleClassName,
 } from "@/components/client-background/tree-levels"
-import { SidePanel } from "@/components/shared/side-panel"
-import { RemoveEntry } from "@/components/shared/buttons"
+import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   BIOLOGICAL_PARENTS_STATUS_OPTIONS,
@@ -141,6 +140,7 @@ export function CaregiversSection({
 }) {
   const router = useRouter()
   const [panel, setPanel] = useState<ActivePanel>(null)
+  const [panelDirty, setPanelDirty] = useState(false)
 
   const bioBlock = useMemo(
     () => blocks.find((block) => block.kind === "biological_parents") ?? null,
@@ -391,6 +391,7 @@ export function CaregiversSection({
               ariaLabel={panel.role === "sibling" ? "New sibling" : "New caregiver"}
               title={panel.role === "sibling" ? "New sibling" : "New caregiver"}
               onDismiss={() => setPanel(null)}
+              dirty={panelDirty}
             >
               <AddArrangementPersonBody
                 clientId={clientId}
@@ -402,6 +403,7 @@ export function CaregiversSection({
                   setPanel(null)
                 }}
                 onCancel={() => setPanel(null)}
+                onDirtyChange={setPanelDirty}
               />
             </RelationshipPanelShell>,
             document.body
@@ -526,13 +528,18 @@ function WhoRaisedYouPanel({
 
   return createPortal(
     <SidePanel
-      variant="section-form"
       title="Who raised you"
       dirty={dirty}
       saving={saving}
-      onSave={() => void handleSave()}
       error={error}
       onDismiss={onClose}
+      footer={
+        <SidePanelFooter
+          saving={saving}
+          error={error}
+          onSave={() => void handleSave()}
+        />
+      }
     >
       <div className="space-y-3 pb-4">
         <p className="text-sm text-muted-foreground">
@@ -649,13 +656,18 @@ function BiologicalParentsStatusPanel({
 
   return createPortal(
     <SidePanel
-      variant="section-form"
       title="Biological parents' relationship"
       dirty={dirty}
       saving={saving}
-      onSave={() => void handleSave()}
       error={error}
       onDismiss={onClose}
+      footer={
+        <SidePanelFooter
+          saving={saving}
+          error={error}
+          onSave={() => void handleSave()}
+        />
+      }
     >
       <div className="space-y-5 pb-4">
         <SingleChoiceField
@@ -760,19 +772,22 @@ function ArrangementEditPanel({
     <>
       {createPortal(
         <SidePanel
-          variant="section-form"
           title={title}
           dirty={dirty}
           saving={saving}
-          onSave={() => void handleSave()}
           error={error}
           onDismiss={onClose}
+          footer={
+            <SidePanelFooter
+              saving={saving}
+              error={error}
+              onSave={() => void handleSave()}
+              onRemove={() => setConfirmRemove(true)}
+            />
+          }
         >
           <div className="space-y-5 pb-4">
             <BlockFields block={draft} locked={false} onChange={setDraft} />
-            <div className="border-t pt-4">
-              <RemoveEntry entry={title} disabled={saving} onClick={() => setConfirmRemove(true)} />
-            </div>
           </div>
         </SidePanel>,
         document.body
@@ -796,6 +811,7 @@ function AddArrangementPersonBody({
   people,
   onSaved,
   onCancel,
+  onDirtyChange,
 }: {
   clientId: string
   block: RelationshipBlock
@@ -803,6 +819,7 @@ function AddArrangementPersonBody({
   people: RelationshipRecord[]
   onSaved: (result: EditorStateResult) => void
   onCancel: () => void
+  onDirtyChange?: (dirty: boolean) => void
 }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -846,6 +863,7 @@ function AddArrangementPersonBody({
       saving={saving}
       onSave={(draft) => void save(draft)}
       onCancel={onCancel}
+      onDirtyChange={onDirtyChange}
     />
   )
 }
@@ -929,13 +947,18 @@ function CaregiverPersonEditPanel({
 
   return createPortal(
     <SidePanel
-      variant="section-form"
       title={title}
       dirty={dirty}
       saving={saving}
-      onSave={() => void handleSave()}
       error={error}
       onDismiss={onClose}
+      footer={
+        <SidePanelFooter
+          saving={saving}
+          error={error}
+          onSave={() => void handleSave()}
+        />
+      }
     >
       <div className="space-y-5 pb-4">
         {requirePlacement ? (

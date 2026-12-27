@@ -18,7 +18,6 @@ import {
   type SaveMedicareInterviewState,
 } from "@/app/clients/[client_id]/background/actions"
 import { LivingFieldsEditor } from "@/components/client-background/demographics-section"
-import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
 import { EmergencyContactsSection } from "@/components/emergency-contacts/emergency-contacts-section"
 import { FundingApprovalForm } from "@/components/funding/funding-approval-form"
 import { MedicareFields } from "@/components/funding/medicare-fields"
@@ -53,52 +52,31 @@ export function InterviewEditorShell({
   error?: string | null
   children: ReactNode
 }) {
-  const [discardOpen, setDiscardOpen] = useState(false)
-
-  function requestClose() {
-    if (saving) return
-    if (onSave && dirty) {
-      setDiscardOpen(true)
-      return
-    }
-    onClose()
-  }
-
   if (typeof document === "undefined") return null
-  return (
-    <>
-      {createPortal(
-        <SidePanel
-          title={title}
-          summary={summary}
-          onDismiss={requestClose}
-          footer={
-            onSave ? (
-              <SidePanelFooter
-                saving={saving}
-                saveLabel="Save"
-                error={error}
-                onCancel={requestClose}
-                onSave={onSave}
-              />
-            ) : (
-              <SidePanelFooter saveLabel="Done" onSave={onClose} />
-            )
-          }
-        >
-          {children}
-        </SidePanel>,
-        document.body
-      )}
-      <DiscardChangesDialog
-        open={discardOpen}
-        onDiscard={() => {
-          setDiscardOpen(false)
-          onClose()
-        }}
-        onKeepEditing={() => setDiscardOpen(false)}
-      />
-    </>
+  return createPortal(
+    <SidePanel
+      title={title}
+      summary={summary}
+      dirty={Boolean(onSave && dirty)}
+      saving={saving}
+      error={error}
+      onDismiss={onClose}
+      footer={
+        onSave ? (
+          <SidePanelFooter
+            saving={saving}
+            saveLabel="Save"
+            error={error}
+            onSave={onSave}
+          />
+        ) : (
+          <SidePanelFooter saveLabel="Done" onSave={onClose} />
+        )
+      }
+    >
+      {children}
+    </SidePanel>,
+    document.body
   )
 }
 

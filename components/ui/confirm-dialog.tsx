@@ -3,6 +3,7 @@
 import { useRef, useState } from "react"
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { Notice } from "@/components/shared/messages"
 import { confirmingWords, couldNotConfirm } from "@/lib/ui/message-words"
 import {
   Dialog,
@@ -19,17 +20,26 @@ export function discardChangesCopy(): {
   title: string
   description: string
   confirmLabel: string
+  cancelLabel: string
 } {
   return {
     title: "Discard changes?",
     description: "You have unsaved changes. Discard them, or keep editing.",
     confirmLabel: "Discard",
+    cancelLabel: "Keep editing",
   }
+}
+
+export type ConfirmWorthCheckingLink = {
+  key: string
+  label: string
+  onSelect: () => void
 }
 
 /**
  * One shared "are you sure" dialog for the whole app (PN-5).
- * Escape or tapping outside cancels. Focus starts on Cancel.
+ * Escape or tapping outside cancels. Focus starts on Cancel, or on the one
+ * button when there is nothing to confirm.
  */
 export function ConfirmDialog({
   open,
@@ -39,9 +49,11 @@ export function ConfirmDialog({
   items,
   confirmLabel,
   cancelLabel = "Cancel",
+  singleButton = false,
   onConfirm,
   tone = "destructive",
   requireText,
+  worthChecking,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -51,15 +63,24 @@ export function ConfirmDialog({
   items?: readonly string[]
   confirmLabel: string
   cancelLabel?: string
+  /** One button only, when there is nothing to confirm. */
+  singleButton?: boolean
   onConfirm: () => void | Promise<void>
   tone?: "destructive" | "default"
   /** User must type this exact word before the action is enabled (e.g. "DELETE"). */
   requireText?: string
+  /** Worth-checking links, drawn by the shared Notice. A tap closes the pop-up and runs onSelect. */
+  worthChecking?: {
+    heading: string
+    links: readonly ConfirmWorthCheckingLink[]
+  }
 }) {
   const cancelRef = useRef<HTMLButtonElement>(null)
+  const confirmRef = useRef<HTMLButtonElement>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [typed, setTyped] = useState("")
+  const oneButton = singleButton
 
   function resetLocalState() {
     setPending(false)
@@ -97,7 +118,8 @@ export function ConfirmDialog({
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           resetLocalState()
-          cancelRef.current?.focus()
+          if (oneButton) confirmRef.current?.focus()
+          else cancelRef.current?.focus()
         }}
       >
         <DialogHeader>
@@ -122,6 +144,26 @@ export function ConfirmDialog({
           </ul>
         ) : null}
 
+        {worthChecking && worthChecking.links.length > 0 ? (
+          <Notice
+            tone="attention"
+            heading={worthChecking.heading}
+            items={worthChecking.links.map((link) => (
+              <button
+                key={link.key}
+                type="button"
+                className="text-left underline"
+                onClick={() => {
+                  handleOpenChange(false)
+                  link.onSelect()
+                }}
+              >
+                {link.label}
+              </button>
+            ))}
+          />
+        ) : null}
+
         {requireText ? (
           <TextField
             id="confirm_dialog_require_text"
@@ -133,23 +175,13 @@ export function ConfirmDialog({
           />
         ) : null}
 
-        <ButtonRow
-          error={error}
-          pending={pending}
-          main={
-            tone === "destructive" ? (
+        {oneButton ? (
+          <ButtonRow
+            error={error}
+            pending={pending}
+            main={
               <Button
-                kind="delete"
-                type="button"
-                disabled={!requireOk}
-                pending={pending}
-                pendingWords={confirmingWords(confirmLabel)}
-                onClick={() => void handleConfirm()}
-              >
-                {confirmLabel}
-              </Button>
-            ) : (
-              <Button
+                ref={confirmRef}
                 kind="main"
                 type="button"
                 disabled={!requireOk}
@@ -159,19 +191,51 @@ export function ConfirmDialog({
               >
                 {confirmLabel}
               </Button>
-            )
-          }
-          secondary={
-            <Button
-              ref={cancelRef}
-              kind="secondary"
-              type="button"
-              onClick={() => handleOpenChange(false)}
-            >
-              {cancelLabel}
-            </Button>
-          }
-        />
+            }
+          />
+        ) : (
+          <ButtonRow
+            error={error}
+            pending={pending}
+            main={
+              tone === "destructive" ? (
+                <Button
+                  ref={confirmRef}
+                  kind="delete"
+                  type="button"
+                  disabled={!requireOk}
+                  pending={pending}
+                  pendingWords={confirmingWords(confirmLabel)}
+                  onClick={() => void handleConfirm()}
+                >
+                  {confirmLabel}
+                </Button>
+              ) : (
+                <Button
+                  ref={confirmRef}
+                  kind="main"
+                  type="button"
+                  disabled={!requireOk}
+                  pending={pending}
+                  pendingWords={confirmingWords(confirmLabel)}
+                  onClick={() => void handleConfirm()}
+                >
+                  {confirmLabel}
+                </Button>
+              )
+            }
+            secondary={
+              <Button
+                ref={cancelRef}
+                kind="secondary"
+                type="button"
+                onClick={() => handleOpenChange(false)}
+              >
+                {cancelLabel}
+              </Button>
+            }
+          />
+        )}
       </DialogContent>
     </Dialog>
   )

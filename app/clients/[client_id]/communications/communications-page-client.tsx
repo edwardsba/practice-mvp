@@ -3,6 +3,7 @@
 import { PageHeader } from "@/components/shared/page-header"
 
 import { useEffect, useState } from "react"
+import { createPortal } from "react-dom"
 
 import { CommunicationPreferencesCard } from "@/app/clients/[client_id]/communication-preferences-card"
 import { ActionWithMessage } from "@/components/shared/messages"
@@ -20,12 +21,7 @@ import { StatusBadge } from "@/components/ui/status-badge"
 import { COMMUNICATION_STATUS_CONFIG } from "@/lib/status"
 import { statusColours } from "@/lib/ui/status-colours"
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { SidePanel } from "@/components/shared/side-panel"
 import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
 import { formatCommunicationTemplateType } from "@/lib/communications/format"
 import type { QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
@@ -170,23 +166,21 @@ export function CommunicationsPageClient({
         }))}
       />
 
-      <Dialog
-        open={selectedCommunication !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setSelectedCommunication(null)
-          }
-        }}
-      >
-        <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
-          {selectedCommunication ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>
-                  Communication — {formatTitleDate(selectedCommunication.sentAt)}
-                </DialogTitle>
-              </DialogHeader>
-
+      {selectedCommunication && typeof document !== "undefined"
+        ? createPortal(
+            <SidePanel
+              title={`Communication — ${formatTitleDate(selectedCommunication.sentAt)}`}
+              onDismiss={() => setSelectedCommunication(null)}
+              footer={
+                <ButtonRow
+                  main={
+                    <Button kind="secondary" type="button" onClick={() => setSelectedCommunication(null)}>
+                      Close
+                    </Button>
+                  }
+                />
+              }
+            >
               <div>
                 <DetailList>
                   <DetailLine
@@ -254,18 +248,10 @@ export function CommunicationsPageClient({
                   ) : null}
                 </DetailList>
               </div>
-
-              <ButtonRow
-                main={
-                  <Button kind="secondary" type="button" onClick={() => setSelectedCommunication(null)}>
-                    Close
-                  </Button>
-                }
-              />
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+            </SidePanel>,
+            document.body
+          )
+        : null}
 
       {templateVariables ? (
         <SendEmailPanel

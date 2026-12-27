@@ -11,8 +11,8 @@ import {
   TickField,
 } from "@/components/shared/fields"
 import { EmptyValue } from "@/components/shared/details"
-import { Button, ButtonRow, IconButton } from "@/components/shared/buttons"
-import { SidePanel } from "@/components/shared/side-panel"
+import { IconButton } from "@/components/shared/buttons"
+import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
 import {
   childTypesForBlock,
   rolesForBlock,
@@ -685,27 +685,17 @@ export function MoveStep({
         ) : null}
         
       </div>
-      <ButtonRow error={error}
-          pending={saving}
-          main={
-            <Button
-              kind="main"
-              type="button"
-              disabled={!ready || chosenRole === ""}
-              onClick={() => {
-                if (chosenRole === "") return
-                void onMove(blockId, chosenRole, chosenType)
-              }}
-            >
-              Move
-            </Button>
-          }
-          secondary={
-            <Button kind="secondary" type="button" onClick={onCancel}>
-              Cancel
-            </Button>
-          }
-        />
+      <SidePanelFooter
+        saving={saving}
+        saveDisabled={!ready || chosenRole === ""}
+        saveLabel="Move"
+        error={error}
+        onCancel={onCancel}
+        onSave={() => {
+          if (chosenRole === "") return
+          void onMove(blockId, chosenRole, chosenType)
+        }}
+      />
     </>
   )
 }

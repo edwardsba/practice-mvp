@@ -4,6 +4,7 @@ import * as React from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { XIcon } from "lucide-react"
 
+import { LayerBoundary } from "@/components/shared/layer-boundary"
 import { overlayCloseLook } from "@/lib/ui/button-look"
 import { dialogScrimClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
@@ -51,12 +52,16 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  contentRef,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content>) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  contentRef?: React.Ref<React.ComponentRef<typeof DialogPrimitive.Content>>
+}) {
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
+        ref={contentRef}
         data-slot="dialog-content"
         className={cn(
           "fixed top-[50%] left-[50%] z-50 grid w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto rounded-xl border bg-background p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-lg duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
@@ -64,7 +69,7 @@ function DialogContent({
         )}
         {...props}
       >
-        {children}
+        <LayerBoundary>{children}</LayerBoundary>
         <DialogPrimitive.Close className={`${overlayCloseLook} top-2 right-2`} aria-label="Close">
           <XIcon className="size-4" />
         </DialogPrimitive.Close>

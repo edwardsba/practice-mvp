@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react"
 
+import { LayerBoundary } from "@/components/shared/layer-boundary"
 import { useOverlayLayer } from "@/components/shared/overlay-stack"
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
@@ -79,6 +80,7 @@ export function ConfirmDialog({
 }) {
   const cancelRef = useRef<HTMLButtonElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [typed, setTyped] = useState("")
@@ -116,13 +118,15 @@ export function ConfirmDialog({
     kind: "popup",
     active: open,
     trapTab: false,
-    root: () => document.querySelector<HTMLElement>('[data-slot="dialog-content"]'),
+    root: () => contentRef.current,
     onEscape: () => handleOpenChange(false),
   })
 
   return (
+    <LayerBoundary>
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
+        contentRef={contentRef}
         className="max-w-md"
         onEscapeKeyDown={(event) => {
           event.preventDefault()
@@ -250,5 +254,6 @@ export function ConfirmDialog({
         )}
       </DialogContent>
     </Dialog>
+    </LayerBoundary>
   )
 }

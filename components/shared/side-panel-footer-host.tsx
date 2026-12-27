@@ -6,10 +6,16 @@ import { createContext, useContext } from "react"
 export const SidePanelFooterHostContext = createContext<{
   host: HTMLElement | null
   formId: string
+  title: string
   claim: () => void
   release: () => void
+  /** False when the panel already draws its own footer. */
+  acceptFormRows: boolean
 } | null>(null)
 
 export function useSidePanelFooterHost() {
   return useContext(SidePanelFooterHostContext)
 }
+
+/** Set while SidePanelFooter draws its row, so that row belongs in the footer. */
+export const SidePanelFooterRowContext = createContext(false)

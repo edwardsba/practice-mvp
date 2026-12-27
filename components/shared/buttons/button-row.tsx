@@ -4,6 +4,8 @@ import {
   Children,
   cloneElement,
   isValidElement,
+  useCallback,
+  useContext,
   useLayoutEffect,
   useRef,
   useState,
@@ -16,7 +18,10 @@ import { ActionError } from "@/components/shared/messages"
 import { ButtonRowContext } from "@/components/shared/buttons/button-row-context"
 import { useSidePanelDismiss } from "@/components/shared/side-panel-dismiss"
 import { useSidePanelError } from "@/components/shared/side-panel-error"
-import { useSidePanelFooterHost } from "@/components/shared/side-panel-footer-host"
+import {
+  SidePanelFooterRowContext,
+  useSidePanelFooterHost,
+} from "@/components/shared/side-panel-footer-host"
 import {
   buttonRowLook,
   buttonRowMainSlotLook,
@@ -24,11 +29,16 @@ import {
   buttonRowSecondarySlotLook,
 } from "@/lib/ui/button-look"
 
+function isErrorOnly(main: ReactNode, secondary: ReactNode | ReactNode[] | undefined, remove: ReactNode) {
+  const extras = secondary == null ? [] : Children.toArray(secondary)
+  return main == null && extras.length === 0 && remove == null
+}
+
 /**
  * The only layout for buttons (BT-8).
  * Main is first in the document so Enter in a form presses it, and so a
  * screen reader meets Save before Cancel. The phone stack matches that order.
- * Inside a side panel the row is drawn in the panel footer (PN-2).
+ * Inside a side panel the form's row is drawn in the panel footer (PN-2).
  */
 export function ButtonRow({
   main,
@@ -45,26 +55,39 @@ export function ButtonRow({
 }) {
   const panel = useSidePanelError()
   const footer = useSidePanelFooterHost()
+  const footerRow = useContext(SidePanelFooterRowContext)
   const dismiss = useSidePanelDismiss()
-  const anchorRef = useRef<HTMLSpanElement>(null)
+  const anchorRef = useRef<HTMLSpanElement | null>(null)
+  const [formRow, setFormRow] = useState(false)
   const [formId, setFormId] = useState<string | null>(null)
   if (panel) panel.claim()
   const shownError = error ?? (panel && !panel.pending ? panel.error : null)
   const shownPending = pending || Boolean(panel?.pending)
   const extras = secondary == null ? [] : Children.toArray(secondary)
+  const errorOnly = isErrorOnly(main, secondary, remove)
+  const portal = Boolean(footer?.host) && !errorOnly && (footerRow || (formRow && Boolean(footer?.acceptFormRows)))
+
+  const holdAnchor = useCallback(
+    (node: HTMLSpanElement | null) => {
+      if (!node) return
+      anchorRef.current = node
+      const form = node.closest("form")
+      const nextFormRow = Boolean(form && node.parentElement === form)
+      setFormRow((current) => (current === nextFormRow ? current : nextFormRow))
+      if (form && footer) {
+        if (!form.id) form.id = footer.formId
+        const id = form.id
+        setFormId((current) => (current === id ? current : id))
+      }
+    },
+    [footer],
+  )
 
   useLayoutEffect(() => {
-    if (!footer?.host) return
+    if (!footer?.host || !portal) return
     footer.claim()
-    const form = anchorRef.current?.closest("form")
-    if (form) {
-      if (!form.id) form.id = footer.formId
-      setFormId(form.id)
-    } else {
-      setFormId(null)
-    }
     return () => footer.release()
-  }, [footer])
+  }, [footer, portal])
 
   const submitMain =
     formId && isValidElement(main)
@@ -75,7 +98,7 @@ export function ButtonRow({
       : main
 
   const cancelSecondary =
-    footer && dismiss
+    portal && dismiss
       ? extras.map((item) => {
           if (!isValidElement(item)) return item
           const label = (item.props as { children?: ReactNode }).children
@@ -111,11 +134,11 @@ export function ButtonRow({
     </ButtonRowContext.Provider>
   )
 
-  if (!footer) return row
+  if (!footer || errorOnly) return row
   return (
     <>
-      <span ref={anchorRef} hidden />
-      {footer.host ? createPortal(row, footer.host) : null}
+      <span ref={holdAnchor} hidden />
+      {portal && footer.host ? createPortal(row, footer.host) : portal ? null : row}
     </>
   )
 }

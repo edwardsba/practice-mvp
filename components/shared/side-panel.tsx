@@ -15,9 +15,14 @@ import { Button, ButtonRow, IconButton } from "@/components/shared/buttons"
 import { useOverlayLayer } from "@/components/shared/overlay-stack"
 import { SidePanelDismissContext, useSidePanelDismiss } from "@/components/shared/side-panel-dismiss"
 import { SidePanelErrorContext } from "@/components/shared/side-panel-error"
-import { SidePanelFooterHostContext } from "@/components/shared/side-panel-footer-host"
+import { LayerBoundary } from "@/components/shared/layer-boundary"
+import {
+  SidePanelFooterHostContext,
+  SidePanelFooterRowContext,
+} from "@/components/shared/side-panel-footer-host"
 import { ConfirmDialog, discardChangesCopy } from "@/components/ui/confirm-dialog"
 import { resolveReturnFocusTarget } from "@/lib/ui/section-form-panel"
+import { InternalError } from "@/lib/ui/user-message"
 import { SAVING } from "@/lib/ui/message-words"
 import { sidePanelScrimClass } from "@/lib/ui/status-colours"
 
@@ -87,7 +92,7 @@ export function SidePanel({
     current.onDismiss()
   }
 
-  const { panelsBefore } = useOverlayLayer({
+  const { id: overlayId, panelsBefore } = useOverlayLayer({
     kind: "panel",
     root: () => rootRef.current,
     trapTab: true,
@@ -133,11 +138,21 @@ export function SidePanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount/unmount only; callbacks via ref
   }, [])
 
-  const claim = useCallback(() => setClaimed((count) => count + 1), [])
-  const release = useCallback(() => setClaimed((count) => Math.max(0, count - 1)), [])
+  const claimedRef = useRef(0)
+  const claim = useCallback(() => {
+    claimedRef.current += 1
+    if (claimedRef.current > 1 && process.env.NODE_ENV !== "production") {
+      throw new InternalError(`Two button rows claimed the footer of ${title}`)
+    }
+    setClaimed(claimedRef.current)
+  }, [title])
+  const release = useCallback(() => {
+    claimedRef.current = Math.max(0, claimedRef.current - 1)
+    setClaimed(claimedRef.current)
+  }, [])
   const hostValue = useMemo(
-    () => ({ host: footerHost, formId, claim, release }),
-    [footerHost, formId, claim, release],
+    () => ({ host: footerHost, formId, title, claim, release, acceptFormRows: footer == null }),
+    [footerHost, formId, title, claim, release, footer],
   )
 
   const discardCopy = discardChangesCopy()
@@ -159,11 +174,12 @@ export function SidePanel({
   const showFooter = footer != null || claimed > 0 || Boolean(panelError)
 
   return (
+    <LayerBoundary>
     <SidePanelDismissContext.Provider value={requestDismiss}>
       <SidePanelErrorContext.Provider value={errorContext}>
         <div
           ref={rootRef}
-          data-overlay-id=""
+          data-overlay-id={overlayId}
           className="fixed inset-0 z-50 mt-0! h-dvh"
         >
           <button
@@ -182,14 +198,14 @@ export function SidePanel({
             className="absolute inset-y-0 right-0 flex h-dvh w-full animate-[side-panel-in_200ms_ease-out] flex-col bg-background shadow-xl outline-none sm:w-[560px]"
           >
             <style>{`@keyframes side-panel-in { from { transform: translateX(100%); } to { transform: translateX(0); } }`}</style>
-            <header className="flex shrink-0 items-center gap-3 border-b px-4 py-3">
+            <header className="flex shrink-0 items-start gap-3 border-b px-4 py-3">
               {isSecond ? (
                 <>
                   <IconButton name="Back" disabled={saving} onClick={() => requestDismiss()}>
                     <ArrowLeft className="size-4" />
                   </IconButton>
                   {leading ? <div className="shrink-0">{leading}</div> : null}
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 pt-[calc((2.75rem-1lh)/2)]">
                     <h2 id={titleId} className="text-lg font-semibold leading-snug break-words">
                       {title}
                     </h2>
@@ -198,8 +214,8 @@ export function SidePanel({
                 </>
               ) : (
                 <>
-                  {leading ? <div className="shrink-0">{leading}</div> : null}
-                  <div className="min-w-0 flex-1">
+                  {leading ? <div className="flex h-11 shrink-0 items-center">{leading}</div> : null}
+                  <div className="min-w-0 flex-1 pt-[calc((2.75rem-1lh)/2)]">
                     <h2 id={titleId} className="text-lg font-semibold leading-snug break-words">
                       {title}
                     </h2>
@@ -224,30 +240,35 @@ export function SidePanel({
               </SidePanelFooterHostContext.Provider>
             </div>
             <div
-              className={showFooter ? "shrink-0 border-t p-4" : "hidden"}
+              className={showFooter ? "flex shrink-0 flex-col gap-3 border-t p-4" : "hidden"}
               data-panel-footer=""
             >
               {fallbackError ? <ButtonRow error={panelError} /> : null}
-              <div ref={footerRef}>{footer}</div>
-              <div ref={setFooterHost} />
+              <SidePanelFooterRowContext.Provider value={true}>
+                <div ref={footerRef}>{footer}</div>
+              </SidePanelFooterRowContext.Provider>
+              <div ref={setFooterHost} className="flex flex-col gap-3" />
             </div>
           </aside>
         </div>
-        <ConfirmDialog
-          open={discardOpen}
-          onOpenChange={setDiscardOpen}
-          title={discardCopy.title}
-          description={discardCopy.description}
-          cancelLabel="Keep editing"
-          confirmLabel="Discard"
-          tone="destructive"
-          onConfirm={() => {
-            setDiscardOpen(false)
-            stateRef.current.onDismiss()
-          }}
-        />
+        <LayerBoundary>
+          <ConfirmDialog
+            open={discardOpen}
+            onOpenChange={setDiscardOpen}
+            title={discardCopy.title}
+            description={discardCopy.description}
+            cancelLabel="Keep editing"
+            confirmLabel="Discard"
+            tone="destructive"
+            onConfirm={() => {
+              setDiscardOpen(false)
+              stateRef.current.onDismiss()
+            }}
+          />
+        </LayerBoundary>
       </SidePanelErrorContext.Provider>
     </SidePanelDismissContext.Provider>
+    </LayerBoundary>
   )
 }
 
@@ -282,6 +303,7 @@ export function SidePanelFooter({
   const cancel = onCancel ?? dismiss ?? undefined
   if (onEdit) {
     return (
+      <SidePanelFooterRowContext.Provider value={true}>
       <ButtonRow
         error={error}
         main={
@@ -291,10 +313,12 @@ export function SidePanelFooter({
         }
         secondary={extra}
       />
+      </SidePanelFooterRowContext.Provider>
     )
   }
   const doneOnly = saveLabel === "Done" && !onCancel
   return (
+    <SidePanelFooterRowContext.Provider value={true}>
     <ButtonRow
       pending={saving}
       error={saving ? null : error}
@@ -332,5 +356,6 @@ export function SidePanelFooter({
         ) : undefined
       }
     />
+    </SidePanelFooterRowContext.Provider>
   )
 }

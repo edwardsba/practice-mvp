@@ -20,7 +20,8 @@ import {
   type PersonDraft,
 } from "@/components/client-background/relationship-panel-shared"
 import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
-import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
+import { AddButton } from "@/components/shared/buttons"
+import { SidePanelFooter } from "@/components/shared/side-panel"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import {
   blockHeadingNeedsStatusAttention,
@@ -456,7 +457,6 @@ export function InterviewIntimateSection({
                   showOtherInput={showOtherInput}
                   onOtherDetail={setStatusOther}
                   busy={busy}
-                  error={error}
                   onSelect={(status) => void selectStatus(status)}
                 />
               ) : panel.type === "add_to" && addToBlock ? (
@@ -583,7 +583,6 @@ function StatusPickerPanel({
   showOtherInput,
   onOtherDetail,
   busy,
-  error,
   onSelect,
 }: {
   recorded: ClientRelationshipStatusValue
@@ -593,7 +592,6 @@ function StatusPickerPanel({
   showOtherInput: boolean
   onOtherDetail: (value: string) => void
   busy: boolean
-  error: string
   onSelect: (status: ClientRelationshipStatus) => void
 }) {
   return (
@@ -634,11 +632,6 @@ function StatusPickerPanel({
           />
         ) : null}
       </div>
-      {error ? (
-        <div className="border-t p-4">
-          <ButtonRow error={error} />
-        </div>
-      ) : null}
     </div>
   )
 }
@@ -729,16 +722,7 @@ function AddToBlockPanel({
           <ChevronRight className="size-5 opacity-70" aria-hidden />
         </button>
       </div>
-      <div className="border-t p-4">
-        <ButtonRow
-          error={error}
-          secondary={
-            <Button kind="secondary" type="button" onClick={onCancel}>
-              Cancel
-            </Button>
-          }
-        />
-      </div>
+      <SidePanelFooter error={error || null} onCancel={onCancel} />
     </div>
   )
 }

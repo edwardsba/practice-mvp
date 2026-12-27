@@ -3,13 +3,53 @@
 import * as React from "react"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 
+import { LayerBoundary } from "@/components/shared/layer-boundary"
+import { useOverlayLayer } from "@/components/shared/overlay-stack"
 import { cn } from "@/lib/utils"
 import { CheckIcon, ChevronRightIcon } from "lucide-react"
 
+const DropdownMenuLayerContext = React.createContext<((node: HTMLDivElement | null) => void) | null>(null)
+
 function DropdownMenu({
+  open,
+  defaultOpen,
+  onOpenChange,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-  return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(Boolean(defaultOpen))
+  const isOpen = open ?? uncontrolledOpen
+  const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const setContent = React.useCallback((node: HTMLDivElement | null) => {
+    contentRef.current = node
+  }, [])
+  const changeRef = React.useRef(onOpenChange)
+  React.useLayoutEffect(() => {
+    changeRef.current = onOpenChange
+  })
+
+  function setOpen(next: boolean) {
+    if (open === undefined) setUncontrolledOpen(next)
+    changeRef.current?.(next)
+  }
+
+  useOverlayLayer({
+    kind: "menu",
+    active: isOpen,
+    trapTab: false,
+    root: () => contentRef.current,
+    onEscape: () => setOpen(false),
+  })
+
+  return (
+    <DropdownMenuLayerContext.Provider value={setContent}>
+      <DropdownMenuPrimitive.Root
+        data-slot="dropdown-menu"
+        open={isOpen}
+        onOpenChange={setOpen}
+        {...props}
+      />
+    </DropdownMenuLayerContext.Provider>
+  )
 }
 
 function DropdownMenuPortal({
@@ -31,24 +71,36 @@ function DropdownMenuTrigger({
   )
 }
 
-function DropdownMenuContent({
+const DropdownMenuContent = React.forwardRef<
+  React.ComponentRef<typeof DropdownMenuPrimitive.Content>,
+  React.ComponentProps<typeof DropdownMenuPrimitive.Content>
+>(function DropdownMenuContent({
   className,
   align = "start",
   sideOffset = 4,
+  children,
   ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+}, ref) {
+  const setContent = React.useContext(DropdownMenuLayerContext)
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
+        ref={(node) => {
+          setContent?.(node)
+          if (typeof ref === "function") ref(node)
+          else if (ref) ref.current = node
+        }}
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         align={align}
         className={cn("z-50 max-h-(--radix-dropdown-menu-content-available-height) w-(--radix-dropdown-menu-trigger-width) min-w-32 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:overflow-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95", className )}
         {...props}
-      />
+      >
+        <LayerBoundary>{children}</LayerBoundary>
+      </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
   )
-}
+})
 
 function DropdownMenuGroup({
   ...props

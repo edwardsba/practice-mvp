@@ -38,6 +38,31 @@ function isSelftest(rel: string): boolean {
   return rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")
 }
 
+function fullScreenLayer(classes: string[]): boolean {
+  const set = new Set(classes)
+  if (!set.has("fixed")) return false
+  if (set.has("inset-0") || set.has("inset-[0]") || set.has("inset-[0px]")) return true
+  if (set.has("inset-x-0") && set.has("inset-y-0")) return true
+  if ((set.has("h-screen") || set.has("h-dvh") || set.has("min-h-screen") || set.has("min-h-dvh")) && (set.has("w-screen") || set.has("w-full"))) {
+    return true
+  }
+  return set.has("top-0") && set.has("right-0") && set.has("bottom-0") && set.has("left-0")
+}
+
+/** Existing component lookups, listed for Ben. Each jumps to a part already on the page. */
+const GET_ELEMENT_EXCEPTIONS: Record<string, string> = {
+  "components/client-background/interview-page.tsx": "Scrolls to the interview section already on the page.",
+  "components/email-templates/email-template-form.tsx": "Focuses the message box already on the page.",
+  "components/funding/claims-funding-page.tsx": "Scrolls to the hash target already on the page.",
+  "components/assessments/form/client-questionnaire-form.tsx": "Scrolls to the question already on the page.",
+  "components/assessments/practitioner-assessment-form.tsx": "Scrolls to the section already on the page.",
+  "components/client-background/worth-checking.tsx": "Scrolls to the worth-checking item already on the page.",
+  "components/client-background/client-background-page.tsx": "Scrolls to the background section already on the page.",
+  "components/assessments/form/list-entry-input.tsx": "Focuses the list entry already on the page.",
+  "app/q/client-assessment-form.tsx": "Scrolls to the client section already on the page.",
+  "app/clients/[client_id]/edit/scroll-to-open-panel.tsx": "Scrolls to the open panel already on the page.",
+}
+
 function specifierHits(specifier: string): string | null {
   const clean = specifier.replace(/\\/g, "/")
   if (DIALOG_IMPORT.test(clean) || clean.endsWith("/dialog") || clean === "./dialog") {
@@ -144,12 +169,12 @@ export function checkPanelSource(rel: string, source: string): string[] {
       if (modal && modal.status !== "absent") {
         hits.push(`${rel}: aria-modal`)
       }
-      if (element.classNames.some((name) => name.includes("fixed") && name.includes("inset-0"))) {
+      if (fullScreenLayer(element.classNames)) {
         hits.push(`${rel}: fixed inset-0`)
       }
     }
     for (const text of stringLiterals(parsed)) {
-      if (/\bfixed\b/.test(text) && /\binset-0\b/.test(text)) {
+      if (fullScreenLayer(text.split(/\s+/))) {
         hits.push(`${rel}: fixed inset-0`)
       }
     }
@@ -268,23 +293,27 @@ export function checkPanelSource(rel: string, source: string): string[] {
         node.arguments[0].text === "keydown"
       ) {
         const host = node.expression.expression
-        if (ts.isIdentifier(host) && (host.text === "window" || host.text === "globalThis")) {
+        if (
+          ts.isIdentifier(host) &&
+          (host.text === "window" || host.text === "document" || host.text === "globalThis")
+        ) {
           hits.push(`${rel}: keydown listener outside the overlay stack`)
         }
+      }
+      if (
+        ts.isBinaryExpression(node) &&
+        node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        ts.isPropertyAccessExpression(node.left) &&
+        node.left.name.text === "onkeydown"
+      ) {
+        hits.push(`${rel}: keydown listener outside the overlay stack`)
       }
       ts.forEachChild(node, visitKeys)
     }
     visitKeys(parsed.sf)
   }
 
-  const panelFile =
-    collectJsxElements(parsed).some(
-      (element) =>
-        element.realName === "SidePanel" ||
-        element.realName === "RecordPanel" ||
-        element.realName === "SidePanelFooter",
-    ) || /SidePanel|RecordPanel/.test(source)
-  if (panelFile) {
+  if ((rel.startsWith("components/") || rel.startsWith("app/")) && !GET_ELEMENT_EXCEPTIONS[rel]) {
     const visitSubmit = (node: ts.Node) => {
       if (
         ts.isCallExpression(node) &&
@@ -303,6 +332,27 @@ export function checkPanelSource(rel: string, source: string): string[] {
       ts.forEachChild(node, visitSubmit)
     }
     visitSubmit(parsed.sf)
+  }
+
+  const layerFiles = new Set([
+    "components/shared/side-panel.tsx",
+    "components/ui/confirm-dialog.tsx",
+    "components/shared/full-size/full-size-view.tsx",
+    "components/ui/dialog.tsx",
+    "components/ui/dropdown-menu.tsx",
+  ])
+  if (layerFiles.has(rel) && !source.includes("LayerBoundary")) {
+    hits.push(`${rel}: layer without the shared boundary`)
+  }
+  if (rel === "components/shared/overlay-stack.ts") {
+    const layoutAt = source.indexOf("useLayoutEffect")
+    const registerAt = source.indexOf("registerOverlay(")
+    const stateAt = source.indexOf("useState")
+    if (layoutAt < 0 || registerAt < 0 || (stateAt >= 0 && stateAt < registerAt && source.slice(stateAt, registerAt).includes("registerOverlay"))) {
+      hits.push(`${rel}: stack registration outside a layout effect`)
+    }
+  } else if (source.includes("registerOverlay(")) {
+    hits.push(`${rel}: stack registration outside a layout effect`)
   }
 
   const localButtonBodies = new Set<string>()
@@ -574,6 +624,54 @@ const PLANTS: Plant[] = [
     rel: "components/broken.tsx",
     source: `export function P({ open }: { open: boolean }) { const [value, setValue] = useState(""); if (!open) return null; return <SidePanel title="A" onDismiss={() => {}}>{value}{setValue.name}</SidePanel> }`,
     reason: "form state stays when the panel is closed",
+  },
+  {
+    name: "fixed edges",
+    rel: "components/broken.tsx",
+    source: `export function Box() { return <div className="fixed top-0 right-0 bottom-0 left-0" /> }`,
+    reason: "fixed inset-0",
+  },
+  {
+    name: "fixed inset axes",
+    rel: "components/broken.tsx",
+    source: `export function Box() { return <div className="fixed inset-x-0 inset-y-0" /> }`,
+    reason: "fixed inset-0",
+  },
+  {
+    name: "fixed inset arbitrary",
+    rel: "components/broken.tsx",
+    source: `export function Box() { return <div className="fixed inset-[0]" /> }`,
+    reason: "fixed inset-0",
+  },
+  {
+    name: "document keydown",
+    rel: "components/broken.tsx",
+    source: `export function P() { document.addEventListener("keydown", () => {}) }`,
+    reason: "keydown listener outside the overlay stack",
+  },
+  {
+    name: "onkeydown assignment",
+    rel: "components/broken.tsx",
+    source: `export function P() { window.onkeydown = () => {} }`,
+    reason: "keydown listener outside the overlay stack",
+  },
+  {
+    name: "getElementById in a component",
+    rel: "components/broken.tsx",
+    source: `export function P() { return document.getElementById("x") }`,
+    reason: "document.getElementById",
+  },
+  {
+    name: "layer without boundary",
+    rel: "components/ui/dialog.tsx",
+    source: `export function DialogContent() { return <div /> }`,
+    reason: "layer without the shared boundary",
+  },
+  {
+    name: "stack registration in state",
+    rel: "components/shared/overlay-stack.ts",
+    source: `export function useOverlayLayer() { useState(() => { registerOverlay({}) }) }`,
+    reason: "stack registration outside a layout effect",
   },
 ]
 

@@ -10,6 +10,7 @@ import {
 import { X } from "lucide-react"
 
 import { ButtonRow, IconButton } from "@/components/shared/buttons"
+import { LayerBoundary } from "@/components/shared/layer-boundary"
 import { useOverlayLayer } from "@/components/shared/overlay-stack"
 import { resolveReturnFocusTarget } from "@/lib/ui/section-form-panel"
 
@@ -90,6 +91,7 @@ export function FullSizeView({
   }, [])
 
   return (
+    <LayerBoundary>
     <div
       ref={rootRef}
       role="dialog"
@@ -129,5 +131,6 @@ export function FullSizeView({
         </div>
       ) : null}
     </div>
+    </LayerBoundary>
   )
 }

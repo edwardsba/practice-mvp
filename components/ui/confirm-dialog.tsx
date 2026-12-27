@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react"
 
+import { useOverlayLayer } from "@/components/shared/overlay-stack"
+
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { Notice } from "@/components/shared/messages"
 import { confirmingWords, couldNotConfirm } from "@/lib/ui/message-words"
@@ -110,11 +112,21 @@ export function ConfirmDialog({
   }
 
   const requireOk = !requireText || typed === requireText
+  useOverlayLayer({
+    kind: "popup",
+    active: open,
+    trapTab: false,
+    root: () => document.querySelector<HTMLElement>('[data-slot="dialog-content"]'),
+    onEscape: () => handleOpenChange(false),
+  })
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         className="max-w-md"
+        onEscapeKeyDown={(event) => {
+          event.preventDefault()
+        }}
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           resetLocalState()

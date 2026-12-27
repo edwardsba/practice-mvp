@@ -147,8 +147,30 @@ export function NewRelationshipPanel({
   }
 
   return (
-    <div data-form-id={NEW_RELATIONSHIP_FORM_ID} className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+    <form
+      data-form-id={NEW_RELATIONSHIP_FORM_ID}
+      className="space-y-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!canSave) return
+        void onSave({
+          kind,
+          parentSide,
+          block: {
+            status: blockDraft.status,
+            statusDetail: blockDraft.statusDetail,
+            arrangementType: blockDraft.arrangementType,
+            arrangementDetail: blockDraft.arrangementDetail,
+            startedOn: blockDraft.startedOn,
+            endedOn: blockDraft.endedOn,
+            childrenAnswer: blockDraft.childrenAnswer,
+            siblingsAnswer: blockDraft.siblingsAnswer,
+          },
+          person: personDraft,
+        })
+      }}
+    >
+      <div className="space-y-4">
         <ContextStrip lines={context.lines} readOnly />
         <PanelGroup title={isArrangement ? "Arrangement" : "Relationship"} index={0}>
           <BlockFields
@@ -216,7 +238,7 @@ export function NewRelationshipPanel({
           })
         }
       />
-    </div>
+    </form>
   )
 }
 

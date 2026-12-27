@@ -354,7 +354,7 @@ const EXCEPTIONS: {
   },
   {
     path: "components/shared/record-panel/record-panel.tsx",
-    component: "RecordPanel",
+    component: "RecordPanelOpen",
     classes: "flex min-h-11 w-full items-center justify-between rounded-md border px-3 text-left text-sm",
     reason: "Record picker result row (BT-11).",
   },

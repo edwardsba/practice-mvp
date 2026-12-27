@@ -236,9 +236,9 @@ const EXCEPTIONS: Exception[] = [
   },
   {
     file: "app/clients/[client_id]/assessments/import-sage-sr-dialog.tsx",
-    component: "ImportSageSrDialog",
+    component: "ImportSageSrPanel",
     classes: "space-y-3 rounded-lg border p-3",
-    reason: "inside a pop-up",
+    reason: "inside a side panel",
   },
   {
     file: "app/clients/[client_id]/assessments/start/start-assessment-list.tsx",

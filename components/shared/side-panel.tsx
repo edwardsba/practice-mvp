@@ -1,36 +1,25 @@
 "use client"
 
 import {
-  useEffect,
+  useCallback,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from "react"
 import { ArrowLeft, X } from "lucide-react"
 
 import { Button, ButtonRow, IconButton } from "@/components/shared/buttons"
+import { useOverlayLayer } from "@/components/shared/overlay-stack"
 import { SidePanelDismissContext, useSidePanelDismiss } from "@/components/shared/side-panel-dismiss"
 import { SidePanelErrorContext } from "@/components/shared/side-panel-error"
+import { SidePanelFooterHostContext } from "@/components/shared/side-panel-footer-host"
 import { ConfirmDialog, discardChangesCopy } from "@/components/ui/confirm-dialog"
 import { resolveReturnFocusTarget } from "@/lib/ui/section-form-panel"
 import { SAVING } from "@/lib/ui/message-words"
 import { sidePanelScrimClass } from "@/lib/ui/status-colours"
-
-/** Open panels in mount order, so a panel can tell it is the second one (PN-2). */
-const openSidePanels: string[] = []
-const panelListeners = new Set<() => void>()
-function emitPanelStack() {
-  for (const listener of panelListeners) listener()
-}
-function subscribePanelStack(listener: () => void) {
-  panelListeners.add(listener)
-  return () => {
-    panelListeners.delete(listener)
-  }
-}
 
 /**
  * Shared right-hand side panel (PN-2, FM-13).
@@ -74,18 +63,14 @@ export function SidePanel({
   /** Optional ref attached to the scrollable body container (e.g. scroll to a group on open). */
   bodyRef?: React.RefObject<HTMLDivElement | null>
 }) {
-  const panelId = useId()
-  const stackIndex = useSyncExternalStore(
-    subscribePanelStack,
-    () => openSidePanels.indexOf(panelId),
-    () => -1
-  )
-  const isSecond = stackIndex > 0
   const rootRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLElement>(null)
   const titleId = useId()
+  const formId = useId()
   const previousFocus = useRef<HTMLElement | null>(null)
   const [discardOpen, setDiscardOpen] = useState(false)
+  const [footerHost, setFooterHost] = useState<HTMLDivElement | null>(null)
+  const [claimed, setClaimed] = useState(0)
 
   const stateRef = useRef({ onDismiss, dirty, saving, discardOpen })
   useLayoutEffect(() => {
@@ -102,20 +87,18 @@ export function SidePanel({
     current.onDismiss()
   }
 
-  useLayoutEffect(() => {
-    openSidePanels.push(panelId)
-    emitPanelStack()
-    return () => {
-      const index = openSidePanels.lastIndexOf(panelId)
-      if (index >= 0) openSidePanels.splice(index, 1)
-      emitPanelStack()
-    }
-  }, [panelId])
+  const { panelsBefore } = useOverlayLayer({
+    kind: "panel",
+    root: () => rootRef.current,
+    trapTab: true,
+    onEscape: () => {
+      if (stateRef.current.discardOpen) return
+      requestDismiss()
+    },
+  })
+  const isSecond = panelsBefore > 0
 
-  // Focus trap + Escape + scroll preservation: run once on mount/unmount only.
-  // Re-running when onDismiss identity changes (every parent keystroke) stole
-  // focus from the active input and closed the iOS keyboard (Round AP.2).
-  useEffect(() => {
+  useLayoutEffect(() => {
     previousFocus.current = document.activeElement as HTMLElement | null
     const savedScrollX = window.scrollX
     const savedScrollY = window.scrollY
@@ -126,51 +109,23 @@ export function SidePanel({
     const focusables = () =>
       Array.from(
         panel.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        )
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
       ).filter((el) => !el.hasAttribute("disabled") && el.tabIndex !== -1)
 
     const first = focusables()[0]
     ;(first ?? panel).focus()
 
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        if (stateRef.current.discardOpen) return
-        const target = event.target
-        if (target instanceof Node && target !== document.body && !rootRef.current?.contains(target)) {
-          return
-        }
-        event.stopPropagation()
-        requestDismiss()
-        return
-      }
-      if (event.key !== "Tab" || !panelRef.current) return
-      const items = focusables()
-      if (items.length === 0) {
-        event.preventDefault()
-        panelRef.current.focus()
-        return
-      }
-      const firstItem = items[0]!
-      const lastItem = items[items.length - 1]!
-      if (event.shiftKey && document.activeElement === firstItem) {
-        event.preventDefault()
-        lastItem.focus()
-      } else if (!event.shiftKey && document.activeElement === lastItem) {
-        event.preventDefault()
-        firstItem.focus()
-      }
-    }
-
-    window.addEventListener("keydown", onKeyDown, true)
     return () => {
-      window.removeEventListener("keydown", onKeyDown, true)
       const restore = resolveReturnFocusTarget({
         explicitTarget: explicitReturnTo,
         activeAtOpen: previousFocus.current,
       })
       restore?.focus?.({ preventScroll: true })
-      const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0)
+      const raf =
+        typeof requestAnimationFrame === "function"
+          ? requestAnimationFrame
+          : (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0)
       raf(() => {
         window.scrollTo(savedScrollX, savedScrollY)
       })
@@ -178,22 +133,39 @@ export function SidePanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount/unmount only; callbacks via ref
   }, [])
 
+  const claim = useCallback(() => setClaimed((count) => count + 1), [])
+  const release = useCallback(() => setClaimed((count) => Math.max(0, count - 1)), [])
+  const hostValue = useMemo(
+    () => ({ host: footerHost, formId, claim, release }),
+    [footerHost, formId, claim, release],
+  )
+
   const discardCopy = discardChangesCopy()
   const footerRef = useRef<HTMLDivElement>(null)
   const [fallbackError, setFallbackError] = useState(false)
   const panelError = saving ? null : (error ?? null)
   useLayoutEffect(() => {
-    const hasRow = Boolean(footerRef.current?.querySelector("[data-button-row]"))
-    setFallbackError(Boolean(panelError) && Boolean(footer) && !hasRow)
-  }, [panelError, footer])
+    const hasRow = Boolean(
+      footerRef.current?.querySelector("[data-button-row]") ||
+        footerHost?.querySelector("[data-button-row]"),
+    )
+    setFallbackError(Boolean(panelError) && !hasRow)
+  }, [panelError, footer, footerHost, claimed])
   const errorContext = {
     error: panelError,
     pending: saving,
     claim: () => {},
   }
+  const showFooter = footer != null || claimed > 0 || Boolean(panelError)
+
   return (
-      <SidePanelDismissContext.Provider value={requestDismiss}>
-        <div ref={rootRef} className="fixed inset-0 z-50 mt-0! h-dvh">
+    <SidePanelDismissContext.Provider value={requestDismiss}>
+      <SidePanelErrorContext.Provider value={errorContext}>
+        <div
+          ref={rootRef}
+          data-overlay-id=""
+          className="fixed inset-0 z-50 mt-0! h-dvh"
+        >
           <button
             type="button"
             className={`absolute inset-0 ${sidePanelScrimClass}`}
@@ -210,13 +182,13 @@ export function SidePanel({
             className="absolute inset-y-0 right-0 flex h-dvh w-full animate-[side-panel-in_200ms_ease-out] flex-col bg-background shadow-xl outline-none sm:w-[560px]"
           >
             <style>{`@keyframes side-panel-in { from { transform: translateX(100%); } to { transform: translateX(0); } }`}</style>
-            <header className="flex shrink-0 items-start gap-3 border-b px-4 py-4">
+            <header className="flex shrink-0 items-center gap-3 border-b px-4 py-3">
               {isSecond ? (
                 <>
                   <IconButton name="Back" disabled={saving} onClick={() => requestDismiss()}>
                     <ArrowLeft className="size-4" />
                   </IconButton>
-                  {leading ? <div className="mt-0.5 shrink-0">{leading}</div> : null}
+                  {leading ? <div className="shrink-0">{leading}</div> : null}
                   <div className="min-w-0 flex-1">
                     <h2 id={titleId} className="text-lg font-semibold leading-snug break-words">
                       {title}
@@ -226,7 +198,7 @@ export function SidePanel({
                 </>
               ) : (
                 <>
-                  {leading ? <div className="mt-0.5 shrink-0">{leading}</div> : null}
+                  {leading ? <div className="shrink-0">{leading}</div> : null}
                   <div className="min-w-0 flex-1">
                     <h2 id={titleId} className="text-lg font-semibold leading-snug break-words">
                       {title}
@@ -244,28 +216,21 @@ export function SidePanel({
             ) : null}
             <div
               ref={bodyRef}
-              className={
-                footer != null
-                  ? "min-h-0 flex-1 flex flex-col overflow-y-auto p-4"
-                  : "min-h-0 flex-1 flex flex-col overflow-hidden"
-              }
+              data-panel-body=""
+              className="min-h-0 flex-1 overflow-y-auto p-4"
             >
-              {children}
+              <SidePanelFooterHostContext.Provider value={hostValue}>
+                {children}
+              </SidePanelFooterHostContext.Provider>
             </div>
-            {footer ? (
-              <div className="shrink-0 border-t p-4">
-                <SidePanelErrorContext.Provider value={errorContext}>
-                  <>
-                    {fallbackError ? <ButtonRow error={panelError} /> : null}
-                    <div ref={footerRef}>{footer}</div>
-                  </>
-                </SidePanelErrorContext.Provider>
-              </div>
-            ) : error ? (
-              <div className="shrink-0 border-t p-4">
-                <ButtonRow error={saving ? null : error} />
-              </div>
-            ) : null}
+            <div
+              className={showFooter ? "shrink-0 border-t p-4" : "hidden"}
+              data-panel-footer=""
+            >
+              {fallbackError ? <ButtonRow error={panelError} /> : null}
+              <div ref={footerRef}>{footer}</div>
+              <div ref={setFooterHost} />
+            </div>
           </aside>
         </div>
         <ConfirmDialog
@@ -281,7 +246,8 @@ export function SidePanel({
             stateRef.current.onDismiss()
           }}
         />
-      </SidePanelDismissContext.Provider>
+      </SidePanelErrorContext.Provider>
+    </SidePanelDismissContext.Provider>
   )
 }
 

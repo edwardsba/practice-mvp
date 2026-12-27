@@ -10,6 +10,7 @@ import {
 import { X } from "lucide-react"
 
 import { ButtonRow, IconButton } from "@/components/shared/buttons"
+import { useOverlayLayer } from "@/components/shared/overlay-stack"
 import { resolveReturnFocusTarget } from "@/lib/ui/section-form-panel"
 
 /**
@@ -46,6 +47,16 @@ export function FullSizeView({
     stateRef.current = { onClose, closeDisabled, pending }
   })
 
+  useOverlayLayer({
+    kind: "fullsize",
+    trapTab: true,
+    root: () => rootRef.current,
+    onEscape: () => {
+      if (stateRef.current.closeDisabled || stateRef.current.pending) return
+      stateRef.current.onClose()
+    },
+  })
+
   useEffect(() => {
     previousFocus.current = document.activeElement as HTMLElement | null
     const savedScrollX = window.scrollX
@@ -64,34 +75,7 @@ export function FullSizeView({
     const first = focusables()[0]
     ;(first ?? root).focus()
 
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        if (stateRef.current.closeDisabled || stateRef.current.pending) return
-        event.stopPropagation()
-        stateRef.current.onClose()
-        return
-      }
-      if (event.key !== "Tab" || !rootRef.current) return
-      const items = focusables()
-      if (items.length === 0) {
-        event.preventDefault()
-        rootRef.current.focus()
-        return
-      }
-      const firstItem = items[0]!
-      const lastItem = items[items.length - 1]!
-      if (event.shiftKey && document.activeElement === firstItem) {
-        event.preventDefault()
-        lastItem.focus()
-      } else if (!event.shiftKey && document.activeElement === lastItem) {
-        event.preventDefault()
-        firstItem.focus()
-      }
-    }
-
-    window.addEventListener("keydown", onKeyDown, true)
     return () => {
-      window.removeEventListener("keydown", onKeyDown, true)
       const restore = resolveReturnFocusTarget({
         explicitTarget: explicitReturnTo,
         activeAtOpen: previousFocus.current,

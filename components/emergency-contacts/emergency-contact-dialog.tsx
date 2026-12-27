@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useActionState, useEffect, useState } from "react"
+import { useActionState, useEffect, useId, useState } from "react"
 import { createPortal } from "react-dom"
 
 import {
@@ -11,9 +11,11 @@ import {
   type EmergencyContactFormState,
 } from "@/app/clients/[client_id]/emergency-contacts/actions"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { TextField } from "@/components/shared/fields"
-import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
+import { SidePanel } from "@/components/shared/side-panel"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
+import { SAVING } from "@/lib/ui/message-words"
 
 export function EmergencyContactDialog({
   open,
@@ -26,7 +28,27 @@ export function EmergencyContactDialog({
   clientId: string
   contact?: EmergencyContactRow | null
 }) {
+  if (!open || typeof document === "undefined") return null
+  return (
+    <EmergencyContactPanel
+      onOpenChange={onOpenChange}
+      clientId={clientId}
+      contact={contact}
+    />
+  )
+}
+
+function EmergencyContactPanel({
+  onOpenChange,
+  clientId,
+  contact,
+}: {
+  onOpenChange: (open: boolean) => void
+  clientId: string
+  contact?: EmergencyContactRow | null
+}) {
   const router = useRouter()
+  const formId = useId()
   const action = contact
     ? updateEmergencyContact.bind(null, clientId, contact.contactId)
     : createEmergencyContact.bind(null, clientId)
@@ -52,8 +74,6 @@ export function EmergencyContactDialog({
     phone !== (contact?.phone ?? "") ||
     email !== (contact?.email ?? "")
 
-  if (!open || typeof document === "undefined") return null
-
   return createPortal(
     <SidePanel
       title={contact ? "Edit emergency contact" : "Add emergency contact"}
@@ -61,18 +81,8 @@ export function EmergencyContactDialog({
       saving={pending}
       error={state.error}
       onDismiss={() => onOpenChange(false)}
-      footer={
-        <SidePanelFooter
-          saving={pending}
-          error={state.error}
-          onSave={() => {
-            const form = document.getElementById("emergency-contact-form")
-            if (form instanceof HTMLFormElement) form.requestSubmit()
-          }}
-        />
-      }
     >
-      <form id="emergency-contact-form" action={formAction} className="space-y-4">
+      <form id={formId} action={formAction} className="space-y-4">
         <TextField
           id="role"
           name="role"
@@ -119,6 +129,20 @@ export function EmergencyContactDialog({
             }}
           />
         ) : null}
+        <ButtonRow
+          pending={pending}
+          error={state.error}
+          main={
+            <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+              Save
+            </Button>
+          }
+          secondary={
+            <Button kind="secondary" type="button" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+          }
+        />
       </form>
     </SidePanel>,
     document.body

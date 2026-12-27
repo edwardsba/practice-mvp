@@ -86,10 +86,6 @@ export type RecordPanelProps =
   | RecordPanelViewProps
   | RecordPanelEditProps
 
-function PanelBody({ children }: { children: ReactNode }) {
-  return <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
-}
-
 async function resolvePrefill(prefill: RecordPanelPrefill | undefined) {
   if (typeof prefill === "function") {
     return (prefill as () => unknown | Promise<unknown>)()
@@ -103,6 +99,11 @@ function openingId(props: RecordPanelProps): string | undefined {
 }
 
 export function RecordPanel(props: RecordPanelProps) {
+  if (!props.open) return null
+  return <RecordPanelOpen {...props} />
+}
+
+function RecordPanelOpen(props: RecordPanelProps) {
   const { open, practiceId, recordType, onClose } = props
   const [state, dispatch] = useReducer(
     (
@@ -343,8 +344,6 @@ export function RecordPanel(props: RecordPanelProps) {
     })
   }, [props.onDeleted, state.primary.recordId])
 
-  if (!open) return null
-
   const shownError = localError ?? props.error ?? null
   const relatedChoice = state.relatedApplied
   const primaryDetails =
@@ -425,7 +424,7 @@ export function RecordPanel(props: RecordPanelProps) {
           ) : undefined
         }
       >
-        <PanelBody>
+        <>
           {state.primary.step === "choose" && props.mode === "choose" ? (
             <div className="space-y-3">
               {props.extra}
@@ -501,7 +500,7 @@ export function RecordPanel(props: RecordPanelProps) {
               )}
             </div>
           ) : null}
-        </PanelBody>
+        </>
       </SidePanel>
 
       {state.secondary && relatedEntry ? (

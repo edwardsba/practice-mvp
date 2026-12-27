@@ -10,8 +10,19 @@ import {
 } from "@/lib/client-background/professionals"
 
 /** Choose an existing professional, or add one, with the shared record panel (PN-2). */
-export function ChooseProfessionalPanel({
-  open,
+export function ChooseProfessionalPanel(props: {
+  open: boolean
+  title: string
+  professionals: ProfessionalOption[]
+  excludeIds?: readonly string[]
+  onChosen: (professionalId: string) => boolean | Promise<boolean>
+  onClose: () => void
+}) {
+  if (!props.open) return null
+  return <ChooseProfessionalPanelOpen {...props} />
+}
+
+function ChooseProfessionalPanelOpen({
   title,
   professionals,
   excludeIds,
@@ -28,7 +39,6 @@ export function ChooseProfessionalPanel({
   const [practiceId, setPracticeId] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!open) return
     let cancelled = false
     void currentPracticeIdAction().then((id) => {
       if (!cancelled) setPracticeId(id)
@@ -36,7 +46,7 @@ export function ChooseProfessionalPanel({
     return () => {
       cancelled = true
     }
-  }, [open])
+  }, [])
 
   const excludeKey = (excludeIds ?? []).join(",")
   const search = useCallback(
@@ -57,7 +67,7 @@ export function ChooseProfessionalPanel({
     [professionals, excludeKey]
   )
 
-  if (!open || !practiceId) return null
+  if (!practiceId) return null
 
   return (
     <RecordPanel

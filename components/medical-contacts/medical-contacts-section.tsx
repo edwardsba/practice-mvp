@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState, useEffect, useState } from "react"
+import { useActionState, useEffect, useId, useState } from "react"
 import { useRouter } from "next/navigation"
 import { createPortal } from "react-dom"
 
@@ -14,9 +14,10 @@ import { TreatingProfessionals } from "@/components/medical-contacts/treating-pr
 import { ChooseProfessionalPanel } from "@/components/medical-contacts/choose-professional-panel"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { FormCheckboxField } from "@/components/treatment-plan/form-fields"
-import { AddButton } from "@/components/shared/buttons"
-import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
-import { TextField } from "@/components/shared/fields"
+import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
+import { SidePanel } from "@/components/shared/side-panel"
+import { LockedField, TextField } from "@/components/shared/fields"
+import { SAVING } from "@/lib/ui/message-words"
 import {
   professionalOptionLabel,
   type ProfessionalOption,
@@ -115,8 +116,19 @@ export function MedicalContactsSection({
   )
 }
 
-function MedicalContactPanel({
-  open,
+function MedicalContactPanel(props: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  clientId: string
+  professionals: ProfessionalOption[]
+  contact: MedicalContactListItem | null
+  onDone: () => void
+}) {
+  if (!props.open || typeof document === "undefined") return null
+  return <MedicalContactPanelOpen {...props} />
+}
+
+function MedicalContactPanelOpen({
   onOpenChange,
   clientId,
   professionals,
@@ -130,6 +142,7 @@ function MedicalContactPanel({
   contact: MedicalContactListItem | null
   onDone: () => void
 }) {
+  const formId = useId()
   const action = contact
     ? updateMedicalContactAction.bind(null, clientId, contact.medicalContactId)
     : addMedicalContactAction.bind(null, clientId)
@@ -154,8 +167,6 @@ function MedicalContactPanel({
     notes !== (contact?.notes ?? "") ||
     isMain !== (contact?.isMain ?? false)
 
-  if (!open || typeof document === "undefined") return null
-
   return createPortal(
     <>
       <SidePanel
@@ -164,33 +175,24 @@ function MedicalContactPanel({
         saving={pending}
         error={state.error}
         onDismiss={() => onOpenChange(false)}
-        footer={
-          <SidePanelFooter
-            saving={pending}
-            error={state.error}
-            onSave={() => {
-              const form = document.getElementById("medical-contact-form")
-              if (form instanceof HTMLFormElement) form.requestSubmit()
-            }}
-          />
-        }
       >
-        <form id="medical-contact-form" action={formAction} className="space-y-4">
+        <form id={formId} action={formAction} className="space-y-4">
           <input type="hidden" name="professional_id" value={professionalId} />
           {contact ? (
             <p className="text-sm font-medium">
               {formatMedicalContactLabel(contact.professional)}
             </p>
           ) : (
-            <div className="space-y-2">
-              <p className="text-sm font-medium">Professional</p>
-              <p className="text-sm">
-                {chosen ? professionalOptionLabel(chosen) : "None chosen"}
-              </p>
-              <AddButton type="button" onClick={() => setChooseOpen(true)}>
-                {professionalId ? "Change professional" : "Choose professional"}
-              </AddButton>
-            </div>
+            <LockedField
+              id="medical_professional"
+              label="Professional"
+              value={chosen ? professionalOptionLabel(chosen) : "None chosen"}
+              action={
+                <Button kind="secondary" type="button" onClick={() => setChooseOpen(true)}>
+                  {professionalId ? "Change professional" : "Choose professional"}
+                </Button>
+              }
+            />
           )}
 
           <TextField
@@ -224,6 +226,20 @@ function MedicalContactPanel({
               }}
             />
           ) : null}
+          <ButtonRow
+            pending={pending}
+            error={state.error}
+            main={
+              <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+                Save
+              </Button>
+            }
+            secondary={
+              <Button kind="secondary" type="button" onClick={() => onOpenChange(false)}>
+                Cancel
+              </Button>
+            }
+          />
         </form>
       </SidePanel>
       <ChooseProfessionalPanel

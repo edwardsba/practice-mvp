@@ -22,7 +22,9 @@ import { EmergencyContactsSection } from "@/components/emergency-contacts/emerge
 import { FundingApprovalForm } from "@/components/funding/funding-approval-form"
 import { MedicareFields } from "@/components/funding/medicare-fields"
 import { MedicalContactsSection } from "@/components/medical-contacts/medical-contacts-section"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
+import { SAVING } from "@/lib/ui/message-words"
 import type { LivingSituationFields, RelationshipRecord } from "@/lib/client-background/types"
 import type { ReferralFundingCardFormOptions } from "@/lib/funding/referral-funding-card-props"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
@@ -40,6 +42,7 @@ export function InterviewEditorShell({
   onSave,
   onClose,
   error,
+  formButtons = false,
   children,
 }: {
   title: string
@@ -50,6 +53,8 @@ export function InterviewEditorShell({
   onSave?: () => void
   onClose: () => void
   error?: string | null
+  /** The form draws its own Save and Cancel. */
+  formButtons?: boolean
   children: ReactNode
 }) {
   if (typeof document === "undefined") return null
@@ -57,12 +62,12 @@ export function InterviewEditorShell({
     <SidePanel
       title={title}
       summary={summary}
-      dirty={Boolean(onSave && dirty)}
+      dirty={formButtons ? dirty : Boolean(onSave && dirty)}
       saving={saving}
       error={error}
       onDismiss={onClose}
       footer={
-        onSave ? (
+        formButtons ? undefined : onSave ? (
           <SidePanelFooter
             saving={saving}
             saveLabel="Save"
@@ -101,10 +106,6 @@ function useDirtyTracking() {
   }
 }
 
-function submitFormIn(container: HTMLElement | null) {
-  container?.querySelector("form")?.requestSubmit()
-}
-
 const medicareFormInitial: SaveMedicareInterviewState = {}
 
 export function InterviewMedicareEditor({
@@ -121,7 +122,6 @@ export function InterviewMedicareEditor({
   onClose: () => void
 }) {
   const router = useRouter()
-  const formRef = useRef<HTMLFormElement>(null)
   const { dirty, handlers } = useDirtyTracking()
   const [state, formAction, pending] = useActionState(
     saveMedicareInterviewAction.bind(null, clientId),
@@ -143,15 +143,29 @@ export function InterviewMedicareEditor({
       title="Medicare"
       dirty={dirty}
       saving={pending}
-      onSave={() => formRef.current?.requestSubmit()}
       error={state.error}
       onClose={onClose}
+      formButtons
     >
-      <form ref={formRef} action={formAction} className="space-y-4" {...handlers}>
+      <form action={formAction} className="space-y-4" {...handlers}>
         <MedicareFields
           medicareCardNumber={medicareCardNumber}
           medicareIrn={medicareIrn}
           medicareExpiry={medicareExpiry}
+        />
+        <ButtonRow
+          pending={pending}
+          error={state.error}
+          main={
+            <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+              Save
+            </Button>
+          }
+          secondary={
+            <Button kind="secondary" type="button" onClick={onClose}>
+              Cancel
+            </Button>
+          }
         />
       </form>
     </InterviewEditorShell>
@@ -171,7 +185,6 @@ export function InterviewFundingEditor({
   onClose: () => void
 }) {
   const router = useRouter()
-  const bodyRef = useRef<HTMLDivElement>(null)
   const { dirty, handlers } = useDirtyTracking()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -183,10 +196,10 @@ export function InterviewFundingEditor({
       dirty={dirty}
       saving={saving}
       error={error}
-      onSave={() => submitFormIn(bodyRef.current)}
       onClose={onClose}
+      formButtons
     >
-      <div ref={bodyRef} {...handlers}>
+      <div {...handlers}>
         <FundingApprovalForm
           practiceId={practiceId}
           clients={[formOptions.client]}
@@ -199,7 +212,6 @@ export function InterviewFundingEditor({
           privateClaimTypeId={formOptions.privateClaimTypeId}
           lockClient
           embedded
-          hideActions
           initialValues={{ clientId }}
           onPendingChange={setSaving}
           onErrorChange={setError}

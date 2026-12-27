@@ -85,6 +85,37 @@ export function ImportSageSrDialog({
     if (!isControlled) setUncontrolledOpen(next)
     controlledOnOpenChange?.(next)
   }
+  return (
+    <>
+      {hideTrigger ? null : (
+        <ImportTrigger onClick={() => handleOpenChange(true)}>
+          Import SAGE-SR report
+        </ImportTrigger>
+      )}
+      {open ? (
+        <ImportSageSrPanel
+          clientId={clientId}
+          routerRefresh={() => router.refresh()}
+          onClose={() => handleOpenChange(false)}
+        />
+      ) : null}
+    </>
+  )
+
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen)
+  }
+}
+
+function ImportSageSrPanel({
+  clientId,
+  routerRefresh,
+  onClose,
+}: {
+  clientId: string
+  routerRefresh: () => void
+  onClose: () => void
+}) {
   const [entries, setEntries] = useState<FileEntry[]>([])
   const [importing, setImporting] = useState(false)
 
@@ -176,12 +207,9 @@ export function ImportSageSrDialog({
         (entry) =>
           entry.status.state === "success" || entry.status.state === "error"
       )
-      setOpen(false)
-      setEntries([])
-      if (shouldRefresh) router.refresh()
-      return
+      onClose()
+      if (shouldRefresh) routerRefresh()
     }
-    setOpen(true)
   }
 
   async function copyErrors() {
@@ -202,9 +230,9 @@ export function ImportSageSrDialog({
         entry.status.state === "success" || entry.status.state === "error"
     )
 
-  const panel =
-    open && typeof document !== "undefined"
-      ? createPortal(
+  if (typeof document === "undefined") return null
+
+  return createPortal(
           <SidePanel
             title="Import SAGE-SR report"
             summary="Upload one or more SAGE-SR PDF reports downloaded from TeleSage. The report type is detected automatically from each file's content — select as many of the 6 files (Core, Background, and Personality, each with a Clinician and a Response report) as you have on hand."
@@ -296,17 +324,5 @@ export function ImportSageSrDialog({
         </div>
           </SidePanel>,
           document.body
-        )
-      : null
-
-  return (
-    <>
-      {hideTrigger ? null : (
-        <ImportTrigger onClick={() => handleOpenChange(true)}>
-          Import SAGE-SR report
-        </ImportTrigger>
-      )}
-      {panel}
-    </>
   )
 }

@@ -1,7 +1,7 @@
 "use client"
 
 import { emptyList, SAVING } from "@/lib/ui/message-words"
-import { useActionState, useEffect, useState } from "react"
+import { useActionState, useEffect, useId, useState } from "react"
 import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { createPracticeInline } from "@/app/practice/actions"
@@ -21,7 +21,7 @@ import {
 } from "@/components/shared/fields"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
-import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
+import { SidePanel } from "@/components/shared/side-panel"
 import {
   CardGroup,
   SectionCard,
@@ -83,8 +83,6 @@ export function MembershipForm({
     initialValues?.practiceId ?? practices[0]?.practiceId ?? "",
   )
   const [showCreatePractice, setShowCreatePractice] = useState(false)
-  const [practiceName, setPracticeName] = useState("")
-  const [timezone, setTimezone] = useState("Australia/Sydney")
   const [blocks, setBlocks] = useState<AvailabilityBlockInput[]>(
     initialValues?.availabilityBlocks?.map((block) => ({
       ...block,
@@ -93,33 +91,12 @@ export function MembershipForm({
     })) ?? [],
   )
 
-  const [createState, createAction, createPending] = useActionState(
-    createPracticeInline,
-    {},
-  )
-
   useEffect(() => {
     if (state.success) {
       router.push("/practitioner")
       router.refresh()
     }
   }, [state.success, router])
-
-  useEffect(() => {
-    if (createState.practiceId && createState.practiceName) {
-      setPracticeOptions((current) => [
-        ...current,
-        {
-          practiceId: createState.practiceId!,
-          practiceName: createState.practiceName!,
-        },
-      ])
-      setSelectedPracticeId(createState.practiceId)
-      setShowCreatePractice(false)
-      setPracticeName("")
-      setTimezone("Australia/Sydney")
-    }
-  }, [createState.practiceId, createState.practiceName])
 
   function updateBlock(
     index: number,
@@ -143,43 +120,15 @@ export function MembershipForm({
     <SectionCards>
       {showCreatePractice && !isEditing && typeof document !== "undefined"
         ? createPortal(
-            <SidePanel
-              title="Create new practice"
-              dirty={Boolean(practiceName.trim()) || timezone !== "Australia/Sydney"}
-              saving={createPending}
-              error={createState.error}
-              onDismiss={() => setShowCreatePractice(false)}
-              footer={
-                <SidePanelFooter
-                  saving={createPending}
-                  error={createState.error}
-                  saveLabel="Create practice"
-                  onSave={() => {
-                    const form = document.getElementById("create-practice-form")
-                    if (form instanceof HTMLFormElement) form.requestSubmit()
-                  }}
-                />
-              }
-            >
-              <form id="create-practice-form" action={createAction} className="space-y-4">
-                <TextField
-                  id="inline_practice_name"
-                  name="practice_name"
-                  label="Practice name"
-                  required
-                  value={practiceName}
-                  onChange={setPracticeName}
-                />
-                <TextField
-                  id="inline_timezone"
-                  name="timezone"
-                  label="Timezone"
-                  value={timezone}
-                  onChange={setTimezone}
-                />
-              </form>
-            </SidePanel>,
-            document.body
+        <CreatePracticePanel
+          onCreated={(practice) => {
+            setPracticeOptions((current) => [...current, practice])
+            setSelectedPracticeId(practice.practiceId)
+            setShowCreatePractice(false)
+          }}
+          onClose={() => setShowCreatePractice(false)}
+        />,
+            document.body,
           )
         : null}
 
@@ -369,5 +318,76 @@ export function MembershipForm({
         />
       ) : null}
     </SectionCards>
+  )
+}
+
+function CreatePracticePanel({
+  onCreated,
+  onClose,
+}: {
+  onCreated: (practice: PracticeOption) => void
+  onClose: () => void
+}) {
+  const formId = useId()
+  const [practiceName, setPracticeName] = useState("")
+  const [timezone, setTimezone] = useState("Australia/Sydney")
+  const [createState, createAction, createPending] = useActionState(
+    createPracticeInline,
+    {},
+  )
+
+  useEffect(() => {
+    if (createState.practiceId && createState.practiceName) {
+      onCreated({
+        practiceId: createState.practiceId,
+        practiceName: createState.practiceName,
+      })
+    }
+    // The open panel owns this callback for one create.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createState.practiceId, createState.practiceName])
+
+  if (typeof document === "undefined") return null
+
+  return (
+    <SidePanel
+      title="Create new practice"
+      dirty={Boolean(practiceName.trim()) || timezone !== "Australia/Sydney"}
+      saving={createPending}
+      error={createState.error}
+      onDismiss={onClose}
+    >
+      <form id={formId} action={createAction} className="space-y-4">
+        <TextField
+          id="inline_practice_name"
+          name="practice_name"
+          label="Practice name"
+          required
+          value={practiceName}
+          onChange={setPracticeName}
+        />
+        <TextField
+          id="inline_timezone"
+          name="timezone"
+          label="Timezone"
+          value={timezone}
+          onChange={setTimezone}
+        />
+        <ButtonRow
+          pending={createPending}
+          error={createState.error}
+          main={
+            <Button kind="main" type="submit" pending={createPending} pendingWords={SAVING}>
+              Create practice
+            </Button>
+          }
+          secondary={
+            <Button kind="secondary" type="button" onClick={onClose}>
+              Cancel
+            </Button>
+          }
+        />
+      </form>
+    </SidePanel>
   )
 }

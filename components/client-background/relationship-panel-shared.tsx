@@ -643,7 +643,7 @@ export function MoveStep({
   const ready = Boolean(blockId && chosenRole && (types.length === 0 || chosenType))
   return (
     <>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+      <div className="space-y-4">
         <h3 className="text-sm font-medium">Move {name} to…</h3>
         <SingleChoiceField
           id={`move-block-${person.relationshipRecordId}`}
@@ -685,8 +685,7 @@ export function MoveStep({
         ) : null}
         
       </div>
-      <footer className="border-t p-4">
-        <ButtonRow error={error}
+      <ButtonRow error={error}
           pending={saving}
           main={
             <Button
@@ -707,7 +706,6 @@ export function MoveStep({
             </Button>
           }
         />
-      </footer>
     </>
   )
 }

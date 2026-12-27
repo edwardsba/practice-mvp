@@ -598,7 +598,7 @@ function StatusPickerPanel({
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
+      <div className="space-y-2">
         <p className="text-sm text-muted-foreground">Tap the right status to confirm it.</p>
         <SingleChoiceField
           id="interview_relationship_status"
@@ -701,7 +701,7 @@ function AddToBlockPanel({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+      <div className="space-y-3">
         {!hasPartner ? (
           <button
             type="button"

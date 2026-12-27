@@ -256,6 +256,145 @@ export function checkPanelSource(rel: string, source: string): string[] {
     }
   }
 
+  const keydownOwner = "components/shared/overlay-stack.ts"
+  if (rel !== keydownOwner) {
+    const visitKeys = (node: ts.Node) => {
+      if (
+        ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        node.expression.name.text === "addEventListener" &&
+        node.arguments[0] &&
+        ts.isStringLiteral(node.arguments[0]) &&
+        node.arguments[0].text === "keydown"
+      ) {
+        const host = node.expression.expression
+        if (ts.isIdentifier(host) && (host.text === "window" || host.text === "globalThis")) {
+          hits.push(`${rel}: keydown listener outside the overlay stack`)
+        }
+      }
+      ts.forEachChild(node, visitKeys)
+    }
+    visitKeys(parsed.sf)
+  }
+
+  const panelFile =
+    collectJsxElements(parsed).some(
+      (element) =>
+        element.realName === "SidePanel" ||
+        element.realName === "RecordPanel" ||
+        element.realName === "SidePanelFooter",
+    ) || /SidePanel|RecordPanel/.test(source)
+  if (panelFile) {
+    const visitSubmit = (node: ts.Node) => {
+      if (
+        ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        node.expression.name.text === "getElementById"
+      ) {
+        hits.push(`${rel}: document.getElementById in a panel or form`)
+      }
+      if (
+        ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        node.expression.name.text === "requestSubmit"
+      ) {
+        hits.push(`${rel}: requestSubmit in a panel or form`)
+      }
+      ts.forEachChild(node, visitSubmit)
+    }
+    visitSubmit(parsed.sf)
+  }
+
+  const localButtonBodies = new Set<string>()
+  const visitFns = (node: ts.Node) => {
+    if (
+      (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node)) &&
+      node.body
+    ) {
+      const name =
+        ts.isFunctionDeclaration(node) && node.name
+          ? node.name.text
+          : ts.isVariableDeclaration(node.parent) && ts.isIdentifier(node.parent.name)
+            ? node.parent.name.text
+            : null
+      if (name) {
+        let hasRow = false
+        const look = (child: ts.Node) => {
+          if (ts.isJsxSelfClosingElement(child) || ts.isJsxOpeningElement(child)) {
+            const tag = child.tagName.getText().split(".").pop() ?? ""
+            if (tag === "ButtonRow" || tag === "SidePanelFooter") hasRow = true
+          }
+          ts.forEachChild(child, look)
+        }
+        look(node.body)
+        if (hasRow) localButtonBodies.add(name)
+      }
+    }
+    ts.forEachChild(node, visitFns)
+  }
+  visitFns(parsed.sf)
+
+  for (const element of collectJsxElements(parsed)) {
+    if (element.realName !== "SidePanel") continue
+    if (!element.opening || !ts.isJsxOpeningElement(element.opening)) continue
+    const parent = element.opening.parent
+    if (!ts.isJsxElement(parent)) continue
+    const visitChild = (node: ts.Node, insideForm: boolean) => {
+      if (ts.isJsxElement(node)) {
+        const tag = node.openingElement.tagName.getText().split(".").pop() ?? ""
+        const nextInsideForm = insideForm || tag === "form"
+        visitChild(node.openingElement, insideForm)
+        node.children.forEach((child) => visitChild(child, nextInsideForm))
+        return
+      }
+      if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) {
+        const tag = node.tagName.getText().split(".").pop() ?? ""
+        const nextInsideForm = insideForm || tag === "form"
+        if (
+          !nextInsideForm &&
+          (tag === "ButtonRow" || tag === "SidePanelFooter" || localButtonBodies.has(tag))
+        ) {
+          hits.push(`${rel}: ButtonRow in the body of a SidePanel`)
+        }
+        const classAttr = node.attributes.properties.find(
+          (prop) => ts.isJsxAttribute(prop) && ts.isIdentifier(prop.name) && prop.name.text === "className",
+        )
+        const classText =
+          classAttr && ts.isJsxAttribute(classAttr) && classAttr.initializer
+            ? classAttr.initializer.getText()
+            : ""
+        if (/\boverflow-y-auto\b|\boverflow-auto\b/.test(classText)) {
+          const named =
+            tag === "table" ||
+            tag === "textarea" ||
+            tag === "LongTextField" ||
+            tag === "TextField"
+          if (!named) hits.push(`${rel}: scrolling box inside a SidePanel`)
+        }
+        return
+      }
+      ts.forEachChild(node, (child) => visitChild(child, insideForm))
+    }
+    parent.children.forEach((child) => visitChild(child, false))
+  }
+
+  const visitClosed = (node: ts.Node) => {
+    if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node)) {
+      const text = node.getText()
+      const keepsState = /\buseState\b|\buseActionState\b|\buseReducer\b/.test(text)
+      const returnsNull = /if\s*\(\s*!open\b[\s\S]*?return\s+null/.test(text)
+      if (keepsState && returnsNull) {
+        const stateAt = text.search(/\buseState\b|\buseActionState\b|\buseReducer\b/)
+        const nullAt = text.search(/if\s*\(\s*!open\b[\s\S]*?return\s+null/)
+        if (stateAt >= 0 && nullAt > stateAt) {
+          hits.push(`${rel}: form state stays when the panel is closed`)
+        }
+      }
+    }
+    ts.forEachChild(node, visitClosed)
+  }
+  visitClosed(parsed.sf)
+
   return [...new Set(hits)]
 }
 
@@ -387,6 +526,54 @@ const PLANTS: Plant[] = [
     rel: "components/broken.tsx",
     source: `const HREF = "/contacts/professionals/new"\nexport function P() { return <RecordPanel /><a href={HREF}>Add</a> }`,
     reason: "link leaves a form",
+  },
+  {
+    name: "ButtonRow in panel body",
+    rel: "components/broken.tsx",
+    source: `export function P() { return <SidePanel title="A" onDismiss={() => {}}><ButtonRow /></SidePanel> }`,
+    reason: "ButtonRow in the body of a SidePanel",
+  },
+  {
+    name: "ButtonRow through a component",
+    rel: "components/broken.tsx",
+    source: `function Body() { return <ButtonRow /> }\nexport function P() { return <SidePanel title="A" onDismiss={() => {}}><Body /></SidePanel> }`,
+    reason: "ButtonRow in the body of a SidePanel",
+  },
+  {
+    name: "scrolling box in panel",
+    rel: "components/broken.tsx",
+    source: `export function P() { return <SidePanel title="A" onDismiss={() => {}}><div className="overflow-y-auto">x</div></SidePanel> }`,
+    reason: "scrolling box inside a SidePanel",
+  },
+  {
+    name: "overflow auto in panel",
+    rel: "components/broken.tsx",
+    source: `export function P() { return <SidePanel title="A" onDismiss={() => {}}><div className="overflow-auto">x</div></SidePanel> }`,
+    reason: "scrolling box inside a SidePanel",
+  },
+  {
+    name: "getElementById in panel",
+    rel: "components/broken.tsx",
+    source: `export function P() { const form = document.getElementById("f"); return <SidePanel title="A" onDismiss={() => {}}>{String(form)}</SidePanel> }`,
+    reason: "document.getElementById",
+  },
+  {
+    name: "requestSubmit in panel",
+    rel: "components/broken.tsx",
+    source: `export function P() { return <SidePanel title="A" onDismiss={() => {}}><button onClick={() => document.querySelector("form")?.requestSubmit()}>Save</button></SidePanel> }`,
+    reason: "requestSubmit",
+  },
+  {
+    name: "keydown outside stack",
+    rel: "components/broken.tsx",
+    source: `export function P() { window.addEventListener("keydown", () => {}) }`,
+    reason: "keydown listener outside the overlay stack",
+  },
+  {
+    name: "state then closed null",
+    rel: "components/broken.tsx",
+    source: `export function P({ open }: { open: boolean }) { const [value, setValue] = useState(""); if (!open) return null; return <SidePanel title="A" onDismiss={() => {}}>{value}{setValue.name}</SidePanel> }`,
+    reason: "form state stays when the panel is closed",
   },
 ]
 

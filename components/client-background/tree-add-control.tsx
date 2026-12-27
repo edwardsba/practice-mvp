@@ -1,7 +1,6 @@
 "use client"
 
 import {
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -20,6 +19,7 @@ import {
   treeLayerOuterStyle,
 } from "@/components/client-background/tree-levels"
 import type { TreeAddChoice } from "@/lib/client-background/tree-add"
+import { useOverlayLayer } from "@/components/shared/overlay-stack"
 import { treeHoverClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
@@ -75,21 +75,13 @@ export function TreeAddControl({
     }
   }, [showMenu])
 
-  useEffect(() => {
-    if (!showMenu) return
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.stopPropagation()
-        setOpen(false)
-      }
-    }
-
-    window.addEventListener("keydown", onKeyDown, true)
-    return () => {
-      window.removeEventListener("keydown", onKeyDown, true)
-    }
-  }, [showMenu])
+  useOverlayLayer({
+    kind: "menu",
+    active: showMenu,
+    trapTab: false,
+    root: () => rootRef.current,
+    onEscape: () => setOpen(false),
+  })
 
   if (choices.length === 0) return null
 

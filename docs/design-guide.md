@@ -56,7 +56,7 @@
 | Status words | `lib/status/index.ts` | CL-7 | `lib/ui/record-list-guard.selftest.ts` |
 | Treating professionals | `components/medical-contacts/treating-professionals.tsx` | DT-6 | `lib/ui/details-guard.selftest.ts` |
 | Emergency contacts | `components/emergency-contacts/emergency-contacts.tsx` | DP-6 | `lib/ui/details-guard.selftest.ts` |
-| Side panel | `SidePanel` and `SidePanelFooter` in `components/shared/side-panel.tsx` | PN-2 | `lib/ui/record-panel-guard.selftest.ts`, `components/shared/side-panel.dom.selftest.tsx` |
+| Side panel | `SidePanel` and `SidePanelFooter` in `components/shared/side-panel.tsx`. The overlay stack is `components/shared/overlay-stack.ts`. A form's `ButtonRow` moves to the panel footer | PN-2 | `lib/ui/record-panel-guard.selftest.ts`, `components/shared/side-panel.dom.selftest.tsx`, `components/shared/side-panel.pn31.dom.selftest.tsx` |
 | Record panel | `components/shared/record-panel/` | PN-2 | `lib/ui/record-panel-guard.selftest.ts` |
 | Send panel | `components/shared/send-email-panel/` | PN-7 | `lib/ui/send-panel-guard.selftest.ts` |
 | Confirm dialog | `ConfirmDialog` | PN-5 | `lib/ui/confirm-dialog.selftest.ts` |
@@ -256,11 +256,11 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
   Forms still on their own pages are listed in Known gaps until they move.
 
 - **PN-2 The side panel: one process.** Built once in `components/shared/record-panel/`; every add, edit, view and choose uses it, so a change here changes the whole app. A guard stops screens building their own.
-    1. It opens over the page you're on. On a phone it fills the screen; from 640 px up it is 560 px wide. Every panel is the same. The title sits at the left and wraps when it is long. The first panel has × at the right. A second panel on top of the first has a back arrow at the left, named Back. `SidePanel` knows which one it is. The summary line, avatar or tag, and grey context strip stay.
+    1. It opens over the page you're on. On a phone it fills the screen; from 640 px up it is 560 px wide. Every panel is the same. The title sits at the left and wraps when it is long. The first line of the title is level with the middle of × or Back. A panel with no summary has no extra space under the title. The first panel has × at the right. A second panel on top of the first has a back arrow at the left, named Back. `SidePanel` knows which one it is before its first draw. The summary line, avatar or tag, and grey context strip stay. One stack holds panels, pop-ups and full-size views. Only the top one acts on Escape, Tab and a tap outside. Everything under it is inert.
     2. Add opens the form. Tapping an item opens its details; Edit opens the form.
     3. Choosing a record shows a search and "+ Add new …". From a choosing step the form replaces the search in the same panel; from inside another form the new record opens in a second panel on top. Never a third.
     4. Save shows the saved details. Closing them returns you to where you started, with the new record chosen if you were choosing. A section form's details are the page itself, so its Save returns to the page with the section highlighted (FM-13).
-    5. ×, Back, Cancel, tapping outside or Escape all leave the same way. With changes, "Discard changes?" comes first (PN-5). `SidePanel` owns this for every panel, through one `dirty`. The safe button says Keep editing. Leaving a second panel returns to the first with nothing chosen. The footer is always the shared `SidePanelFooter`, a `ButtonRow` fixed at the bottom (BT-8). A form has Save and Cancel at every size, and Remove where it has one. Details have Edit. A list that saves as it goes has Done. A save error is given to `SidePanel`. The panel provides that error, and the `ButtonRow` in its footer reads it and draws it above the buttons (MS-2).
+    5. ×, Back, Cancel, tapping outside or Escape all leave the same way. With changes, "Discard changes?" comes first (PN-5). `SidePanel` owns this for every panel, through one `dirty`. The safe button says Keep editing. Leaving a second panel returns to the first with nothing chosen. The panel body is the only part that scrolls. A form's one `ButtonRow` is drawn in the footer while the form is inside a panel, and stays where it is on its own page. Save is `type="submit"` and belongs to the form, so Enter in a one-line field saves. Cancel in the footer leaves the same way as ×. Delete stays at the end of the form. Remove on a background entry stays in the footer. Details have Edit. A list that saves as it goes has Done. The error sits directly above the buttons, in the footer (MS-2). A panel's fields exist only while it is open, so reopening starts empty.
     6. Nothing saves until Save (FM-8).
 - **PN-3** Retired 19 Dec 2026, now part of PN-2.
 - **PN-4 No browser pop-ups.** Never `window.confirm` or `window.alert`. They can't be styled, and they break on phones.
@@ -272,7 +272,7 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
     - **One button** when there is nothing to confirm.
     - **Worth checking** links are drawn by the shared `Notice`. Tapping a link closes the pop-up and goes to the question.
     - **Highest-risk deletes** (e.g. a client) also ask the user to type DELETE. That is the only field a confirm dialog holds.
-    - `ConfirmDialog` is the only pop-up. It asks one short question. It never holds a form. `ui/dialog.tsx` is private to `ConfirmDialog`. `ui/sheet.tsx` is private to the app menu.
+    - `ConfirmDialog` is the only pop-up. It asks one short question. It never holds a form. On a phone it leaves 16 px at each side. Escape closes only the pop-up when it is on top of a panel. `ui/dialog.tsx` is private to `ConfirmDialog`. `ui/sheet.tsx` is private to the app menu.
 - **PN-6** Retired 19 Dec 2026, now part of PN-2.
 - **PN-7 One send panel.** Every email or communication is sent from the shared send panel (`components/shared/send-email-panel/`), a side panel over the page you're on. Each kind of email (communication, treatment plan, report, crisis plan, pre-session questionnaire) is one entry in its registry. Send closes it and returns you to the page. Leaving follows PN-2: `SidePanel` asks "Discard changes?" when there are changes (PN-5). Opened from inside a record panel, it is the second panel. A guard stops screens building their own.
   - **Welcome email.** After a client's first appointment is saved, the details offer "Send welcome email?"; never sent automatically. Template "Welcome" (protected) with the Intake → Agreement link. On a same-day first appointment it replaces the automatic pre-session prompt.
@@ -381,7 +381,7 @@ Every screen is designed for a 390 px phone first, then widened for desktop.
 - **PH-1 Touch targets** are at least 44 × 44 px: buttons, radio rows, ⊕, value links and list rows.
 - **PH-2 One column** on phones. Side by side only for parts of one value, each at least 100 px wide at 375 px (for example Year | Age and Month | Day on a flexible date, or Year / Month / Day on a date of birth).
 - **PH-3 Inputs** use 16 px text, so iOS doesn't zoom in.
-- **PH-4 Side panels** follow PN-2: full screen on a phone, 560 px from 640 px up.
+- **PH-4 Side panels and pop-ups.** Side panels follow PN-2: full screen on a phone, 560 px from 640 px up. A pop-up leaves 16 px at each side of a phone screen.
 - **PH-5 Footers.** In side panels, Save stays fixed at the bottom. Assessment forms (client, practitioner and the background interview) put their buttons at the end of the form, never fixed (FM-14), so they never cover questions or ride on top of the keyboard.
 - **PH-6 Typing** never closes the keyboard or moves the page. Fields keep focus while typing.
 - **PH-7 Pop-ups fit the visible screen.** Dialogs and panels use `dvh`, never `vh`, so Safari's toolbars never hide their bottom; they scroll inside, and every button can be reached. The guard `lib/ui/viewport-units.selftest.ts` checks this.
@@ -888,6 +888,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 27 Dec 2026 | PN-2, PN-5, PH-4, GU-9 | Form buttons sit in the panel footer; one overlay stack; a reopened panel starts empty | PN.3.1 |
 | 27 Dec 2026 | PN-1, PN-2, PN-5, PN-7, FM-13, PH-4, NV-6, GU-9 | One side panel, one pop-up, and one full-size view | PN.3 |
 | 27 Dec 2026 | MS-2, BT-5 | A PDF preview that didn't load offers Download the PDF instead, under the error | MS.1.3 |
 | 27 Dec 2026 | MS-2, MS-5, PG-1, PG-4, PG-7, PN-2, GU-9, GU-10 | A message from a card corner or a page header does not move the control; the message guard keeps every plant and never writes to a real file | MS.1.2 |

@@ -160,8 +160,15 @@ export function NewPersonDraftForm({
   const selectedPlacement = placementOptions?.find((option) => option.id === placementValue)
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+    <form
+      className="space-y-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!canSave || (Boolean(placementOptions?.length) && !placementValue)) return
+        void onSave(draft)
+      }}
+    >
+      <div className="space-y-4">
         {showContext ? (
           <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">{resolvedContext}</p>
         ) : null}
@@ -242,6 +249,6 @@ export function NewPersonDraftForm({
           }}
         />
       ) : null}
-    </div>
+    </form>
   )
 }

@@ -33,7 +33,6 @@ import {
   deleteEvent,
   deleteHistoryIssue,
   markInterviewRelationshipStatusDecision,
-  saveDemographics,
   saveEducation,
   saveIdentity,
   saveInterviewAnswersBulk,
@@ -170,25 +169,6 @@ export async function saveOccupationAction(clientId: string, occupation: unknown
     practiceId: context.practiceId,
     userId: context.userId,
     occupation,
-  })
-  if (!result.error) refresh(clientId)
-  return result
-}
-
-export async function saveDemographicsAction(clientId: string, demographics: unknown) {
-  const context = await requirePractitionerContext()
-  const raw =
-    demographics && typeof demographics === "object"
-      ? (demographics as Record<string, unknown>)
-      : {}
-  const result = await saveDemographics({
-    clientId,
-    practiceId: context.practiceId,
-    userId: context.userId,
-    identity: raw.identity,
-    livingSituation: raw.livingSituation,
-    education: raw.education,
-    occupation: raw.occupation,
   })
   if (!result.error) refresh(clientId)
   return result

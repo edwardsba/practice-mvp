@@ -65,17 +65,15 @@ export function CardCornerLink({
   )
 }
 
-/** A corner button that is not Edit, such as Expand on the client page. */
+/** A corner button that is not Edit, such as Full screen. */
 export function CardCornerButton({
   children,
   onClick,
-  expanded,
   disabled,
   buttonRef,
 }: {
   children: ReactNode
   onClick: () => void
-  expanded?: boolean
   disabled?: boolean
   buttonRef?: Ref<HTMLButtonElement>
 }) {
@@ -84,7 +82,6 @@ export function CardCornerButton({
       ref={buttonRef}
       type="button"
       className={cardCornerLook}
-      aria-expanded={expanded}
       disabled={disabled}
       onClick={onClick}
     >

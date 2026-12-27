@@ -1,17 +1,11 @@
 "use client"
 
 import { EmptyLine } from "@/components/shared/messages"
-import { useRef, useState, type ReactNode } from "react"
+import { useRef, useState } from "react"
 
-import { couldNot, emptyList } from "@/lib/ui/message-words"
-import {
-  saveDemographicsAction,
-  saveLivingSituationAction,
-  updateBlockMemberAction,
-} from "@/app/clients/[client_id]/background/actions"
+import { emptyList } from "@/lib/ui/message-words"
 import {
   SingleChoiceField,
-  SaveRow,
   TextField,
   TickField,
   YesNoDetail,
@@ -23,7 +17,7 @@ import {
 } from "@/components/client-background/client-answer-line"
 import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
 import { FlexibleRangeField } from "@/components/shared/date-fields"
-import { CardEditButton, CardCornerButton } from "@/components/shared/card-corner"
+import { CardEditButton } from "@/components/shared/card-corner"
 import { CardGroup } from "@/components/shared/section-card"
 import {
   AnswerList,
@@ -32,6 +26,13 @@ import {
   EmptyValue,
 } from "@/components/shared/details"
 import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
+import {
+  DisabilityPanel,
+  EducationPanel,
+  GenderSexualityPanel,
+  LivingSituationPanel,
+  OccupationFinancePanel,
+} from "@/components/client-background/demographics-section-panels"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import {
   dependantTickFromDependency,
@@ -71,14 +72,24 @@ import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire
 import { useSectionHighlight } from "@/lib/ui/use-section-highlight"
 import { cn } from "@/lib/utils"
 
+type DemographicsEditor =
+  | "ethnicity"
+  | "gender"
+  | "disability"
+  | "education"
+  | "occupation"
+  | "living"
+
 export function DemographicsSection({
   clientId,
   demographics,
   contactClient,
+  relationships: initialRelationships,
 }: {
   clientId: string
   demographics: Demographics
-  contactClient?: ContactDetailsClient
+  contactClient: ContactDetailsClient
+  relationships: RelationshipRecord[]
 }) {
   const [savedOverride, setSavedOverride] = useState<{
     basis: Demographics
@@ -86,123 +97,39 @@ export function DemographicsSection({
   } | null>(null)
   const saved =
     savedOverride?.basis === demographics ? savedOverride.value : demographics
-  const [draft, setDraft] = useState(demographics)
   const [contactOverride, setContactOverride] = useState<{
-    basis: ContactDetailsClient | undefined
+    basis: ContactDetailsClient
     value: ContactDetailsClient
   } | null>(null)
   const contact =
     contactOverride && contactOverride.basis === contactClient
       ? contactOverride.value
       : contactClient
-  const [editing, setEditing] = useState(false)
-  const [personalDetailsOpen, setPersonalDetailsOpen] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [relationships, setRelationships] = useState(initialRelationships)
+  const [openEditor, setOpenEditor] = useState<DemographicsEditor | null>(null)
   const ethnicityButtonRef = useRef<HTMLButtonElement>(null)
+  const genderButtonRef = useRef<HTMLButtonElement>(null)
+  const disabilityButtonRef = useRef<HTMLButtonElement>(null)
+  const educationButtonRef = useRef<HTMLButtonElement>(null)
+  const occupationButtonRef = useRef<HTMLButtonElement>(null)
+  const livingButtonRef = useRef<HTMLButtonElement>(null)
   const { highlightClass, triggerHighlight } = useSectionHighlight()
 
-  function updateIdentity(identity: IdentityFields) {
-    setDraft({ ...draft, identity })
-  }
-  function updateEducation(education: EducationFields) {
-    setDraft({ ...draft, education })
-  }
-  function updateOccupation(occupation: OccupationFields) {
-    setDraft({ ...draft, occupation })
-  }
-
-  async function save() {
-    setPending(true)
-    setError(null)
-    const demographicsResult = await saveDemographicsAction(clientId, draft)
-    if (
-      demographicsResult.error ||
-      !("demographics" in demographicsResult) ||
-      !demographicsResult.demographics
-    ) {
-      setPending(false)
-      setError(demographicsResult.error ?? couldNot("save", "the demographics"))
-      return
-    }
-    setSavedOverride({
-      basis: demographics,
-      value: demographicsResult.demographics,
-    })
-    setDraft(demographicsResult.demographics)
-    setPending(false)
-    setEditing(false)
-  }
-
   return (
-    <div className="space-y-4">
-      <CardGroup
-        corner={
-          editing ? (
-            <CardCornerButton
-              disabled={pending}
-              onClick={() => {
-                setDraft(saved)
-                setError(null)
-                setEditing(false)
-              }}
-            >
-              Cancel
-            </CardCornerButton>
-          ) : (
-            <CardEditButton
-              onClick={() => {
-                setDraft(saved)
-                setError(null)
-                setEditing(true)
-              }}
-            />
-          )
-        }
+    <>
+      <DemographicsReadOnly
+        value={saved}
+        relationships={relationships}
+        highlightClass={highlightClass}
+        ethnicityButtonRef={ethnicityButtonRef}
+        genderButtonRef={genderButtonRef}
+        disabilityButtonRef={disabilityButtonRef}
+        educationButtonRef={educationButtonRef}
+        occupationButtonRef={occupationButtonRef}
+        livingButtonRef={livingButtonRef}
+        onEdit={setOpenEditor}
       />
-      {editing ? (
-        <form
-          className="min-w-0 space-y-6"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void save()
-          }}
-        >
-          <Subsection title="Identity" id="check-identity">
-            <IdentityFieldsEditor
-              value={draft.identity}
-              onChange={updateIdentity}
-            />
-          </Subsection>
-          <Subsection title="Education" divided>
-            <EducationFieldsEditor
-              value={draft.education}
-              onChange={updateEducation}
-            />
-          </Subsection>
-          <Subsection
-            title="Occupation and financial"
-            divided
-            id="check-occupation"
-          >
-            <OccupationFieldsEditor
-              value={draft.occupation}
-              onChange={updateOccupation}
-            />
-          </Subsection>
-          <SaveRow pending={pending} error={error} onSave={() => void save()} />
-        </form>
-      ) : (
-        <DemographicsReadOnly
-          value={saved}
-          onEditEthnicity={
-            contact ? () => setPersonalDetailsOpen(true) : undefined
-          }
-          ethnicityButtonRef={ethnicityButtonRef}
-          ethnicityHighlightClass={highlightClass("ethnicity")}
-        />
-      )}
-      {personalDetailsOpen && contact ? (
+      {openEditor === "ethnicity" ? (
         <PersonalDetailsPanel
           clientId={clientId}
           contact={contact}
@@ -210,174 +137,114 @@ export function DemographicsSection({
           initialSection="ethnicity"
           returnFocusRef={ethnicityButtonRef}
           onSaved={(updated) => {
-            const nextDemographics = { ...saved, identity: updated.identity }
             setContactOverride({ basis: contactClient, value: updated.contact })
-            setSavedOverride({ basis: demographics, value: nextDemographics })
-            setDraft(nextDemographics)
+            setSavedOverride({
+              basis: demographics,
+              value: { ...saved, identity: updated.identity },
+            })
             triggerHighlight("ethnicity")
           }}
-          onClose={() => setPersonalDetailsOpen(false)}
+          onClose={() => setOpenEditor(null)}
         />
       ) : null}
-    </div>
-  )
-}
-
-export function LivingSituationSection({
-  clientId,
-  livingSituation,
-  relationships: initialRelationships,
-}: {
-  clientId: string
-  livingSituation: LivingSituationFields
-  relationships: RelationshipRecord[]
-}) {
-  const [saved, setSaved] = useState(livingSituation)
-  const [draft, setDraft] = useState(livingSituation)
-  const [relationships, setRelationships] = useState(initialRelationships)
-  const [editing, setEditing] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function save() {
-    setPending(true)
-    setError(null)
-    const result = await saveLivingSituationAction(clientId, draft)
-    if (
-      result.error ||
-      !("livingSituation" in result) ||
-      !result.livingSituation
-    ) {
-      setPending(false)
-      setError(result.error ?? couldNot("save", "the living situation"))
-      return
-    }
-    setSaved(result.livingSituation)
-    setDraft(result.livingSituation)
-    setPending(false)
-    setEditing(false)
-  }
-
-  return (
-    <div className="space-y-4" id="check-living">
-      <CardGroup
-        title="Living situation"
-        corner={
-          editing ? (
-            <CardCornerButton
-              disabled={pending}
-              onClick={() => {
-                setDraft(saved)
-                setError(null)
-                setEditing(false)
-              }}
-            >
-              Cancel
-            </CardCornerButton>
-          ) : (
-            <CardEditButton
-              onClick={() => {
-                setDraft(saved)
-                setError(null)
-                setEditing(true)
-              }}
-            />
-          )
-        }
-      />
-      {editing ? (
-        <form
-          className="min-w-0 space-y-6"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void save()
+      {openEditor === "gender" ? (
+        <GenderSexualityPanel
+          clientId={clientId}
+          identity={saved.identity}
+          onSaved={(identity) => {
+            setSavedOverride({
+              basis: demographics,
+              value: { ...saved, identity },
+            })
+            triggerHighlight("gender")
           }}
-        >
-          <LivingFieldsEditor
-            value={draft}
-            relationships={relationships}
-            onChange={setDraft}
-            onPersonChange={async (person) => {
-              setRelationships((current) =>
-                current.map((row) =>
-                  row.relationshipRecordId === person.relationshipRecordId
-                    ? person
-                    : row,
-                ),
-              )
-              await updateBlockMemberAction(clientId, person)
-            }}
-          />
-          <SaveRow pending={pending} error={error} onSave={() => void save()} />
-        </form>
-      ) : (
-        <DetailList>
-          <DetailLine
-            label="Housing type"
-            value={
-              saved.housingType.trim() ? saved.housingType : <EmptyValue />
-            }
-          />
-          <DetailLine
-            label="Who lives in the home"
-            value={
-              formatLivingWhoFactLines(saved, relationships).length === 0 ? (
-                <EmptyValue />
-              ) : (
-                <AnswerList
-                  items={formatLivingWhoFactLines(saved, relationships)}
-                />
-              )
-            }
-          />
-          <DetailLine
-            label="Housing stability"
-            value={
-              saved.housingStability.trim() ? (
-                saved.housingStability
-              ) : (
-                <EmptyValue />
-              )
-            }
-          />
-        </DetailList>
-      )}
-    </div>
-  )
-}
-
-function Subsection({
-  title,
-  divided,
-  children,
-  id,
-}: {
-  title: string
-  divided?: boolean
-  children: ReactNode
-  id?: string
-}) {
-  return (
-    <section
-      id={id}
-      className={cn("scroll-mt-24 space-y-4", divided && "border-t pt-6")}
-    >
-      <h3 className="text-sm font-semibold">{title}</h3>
-      {children}
-    </section>
+          onClose={() => setOpenEditor(null)}
+        />
+      ) : null}
+      {openEditor === "disability" ? (
+        <DisabilityPanel
+          clientId={clientId}
+          identity={saved.identity}
+          onSaved={(identity) => {
+            setSavedOverride({
+              basis: demographics,
+              value: { ...saved, identity },
+            })
+            triggerHighlight("disability")
+          }}
+          onClose={() => setOpenEditor(null)}
+        />
+      ) : null}
+      {openEditor === "education" ? (
+        <EducationPanel
+          clientId={clientId}
+          education={saved.education}
+          onSaved={(education) => {
+            setSavedOverride({
+              basis: demographics,
+              value: { ...saved, education },
+            })
+            triggerHighlight("education")
+          }}
+          onClose={() => setOpenEditor(null)}
+        />
+      ) : null}
+      {openEditor === "occupation" ? (
+        <OccupationFinancePanel
+          clientId={clientId}
+          occupation={saved.occupation}
+          onSaved={(occupation) => {
+            setSavedOverride({
+              basis: demographics,
+              value: { ...saved, occupation },
+            })
+            triggerHighlight("occupation")
+          }}
+          onClose={() => setOpenEditor(null)}
+        />
+      ) : null}
+      {openEditor === "living" ? (
+        <LivingSituationPanel
+          clientId={clientId}
+          livingSituation={saved.livingSituation}
+          relationships={relationships}
+          onSaved={(updated) => {
+            setRelationships(updated.relationships)
+            setSavedOverride({
+              basis: demographics,
+              value: { ...saved, livingSituation: updated.livingSituation },
+            })
+            triggerHighlight("living")
+          }}
+          onClose={() => setOpenEditor(null)}
+        />
+      ) : null}
+    </>
   )
 }
 
 function DemographicsReadOnly({
   value,
-  onEditEthnicity,
+  relationships,
+  highlightClass,
   ethnicityButtonRef,
-  ethnicityHighlightClass = "",
+  genderButtonRef,
+  disabilityButtonRef,
+  educationButtonRef,
+  occupationButtonRef,
+  livingButtonRef,
+  onEdit,
 }: {
   value: Demographics
-  onEditEthnicity?: () => void
-  ethnicityButtonRef?: React.RefObject<HTMLButtonElement | null>
-  ethnicityHighlightClass?: string
+  relationships: RelationshipRecord[]
+  highlightClass: (key: string) => string
+  ethnicityButtonRef: React.RefObject<HTMLButtonElement | null>
+  genderButtonRef: React.RefObject<HTMLButtonElement | null>
+  disabilityButtonRef: React.RefObject<HTMLButtonElement | null>
+  educationButtonRef: React.RefObject<HTMLButtonElement | null>
+  occupationButtonRef: React.RefObject<HTMLButtonElement | null>
+  livingButtonRef: React.RefObject<HTMLButtonElement | null>
+  onEdit: (editor: DemographicsEditor) => void
 }) {
   const pronouns = value.identity.pronouns
   const financial =
@@ -406,81 +273,22 @@ function DemographicsReadOnly({
     : yesNoText(value.identity.religionYesNo, "")
 
   return (
-    <div className="space-y-6">
-      <Subsection title="Identity" id="check-identity">
-        <DetailList>
-          <DetailLine
-            label="Sex"
-            value={
-              value.identity.sex.trim() ? value.identity.sex : <EmptyValue />
-            }
-          />
-          <DetailLine
-            label="Gender identity"
-            value={
-              value.identity.genderIdentity.trim() ? (
-                value.identity.genderIdentity
-              ) : (
-                <EmptyValue />
-              )
-            }
-          />
-          <DetailLine
-            label="Pronouns"
-            value={pronouns.trim() ? pronouns : <EmptyValue />}
-          />
-          <DetailLine
-            label="Sexual orientation"
-            value={
-              orientationText(value.identity).trim() ? (
-                orientationText(value.identity)
-              ) : (
-                <EmptyValue />
-              )
-            }
-          />
-          <DetailLine
-            label="Disability"
-            value={
-              yesNoText(
-                value.identity.disability,
-                value.identity.disabilityDetail,
-              ).trim() ? (
-                yesNoText(
-                  value.identity.disability,
-                  value.identity.disabilityDetail,
-                )
-              ) : (
-                <EmptyValue />
-              )
-            }
-          />
-          <DetailLine
-            label="Accessibility needs"
-            value={
-              value.identity.accessibilityNeeds.trim() ? (
-                value.identity.accessibilityNeeds
-              ) : (
-                <EmptyValue />
-              )
-            }
-          />
-        </DetailList>
-
-        <div
-          className={cn(
-            "transition-colors duration-300",
-            ethnicityHighlightClass && cn("p-3", ethnicityHighlightClass),
-          )}
+    <>
+      <div
+        className={cn(
+          "transition-colors duration-300",
+          highlightClass("ethnicity") && cn("p-3", highlightClass("ethnicity")),
+        )}
+      >
+        <CardGroup
+          title="Ethnicity and religion"
+          corner={
+            <CardEditButton
+              buttonRef={ethnicityButtonRef}
+              onClick={() => onEdit("ethnicity")}
+            />
+          }
         >
-          <CardGroup
-            title="Ethnicity and religion"
-            corner={
-              onEditEthnicity ? (
-                <CardEditButton buttonRef={ethnicityButtonRef} onClick={onEditEthnicity} />
-              ) : undefined
-            }
-          >
           <DetailList>
             <DetailLine
               label="Born in Australia?"
@@ -527,108 +335,283 @@ function DemographicsReadOnly({
               value={religionText.trim() ? religionText : <EmptyValue />}
             />
           </DetailList>
-          </CardGroup>
-        </div>
-      </Subsection>
-      <Subsection title="Education" divided>
-        <DetailList>
-          <DetailLine
-            label="Level of education"
-            value={
-              value.education.level.trim() ? (
-                value.education.level
-              ) : (
-                <EmptyValue />
-              )
-            }
-          />
-          <DetailLine
-            label="Field of study"
-            value={
-              value.education.fieldOfStudy.trim() ? (
-                value.education.fieldOfStudy
-              ) : (
-                <EmptyValue />
-              )
-            }
-          />
-          <DetailLine
-            label="Currently studying"
-            value={
-              yesNoText(
-                value.education.currentlyStudying,
-                value.education.currentlyStudyingDetail,
-              ).trim() ? (
+        </CardGroup>
+      </div>
+      <div
+        className={cn(
+          "transition-colors duration-300",
+          highlightClass("gender") && cn("p-3", highlightClass("gender")),
+        )}
+      >
+        <CardGroup
+          title="Gender and sexuality"
+          corner={
+            <CardEditButton
+              buttonRef={genderButtonRef}
+              onClick={() => onEdit("gender")}
+            />
+          }
+        >
+          <DetailList>
+            <DetailLine
+              label="Sex"
+              value={
+                value.identity.sex.trim() ? value.identity.sex : <EmptyValue />
+              }
+            />
+            <DetailLine
+              label="Gender identity"
+              value={
+                value.identity.genderIdentity.trim() ? (
+                  value.identity.genderIdentity
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+            <DetailLine
+              label="Pronouns"
+              value={pronouns.trim() ? pronouns : <EmptyValue />}
+            />
+            <DetailLine
+              label="Sexual orientation"
+              value={
+                orientationText(value.identity).trim() ? (
+                  orientationText(value.identity)
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+          </DetailList>
+        </CardGroup>
+      </div>
+      <div
+        className={cn(
+          "transition-colors duration-300",
+          highlightClass("disability") && cn("p-3", highlightClass("disability")),
+        )}
+      >
+        <CardGroup
+          title="Disability"
+          corner={
+            <CardEditButton
+              buttonRef={disabilityButtonRef}
+              onClick={() => onEdit("disability")}
+            />
+          }
+        >
+          <DetailList>
+            <DetailLine
+              label="Disability"
+              value={
+                yesNoText(
+                  value.identity.disability,
+                  value.identity.disabilityDetail,
+                ).trim() ? (
+                  yesNoText(
+                    value.identity.disability,
+                    value.identity.disabilityDetail,
+                  )
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+            <DetailLine
+              label="Accessibility needs"
+              value={
+                value.identity.accessibilityNeeds.trim() ? (
+                  value.identity.accessibilityNeeds
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+          </DetailList>
+        </CardGroup>
+      </div>
+      <div
+        className={cn(
+          "transition-colors duration-300",
+          highlightClass("education") && cn("p-3", highlightClass("education")),
+        )}
+      >
+        <CardGroup
+          title="Education"
+          corner={
+            <CardEditButton
+              buttonRef={educationButtonRef}
+              onClick={() => onEdit("education")}
+            />
+          }
+        >
+          <DetailList>
+            <DetailLine
+              label="Level of education"
+              value={
+                value.education.level.trim() ? (
+                  value.education.level
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+            <DetailLine
+              label="Field of study"
+              value={
+                value.education.fieldOfStudy.trim() ? (
+                  value.education.fieldOfStudy
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+            <DetailLine
+              label="Currently studying"
+              value={
                 yesNoText(
                   value.education.currentlyStudying,
                   value.education.currentlyStudyingDetail,
+                ).trim() ? (
+                  yesNoText(
+                    value.education.currentlyStudying,
+                    value.education.currentlyStudyingDetail,
+                  )
+                ) : (
+                  <EmptyValue />
                 )
-              ) : (
-                <EmptyValue />
-              )
-            }
-          />
-          <DetailLine
-            label="Disruption to education"
-            value={
-              yesNoText(
-                value.education.disruption,
-                value.education.disruptionDetail,
-              ).trim() ? (
+              }
+            />
+            <DetailLine
+              label="Disruption to education"
+              value={
                 yesNoText(
                   value.education.disruption,
                   value.education.disruptionDetail,
+                ).trim() ? (
+                  yesNoText(
+                    value.education.disruption,
+                    value.education.disruptionDetail,
+                  )
+                ) : (
+                  <EmptyValue />
                 )
-              ) : (
-                <EmptyValue />
-              )
-            }
-          />
-        </DetailList>
-      </Subsection>
-      <Subsection
-        title="Occupation and financial"
-        divided
-        id="check-occupation"
+              }
+            />
+          </DetailList>
+        </CardGroup>
+      </div>
+      <div
+        className={cn(
+          "transition-colors duration-300",
+          highlightClass("occupation") && cn("p-3", highlightClass("occupation")),
+        )}
       >
-        <DetailList>
-          <DetailLine
-            label="Work status"
-            value={
-              workStatusText(value.occupation).trim() ? (
-                workStatusText(value.occupation)
-              ) : (
-                <EmptyValue />
-              )
-            }
-          />
-          {value.occupation.role.trim() ? (
-            <DetailLine label="Role" value={value.occupation.role} />
-          ) : null}
-          <DetailLine
-            label="Previous jobs"
-            value={
-              value.occupation.previousJobs.length === 0 ? (
-                <EmptyValue list />
-              ) : (
-                <AnswerList
-                  items={value.occupation.previousJobs.map(
-                    (job) =>
-                      [job.role, jobDateRange(job)]
-                        .filter(Boolean)
-                        .join(" · ") || "Job",
-                  )}
-                />
-              )
-            }
-          />
-          <DetailLine
-            label="Financial hardship"
-            value={financial.trim() ? financial : <EmptyValue />}
-          />
-        </DetailList>
-      </Subsection>
-    </div>
+        <CardGroup
+          title="Occupation and financial"
+          corner={
+            <CardEditButton
+              buttonRef={occupationButtonRef}
+              onClick={() => onEdit("occupation")}
+            />
+          }
+        >
+          <DetailList>
+            <DetailLine
+              label="Work status"
+              value={
+                workStatusText(value.occupation).trim() ? (
+                  workStatusText(value.occupation)
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+            {value.occupation.role.trim() ? (
+              <DetailLine label="Role" value={value.occupation.role} />
+            ) : null}
+            <DetailLine
+              label="Previous jobs"
+              value={
+                value.occupation.previousJobs.length === 0 ? (
+                  <EmptyValue list />
+                ) : (
+                  <AnswerList
+                    items={value.occupation.previousJobs.map(
+                      (job) =>
+                        [job.role, jobDateRange(job)]
+                          .filter(Boolean)
+                          .join(" · ") || "Job",
+                    )}
+                  />
+                )
+              }
+            />
+            <DetailLine
+              label="Financial hardship"
+              value={financial.trim() ? financial : <EmptyValue />}
+            />
+          </DetailList>
+        </CardGroup>
+      </div>
+      <div
+        id="check-living"
+        className={cn(
+          "transition-colors duration-300",
+          highlightClass("living") && cn("p-3", highlightClass("living")),
+        )}
+      >
+        <CardGroup
+          title="Living situation"
+          corner={
+            <CardEditButton
+              buttonRef={livingButtonRef}
+              onClick={() => onEdit("living")}
+            />
+          }
+        >
+          <DetailList>
+            <DetailLine
+              label="Housing type"
+              value={
+                value.livingSituation.housingType.trim() ? (
+                  value.livingSituation.housingType
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+            <DetailLine
+              label="Who lives in the home"
+              value={
+                formatLivingWhoFactLines(value.livingSituation, relationships)
+                  .length === 0 ? (
+                  <EmptyValue />
+                ) : (
+                  <AnswerList
+                    items={formatLivingWhoFactLines(
+                      value.livingSituation,
+                      relationships,
+                    )}
+                  />
+                )
+              }
+            />
+            <DetailLine
+              label="Housing stability"
+              value={
+                value.livingSituation.housingStability.trim() ? (
+                  value.livingSituation.housingStability
+                ) : (
+                  <EmptyValue />
+                )
+              }
+            />
+          </DetailList>
+        </CardGroup>
+      </div>
+    </>
   )
 }
 
@@ -890,35 +873,6 @@ export function DisabilityFieldsEditor({
         onChange={(accessibilityNeeds) =>
           onChange({ ...value, accessibilityNeeds })
         }
-      />
-    </>
-  )
-}
-
-export function IdentityFieldsEditor({
-  value,
-  onChange,
-  onCommit,
-  client,
-}: {
-  value: IdentityFields
-  onChange: (value: IdentityFields) => void
-  onCommit?: () => void
-  client?: ClientBackgroundSuggestions["identity"]
-}) {
-  return (
-    <>
-      <GenderSexualityFieldsEditor
-        value={value}
-        onChange={onChange}
-        onCommit={onCommit}
-        client={client}
-      />
-      <DisabilityFieldsEditor
-        value={value}
-        onChange={onChange}
-        onCommit={onCommit}
-        client={client}
       />
     </>
   )

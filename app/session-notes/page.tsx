@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
 import { requirePractitionerContext } from "@/lib/auth"
+import { emptyList } from "@/lib/ui/message-words"
 import {
   SESSION_NOTE_FILTER_VALUES,
   type SessionNoteFilter,
@@ -54,7 +55,7 @@ export default async function SessionNotesPage({
 
         <RecordList
           page="/session-notes"
-          empty="No session notes yet."
+          empty={emptyList("session notes")}
           columns={[
             { id: "client", label: "Client", part: "name" },
             { id: "date", label: "Date", part: "fact" },

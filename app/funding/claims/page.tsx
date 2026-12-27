@@ -8,6 +8,7 @@ import { getClaims } from "@/lib/actions/funding"
 import { formatDisplayDate } from "@/lib/funding/format"
 import { requirePractitionerContext } from "@/lib/auth"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { emptyList } from "@/lib/ui/message-words"
 
 export default async function ClaimsPage() {
   const context = await requirePractitionerContext()
@@ -26,7 +27,7 @@ export default async function ClaimsPage() {
 
         <RecordList
           page="/funding/claims"
-          empty="No claims yet."
+          empty={emptyList("claims")}
           columns={[
             { id: "client", label: "Client", part: "name" },
             { id: "type", label: "Claim type", part: "fact" },

@@ -7,6 +7,7 @@ import { Button, ButtonRow } from "@/components/shared/buttons"
 import { getProfessionals } from "@/lib/actions/contacts"
 import { formatOrganisationAddress } from "@/lib/contacts/format"
 import { requirePractitionerContext } from "@/lib/auth"
+import { emptyList } from "@/lib/ui/message-words"
 
 export default async function ProfessionalsPage() {
   const context = await requirePractitionerContext()
@@ -25,7 +26,7 @@ export default async function ProfessionalsPage() {
 
         <RecordList
           page="/contacts/professionals"
-          empty="No professionals yet."
+          empty={emptyList("professionals")}
           columns={[
             { id: "name", label: "Name", part: "name" },
             { id: "profession", label: "Profession", part: "fact" },

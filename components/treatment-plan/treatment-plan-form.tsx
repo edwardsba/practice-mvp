@@ -1,9 +1,12 @@
 "use client"
 
+import { emptyList, GENERATING_PREVIEW } from "@/lib/ui/message-words"
 import { useActionState, useEffect, useState } from "react"
+import { useLatestError } from "@/components/shared/messages"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 
+import { EmptyLine } from "@/components/shared/messages"
 import {
   previewTreatmentPlan,
   saveTreatmentPlan,
@@ -75,7 +78,7 @@ function CrisisPlanSummaryLine({
 }) {
   if (!crisisPlanSummary) {
     return (
-      <p className="text-sm text-muted-foreground">No current crisis plan</p>
+      <EmptyLine>{emptyList("current crisis plan", { yet: false })}</EmptyLine>
     )
   }
   const date = new Date(
@@ -149,6 +152,11 @@ export function TreatmentPlanForm({
       {} as SaveTreatmentPlanAndSendState,
     )
 
+  const saveError = useLatestError([
+    saveState.error,
+    saveAndDownloadState.error,
+    saveAndSendState.error,
+  ])
   const [previewDismissed, setPreviewDismissed] = useState(false)
 
   const showPreviewModal = Boolean(previewState.pdfBase64) && !previewDismissed
@@ -330,16 +338,13 @@ export function TreatmentPlanForm({
           </SectionCard>
         </SectionCards>
 
-        {previewState.error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {previewState.error}
-          </p>
-        ) : null}
+        
 
         <ButtonRow
+          error={previewState.error}
         main={
-          <Button kind="main" type="submit" disabled={previewPending}>
-            {previewPending ? "Generating preview…" : "Finalise"}
+          <Button kind="main" type="submit" pending={previewPending} pendingWords={GENERATING_PREVIEW}>
+            Finalise
           </Button>
         }
         secondary={
@@ -369,23 +374,8 @@ export function TreatmentPlanForm({
           saveAndSendLabel="Save and send"
           saveAndSendPending={saveAndSendPending}
           saveAndSendFormAction={saveAndSendFormAction}
+          error={saveError}
         />
-      ) : null}
-
-      {saveState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {saveState.error}
-        </p>
-      ) : null}
-      {saveAndDownloadState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {saveAndDownloadState.error}
-        </p>
-      ) : null}
-      {saveAndSendState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {saveAndSendState.error}
-        </p>
       ) : null}
     </>
   )

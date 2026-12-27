@@ -9,6 +9,7 @@ import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { runDelete } from "@/lib/delete/run-delete"
 import { messageForUser, UserMessage } from "@/lib/ui/user-message"
+import { couldNot, enter } from "@/lib/ui/message-words"
 
 export type EmergencyContactFormState = {
   error?: string
@@ -22,7 +23,7 @@ function parseContactForm(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim() || null
 
   if (!name) {
-    throw new UserMessage("Name is required.")
+    throw new UserMessage(enter("a name"))
   }
 
   return { role, name, phone, email }
@@ -84,7 +85,7 @@ export async function createEmergencyContact(
       entityId: created.contactId,
     })
   } catch {
-    return { error: "Unable to save emergency contact." }
+    return { error: couldNot("save", "the emergency contact") }
   }
 
   revalidatePath(`/clients/${clientId}`)
@@ -154,7 +155,7 @@ export async function deleteEmergencyContact(
     kind: "emergency_contact",
     id: contactId,
     clientId,
-    unable: "Unable to delete emergency contact.",
+    unable: couldNot("delete", "the emergency contact"),
   })
   if (result.blockedReason) return { error: result.blockedReason }
   if (!result.success) {

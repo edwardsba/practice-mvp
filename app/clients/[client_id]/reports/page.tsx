@@ -6,6 +6,7 @@ import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { emptyList } from "@/lib/ui/message-words"
 import {
   clients,
   fundingApprovals,
@@ -179,7 +180,7 @@ export default async function ClientReportsPage({
 
         <RecordList
           page="/clients/[client_id]/reports"
-          empty="No reports yet."
+          empty={emptyList("reports")}
           columns={[
             { id: "date", label: "Report date", part: "name" },
             { id: "type", label: "Type", part: "fact" },

@@ -4,7 +4,7 @@ import {
   ClientAnswerBox,
   clientYesNoButtonClass,
 } from "@/components/client-background/client-answer-line"
-import { statusColours } from "@/lib/ui/status-colours"
+import { Notice } from "@/components/shared/messages"
 import { cn } from "@/lib/utils"
 import {
   NO_DISABLED_TITLE,
@@ -69,7 +69,7 @@ export function InterviewYnLine({
     <div className="space-y-1">
       {model.state ? <ClientAnswerBox state={model.state}>{body}</ClientAnswerBox> : body}
       {model.note ? (
-        <p className={cn("px-2 py-1.5 text-sm", statusColours.attention.soft)}>{model.note}</p>
+        <Notice tone="attention">{model.note}</Notice>
       ) : null}
     </div>
   )

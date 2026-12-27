@@ -7,6 +7,7 @@ import { redirect } from "next/navigation"
 import { practices } from "@/db/schema"
 import { requirePractitionerContext, getPracticeForContext } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { couldNot, enter } from "@/lib/ui/message-words"
 
 export type PracticeFormState = {
   error?: string
@@ -49,7 +50,7 @@ export async function createPracticeInline(
     "Australia/Sydney"
 
   if (!practiceName) {
-    return { error: "Practice name is required." }
+    return { error: enter("a practice name") }
   }
 
   try {
@@ -71,7 +72,7 @@ export async function createPracticeInline(
       practiceName: practice.practiceName,
     }
   } catch {
-    return { error: "Unable to create practice. Please try again." }
+    return { error: couldNot("create", "the practice") }
   }
 }
 
@@ -95,7 +96,7 @@ export async function updatePractice(
   const abn = String(formData.get("abn") ?? "").trim() || null
 
   if (!practiceName) {
-    return { error: "Practice name is required." }
+    return { error: enter("a practice name") }
   }
 
   await db

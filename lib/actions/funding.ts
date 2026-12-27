@@ -5,6 +5,7 @@ import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
+import { couldNot, enter, choose } from "@/lib/ui/message-words"
 import {
   appointments,
   assessmentDefinitions,
@@ -110,7 +111,7 @@ export async function upsertClaimType(
 
   const claimTypeName = String(formData.get("claim_type_name") ?? "").trim()
   if (!claimTypeName) {
-    return { error: "Claim type name is required." }
+    return { error: enter("a claim type name") }
   }
 
   const now = new Date()
@@ -234,7 +235,7 @@ export async function upsertFundingApprovalType(
   const reportsRaw = String(formData.get("reporting_requirements") ?? "").trim()
 
   if (!name) {
-    return { error: "Name is required." }
+    return { error: enter("a name") }
   }
 
   let reports: Array<{
@@ -291,7 +292,7 @@ export async function upsertFundingApprovalType(
     }
 
     if (!savedTypeId) {
-      return { error: "Unable to save funding approval type." }
+      return { error: couldNot("save", "the funding approval type") }
     }
 
     const existing = await db
@@ -338,7 +339,7 @@ export async function upsertFundingApprovalType(
       }
     }
   } catch {
-    return { error: "Unable to save funding approval type." }
+    return { error: couldNot("save", "the funding approval type") }
   }
 
   revalidatePath("/funding/approval-types")
@@ -526,7 +527,7 @@ export async function upsertClaim(
   const medicareExpiry = parseMedicareExpiryFromForm(formData)
 
   if (!claimTypeId) {
-    return { error: "Claim type is required." }
+    return { error: choose("a claim type") }
   }
 
   const claimRangeError = rangeError(startDate, endDate)
@@ -624,7 +625,7 @@ export async function upsertClaim(
         )
     } else {
       if (!clientId) {
-        return { error: "Client is required." }
+        return { error: choose("a client") }
       }
 
       const activeClaimsForClient = await db
@@ -676,7 +677,7 @@ export async function upsertClaim(
       savedClaimId = created.claimId
     }
   } catch {
-    return { error: "Unable to save claim." }
+    return { error: couldNot("save", "the claim") }
   }
 
   revalidatePath("/funding/claims")
@@ -1599,7 +1600,7 @@ export async function upsertFundingApproval(
     String(formData.get("referrer_other") ?? "").trim() || null
 
   if (!clientId) {
-    return { error: "Client is required." }
+    return { error: choose("a client") }
   }
 
   const approvalRangeError = rangeError(startDate, endDate)
@@ -1652,7 +1653,7 @@ export async function upsertFundingApproval(
   }
 
   if (isMedicareClaim(claimTypeCode) && !referrerId) {
-    return { error: "Referrer is required for Medicare claims." }
+    return { error: choose("a referrer") }
   }
 
   const now = new Date()
@@ -1710,7 +1711,7 @@ export async function upsertFundingApproval(
     }
 
     if (!savedApprovalId) {
-      return { error: "Unable to save funding approval." }
+      return { error: couldNot("save", "the funding approval") }
     }
 
     if (fundingApprovalTypeId) {
@@ -1779,7 +1780,7 @@ export async function upsertFundingApproval(
         .where(eq(fundingApprovalReportLinks.fundingApprovalId, savedApprovalId))
     }
   } catch {
-    return { error: "Unable to save funding approval." }
+    return { error: couldNot("save", "the funding approval") }
   }
 
   revalidatePath("/funding/approvals")
@@ -1800,7 +1801,7 @@ export async function createUnplacedReferrerPerson(
   const relationshipToClient = input.relationshipToClient.trim()
 
   if (!givenName) {
-    return { error: "Given name is required." }
+    return { error: enter("a given name") }
   }
   if (
     !(ADDABLE_RELATIONSHIP_ROLES as readonly string[]).includes(
@@ -2037,10 +2038,10 @@ export async function deleteClaimType(
     kind: "claim_type",
     id: claimTypeId,
     practiceId,
-    unable: "Unable to delete claim type.",
+    unable: couldNot("delete", "the claim type"),
   })
   if (result.blockedReason) return { blockedReason: result.blockedReason }
-  if (!result.success) return { error: result.error ?? "Unable to delete claim type." }
+  if (!result.success) return { error: result.error ?? couldNot("delete", "the claim type") }
 
   revalidatePath("/funding/claim-types")
   revalidatePath(`/funding/claim-types/${claimTypeId}`)
@@ -2055,11 +2056,11 @@ export async function deleteFundingApprovalType(
     kind: "funding_approval_type",
     id: fundingApprovalTypeId,
     practiceId,
-    unable: "Unable to delete funding approval type.",
+    unable: couldNot("delete", "the funding approval type"),
   })
   if (result.blockedReason) return { blockedReason: result.blockedReason }
   if (!result.success) {
-    return { error: result.error ?? "Unable to delete funding approval type." }
+    return { error: result.error ?? couldNot("delete", "the funding approval type") }
   }
 
   revalidatePath("/funding/approval-types")
@@ -2075,10 +2076,10 @@ export async function deleteClaim(
     kind: "claim",
     id: claimId,
     practiceId,
-    unable: "Unable to delete claim.",
+    unable: couldNot("delete", "the claim"),
   })
   if (result.blockedReason) return { blockedReason: result.blockedReason }
-  if (!result.success) return { error: result.error ?? "Unable to delete claim." }
+  if (!result.success) return { error: result.error ?? couldNot("delete", "the claim") }
 
   revalidatePath("/funding/claims")
   revalidatePath(`/funding/claims/${claimId}`)
@@ -2093,11 +2094,11 @@ export async function deleteFundingApproval(
     kind: "funding_approval",
     id: fundingApprovalId,
     practiceId,
-    unable: "Unable to delete funding approval.",
+    unable: couldNot("delete", "the funding approval"),
   })
   if (result.blockedReason) return { blockedReason: result.blockedReason }
   if (!result.success) {
-    return { error: result.error ?? "Unable to delete funding approval." }
+    return { error: result.error ?? couldNot("delete", "the funding approval") }
   }
 
   revalidatePath("/funding/approvals")

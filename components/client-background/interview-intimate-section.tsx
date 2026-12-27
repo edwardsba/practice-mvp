@@ -9,6 +9,8 @@ import { DiscardChangesDialog } from "@/components/client-background/discard-cha
 import { SingleChoiceField, TextField } from "@/components/client-background/fields"
 import { FieldClientAnswer } from "@/components/client-background/client-answer-line"
 import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
+import { Notice } from "@/components/shared/messages"
+import { choose, couldNot, enter } from "@/lib/ui/message-words"
 import {
   InterviewRelationshipComparisonLine,
   InterviewRelationshipStatusLine,
@@ -19,7 +21,7 @@ import {
   type PersonDraft,
 } from "@/components/client-background/relationship-panel-shared"
 import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
-import { AddButton, Button } from "@/components/shared/buttons"
+import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import {
   blockHeadingNeedsStatusAttention,
@@ -41,8 +43,6 @@ import {
   type RelationshipBlockAnswers,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
-import { statusColours } from "@/lib/ui/status-colours"
-import { cn } from "@/lib/utils"
 
 type PanelState =
   | { type: "status" }
@@ -192,7 +192,7 @@ export function InterviewIntimateSection({
     setError("")
     if (status === "other" && !statusOther.trim()) {
       setShowOtherInput(true)
-      setError("Enter the other relationship status.")
+      setError(enter("the other relationship status"))
       return
     }
     setBusy(true)
@@ -253,7 +253,7 @@ export function InterviewIntimateSection({
         },
       })
       if (!result || ("error" in result && result.error)) {
-        setError((result && "error" in result && result.error) || "Could not save.")
+        setError((result && "error" in result && result.error) || couldNot("save"))
         return
       }
       applyDraftResult(result)
@@ -277,7 +277,7 @@ export function InterviewIntimateSection({
 
   async function createChildFromPrompt(draft: PersonDraft) {
     if (!placementValue) {
-      setError("Choose a relationship.")
+      setError(choose("a relationship"))
       return
     }
     setBusy(true)
@@ -306,7 +306,7 @@ export function InterviewIntimateSection({
         },
       })
       if (!result || ("error" in result && result.error)) {
-        setError((result && "error" in result && result.error) || "Could not save.")
+        setError((result && "error" in result && result.error) || couldNot("save"))
         return
       }
       applyDraftResult(result)
@@ -340,7 +340,7 @@ export function InterviewIntimateSection({
         },
       })
       if (!result || ("error" in result && result.error)) {
-        setError((result && "error" in result && result.error) || "Could not save.")
+        setError((result && "error" in result && result.error) || couldNot("save"))
         return
       }
       applyDraftResult(result)
@@ -588,15 +588,10 @@ function YellowPrompt({
   onAction: () => void
 }) {
   return (
-    <div
-      className={cn(
-        "space-y-2 px-3 py-2",
-        statusColours.attention.soft
-      )}
-    >
+    <Notice tone="attention">
       <p className="min-w-0 text-sm font-medium">{label}</p>
       <AddButton onClick={onAction}>{actionLabel}</AddButton>
-    </div>
+    </Notice>
   )
 }
 
@@ -658,8 +653,12 @@ function StatusPickerPanel({
             }
           />
         ) : null}
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </div>
+      {error ? (
+        <div className="border-t p-4">
+          <ButtonRow error={error} />
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -749,12 +748,16 @@ function AddToBlockPanel({
           New child
           <ChevronRight className="size-5 opacity-70" aria-hidden />
         </button>
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </div>
       <div className="border-t p-4">
-        <Button kind="secondary" type="button" onClick={onCancel}>
-          Cancel
-        </Button>
+        <ButtonRow
+          error={error}
+          secondary={
+            <Button kind="secondary" type="button" onClick={onCancel}>
+              Cancel
+            </Button>
+          }
+        />
       </div>
     </div>
   )

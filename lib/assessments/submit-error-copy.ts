@@ -1,17 +1,21 @@
 /**
  * Submit error / required-count wording (AT-24, AT-26). Pure — no React/DB.
+ * The sentences live in message-words.ts.
  */
 
+import {
+  answerThis,
+  answersNotSent,
+  questionsNeedAnswer,
+  signedOutAnswersNotSaved,
+} from "@/lib/ui/message-words"
+
 export function requiredAnswerCountMessage(count: number): string {
-  if (count <= 0) return ""
-  if (count === 1) return "1 question needs an answer"
-  return `${count} questions need an answer`
+  return questionsNeedAnswer(count)
 }
 
-export const SUBMIT_SEND_FAILED_MESSAGE =
-  "Your answers weren't sent. Check your connection and try again."
+export const SUBMIT_SEND_FAILED_MESSAGE = answersNotSent()
 
-export const SUBMIT_SIGNED_OUT_MESSAGE =
-  "You've been signed out. Sign in again; your answers weren't saved."
+export const SUBMIT_SIGNED_OUT_MESSAGE = signedOutAnswersNotSaved()
 
-export const REQUIRED_QUESTION_ERROR = "Please answer this question."
+export const REQUIRED_QUESTION_ERROR = answerThis()

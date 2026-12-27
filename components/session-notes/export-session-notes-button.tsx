@@ -2,6 +2,8 @@
 
 import { useActionState } from "react"
 
+import { ActionWithMessage } from "@/components/shared/messages"
+import { PREPARING } from "@/lib/ui/message-words"
 import {
   exportSessionNotePdfs,
   type ExportSessionNotesState,
@@ -20,13 +22,16 @@ export function ExportSessionNotesButton({ clientId }: { clientId: string }) {
   return (
     <div className="space-y-3">
       <form action={formAction}>
-        <Button kind="secondary" type="submit" disabled={pending}>
-          {pending ? "Preparing…" : "Export session notes (PDF)"}
-        </Button>
+        <ActionWithMessage
+          pending={pending}
+          error={state.error}
+          control={
+            <Button kind="secondary" type="submit" pending={pending} pendingWords={PREPARING}>
+              Export session notes (PDF)
+            </Button>
+          }
+        />
       </form>
-      {state.error ? (
-        <p className="text-sm text-destructive">{state.error}</p>
-      ) : null}
       {state.links && state.links.length > 0 ? (
         <div className="space-y-1">
           <p className="text-sm text-muted-foreground">

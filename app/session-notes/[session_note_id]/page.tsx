@@ -1,3 +1,5 @@
+import { emptyList } from "@/lib/ui/message-words"
+import { EmptyLine } from "@/components/shared/messages"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
@@ -269,9 +271,7 @@ export default async function SessionNoteViewPage({
                       )
                     </Link>
                   ) : (
-                    <p className="text-sm text-muted-foreground">
-                      No active crisis plan.
-                    </p>
+                    <EmptyLine>{emptyList("active crisis plan", { yet: false })}</EmptyLine>
                   )}
                 </div>
               </SectionCard>
@@ -286,9 +286,7 @@ export default async function SessionNoteViewPage({
                     {formatSessionNoteDate(viewContext.treatmentPlan.startDate)}
                   </Link>
                 ) : (
-                  <p className="mb-3 text-sm text-muted-foreground">
-                    No treatment plan
-                  </p>
+                  <EmptyLine>{emptyList("treatment plan", { yet: false })}</EmptyLine>
                 )}
                 {viewContext.treatmentPlan?.therapeuticTarget ? (
                   <p className="mb-3 text-sm">
@@ -297,9 +295,7 @@ export default async function SessionNoteViewPage({
                   </p>
                 ) : null}
                 {viewContext.btpTargets.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    No BTP results for this session.
-                  </p>
+                  <EmptyLine>{emptyList("BTP results for this session", { yet: false })}</EmptyLine>
                 ) : (
                   <BtpTargetsTable rows={viewContext.btpTargets} />
                 )}

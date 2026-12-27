@@ -1,5 +1,6 @@
 import type { CheckboxOption } from "@/lib/crisis-plans/fields"
 import { UserMessage } from "@/lib/ui/user-message"
+import { enter } from "@/lib/ui/message-words"
 import {
   BECOMING_UNWELL_OPTIONS,
   CRISIS_RESPONSE_OPTIONS,
@@ -62,7 +63,7 @@ export function parseCrisisPlanFormData(
 ): CrisisPlanFormValues {
   const dateOfPlan = String(formData.get("date_of_plan") ?? "").trim()
   if (!dateOfPlan) {
-    throw new UserMessage("Date of plan is required.")
+    throw new UserMessage(enter("the date of the plan"))
   }
 
   return {

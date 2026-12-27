@@ -7,6 +7,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 
+import { working, SENDING } from "@/lib/ui/message-words"
+import { StatusLine } from "@/components/shared/messages"
 import {
   applyLoadedCommunicationTemplate,
   communicationHasUnfilledVariables,
@@ -283,6 +285,7 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
           <div className="p-4">
             <ButtonRow
               pending={fields.sending}
+              error={fields.sending ? null : sendError ?? loadError ?? (skipReason ? skipMessage(skipReason) : null)}
               main={
                 showSend ? (
                   <Button
@@ -290,7 +293,7 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
                     type="button"
                     disabled={!canSend}
                     pending={fields.sending}
-                    pendingWords="Sending…"
+                    pendingWords={SENDING}
                     onClick={() => void handleSend()}
                   >
                     Send
@@ -308,16 +311,8 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
       >
         <div className="space-y-4">
           {loading ? (
-            <p className="text-sm text-muted-foreground">Loading email…</p>
-          ) : skipReason ? (
-            <p className="text-sm text-destructive" role="alert">
-              {skipMessage(skipReason)}
-            </p>
-          ) : loadError ? (
-            <p className="text-sm text-destructive" role="alert">
-              {loadError}
-            </p>
-          ) : showForm ? (
+            <StatusLine>{working("Loading email")}</StatusLine>
+          ) : skipReason || loadError ? null : showForm ? (
             <>
               {entry.toEditable ? (
                 <TextField
@@ -456,11 +451,6 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
                 </p>
               ) : null}
 
-              {sendError ? (
-                <p className="text-sm text-destructive" role="alert">
-                  {sendError}
-                </p>
-              ) : null}
             </>
           ) : null}
         </div>

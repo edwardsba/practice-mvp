@@ -4,6 +4,7 @@ import { useMemo, useState } from "react"
 
 import { SelectField } from "@/components/shared/fields"
 import { RecordList } from "@/components/shared/record-list"
+import { emptyList } from "@/lib/ui/message-words"
 
 const FILTER_OPTIONS = [
   { value: "all", label: "All" },
@@ -95,7 +96,7 @@ export function AssessmentsTable({
 
       <RecordList
         page="/clients/[client_id]/assessments"
-        empty="No assessment results recorded yet."
+        empty={emptyList("assessment results")}
         columns={[
           { id: "date", label: "Date", part: "name" },
           { id: "type", label: "Assessment Type", part: "fact" },

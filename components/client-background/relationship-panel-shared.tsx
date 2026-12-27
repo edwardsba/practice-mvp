@@ -683,10 +683,10 @@ export function MoveStep({
             }))}
           />
         ) : null}
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        
       </div>
       <footer className="border-t p-4">
-        <ButtonRow
+        <ButtonRow error={error}
           pending={saving}
           main={
             <Button

@@ -27,11 +27,10 @@ import {
   type InterviewConfirmFile,
 } from "@/lib/client-background/interview-confirm-presence"
 import type { Demographics, RelationshipRecord } from "@/lib/client-background/types"
+import { answersChangedReload, selfReportChangedReload } from "@/lib/ui/message-words"
 
-export const SELF_REPORT_CHANGED_ERROR =
-  "The client's self-report has changed since this page loaded. Reload the page and try again."
-export const CLIENT_CHANGES_CHANGED_ERROR =
-  "The client's answers waiting in this section have changed. Reload the page and try again."
+export const SELF_REPORT_CHANGED_ERROR = selfReportChangedReload()
+export const CLIENT_CHANGES_CHANGED_ERROR = answersChangedReload()
 
 export type ClientDecisionResult =
   | {

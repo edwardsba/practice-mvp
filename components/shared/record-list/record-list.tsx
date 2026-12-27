@@ -11,6 +11,7 @@ import {
   RecordCardList,
   RecordStatusLine,
 } from "@/components/shared/details"
+import { EmptyLine } from "@/components/shared/messages"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   Table,
@@ -360,7 +361,7 @@ function TableView({
                 colSpan={Math.max(columns.length, 1)}
                 className="h-20 whitespace-normal text-center text-muted-foreground"
               >
-                {empty}
+                <EmptyLine>{empty}</EmptyLine>
               </TableCell>
             </TableRow>
           ) : (
@@ -509,7 +510,7 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
 
   const phone =
     drawn.length === 0 ? (
-      <p className="text-sm text-muted-foreground">{empty}</p>
+      <EmptyLine>{empty}</EmptyLine>
     ) : design.phone === "slim" ? (
       <div className="overflow-hidden rounded-lg border">
         {drawn.map((item, index) => (

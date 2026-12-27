@@ -1,5 +1,6 @@
 "use client"
 
+import { EmptyLine } from "@/components/shared/messages"
 import { PageHeader } from "@/components/shared/page-header"
 
 import { useState } from "react"
@@ -8,6 +9,7 @@ import { useRouter } from "next/navigation"
 import { PreSessionBatteryStatus } from "@/app/appointments/[appointment_id]/pre-session-battery-status"
 import { createDraftSessionNote } from "@/app/session-notes/actions"
 import { AppointmentStatusControl } from "@/components/appointments/appointment-status-control"
+import { couldNot, emptyList } from "@/lib/ui/message-words"
 import {
   DetailLine,
   DetailList,
@@ -57,7 +59,7 @@ function welcomeSendBlockedReason(
   if (details.appointment.commsOptOut) {
     return "This client has opted out of communications."
   }
-  if (!details.templateVariables) return "Unable to prepare email."
+  if (!details.templateVariables) return couldNot("prepare", "the email")
   return null
 }
 
@@ -229,13 +231,11 @@ export function AppointmentDetails({
 
         <SectionCard title="Fees">
           {!appointment.appointmentTypeId ? (
-            <p className="text-sm text-muted-foreground">
-              No appointment type selected.
-            </p>
+            <EmptyLine>{emptyList("appointment type selected", { yet: false })}</EmptyLine>
           ) : (
             <RecordList
               page={page}
-              empty="No appointment type selected."
+              empty={emptyList("appointment type selected", { yet: false })}
               columns={[
                 { id: "name", label: "Name", part: "name" },
                 { id: "item", label: "Item", part: "fact" },
@@ -262,13 +262,11 @@ export function AppointmentDetails({
 
         <SectionCard title="Claim">
           {!appointment.fundingApprovalId ? (
-            <p className="text-sm text-muted-foreground">
-              No funding approval linked to this appointment.
-            </p>
+            <EmptyLine>{emptyList("funding approval linked to this appointment", { yet: false })}</EmptyLine>
           ) : (
             <RecordList
               page={page}
-              empty="No funding approval linked to this appointment."
+              empty={emptyList("funding approval linked to this appointment", { yet: false })}
               columns={[
                 { id: "claim", label: "Claim", part: "name" },
                 { id: "approval", label: "Approval", part: "fact" },

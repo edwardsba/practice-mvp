@@ -10,6 +10,7 @@ import { NameWithStatus, RecordCard } from "@/components/shared/details"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { CLIENT_STATUS_CONFIG, SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
+import { emptyList } from "@/lib/ui/message-words"
 
 function chipAndNameShareParent(root: ParentNode, name: string, chip: string) {
   const wrap = [...root.querySelectorAll("[data-name-with-status]")].find((node) =>
@@ -68,7 +69,7 @@ async function main() {
   close = await show(
     <RecordList
       page="/clients"
-      empty="No clients yet."
+      empty={emptyList("clients")}
       columns={[
         { id: "name", label: "Name", part: "name" },
         { id: "status", label: "Status", part: "status" },

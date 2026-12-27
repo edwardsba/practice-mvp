@@ -6,6 +6,7 @@
  */
 
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
+import { answersChangedReload } from "@/lib/ui/message-words"
 import {
   confirmSectionAnswers,
   INTERVIEW_SECTIONS,
@@ -697,7 +698,7 @@ export function prepareAcceptSection5(input: {
   ) {
     return {
       ok: false,
-      error: "The client's answers waiting in this section have changed. Reload the page and try again.",
+      error: answersChangedReload(),
     }
   }
 

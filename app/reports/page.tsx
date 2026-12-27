@@ -7,6 +7,7 @@ import { formatDisplayDate } from "@/lib/funding/format"
 import { loadReportsForPractice } from "@/lib/reports/load"
 import { REPORT_STATUS_CONFIG } from "@/lib/status"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { emptyList } from "@/lib/ui/message-words"
 
 export default async function AllReportsPage() {
   const context = await requirePractitionerContext()
@@ -19,7 +20,7 @@ export default async function AllReportsPage() {
 
         <RecordList
           page="/reports"
-          empty="No reports yet."
+          empty={emptyList("reports")}
           columns={[
             { id: "client", label: "Client", part: "name" },
             { id: "date", label: "Report date", part: "fact" },

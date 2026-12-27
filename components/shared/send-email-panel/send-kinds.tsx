@@ -12,6 +12,7 @@ import { MultiChoiceField, SelectField } from "@/components/shared/fields"
 import { pickInitialCommunicationTemplate } from "@/components/shared/send-email-panel/initial-template"
 import { emailChipLook } from "@/lib/ui/button-look"
 import { getAppointmentEmailTemplateVariables } from "@/lib/actions/appointments"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   getEmailTemplateById,
   getEmailTemplatesForDropdown,
@@ -282,7 +283,7 @@ async function loadCommunication(
   data: SendKindData
 ): Promise<LoadKindResult> {
   if (data.kind !== "communication") {
-    return { status: "failed", error: "Unable to prepare email." }
+    return { status: "failed", error: couldNot("prepare", "the email") }
   }
   const toEmail = data.clientEmail?.trim() ?? ""
   const chips = data.defaultAssessments?.map((item) => ({ ...item })) ?? []
@@ -344,13 +345,13 @@ async function loadCommunication(
       },
     }
   } catch {
-    return { status: "failed", error: "Unable to prepare email." }
+    return { status: "failed", error: couldNot("prepare", "the email") }
   }
 }
 
 async function loadTreatmentPlan(data: SendKindData): Promise<LoadKindResult> {
   if (data.kind !== "treatment_plan") {
-    return { status: "failed", error: "Unable to prepare email." }
+    return { status: "failed", error: couldNot("prepare", "the email") }
   }
   try {
     const response = await fetch("/api/email/template?key=treatment_plan")
@@ -388,7 +389,7 @@ async function loadTreatmentPlan(data: SendKindData): Promise<LoadKindResult> {
 
 async function loadReport(data: SendKindData): Promise<LoadKindResult> {
   if (data.kind !== "report") {
-    return { status: "failed", error: "Unable to prepare email." }
+    return { status: "failed", error: couldNot("prepare", "the email") }
   }
   try {
     const response = await fetch("/api/email/template?key=report")
@@ -427,7 +428,7 @@ async function loadReport(data: SendKindData): Promise<LoadKindResult> {
 
 async function loadCrisisPlan(data: SendKindData): Promise<LoadKindResult> {
   if (data.kind !== "crisis_plan") {
-    return { status: "failed", error: "Unable to prepare email." }
+    return { status: "failed", error: couldNot("prepare", "the email") }
   }
   try {
     const response = await fetch("/api/email/template?key=crisis_plan")
@@ -475,7 +476,7 @@ type PrepareResult =
 
 async function loadPreSession(data: SendKindData): Promise<LoadKindResult> {
   if (data.kind !== "pre_session") {
-    return { status: "failed", error: "Unable to prepare email." }
+    return { status: "failed", error: couldNot("prepare", "the email") }
   }
   try {
     const response = await fetch("/api/session-notes/battery-email/prepare", {
@@ -504,9 +505,9 @@ async function loadPreSession(data: SendKindData): Promise<LoadKindResult> {
     if (payload.status === "failed") {
       return { status: "failed", error: payload.error }
     }
-    return { status: "failed", error: "Unable to prepare email." }
+    return { status: "failed", error: couldNot("prepare", "the email") }
   } catch {
-    return { status: "failed", error: "Unable to prepare email." }
+    return { status: "failed", error: couldNot("prepare", "the email") }
   }
 }
 
@@ -528,7 +529,7 @@ async function createQuestionnaireLink(
   }
   if (!response.ok) {
     throw new UserMessage(
-      payload.error ?? "Unable to create pre-session questionnaire link."
+      payload.error ?? couldNot("create", "the questionnaire link")
     )
   }
   return payload
@@ -551,7 +552,7 @@ async function createBackgroundQuestionnaireLink(
   }
   if (!response.ok) {
     throw new UserMessage(
-      payload.error ?? "Unable to create background questionnaire link."
+      payload.error ?? couldNot("create", "the questionnaire link")
     )
   }
   return payload
@@ -573,7 +574,7 @@ async function createDiagnosticBatteryLink(
   }
   if (!response.ok) {
     throw new UserMessage(
-      payload.error ?? "Unable to create diagnostic assessment link."
+      payload.error ?? couldNot("create", "the assessment link")
     )
   }
   return payload
@@ -590,7 +591,7 @@ async function sendWithQuestionnaireLink(
   if (!loadedTemplate) {
     return {
       outcome: "failed",
-      error: "Unable to send email.",
+      error: couldNot("send", "the email"),
       result: { sent: false, email: toEmail },
     }
   }
@@ -620,7 +621,7 @@ async function sendWithQuestionnaireLink(
   if (communicationHasUnfilledVariables(resolvedSubject, textBody)) {
     return {
       outcome: "failed",
-      error: "Unable to send email.",
+      error: couldNot("send", "the email"),
       result: { sent: false, email: toEmail },
     }
   }
@@ -649,7 +650,7 @@ async function sendWithQuestionnaireLink(
   if (!response.ok || !payload.sent) {
     return {
       outcome: "failed",
-      error: payload.error ?? "Unable to send email.",
+      error: payload.error ?? couldNot("send", "the email"),
       result: { sent: false, email: toEmail },
     }
   }
@@ -666,7 +667,7 @@ async function sendAdHocCommunication(
   if (!loadedTemplate) {
     return {
       outcome: "failed",
-      error: "Unable to send email.",
+      error: couldNot("send", "the email"),
       result: { sent: false, email: toEmail },
     }
   }
@@ -703,7 +704,7 @@ async function sendAdHocCommunication(
   if (!response.ok || !payload.sent) {
     return {
       outcome: "failed",
-      error: payload.error ?? "Unable to send email.",
+      error: payload.error ?? couldNot("send", "the email"),
       result: { sent: false, email: toEmail },
     }
   }
@@ -718,7 +719,7 @@ async function sendCommunication(
   if (data.kind !== "communication") {
     return {
       outcome: "failed",
-      error: "Unable to send email.",
+      error: couldNot("send", "the email"),
       result: { sent: false, email: "" },
     }
   }
@@ -726,7 +727,7 @@ async function sendCommunication(
   if (!toEmail || !fields.loadedTemplate) {
     return {
       outcome: "failed",
-      error: "Unable to send email.",
+      error: couldNot("send", "the email"),
       result: { sent: false, email: toEmail },
     }
   }
@@ -783,7 +784,7 @@ async function sendCommunication(
   } catch (error) {
     return {
       outcome: "failed",
-      error: messageForUser(error, "Unable to send email."),
+      error: messageForUser(error, couldNot("send", "the email")),
       result: { sent: false, email: toEmail },
     }
   }
@@ -796,7 +797,7 @@ async function sendTreatmentPlan(
   if (data.kind !== "treatment_plan") {
     return {
       outcome: "failed",
-      error: "Unable to send email.",
+      error: couldNot("send", "the email"),
       result: { sent: false },
     }
   }
@@ -817,7 +818,7 @@ async function sendTreatmentPlan(
     if (!response.ok || !payload.sent) {
       return {
         outcome: "failed",
-        error: payload.error ?? "Unable to send email.",
+        error: payload.error ?? couldNot("send", "the email"),
         result: { sent: false },
       }
     }
@@ -825,7 +826,7 @@ async function sendTreatmentPlan(
   } catch {
     return {
       outcome: "failed",
-      error: "Unable to send email.",
+      error: couldNot("send", "the email"),
       result: { sent: false },
     }
   }
@@ -838,7 +839,7 @@ async function sendReport(
   if (data.kind !== "report") {
     return {
       outcome: "failed",
-      error: "Unable to send email.",
+      error: couldNot("send", "the email"),
       result: { sent: false },
     }
   }
@@ -859,7 +860,7 @@ async function sendReport(
     if (!response.ok || !payload.sent) {
       return {
         outcome: "failed",
-        error: payload.error ?? "Unable to send email.",
+        error: payload.error ?? couldNot("send", "the email"),
         result: { sent: false },
       }
     }
@@ -867,7 +868,7 @@ async function sendReport(
   } catch {
     return {
       outcome: "failed",
-      error: "Unable to send email.",
+      error: couldNot("send", "the email"),
       result: { sent: false },
     }
   }
@@ -880,7 +881,7 @@ async function sendCrisisPlan(
   if (data.kind !== "crisis_plan") {
     return {
       outcome: "failed",
-      error: "Unable to send email.",
+      error: couldNot("send", "the email"),
       result: { sent: false },
     }
   }
@@ -899,7 +900,7 @@ async function sendCrisisPlan(
     if (!response.ok || !payload.sent) {
       return {
         outcome: "failed",
-        error: payload.error ?? "Unable to send email.",
+        error: payload.error ?? couldNot("send", "the email"),
         result: { sent: false },
       }
     }
@@ -907,7 +908,7 @@ async function sendCrisisPlan(
   } catch {
     return {
       outcome: "failed",
-      error: "Unable to send email.",
+      error: couldNot("send", "the email"),
       result: { sent: false },
     }
   }
@@ -920,8 +921,8 @@ async function sendPreSession(
   if (data.kind !== "pre_session") {
     return {
       outcome: "failed",
-      error: "Unable to send email.",
-      result: { sent: false, error: "Unable to send email." },
+      error: couldNot("send", "the email"),
+      result: { sent: false, error: couldNot("send", "the email") },
     }
   }
   try {
@@ -949,7 +950,7 @@ async function sendPreSession(
     }
 
     if (!response.ok || !payload.sent) {
-      const error = payload.error ?? "Unable to send email."
+      const error = payload.error ?? couldNot("send", "the email")
       return {
         outcome: "failed",
         error,
@@ -961,8 +962,8 @@ async function sendPreSession(
   } catch {
     return {
       outcome: "failed",
-      error: "Unable to send email.",
-      result: { sent: false, error: "Unable to send email." },
+      error: couldNot("send", "the email"),
+      result: { sent: false, error: couldNot("send", "the email") },
     }
   }
 }

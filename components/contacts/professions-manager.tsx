@@ -2,6 +2,7 @@
 
 import { useActionState } from "react"
 
+import { emptyList } from "@/lib/ui/message-words"
 import {
   saveProfessionAction,
   type ContactsFormState,
@@ -33,9 +34,11 @@ export function ProfessionsManager({
           placeholder="e.g. GP, Caseworker"
           action={
             <ButtonRow
+              pending={pending}
+              error={state.error}
               main={
                 <Button kind="main" type="submit" disabled={pending}>
-                  {pending ? "Adding…" : "+ Add profession"}
+                  + Add profession
                 </Button>
               }
             />
@@ -43,15 +46,9 @@ export function ProfessionsManager({
         />
       </form>
 
-      {state.error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {state.error}
-        </p>
-      ) : null}
-
       <RecordList
         page="/settings/professions"
-        empty="No professions yet."
+        empty={emptyList("professions")}
         columns={[{ id: "name", label: "Profession", part: "name" }]}
         items={professions.map((profession) => ({
           key: profession.professionId,

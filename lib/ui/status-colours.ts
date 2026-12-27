@@ -31,6 +31,8 @@ export type StatusColourStyles = {
   badge: string
   /** Text-only tone (status pills, inline labels). */
   text: string
+  /** A line of words on a plain background. Problem errors use this. */
+  line?: string
 }
 
 /**
@@ -69,6 +71,8 @@ export const statusColours: Record<StatusColourName, StatusColourStyles> = {
     badge:
       "border-red-200 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100",
     text: "text-red-900 dark:text-red-100",
+    /** Error line on a plain background. The same red the errors used before MS.1. */
+    line: "text-destructive",
   },
   client: {
     soft: "rounded-md border border-violet-200 bg-violet-50 text-violet-950 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-100",
@@ -111,10 +115,6 @@ export const doneStatusBadgeClass =
 /** Unsaved draft notice under assessment progress chips. */
 export const attentionSaveBannerClass =
   "border-b-2 border-amber-400 pb-2 text-sm text-amber-950 dark:border-amber-600 dark:text-amber-100"
-
-/** Inline success / saved confirmation line. */
-export const doneSuccessMessageClass =
-  "text-sm text-emerald-900 dark:text-emerald-100"
 
 /** Pre-filled inline tag (assessment / interview). */
 export const attentionPrefilledTagClass =

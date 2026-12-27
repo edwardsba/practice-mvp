@@ -6,7 +6,6 @@
 import type { FormValidationError } from "@/lib/assessments/form-rules"
 import type { SavePractitionerAssessmentState } from "@/lib/assessments/save-practitioner-assessment"
 import {
-  REQUIRED_QUESTION_ERROR,
   SUBMIT_SEND_FAILED_MESSAGE,
   SUBMIT_SIGNED_OUT_MESSAGE,
   requiredAnswerCountMessage,
@@ -25,10 +24,7 @@ export function withRequiredQuestionErrors(
 ): FormValidationError[] {
   return errors.map((error) => ({
     ...error,
-    message:
-      error.message === "This question is required."
-        ? REQUIRED_QUESTION_ERROR
-        : error.message,
+    message: error.message,
   }))
 }
 

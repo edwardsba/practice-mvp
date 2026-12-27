@@ -7,6 +7,7 @@ import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
 import { SectionCard } from "@/components/shared/section-card"
+import { emptyList } from "@/lib/ui/message-words"
 import {
   formatAppointmentTypeMode,
   formatAppointmentTypeStatus,
@@ -91,7 +92,7 @@ export default async function AppointmentTypeDetailPage({
         <SectionCard title="Fee details">
           <RecordList
             page="/settings/appointment-types/[type_id]"
-            empty="No fee rows configured."
+            empty={emptyList("fee rows configured", { yet: false })}
             columns={[
               { id: "fee", label: "Fee", part: "fact" },
               { id: "tax", label: "Tax", part: "fact" },

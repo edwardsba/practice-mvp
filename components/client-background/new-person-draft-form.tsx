@@ -215,10 +215,10 @@ export function NewPersonDraftForm({
             </Button>
           </div>
         ) : null}
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </div>
       <RelationshipEditFooter
         saving={saving}
+        error={error}
         saveDisabled={!canSave || (Boolean(placementOptions?.length) && !placementValue)}
         onCancel={requestClose}
         onSave={() => void onSave(draft)}

@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useMemo, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
+import { couldNot, choose, givenNameAndRelationshipRequired, SAVING } from "@/lib/ui/message-words"
 import {
   createUnplacedReferrerPerson,
   upsertFundingApproval,
@@ -159,6 +160,7 @@ export function FundingApprovalForm({
   onSaved,
   onCancel,
   onPendingChange,
+  onErrorChange,
   onPersonCreated,
 }: {
   practiceId: string
@@ -182,6 +184,7 @@ export function FundingApprovalForm({
   onSaved?: (fundingApprovalId: string) => void
   onCancel?: () => void
   onPendingChange?: (pending: boolean) => void
+  onErrorChange?: (error: string | null) => void
   onPersonCreated?: (person: RelationshipOption) => void
 }) {
   const router = useRouter()
@@ -409,6 +412,10 @@ export function FundingApprovalForm({
     onPendingChange?.(pending)
   }, [pending, onPendingChange])
 
+  useEffect(() => {
+    onErrorChange?.(state.error ?? null)
+  }, [state.error, onErrorChange])
+
   const isReferral = formKind === "referral"
   const hasFundingValues = Boolean(
     approvalTypeId ||
@@ -488,11 +495,11 @@ export function FundingApprovalForm({
   async function handleAddPerson() {
     setPersonError(null)
     if (!clientId) {
-      setPersonError("Client is required.")
+      setPersonError(choose("a client"))
       return
     }
     if (!newPersonName.trim() || !newPersonRole) {
-      setPersonError("Given name and relationship are required.")
+      setPersonError(givenNameAndRelationshipRequired())
       return
     }
     setPersonPending(true)
@@ -502,7 +509,7 @@ export function FundingApprovalForm({
     })
     setPersonPending(false)
     if ("error" in result) {
-      setPersonError(result.error ?? "Unable to add person.")
+      setPersonError(result.error ?? couldNot("add", "the person"))
       return
     }
     const person: RelationshipOption = {
@@ -787,14 +794,13 @@ export function FundingApprovalForm({
                         </optgroup>
                       ))}
                     </SelectField>
-                    {personError ? (
-                      <p className="text-sm text-destructive">{personError}</p>
-                    ) : null}
+                    
                     <ButtonRow
+          error={personError}
         main={
-          <Button kind="main" type="button" disabled={personPending} onClick={() => void handleAddPerson()}
+          <Button kind="main" type="button" pending={personPending} pendingWords={SAVING} onClick={() => void handleAddPerson()}
                       >
-                        {personPending ? "Saving…" : "Save"}
+                        Save
                       </Button>
         }
         secondary={
@@ -928,17 +934,13 @@ export function FundingApprovalForm({
         </CardGroup>
       )}
 
-      {state.error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {state.error}
-        </p>
-      ) : null}
-
       {hideActions ? null : (
         <ButtonRow
+          pending={pending}
+          error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-            {pending ? "Saving…" : "Save"}
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save
           </Button>
         }
         secondary={

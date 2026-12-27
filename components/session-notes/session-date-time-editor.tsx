@@ -1,5 +1,7 @@
 "use client"
 
+import { SAVING } from "@/lib/ui/message-words"
+
 import { useState, useTransition } from "react"
 
 import { updateSessionNoteDateTime } from "@/app/session-notes/actions"
@@ -76,8 +78,10 @@ export function SessionDateTimeEditor({
         onTimeChange={setTime}
       />
       <ButtonRow
+        pending={pending}
+        error={error}
         main={
-          <Button kind="main" type="button" disabled={pending} onClick={() => {
+          <Button kind="main" type="button" pending={pending} pendingWords={SAVING} onClick={() => {
             setError(null)
             startTransition(async () => {
               const result = await updateSessionNoteDateTime(
@@ -95,7 +99,7 @@ export function SessionDateTimeEditor({
             })
           }}
         >
-          {pending ? "Saving…" : "Save"}
+          Save
         </Button>
         }
         secondary={
@@ -106,7 +110,6 @@ export function SessionDateTimeEditor({
           </>
         }
       />
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </div>
   )
 }

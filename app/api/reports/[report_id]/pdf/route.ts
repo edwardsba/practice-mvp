@@ -8,6 +8,7 @@ import { parseReportSnapshot } from "@/lib/reports/snapshot"
 import { buildReportFilename } from "@/lib/reports/filename"
 import { uploadReportPdf } from "@/lib/reports/upload-pdf"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { couldNot } from "@/lib/ui/message-words"
 
 export async function GET(
   _request: Request,
@@ -84,7 +85,7 @@ export async function GET(
         .download(result.path)
       if (!retryData) {
         return NextResponse.json(
-          { error: "PDF generation failed" },
+          { error: couldNot("prepare", "the PDF") },
           { status: 500 }
         )
       }
@@ -106,7 +107,7 @@ export async function GET(
       .download(result.path)
     if (!data) {
       return NextResponse.json(
-        { error: "PDF generation failed" },
+        { error: couldNot("prepare", "the PDF") },
         { status: 500 }
       )
     }

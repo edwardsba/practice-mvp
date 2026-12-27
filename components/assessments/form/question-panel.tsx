@@ -1,9 +1,11 @@
 "use client"
 
 import { ElementControl } from "@/components/assessments/form/element-control"
+import { FieldError } from "@/components/shared/messages"
 import { PrefilledTag } from "@/components/shared/prefilled-tag"
 import type { FormElement } from "@/lib/assessments/form-rules"
 import { REQUIRED_QUESTION_ERROR } from "@/lib/assessments/submit-error-copy"
+import { requiredStarLook } from "@/lib/ui/message-look"
 import { cn } from "@/lib/utils"
 
 /**
@@ -56,7 +58,7 @@ export function QuestionPanel({
         <span className="font-normal text-muted-foreground">{numberShort}. </span>
         {element.questionText}
         {element.isRequired ? (
-          <span className="text-destructive" aria-hidden>
+          <span className={requiredStarLook} aria-hidden>
             {" "}
             *
           </span>
@@ -75,9 +77,7 @@ export function QuestionPanel({
         disabled={disabled}
       />
       {showError && message ? (
-        <p id={errorId} className="text-sm text-destructive" role="alert">
-          {message}
-        </p>
+        <FieldError id={errorId}>{message}</FieldError>
       ) : null}
     </div>
   )

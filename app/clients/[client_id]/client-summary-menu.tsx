@@ -4,6 +4,8 @@ import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 
 import { createDraftSessionNote } from "@/app/session-notes/actions"
+import { ActionWithMessage } from "@/components/shared/messages"
+import { emailSentTo, noSessionNotePdfs, PREPARING, sessionNotePdfsReady } from "@/lib/ui/message-words"
 import {
   exportSessionNotePdfs,
   type ExportSessionNotesState,
@@ -29,8 +31,17 @@ import { formatSessionNoteDate } from "@/lib/session-notes/format"
 
 const exportInitial: ExportSessionNotesState = {}
 
-function ClientMenu({ menuContent }: { menuContent: ReactNode }) {
+function ClientMenu({
+  menuContent,
+  status,
+}: {
+  menuContent: ReactNode
+  status?: string | null
+}) {
   return (
+    <ActionWithMessage
+      status={status}
+      control={
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <MenuTriggerButton label="Client menu" />
@@ -39,6 +50,8 @@ function ClientMenu({ menuContent }: { menuContent: ReactNode }) {
         {menuContent}
       </DropdownMenuContent>
     </DropdownMenu>
+      }
+    />
   )
 }
 
@@ -80,11 +93,9 @@ export function ClientSummaryPanel({
       if (result.error) {
         setStatusMessage(result.error)
       } else if (result.links && result.links.length > 0) {
-        setStatusMessage(
-          `${result.links.length} PDF${result.links.length !== 1 ? "s" : ""} ready — links expire in 5 minutes`,
-        )
+        setStatusMessage(sessionNotePdfsReady(result.links.length))
       } else {
-        setStatusMessage("No session note PDFs to export")
+        setStatusMessage(noSessionNotePdfs())
       }
     } finally {
       setExportPending(false)
@@ -133,7 +144,7 @@ export function ClientSummaryPanel({
             void handleExport()
           }}
         >
-          {exportPending ? "Preparing…" : "Export session notes"}
+          {exportPending ? PREPARING : "Export session notes"}
         </DropdownMenuItem>
       </DropdownMenuGroup>
 
@@ -175,16 +186,10 @@ export function ClientSummaryPanel({
     <>
       <SectionCard
         title="Summary"
-        corner={<ClientMenu menuContent={menuContent} />}
+        corner={<ClientMenu menuContent={menuContent} status={statusMessage} />}
       >
         {children}
       </SectionCard>
-
-      {statusMessage ? (
-        <p className="px-1 text-sm text-muted-foreground" role="status">
-          {statusMessage}
-        </p>
-      ) : null}
 
       {exportState.links && exportState.links.length > 0 ? (
         <ul className="space-y-1 px-1">
@@ -216,7 +221,7 @@ export function ClientSummaryPanel({
           defaultAssessments={defaultAssessments}
           onSendComplete={({ sent, email }) => {
             if (sent) {
-              setStatusMessage(`Email sent to ${email}`)
+              setStatusMessage(emailSentTo(email))
             }
           }}
         />

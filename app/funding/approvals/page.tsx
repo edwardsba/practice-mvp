@@ -9,6 +9,7 @@ import { formatApprovalProgress, formatDisplayDate } from "@/lib/funding/format"
 import { REPORTING_OVERALL_STATUS_CONFIG } from "@/lib/funding/reporting-status"
 import { requirePractitionerContext } from "@/lib/auth"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { emptyList } from "@/lib/ui/message-words"
 
 export default async function FundingApprovalsPage() {
   const context = await requirePractitionerContext()
@@ -27,7 +28,7 @@ export default async function FundingApprovalsPage() {
 
         <RecordList
           page="/funding/approvals"
-          empty="No funding approvals yet."
+          empty={emptyList("funding approvals")}
           columns={[
             { id: "client", label: "Client", part: "name" },
             { id: "type", label: "Approval type", part: "fact" },

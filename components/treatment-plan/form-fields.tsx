@@ -289,12 +289,8 @@ export function SuicideAttemptsFields({
                   day: parts.day,
                 })
               }}
+              error={item.year == null ? SUICIDE_ATTEMPT_YEAR_REQUIRED : null}
             />
-            {item.year == null ? (
-              <p className="mt-1 text-sm text-destructive" role="alert">
-                {SUICIDE_ATTEMPT_YEAR_REQUIRED}
-              </p>
-            ) : null}
           </div>
           <TextField
             id={`suicide_attempt_notes_${item.id}`}

@@ -5,6 +5,7 @@
 
 import { and, eq } from "drizzle-orm"
 
+import { couldNot } from "@/lib/ui/message-words"
 import {
   auditEvents,
   claims,
@@ -28,7 +29,7 @@ import { MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE } from "@/lib/medical-con
 import { db } from "@/lib/db"
 import { messageForUser, UserMessage } from "@/lib/ui/user-message"
 
-const UNDO_FAILED = "Could not undo this choice."
+const UNDO_FAILED = couldNot("undo", "this choice")
 
 type UndoTx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 

@@ -186,10 +186,10 @@ export function NewRelationshipPanel({
           </PanelGroup>
         ) : null}
 
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </div>
       <RelationshipEditFooter
         saving={saving}
+        error={error}
         saveDisabled={!canSave}
         onCancel={requestClose}
         onSave={() =>

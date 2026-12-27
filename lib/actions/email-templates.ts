@@ -8,6 +8,7 @@ import { emailTemplates } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { runDelete } from "@/lib/delete/run-delete"
+import { couldNot, enter } from "@/lib/ui/message-words"
 import {
   EXCLUDED_FROM_MANUAL_SEND_TEMPLATE_KEYS,
   NO_ACTION_BUTTON_TEMPLATE_KEYS,
@@ -107,7 +108,7 @@ export async function upsertEmailTemplate(
   const hasActionButton = parseBoolean(formData.get("hasActionButton"))
 
   if (!name) {
-    return { error: "Name is required." }
+    return { error: enter("a name") }
   }
 
   type EmailTemplateRecord = NonNullable<
@@ -124,10 +125,10 @@ export async function upsertEmailTemplate(
   const allowEmptyContent = existingTemplate?.templateKey === "ad_hoc"
 
   if (!allowEmptyContent && !subject) {
-    return { error: "Subject is required." }
+    return { error: enter("a subject") }
   }
   if (!allowEmptyContent && !message) {
-    return { error: "Message is required." }
+    return { error: enter("a message") }
   }
   const now = new Date()
 
@@ -191,7 +192,7 @@ export async function upsertEmailTemplate(
     .returning({ emailTemplateId: emailTemplates.emailTemplateId })
 
   if (!created) {
-    return { error: "Unable to create email template." }
+    return { error: couldNot("create", "the email template") }
   }
 
   revalidatePath("/settings/email-templates")
@@ -206,10 +207,10 @@ export async function deleteEmailTemplate(
     kind: "email_template",
     id: templateId,
     practiceId,
-    unable: "Unable to delete email template.",
+    unable: couldNot("delete", "the email template"),
   })
   if (result.blockedReason) return { error: result.blockedReason }
-  if (!result.success) return { error: result.error ?? "Unable to delete email template." }
+  if (!result.success) return { error: result.error ?? couldNot("delete", "the email template") }
 
   revalidatePath("/settings/email-templates")
   redirect("/settings/email-templates")

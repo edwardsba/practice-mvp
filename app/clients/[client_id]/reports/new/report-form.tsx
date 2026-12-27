@@ -1,5 +1,7 @@
 "use client"
 
+import { SAVING, couldNot, working, emptyList, GENERATING_PREVIEW } from "@/lib/ui/message-words"
+import { ActionWithMessage, StatusLine, EmptyLine, useLatestError } from "@/components/shared/messages"
 import {
   useActionState,
   useCallback,
@@ -276,6 +278,12 @@ export function ReportForm({
     {} as FinaliseReportAndSendState,
   )
   const [previewDismissed, setPreviewDismissed] = useState(false)
+  const draftError = useLatestError([saveState.error, previewState.error])
+  const finaliseError = useLatestError([
+    finaliseState.error,
+    finaliseAndDownloadState.error,
+    finaliseAndSendState.error,
+  ])
   const showPreviewModal = Boolean(previewState.pdfBase64) && !previewDismissed
 
   const selectedApproval =
@@ -930,18 +938,14 @@ export function ReportForm({
                 onChange={setSagePersonalityInstanceId}
                 allowNone
               />
-              {sagePreviewError ? (
-                <p className="text-sm text-destructive">{sagePreviewError}</p>
-              ) : null}
+              {sagePreviewError ? <ActionWithMessage error={sagePreviewError} /> : null}
             </SectionCard>
           ) : isReferralAck || isBackground ? null : (
             <>
               {selectedApproval ? (
                 <SectionCard title="Appointments">
                   {selectedApproval.appointments.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      No appointments linked to this funding approval.
-                    </p>
+                    <EmptyLine>{emptyList("appointments linked to this funding approval", { yet: false })}</EmptyLine>
                   ) : (
                     <div
                       data-slot="table-container"
@@ -1013,11 +1017,7 @@ export function ReportForm({
                       {derivedDateRangeEnd}
                     </p>
                   )}
-                  {previewError ? (
-                    <p className="pt-2 text-sm text-destructive">
-                      {previewError}
-                    </p>
-                  ) : null}
+                  {previewError ? <ActionWithMessage error={previewError} /> : null}
                 </SectionCard>
               ) : (
                 <SectionCard title="Date range">
@@ -1030,11 +1030,7 @@ export function ReportForm({
                     onStartChange={handleStartChange}
                     onEndChange={handleEndChange}
                   />
-                  {previewError ? (
-                    <p className="mt-3 text-sm text-destructive">
-                      {previewError}
-                    </p>
-                  ) : null}
+                  {previewError ? <ActionWithMessage error={previewError} /> : null}
                 </SectionCard>
               )}
             </>
@@ -1071,9 +1067,7 @@ export function ReportForm({
               </SectionCard>
             ) : isPendingSagePreview ? (
               <SectionCard>
-                <p className="text-sm text-muted-foreground">
-                  Loading preview…
-                </p>
+                <StatusLine>{working("Loading preview")}</StatusLine>
               </SectionCard>
             ) : sagePreviewContent ? (
               <div
@@ -1086,24 +1080,19 @@ export function ReportForm({
               </div>
             ) : (
               <SectionCard>
-                <p className="text-sm text-muted-foreground">
-                  {sagePreviewError ??
-                    "Could not load a preview for the selected imports."}
-                </p>
+                <ActionWithMessage
+                  error={sagePreviewError ?? couldNot("load", "a preview for the selected imports")}
+                />
               </SectionCard>
             )}
           </SectionCards>
 
-          {sageSaveState.error ? (
-            <p className="no-print text-sm text-destructive">
-              {sageSaveState.error}
-            </p>
-          ) : null}
-
           <ButtonRow
+          pending={sageSavePending}
+          error={sageSaveState.error}
         main={
           <Button kind="main" type="submit" disabled={sageSavePending || !reportTypeId || !sageCoreInstanceId}>
-              {sageSavePending ? "Saving…" : "Save draft"}
+              Save draft
             </Button>
         }
         secondary={
@@ -1137,30 +1126,21 @@ export function ReportForm({
             </SectionCards>
           )}
 
-          {saveState.error ? (
-            <p className="no-print text-sm text-destructive">
-              {saveState.error}
-            </p>
-          ) : null}
-          {previewState.error ? (
-            <p className="no-print text-sm text-destructive">
-              {previewState.error}
-            </p>
-          ) : null}
-
           <ButtonRow
+          pending={savePending || previewPending}
+          error={draftError}
         main={
           <Button kind="main" type="submit" formAction={previewFormAction} onClick={() => setPreviewDismissed(false)}
-              disabled={previewPending || !reportTypeId || !fundingApprovalId}
+              disabled={!reportTypeId || !fundingApprovalId} pending={previewPending} pendingWords={GENERATING_PREVIEW}
             >
-              {previewPending ? "Generating preview…" : "Review and finalise"}
+              Review and finalise
             </Button>
         }
         secondary={
           <>
           <Button kind="secondary" href={resolvedCancelHref}>Cancel</Button>
-<Button kind="secondary" type="submit" disabled={savePending || !reportTypeId || !fundingApprovalId}>
-              {savePending ? "Saving…" : "Save draft"}
+<Button kind="secondary" type="submit" pending={savePending} pendingWords={SAVING}>
+              Save draft
             </Button>
           </>
         }
@@ -1173,9 +1153,7 @@ export function ReportForm({
           <SectionCards>
             {previewLoading ? (
               <SectionCard>
-                <p className="text-sm text-muted-foreground">
-                  Loading results…
-                </p>
+                <StatusLine>{working("Loading results")}</StatusLine>
               </SectionCard>
             ) : previewSnapshot ? (
               <div
@@ -1211,30 +1189,21 @@ export function ReportForm({
             )}
           </SectionCards>
 
-          {saveState.error ? (
-            <p className="no-print text-sm text-destructive">
-              {saveState.error}
-            </p>
-          ) : null}
-          {previewState.error ? (
-            <p className="no-print text-sm text-destructive">
-              {previewState.error}
-            </p>
-          ) : null}
-
           <ButtonRow
+          pending={savePending || previewPending}
+          error={draftError}
         main={
           <Button kind="main" type="submit" formAction={previewFormAction} onClick={() => setPreviewDismissed(false)}
-              disabled={previewPending || !reportTypeId || !scheduleReady}
+              disabled={!reportTypeId || !scheduleReady} pending={previewPending} pendingWords={GENERATING_PREVIEW}
             >
-              {previewPending ? "Generating preview…" : "Review and finalise"}
+              Review and finalise
             </Button>
         }
         secondary={
           <>
           <Button kind="secondary" href={resolvedCancelHref}>Cancel</Button>
-<Button kind="secondary" type="submit" disabled={savePending || !reportTypeId || !scheduleReady}>
-              {savePending ? "Saving…" : "Save draft"}
+<Button kind="secondary" type="submit" pending={savePending} pendingWords={SAVING}>
+              Save draft
             </Button>
           </>
         }
@@ -1286,22 +1255,8 @@ export function ReportForm({
           saveAndSendLabel="Finalise and send"
           saveAndSendPending={finaliseAndSendPending}
           saveAndSendFormAction={finaliseAndSendFormAction}
+          error={finaliseError}
         />
-      ) : null}
-      {finaliseState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {finaliseState.error}
-        </p>
-      ) : null}
-      {finaliseAndDownloadState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {finaliseAndDownloadState.error}
-        </p>
-      ) : null}
-      {finaliseAndSendState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {finaliseAndSendState.error}
-        </p>
       ) : null}
     </>
   )
@@ -1340,9 +1295,7 @@ function SageSrModuleInstancePicker({
     return (
       <div className="space-y-2">
         <p className="text-sm font-medium">{label}</p>
-        <p className="text-sm text-muted-foreground">
-          No imports on file for this module.
-        </p>
+        <EmptyLine>{emptyList("imports on file for this module", { yet: false })}</EmptyLine>
       </div>
     )
   }

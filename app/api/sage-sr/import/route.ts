@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { getPractitionerContext } from "@/lib/auth"
 import { logError } from "@/lib/log-error"
 import { messageForUser } from "@/lib/ui/user-message"
+import { choose } from "@/lib/ui/message-words"
 
 const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024 // SAGE-SR Core Response runs ~16 pages; 20MB is a generous ceiling
 
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "File is too large." }, { status: 400 })
     }
     if (!clientId) {
-      return NextResponse.json({ error: "client_id is required." }, { status: 400 })
+      return NextResponse.json({ error: choose("a client") }, { status: 400 })
     }
 
     const buffer = Buffer.from(await file.arrayBuffer())

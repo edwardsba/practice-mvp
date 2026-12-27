@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react"
 
 import { AnswerRow } from "@/components/shared/fields/answer-row"
 import { Field } from "@/components/shared/fields/field"
+import { requiredStarLook } from "@/lib/ui/message-look"
 
 /**
  * FD-6: a single tick row. Words sit once beside the box.
@@ -91,7 +92,7 @@ export function TickField({
         >
           {text}
           {!showHeading && requiredMark ? (
-            <span className="ml-1 text-destructive" aria-hidden>
+            <span className={`ml-1 ${requiredStarLook}`} aria-hidden>
               *
             </span>
           ) : null}

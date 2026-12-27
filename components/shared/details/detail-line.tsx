@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react"
 
+import { EmptyLine } from "@/components/shared/messages"
 import { cn } from "@/lib/utils"
 
 const WideLabelContext = createContext(false)
@@ -14,16 +15,23 @@ const InDetailListContext = createContext(false)
 export function DetailList({
   children,
   wideLabel = false,
+  empty,
 }: {
-  children: ReactNode
+  children?: ReactNode
   wideLabel?: boolean
+  empty?: string
 }) {
+  const hasChildren = present(children)
   return (
     <WideLabelContext.Provider value={wideLabel}>
       <InDetailListContext.Provider value={true}>
-        <dl className="divide-y divide-border [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
-          {children}
-        </dl>
+        {hasChildren ? (
+          <dl className="divide-y divide-border [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
+            {children}
+          </dl>
+        ) : empty ? (
+          <EmptyLine>{empty}</EmptyLine>
+        ) : null}
       </InDetailListContext.Provider>
     </WideLabelContext.Provider>
   )

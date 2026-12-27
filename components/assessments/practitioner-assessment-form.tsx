@@ -1,5 +1,7 @@
 "use client"
 
+import { SUBMITTING } from "@/lib/ui/message-words"
+
 import { unstable_rethrow, useRouter } from "next/navigation"
 import {
   Suspense,
@@ -16,7 +18,6 @@ import { AssessmentDetailsCard } from "@/components/assessments/form/assessment-
 import { AssessmentFormCore } from "@/components/assessments/form/assessment-form-core"
 import { AssessmentHeader } from "@/components/assessments/form/assessment-header"
 import { AssessmentInstructions } from "@/components/assessments/form/assessment-instructions"
-import { SubmitErrorLine } from "@/components/assessments/form/submit-error-line"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { QuestionnairePractitionerForm } from "@/components/assessments/form/questionnaire-practitioner-form"
 import { ConfirmPrefilledDialog } from "@/components/shared/confirm-prefilled-dialog"
@@ -515,13 +516,13 @@ function PractitionerAssessmentFormInner({
       <div className="mt-6 border-t pt-4">
         <ButtonRow
           pending={pending}
-          error={<SubmitErrorLine message={pending ? null : countLine} />}
+          error={pending ? null : countLine}
           main={
             <Button
               kind="main"
               type="button"
               pending={pending}
-              pendingWords="Submitting…"
+              pendingWords={SUBMITTING}
               onClick={handleSubmit}
             >
               Submit

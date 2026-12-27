@@ -6,6 +6,7 @@ import { getPractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { sendTreatmentPlanEmail } from "@/lib/email/send-treatment-plan-email"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   resolveTreatmentPlanEmail,
   type TreatmentPlanEmailVariables,
@@ -138,7 +139,7 @@ export async function POST(
     return NextResponse.json(
       {
         sent: false,
-        error: messageForUser(error, "Unable to send email."),
+        error: messageForUser(error, couldNot("send", "the email")),
       },
       { status: 500 }
     )

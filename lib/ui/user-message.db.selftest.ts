@@ -8,6 +8,7 @@ import assert from "node:assert/strict"
 import { sql } from "drizzle-orm"
 
 import { startTestDb, testContext } from "@/lib/testing/real-db"
+import { couldNot, enter, fallbackMessage } from "@/lib/ui/message-words"
 
 async function main() {
   await startTestDb()
@@ -39,13 +40,13 @@ async function main() {
   const named = new FormData()
   named.set("name", "")
   const validation = await createEmergencyContact(client!.clientId, {}, named)
-  assert.equal(validation.error, "Name is required.")
+  assert.equal(validation.error, enter("a name"))
 
   await db.execute(sql`drop table client_emergency_contacts`)
   const form = new FormData()
   form.set("name", "Test")
   const failed = await createEmergencyContact(client!.clientId, {}, form)
-  assert.equal(failed.error, "Unable to save emergency contact.")
+  assert.equal(failed.error, couldNot("save", "the emergency contact"))
   assert.doesNotMatch(failed.error ?? "", /relation|select|insert|drop|client_emergency/i)
   console.log("ok — action shows the fallback and no database text")
 
@@ -82,7 +83,7 @@ async function main() {
       throwDeleteFailure((await run()) as { error?: string; blockedReason?: string } | void)
       return ""
     } catch (error) {
-      return messageForUser(error, "Something went wrong. Please try again.")
+      return messageForUser(error, fallbackMessage())
     }
   }
 

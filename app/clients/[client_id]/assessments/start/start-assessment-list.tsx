@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { startBackgroundInterviewAction } from "@/app/clients/[client_id]/background/actions"
 import { StartAssessmentRow } from "@/app/clients/[client_id]/assessments/start/start-assessment-row"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { STARTING, couldNot } from "@/lib/ui/message-words"
 import {
   BACKGROUND_INTERVIEW_START_CODE,
   startActionButtonLabel,
@@ -78,7 +79,7 @@ export function StartAssessmentList({
     const result = await startBackgroundInterviewAction(clientId)
     if (result.error || !result.interviewId) {
       setPending(false)
-      setError(result.error ?? "Could not start the background interview.")
+      setError(result.error ?? couldNot("start", "the background interview"))
       return
     }
     router.push(`/clients/${clientId}/background/interview`)
@@ -134,6 +135,7 @@ export function StartAssessmentList({
           name={row.assessmentName}
           status={row.status}
           disabled={pending}
+          error={error}
           onClick={() => void launchBackgroundInterview()}
         />
       )
@@ -150,23 +152,15 @@ export function StartAssessmentList({
   }
 
   const buttonLabel = selectedRow
-    ? pending
-      ? "Starting…"
-      : startActionButtonLabel({
-          assessmentCode: selectedRow.assessmentCode,
-          assessmentName: selectedRow.assessmentName,
-          backgroundInterviewInProgress,
-        })
+    ? startActionButtonLabel({
+        assessmentCode: selectedRow.assessmentCode,
+        assessmentName: selectedRow.assessmentName,
+        backgroundInterviewInProgress,
+      })
     : null
 
   return (
     <div className={cn(selectableMode && "pb-24")}>
-      {error && !selectableMode ? (
-        <p className="mb-4 text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
-
       <section className="mb-8 space-y-3">
         <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
           Practitioner assessments
@@ -189,15 +183,17 @@ export function StartAssessmentList({
         <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto max-w-3xl">
             <ButtonRow
-              error={
-                error ? (
-                  <p className="text-sm text-destructive" role="alert">
-                    {error}
-                  </p>
-                ) : null
-              }
+              pending={pending}
+              error={error}
               main={
-                <Button kind="main" type="button" disabled={pending} onClick={() => void launchRow(selectedRow)}>
+                <Button
+                  kind="main"
+                  type="button"
+                  disabled={pending}
+                  pending={pending}
+                  pendingWords={STARTING}
+                  onClick={() => void launchRow(selectedRow)}
+                >
                   {buttonLabel}
                 </Button>
               }

@@ -6,6 +6,8 @@ import { useState, type ComponentProps } from "react"
 import { ImportSageSrDialog } from "@/app/clients/[client_id]/assessments/import-sage-sr-dialog"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { buttonLook } from "@/lib/ui/button-look"
+import { ActionWithMessage } from "@/components/shared/messages"
+import { emailSentTo } from "@/lib/ui/message-words"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -51,6 +53,9 @@ export function AddAssessmentMenu({
   const startHref = `/clients/${clientId}/assessments/start`
 
   return (
+    <ActionWithMessage
+      status={statusMessage}
+      control={
     <div className="flex flex-col items-end gap-1">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -98,12 +103,6 @@ export function AddAssessmentMenu({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {statusMessage ? (
-        <p className="text-xs text-muted-foreground" role="status">
-          {statusMessage}
-        </p>
-      ) : null}
-
       {templateVariables ? (
         <SendEmailPanel
           kind="communication"
@@ -116,7 +115,7 @@ export function AddAssessmentMenu({
           templateVariables={templateVariables}
           defaultAssessments={defaultAssessments}
           onSendComplete={({ sent, email }) => {
-            if (sent) setStatusMessage(`Email sent to ${email}`)
+            if (sent) setStatusMessage(emailSentTo(email))
           }}
         />
       ) : null}
@@ -128,5 +127,7 @@ export function AddAssessmentMenu({
         hideTrigger
       />
     </div>
+      }
+    />
   )
 }

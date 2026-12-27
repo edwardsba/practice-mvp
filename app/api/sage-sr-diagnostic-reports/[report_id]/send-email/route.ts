@@ -5,6 +5,7 @@ import { auditEvents, clients, sageSrDiagnosticReports } from "@/db/schema"
 import { getPractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   resolveReportEmail,
   type ReportEmailVariables,
@@ -172,7 +173,7 @@ export async function POST(
     return NextResponse.json(
       {
         sent: false,
-        error: messageForUser(error, "Unable to send email."),
+        error: messageForUser(error, couldNot("send", "the email")),
       },
       { status: 500 }
     )

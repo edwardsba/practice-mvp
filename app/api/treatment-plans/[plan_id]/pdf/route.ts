@@ -9,6 +9,7 @@ import { getOrGenerateTreatmentPlanPdfBuffer } from "@/lib/treatment-plans/get-p
 import { rowToTreatmentPlan } from "@/lib/treatment-plans/serialize"
 import { verifyClientInPractice } from "@/lib/treatment-plans/load"
 import { messageForUser } from "@/lib/ui/user-message"
+import { couldNot } from "@/lib/ui/message-words"
 
 export async function GET(
   _request: Request,
@@ -57,7 +58,7 @@ export async function GET(
     )
   } catch (error) {
     return NextResponse.json(
-      { error: messageForUser(error, "PDF generation failed") },
+      { error: messageForUser(error, couldNot("prepare", "the PDF")) },
       { status: 500 }
     )
   }

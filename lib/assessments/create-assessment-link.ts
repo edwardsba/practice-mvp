@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto"
 import { and, eq } from "drizzle-orm"
 
+import { couldNot } from "@/lib/ui/message-words"
 import {
   appointments,
   assessmentAccessLinks,
@@ -200,7 +201,7 @@ export async function createAssessmentLink(
   } catch {
     return {
       ok: false,
-      error: "Unable to create assessment link. Please try again.",
+      error: couldNot("create", "the assessment link"),
       status: 500,
     }
   }

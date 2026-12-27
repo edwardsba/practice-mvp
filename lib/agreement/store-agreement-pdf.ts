@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 
 import { and, eq, isNull } from "drizzle-orm"
 
+import { couldNot } from "@/lib/ui/message-words"
 import {
   agreementAcceptances,
   agreementVersions,
@@ -91,7 +92,7 @@ export async function ensureAgreementPdfStored(
       .from(BUCKET)
       .download(row.pdfStoragePath)
     if (error || !data) {
-      throw new UserMessage("Unable to download agreement PDF.")
+      throw new UserMessage(couldNot("download", "the agreement"))
     }
     const buffer = Buffer.from(await data.arrayBuffer())
     return {

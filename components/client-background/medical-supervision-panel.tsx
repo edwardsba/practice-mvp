@@ -11,6 +11,8 @@ import { SingleChoiceField, SelectField } from "@/components/shared/fields"
 import { DetailLine, EmptyValue, ValueButton } from "@/components/shared/details"
 import { SidePanel } from "@/components/shared/side-panel"
 import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
+import { EmptyLine } from "@/components/shared/messages"
+import { couldNot, emptyList, ADDING } from "@/lib/ui/message-words"
 import {
   Dialog,
   DialogContent,
@@ -174,7 +176,7 @@ export function MedicalSupervisionPanel({
     const result = await saveMedicationSupervisionAction(clientId, draft)
     setSaving(false)
     if (result.error || !result.medication) {
-      setError(result.error ?? "Could not save medical supervision.")
+      setError(result.error ?? couldNot("save", "the medical supervision"))
       return
     }
     onSaved?.(result.medication)
@@ -193,6 +195,7 @@ export function MedicalSupervisionPanel({
           dirty={dirty}
           saving={saving}
           onSave={() => void handleSave()}
+          error={error}
           onDismiss={onClose}
           returnFocusRef={returnFocusRef}
         >
@@ -216,9 +219,7 @@ export function MedicalSupervisionPanel({
             {draft.takingMedication === "yes" ? (
               <div className="space-y-3 border-l-2 border-muted pl-4">
                 {selectableProfessionals.length === 0 ? (
-                  <p className="text-sm italic text-muted-foreground">
-                    No treating professionals recorded yet.
-                  </p>
+                  <EmptyLine>{emptyList("treating professionals")}</EmptyLine>
                 ) : (
                   <SingleChoiceField
                     id="med_prescribing_doctor"
@@ -244,11 +245,6 @@ export function MedicalSupervisionPanel({
               </div>
             ) : null}
 
-            {error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {error}
-              </p>
-            ) : null}
           </div>
         </SidePanel>,
         document.body
@@ -285,13 +281,9 @@ export function MedicalSupervisionPanel({
                 + Add professional
               </Link>
             </p>
-            {addError ? (
-              <p className="text-sm text-destructive" role="alert">
-                {addError}
-              </p>
-            ) : null}
+            
           </div>
-          <ButtonRow
+          <ButtonRow error={addError}
             pending={addBusy}
             main={
               availableToAdd.length > 0 ? (
@@ -300,7 +292,7 @@ export function MedicalSupervisionPanel({
                   type="button"
                   disabled={!pendingProfessionalId}
                   pending={addBusy}
-                  pendingWords="Adding…"
+                  pendingWords={ADDING}
                   onClick={() => void handleAddProfessional()}
                 >
                   Add and select

@@ -1,5 +1,7 @@
 "use client"
 
+import { SAVING } from "@/lib/ui/message-words"
+
 import {
   useActionState,
   useCallback,
@@ -433,18 +435,14 @@ export function AppointmentForm({
               value={notes}
               onChange={setNotes}
             />
-            {state.error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {state.error}
-              </p>
-            ) : null}
+            
           </SectionCard>
         </SectionCards>
 
-        <ButtonRow
+        <ButtonRow error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-            {pending ? "Saving…" : "Save"}
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save
           </Button>
         }
         secondary={

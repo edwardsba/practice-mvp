@@ -7,8 +7,10 @@ import {
   YearMonthDaySelects,
   yearChoicesForward,
 } from "@/components/shared/date-fields/year-month-day-selects"
+import { FieldError } from "@/components/shared/messages"
 import { Label } from "@/components/ui/label"
 import { todayDateString } from "@/lib/dates/practice-time"
+import { requiredStarLook } from "@/lib/ui/message-look"
 
 function parseMonthYear(value: string): { year: number | null; month: number | null } {
   const match = /^(\d{4})-(\d{2})$/.exec(value.trim())
@@ -82,7 +84,7 @@ export function MonthYearField({
         <Label htmlFor={`${id}-month`}>
           {label}
           {required ? (
-            <span className="text-destructive" aria-hidden>
+            <span className={requiredStarLook} aria-hidden>
               {" "}
               *
             </span>
@@ -107,9 +109,7 @@ export function MonthYearField({
         onMonthChange={(nextMonth) => emit(nextMonth, year)}
       />
       {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
+        <FieldError>{error}</FieldError>
       ) : helpLine ? (
         <p className="text-xs text-muted-foreground">{helpLine}</p>
       ) : null}

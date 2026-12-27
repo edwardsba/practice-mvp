@@ -5,6 +5,7 @@ import { auditEvents, crisisPlans } from "@/db/schema"
 import { getPractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   resolveCrisisPlanEmail,
   type CrisisPlanEmailVariables,
@@ -142,7 +143,7 @@ export async function POST(request: Request) {
       {
         sent: false,
         error:
-          messageForUser(error, "Unable to send email."),
+          messageForUser(error, couldNot("send", "the email")),
       },
       { status: 500 }
     )

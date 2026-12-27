@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
 import { CardCorner } from "@/components/shared/card-corner/card-corner"
+import { CardCornerPlace, MessagePlace, MessageSlot } from "@/components/shared/messages/message-place"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { sectionSaveHighlightClass } from "@/lib/ui/section-form-panel"
 import { problemBorderClass } from "@/lib/ui/status-colours"
@@ -39,25 +40,34 @@ export function SectionCard({
         sectionSaveHighlightClass(Boolean(highlighted)),
       )}
     >
-      {showHeader ? (
-        <CardHeader className="min-w-0 px-4 py-0">
-          {title != null && title !== "" ? (
-            <CardTitle className="min-w-0 text-base font-semibold">
-              <h2 className="min-w-0 text-base font-semibold break-words [overflow-wrap:anywhere]">
-                {title}
-              </h2>
-            </CardTitle>
-          ) : (
-            <span className="min-w-0 text-base font-semibold" />
-          )}
-          {corner ? <CardCorner>{corner}</CardCorner> : null}
-        </CardHeader>
-      ) : null}
-      {children != null ? (
-        <CardContent className="min-w-0 space-y-4 px-4 break-words [overflow-wrap:anywhere]">
-          {children}
-        </CardContent>
-      ) : null}
+      <MessagePlace kind="card">
+        {showHeader ? (
+          <CardHeader className="min-w-0 px-4 py-0">
+            {title != null && title !== "" ? (
+              <CardTitle className="min-w-0 text-base font-semibold">
+                <h2 className="min-w-0 text-base font-semibold break-words [overflow-wrap:anywhere]">
+                  {title}
+                </h2>
+              </CardTitle>
+            ) : (
+              <span className="min-w-0 text-base font-semibold" />
+            )}
+            {corner ? (
+              <CardCornerPlace>
+                <CardCorner>{corner}</CardCorner>
+              </CardCornerPlace>
+            ) : null}
+          </CardHeader>
+        ) : null}
+        {children != null ? (
+          <CardContent className="min-w-0 space-y-4 px-4 break-words [overflow-wrap:anywhere]">
+            <MessageSlot />
+            {children}
+          </CardContent>
+        ) : (
+          <MessageSlot />
+        )}
+      </MessagePlace>
     </Card>
   )
 }

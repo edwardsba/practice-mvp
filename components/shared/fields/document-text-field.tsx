@@ -45,7 +45,7 @@ export function DocumentTextField({
       rows={1}
       className={cn(
         fieldDocumentLook,
-        kind === "alert" && "font-medium text-destructive",
+        kind === "alert" && `font-medium ${statusColours.problem.text}`,
         kind === "note" && "text-muted-foreground",
         kind === "attention" && statusColours.attention.text
       )}

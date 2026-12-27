@@ -1,3 +1,4 @@
+import { enter, choose } from "@/lib/ui/message-words"
 import {
   APPOINTMENT_DURATIONS,
   APPOINTMENT_MODES,
@@ -68,24 +69,24 @@ export function parseAppointmentFormData(
   const membershipId = membershipIdRaw || null
 
   if (!clientId) {
-    return { error: "Client is required." }
+    return { error: choose("a client") }
   }
 
   if (!appointmentDate || !/^\d{4}-\d{2}-\d{2}$/.test(appointmentDate)) {
-    return { error: "A valid appointment date is required." }
+    return { error: enter("a valid appointment date") }
   }
 
   const appointmentTime = normalizeTime(appointmentTimeRaw)
   if (!appointmentTime) {
-    return { error: "A valid appointment time is required." }
+    return { error: enter("a valid appointment time") }
   }
 
   if (!APPOINTMENT_DURATIONS.includes(durationRaw as AppointmentDuration)) {
-    return { error: "Duration is required." }
+    return { error: enter("a duration") }
   }
 
   if (!APPOINTMENT_MODES.includes(modeRaw as AppointmentMode)) {
-    return { error: "Mode is required." }
+    return { error: choose("a mode") }
   }
 
   return {

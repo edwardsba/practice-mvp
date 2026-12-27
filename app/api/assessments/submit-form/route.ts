@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
+import { couldNot } from "@/lib/ui/message-words"
 import {
   assessmentAccessLinks,
   assessmentDefinitions,
@@ -376,7 +377,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof AgreementStaleError) {
       return NextResponse.json(
-        { error: messageForUser(error, "Unable to submit your responses. Please try again."), reload: true },
+        { error: messageForUser(error, couldNot("submit", "your answers")), reload: true },
         { status: 409 }
       )
     }
@@ -388,7 +389,7 @@ export async function POST(request: Request) {
       )
     }
     return NextResponse.json(
-      { error: "Unable to submit your responses. Please try again." },
+      { error: couldNot("submit", "your answers") },
       { status: 500 }
     )
   }

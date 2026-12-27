@@ -3,6 +3,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 
+import { couldNot } from "@/lib/ui/message-words"
 import {
   assessmentDefinitions,
   assessmentElements,
@@ -491,7 +492,7 @@ export async function dismissIntakeLinkAction(input: {
     eventType: "intake_item.dismissed",
     entityType: "assessment_instance",
     entityId: input.fieldKey.split(".")[1] ?? input.clientId,
-    fallback: "Could not save this link.",
+    fallback: couldNot("save", "this link"),
   })
   if (saved.error) return { error: saved.error }
   return {}
@@ -644,7 +645,7 @@ export async function linkIntakeItemAction(input: {
       eventType: "intake_item.linked",
       entityType: "client_medical_contact",
       entityId: input.clientId,
-      fallback: "Could not save this link.",
+      fallback: couldNot("save", "this link"),
       change: async (tx, answers) => {
         const linked = await ensureMedicalContact({
           clientId: input.clientId,
@@ -787,7 +788,7 @@ export async function linkIntakeItemAction(input: {
         eventType: "intake_item.linked",
         entityType: "claim",
         entityId: ndis.claimId,
-        fallback: "Could not save this link.",
+        fallback: couldNot("save", "this link"),
         change: async (tx) => {
           await tx
             .update(claims)
@@ -836,7 +837,7 @@ export async function linkIntakeItemAction(input: {
       eventType: "intake_item.linked",
       entityType: "claim",
       entityId: input.clientId,
-      fallback: "Could not save this link.",
+      fallback: couldNot("save", "this link"),
       change: async (tx) => {
         const written = {
           claimTypeId,
@@ -871,6 +872,6 @@ export async function linkIntakeItemAction(input: {
     return {}
   }
   } catch (error) {
-    return { error: messageForUser(error, "Could not save this link.") }
+    return { error: messageForUser(error, couldNot("save", "this link")) }
   }
 }

@@ -1,3 +1,5 @@
+import { emptyList } from "@/lib/ui/message-words"
+import { EmptyLine } from "@/components/shared/messages"
 import { notFound } from "next/navigation"
 import { and, asc, eq } from "drizzle-orm"
 
@@ -362,9 +364,7 @@ export default async function AssessmentResultDetailPage({
 
           {!clinician && !sageSrData.response ? (
             <SectionCard>
-              <p className="text-sm text-muted-foreground">
-                No SAGE-SR data has been imported for this instance yet.
-              </p>
+              <EmptyLine>{emptyList("SAGE-SR data imported for this instance")}</EmptyLine>
             </SectionCard>
           ) : null}
 
@@ -467,9 +467,7 @@ export default async function AssessmentResultDetailPage({
 
           {sections.length === 0 && responseItems.length === 0 ? (
             <SectionCard>
-              <p className="text-sm text-muted-foreground">
-                No SAGE-SR data has been imported for this instance yet.
-              </p>
+              <EmptyLine>{emptyList("SAGE-SR data imported for this instance")}</EmptyLine>
             </SectionCard>
           ) : null}
 
@@ -479,9 +477,7 @@ export default async function AssessmentResultDetailPage({
                 <div key={index}>
                   <p className="mb-2 font-medium">{section.section}</p>
                   {section.lines.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      No content reported.
-                    </p>
+                    <EmptyLine>{emptyList("content reported", { yet: false })}</EmptyLine>
                   ) : (
                     <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
                       {section.lines.map((line, lineIndex) => (
@@ -545,9 +541,7 @@ export default async function AssessmentResultDetailPage({
 
           {traits.length === 0 && responseItems.length === 0 ? (
             <SectionCard>
-              <p className="text-sm text-muted-foreground">
-                No SAGE-SR data has been imported for this instance yet.
-              </p>
+              <EmptyLine>{emptyList("SAGE-SR data imported for this instance")}</EmptyLine>
             </SectionCard>
           ) : null}
 
@@ -793,9 +787,7 @@ export default async function AssessmentResultDetailPage({
           <AnswerSections sections={answerSections} />
         ) : (
           <SectionCard>
-            <p className="text-sm text-muted-foreground">
-              No response data available.
-            </p>
+            <EmptyLine>{emptyList("response data available", { yet: false })}</EmptyLine>
           </SectionCard>
         )}
       </PageBody>

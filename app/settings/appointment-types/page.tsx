@@ -9,6 +9,7 @@ import { getAppointmentTypes } from "@/lib/actions/appointment-types"
 import { formatAppointmentDuration } from "@/lib/appointments/format"
 import { requirePractitionerContext } from "@/lib/auth"
 import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
+import { emptyList } from "@/lib/ui/message-words"
 
 export default async function AppointmentTypesPage() {
   const context = await requirePractitionerContext()
@@ -27,7 +28,7 @@ export default async function AppointmentTypesPage() {
 
         <RecordList
           page="/settings/appointment-types"
-          empty="No appointment types yet."
+          empty={emptyList("appointment types")}
           columns={[
             { id: "nickname", label: "Nickname", part: "name" },
             { id: "name", label: "Name", part: "hidden" },

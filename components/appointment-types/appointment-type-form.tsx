@@ -1,5 +1,7 @@
 "use client"
 
+import { SAVING } from "@/lib/ui/message-words"
+
 import { useActionState, useMemo, useState } from "react"
 import {
   upsertAppointmentType,
@@ -278,16 +280,13 @@ export function AppointmentTypeForm({
             <AddButton onClick={addFeeRow}>+ Add fee row</AddButton>
           </div>
 
-          {state.error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {state.error}
-            </p>
-          ) : null}
+          
 
           <ButtonRow
+          error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save"}
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save
             </Button>
         }
         secondary={

@@ -1,8 +1,10 @@
 "use client"
 
+import { emptyList, SAVING } from "@/lib/ui/message-words"
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { createPracticeInline } from "@/app/practice/actions"
+import { EmptyLine } from "@/components/shared/messages"
 import {
   upsertMembership,
   deleteMembership,
@@ -148,15 +150,12 @@ export function MembershipForm({
               label="Timezone"
               defaultValue="Australia/Sydney"
             />
-            {createState.error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {createState.error}
-              </p>
-            ) : null}
+            
             <ButtonRow
+          error={createState.error}
         main={
           <Button kind="main" type="submit" disabled={createPending}>
-                {createPending ? "Creating…" : "Create practice"}
+                Create practice
               </Button>
         }
         secondary={
@@ -257,9 +256,7 @@ export function MembershipForm({
             <Label>Availability blocks</Label>
 
             {blocks.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No availability blocks added yet.
-              </p>
+              <EmptyLine>{emptyList("availability blocks")}</EmptyLine>
             ) : (
               <div className="space-y-3">
                 {blocks.map((block, index) => (
@@ -333,16 +330,13 @@ export function MembershipForm({
             </AddButton>
           </div>
 
-          {state.error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {state.error}
-            </p>
-          ) : null}
+          
 
           <ButtonRow
+          error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save"}
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save
             </Button>
         }
         secondary={

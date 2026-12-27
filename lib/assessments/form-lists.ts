@@ -146,7 +146,7 @@ export type FormListConfig = {
   requiredForAdd?: string[]
   /**
    * Any element: custom message when a required answer is missing
-   * (e.g. Agreement tick). Defaults to "This question is required."
+   * (e.g. Agreement tick). Defaults to the shared missed-question wording.
    */
   requiredMessage?: string
 }

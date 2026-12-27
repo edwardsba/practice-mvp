@@ -25,6 +25,7 @@ import {
   UNGROUPED_SECTION_KEY,
 } from "@/lib/assessments/section-presentation"
 import { monthYearStored } from "@/lib/dates/month-year"
+import { answerAtLeastOne, answerThis } from "@/lib/ui/message-words"
 
 export type FormElementType =
   | "radio"
@@ -485,7 +486,7 @@ export function validateAnswers(
         elementKey: element.elementKey,
         message:
           element.listConfig?.requiredMessage?.trim() ||
-          "This question is required.",
+          answerThis(),
       })
     }
   }
@@ -510,7 +511,7 @@ export function validateAnswers(
       )[0]
       errors.push({
         elementKey: first.elementKey,
-        message: "Please answer at least one of these.",
+        message: answerAtLeastOne(),
       })
     }
   }

@@ -2,6 +2,9 @@
  * Map PDF download failures to client-safe HTTP responses (CP-12).
  * Pure — never includes underlying error text.
  */
+
+import { pdfCouldNotBeMade } from "@/lib/ui/message-words"
+
 export type AgreementPdfDownloadFailure =
   | { kind: "not_found" }
   | { kind: "pdf_failed" }
@@ -14,7 +17,7 @@ export function agreementPdfDownloadErrorResponse(
   }
   return {
     status: 500,
-    error: "The PDF couldn't be made. Please try again.",
+    error: pdfCouldNotBeMade(),
   }
 }
 

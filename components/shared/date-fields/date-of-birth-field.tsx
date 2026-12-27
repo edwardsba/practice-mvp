@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, type FocusEvent } from "react"
 
 import { YearMonthDaySelects } from "@/components/shared/date-fields/year-month-day-selects"
+import { FieldError } from "@/components/shared/messages"
 import { Label } from "@/components/ui/label"
+import { requiredStarLook } from "@/lib/ui/message-look"
 import { assessAge } from "@/lib/dates/age"
 import {
   clearImpossibleDay,
@@ -169,7 +171,7 @@ export function DateOfBirthField({
         <Label htmlFor={`${id}-year`}>
           {label}
           {required ? (
-            <span className="text-destructive" aria-hidden>
+            <span className={requiredStarLook} aria-hidden>
               {" "}
               *
             </span>
@@ -208,9 +210,7 @@ export function DateOfBirthField({
         onBlur={onSelectBlur}
       />
       {fieldError ? (
-        <p className="text-sm text-destructive" role="alert">
-          {fieldError}
-        </p>
+        <FieldError>{fieldError}</FieldError>
       ) : helpLine ? (
         <p className="text-xs text-muted-foreground">{helpLine}</p>
       ) : null}

@@ -6,6 +6,7 @@ import { RecordList } from "@/components/shared/record-list"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { getReportTypes } from "@/lib/actions/report-types"
 import { requirePractitionerContext } from "@/lib/auth"
+import { emptyList } from "@/lib/ui/message-words"
 import {
   REPORT_TEMPLATE_LABELS,
   resolveTemplateKey,
@@ -28,7 +29,7 @@ export default async function ReportTypesPage() {
 
         <RecordList
           page="/settings/report-types"
-          empty="No report types yet."
+          empty={emptyList("report types")}
           columns={[
             { id: "name", label: "Name", part: "name" },
             { id: "template", label: "Template", part: "fact" },

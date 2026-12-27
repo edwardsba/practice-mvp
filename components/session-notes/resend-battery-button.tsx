@@ -4,6 +4,8 @@ import { useState } from "react"
 
 import { Button } from "@/components/shared/buttons"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
+import { ActionWithMessage } from "@/components/shared/messages"
+import { couldNot, questionnaireEmailSent, questionnaireNoEmail, questionnaireOptedOut } from "@/lib/ui/message-words"
 
 export function ResendBatteryButton({ appointmentId }: { appointmentId: string }) {
   const [modalOpen, setModalOpen] = useState(false)
@@ -11,23 +13,20 @@ export function ResendBatteryButton({ appointmentId }: { appointmentId: string }
   const [isError, setIsError] = useState(false)
 
   return (
-    <div className="flex items-center gap-3">
-      <Button kind="secondary" type="button" onClick={() => {
-          setMessage(null)
-          setModalOpen(true)
-        }}
-      >
-        Resend questionnaire
-      </Button>
-      {message ? (
-        <span
-          className={
-            isError ? "text-sm text-destructive" : "text-sm text-muted-foreground"
-          }
-        >
-          {message}
-        </span>
-      ) : null}
+    <>
+      <ActionWithMessage
+        control={
+          <Button kind="secondary" type="button" onClick={() => {
+            setMessage(null)
+            setModalOpen(true)
+          }}
+          >
+            Resend questionnaire
+          </Button>
+        }
+        error={isError ? message : null}
+        status={!isError ? message : null}
+      />
 
       <SendEmailPanel
         kind="pre_session"
@@ -37,20 +36,20 @@ export function ResendBatteryButton({ appointmentId }: { appointmentId: string }
         onSendComplete={(result) => {
           if (result.sent) {
             setIsError(false)
-            setMessage("Questionnaire email sent.")
+            setMessage(questionnaireEmailSent())
           } else if (result.skipped && result.reason) {
             setIsError(true)
             setMessage(
               result.reason === "opted_out"
-                ? "Not sent — this client has opted out of pre-session questionnaires."
-                : "Not sent — this client has no email address on file."
+                ? questionnaireOptedOut()
+                : questionnaireNoEmail()
             )
           } else {
             setIsError(true)
-            setMessage(result.error ?? "Unable to send email.")
+            setMessage(result.error ?? couldNot("send", "the email"))
           }
         }}
       />
-    </div>
+    </>
   )
 }

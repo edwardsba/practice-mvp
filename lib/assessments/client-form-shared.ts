@@ -15,6 +15,7 @@ import {
   SUBMIT_SEND_FAILED_MESSAGE,
   requiredAnswerCountMessage,
 } from "@/lib/assessments/submit-error-copy"
+import { invalidClientLink } from "@/lib/ui/message-words"
 
 export { REQUIRED_QUESTION_ERROR, SUBMIT_SEND_FAILED_MESSAGE, requiredAnswerCountMessage }
 
@@ -23,10 +24,7 @@ export function withRequiredQuestionErrors(
 ): FormValidationError[] {
   return errors.map((error) => ({
     ...error,
-    message:
-      error.message === "This question is required."
-        ? REQUIRED_QUESTION_ERROR
-        : error.message,
+    message: error.message,
   }))
 }
 
@@ -64,5 +62,4 @@ export function scrollAndFocusQuestion(elementKey: string) {
 }
 
 /** Copy for the public invalid / expired / used link page (AT-26). */
-export const INVALID_LINK_MESSAGE =
-  "This link is no longer valid. Please contact the practice if you need a new link."
+export const INVALID_LINK_MESSAGE = invalidClientLink()

@@ -4,6 +4,7 @@ import { and, asc, eq, inArray } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
+import { couldNot, choose } from "@/lib/ui/message-words"
 import {
   practitionerAvailabilityBlocks,
   practitionerPracticeMemberships,
@@ -311,7 +312,7 @@ export async function upsertMembership(
         .where(eq(practitionerPracticeMemberships.membershipId, membershipId))
     } else {
       if (!practiceId) {
-        return { error: "Practice is required." }
+        return { error: choose("a practice") }
       }
 
       const [practice] = await db
@@ -362,7 +363,7 @@ export async function upsertMembership(
     }
 
     if (!savedMembershipId) {
-      return { error: "Unable to save membership." }
+      return { error: couldNot("save", "the membership") }
     }
 
     const blockResult = await upsertAvailabilityBlocks(
@@ -373,7 +374,7 @@ export async function upsertMembership(
       return { error: blockResult.error }
     }
   } catch {
-    return { error: "Unable to save membership. Please try again." }
+    return { error: couldNot("save", "the membership") }
   }
 
   revalidatePath("/practitioner")
@@ -385,10 +386,10 @@ export async function deleteMembership(membershipId: string) {
   const result = await runDelete({
     kind: "membership",
     id: membershipId,
-    unable: "Unable to delete membership.",
+    unable: couldNot("delete", "the membership"),
   })
   if (result.blockedReason) return { error: result.blockedReason }
-  if (!result.success) return { error: result.error ?? "Unable to delete membership." }
+  if (!result.success) return { error: result.error ?? couldNot("delete", "the membership") }
 
   revalidatePath("/practitioner")
   redirect("/practitioner")

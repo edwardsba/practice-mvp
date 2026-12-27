@@ -118,6 +118,7 @@ export function AssessmentDetailsCard({
           returnFocusRef={openButtonRef}
           dirty={dirty}
           saving={saving}
+          error={saveError}
           onSave={() => {
             void handleSave()
           }}
@@ -138,11 +139,6 @@ export function AssessmentDetailsCard({
                 if (saveError) setSaveError(null)
               }}
             />
-            {saveError ? (
-              <p className="text-sm text-destructive" role="alert">
-                {saveError}
-              </p>
-            ) : null}
           </div>
         </SidePanel>
       ) : null}

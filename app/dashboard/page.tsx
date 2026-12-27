@@ -1,3 +1,4 @@
+import { EmptyLine } from "@/components/shared/messages"
 import Link from "next/link"
 
 import { getPractitionerProfile } from "@/app/practitioner/actions"
@@ -11,6 +12,7 @@ import { formatAppointmentTime } from "@/lib/appointments/format"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import { requirePractitionerContext } from "@/lib/auth"
 import { formatCalendarPeriodLabel } from "@/lib/calendar/dates"
+import { emptyList } from "@/lib/ui/message-words"
 import {
   countActiveClientsWithoutUpcomingAppointment,
   countAppointmentsMissingFinalisedNote,
@@ -54,7 +56,7 @@ export default async function DashboardPage() {
             </p>
             <RecordList
               page="/dashboard"
-              empty="No appointments scheduled today."
+              empty={emptyList("appointments scheduled today", { yet: false })}
               columns={[
                 { id: "client", label: "Client", part: "name" },
                 { id: "time", label: "Time", part: "fact" },
@@ -92,9 +94,7 @@ export default async function DashboardPage() {
           <SectionCards sideBySide>
             <SectionCard title="Outstanding reports">
               {outstandingReportsCount === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No outstanding reports.
-                </p>
+                <EmptyLine>{emptyList("outstanding reports", { yet: false })}</EmptyLine>
               ) : (
                 <Link
                   href="/funding/approvals"

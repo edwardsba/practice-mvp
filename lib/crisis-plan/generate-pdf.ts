@@ -7,6 +7,7 @@ import { generateCrisisPlanPdf } from "@/lib/crisis-plan/pdf-document"
 import type { CrisisPlanRow, EmergencyContactRow } from "@/lib/crisis-plans/types"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { db } from "@/lib/db"
+import { couldNot } from "@/lib/ui/message-words"
 
 const BUCKET = "crisis-plans"
 const SIGNED_URL_TTL_SECONDS = 60 * 60
@@ -34,7 +35,7 @@ export async function generateAndStoreCrisisPlanPdf({
     })
 
   if (uploadError) {
-    throw new UserMessage("PDF generation failed")
+    throw new UserMessage(couldNot("prepare", "the PDF"))
   }
 
   const now = new Date()
@@ -48,7 +49,7 @@ export async function generateAndStoreCrisisPlanPdf({
     .createSignedUrl(storagePath, SIGNED_URL_TTL_SECONDS)
 
   if (signedError || !signed?.signedUrl) {
-    throw new UserMessage("Unable to create download URL.")
+    throw new UserMessage(couldNot("prepare", "the download"))
   }
 
   return {

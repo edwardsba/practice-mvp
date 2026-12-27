@@ -1,5 +1,7 @@
 "use client"
 
+import { SAVING } from "@/lib/ui/message-words"
+
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
@@ -198,12 +200,6 @@ function MedicalContactDialog({
             defaultChecked={contact?.isMain ?? false}
           />
 
-          {state.error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {state.error}
-            </p>
-          ) : null}
-
           <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-end sm:justify-between">
             {contact ? (
               <div className="[&>div]:mt-0 [&>div]:border-0 [&>div]:pt-0">
@@ -226,8 +222,9 @@ function MedicalContactDialog({
             )}
             <ButtonRow
               pending={pending}
+              error={state.error}
               main={
-                <Button kind="main" type="submit" pending={pending} pendingWords="Saving…">
+                <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
                   Save
                 </Button>
               }

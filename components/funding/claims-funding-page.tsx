@@ -1,5 +1,7 @@
 "use client"
 
+import { emptyList } from "@/lib/ui/message-words"
+import { EmptyLine } from "@/components/shared/messages"
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react"
 import Link from "next/link"
 import { Plus } from "lucide-react"
@@ -524,9 +526,7 @@ export function ClaimsFundingPage({
       </div>
 
       {!hasAny ? (
-        <p className="text-sm text-muted-foreground">
-          No claims, referrals or funding recorded yet.
-        </p>
+        <EmptyLine>{emptyList("claims, referrals or funding")}</EmptyLine>
       ) : null}
 
       {model.referralsWithoutClaim.length > 0 ? (

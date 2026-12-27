@@ -3,6 +3,7 @@
 import { and, eq } from "drizzle-orm"
 import { redirect } from "next/navigation"
 
+import { enter, questionsNeedAnswer } from "@/lib/ui/message-words"
 import {
   assessmentInstances,
   assessmentResults,
@@ -165,13 +166,13 @@ export async function saveNewPractitionerAssessment(
   const assessmentDateRaw = String(formData.get("assessment_date") ?? "").trim()
   const assessmentDate = assessmentDateFromInput(assessmentDateRaw)
   if (!assessmentDate) {
-    return { error: "A valid date of assessment is required." }
+    return { error: enter("a valid date of assessment") }
   }
 
   const fieldErrors = validateAnswers(definition.elements, answers)
   if (fieldErrors.length > 0) {
     return {
-      error: `${fieldErrors.length} question${fieldErrors.length === 1 ? "" : "s"} still need an answer`,
+      error: questionsNeedAnswer(fieldErrors.length),
       fieldErrors,
     }
   }
@@ -270,13 +271,13 @@ export async function saveEditPractitionerAssessment(
   const assessmentDateRaw = String(formData.get("assessment_date") ?? "").trim()
   const assessmentDate = assessmentDateFromInput(assessmentDateRaw)
   if (!assessmentDate) {
-    return { error: "A valid date of assessment is required." }
+    return { error: enter("a valid date of assessment") }
   }
 
   const fieldErrors = validateAnswers(definition.elements, answers)
   if (fieldErrors.length > 0) {
     return {
-      error: `${fieldErrors.length} question${fieldErrors.length === 1 ? "" : "s"} still need an answer`,
+      error: questionsNeedAnswer(fieldErrors.length),
       fieldErrors,
     }
   }

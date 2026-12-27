@@ -1,5 +1,7 @@
 "use client"
 
+import { SUBMITTING } from "@/lib/ui/message-words"
+
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
@@ -8,7 +10,6 @@ import { ClientThankYou } from "@/components/assessments/client-thank-you"
 import { AssessmentFormCore } from "@/components/assessments/form/assessment-form-core"
 import { AssessmentHeader } from "@/components/assessments/form/assessment-header"
 import { AssessmentInstructions } from "@/components/assessments/form/assessment-instructions"
-import { SubmitErrorLine } from "@/components/assessments/form/submit-error-line"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import type { ClientFormAgreement } from "@/lib/assessments/load-client-form"
@@ -717,13 +718,13 @@ export function ClientAssessmentForm({
         {isOnePage ? (
           <ButtonRow
             pending={loading}
-            error={<SubmitErrorLine message={loading ? null : countLine} />}
+            error={loading ? null : countLine}
             main={
               <Button
                 kind="main"
                 type="button"
                 pending={loading}
-                pendingWords="Submitting…"
+                pendingWords={SUBMITTING}
                 onClick={() => void handleSend()}
               >
                 {primaryLabel}
@@ -733,13 +734,13 @@ export function ClientAssessmentForm({
         ) : isLast ? (
           <ButtonRow
             pending={loading}
-            error={<SubmitErrorLine message={loading ? null : countLine} />}
+            error={loading ? null : countLine}
             main={
               <Button
                 kind="main"
                 type="button"
                 pending={loading}
-                pendingWords="Submitting…"
+                pendingWords={SUBMITTING}
                 onClick={() => void handleSend()}
               >
                 {primaryLabel}
@@ -761,7 +762,7 @@ export function ClientAssessmentForm({
         ) : (
           <ButtonRow
             pending={loading}
-            error={<SubmitErrorLine message={loading ? null : countLine} />}
+            error={loading ? null : countLine}
             main={
               <Button kind="main" type="button" onClick={handleNext}>
                 Next

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { ChevronRight } from "lucide-react"
 
+import { choose, couldNot, describeParentsRelationship, endBeforeStart } from "@/lib/ui/message-words"
 import {
   deleteRelationshipBlockAction,
   moveBlockMemberAction,
@@ -508,14 +509,14 @@ function WhoRaisedYouPanel({
     for (const arrangement of draft.arrangements) {
       if (!isFlexibleRangeValid(arrangement.startedOn, arrangement.endedOn)) {
         setSaving(false)
-        setError("The end can't be before the start.")
+        setError(endBeforeStart())
         return
       }
     }
     const result = await saveWhoRaisedYouAction(clientId, draft)
     setSaving(false)
     if (!result || ("error" in result && result.error)) {
-      setError((result && "error" in result && result.error) || "Could not save.")
+      setError((result && "error" in result && result.error) || couldNot("save"))
       return
     }
     onSaved(result as EditorStateResult)
@@ -530,6 +531,7 @@ function WhoRaisedYouPanel({
       dirty={dirty}
       saving={saving}
       onSave={() => void handleSave()}
+      error={error}
       onDismiss={onClose}
     >
       <div className="space-y-3 pb-4">
@@ -585,11 +587,6 @@ function WhoRaisedYouPanel({
           )
         })}
 
-        {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        ) : null}
       </div>
     </SidePanel>,
     document.body
@@ -628,7 +625,7 @@ function BiologicalParentsStatusPanel({
   async function handleSave() {
     if (saving) return
     if (draft.status === "other" && !draft.statusDetail.trim()) {
-      setError("Describe the parents' relationship.")
+      setError(describeParentsRelationship())
       return
     }
     setSaving(true)
@@ -642,7 +639,7 @@ function BiologicalParentsStatusPanel({
     })
     setSaving(false)
     if (!result || ("error" in result && result.error)) {
-      setError((result && "error" in result && result.error) || "Could not save.")
+      setError((result && "error" in result && result.error) || couldNot("save"))
       return
     }
     onSaved(result as EditorStateResult)
@@ -657,6 +654,7 @@ function BiologicalParentsStatusPanel({
       dirty={dirty}
       saving={saving}
       onSave={() => void handleSave()}
+      error={error}
       onDismiss={onClose}
     >
       <div className="space-y-5 pb-4">
@@ -704,11 +702,6 @@ function BiologicalParentsStatusPanel({
           onChange={(endedOn) => setDraft((current) => ({ ...current, endedOn }))}
         />
 
-        {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        ) : null}
       </div>
     </SidePanel>,
     document.body
@@ -739,7 +732,7 @@ function ArrangementEditPanel({
     const result = await updateRelationshipBlockAction(clientId, draft)
     setSaving(false)
     if (!result || ("error" in result && result.error)) {
-      setError((result && "error" in result && result.error) || "Could not save.")
+      setError((result && "error" in result && result.error) || couldNot("save"))
       return
     }
     onSaved(result as EditorStateResult)
@@ -751,7 +744,7 @@ function ArrangementEditPanel({
     const result = await deleteRelationshipBlockAction(clientId, block.relationshipBlockId)
     setSaving(false)
     if (!result || ("error" in result && result.error)) {
-      setError((result && "error" in result && result.error) || "Could not remove.")
+      setError((result && "error" in result && result.error) || couldNot("remove"))
       return
     }
     setConfirmRemove(false)
@@ -772,6 +765,7 @@ function ArrangementEditPanel({
           dirty={dirty}
           saving={saving}
           onSave={() => void handleSave()}
+          error={error}
           onDismiss={onClose}
         >
           <div className="space-y-5 pb-4">
@@ -779,11 +773,6 @@ function ArrangementEditPanel({
             <div className="border-t pt-4">
               <RemoveEntry entry={title} disabled={saving} onClick={() => setConfirmRemove(true)} />
             </div>
-            {error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {error}
-              </p>
-            ) : null}
           </div>
         </SidePanel>,
         document.body
@@ -842,7 +831,7 @@ function AddArrangementPersonBody({
     })
     setSaving(false)
     if (!result || ("error" in result && result.error)) {
-      setError((result && "error" in result && result.error) || "Could not save.")
+      setError((result && "error" in result && result.error) || couldNot("save"))
       return
     }
     onSaved(result as EditorStateResult)
@@ -896,7 +885,7 @@ function CaregiverPersonEditPanel({
   async function handleSave() {
     if (saving) return
     if (requirePlacement && !placementId) {
-      setError("Choose a relationship.")
+      setError(choose("a relationship"))
       return
     }
     setSaving(true)
@@ -907,7 +896,7 @@ function CaregiverPersonEditPanel({
       const chosen = placementOptions.find((option) => option.id === placementId)
       if (!chosen) {
         setSaving(false)
-        setError("Choose a relationship.")
+        setError(choose("a relationship"))
         return
       }
       const moved = await moveBlockMemberAction(
@@ -919,7 +908,7 @@ function CaregiverPersonEditPanel({
       )
       if (!moved || ("error" in moved && moved.error)) {
         setSaving(false)
-        setError((moved && "error" in moved && moved.error) || "Could not place this person.")
+        setError((moved && "error" in moved && moved.error) || couldNot("place", "this person"))
         return
       }
       latest = moved as EditorStateResult
@@ -928,7 +917,7 @@ function CaregiverPersonEditPanel({
     const updated = await updateBlockMemberAction(clientId, personFromDraft(person, draft))
     setSaving(false)
     if (!updated || ("error" in updated && updated.error)) {
-      setError((updated && "error" in updated && updated.error) || "Could not save.")
+      setError((updated && "error" in updated && updated.error) || couldNot("save"))
       return
     }
     onSaved((updated as EditorStateResult) ?? latest ?? {})
@@ -945,6 +934,7 @@ function CaregiverPersonEditPanel({
       dirty={dirty}
       saving={saving}
       onSave={() => void handleSave()}
+      error={error}
       onDismiss={onClose}
     >
       <div className="space-y-5 pb-4">
@@ -970,11 +960,6 @@ function CaregiverPersonEditPanel({
           onChange={setDraft}
         />
 
-        {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        ) : null}
       </div>
     </SidePanel>,
     document.body

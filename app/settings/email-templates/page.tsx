@@ -7,6 +7,7 @@ import { Button, ButtonRow } from "@/components/shared/buttons"
 import { getEmailTemplates } from "@/lib/actions/email-templates"
 import { requirePractitionerContext } from "@/lib/auth"
 import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
+import { emptyList } from "@/lib/ui/message-words"
 
 function truncate(value: string, maxLength = 48) {
   if (value.length <= maxLength) return value
@@ -30,7 +31,7 @@ export default async function EmailTemplatesPage() {
 
         <RecordList
           page="/settings/email-templates"
-          empty="No email templates yet."
+          empty={emptyList("email templates")}
           columns={[
             { id: "name", label: "Name", part: "name" },
             { id: "subject", label: "Subject", part: "fact" },

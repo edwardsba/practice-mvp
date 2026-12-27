@@ -4,6 +4,8 @@
  * Shared record panel process (PN-2): choose, form, details, and one nested panel.
  */
 
+import { couldNot, working } from "@/lib/ui/message-words"
+import { StatusLine } from "@/components/shared/messages"
 import {
   useCallback,
   useEffect,
@@ -263,7 +265,7 @@ export function RecordPanel(props: RecordPanelProps) {
       .catch((caught: unknown) => {
         dispatch({ type: "chosen-result", accepted: false })
         setLocalError(
-          messageForUser(caught, "Couldn't save. Try again.")
+          messageForUser(caught, couldNot("save"))
         )
       })
       .finally(() => {
@@ -399,6 +401,7 @@ export function RecordPanel(props: RecordPanelProps) {
       <SidePanel
         title={primaryTitle()}
         dirty={false}
+        error={state.primary.step === "form" ? null : shownError}
         onDismiss={() => dispatch({ type: "request-close" })}
       >
         <PanelBody>
@@ -443,11 +446,6 @@ export function RecordPanel(props: RecordPanelProps) {
               >
                 {entry.addNewLabel}
               </AddButton>
-              {shownError ? (
-                <p className="text-sm text-destructive" role="alert">
-                  {shownError}
-                </p>
-              ) : null}
             </div>
           ) : null}
 
@@ -466,7 +464,7 @@ export function RecordPanel(props: RecordPanelProps) {
                 onDeleted: closeAfterDelete,
               })
             ) : (
-              <p className="text-sm text-muted-foreground">Loading…</p>
+              <StatusLine>{working("Loading")}</StatusLine>
             )
           ) : null}
 
@@ -478,13 +476,8 @@ export function RecordPanel(props: RecordPanelProps) {
                   detailsFlags: state.detailsFlags,
                 })
               ) : (
-                <p className="text-sm text-muted-foreground">Loading…</p>
+                <StatusLine>{working("Loading")}</StatusLine>
               )}
-              {shownError ? (
-                <p className="text-sm text-destructive" role="alert">
-                  {shownError}
-                </p>
-              ) : null}
             </div>
           ) : null}
         </PanelBody>
@@ -513,12 +506,12 @@ export function RecordPanel(props: RecordPanelProps) {
                   }),
               })
             ) : (
-              <p className="text-sm text-muted-foreground">Loading…</p>
+              <StatusLine>{working("Loading")}</StatusLine>
             )
           ) : relatedDetails ? (
             relatedEntry.renderDetails(relatedDetails)
           ) : (
-            <p className="text-sm text-muted-foreground">Loading…</p>
+            <StatusLine>{working("Loading")}</StatusLine>
           )}
         </SidePanel>
       ) : null}

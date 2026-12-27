@@ -1,3 +1,4 @@
+import { EmptyLine } from "@/components/shared/messages"
 
 import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { AppShell } from "@/components/app-shell"
@@ -7,6 +8,7 @@ import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import { AddButton } from "@/components/shared/buttons"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
+import { emptyList } from "@/lib/ui/message-words"
 import {
   DetailLine,
   DetailList,
@@ -100,9 +102,7 @@ export default async function PractitionerPage() {
 
         <SectionCard title="Practice memberships">
           {profile.memberships.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No practice memberships yet.
-            </p>
+            <EmptyLine>{emptyList("practice memberships")}</EmptyLine>
           ) : (
             profile.memberships.map((membership) => (
               <CardGroup
@@ -130,7 +130,7 @@ export default async function PractitionerPage() {
 
                 <RecordList
                   page="/practitioner"
-                  empty="No availability blocks configured."
+                  empty={emptyList("availability blocks configured", { yet: false })}
                   columns={[
                     { id: "day", label: "Day", part: "name" },
                     {

@@ -1,8 +1,10 @@
 "use client"
 
+import { FieldError } from "@/components/shared/messages"
 import { Dropdown } from "@/components/shared/fields/dropdown"
 import { Label } from "@/components/ui/label"
 import { formatTimeForInput, timeOptionsForValue } from "@/lib/dates/time"
+import { requiredStarLook } from "@/lib/ui/message-look"
 
 export function TimeField({
   id,
@@ -45,7 +47,7 @@ export function TimeField({
         <Label htmlFor={id}>
           {label}
           {required ? (
-            <span className="text-destructive" aria-hidden>
+            <span className={requiredStarLook} aria-hidden>
               {" "}
               *
             </span>
@@ -77,9 +79,7 @@ export function TimeField({
         ))}
       </Dropdown>
       {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
+        <FieldError>{error}</FieldError>
       ) : hint ? (
         <p className="text-xs text-muted-foreground">{hint}</p>
       ) : null}

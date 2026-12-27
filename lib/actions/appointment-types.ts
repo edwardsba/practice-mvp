@@ -4,6 +4,7 @@ import { and, asc, desc, eq, inArray, ne } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
+import { couldNot, enter } from "@/lib/ui/message-words"
 import {
   appointmentTypeFees,
   appointmentTypes,
@@ -43,13 +44,13 @@ async function verifyPracticeId(practiceId: string) {
 
 function parseFees(raw: string): FeeInput[] | { error: string } {
   if (!raw.trim()) {
-    return { error: "At least one fee row is required." }
+    return { error: enter("at least one fee row") }
   }
 
   try {
     const parsed = JSON.parse(raw) as FeeInput[]
     if (!Array.isArray(parsed) || parsed.length === 0) {
-      return { error: "At least one fee row is required." }
+      return { error: enter("at least one fee row") }
     }
 
     for (const row of parsed) {
@@ -75,7 +76,7 @@ function parseFees(raw: string): FeeInput[] | { error: string } {
 
     return parsed
   } catch {
-    return { error: "Unable to parse fee rows." }
+    return { error: couldNot("read", "the fee rows") }
   }
 }
 
@@ -448,14 +449,14 @@ export async function upsertAppointmentType(
         .returning({ appointmentTypeId: appointmentTypes.appointmentTypeId })
 
       if (!created) {
-        return { error: "Unable to create appointment type." }
+        return { error: couldNot("create", "the appointment type") }
       }
 
       savedAppointmentTypeId = created.appointmentTypeId
     }
 
     if (!savedAppointmentTypeId) {
-      return { error: "Unable to save appointment type." }
+      return { error: couldNot("save", "the appointment type") }
     }
 
     await db
@@ -479,7 +480,7 @@ export async function upsertAppointmentType(
       })
     )
   } catch {
-    return { error: "Unable to save appointment type. Please try again." }
+    return { error: couldNot("save", "the appointment type") }
   }
 
   revalidatePath("/settings/appointment-types")
@@ -497,11 +498,11 @@ export async function deleteAppointmentType(
     kind: "appointment_type",
     id: appointmentTypeId,
     practiceId,
-    unable: "Unable to delete appointment type.",
+    unable: couldNot("delete", "the appointment type"),
   })
   if (result.blockedReason) return { blockedReason: result.blockedReason }
   if (!result.success) {
-    return { error: result.error ?? "Unable to delete appointment type." }
+    return { error: result.error ?? couldNot("delete", "the appointment type") }
   }
 
   revalidatePath("/settings/appointment-types")

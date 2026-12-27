@@ -5,6 +5,7 @@ import { type ReactNode } from "react"
 import { LongTextField } from "@/components/shared/fields/long-text-field"
 import { SingleChoiceField } from "@/components/shared/fields/single-choice-field"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { SAVING } from "@/lib/ui/message-words"
 
 export function YesNoDetail({
   id,
@@ -60,9 +61,9 @@ export function SaveRow({
   return (
     <ButtonRow
       pending={pending}
-      error={error ? <p className="text-sm text-destructive">{error}</p> : null}
+      error={error}
       main={
-        <Button kind="main" type="button" pending={pending} pendingWords="Saving…" onClick={onSave}>
+        <Button kind="main" type="button" pending={pending} pendingWords={SAVING} onClick={onSave}>
           Save
         </Button>
       }

@@ -5,6 +5,9 @@ import { PageHeader } from "@/components/shared/page-header"
 import { useEffect, useState } from "react"
 
 import { CommunicationPreferencesCard } from "@/app/clients/[client_id]/communication-preferences-card"
+import { ActionWithMessage } from "@/components/shared/messages"
+import { emailSentTo } from "@/lib/ui/message-words"
+import { emptyList } from "@/lib/ui/message-words"
 import {
   DetailLine,
   DetailList,
@@ -124,11 +127,16 @@ export function CommunicationsPageClient({
         title={clientName}
         summary={`${communications.length} communication${communications.length === 1 ? "" : "s"}`}
         action={
-          <ButtonRow
-            main={
-              <Button kind="main" type="button" onClick={() => setSendModalOpen(true)} disabled={!templateVariables}>
-                Send communication
-              </Button>
+          <ActionWithMessage
+            status={statusMessage}
+            control={
+              <ButtonRow
+                main={
+                  <Button kind="main" type="button" onClick={() => setSendModalOpen(true)} disabled={!templateVariables}>
+                    Send communication
+                  </Button>
+                }
+              />
             }
           />
         }
@@ -136,15 +144,9 @@ export function CommunicationsPageClient({
 
       <CommunicationPreferencesCard clientId={clientId} preferences={preferences} />
 
-      {statusMessage ? (
-        <p className="mb-4 text-sm text-muted-foreground" role="status">
-          {statusMessage}
-        </p>
-      ) : null}
-
       <RecordList
         page="/clients/[client_id]/communications"
-        empty="No communications recorded yet."
+        empty={emptyList("communications")}
         columns={[
           { id: "date", label: "Date", part: "name" },
           { id: "type", label: "Type", part: "fact" },
@@ -278,7 +280,7 @@ export function CommunicationsPageClient({
           defaultAssessments={defaultAssessments}
           onSendComplete={({ sent, email }) => {
             if (sent) {
-              setStatusMessage(`Email sent to ${email}`)
+              setStatusMessage(emailSentTo(email))
             }
           }}
         />

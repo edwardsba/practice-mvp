@@ -1,5 +1,7 @@
 "use client"
 
+import { SAVING } from "@/lib/ui/message-words"
+
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect } from "react"
 
@@ -64,16 +66,13 @@ export function EmergencyContactEditForm({
           defaultValue={contact.email ?? ""}
         />
 
-        {state.error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {state.error}
-          </p>
-        ) : null}
+        
 
         <ButtonRow
+          error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-            {pending ? "Saving…" : "Save"}
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save
           </Button>
         }
         secondary={

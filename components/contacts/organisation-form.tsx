@@ -1,5 +1,7 @@
 "use client"
 
+import { SAVING } from "@/lib/ui/message-words"
+
 import { useActionState, useEffect, useRef, useState } from "react"
 
 import type {
@@ -202,18 +204,14 @@ export function OrganisationForm({
               onChange={setWebsite}
             />
           </div>
-          {state.error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {state.error}
-            </p>
-          ) : null}
+          
         </SectionCard>
       </SectionCards>
 
-      <ButtonRow
+      <ButtonRow error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-          {pending ? "Saving…" : "Save"}
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save
         </Button>
         }
         secondary={

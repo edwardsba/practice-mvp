@@ -8,6 +8,7 @@ import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { emptyList } from "@/lib/ui/message-words"
 import {
   APPOINTMENT_FILTER_VALUES,
   type AppointmentFilter,
@@ -69,7 +70,7 @@ export default async function AppointmentsPage({
 
         <RecordList
           page="/appointments"
-          empty="No appointments scheduled."
+          empty={emptyList("appointments scheduled", { yet: false })}
           columns={[
             { id: "client", label: "Client", part: "name" },
             { id: "date", label: "Date", part: "fact" },

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
 import { NameWithStatus } from "@/components/shared/details/name-with-status"
+import { MessagePlace } from "@/components/shared/messages/message-place"
 import { BackButton, RecordPageVisit } from "@/components/ui/back-button"
 import {
   getPageEntry,
@@ -49,6 +50,7 @@ export function PageHeader({
 
   return (
     <div className="mb-6">
+      <MessagePlace kind="header">
       {showBack ? (
         <BackButton
           page={page}
@@ -117,6 +119,7 @@ export function PageHeader({
           </div>
         ) : null}
       </div>
+      </MessagePlace>
     </div>
   )
 }

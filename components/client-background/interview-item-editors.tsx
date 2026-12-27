@@ -40,6 +40,7 @@ export function InterviewEditorShell({
   saving = false,
   onSave,
   onClose,
+  error,
   children,
 }: {
   title: string
@@ -49,6 +50,7 @@ export function InterviewEditorShell({
   /** Omit for lists that save as they go — the footer then shows Done only. */
   onSave?: () => void
   onClose: () => void
+  error?: string | null
   children: ReactNode
 }) {
   const [discardOpen, setDiscardOpen] = useState(false)
@@ -74,7 +76,8 @@ export function InterviewEditorShell({
             onSave ? (
               <SidePanelFooter
                 saving={saving}
-                saveLabel={saving ? "Saving…" : "Save"}
+                saveLabel="Save"
+                error={error}
                 onCancel={requestClose}
                 onSave={onSave}
               />
@@ -163,6 +166,7 @@ export function InterviewMedicareEditor({
       dirty={dirty}
       saving={pending}
       onSave={() => formRef.current?.requestSubmit()}
+      error={state.error}
       onClose={onClose}
     >
       <form ref={formRef} action={formAction} className="space-y-4" {...handlers}>
@@ -171,11 +175,6 @@ export function InterviewMedicareEditor({
           medicareIrn={medicareIrn}
           medicareExpiry={medicareExpiry}
         />
-        {state.error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {state.error}
-          </p>
-        ) : null}
       </form>
     </InterviewEditorShell>
   )
@@ -197,6 +196,7 @@ export function InterviewFundingEditor({
   const bodyRef = useRef<HTMLDivElement>(null)
   const { dirty, handlers } = useDirtyTracking()
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [relationships, setRelationships] = useState(formOptions.relationships)
   return (
     <InterviewEditorShell
@@ -204,6 +204,7 @@ export function InterviewFundingEditor({
       summary={`${clientNameOnScreen({ firstName: formOptions.client.firstName, preferredName: formOptions.client.preferredName, lastName: formOptions.client.lastName })}`}
       dirty={dirty}
       saving={saving}
+      error={error}
       onSave={() => submitFormIn(bodyRef.current)}
       onClose={onClose}
     >
@@ -223,6 +224,7 @@ export function InterviewFundingEditor({
           hideActions
           initialValues={{ clientId }}
           onPendingChange={setSaving}
+          onErrorChange={setError}
           onPersonCreated={(person) => {
             setRelationships((current) =>
               current.some((row) => row.relationshipRecordId === person.relationshipRecordId)
@@ -283,14 +285,9 @@ export function InterviewFieldsEditor<T>({
   }
 
   return (
-    <InterviewEditorShell title={title} dirty={dirty} saving={saving} onSave={() => void submit()} onClose={onClose}>
+    <InterviewEditorShell title={title} dirty={dirty} saving={saving} error={error} onSave={() => void submit()} onClose={onClose}>
       <div className="space-y-4">
         {children(value, setValue)}
-        {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        ) : null}
       </div>
     </InterviewEditorShell>
   )
@@ -344,6 +341,7 @@ export function InterviewLivingEditor({
       dirty={dirty}
       saving={saving}
       onSave={() => void submit()}
+      error={error}
       onClose={onClose}
     >
       <div className="space-y-4">
@@ -357,11 +355,6 @@ export function InterviewLivingEditor({
             )
           }
         />
-        {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        ) : null}
       </div>
     </InterviewEditorShell>
   )

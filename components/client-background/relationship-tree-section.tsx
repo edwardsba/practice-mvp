@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 
+import { couldNot, notPlaced } from "@/lib/ui/message-words"
 import {
   deleteRelationshipBlockAction,
   moveBlockMemberAction,
@@ -272,7 +273,7 @@ export function RelationshipTreeSection({
     try {
       const result = (await work()) as EditorState | null
       if (!result) {
-        setError("Could not save.")
+        setError(couldNot("save"))
         return null
       }
       if (result.error) {
@@ -1245,7 +1246,7 @@ function PersonPanel({
                 <PanelConnectedGroup
                   index={infoGroups.length}
                   links={connectedLinks}
-                  empty={block ? undefined : "Not placed"}
+                  empty={block ? undefined : notPlaced()}
                 />
                 {history.length > 0 ? (
                   <PanelGroup
@@ -1277,13 +1278,11 @@ function PersonPanel({
                 onChange={setDraft}
               />
             )}
-            {error ? (
-              <p className="mt-3 text-sm text-destructive">{error}</p>
-            ) : null}
           </div>
           {mode === "view" ? (
             <div className="border-t">
               <SidePanelInfoFooter
+                error={error}
                 onEdit={onEdit}
                 extra={
                   <Button kind="secondary" type="button" onClick={onStartMove}>
@@ -1296,6 +1295,7 @@ function PersonPanel({
             <div className="border-t">
               <RelationshipEditFooter
                 saving={saving}
+                error={error}
                 onRemove={() => void onRemove()}
                 onCancel={onCancel}
                 onSave={() => void onSave(draft)}
@@ -1468,18 +1468,16 @@ function BlockPanel({
             })}
           </div>
         )}
-        {error ? (
-          <p className="mt-3 text-sm text-destructive">{error}</p>
-        ) : null}
       </div>
       {mode === "view" ? (
         <div className="border-t">
-          <SidePanelInfoFooter onEdit={onEdit} />
+          <SidePanelInfoFooter error={error} onEdit={onEdit} />
         </div>
       ) : (
         <div className="border-t">
           <RelationshipEditFooter
             saving={saving}
+            error={error}
             onRemove={removable ? () => void onRemove() : undefined}
             onCancel={onCancel}
             onSave={() => void onSave(draft)}

@@ -5,6 +5,7 @@ import { and, asc, desc, eq, notInArray } from "drizzle-orm"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 
+import { couldNot, enter } from "@/lib/ui/message-words"
 import {
   claimTypes,
   claims,
@@ -91,7 +92,7 @@ export async function upsertProfession(
 
   const professionName = data.professionName.trim()
   if (!professionName) {
-    return { error: "Profession name is required." }
+    return { error: enter("a profession name") }
   }
 
   const now = new Date()
@@ -400,7 +401,7 @@ export async function upsertProfessionalOrganisation(
 
   const organisationName = data.organisationName.trim()
   if (!organisationName) {
-    return { error: "Organisation name is required." }
+    return { error: enter("an organisation name") }
   }
 
   const now = new Date()
@@ -587,12 +588,12 @@ export async function saveProfessionalOrganisationAction(
 
     savedOrganisationId = result.organisationId
   } catch {
-    return { error: "Unable to save organisation. Please try again." }
+    return { error: couldNot("save", "the organisation") }
   }
 
   if (formData.get("stay_on_page") === "1") {
     if (!savedOrganisationId) {
-      return { error: "Unable to save organisation. Please try again." }
+      return { error: couldNot("save", "the organisation") }
     }
     const [organisation] = await db
       .select({
@@ -618,7 +619,7 @@ export async function saveProfessionalOrganisationAction(
       )
       .limit(1)
     if (!organisation) {
-      return { error: "Unable to save organisation. Please try again." }
+      return { error: couldNot("save", "the organisation") }
     }
     revalidatePath("/contacts/organisations")
     revalidatePath(`/contacts/organisations/${savedOrganisationId}`)
@@ -661,11 +662,11 @@ export async function saveProfessionalAction(
 
     savedProfessionalId = result.professionalId
   } catch {
-    return { error: "Unable to save professional. Please try again." }
+    return { error: couldNot("save", "the professional") }
   }
 
   if (formData.get("stay_on_page") === "1") {
-    if (!savedProfessionalId) return { error: "Unable to save professional. Please try again." }
+    if (!savedProfessionalId) return { error: couldNot("save", "the professional") }
     const [professional] = await db
       .select({
         professionalId: professionals.professionalId,
@@ -683,7 +684,7 @@ export async function saveProfessionalAction(
         )
       )
       .limit(1)
-    if (!professional) return { error: "Unable to save professional. Please try again." }
+    if (!professional) return { error: couldNot("save", "the professional") }
     return { professional }
   }
 
@@ -722,10 +723,10 @@ export async function deleteProfessional(
     kind: "professional",
     id: professionalId,
     practiceId,
-    unable: "Unable to delete professional.",
+    unable: couldNot("delete", "the professional"),
   })
   if (result.blockedReason) return { blockedReason: result.blockedReason }
-  if (!result.success) return { error: result.error ?? "Unable to delete professional." }
+  if (!result.success) return { error: result.error ?? couldNot("delete", "the professional") }
 
   revalidatePath("/contacts/professionals")
   revalidatePath(`/contacts/professionals/${professionalId}`)
@@ -740,10 +741,10 @@ export async function deleteOrganisation(
     kind: "organisation",
     id: organisationId,
     practiceId,
-    unable: "Unable to delete organisation.",
+    unable: couldNot("delete", "the organisation"),
   })
   if (result.blockedReason) return { blockedReason: result.blockedReason }
-  if (!result.success) return { error: result.error ?? "Unable to delete organisation." }
+  if (!result.success) return { error: result.error ?? couldNot("delete", "the organisation") }
 
   revalidatePath("/contacts/organisations")
   revalidatePath(`/contacts/organisations/${organisationId}`)

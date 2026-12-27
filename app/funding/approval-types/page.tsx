@@ -6,6 +6,7 @@ import { RecordList } from "@/components/shared/record-list"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { getFundingApprovalTypes } from "@/lib/actions/funding"
 import { requirePractitionerContext } from "@/lib/auth"
+import { emptyList } from "@/lib/ui/message-words"
 
 export default async function FundingApprovalTypesPage() {
   const context = await requirePractitionerContext()
@@ -24,7 +25,7 @@ export default async function FundingApprovalTypesPage() {
 
         <RecordList
           page="/funding/approval-types"
-          empty="No funding approval types yet."
+          empty={emptyList("funding approval types")}
           columns={[
             { id: "name", label: "Name", part: "name" },
             { id: "claim", label: "Claim type", part: "fact" },

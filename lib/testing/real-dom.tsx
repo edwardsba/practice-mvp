@@ -47,6 +47,7 @@ loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
       useRouter: () => ({ push() {}, refresh() {}, replace() {}, prefetch() {} }),
       usePathname: () => "/",
       useSearchParams: () => new URLSearchParams(),
+      useParams: () => ({}),
     }
   }
   return load.call(this, request, ...rest)

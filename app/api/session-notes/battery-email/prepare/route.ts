@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 
 import { prepareBatteryEmailDraft } from "@/lib/appointments/prepare-battery-email"
 import { getPractitionerContext } from "@/lib/auth"
+import { choose } from "@/lib/ui/message-words"
 
 type PrepareBatteryEmailBody = {
   appointmentId?: string
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
   const appointmentId = body.appointmentId?.trim()
   if (!appointmentId) {
     return NextResponse.json(
-      { error: "appointmentId is required." },
+      { error: choose("an appointment") },
       { status: 400 }
     )
   }

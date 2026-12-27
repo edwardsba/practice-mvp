@@ -11,6 +11,7 @@ import { Button, ButtonRow } from "@/components/shared/buttons"
 import { clients } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { emptyList } from "@/lib/ui/message-words"
 import {
   asqListStatus,
   formatSessionNoteDate,
@@ -74,7 +75,7 @@ export default async function ClientSessionNotesPage({
 
         <RecordList
           page="/clients/[client_id]/session-notes"
-          empty="No session notes yet."
+          empty={emptyList("session notes")}
           columns={[
             { id: "date", label: "Date", part: "name" },
             { id: "time", label: "Time", part: "name" },

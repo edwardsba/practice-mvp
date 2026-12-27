@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useLayoutEffect, useRef } from "react"
 
+import { StatusLine } from "@/components/shared/messages"
+import { saved, SAVING } from "@/lib/ui/message-words"
 import {
   updateClientContactDetails,
   type UpdateClientFormState,
@@ -292,22 +294,17 @@ export function ContactDetailsForm({
         />
       </fieldset>
 
-      {state.error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {state.error}
-        </p>
-      ) : null}
       {savedVisible && !hideSubmit ? (
-        <p className="text-sm text-muted-foreground" role="status">
-          Saved
-        </p>
+        <StatusLine>{saved()}</StatusLine>
       ) : null}
 
       {hideSubmit ? null : (
         <ButtonRow
+          pending={pending}
+          error={state.error}
           main={
-            <Button kind="main" type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save"}
+            <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save
             </Button>
           }
         />

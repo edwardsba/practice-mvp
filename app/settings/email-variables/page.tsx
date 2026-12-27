@@ -5,6 +5,7 @@ import { RecordList } from "@/components/shared/record-list"
 import { SectionCard } from "@/components/shared/section-card"
 import { EMAIL_TEMPLATE_VARIABLE_CHIPS } from "@/lib/email/templates"
 import { requirePractitionerContext } from "@/lib/auth"
+import { emptyList } from "@/lib/ui/message-words"
 
 export default async function EmailVariablesPage() {
   await requirePractitionerContext()
@@ -17,7 +18,7 @@ export default async function EmailVariablesPage() {
         <SectionCard title="Email variables">
           <RecordList
             page="/settings/email-variables"
-            empty="No email variables."
+            empty={emptyList("email variables", { yet: false })}
             columns={[
               { id: "variable", label: "Variable", part: "name" },
               { id: "description", label: "Description", part: "fact" },

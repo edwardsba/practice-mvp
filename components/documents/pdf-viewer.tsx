@@ -1,8 +1,10 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import type * as PdfJsLib from "pdfjs-dist"
 
+import { ActionWithMessage, StatusLine } from "@/components/shared/messages"
+import { downloadPdfInstead, previewDidNotLoad, working } from "@/lib/ui/message-words"
 import { pdfViewerPageClass } from "@/lib/ui/status-colours"
 import { logError } from "@/lib/log-error"
 import { InternalError } from "@/lib/ui/user-message"
@@ -87,17 +89,19 @@ export function PdfViewer({
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading"
   )
-  const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
-
-  useEffect(() => {
+  const downloadUrl = useMemo(() => {
+    if (typeof URL.createObjectURL !== "function") return null
     const bytes = base64ToUint8Array(pdfBase64)
     const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" })
-    const url = URL.createObjectURL(blob)
-    setDownloadUrl(url)
-    return () => {
-      URL.revokeObjectURL(url)
-    }
+    return URL.createObjectURL(blob)
   }, [pdfBase64])
+
+  useEffect(() => {
+    if (!downloadUrl) return
+    return () => {
+      URL.revokeObjectURL(downloadUrl)
+    }
+  }, [downloadUrl])
 
   useEffect(() => {
     let cancelled = false
@@ -196,23 +200,23 @@ export function PdfViewer({
       )}
     >
       {status === "error" ? (
-        <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted-foreground">
-          <p>Couldn&apos;t load the preview.</p>
-          {downloadUrl ? (
-            <a
-              href={downloadUrl}
-              download={title ? `${title}.pdf` : "document.pdf"}
-              className="text-primary underline"
-            >
-              Download the PDF instead
-            </a>
-          ) : null}
+        <div className="flex h-full flex-col items-center justify-center p-6">
+          <ActionWithMessage
+            error={previewDidNotLoad()}
+            next={
+              downloadUrl ? (
+                <a href={downloadUrl} download={title ? `${title}.pdf` : "document.pdf"}>
+                  {downloadPdfInstead()}
+                </a>
+              ) : undefined
+            }
+          />
         </div>
       ) : (
         <div className="mx-auto flex flex-col items-center gap-4 p-4">
           {status === "loading" ? (
-            <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">
-              Loading preview…
+            <div className="flex h-40 items-center justify-center">
+              <StatusLine>{working("Loading preview")}</StatusLine>
             </div>
           ) : null}
           {Array.from({ length: numPages }).map((_, index) => (

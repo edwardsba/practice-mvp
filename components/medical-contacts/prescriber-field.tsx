@@ -1,5 +1,7 @@
 "use client"
 
+import { ADDING } from "@/lib/ui/message-words"
+
 import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
@@ -112,13 +114,9 @@ export function PrescriberField({
                 + Add professional
               </Link>
             </p>
-            {error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {error}
-              </p>
-            ) : null}
+            
           </div>
-          <ButtonRow
+          <ButtonRow error={error}
             pending={busy}
             main={
               <Button
@@ -126,7 +124,7 @@ export function PrescriberField({
                 type="button"
                 disabled={!pendingId}
                 pending={busy}
-                pendingWords="Adding…"
+                pendingWords={ADDING}
                 onClick={() => {
                   void (async () => {
                     setBusy(true)

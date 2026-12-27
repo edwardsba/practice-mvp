@@ -1,6 +1,9 @@
 "use client"
 
+import { GENERATING_PREVIEW } from "@/lib/ui/message-words"
+
 import { useActionState, useEffect, useState } from "react"
+import { useLatestError } from "@/components/shared/messages"
 import { useRouter } from "next/navigation"
 
 import {
@@ -95,6 +98,11 @@ export function CrisisPlanForm({
       {} as SaveCrisisPlanAndSendState,
     )
 
+  const saveError = useLatestError([
+    saveState.error,
+    saveAndDownloadState.error,
+    saveAndSendState.error,
+  ])
   const [previewDismissed, setPreviewDismissed] = useState(false)
   const showPreviewModal = Boolean(previewState.pdfBase64) && !previewDismissed
 
@@ -238,16 +246,13 @@ export function CrisisPlanForm({
           </SectionCard>
         </SectionCards>
 
-        {previewState.error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {previewState.error}
-          </p>
-        ) : null}
+        
 
         <ButtonRow
+          error={previewState.error}
         main={
-          <Button kind="main" type="submit" disabled={previewPending}>
-            {previewPending ? "Generating preview…" : "Finalise"}
+          <Button kind="main" type="submit" pending={previewPending} pendingWords={GENERATING_PREVIEW}>
+            Finalise
           </Button>
         }
         secondary={
@@ -277,23 +282,8 @@ export function CrisisPlanForm({
           saveAndSendLabel="Save and send"
           saveAndSendPending={saveAndSendPending}
           saveAndSendFormAction={saveAndSendFormAction}
+          error={saveError}
         />
-      ) : null}
-
-      {saveState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {saveState.error}
-        </p>
-      ) : null}
-      {saveAndDownloadState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {saveAndDownloadState.error}
-        </p>
-      ) : null}
-      {saveAndSendState.error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {saveAndSendState.error}
-        </p>
       ) : null}
     </>
   )

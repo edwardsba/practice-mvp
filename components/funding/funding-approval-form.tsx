@@ -9,8 +9,8 @@ import {
   upsertFundingApproval,
   type FundingFormState,
 } from "@/lib/actions/funding"
-import { saveProfessionalAction } from "@/lib/actions/contacts"
-import { ProfessionalForm } from "@/components/contacts/professional-form"
+import { RecordPanel } from "@/components/shared/record-panel/record-panel"
+import { getProfessionalById } from "@/lib/actions/contacts"
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import {
   SingleChoiceField,
@@ -48,12 +48,6 @@ import { personRoleLabel } from "@/lib/client-background/tree"
 import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet"
 import {
   addMonthsToDateString,
   APPROVAL_STATUS_LABELS,
@@ -147,8 +141,6 @@ export function FundingApprovalForm({
   claims,
   referrers,
   relationships: initialRelationships = [],
-  professions = [],
-  organisations = [],
   privateClaimTypeId = null,
   initialValues,
   initialKind,
@@ -957,56 +949,41 @@ export function FundingApprovalForm({
       />
       )}
 
-      <Sheet open={addingProfessional} onOpenChange={setAddingProfessional}>
-        <SheetContent className="h-full w-full overflow-y-auto sm:max-w-3xl">
-          <SheetHeader>
-            <SheetTitle>Add professional</SheetTitle>
-          </SheetHeader>
-          <div className="px-4 pb-4">
-            {addingProfessional ? (
-              <ProfessionalForm
-                action={saveProfessionalAction.bind(
-                  null,
-                  practiceId,
-                  undefined,
-                  null
-                )}
-                professions={professions}
-                organisations={organisations}
-                onSaved={(professional) => {
-                  setReferrerOptions((current) => {
-                    if (
-                      current.some(
-                        (item) =>
-                          item.professionalId === professional.professionalId
-                      )
-                    ) {
-                      return current
-                    }
-                    return [
-                      ...current,
-                      {
-                        professionalId: professional.professionalId,
-                        title: professional.title,
-                        firstName: professional.firstName,
-                        lastName: professional.lastName,
-                        professionName: professional.professionName,
-                        organisationName: null,
-                      },
-                    ]
-                  })
-                  setReferrerId(professional.professionalId)
-                  setReferralSource("")
-                  setReferrerRelationshipId("")
-                  setReferrerOther("")
-                  setAddingProfessional(false)
-                }}
-                onCancel={() => setAddingProfessional(false)}
-              />
-            ) : null}
-          </div>
-        </SheetContent>
-      </Sheet>
+      {addingProfessional ? (
+        <RecordPanel
+          open
+          mode="add"
+          practiceId={practiceId}
+          recordType="professional"
+          onSavedRecord={(id) => {
+            void getProfessionalById(id).then((loaded) => {
+              if (!loaded) return
+              const professional = loaded.professional
+              setReferrerOptions((current) => {
+                if (current.some((item) => item.professionalId === professional.professionalId)) {
+                  return current
+                }
+                return [
+                  ...current,
+                  {
+                    professionalId: professional.professionalId,
+                    title: professional.title,
+                    firstName: professional.firstName,
+                    lastName: professional.lastName,
+                    professionName: professional.professionName,
+                    organisationName: null,
+                  },
+                ]
+              })
+              setReferrerId(professional.professionalId)
+              setReferralSource("")
+              setReferrerRelationshipId("")
+              setReferrerOther("")
+            })
+          }}
+          onClose={() => setAddingProfessional(false)}
+        />
+      ) : null}
     </form>
     <ConfirmDialog
       open={clearFundingOpen}

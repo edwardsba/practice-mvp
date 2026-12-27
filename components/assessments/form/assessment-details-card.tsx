@@ -5,7 +5,7 @@ import { useId, useRef, useState } from "react"
 import { DateField } from "@/components/shared/date-fields"
 import { LockedField } from "@/components/shared/fields"
 import { RecordCard } from "@/components/shared/details"
-import { SidePanel } from "@/components/shared/side-panel"
+import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
 import {
   IMPORTED_DATE_SAVE_FAILED_MESSAGE,
   validateImportedAssessmentDate,
@@ -112,17 +112,21 @@ export function AssessmentDetailsCard({
 
       {editable && open ? (
         <SidePanel
-          variant="section-form"
           title="Assessment details"
           onDismiss={() => setOpen(false)}
           returnFocusRef={openButtonRef}
           dirty={dirty}
           saving={saving}
           error={saveError}
-          onSave={() => {
-            void handleSave()
-          }}
-          saveLabel="Save"
+          footer={
+            <SidePanelFooter
+              saving={saving}
+              error={saveError}
+              onSave={() => {
+                void handleSave()
+              }}
+            />
+          }
         >
           <div className="space-y-4">
             <LockedField id="assessment_details_client" label="Client" value={clientName} />

@@ -2,11 +2,13 @@
 
 import { useRouter } from "next/navigation"
 import { useState, type ComponentProps } from "react"
+import { createPortal } from "react-dom"
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { buttonLook } from "@/lib/ui/button-look"
 import { ActionWithMessage } from "@/components/shared/messages"
 import { IMPORTING, requestNeverReachedServer, working } from "@/lib/ui/message-words"
+import { SidePanel } from "@/components/shared/side-panel"
 
 function ImportTrigger({ children, ...rest }: ComponentProps<"button">) {
   return (
@@ -16,14 +18,6 @@ function ImportTrigger({ children, ...rest }: ComponentProps<"button">) {
   )
 }
 import { logError, logWarning } from "@/lib/log-error"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { FileField } from "@/components/shared/fields"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
@@ -91,6 +85,37 @@ export function ImportSageSrDialog({
     if (!isControlled) setUncontrolledOpen(next)
     controlledOnOpenChange?.(next)
   }
+  return (
+    <>
+      {hideTrigger ? null : (
+        <ImportTrigger onClick={() => handleOpenChange(true)}>
+          Import SAGE-SR report
+        </ImportTrigger>
+      )}
+      {open ? (
+        <ImportSageSrPanel
+          clientId={clientId}
+          routerRefresh={() => router.refresh()}
+          onClose={() => handleOpenChange(false)}
+        />
+      ) : null}
+    </>
+  )
+
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen)
+  }
+}
+
+function ImportSageSrPanel({
+  clientId,
+  routerRefresh,
+  onClose,
+}: {
+  clientId: string
+  routerRefresh: () => void
+  onClose: () => void
+}) {
   const [entries, setEntries] = useState<FileEntry[]>([])
   const [importing, setImporting] = useState(false)
 
@@ -182,12 +207,9 @@ export function ImportSageSrDialog({
         (entry) =>
           entry.status.state === "success" || entry.status.state === "error"
       )
-      setOpen(false)
-      setEntries([])
-      if (shouldRefresh) router.refresh()
-      return
+      onClose()
+      if (shouldRefresh) routerRefresh()
     }
-    setOpen(true)
   }
 
   async function copyErrors() {
@@ -208,36 +230,54 @@ export function ImportSageSrDialog({
         entry.status.state === "success" || entry.status.state === "error"
     )
 
-  return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      {hideTrigger ? null : (
-        <DialogTrigger asChild>
-          <ImportTrigger>Import SAGE-SR report</ImportTrigger>
-        </DialogTrigger>
-      )}
-      <DialogContent
-        className="max-h-[90dvh] overflow-y-auto"
-        onPointerDownOutside={(event) => {
-          // Keep results on screen until Done is clicked — a click-outside would
-          // otherwise close the dialog and lose the error text (which is what
-          // happened on the last failed upload).
-          if (importing || allDone) event.preventDefault()
-        }}
-        onEscapeKeyDown={(event) => {
-          if (importing) event.preventDefault()
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>Import SAGE-SR report</DialogTitle>
-          <DialogDescription>
-            Upload one or more SAGE-SR PDF reports downloaded from TeleSage.
-            The report type is detected automatically from each file&apos;s
-            content — select as many of the 6 files (Core, Background, and
-            Personality, each with a Clinician and a Response report) as
-            you have on hand.
-          </DialogDescription>
-        </DialogHeader>
+  if (typeof document === "undefined") return null
 
+  return createPortal(
+          <SidePanel
+            title="Import SAGE-SR report"
+            summary="Upload one or more SAGE-SR PDF reports downloaded from TeleSage. The report type is detected automatically from each file's content — select as many of the 6 files (Core, Background, and Personality, each with a Clinician and a Response report) as you have on hand."
+            saving={importing || allDone}
+            onDismiss={() => handleOpenChange(false)}
+            footer={
+              allDone ? (
+                <ButtonRow
+                  main={
+                    <Button kind="main" type="button" onClick={() => handleOpenChange(false)}>
+                      Done
+                    </Button>
+                  }
+                  secondary={
+                    entries.some((entry) => entry.status.state === "error") ? (
+                      <Button kind="secondary" type="button" onClick={copyErrors}>
+                        Copy errors
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              ) : (
+                <ButtonRow
+                  pending={importing}
+                  main={
+                    <Button
+                      kind="main"
+                      type="button"
+                      disabled={entries.length === 0 || hasResults}
+                      pending={importing}
+                      pendingWords={IMPORTING}
+                      onClick={handleImport}
+                    >
+                      {`Import ${entries.length || ""} file${entries.length === 1 ? "" : "s"}`.trim()}
+                    </Button>
+                  }
+                  secondary={
+                    <Button kind="secondary" type="button" onClick={() => handleOpenChange(false)}>
+                      Cancel
+                    </Button>
+                  }
+                />
+              )
+            }
+          >
         <div className="space-y-4">
           <FileField
             id="sage-sr-files"
@@ -282,45 +322,7 @@ export function ImportSageSrDialog({
             </ul>
           ) : null}
         </div>
-
-        {allDone ? (
-          <ButtonRow
-            main={
-              <Button kind="main" type="button" onClick={() => handleOpenChange(false)}>
-                Done
-              </Button>
-            }
-            secondary={
-              entries.some((entry) => entry.status.state === "error") ? (
-                <Button kind="secondary" type="button" onClick={copyErrors}>
-                  Copy errors
-                </Button>
-              ) : undefined
-            }
-          />
-        ) : (
-          <ButtonRow
-            pending={importing}
-            main={
-              <Button
-                kind="main"
-                type="button"
-                disabled={entries.length === 0 || hasResults}
-                pending={importing}
-                pendingWords={IMPORTING}
-                onClick={handleImport}
-              >
-                {`Import ${entries.length || ""} file${entries.length === 1 ? "" : "s"}`.trim()}
-              </Button>
-            }
-            secondary={
-              <Button kind="secondary" type="button" onClick={() => handleOpenChange(false)}>
-                Cancel
-              </Button>
-            }
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+          </SidePanel>,
+          document.body
   )
 }

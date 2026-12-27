@@ -1,10 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { LongTextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { CardCornerButton } from "@/components/shared/card-corner"
+import { FullSizeView } from "@/components/shared/full-size"
 import { SectionCard } from "@/components/shared/section-card"
 
 export function SessionNotesEditor({
@@ -17,6 +18,7 @@ export function SessionNotesEditor({
   readOnly: boolean
 }) {
   const [expanded, setExpanded] = useState(false)
+  const openButtonRef = useRef<HTMLButtonElement | null>(null)
 
   const sharedFieldProps = {
     label: "Practitioner notes",
@@ -33,8 +35,11 @@ export function SessionNotesEditor({
         title="Practitioner notes"
         corner={
           !readOnly ? (
-            <CardCornerButton onClick={() => setExpanded(true)}>
-              Expand
+            <CardCornerButton
+              buttonRef={openButtonRef}
+              onClick={() => setExpanded(true)}
+            >
+              Full screen
             </CardCornerButton>
           ) : undefined
         }
@@ -53,9 +58,11 @@ export function SessionNotesEditor({
       </SectionCard>
 
       {expanded ? (
-        <div className="no-print fixed inset-0 z-50 flex flex-col gap-3 bg-background p-4 sm:p-8">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm font-medium">Practitioner notes</p>
+        <FullSizeView
+          title="Practitioner notes"
+          onClose={() => setExpanded(false)}
+          returnFocusRef={openButtonRef}
+          footer={
             <ButtonRow
               main={
                 <Button kind="main" type="button" onClick={() => setExpanded(false)}>
@@ -63,14 +70,15 @@ export function SessionNotesEditor({
                 </Button>
               }
             />
-          </div>
+          }
+        >
           <LongTextField
             id="session-notes-expanded"
             {...sharedFieldProps}
             autoFocus
             fullHeight="expanded"
           />
-        </div>
+        </FullSizeView>
       ) : null}
     </>
   )

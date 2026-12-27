@@ -32,13 +32,8 @@ import {
   type TreatmentPlanSendData,
 } from "@/components/shared/send-email-panel/send-kinds"
 import { LockedField, LongTextField, TextField } from "@/components/shared/fields"
-import { SidePanel } from "@/components/shared/side-panel"
+import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
 import { getAppointmentEmailTemplateVariables } from "@/lib/actions/appointments"
-import { Button, ButtonRow } from "@/components/shared/buttons"
-import {
-  ConfirmDialog,
-  discardChangesCopy,
-} from "@/components/ui/confirm-dialog"
 
 type SharedPanelProps = {
   open: boolean
@@ -164,7 +159,6 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
     null
   )
   const [sendError, setSendError] = useState<string | null>(null)
-  const [discardOpen, setDiscardOpen] = useState(false)
 
   const data = kindDataOf(props)
   const dataKey = JSON.stringify(data)
@@ -208,17 +202,7 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
   const showSend = entry.hideSendUntilReady ? canSend : true
 
   function closePanel() {
-    setDiscardOpen(false)
     onOpenChange(false)
-  }
-
-  function requestDismiss() {
-    if (fields.sending) return
-    if (dirty) {
-      setDiscardOpen(true)
-      return
-    }
-    closePanel()
   }
 
   async function handleTemplateChange(templateId: string) {
@@ -272,7 +256,6 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
     sendLock.current = false
   }
 
-  const discardCopy = discardChangesCopy()
   const hasEmail = Boolean(fields.to.trim())
   const showForm = !loading && !loadError && !skipReason
 
@@ -280,33 +263,19 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
     <>
       <SidePanel
         title={entry.title}
-        onDismiss={requestDismiss}
+        dirty={dirty}
+        saving={fields.sending}
+        error={fields.sending ? null : sendError ?? loadError ?? (skipReason ? skipMessage(skipReason) : null)}
+        onDismiss={closePanel}
         footer={
-          <div className="p-4">
-            <ButtonRow
-              pending={fields.sending}
-              error={fields.sending ? null : sendError ?? loadError ?? (skipReason ? skipMessage(skipReason) : null)}
-              main={
-                showSend ? (
-                  <Button
-                    kind="main"
-                    type="button"
-                    disabled={!canSend}
-                    pending={fields.sending}
-                    pendingWords={SENDING}
-                    onClick={() => void handleSend()}
-                  >
-                    Send
-                  </Button>
-                ) : undefined
-              }
-              secondary={
-                <Button kind="secondary" type="button" onClick={requestDismiss}>
-                  Cancel
-                </Button>
-              }
-            />
-          </div>
+          <SidePanelFooter
+            saving={fields.sending}
+            saveDisabled={!canSend}
+            saveLabel="Send"
+            pendingWords={SENDING}
+            onSave={showSend ? () => void handleSend() : undefined}
+            error={fields.sending ? null : sendError ?? loadError ?? (skipReason ? skipMessage(skipReason) : null)}
+          />
         }
       >
         <div className="space-y-4">
@@ -455,18 +424,6 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
           ) : null}
         </div>
       </SidePanel>
-
-      <ConfirmDialog
-        open={discardOpen}
-        onOpenChange={setDiscardOpen}
-        title={discardCopy.title}
-        description={discardCopy.description}
-        confirmLabel={discardCopy.confirmLabel}
-        tone="destructive"
-        onConfirm={() => {
-          closePanel()
-        }}
-      />
     </>
   )
 }

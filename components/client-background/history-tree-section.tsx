@@ -14,7 +14,7 @@ import {
 import { FlexibleDateField } from "@/components/shared/date-fields"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { ContextStrip } from "@/components/client-background/context-strip"
-import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
+import { isSectionFormDirty } from "@/lib/ui/section-form-panel"
 import {
   LongTextField,
   SingleChoiceField,
@@ -246,7 +246,7 @@ export function HistoryTreeSection({
   const [unplacedDraftError, setUnplacedDraftError] = useState<string | null>(
     null,
   )
-  const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [unplacedDirty, setUnplacedDirty] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
   useEffect(() => setReady(true), [])
 
@@ -269,14 +269,10 @@ export function HistoryTreeSection({
     setError(null)
     setSmartKind("episode")
     setTreatmentType("")
-    setConfirmDiscard(false)
+    setUnplacedDirty(false)
   }
 
   function requestClose() {
-    if (mode === "edit") {
-      setConfirmDiscard(true)
-      return
-    }
     close()
   }
 
@@ -811,6 +807,25 @@ export function HistoryTreeSection({
               leading={panelLeading}
               ariaLabel={panelTitle}
               onDismiss={requestClose}
+              dirty={
+                mode === "edit" &&
+                (isNew ||
+                  Boolean(
+                    draft &&
+                      selection.kind === "entry" &&
+                      isSectionFormDirty(
+                        shown.find((event) => event.eventRecordId === selection.id) ?? null,
+                        draft,
+                      ),
+                  ) ||
+                  Boolean(
+                    issueDraft &&
+                      selectedIssue &&
+                      isSectionFormDirty(selectedIssue, issueDraft),
+                  ))
+              }
+              saving={pending}
+              error={error}
               context={
                 isNew && contextForPanel ? (
                   <ContextStrip
@@ -992,9 +1007,13 @@ export function HistoryTreeSection({
             <RelationshipPanelShell
               ariaLabel="New person"
               title="New person"
+              dirty={unplacedDirty}
+              saving={unplacedDraftSaving}
+              error={unplacedDraftError}
               onDismiss={() => {
                 setUnplacedDraftOpen(false)
                 setUnplacedDraftError(null)
+                setUnplacedDirty(false)
               }}
             >
               <NewPersonDraftForm
@@ -1010,16 +1029,12 @@ export function HistoryTreeSection({
                   setUnplacedDraftOpen(false)
                   setUnplacedDraftError(null)
                 }}
+                onDirtyChange={setUnplacedDirty}
               />
             </RelationshipPanelShell>,
             document.body,
           )
         : null}
-      <DiscardChangesDialog
-        open={confirmDiscard}
-        onKeepEditing={() => setConfirmDiscard(false)}
-        onDiscard={close}
-      />
       <ConfirmDialog
         open={confirmRemove}
         onOpenChange={setConfirmRemove}

@@ -167,12 +167,6 @@ const WRAPPER_EXCEPTIONS: { path: string; field: string; classes: string; reason
     reason: "The interview section scrolls. min-h-0 lets that scroll area shrink.",
   },
   {
-    path: "components/client-background/relationship-panel-shared.tsx",
-    field: "SingleChoiceField",
-    classes: "min-h-0",
-    reason: "The relationship panel scrolls. min-h-0 lets that scroll area shrink.",
-  },
-  {
     path: "app/clients/[client_id]/reports/new/report-form.tsx",
     field: "TickBox",
     classes: "min-h-11",

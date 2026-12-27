@@ -1,24 +1,16 @@
 "use client"
 
-import { ADDING } from "@/lib/ui/message-words"
-
 import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
-import Link from "next/link"
 
 import { ensureMedicalContactAction } from "@/app/clients/[client_id]/medical-contacts/actions"
+import { ChooseProfessionalPanel } from "@/components/medical-contacts/choose-professional-panel"
 import { SelectField } from "@/components/shared/fields"
-import { Button, ButtonRow } from "@/components/shared/buttons"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import {
   professionalOptionLabel,
   type ProfessionalOption,
 } from "@/lib/client-background/professionals"
+import { UserMessage } from "@/lib/ui/user-message"
 
 const ADD_VALUE = "__add_medical_contact__"
 
@@ -44,9 +36,7 @@ export function PrescriberField({
 }) {
   const router = useRouter()
   const [addOpen, setAddOpen] = useState(false)
-  const [pendingId, setPendingId] = useState("")
   const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
 
   const contactIds = useMemo(
     () => new Set(medicalContacts.map((row) => row.professionalId)),
@@ -65,6 +55,7 @@ export function PrescriberField({
         id="prescriber_professional_id"
         label="Prescribed or supervised by"
         value={selectValue}
+        error={error}
         onChange={(next) => {
           if (next === ADD_VALUE) {
             setAddOpen(true)
@@ -89,73 +80,24 @@ export function PrescriberField({
         <option value={ADD_VALUE}>+ Add medical contact</option>
       </SelectField>
 
-      <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add medical contact</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <SelectField
-              id="add_medical_professional"
-              label="Professional"
-              value={pendingId}
-              onChange={setPendingId}
-              options={available.map((professional) => ({
-                value: professional.professionalId,
-                label: professionalOptionLabel(professional),
-              }))}
-            />
-            <p className="text-xs text-muted-foreground">
-              Need someone new?{" "}
-              <Link
-                href="/contacts/professionals/new"
-                className="text-primary hover:underline"
-              >
-                + Add professional
-              </Link>
-            </p>
-            
-          </div>
-          <ButtonRow error={error}
-            pending={busy}
-            main={
-              <Button
-                kind="main"
-                type="button"
-                disabled={!pendingId}
-                pending={busy}
-                pendingWords={ADDING}
-                onClick={() => {
-                  void (async () => {
-                    setBusy(true)
-                    setError(null)
-                    const result = await ensureMedicalContactAction(
-                      clientId,
-                      pendingId
-                    )
-                    setBusy(false)
-                    if (result.error) {
-                      setError(result.error)
-                      return
-                    }
-                    onChange(pendingId)
-                    setAddOpen(false)
-                    setPendingId("")
-                    router.refresh()
-                  })()
-                }}
-              >
-                Add and select
-              </Button>
-            }
-            secondary={
-              <Button kind="secondary" type="button" onClick={() => setAddOpen(false)}>
-                Cancel
-              </Button>
-            }
-          />
-        </DialogContent>
-      </Dialog>
+      <ChooseProfessionalPanel
+        open={addOpen}
+        title="Add medical contact"
+        professionals={available}
+        onChosen={async (professionalId) => {
+          setError(null)
+          const result = await ensureMedicalContactAction(clientId, professionalId)
+          if (result.error) {
+            setError(result.error)
+            throw new UserMessage(result.error)
+          }
+          onChange(professionalId)
+          setAddOpen(false)
+          router.refresh()
+          return true
+        }}
+        onClose={() => setAddOpen(false)}
+      />
     </div>
   )
 }

@@ -1,9 +1,8 @@
 "use client"
 
-import { SAVING } from "@/lib/ui/message-words"
-
 import { useRouter } from "next/navigation"
-import { useActionState, useEffect } from "react"
+import { useActionState, useEffect, useId, useState } from "react"
+import { createPortal } from "react-dom"
 
 import {
   createEmergencyContact,
@@ -12,15 +11,11 @@ import {
   type EmergencyContactFormState,
 } from "@/app/clients/[client_id]/emergency-contacts/actions"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
-import { TextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { TextField } from "@/components/shared/fields"
+import { SidePanel } from "@/components/shared/side-panel"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
+import { SAVING } from "@/lib/ui/message-words"
 
 export function EmergencyContactDialog({
   open,
@@ -33,7 +28,27 @@ export function EmergencyContactDialog({
   clientId: string
   contact?: EmergencyContactRow | null
 }) {
+  if (!open || typeof document === "undefined") return null
+  return (
+    <EmergencyContactPanel
+      onOpenChange={onOpenChange}
+      clientId={clientId}
+      contact={contact}
+    />
+  )
+}
+
+function EmergencyContactPanel({
+  onOpenChange,
+  clientId,
+  contact,
+}: {
+  onOpenChange: (open: boolean) => void
+  clientId: string
+  contact?: EmergencyContactRow | null
+}) {
   const router = useRouter()
+  const formId = useId()
   const action = contact
     ? updateEmergencyContact.bind(null, clientId, contact.contactId)
     : createEmergencyContact.bind(null, clientId)
@@ -42,6 +57,10 @@ export function EmergencyContactDialog({
     action,
     {} as EmergencyContactFormState
   )
+  const [role, setRole] = useState(contact?.role ?? "")
+  const [name, setName] = useState(contact?.name ?? "")
+  const [phone, setPhone] = useState(contact?.phone ?? "")
+  const [email, setEmail] = useState(contact?.email ?? "")
 
   useEffect(() => {
     if (state.success) {
@@ -49,82 +68,83 @@ export function EmergencyContactDialog({
     }
   }, [state.success, onOpenChange])
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {contact ? "Edit emergency contact" : "Add emergency contact"}
-          </DialogTitle>
-        </DialogHeader>
+  const dirty =
+    role !== (contact?.role ?? "") ||
+    name !== (contact?.name ?? "") ||
+    phone !== (contact?.phone ?? "") ||
+    email !== (contact?.email ?? "")
 
-        <form action={formAction} className="space-y-4">
-          <TextField
-            id="role"
-            name="role"
-            label="Role"
-            defaultValue={contact?.role ?? ""}
-            placeholder="e.g. Partner"
+  return createPortal(
+    <SidePanel
+      title={contact ? "Edit emergency contact" : "Add emergency contact"}
+      dirty={dirty}
+      saving={pending}
+      error={state.error}
+      onDismiss={() => onOpenChange(false)}
+    >
+      <form id={formId} action={formAction} className="space-y-4">
+        <TextField
+          id="role"
+          name="role"
+          label="Role"
+          value={role}
+          onChange={setRole}
+          placeholder="e.g. Partner"
+        />
+        <TextField
+          id="name"
+          name="name"
+          label="Name"
+          required
+          value={name}
+          onChange={setName}
+        />
+        <TextField
+          id="phone"
+          name="phone"
+          label="Phone"
+          value={phone}
+          onChange={setPhone}
+        />
+        <TextField
+          id="email"
+          name="email"
+          label="Email"
+          type="email"
+          value={email}
+          onChange={setEmail}
+        />
+        {contact ? (
+          <EntityDeleteSection
+            kind="emergency_contact"
+            id={contact.contactId}
+            deleteAction={async () => {
+              const result = await deleteEmergencyContact(
+                clientId,
+                contact.contactId
+              )
+              if (result.error) return { error: result.error }
+              onOpenChange(false)
+              router.refresh()
+            }}
           />
-          <TextField
-            id="name"
-            name="name"
-            label="Name"
-            required
-            defaultValue={contact?.name ?? ""}
-          />
-          <TextField
-            id="phone"
-            name="phone"
-            label="Phone"
-            defaultValue={contact?.phone ?? ""}
-          />
-          <TextField
-            id="email"
-            name="email"
-            label="Email"
-            type="email"
-            defaultValue={contact?.email ?? ""}
-          />
-
-          <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-end sm:justify-between">
-            {contact ? (
-              <div className="[&>div]:mt-0 [&>div]:border-0 [&>div]:pt-0">
-                <EntityDeleteSection
-                  kind="emergency_contact"
-                  id={contact.contactId}
-                  deleteAction={async () => {
-                    const result = await deleteEmergencyContact(
-                      clientId,
-                      contact.contactId
-                    )
-                    if (result.error) return { error: result.error }
-                    onOpenChange(false)
-                    router.refresh()
-                  }}
-                />
-              </div>
-            ) : (
-              <span />
-            )}
-            <ButtonRow
-              pending={pending}
-              error={state.error}
-              main={
-                <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
-                  Save
-                </Button>
-              }
-              secondary={
-                <Button kind="secondary" type="button" onClick={() => onOpenChange(false)}>
-                  Cancel
-                </Button>
-              }
-            />
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+        ) : null}
+        <ButtonRow
+          pending={pending}
+          error={state.error}
+          main={
+            <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+              Save
+            </Button>
+          }
+          secondary={
+            <Button kind="secondary" type="button" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+          }
+        />
+      </form>
+    </SidePanel>,
+    document.body
   )
 }
-

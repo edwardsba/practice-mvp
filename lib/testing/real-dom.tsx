@@ -21,6 +21,7 @@ Object.assign(page, {
   ResizeObserver: NoopObserver,
   IntersectionObserver: NoopObserver,
   matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+  scrollTo() {},
   PointerEvent: page.MouseEvent,
 })
 Object.assign(page.HTMLElement.prototype, {

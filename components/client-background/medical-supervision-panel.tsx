@@ -2,29 +2,23 @@
 
 import { useMemo, useState } from "react"
 import { createPortal } from "react-dom"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 
 import { saveMedicationSupervisionAction } from "@/app/clients/[client_id]/background/actions"
 import { ensureMedicalContactAction } from "@/app/clients/[client_id]/medical-contacts/actions"
-import { SingleChoiceField, SelectField } from "@/components/shared/fields"
+import { ChooseProfessionalPanel } from "@/components/medical-contacts/choose-professional-panel"
+import { SingleChoiceField } from "@/components/shared/fields"
 import { DetailLine, EmptyValue, ValueButton } from "@/components/shared/details"
-import { SidePanel } from "@/components/shared/side-panel"
-import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
+import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
+import { AddButton } from "@/components/shared/buttons"
 import { EmptyLine } from "@/components/shared/messages"
-import { couldNot, emptyList, ADDING } from "@/lib/ui/message-words"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { couldNot, emptyList } from "@/lib/ui/message-words"
+import { UserMessage } from "@/lib/ui/user-message"
 import {
   formatMedicationSupervisionValue,
   sanitizeMedicationSupervision,
 } from "@/lib/client-background/medication"
 import {
-  professionalOptionLabel,
   type ProfessionalOption,
 } from "@/lib/client-background/professionals"
 import type {
@@ -115,9 +109,6 @@ export function MedicalSupervisionPanel({
   const [error, setError] = useState<string | null>(null)
 
   const [addOpen, setAddOpen] = useState(false)
-  const [pendingProfessionalId, setPendingProfessionalId] = useState("")
-  const [addBusy, setAddBusy] = useState(false)
-  const [addError, setAddError] = useState<string | null>(null)
 
   const dirty = isSectionFormDirty(saved, draft)
 
@@ -145,28 +136,29 @@ export function MedicalSupervisionPanel({
     }))
   }
 
-  async function handleAddProfessional() {
-    if (!pendingProfessionalId || addBusy) return
-    setAddBusy(true)
-    setAddError(null)
-    const result = await ensureMedicalContactAction(clientId, pendingProfessionalId)
-    setAddBusy(false)
+  async function handleAddProfessional(professionalId: string) {
+    const result = await ensureMedicalContactAction(clientId, professionalId)
     if (result.error) {
-      setAddError(result.error)
-      return
+      throw new UserMessage(result.error)
     }
-    const added = professionals.find((row) => row.professionalId === pendingProfessionalId)
-    if (added) {
-      setContacts((current) =>
-        current.some((row) => row.professionalId === added.professionalId)
-          ? current
-          : [...current, added]
-      )
-    }
-    selectPrescriber(pendingProfessionalId)
-    setPendingProfessionalId("")
+    const added =
+      professionals.find((row) => row.professionalId === professionalId) ??
+      ({
+        professionalId,
+        title: null,
+        firstName: "Professional",
+        lastName: "",
+        professionName: null,
+      } satisfies ProfessionalOption)
+    setContacts((current) =>
+      current.some((row) => row.professionalId === added.professionalId)
+        ? current
+        : [...current, added]
+    )
+    selectPrescriber(professionalId)
     setAddOpen(false)
     router.refresh()
+    return true
   }
 
   async function handleSave() {
@@ -190,14 +182,19 @@ export function MedicalSupervisionPanel({
     <>
       {createPortal(
         <SidePanel
-          variant="section-form"
           title="Medical supervision"
           dirty={dirty}
           saving={saving}
-          onSave={() => void handleSave()}
           error={error}
           onDismiss={onClose}
           returnFocusRef={returnFocusRef}
+          footer={
+            <SidePanelFooter
+              saving={saving}
+              error={error}
+              onSave={() => void handleSave()}
+            />
+          }
         >
           <div className="space-y-6 pb-4">
             <SingleChoiceField
@@ -233,13 +230,7 @@ export function MedicalSupervisionPanel({
                   />
                 )}
 
-                <AddButton
-                  onClick={() => {
-                    setAddError(null)
-                    setPendingProfessionalId("")
-                    setAddOpen(true)
-                  }}
-                >
+                <AddButton onClick={() => setAddOpen(true)}>
                   + Add professional
                 </AddButton>
               </div>
@@ -250,63 +241,13 @@ export function MedicalSupervisionPanel({
         document.body
       )}
 
-      <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add professional</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            {availableToAdd.length > 0 ? (
-              <SelectField
-                id="med_add_professional"
-                label="Treating professional"
-                value={pendingProfessionalId}
-                onChange={setPendingProfessionalId}
-                options={availableToAdd.map((professional) => ({
-                  value: professional.professionalId,
-                  label: professionalOptionLabel(professional),
-                }))}
-              />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Every professional in the practice is already on this client&apos;s list.
-              </p>
-            )}
-            <p className="text-xs text-muted-foreground">
-              Need someone new?{" "}
-              <Link
-                href="/contacts/professionals/new"
-                className="text-primary hover:underline"
-              >
-                + Add professional
-              </Link>
-            </p>
-            
-          </div>
-          <ButtonRow error={addError}
-            pending={addBusy}
-            main={
-              availableToAdd.length > 0 ? (
-                <Button
-                  kind="main"
-                  type="button"
-                  disabled={!pendingProfessionalId}
-                  pending={addBusy}
-                  pendingWords={ADDING}
-                  onClick={() => void handleAddProfessional()}
-                >
-                  Add and select
-                </Button>
-              ) : undefined
-            }
-            secondary={
-              <Button kind="secondary" type="button" onClick={() => setAddOpen(false)}>
-                Cancel
-              </Button>
-            }
-          />
-        </DialogContent>
-      </Dialog>
+      <ChooseProfessionalPanel
+        open={addOpen}
+        title="Add professional"
+        professionals={availableToAdd}
+        onChosen={(professionalId) => handleAddProfessional(professionalId)}
+        onClose={() => setAddOpen(false)}
+      />
     </>
   )
 }

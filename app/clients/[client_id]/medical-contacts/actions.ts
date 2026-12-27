@@ -92,6 +92,11 @@ export async function deleteMedicalContactAction(
 }
 
 /** Add a professional to the medical contacts list (used from History medication form). */
+export async function currentPracticeIdAction(): Promise<string> {
+  const context = await requirePractitionerContext()
+  return context.practiceId
+}
+
 export async function ensureMedicalContactAction(
   clientId: string,
   professionalId: string

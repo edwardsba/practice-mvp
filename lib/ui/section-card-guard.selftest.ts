@@ -236,9 +236,9 @@ const EXCEPTIONS: Exception[] = [
   },
   {
     file: "app/clients/[client_id]/assessments/import-sage-sr-dialog.tsx",
-    component: "ImportSageSrDialog",
+    component: "ImportSageSrPanel",
     classes: "space-y-3 rounded-lg border p-3",
-    reason: "inside a pop-up",
+    reason: "inside a side panel",
   },
   {
     file: "app/clients/[client_id]/assessments/start/start-assessment-list.tsx",
@@ -390,7 +390,7 @@ const EXCEPTIONS: Exception[] = [
     file: "components/shared/side-panel.tsx",
     component: "SidePanel",
     classes:
-      "absolute inset-y-0 right-0 flex h-dvh w-full animate-[side-panel-in_200ms_ease-out] flex-col bg-background shadow-xl outline-none sm:w-[560px] absolute inset-y-0 right-0 flex h-dvh w-full animate-[side-panel-in_200ms_ease-out] flex-col bg-background shadow-xl outline-none sm:w-[440px]",
+      "absolute inset-y-0 right-0 flex h-dvh w-full animate-[side-panel-in_200ms_ease-out] flex-col bg-background shadow-xl outline-none sm:w-[560px]",
     reason: "side panel",
   },
   {
@@ -1289,15 +1289,6 @@ function handMadeFolds(rel: string, parsed: ParsedSource): string[] {
             text,
           ) && new RegExp(`\\b(open|isOpen)=\\{${state}\\}`).test(text)
         if (opensShared) continue
-        if (
-          rel === "components/practitioner/membership-form.tsx" &&
-          state === "showCreatePractice"
-        ) {
-          usedExceptions.add(
-            "components/practitioner/membership-form.tsx|MembershipForm|showCreatePractice",
-          )
-          continue
-        }
         hits.push(`${rel}: hand-made fold`)
       }
     }
@@ -1984,18 +1975,6 @@ failures.push(...followFragmentLandings())
 failures.push(...checkSignedInPages())
 
 const stale = EXCEPTIONS.filter((row) => !usedExceptions.has(exceptionKey(row)))
-if (
-  !usedExceptions.has(
-    "components/practitioner/membership-form.tsx|MembershipForm|showCreatePractice",
-  )
-) {
-  stale.push({
-    file: "components/practitioner/membership-form.tsx",
-    component: "MembershipForm",
-    classes: "showCreatePractice",
-    reason: "waiting for Ben",
-  })
-}
 assert.deepEqual(failures, [], failures.join("\n"))
 assert.deepEqual(
   stale.map((row) => `${row.file} ${row.classes}`),

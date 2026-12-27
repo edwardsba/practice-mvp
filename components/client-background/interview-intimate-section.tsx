@@ -5,7 +5,6 @@ import { createPortal } from "react-dom"
 import { ChevronRight } from "lucide-react"
 
 import { saveRelationshipPersonDraftAction } from "@/app/clients/[client_id]/background/actions"
-import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
 import { SingleChoiceField, TextField } from "@/components/client-background/fields"
 import { FieldClientAnswer } from "@/components/client-background/client-answer-line"
 import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
@@ -21,7 +20,8 @@ import {
   type PersonDraft,
 } from "@/components/client-background/relationship-panel-shared"
 import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
-import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
+import { AddButton } from "@/components/shared/buttons"
+import { SidePanelFooter } from "@/components/shared/side-panel"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import {
   blockHeadingNeedsStatusAttention,
@@ -122,7 +122,7 @@ export function InterviewIntimateSection({
   const [showOtherInput, setShowOtherInput] = useState(false)
   const [placementValue, setPlacementValue] = useState("")
   const [placementForKey, setPlacementForKey] = useState<string | null>(null)
-  const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [panelDirty, setPanelDirty] = useState(false)
 
   const placementOptions: PlacementOption[] = useMemo(() => {
     if (panel?.type === "add_child") {
@@ -148,15 +148,6 @@ export function InterviewIntimateSection({
     setReady(true)
   }, [])
 
-  useEffect(() => {
-    if (!panel) return
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") requestClosePanel()
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-    // requestClosePanel closes over panel; rebind when panel changes.
-  }, [panel])
 
   function openStatusPanel() {
     setError("")
@@ -173,18 +164,10 @@ export function InterviewIntimateSection({
     setError("")
     setPlacementValue("")
     setShowOtherInput(false)
-    setConfirmDiscard(false)
+    setPanelDirty(false)
   }
 
   function requestClosePanel() {
-    if (
-      panel?.type === "add_partner" ||
-      panel?.type === "add_previous_partner" ||
-      panel?.type === "add_child"
-    ) {
-      setConfirmDiscard(true)
-      return
-    }
     closePanel()
   }
 
@@ -461,6 +444,9 @@ export function InterviewIntimateSection({
               title={panelShell.title}
               summary={panelShell.summary}
               onDismiss={requestClosePanel}
+              dirty={panelDirty}
+              saving={busy}
+              error={error || null}
             >
               {panel.type === "status" ? (
                 <StatusPickerPanel
@@ -471,7 +457,6 @@ export function InterviewIntimateSection({
                   showOtherInput={showOtherInput}
                   onOtherDetail={setStatusOther}
                   busy={busy}
-                  error={error}
                   onSelect={(status) => void selectStatus(status)}
                 />
               ) : panel.type === "add_to" && addToBlock ? (
@@ -495,6 +480,7 @@ export function InterviewIntimateSection({
                   contextLine="Adding a partner to the current relationship"
                   onSave={(draft) => void createPartnerFromPrompt(draft, "client_current")}
                   onCancel={closePanel}
+                  onDirtyChange={setPanelDirty}
                 />
               ) : panel.type === "add_previous_partner" ? (
                 <NewPersonDraftForm
@@ -506,6 +492,7 @@ export function InterviewIntimateSection({
                   contextLine="Adding a former partner"
                   onSave={(draft) => void createPartnerFromPrompt(draft, "client_previous")}
                   onCancel={closePanel}
+                  onDirtyChange={setPanelDirty}
                 />
               ) : panel.type === "add_child" ? (
                 <NewPersonDraftForm
@@ -521,6 +508,7 @@ export function InterviewIntimateSection({
                   hideContextStrip
                   onSave={(draft) => void createChildFromPrompt(draft)}
                   onCancel={closePanel}
+                  onDirtyChange={setPanelDirty}
                 />
               ) : null}
             </RelationshipPanelShell>,
@@ -528,14 +516,6 @@ export function InterviewIntimateSection({
           )
         : null}
 
-      <DiscardChangesDialog
-        open={confirmDiscard}
-        onKeepEditing={() => setConfirmDiscard(false)}
-        onDiscard={() => {
-          setConfirmDiscard(false)
-          closePanel()
-        }}
-      />
     </div>
   )
 }
@@ -603,7 +583,6 @@ function StatusPickerPanel({
   showOtherInput,
   onOtherDetail,
   busy,
-  error,
   onSelect,
 }: {
   recorded: ClientRelationshipStatusValue
@@ -613,12 +592,11 @@ function StatusPickerPanel({
   showOtherInput: boolean
   onOtherDetail: (value: string) => void
   busy: boolean
-  error: string
   onSelect: (status: ClientRelationshipStatus) => void
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
+      <div className="space-y-2">
         <p className="text-sm text-muted-foreground">Tap the right status to confirm it.</p>
         <SingleChoiceField
           id="interview_relationship_status"
@@ -654,11 +632,6 @@ function StatusPickerPanel({
           />
         ) : null}
       </div>
-      {error ? (
-        <div className="border-t p-4">
-          <ButtonRow error={error} />
-        </div>
-      ) : null}
     </div>
   )
 }
@@ -721,7 +694,7 @@ function AddToBlockPanel({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+      <div className="space-y-3">
         {!hasPartner ? (
           <button
             type="button"
@@ -749,16 +722,7 @@ function AddToBlockPanel({
           <ChevronRight className="size-5 opacity-70" aria-hidden />
         </button>
       </div>
-      <div className="border-t p-4">
-        <ButtonRow
-          error={error}
-          secondary={
-            <Button kind="secondary" type="button" onClick={onCancel}>
-              Cancel
-            </Button>
-          }
-        />
-      </div>
+      <SidePanelFooter error={error || null} onCancel={onCancel} />
     </div>
   )
 }

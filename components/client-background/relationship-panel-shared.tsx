@@ -11,8 +11,8 @@ import {
   TickField,
 } from "@/components/shared/fields"
 import { EmptyValue } from "@/components/shared/details"
-import { Button, ButtonRow, IconButton } from "@/components/shared/buttons"
-import { SidePanel } from "@/components/shared/side-panel"
+import { IconButton } from "@/components/shared/buttons"
+import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
 import {
   childTypesForBlock,
   rolesForBlock,
@@ -643,7 +643,7 @@ export function MoveStep({
   const ready = Boolean(blockId && chosenRole && (types.length === 0 || chosenType))
   return (
     <>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+      <div className="space-y-4">
         <h3 className="text-sm font-medium">Move {name} to…</h3>
         <SingleChoiceField
           id={`move-block-${person.relationshipRecordId}`}
@@ -685,29 +685,17 @@ export function MoveStep({
         ) : null}
         
       </div>
-      <footer className="border-t p-4">
-        <ButtonRow error={error}
-          pending={saving}
-          main={
-            <Button
-              kind="main"
-              type="button"
-              disabled={!ready || chosenRole === ""}
-              onClick={() => {
-                if (chosenRole === "") return
-                void onMove(blockId, chosenRole, chosenType)
-              }}
-            >
-              Move
-            </Button>
-          }
-          secondary={
-            <Button kind="secondary" type="button" onClick={onCancel}>
-              Cancel
-            </Button>
-          }
-        />
-      </footer>
+      <SidePanelFooter
+        saving={saving}
+        saveDisabled={!ready || chosenRole === ""}
+        saveLabel="Move"
+        error={error}
+        onCancel={onCancel}
+        onSave={() => {
+          if (chosenRole === "") return
+          void onMove(blockId, chosenRole, chosenType)
+        }}
+      />
     </>
   )
 }
@@ -720,6 +708,9 @@ export function RelationshipPanelShell({
   leading,
   context,
   footer,
+  dirty = false,
+  saving = false,
+  error,
   children,
 }: {
   ariaLabel: string
@@ -729,6 +720,9 @@ export function RelationshipPanelShell({
   leading?: ReactNode
   context?: ReactNode
   footer?: ReactNode
+  dirty?: boolean
+  saving?: boolean
+  error?: string | null
   children: ReactNode
 }) {
   return (
@@ -740,6 +734,9 @@ export function RelationshipPanelShell({
       onDismiss={onDismiss}
       context={context}
       footer={footer}
+      dirty={dirty}
+      saving={saving}
+      error={error}
     >
       {children}
     </SidePanel>

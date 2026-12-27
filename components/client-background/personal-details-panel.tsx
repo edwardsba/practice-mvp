@@ -12,7 +12,7 @@ import {
   ControlledContactDetailsFields,
   type ContactDetailsClient,
 } from "@/components/clients/contact-details-form"
-import { SidePanel } from "@/components/shared/side-panel"
+import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
 import type { BackgroundSelfReportV2 } from "@/lib/background-questionnaire/types"
 import { personalDetailsClientAnswers } from "@/lib/client-background/form-client-answer"
 import type { PersonalDetailsContactInput, PersonalDetailsEthnicityInput } from "@/lib/client-background/mutations"
@@ -244,15 +244,20 @@ export function PersonalDetailsPanel({
 
   return createPortal(
     <SidePanel
-      variant="section-form"
       title="Personal details"
       dirty={dirty}
       saving={saving}
       error={error}
-      onSave={() => void handleSave()}
       onDismiss={onClose}
       returnFocusRef={returnFocusRef}
       bodyRef={bodyRef}
+      footer={
+        <SidePanelFooter
+          saving={saving}
+          error={error}
+          onSave={() => void handleSave()}
+        />
+      }
     >
       <div className="space-y-8 pb-4">
         <section className="space-y-4">

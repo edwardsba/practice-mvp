@@ -21,7 +21,8 @@ import { PageHeader } from "@/components/shared/page-header"
 import { SectionCard } from "@/components/shared/section-card"
 import { SidePanel } from "@/components/shared/side-panel"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
-import { couldNot, emailSentTo } from "@/lib/ui/message-words"
+import { PdfViewer } from "@/components/documents/pdf-viewer"
+import { couldNot, downloadPdfInstead, emailSentTo, previewDidNotLoad } from "@/lib/ui/message-words"
 import { UserMessage } from "@/lib/ui/user-message"
 
 const LONG_EMAIL = "averylongaddress.for.messages@exampleclinic.com.au"
@@ -252,6 +253,22 @@ async function main() {
   const footerAlert = document.querySelector('[role="alert"]')
   const footerSave = find("button", "Save")
   assert.ok(footerAlert && footerSave.compareDocumentPosition(footerAlert) & Node.DOCUMENT_POSITION_PRECEDING)
+  await close()
+
+  if (typeof URL.createObjectURL !== "function") {
+    URL.createObjectURL = () => "blob:preview"
+    URL.revokeObjectURL = () => {}
+  }
+  close = await show(<PdfViewer pdfBase64="bm90LWEtcGRm" title="Session note" />)
+  const started = Date.now()
+  while (Date.now() - started < 4000 && alertText() !== previewDidNotLoad()) {
+    await new Promise((resolve) => setTimeout(resolve, 40))
+  }
+  assert.equal(alertText(), previewDidNotLoad())
+  const download = find("link", downloadPdfInstead())
+  assert.equal(download.getAttribute("download"), "Session note.pdf")
+  assert.ok(download.getAttribute("href"))
+  assert.ok(download.compareDocumentPosition(document.querySelector('[role="alert"]')!) & Node.DOCUMENT_POSITION_PRECEDING)
   await close()
 
   globalThis.fetch = originalFetch

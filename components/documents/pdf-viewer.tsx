@@ -1,10 +1,10 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import type * as PdfJsLib from "pdfjs-dist"
 
 import { ActionWithMessage, StatusLine } from "@/components/shared/messages"
-import { previewDidNotLoad, working } from "@/lib/ui/message-words"
+import { downloadPdfInstead, previewDidNotLoad, working } from "@/lib/ui/message-words"
 import { pdfViewerPageClass } from "@/lib/ui/status-colours"
 import { logError } from "@/lib/log-error"
 import { InternalError } from "@/lib/ui/user-message"
@@ -89,6 +89,20 @@ export function PdfViewer({
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading"
   )
+  const downloadUrl = useMemo(() => {
+    if (typeof URL.createObjectURL !== "function") return null
+    const bytes = base64ToUint8Array(pdfBase64)
+    const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" })
+    return URL.createObjectURL(blob)
+  }, [pdfBase64])
+
+  useEffect(() => {
+    if (!downloadUrl) return
+    return () => {
+      URL.revokeObjectURL(downloadUrl)
+    }
+  }, [downloadUrl])
+
   useEffect(() => {
     let cancelled = false
     let pdfDoc: PdfJsLib.PDFDocumentProxy | null = null
@@ -180,7 +194,6 @@ export function PdfViewer({
   return (
     <div
       ref={scrollContainerRef}
-      aria-label={title}
       className={cn(
         "h-full min-h-0 w-full overflow-y-auto rounded-lg border bg-muted/30",
         className
@@ -188,7 +201,16 @@ export function PdfViewer({
     >
       {status === "error" ? (
         <div className="flex h-full flex-col items-center justify-center p-6">
-          <ActionWithMessage error={previewDidNotLoad()} />
+          <ActionWithMessage
+            error={previewDidNotLoad()}
+            next={
+              downloadUrl ? (
+                <a href={downloadUrl} download={title ? `${title}.pdf` : "document.pdf"}>
+                  {downloadPdfInstead()}
+                </a>
+              ) : undefined
+            }
+          />
         </div>
       ) : (
         <div className="mx-auto flex flex-col items-center gap-4 p-4">

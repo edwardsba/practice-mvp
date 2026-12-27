@@ -197,6 +197,10 @@ export function previewDidNotLoad(): string {
   return "Couldn\u2019t load the preview."
 }
 
+export function downloadPdfInstead(): string {
+  return "Download the PDF instead"
+}
+
 export function notPlaced(): string {
   return "Not placed"
 }

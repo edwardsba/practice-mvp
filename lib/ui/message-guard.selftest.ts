@@ -79,6 +79,7 @@ const MESSAGE_WORDS = new Set([
   "savedButPdfFailed",
   "cannotMarkCancelledNoShow",
   "dateCannotBeFuture",
+  "downloadPdfInstead",
   "namesRequired",
   "checkFieldsAbove",
   "endBeforeStart",
@@ -495,6 +496,28 @@ export function checkMessageSource(rel: string, source: string): string[] {
             if (expr && !allowedWords(expr, parsed, rel)) {
               hits.push(`${rel}: ${prop.name.text} words not from message-words`)
             }
+          }
+        }
+        if (opening && element.realName === "ActionWithMessage") {
+          for (const prop of opening.attributes.properties) {
+            if (!ts.isJsxAttribute(prop) || !ts.isIdentifier(prop.name) || prop.name.text !== "next") continue
+            const expr = jsxExpr(prop)
+            if (!expr) continue
+            let links = 0
+            let other = 0
+            const walk = (node: ts.Node) => {
+              if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+                const tag = node.tagName.getText(parsed.sf)
+                if (tag === "a" || tag === "Link") links += 1
+                else other += 1
+              }
+              if (ts.isJsxElement(node) && (node.openingElement.tagName.getText(parsed.sf) === "a" || node.openingElement.tagName.getText(parsed.sf) === "Link")) {
+                if (!childWordsOk(node.children, parsed, rel)) hits.push(`${rel}: next words not from message-words`)
+              }
+              ts.forEachChild(node, walk)
+            }
+            walk(expr)
+            if (links !== 1 || other !== 0) hits.push(`${rel}: next is not one link`)
           }
         }
         if (

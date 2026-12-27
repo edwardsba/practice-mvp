@@ -11,6 +11,7 @@ import {
 import { TextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard } from "@/components/shared/section-card"
+import { SaveForm } from "@/components/shared/save-form"
 
 type Practice = {
   practiceName: string
@@ -34,7 +35,7 @@ export function PracticeForm({ practice }: { practice: Practice }) {
 
   return (
     <SectionCard title="Practice details">
-<form action={formAction} className="space-y-4">
+<SaveForm action={formAction} className="space-y-4">
           <TextField
             id="practice_name"
             name="practice_name"
@@ -115,7 +116,7 @@ export function PracticeForm({ practice }: { practice: Practice }) {
           </>
         }
       />
-        </form>
+        </SaveForm>
 </SectionCard>
   )
 }

@@ -25,6 +25,7 @@ import {
   type EmailTemplateVariableChip,
 } from "@/lib/email/templates"
 import { cn } from "@/lib/utils"
+import { SaveForm } from "@/components/shared/save-form"
 
 type InitialValues = {
   emailTemplateId?: string
@@ -148,7 +149,7 @@ export function EmailTemplateForm({
           <p className="mb-4 text-sm text-muted-foreground">
             {systemTemplateNote}
           </p>
-        ) : null}<form action={formAction} className="space-y-4">
+        ) : null}<SaveForm action={formAction} className="space-y-4">
           <TextField
             id="name"
             name="name"
@@ -279,7 +280,7 @@ export function EmailTemplateForm({
             }
           />
 
-        </form>{initialValues?.emailTemplateId ? (
+        </SaveForm>{initialValues?.emailTemplateId ? (
           <EntityDeleteSection
             kind="email_template"
             id={initialValues.emailTemplateId}

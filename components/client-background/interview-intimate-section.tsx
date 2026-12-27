@@ -391,7 +391,7 @@ export function InterviewIntimateSection({
         events={events}
         cards="partners"
         hideClientStatusRow
-        hidePartnersCardChrome
+        treePlace="inside"
         hideCurrentSectionAdd
         forcePreviousSection
         attentionBlockIds={attentionBlockIds}

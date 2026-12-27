@@ -14,6 +14,7 @@ import { FileField, LongTextField, SingleChoiceField, TextField } from "@/compon
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard } from "@/components/shared/section-card"
 import { formatTimeForInput } from "@/lib/dates/time"
+import { SaveForm } from "@/components/shared/save-form"
 
 type Profile = {
   title: string | null
@@ -88,7 +89,7 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
 
   return (
     <SectionCard title="Practitioner details">
-<form action={formAction} className="space-y-6">
+<SaveForm action={formAction} className="space-y-6">
           <div className="space-y-4">
             <TextField
               id="title"
@@ -260,7 +261,7 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
           </>
         }
       />
-        </form>
+        </SaveForm>
 </SectionCard>
   )
 }

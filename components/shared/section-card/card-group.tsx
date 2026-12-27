@@ -2,6 +2,8 @@ import type { ReactNode } from "react"
 
 import { CardCorner } from "@/components/shared/card-corner/card-corner"
 import { CardCornerPlace, MessagePlace, MessageSlot } from "@/components/shared/messages/message-place"
+import { sectionSaveHighlightClass } from "@/lib/ui/section-form-panel"
+import { cn } from "@/lib/utils"
 
 /**
  * A group inside a section card (PG-4). Optional small heading, then the
@@ -12,19 +14,29 @@ import { CardCornerPlace, MessagePlace, MessageSlot } from "@/components/shared/
 export function CardGroup({
   title,
   corner,
+  highlighted,
+  id,
   children,
 }: {
   title?: ReactNode
   corner?: ReactNode
+  highlighted?: boolean
+  id?: string
   children?: ReactNode
 }) {
   return (
-    <div className="min-w-0 space-y-4 border-t border-border pt-4 break-words [overflow-wrap:anywhere] first:border-t-0 first:pt-0">
+    <div
+      id={id}
+      className={cn(
+        "min-w-0 space-y-4 border-t border-border pt-4 break-words first:border-t-0 first:pt-0 transition-colors duration-300",
+        sectionSaveHighlightClass(Boolean(highlighted)),
+      )}
+    >
       <MessagePlace kind="card">
         {(title != null && title !== "") || corner ? (
           <div className="flex min-w-0 items-center justify-between gap-3">
             {title != null && title !== "" ? (
-              <h3 className="min-w-0 flex-1 text-sm font-semibold break-words [overflow-wrap:anywhere]">
+              <h3 className="min-w-0 flex-1 text-sm font-semibold break-words">
                 {title}
               </h3>
             ) : (

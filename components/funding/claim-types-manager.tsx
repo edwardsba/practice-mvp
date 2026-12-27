@@ -1,12 +1,13 @@
 "use client"
 
-import { useActionState, useEffect, useState } from "react"
+import { useActionState, useEffect, useRef, useState } from "react"
 
 import { upsertClaimType, type FundingFormState } from "@/lib/actions/funding"
 import { TextField } from "@/components/shared/fields"
 import { RecordList } from "@/components/shared/record-list"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SAVING, emptyList } from "@/lib/ui/message-words"
+import { SaveForm } from "@/components/shared/save-form"
 
 export function ClaimTypesManager({
   practiceId,
@@ -54,9 +55,13 @@ function AddClaimTypeForm({ practiceId }: { practiceId: string }) {
     ) => Promise<FundingFormState>,
     {} as FundingFormState
   )
+  const formRef = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (state.success) formRef.current?.reset()
+  }, [state.success])
 
   return (
-    <form action={formAction} className="space-y-2">
+    <SaveForm ref={formRef} action={formAction} className="space-y-2">
       <TextField
         id="new_claim_type_name"
         label="Claim type name"
@@ -75,7 +80,7 @@ function AddClaimTypeForm({ practiceId }: { practiceId: string }) {
           />
         }
       />
-    </form>
+    </SaveForm>
   )
 }
 
@@ -105,7 +110,7 @@ function EditClaimTypeForm({
   }, [state.success, onDone])
 
   return (
-    <form action={formAction}>
+    <SaveForm action={formAction}>
       <TextField
         id={`edit_claim_type_${claimTypeId}`}
         label="Claim type name"
@@ -130,6 +135,6 @@ function EditClaimTypeForm({
       />
         }
       />
-    </form>
+    </SaveForm>
   )
 }

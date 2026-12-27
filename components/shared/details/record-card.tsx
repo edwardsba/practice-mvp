@@ -93,7 +93,7 @@ export function RecordCard({
               name={
                 <span
                   className={cn(
-                    "block text-sm font-semibold break-words [overflow-wrap:anywhere]",
+                    "block text-sm font-semibold break-words [overflow-wrap:break-word]",
                     problem && statusColours.problem.text
                   )}
                 >

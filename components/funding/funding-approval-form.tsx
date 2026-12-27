@@ -56,6 +56,7 @@ import {
 } from "@/lib/funding/format"
 import { cn } from "@/lib/utils"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { SaveForm } from "@/components/shared/save-form"
 
 type ClientOption = {
   clientId: string
@@ -528,7 +529,7 @@ export function FundingApprovalForm({
 
   const formBody = (
     <>
-    <form action={formAction} className="space-y-6">
+    <SaveForm action={formAction} className="space-y-6">
       <input type="hidden" name="form_kind" value={formKind} />
       <SingleChoiceField
         id="form_kind"
@@ -984,7 +985,7 @@ export function FundingApprovalForm({
           onClose={() => setAddingProfessional(false)}
         />
       ) : null}
-    </form>
+    </SaveForm>
     <ConfirmDialog
       open={clearFundingOpen}
       onOpenChange={setClearFundingOpen}

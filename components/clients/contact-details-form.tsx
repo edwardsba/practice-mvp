@@ -15,10 +15,12 @@ import {
   TickField,
 } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { CardGroup } from "@/components/shared/section-card"
 import { SidePanel } from "@/components/shared/side-panel"
 import { formatDateForInput } from "@/lib/dates/practice-time"
 import { isSectionFormDirty } from "@/lib/ui/section-form-panel"
-import { SAVING } from "@/lib/ui/message-words"
+import { namesRequired, SAVING } from "@/lib/ui/message-words"
+import { SaveForm } from "@/components/shared/save-form"
 
 const initialState: UpdateClientFormState = {}
 
@@ -192,11 +194,8 @@ export function ControlledContactDetailsFields({
       ) : null}
 
       {essentialsOnly ? null : (
-        <fieldset
-          id={`${idPrefix}-communication`}
-          className="scroll-mt-4 space-y-3 border-t pt-4"
-        >
-          <legend className="text-sm font-semibold">Communication preferences</legend>
+        <CardGroup title="Communication preferences">
+          <div id={`${idPrefix}-communication`} className="scroll-mt-4 space-y-3">
           {COMMUNICATION_PREFERENCE_FIELDS.map((field) => (
             <TickField
               key={field.key}
@@ -210,7 +209,8 @@ export function ControlledContactDetailsFields({
               }
             />
           ))}
-        </fieldset>
+          </div>
+        </CardGroup>
       )}
     </div>
   )
@@ -239,6 +239,7 @@ export function ContactDetailsForm({
   const [draft, setDraft] = useState<ContactDetailsClient>(client)
   const [dateOfBirthPartial, setDateOfBirthPartial] = useState(false)
   const [dateOfBirthError, setDateOfBirthError] = useState<string | null>(null)
+  const [refuseError, setRefuseError] = useState<string | null>(null)
   const [state, formAction, pending] = useActionState(
     updateClientContactDetails.bind(null, clientId, showNotes),
     initialState,
@@ -280,23 +281,24 @@ export function ContactDetailsForm({
       title="Contact details"
       dirty={dirty}
       saving={pending}
-      error={state.error}
+      error={refuseError ?? state.error}
       onDismiss={onClose}
       returnFocusRef={returnFocusRef}
       bodyRef={bodyRef}
     >
-      <form
+      <SaveForm
         action={formAction}
         className="space-y-4"
-        onSubmit={(event) => {
+        onSubmit={() => {
           if (!draft.firstName.trim() || !draft.lastName.trim()) {
-            event.preventDefault()
-            return
+            setRefuseError(namesRequired())
+            return false
           }
           if (dateOfBirthPartial) {
-            event.preventDefault()
             setDateOfBirthError("Enter the year, month and day.")
+            return false
           }
+          setRefuseError(null)
         }}
       >
         <ControlledContactDetailsFields
@@ -312,7 +314,7 @@ export function ContactDetailsForm({
         />
         <ButtonRow
           pending={pending}
-          error={state.error}
+          error={refuseError ?? state.error}
           main={
             <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
               Save
@@ -324,7 +326,7 @@ export function ContactDetailsForm({
             </Button>
           }
         />
-      </form>
+      </SaveForm>
     </SidePanel>,
     document.body,
   )

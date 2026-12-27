@@ -22,6 +22,7 @@ import {
 } from "@/lib/funding/format"
 import { safeReturnTo } from "@/lib/navigation/safe-return-to"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { SaveForm } from "@/components/shared/save-form"
 
 type ClientOption = {
   clientId: string
@@ -117,7 +118,7 @@ export function ClaimForm({
 
   return (
     <SectionCard title={<>{initialValues?.claimId ? "Edit claim" : "Add claim"}</>}>
-<form action={formAction} className="space-y-4">
+<SaveForm action={formAction} className="space-y-4">
           {clientLocked && initialValues?.clientId ? (
             <input
               type="hidden"
@@ -251,7 +252,7 @@ export function ClaimForm({
           </>
         }
       />
-        </form>
+        </SaveForm>
 </SectionCard>
   )
 }

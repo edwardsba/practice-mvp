@@ -95,8 +95,9 @@ export function ButtonRow({
     return () => footer.release()
   }, [footer, portal])
 
+  const mainType = isValidElement(main) ? (main.props as { type?: string }).type : undefined
   const submitMain =
-    formId && isValidElement(main)
+    portal && formRow && formId && isValidElement(main) && mainType !== "button"
       ? cloneElement(main as ReactElement<{ type?: string; form?: string }>, {
           type: "submit",
           form: formId,

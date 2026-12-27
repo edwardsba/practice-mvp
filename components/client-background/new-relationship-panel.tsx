@@ -20,12 +20,14 @@ import {
   newRelationshipFormIdForEntryPoint,
 } from "@/lib/client-background/new-relationship-form"
 import { personDraftHasRequiredContent } from "@/lib/client-background/person-draft"
+import { nameOrTypeRequired } from "@/lib/ui/message-words"
 import {
   SEX_OPTIONS,
   type BlockKind,
   type RelationshipBlock,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
+import { SaveForm } from "@/components/shared/save-form"
 
 export {
   NEW_RELATIONSHIP_ENTRY_POINTS,
@@ -96,6 +98,7 @@ export function NewRelationshipPanel({
 }) {
   const [blockDraft, setBlockDraft] = useState(() => draftBlock(kind, parentSide))
   const [personDraft, setPersonDraft] = useState<PersonDraft>(emptyPersonDraft)
+  const [refuseError, setRefuseError] = useState<string | null>(null)
   const dismiss = useSidePanelDismiss()
   const isArrangement = kind === "caregiver_arrangement"
   const context = resolveFormContext(
@@ -147,12 +150,15 @@ export function NewRelationshipPanel({
   }
 
   return (
-    <form
+    <SaveForm
       data-form-id={NEW_RELATIONSHIP_FORM_ID}
       className="space-y-4"
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (!canSave) return
+      onSubmit={() => {
+        if (!canSave) {
+          setRefuseError(nameOrTypeRequired())
+          return false
+        }
+        setRefuseError(null)
         void onSave({
           kind,
           parentSide,
@@ -217,10 +223,14 @@ export function NewRelationshipPanel({
       </div>
       <RelationshipEditFooter
         saving={saving}
-        error={error}
-        saveDisabled={!canSave}
+        error={refuseError ?? error}
         onCancel={requestClose}
-        onSave={() =>
+        onSave={() => {
+          if (!canSave) {
+            setRefuseError(nameOrTypeRequired())
+            return
+          }
+          setRefuseError(null)
           void onSave({
             kind,
             parentSide,
@@ -236,9 +246,9 @@ export function NewRelationshipPanel({
             },
             person: personDraft,
           })
-        }
+        }}
       />
-    </form>
+    </SaveForm>
   )
 }
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { SAVING } from "@/lib/ui/message-words"
+import { namesRequired, SAVING } from "@/lib/ui/message-words"
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react"
 
@@ -13,6 +13,7 @@ import { Button, ButtonRow } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { findClientsWithSameContact } from "@/lib/actions/appointments"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { SaveForm } from "@/components/shared/save-form"
 
 const initialState: ClientFormState = {}
 
@@ -106,6 +107,7 @@ export function ClientRecordForm({
   const [contact, setContact] = useState<ContactDetailsClient>(emptyContact)
   const [dateOfBirthPartial, setDateOfBirthPartial] = useState(false)
   const [dateOfBirthError, setDateOfBirthError] = useState<string | null>(null)
+  const [refuseError, setRefuseError] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
   const [checking, setChecking] = useState(false)
   const [warnings, setWarnings] = useState<string[]>([])
@@ -184,16 +186,19 @@ export function ClientRecordForm({
 
   return (
     <>
-      <form
+      <SaveForm
         className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (busy) return
-          if (!contact.firstName.trim() || !contact.lastName.trim()) return
+        onSubmit={() => {
+          if (busy) return false
+          if (!contact.firstName.trim() || !contact.lastName.trim()) {
+            setRefuseError(namesRequired())
+            return false
+          }
           if (dateOfBirthPartial) {
             setDateOfBirthError("Enter the year, month and day.")
-            return
+            return false
           }
+          setRefuseError(null)
           setDateOfBirthError(null)
           void checkThenSave()
         }}
@@ -217,7 +222,7 @@ export function ClientRecordForm({
         )}
         
         <ButtonRow
-          error={state.error}
+          error={refuseError ?? state.error}
         main={
           <Button kind="main" type="submit" pending={busy} pendingWords={SAVING}>
           Save
@@ -231,7 +236,7 @@ export function ClientRecordForm({
           </>
         }
       />
-      </form>
+      </SaveForm>
       <ConfirmDialog
         open={warningOpen}
         onOpenChange={setWarningOpen}

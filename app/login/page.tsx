@@ -8,6 +8,7 @@ import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard } from "@/components/shared/section-card"
 import { createClient } from "@/lib/supabase/client"
 import { SIGNING_IN, signInFailed } from "@/lib/ui/message-words"
+import { SaveForm } from "@/components/shared/save-form"
 
 export default function LoginPage() {
   const router = useRouter()
@@ -42,7 +43,7 @@ export default function LoginPage() {
     <div className="flex min-h-full flex-1 items-center justify-center bg-muted/40 px-4 py-12">
       <div className="w-full max-w-md">
       <SectionCard title="Sign in">
-<form onSubmit={handleSubmit} className="space-y-4">
+<SaveForm onSubmit={handleSubmit} className="space-y-4">
             <TextField
               id="email"
               label="Email"
@@ -70,7 +71,7 @@ export default function LoginPage() {
                 </Button>
               }
             />
-          </form>
+          </SaveForm>
 </SectionCard>
       </div>
     </div>

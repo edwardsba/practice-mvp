@@ -62,7 +62,7 @@ import {
   treeLayer4TitleClassName,
   treeSelectedTitleClassName,
 } from "@/components/client-background/tree-levels"
-import { SectionCard, SectionCards } from "@/components/shared/section-card"
+import { CardGroup, SectionCard, SectionCards } from "@/components/shared/section-card"
 import { relationshipLineSupportsAddMenu } from "@/lib/client-background/add-to-relationship"
 import {
   addChoicesForBlockKind,
@@ -131,8 +131,7 @@ export function RelationshipTreeSection({
   cards = "both",
   hideClientStatusRow = false,
   sectionTitleOverrides,
-  hidePartnersCardChrome = false,
-  hideParentsCardChrome = false,
+  treePlace = "card",
   caregiversV2 = false,
   onBlockAddRequest,
   onBlockClick,
@@ -161,10 +160,8 @@ export function RelationshipTreeSection({
   /** Interview: status line is separate — hide the tree's status-only row. */
   hideClientStatusRow?: boolean
   sectionTitleOverrides?: { current?: string; previous?: string }
-  /** Skip outer Card title "Intimate relationships and children". */
-  hidePartnersCardChrome?: boolean
-  /** Skip outer Card title "Primary caregivers and siblings". */
-  hideParentsCardChrome?: boolean
+  /** Where each tree is drawn: its own card, inside a folding card, or grouped with the other tree. */
+  treePlace?: "card" | "inside" | "grouped"
   /** Round BR.3 caregivers tree mode (no old Not placed/Yes-No-N/A notes; arrangements shown under Who raised you). */
   caregiversV2?: boolean
   /** When set, ⊕ on a block calls this instead of default add menu. */
@@ -467,7 +464,7 @@ export function RelationshipTreeSection({
             onBlock={openBlock}
             onAddToRelationship={startAddToRelationship}
             selectedId={selectedId}
-            hideChrome={hidePartnersCardChrome}
+            treePlace={treePlace}
             hideCurrentSectionAdd={hideCurrentSectionAdd}
             attentionBlockIds={attentionBlockIds}
             attentionHint={attentionHint}
@@ -490,7 +487,7 @@ export function RelationshipTreeSection({
             }}
             onAddToRelationship={startAddToRelationship}
             selectedId={selectedId}
-            hideChrome={hideParentsCardChrome}
+            treePlace={treePlace}
             attentionBlockIds={attentionBlockIds}
             attentionHint={attentionHint}
             onBlockAddRequest={onBlockAddRequest}
@@ -662,7 +659,7 @@ function TreeCard({
   onBlock,
   onAddToRelationship,
   selectedId,
-  hideChrome = false,
+  treePlace = "card",
   hideCurrentSectionAdd = false,
   attentionBlockIds,
   attentionHint = "Tap to edit",
@@ -679,7 +676,7 @@ function TreeCard({
   onBlock: (id: string) => void
   onAddToRelationship: (blockId: string, role: BlockRole) => void
   selectedId: string | null
-  hideChrome?: boolean
+  treePlace?: "card" | "inside" | "grouped"
   hideCurrentSectionAdd?: boolean
   attentionBlockIds?: Set<string>
   attentionHint?: string
@@ -790,8 +787,11 @@ function TreeCard({
     />
   )
 
-  if (hideChrome) {
+  if (treePlace === "inside") {
     return <div className="space-y-2">{body}</div>
+  }
+  if (treePlace === "grouped") {
+    return <CardGroup title={title}>{body}</CardGroup>
   }
 
   return <SectionCard title={<>{title}</>}>{body}</SectionCard>

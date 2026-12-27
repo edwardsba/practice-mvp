@@ -14,6 +14,7 @@ import {
   REPORT_TEMPLATE_LABELS,
   REPORT_TEMPLATE_KEYS,
 } from "@/lib/reports/templates"
+import { SaveForm } from "@/components/shared/save-form"
 
 export function ReportTypeForm({
   practiceId,
@@ -39,7 +40,7 @@ export function ReportTypeForm({
 
   return (
     <SectionCard title={<>{initialValues?.reportTypeId ? "Edit report type" : "Add report type"}</>}>
-<form action={formAction} className="space-y-6">
+<SaveForm action={formAction} className="space-y-6">
           <TextField
             id="name"
             name="name"
@@ -76,7 +77,7 @@ export function ReportTypeForm({
           </>
         }
       />
-        </form>
+        </SaveForm>
 </SectionCard>
   )
 }

@@ -13,6 +13,7 @@ import {
 import { SingleChoiceField } from "@/components/shared/fields"
 import { CardGroup } from "@/components/shared/section-card"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { SaveForm } from "@/components/shared/save-form"
 
 export type AttachClaimOption = {
   claimId: string
@@ -81,7 +82,7 @@ export function AttachToClaimPicker({
 
   return (
     <CardGroup>
-    <form action={formAction} className="space-y-3">
+    <SaveForm action={formAction} className="space-y-3">
       <input type="hidden" name="client_id" value={clientId} />
       <input type="hidden" name="funding_approval_id" value={fundingApprovalId} />
       <input type="hidden" name="claim_id" value={selectedClaimId} />
@@ -113,7 +114,7 @@ export function AttachToClaimPicker({
           </>
         }
       />
-    </form>
+    </SaveForm>
     </CardGroup>
   )
 }

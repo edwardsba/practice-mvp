@@ -17,6 +17,7 @@ import {
 import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
+import { SaveForm } from "@/components/shared/save-form"
 
 type ClaimTypeOption = {
   claimTypeId: string
@@ -88,7 +89,7 @@ export function ApprovalTypeForm({
     <SectionCard title={<>{initialValues?.fundingApprovalTypeId
             ? "Edit funding approval type"
             : "Add funding approval type"}</>}>
-<form action={formAction} className="space-y-6">
+<SaveForm action={formAction} className="space-y-6">
           <input
             type="hidden"
             name="reporting_requirements"
@@ -227,7 +228,7 @@ export function ApprovalTypeForm({
           </>
         }
       />
-        </form>
+        </SaveForm>
 </SectionCard>
   )
 }

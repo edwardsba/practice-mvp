@@ -436,7 +436,7 @@ export function BackgroundSectionsView({
           dateOfBirth={dateOfBirth}
           events={events}
           cards="partners"
-          hidePartnersCardChrome
+          treePlace="inside"
           onRelationships={onRelationshipsChange}
           onBlocks={onBlocksChange}
           onBlockAnswers={onBlockAnswersChange}

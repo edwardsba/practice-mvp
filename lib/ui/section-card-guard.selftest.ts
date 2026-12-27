@@ -1981,4 +1981,36 @@ assert.deepEqual(
   [],
   "an exception that matches nothing fails the guard",
 )
+function cardGroupOnlyChild(rel: string, source: string): string[] {
+  if (rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) return []
+  const parsed = parseSource(rel, source)
+  const hits: string[] = []
+  for (const element of collectJsxElements(parsed)) {
+    if (element.realName !== "CardGroup" || !element.parent) continue
+    const parent = element.parent
+    if (!/^[a-z]/.test(parent.realName)) continue
+    const host = element.opening?.parent?.parent
+    if (!host || (host.kind !== ts.SyntaxKind.JsxElement && host.kind !== ts.SyntaxKind.JsxFragment)) {
+      continue
+    }
+    const parentStart = parent.opening?.getStart() ?? -1
+    const siblings = collectJsxElements(parsed).filter(
+      (child) => (child.parent?.opening?.getStart() ?? -2) === parentStart,
+    )
+    if (siblings.length === 1) hits.push(`${rel}: CardGroup is the only child of a plain element`)
+  }
+  return hits
+}
+
+const wrappedGroup = cardGroupOnlyChild(
+  "components/broken.tsx",
+  `import { CardGroup } from "@/components/shared/section-card"\nexport function P() { return <div><CardGroup title="A">Body</CardGroup></div> }`,
+)
+assert.ok(wrappedGroup.some((hit) => hit.includes("only child")), wrappedGroup.join(" | ") || "no hit")
+
+const groupHits: string[] = []
+for (const rel of walkRepoFiles(["app", "components"])) {
+  groupHits.push(...cardGroupOnlyChild(rel, readFileSync(join(REPO_ROOT, rel), "utf8")))
+}
+assert.deepEqual(groupHits, [], groupHits.join("\n"))
 console.log("section-card-guard.selftest.ts: ok")

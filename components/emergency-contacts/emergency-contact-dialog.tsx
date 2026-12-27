@@ -16,6 +16,7 @@ import { TextField } from "@/components/shared/fields"
 import { SidePanel } from "@/components/shared/side-panel"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 import { SAVING } from "@/lib/ui/message-words"
+import { SaveForm } from "@/components/shared/save-form"
 
 export function EmergencyContactDialog({
   open,
@@ -82,7 +83,7 @@ function EmergencyContactPanel({
       error={state.error}
       onDismiss={() => onOpenChange(false)}
     >
-      <form id={formId} action={formAction} className="space-y-4">
+      <SaveForm id={formId} action={formAction} className="space-y-4">
         <TextField
           id="role"
           name="role"
@@ -143,7 +144,7 @@ function EmergencyContactPanel({
             </Button>
           }
         />
-      </form>
+      </SaveForm>
     </SidePanel>,
     document.body
   )

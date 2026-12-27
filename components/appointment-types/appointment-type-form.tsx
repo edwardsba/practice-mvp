@@ -19,6 +19,7 @@ import {
 import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
+import { SaveForm } from "@/components/shared/save-form"
 
 type ClaimTypeOption = {
   claimTypeId: string
@@ -125,7 +126,7 @@ export function AppointmentTypeForm({
     <SectionCard title={<>{initialValues?.appointmentTypeId
             ? "Edit appointment type"
             : "Add appointment type"}</>}>
-<form action={formAction} className="space-y-6">
+<SaveForm action={formAction} className="space-y-6">
           <input type="hidden" name="fee_rows" value={feeRowsJson} />
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -295,7 +296,7 @@ export function AppointmentTypeForm({
           </>
         }
       />
-        </form>
+        </SaveForm>
 </SectionCard>
   )
 }

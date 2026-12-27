@@ -81,6 +81,7 @@ const MESSAGE_WORDS = new Set([
   "dateCannotBeFuture",
   "downloadPdfInstead",
   "namesRequired",
+  "nameOrTypeRequired",
   "checkFieldsAbove",
   "endBeforeStart",
   "describeParentsRelationship",

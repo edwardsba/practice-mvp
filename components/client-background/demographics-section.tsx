@@ -69,8 +69,8 @@ import {
 } from "@/lib/client-background/types"
 import { formatPartialDateLabel } from "@/lib/client-background/age"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
+import { interviewSectionById } from "@/lib/client-background/interview-answers"
 import { useSectionHighlight } from "@/lib/ui/use-section-highlight"
-import { cn } from "@/lib/utils"
 
 type DemographicsEditor =
   | "ethnicity"
@@ -113,14 +113,14 @@ export function DemographicsSection({
   const educationButtonRef = useRef<HTMLButtonElement>(null)
   const occupationButtonRef = useRef<HTMLButtonElement>(null)
   const livingButtonRef = useRef<HTMLButtonElement>(null)
-  const { highlightClass, triggerHighlight } = useSectionHighlight()
+  const { isHighlighted, triggerHighlight } = useSectionHighlight()
 
   return (
     <>
       <DemographicsReadOnly
         value={saved}
         relationships={relationships}
-        highlightClass={highlightClass}
+        isHighlighted={isHighlighted}
         ethnicityButtonRef={ethnicityButtonRef}
         genderButtonRef={genderButtonRef}
         disabilityButtonRef={disabilityButtonRef}
@@ -226,7 +226,7 @@ export function DemographicsSection({
 function DemographicsReadOnly({
   value,
   relationships,
-  highlightClass,
+  isHighlighted,
   ethnicityButtonRef,
   genderButtonRef,
   disabilityButtonRef,
@@ -237,7 +237,7 @@ function DemographicsReadOnly({
 }: {
   value: Demographics
   relationships: RelationshipRecord[]
-  highlightClass: (key: string) => string
+  isHighlighted: (key: string) => boolean
   ethnicityButtonRef: React.RefObject<HTMLButtonElement | null>
   genderButtonRef: React.RefObject<HTMLButtonElement | null>
   disabilityButtonRef: React.RefObject<HTMLButtonElement | null>
@@ -274,14 +274,9 @@ function DemographicsReadOnly({
 
   return (
     <>
-      <div
-        className={cn(
-          "transition-colors duration-300",
-          highlightClass("ethnicity") && cn("p-3", highlightClass("ethnicity")),
-        )}
-      >
         <CardGroup
-          title="Ethnicity and religion"
+          title={interviewSectionById("ethnicity-religion")?.title}
+          highlighted={isHighlighted("ethnicity")}
           corner={
             <CardEditButton
               buttonRef={ethnicityButtonRef}
@@ -336,15 +331,9 @@ function DemographicsReadOnly({
             />
           </DetailList>
         </CardGroup>
-      </div>
-      <div
-        className={cn(
-          "transition-colors duration-300",
-          highlightClass("gender") && cn("p-3", highlightClass("gender")),
-        )}
-      >
         <CardGroup
-          title="Gender and sexuality"
+          title={interviewSectionById("gender-sexuality")?.title}
+          highlighted={isHighlighted("gender")}
           corner={
             <CardEditButton
               buttonRef={genderButtonRef}
@@ -385,15 +374,9 @@ function DemographicsReadOnly({
             />
           </DetailList>
         </CardGroup>
-      </div>
-      <div
-        className={cn(
-          "transition-colors duration-300",
-          highlightClass("disability") && cn("p-3", highlightClass("disability")),
-        )}
-      >
         <CardGroup
-          title="Disability"
+          title={interviewSectionById("disability")?.title}
+          highlighted={isHighlighted("disability")}
           corner={
             <CardEditButton
               buttonRef={disabilityButtonRef}
@@ -430,15 +413,9 @@ function DemographicsReadOnly({
             />
           </DetailList>
         </CardGroup>
-      </div>
-      <div
-        className={cn(
-          "transition-colors duration-300",
-          highlightClass("education") && cn("p-3", highlightClass("education")),
-        )}
-      >
         <CardGroup
-          title="Education"
+          title={interviewSectionById("education")?.title}
+          highlighted={isHighlighted("education")}
           corner={
             <CardEditButton
               buttonRef={educationButtonRef}
@@ -501,15 +478,9 @@ function DemographicsReadOnly({
             />
           </DetailList>
         </CardGroup>
-      </div>
-      <div
-        className={cn(
-          "transition-colors duration-300",
-          highlightClass("occupation") && cn("p-3", highlightClass("occupation")),
-        )}
-      >
         <CardGroup
-          title="Occupation and financial"
+          title={interviewSectionById("occupation-finance")?.title}
+          highlighted={isHighlighted("occupation")}
           corner={
             <CardEditButton
               buttonRef={occupationButtonRef}
@@ -554,16 +525,10 @@ function DemographicsReadOnly({
             />
           </DetailList>
         </CardGroup>
-      </div>
-      <div
-        id="check-living"
-        className={cn(
-          "transition-colors duration-300",
-          highlightClass("living") && cn("p-3", highlightClass("living")),
-        )}
-      >
         <CardGroup
-          title="Living situation"
+          id="check-living"
+          title={interviewSectionById("living-situation")?.title}
+          highlighted={isHighlighted("living")}
           corner={
             <CardEditButton
               buttonRef={livingButtonRef}
@@ -610,7 +575,6 @@ function DemographicsReadOnly({
             />
           </DetailList>
         </CardGroup>
-      </div>
     </>
   )
 }

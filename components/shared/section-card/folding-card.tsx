@@ -103,7 +103,7 @@ export function FoldingCard({
               )}
             />
           ) : null}
-          <span className="min-w-0 flex-1 basis-auto text-base font-semibold break-words [overflow-wrap:anywhere]">
+          <span className="min-w-0 flex-1 basis-0 text-base font-semibold break-words [overflow-wrap:break-word]">
             {title}
           </span>
           {notAsked ? (
@@ -114,7 +114,7 @@ export function FoldingCard({
                 <SectionStatusPill section={progress} className="shrink-0" />
               ) : null}
               {!open && summary ? (
-                <span className="min-w-0 max-w-[45%] truncate text-xs font-normal text-muted-foreground">
+                <span className="min-w-0 shrink-[999] basis-0 truncate text-xs font-normal text-muted-foreground">
                   {summary}
                 </span>
               ) : null}

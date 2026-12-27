@@ -386,14 +386,14 @@ export function checkPanelSource(rel: string, source: string): string[] {
     const visitChild = (node: ts.Node, insideForm: boolean) => {
       if (ts.isJsxElement(node)) {
         const tag = node.openingElement.tagName.getText().split(".").pop() ?? ""
-        const nextInsideForm = insideForm || tag === "form"
+        const nextInsideForm = insideForm || tag === "form" || tag === "SaveForm"
         visitChild(node.openingElement, insideForm)
         node.children.forEach((child) => visitChild(child, nextInsideForm))
         return
       }
       if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) {
         const tag = node.tagName.getText().split(".").pop() ?? ""
-        const nextInsideForm = insideForm || tag === "form"
+        const nextInsideForm = insideForm || tag === "form" || tag === "SaveForm"
         if (
           !nextInsideForm &&
           (tag === "ButtonRow" || tag === "SidePanelFooter" || localButtonBodies.has(tag))

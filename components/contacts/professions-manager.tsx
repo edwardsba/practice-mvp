@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState } from "react"
+import { useActionState, useEffect, useRef } from "react"
 
 import { emptyList } from "@/lib/ui/message-words"
 import {
@@ -10,6 +10,7 @@ import {
 import { TextField } from "@/components/shared/fields"
 import { RecordList } from "@/components/shared/record-list"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { SaveForm } from "@/components/shared/save-form"
 
 export function ProfessionsManager({
   practiceId,
@@ -22,10 +23,21 @@ export function ProfessionsManager({
     saveProfessionAction.bind(null, practiceId, undefined),
     {} as ContactsFormState
   )
+  const formRef = useRef<HTMLFormElement>(null)
+  const sawPending = useRef(false)
+  useEffect(() => {
+    if (pending) {
+      sawPending.current = true
+      return
+    }
+    if (!sawPending.current) return
+    sawPending.current = false
+    if (!state.error) formRef.current?.reset()
+  }, [pending, state.error])
 
   return (
     <div className="space-y-6">
-      <form action={formAction}>
+      <SaveForm ref={formRef} action={formAction}>
         <TextField
           id="profession_name"
           name="profession_name"
@@ -44,7 +56,7 @@ export function ProfessionsManager({
             />
           }
         />
-      </form>
+      </SaveForm>
 
       <RecordList
         page="/settings/professions"

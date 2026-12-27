@@ -98,7 +98,7 @@ export function ClientEditCards({
   )
   const contactButtonRef = useRef<HTMLButtonElement>(null)
   const communicationButtonRef = useRef<HTMLButtonElement>(null)
-  const { highlightClass, triggerHighlight } = useSectionHighlight()
+  const { isHighlighted, triggerHighlight } = useSectionHighlight()
 
   return (
     <>
@@ -109,13 +109,13 @@ export function ClientEditCards({
         title="Details"
         summary="Account status · Contact information"
         defaultOpen={openPanel === "details"}
-        highlighted={Boolean(highlightClass("contact"))}
       >
         <CardGroup title="Account status">
           <ClientStatusControl clientId={clientId} currentStatus={clientStatus} />
         </CardGroup>
           <CardGroup
             title="Contact information"
+            highlighted={isHighlighted("contact")}
             corner={
               <CardEditButton
                 buttonRef={contactButtonRef}
@@ -206,8 +206,7 @@ export function ClientEditCards({
           relationshipStatus={relationshipStatus}
           dateOfBirth={dateOfBirth}
           events={events}
-          hidePartnersCardChrome
-          hideParentsCardChrome
+          treePlace="grouped"
         />
       </FoldingCard>
 
@@ -228,7 +227,7 @@ export function ClientEditCards({
           professionals={professionals}
           medicalContacts={medicalContacts}
           issues={issues}
-          hideChrome
+          treePlace="grouped"
         />
       </FoldingCard>
 
@@ -263,9 +262,10 @@ export function ClientEditCards({
         title="Communication preferences"
         summary={communicationSummary}
         defaultOpen={openPanel === "communication"}
-        highlighted={Boolean(highlightClass("communication"))}
       >
           <CardGroup
+            title="Emails and online booking"
+            highlighted={isHighlighted("communication")}
             corner={
               <CardEditButton
                 buttonRef={communicationButtonRef}

@@ -33,6 +33,7 @@ import {
   AVAILABILITY_MODES,
   AVAILABILITY_MODE_LABELS,
 } from "@/lib/practitioner/format"
+import { SaveForm } from "@/components/shared/save-form"
 
 type PracticeOption = {
   practiceId: string
@@ -139,7 +140,7 @@ export function MembershipForm({
           </>
         }
       >
-        <form action={formAction} className="space-y-6">
+        <SaveForm action={formAction} className="space-y-6">
           <input
             type="hidden"
             name="availability_blocks"
@@ -304,7 +305,7 @@ export function MembershipForm({
           </>
         }
       />
-        </form>
+        </SaveForm>
       </SectionCard>
 
       {isEditing && initialValues?.membershipId ? (
@@ -357,7 +358,7 @@ function CreatePracticePanel({
       error={createState.error}
       onDismiss={onClose}
     >
-      <form id={formId} action={createAction} className="space-y-4">
+      <SaveForm id={formId} action={createAction} className="space-y-4">
         <TextField
           id="inline_practice_name"
           name="practice_name"
@@ -387,7 +388,7 @@ function CreatePracticePanel({
             </Button>
           }
         />
-      </form>
+      </SaveForm>
     </SidePanel>
   )
 }

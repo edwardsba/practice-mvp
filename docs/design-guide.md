@@ -79,7 +79,7 @@
 | Undo a client decision | `undoableLineKinds` in `lib/client-background/client-decision-undo.ts`, applied by `undoClientDecision` | FM-10 | `lib/ui/client-decision-undo-guard.selftest.ts`, `lib/client-background/client-decision-undo.db.selftest.ts` |
 | Save a client decision | `saveClientDecision` in `lib/client-background/save-client-decision.ts` | FM-10 | `lib/ui/client-decision-undo-guard.selftest.ts`, `lib/client-background/client-decision-undo.db.selftest.ts` |
 | Message for the practitioner | `messageForUser` in `lib/ui/user-message.ts` | DT-4, PV-2 | `lib/ui/user-message-guard.selftest.ts`, `lib/ui/user-message.db.selftest.ts` |
-| Messages | `components/shared/messages/`; look in `lib/ui/message-look.ts`; wording in `lib/ui/message-words.ts` | MS | `lib/ui/message-guard.selftest.ts` (fails by default) |
+| Messages | `components/shared/messages/`, including `ActionWithMessage`; look in `lib/ui/message-look.ts`; wording in `lib/ui/message-words.ts` | MS | `lib/ui/message-guard.selftest.ts` (fails by default), `components/shared/messages/messages.dom.selftest.tsx` |
 | Log a failure | `logError` in `lib/log-error.ts` | PV-2 | `lib/log-error-guard.selftest.ts` |
 | Delete | `deleteRecord` in `lib/delete/delete-record.ts`, rules in `lib/delete/delete-rules.ts`, button `EntityDeleteSection` | BT-9 | `lib/ui/delete-guard.selftest.ts` (fails by default), `lib/delete/delete-record.db.selftest.ts` |
 
@@ -257,7 +257,7 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
     2. Add opens the form. Tapping an item opens its details; Edit opens the form.
     3. Choosing a record shows a search and "+ Add new …". From a choosing step the form replaces the search in the same panel; from inside another form the new record opens in a second panel on top. Never a third.
     4. Save shows the saved details. Closing them returns you to where you started, with the new record chosen if you were choosing. A section form's details are the page itself, so its Save returns to the page with the section highlighted (FM-13).
-    5. ×, Back, tapping outside or Escape leaves without saving; with changes, "Discard changes?" comes first (PN-5). Leaving a second panel returns to the first with nothing chosen. The footer is a `ButtonRow` (BT-8). A phone that shows only Save at the bottom, because Back is at the top, stays that way.
+    5. ×, Back, tapping outside or Escape leaves without saving; with changes, "Discard changes?" comes first (PN-5). Leaving a second panel returns to the first with nothing chosen. The footer is a `ButtonRow` (BT-8). A save error is given to `SidePanel` and drawn by that footer row, above the buttons (MS-2). A phone that shows only Save at the bottom, because Back is at the top, stays that way.
     6. Nothing saves until Save (FM-8).
 - **PN-3** Retired 19 Dec 2026, now part of PN-2.
 - **PN-4 No browser pop-ups.** Never `window.confirm` or `window.alert`. They can't be styled, and they break on phones.
@@ -265,7 +265,7 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
     - **Ask only when something would be lost:** typed information, a saved record, or something sent. Never for an empty item, and never for something easily undone.
     - **Title:** the action as a question ("Remove Mia?", "Delete this appointment?", "Discard changes?").
     - **One sentence:** what happens; add "This can't be undone." only when true. First name or initials only (PV-2).
-    - **Buttons:** Cancel and the action, labelled with the title's verb, in the delete kind. Layout follows BT-8 and changes at 640 px, not 768.
+    - **Buttons:** Cancel and the action, labelled with the title's verb, in the delete kind. Layout follows BT-8 and changes at 640 px, not 768. If the action fails, the line above the buttons uses that same verb: "Couldn't delete. Try again."
     - **Highest-risk deletes** (e.g. a client) also ask the user to type DELETE.
 - **PN-6** Retired 19 Dec 2026, now part of PN-2.
 - **PN-7 One send panel.** Every email or communication is sent from the shared send panel (`components/shared/send-email-panel/`), a side panel over the page you're on. Each kind of email (communication, treatment plan, report, crisis plan, pre-session questionnaire) is one entry in its registry. Send closes it and returns you to the page; with changes, leaving asks "Discard changes?" (PN-5). Opened from inside a record panel, it is the second panel. A guard stops screens building their own.
@@ -838,12 +838,12 @@ Saved information is shown with one shared component per kind, in `components/sh
 
 Every message a person sees is one of six kinds, drawn by one shared part. The look lives in `lib/ui/message-look.ts`. The wording lives in `lib/ui/message-words.ts`. A page never writes its own look or its own sentence. Colours come from `statusColours`. No part takes a `className`.
 
-- **MS-1 Fix this answer.** `FieldError`, drawn by `Field`, the date fields, and the assessment question panels. A red outline on the field or question, and one red line under it, which replaces the hint. Announced as it appears.
-- **MS-2 It didn't work.** `ActionError`, drawn by `ButtonRow`, or beside the control pressed when there is no row. One red line directly above the buttons. `ButtonRow` and `SaveRow` take the error as words. Announced as it appears. An error clears when the person tries again. If saving closes the form, there is no message.
-- **MS-3 Worth checking.** `Notice tone="attention"`. A yellow box at the top of what it is about. Optional heading and list. Never blocks.
-- **MS-4 Important to know.** `Notice tone="problem"`. The same box in red. Used only for a client who has opted out. A new use goes to Ben first.
-- **MS-5 Done, or working on it.** `StatusLine`. One small grey line where the person pressed. Announced politely. Never replaces an error.
-- **MS-6 Nothing here yet.** `EmptyLine`. One grey line. `RecordList` and `DetailList` draw it. The wording comes from `emptyList`. Not announced.
+- **MS-1 Fix this answer.** `FieldError`, drawn by `Field`, the date fields, and the assessment question panels. A red outline on the field or question, and one red line under it, which replaces the hint. The line uses `statusColours.problem.line`, the same red as the outline. Announced as it appears. Message lines stay off the printed page.
+- **MS-2 It didn't work.** `ActionError`, drawn by `ButtonRow` or `ActionWithMessage`. A form gives its error to its `ButtonRow` or `SaveRow`. `SidePanel`, `SidePanelFooter`, `RecordPanel`, the send panel and `ConfirmDialog` pass the error to that row. One red line directly above the buttons, 12 px above the row. A control that is not in a row uses `ActionWithMessage`, which draws the error or status line directly under the control. The line uses `statusColours.problem.line`. Several actions show one error, the latest. Announced as it appears. An error clears when the person presses again, and no old error shows while the action is running. If saving closes the form, there is no message. Message lines stay off the printed page.
+- **MS-3 Worth checking.** `Notice tone="attention"`. A yellow box at the top of what it is about. Optional heading and list. Never blocks. Off the printed page.
+- **MS-4 Important to know.** `Notice tone="problem"`. The same box in red, with dark text. Used only for a client who has opted out. A new use goes to Ben first. Off the printed page.
+- **MS-5 Done, or working on it.** `StatusLine`. One small grey line where the person pressed. A finished save says "Saved." Announced politely. Never replaces an error. Off the printed page.
+- **MS-6 Nothing here yet.** `EmptyLine`. One grey line. `RecordList` and `DetailList` draw it. The wording comes from `emptyList`. Not announced. Empty lines stay on the printed page.
 
 ## Appendix A: Known gaps
 
@@ -884,6 +884,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 27 Dec 2026 | MS-1 to MS-6, PN-2, PN-5, GU-9 | An error sits with the button that was pressed; one red for error lines; the message guard reads the code | MS.1.1 |
 | 27 Dec 2026 | MS-1 to MS-6, DT-4, FM-4, LS-2, AT-24, CP-6, GU-9 | Six kinds of message, one shared part, and one wording file | MS.1 |
 | 27 Dec 2026 | FD-4, FD-6, GU-9 | One answer row draws every circle and tick, level with the first line of the words | BT.1.4 |
 | 27 Dec 2026 | FD-7, FD-9, BT-2, PG-4, GU-9 | Locked fields stay grey; empty dropdown words are one grey; a group does not repeat its card title; every main button sits in a ButtonRow | BT.1.3 |

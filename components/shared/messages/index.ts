@@ -1,4 +1,6 @@
 export { ActionError } from "@/components/shared/messages/action-error"
+export { ActionWithMessage } from "@/components/shared/messages/action-with-message"
+export { useLatestError } from "@/components/shared/messages/latest-error"
 export { EmptyLine } from "@/components/shared/messages/empty-line"
 export { FieldError } from "@/components/shared/messages/field-error"
 export { Notice } from "@/components/shared/messages/notice"

@@ -1,6 +1,7 @@
 import Link from "next/link"
 import type { RefObject } from "react"
 
+import { ActionWithMessage } from "@/components/shared/messages"
 import { cn } from "@/lib/utils"
 
 /**
@@ -16,6 +17,7 @@ export function StartAssessmentRow({
   selected = false,
   selectableMode = false,
   disabled = false,
+  error,
   rowRef,
 }: {
   name: string
@@ -28,6 +30,7 @@ export function StartAssessmentRow({
   /** True when the Start page was opened with a valid `?preselect=`. */
   selectableMode?: boolean
   disabled?: boolean
+  error?: string | null
   rowRef?: RefObject<HTMLLIElement | null>
 }) {
   const rowClasses = cn(
@@ -51,27 +54,34 @@ export function StartAssessmentRow({
   )
 
   if (onClick) {
+    const button = (
+      <button
+        type="button"
+        disabled={disabled}
+        aria-pressed={selectableMode ? selected : undefined}
+        className={cn(rowClasses, disabled && "opacity-60")}
+        onClick={onClick}
+      >
+        {selectableMode ? (
+          <span
+            aria-hidden
+            className={cn(
+              "size-4 shrink-0 rounded-full border border-muted-foreground",
+              selected && "border-primary bg-primary"
+            )}
+          />
+        ) : null}
+        <span className="min-w-0 flex-1 font-medium">{name}</span>
+        {rightContent}
+      </button>
+    )
     return (
       <li ref={rowRef}>
-        <button
-          type="button"
-          disabled={disabled}
-          aria-pressed={selectableMode ? selected : undefined}
-          className={cn(rowClasses, disabled && "opacity-60")}
-          onClick={onClick}
-        >
-          {selectableMode ? (
-            <span
-              aria-hidden
-              className={cn(
-                "size-4 shrink-0 rounded-full border border-muted-foreground",
-                selected && "border-primary bg-primary"
-              )}
-            />
-          ) : null}
-          <span className="min-w-0 flex-1 font-medium">{name}</span>
-          {rightContent}
-        </button>
+        {error ? (
+          <ActionWithMessage pending={disabled} error={error} control={button} />
+        ) : (
+          button
+        )}
       </li>
     )
   }

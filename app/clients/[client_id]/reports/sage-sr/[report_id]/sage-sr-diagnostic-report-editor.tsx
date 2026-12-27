@@ -1,10 +1,11 @@
 "use client"
 
+import { SAVING } from "@/lib/ui/message-words"
+
 import { useActionState, useState, type ReactNode } from "react"
 
 import { DocumentTextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import { ActionError } from "@/components/shared/messages"
 import {
   finaliseSageDiagnosticReportAction,
   type FinaliseSageDiagnosticReportState,
@@ -251,14 +252,13 @@ export function SageSrDiagnosticReportEditor({
         </article>
       </div>
 
-      {state.error ? (
-        <ActionError>{state.error}</ActionError>
-      ) : null}
+      
 
       <ButtonRow
+          error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-          {pending ? "Saving…" : "Save as PDF"}
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save as PDF
         </Button>
         }
         secondary={

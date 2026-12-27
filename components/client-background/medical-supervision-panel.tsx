@@ -11,8 +11,8 @@ import { SingleChoiceField, SelectField } from "@/components/shared/fields"
 import { DetailLine, EmptyValue, ValueButton } from "@/components/shared/details"
 import { SidePanel } from "@/components/shared/side-panel"
 import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
-import { ActionError, EmptyLine } from "@/components/shared/messages"
-import { couldNot, emptyList } from "@/lib/ui/message-words"
+import { EmptyLine } from "@/components/shared/messages"
+import { couldNot, emptyList, ADDING } from "@/lib/ui/message-words"
 import {
   Dialog,
   DialogContent,
@@ -195,6 +195,7 @@ export function MedicalSupervisionPanel({
           dirty={dirty}
           saving={saving}
           onSave={() => void handleSave()}
+          error={error}
           onDismiss={onClose}
           returnFocusRef={returnFocusRef}
         >
@@ -244,9 +245,6 @@ export function MedicalSupervisionPanel({
               </div>
             ) : null}
 
-            {error ? (
-              <ActionError>{error}</ActionError>
-            ) : null}
           </div>
         </SidePanel>,
         document.body
@@ -283,11 +281,9 @@ export function MedicalSupervisionPanel({
                 + Add professional
               </Link>
             </p>
-            {addError ? (
-              <ActionError>{addError}</ActionError>
-            ) : null}
+            
           </div>
-          <ButtonRow
+          <ButtonRow error={addError}
             pending={addBusy}
             main={
               availableToAdd.length > 0 ? (
@@ -296,7 +292,7 @@ export function MedicalSupervisionPanel({
                   type="button"
                   disabled={!pendingProfessionalId}
                   pending={addBusy}
-                  pendingWords="Adding…"
+                  pendingWords={ADDING}
                   onClick={() => void handleAddProfessional()}
                 >
                   Add and select

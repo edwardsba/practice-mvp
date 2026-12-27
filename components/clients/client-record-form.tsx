@@ -1,9 +1,10 @@
 "use client"
 
+import { SAVING } from "@/lib/ui/message-words"
+
 import { startTransition, useActionState, useEffect, useRef, useState } from "react"
 
 import { createClient, type ClientFormState } from "@/app/clients/actions"
-import { ActionError } from "@/components/shared/messages"
 import {
   ControlledContactDetailsFields,
   type ContactDetailsClient,
@@ -214,13 +215,12 @@ export function ClientRecordForm({
             Show all details
           </Button>
         )}
-        {state.error ? (
-          <ActionError>{state.error}</ActionError>
-        ) : null}
+        
         <ButtonRow
+          error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={busy}>
-            {busy ? "Saving…" : "Save"}
+          <Button kind="main" type="submit" pending={busy} pendingWords={SAVING}>
+          Save
           </Button>
         }
         secondary={

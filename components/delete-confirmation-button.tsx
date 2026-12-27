@@ -1,5 +1,7 @@
 "use client"
 
+import { DELETING } from "@/lib/ui/message-words"
+
 import { useState } from "react"
 
 import { Button } from "@/components/shared/buttons"
@@ -51,7 +53,7 @@ export function DeleteConfirmationButton({
         type="button"
         disabled={isBlocked}
         pending={loading}
-        pendingWords="Deleting…"
+        pendingWords={DELETING}
         onClick={() => setOpen(true)}
       >
         {`Delete ${entityName}`}

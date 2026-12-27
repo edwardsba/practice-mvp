@@ -5,8 +5,8 @@ import { useState, type ComponentProps } from "react"
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { buttonLook } from "@/lib/ui/button-look"
-import { ActionError } from "@/components/shared/messages"
-import { working } from "@/lib/ui/message-words"
+import { ActionWithMessage } from "@/components/shared/messages"
+import { IMPORTING, requestNeverReachedServer, working } from "@/lib/ui/message-words"
 
 function ImportTrigger({ children, ...rest }: ComponentProps<"button">) {
   return (
@@ -164,7 +164,7 @@ export function ImportSageSrDialog({
         updateStatus(i, {
           state: "error",
           message:
-            "Request never reached the server — check your connection and try again.",
+            requestNeverReachedServer(),
         })
       }
     }
@@ -255,22 +255,28 @@ export function ImportSageSrDialog({
             <ul className="space-y-3 rounded-lg border p-3">
               {entries.map((entry, index) => (
                 <li key={`${entry.file.name}-${index}`} className="space-y-1 text-sm">
-                  <div className="truncate font-medium">{entry.file.name}</div>
-                  <div className="text-muted-foreground">
-                    {entry.status.state === "pending" ? "Ready to upload" : null}
-                    {entry.status.state === "uploading" ? working("Uploading") : null}
-                    {entry.status.state === "success" ? (
-                      <span className={cn(statusColours.done.text)}>
-                        {KIND_LABELS[entry.status.kind] ?? entry.status.kind}
-                        {entry.status.mergedIntoExisting
-                          ? " — merged"
-                          : " — imported"}
-                      </span>
-                    ) : null}
-                    {entry.status.state === "error" ? (
-                      <ActionError>{entry.status.message}</ActionError>
-                    ) : null}
-                  </div>
+                  {entry.status.state === "error" ? (
+                    <ActionWithMessage
+                      control={<div className="truncate font-medium">{entry.file.name}</div>}
+                      error={entry.status.message}
+                    />
+                  ) : (
+                    <>
+                      <div className="truncate font-medium">{entry.file.name}</div>
+                      <div className="text-muted-foreground">
+                        {entry.status.state === "pending" ? "Ready to upload" : null}
+                        {entry.status.state === "uploading" ? working("Uploading") : null}
+                        {entry.status.state === "success" ? (
+                          <span className={cn(statusColours.done.text)}>
+                            {KIND_LABELS[entry.status.kind] ?? entry.status.kind}
+                            {entry.status.mergedIntoExisting
+                              ? " — merged"
+                              : " — imported"}
+                          </span>
+                        ) : null}
+                      </div>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>
@@ -301,7 +307,7 @@ export function ImportSageSrDialog({
                 type="button"
                 disabled={entries.length === 0 || hasResults}
                 pending={importing}
-                pendingWords="Importing…"
+                pendingWords={IMPORTING}
                 onClick={handleImport}
               >
                 {`Import ${entries.length || ""} file${entries.length === 1 ? "" : "s"}`.trim()}

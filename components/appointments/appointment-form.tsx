@@ -1,6 +1,7 @@
 "use client"
 
-import { ActionError } from "@/components/shared/messages"
+import { SAVING } from "@/lib/ui/message-words"
+
 import {
   useActionState,
   useCallback,
@@ -434,16 +435,14 @@ export function AppointmentForm({
               value={notes}
               onChange={setNotes}
             />
-            {state.error ? (
-              <ActionError>{state.error}</ActionError>
-            ) : null}
+            
           </SectionCard>
         </SectionCards>
 
-        <ButtonRow
+        <ButtonRow error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-            {pending ? "Saving…" : "Save"}
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save
           </Button>
         }
         secondary={

@@ -1,5 +1,7 @@
 "use client"
 
+import { SUBMITTING } from "@/lib/ui/message-words"
+
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
@@ -722,7 +724,7 @@ export function ClientAssessmentForm({
                 kind="main"
                 type="button"
                 pending={loading}
-                pendingWords="Submitting…"
+                pendingWords={SUBMITTING}
                 onClick={() => void handleSend()}
               >
                 {primaryLabel}
@@ -738,7 +740,7 @@ export function ClientAssessmentForm({
                 kind="main"
                 type="button"
                 pending={loading}
-                pendingWords="Submitting…"
+                pendingWords={SUBMITTING}
                 onClick={() => void handleSend()}
               >
                 {primaryLabel}

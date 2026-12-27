@@ -1,5 +1,7 @@
 "use client"
 
+import { SAVING } from "@/lib/ui/message-words"
+
 import { UserMessage } from "@/lib/ui/user-message"
 import { useActionState, useState } from "react"
 
@@ -8,7 +10,6 @@ import { LongTextField, TextField, TickField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { emailChipLook } from "@/lib/ui/button-look"
 import { SectionCard } from "@/components/shared/section-card"
-import { ActionError } from "@/components/shared/messages"
 import {
   deleteEmailTemplate,
   upsertEmailTemplate,
@@ -109,7 +110,6 @@ export function EmailTemplateForm({
   )
   const systemTemplateNote = getSystemTemplateNote(templateKey)
   const [message, setMessage] = useState(initialValues?.message ?? "")
-  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const [state, formAction, pending] = useActionState(
     upsertEmailTemplate.bind(
@@ -262,14 +262,13 @@ export function EmailTemplateForm({
             />
           ) : null}
 
-          {state.error ? (
-            <ActionError>{state.error}</ActionError>
-          ) : null}
+          
 
           <ButtonRow
+          error={pending ? null : state.error}
             pending={pending}
             main={
-              <Button kind="main" type="submit" pending={pending} pendingWords="Saving…">
+              <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
                 Save
               </Button>
             }
@@ -280,22 +279,17 @@ export function EmailTemplateForm({
             }
           />
 
-          {deleteError ? (
-            <ActionError>{deleteError}</ActionError>
-          ) : null}
         </form>{initialValues?.emailTemplateId ? (
           <EntityDeleteSection
             kind="email_template"
             id={initialValues.emailTemplateId}
             deleteAction={async () => {
               if (!initialValues?.emailTemplateId || isProtectedTemplate) return
-              setDeleteError(null)
               const result = await deleteEmailTemplate(
                 practiceId,
                 initialValues.emailTemplateId
               )
               if (result?.error) {
-                setDeleteError(result.error)
                 throw new UserMessage(result.error)
               }
             }}

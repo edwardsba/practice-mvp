@@ -1,6 +1,17 @@
 "use client"
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react"
 import { ArrowLeft, X } from "lucide-react"
 
 import { Button, ButtonRow, IconButton } from "@/components/shared/buttons"
@@ -9,8 +20,24 @@ import {
   discardSectionFormCopy,
   resolveReturnFocusTarget,
 } from "@/lib/ui/section-form-panel"
+import { SAVING } from "@/lib/ui/message-words"
 import { sidePanelScrimClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
+
+/** Give a footer ButtonRow or SidePanelFooter the panel error. */
+function footerWithError(footer: ReactNode, error: string | null | undefined): ReactNode {
+  if (!error) return footer
+  if (!isValidElement(footer)) return footer
+  const element = footer as ReactElement<{ error?: string | null; children?: ReactNode }>
+  if (element.type === ButtonRow || element.type === SidePanelFooter) {
+    return cloneElement(element, { error: element.props.error ?? error })
+  }
+  const children = element.props.children
+  if (children == null) return footer
+  return cloneElement(element, {
+    children: Children.map(children, (child) => footerWithError(child, error)),
+  })
+}
 
 /**
  * Shared right-hand side panel (PN-2, FM-13).
@@ -34,6 +61,7 @@ export function SidePanel({
   context,
   children,
   footer,
+  error,
   returnFocusRef,
   dirty = false,
   saving = false,
@@ -54,6 +82,8 @@ export function SidePanel({
   context?: ReactNode
   children: ReactNode
   footer?: ReactNode
+  /** Save or load error. Drawn by the footer ButtonRow, above the buttons. */
+  error?: string | null
   /** Element that opened the panel — focus returns here on close. */
   returnFocusRef?: React.RefObject<HTMLElement | null>
   /** Section-form variant: true when any field has unsaved edits. */
@@ -238,13 +268,14 @@ export function SidePanel({
               <div className="sm:hidden">
                 <ButtonRow
                   pending={saving}
+                  error={saving ? null : error}
                   main={
                     <Button
                       kind="main"
                       type="button"
                       disabled={saveDisabled}
                       pending={saving}
-                      pendingWords="Saving…"
+                      pendingWords={SAVING}
                       onClick={onSave}
                     >
                       {saveLabel ?? "Save"}
@@ -255,13 +286,14 @@ export function SidePanel({
               <div className="hidden sm:block">
                 <ButtonRow
                   pending={saving}
+                  error={saving ? null : error}
                   main={
                     <Button
                       kind="main"
                       type="button"
                       disabled={saveDisabled}
                       pending={saving}
-                      pendingWords="Saving…"
+                      pendingWords={SAVING}
                       onClick={onSave}
                     >
                       {saveLabel ?? "Save"}
@@ -280,7 +312,11 @@ export function SidePanel({
               </div>
             </div>
           ) : footer ? (
-            <div className="shrink-0 border-t p-4">{footer}</div>
+            <div className="shrink-0 border-t p-4">{footerWithError(footer, saving ? null : error)}</div>
+          ) : error ? (
+            <div className="shrink-0 border-t p-4">
+              <ButtonRow error={saving ? null : error} />
+            </div>
           ) : null}
         </aside>
       </div>
@@ -315,6 +351,7 @@ export function SidePanelFooter({
   onRemove,
   onCancel,
   onSave,
+  error,
   className,
 }: {
   saving?: boolean
@@ -323,22 +360,24 @@ export function SidePanelFooter({
   onRemove?: () => void
   onCancel?: () => void
   onSave: () => void
+  error?: string | null
   className?: string
 }) {
   void className
   return (
     <ButtonRow
       pending={saving}
+      error={saving ? null : error}
       main={
         <Button
           kind="main"
           type="button"
           disabled={saveDisabled}
           pending={saving}
-          pendingWords="Saving…"
+          pendingWords={SAVING}
           onClick={onSave}
         >
-          {saveLabel === "Saving…" ? "Save" : saveLabel}
+          {saveLabel === SAVING ? "Save" : saveLabel}
         </Button>
       }
       secondary={

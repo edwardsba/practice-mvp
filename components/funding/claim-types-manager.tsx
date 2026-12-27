@@ -6,8 +6,7 @@ import { upsertClaimType, type FundingFormState } from "@/lib/actions/funding"
 import { TextField } from "@/components/shared/fields"
 import { RecordList } from "@/components/shared/record-list"
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import { ActionError } from "@/components/shared/messages"
-import { emptyList } from "@/lib/ui/message-words"
+import { SAVING, emptyList } from "@/lib/ui/message-words"
 
 export function ClaimTypesManager({
   practiceId,
@@ -66,17 +65,16 @@ function AddClaimTypeForm({ practiceId }: { practiceId: string }) {
         placeholder="e.g. Medicare"
         action={
           <ButtonRow
+            pending={pending}
+            error={state.error}
             main={
               <Button kind="main" type="submit" disabled={pending}>
-                {pending ? "Adding…" : "+ Add claim type"}
+                + Add claim type
               </Button>
             }
           />
         }
       />
-      {state.error ? (
-        <ActionError>{state.error}</ActionError>
-      ) : null}
     </form>
   )
 }
@@ -118,8 +116,8 @@ function EditClaimTypeForm({
         action={
           <ButtonRow
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-              Save
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save
             </Button>
         }
         secondary={

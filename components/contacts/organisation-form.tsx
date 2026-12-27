@@ -1,8 +1,9 @@
 "use client"
 
+import { SAVING } from "@/lib/ui/message-words"
+
 import { useActionState, useEffect, useRef, useState } from "react"
 
-import { ActionError } from "@/components/shared/messages"
 import type {
   ContactsFormState,
   SavedOrganisationSummary,
@@ -203,16 +204,14 @@ export function OrganisationForm({
               onChange={setWebsite}
             />
           </div>
-          {state.error ? (
-            <ActionError>{state.error}</ActionError>
-          ) : null}
+          
         </SectionCard>
       </SectionCards>
 
-      <ButtonRow
+      <ButtonRow error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-          {pending ? "Saving…" : "Save"}
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save
         </Button>
         }
         secondary={

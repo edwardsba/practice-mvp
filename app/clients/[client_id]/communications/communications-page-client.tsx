@@ -5,7 +5,8 @@ import { PageHeader } from "@/components/shared/page-header"
 import { useEffect, useState } from "react"
 
 import { CommunicationPreferencesCard } from "@/app/clients/[client_id]/communication-preferences-card"
-import { StatusLine } from "@/components/shared/messages"
+import { ActionWithMessage } from "@/components/shared/messages"
+import { emailSentTo } from "@/lib/ui/message-words"
 import { emptyList } from "@/lib/ui/message-words"
 import {
   DetailLine,
@@ -126,21 +127,22 @@ export function CommunicationsPageClient({
         title={clientName}
         summary={`${communications.length} communication${communications.length === 1 ? "" : "s"}`}
         action={
-          <ButtonRow
-            main={
-              <Button kind="main" type="button" onClick={() => setSendModalOpen(true)} disabled={!templateVariables}>
-                Send communication
-              </Button>
+          <ActionWithMessage
+            status={statusMessage}
+            control={
+              <ButtonRow
+                main={
+                  <Button kind="main" type="button" onClick={() => setSendModalOpen(true)} disabled={!templateVariables}>
+                    Send communication
+                  </Button>
+                }
+              />
             }
           />
         }
       />
 
       <CommunicationPreferencesCard clientId={clientId} preferences={preferences} />
-
-      {statusMessage ? (
-        <StatusLine>{statusMessage}</StatusLine>
-      ) : null}
 
       <RecordList
         page="/clients/[client_id]/communications"
@@ -278,7 +280,7 @@ export function CommunicationsPageClient({
           defaultAssessments={defaultAssessments}
           onSendComplete={({ sent, email }) => {
             if (sent) {
-              setStatusMessage(`Email sent to ${email}`)
+              setStatusMessage(emailSentTo(email))
             }
           }}
         />

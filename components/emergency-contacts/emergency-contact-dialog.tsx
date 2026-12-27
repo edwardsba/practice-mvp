@@ -1,9 +1,10 @@
 "use client"
 
+import { SAVING } from "@/lib/ui/message-words"
+
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect } from "react"
 
-import { ActionError } from "@/components/shared/messages"
 import {
   createEmergencyContact,
   deleteEmergencyContact,
@@ -86,10 +87,6 @@ export function EmergencyContactDialog({
             defaultValue={contact?.email ?? ""}
           />
 
-          {state.error ? (
-            <ActionError>{state.error}</ActionError>
-          ) : null}
-
           <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-end sm:justify-between">
             {contact ? (
               <div className="[&>div]:mt-0 [&>div]:border-0 [&>div]:pt-0">
@@ -112,8 +109,9 @@ export function EmergencyContactDialog({
             )}
             <ButtonRow
               pending={pending}
+              error={state.error}
               main={
-                <Button kind="main" type="submit" pending={pending} pendingWords="Saving…">
+                <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
                   Save
                 </Button>
               }

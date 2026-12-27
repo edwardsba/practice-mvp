@@ -4,7 +4,6 @@ import { useMemo, useState } from "react"
 
 import { DiscardChangesDialog } from "@/components/client-background/discard-changes-dialog"
 import { SingleChoiceField } from "@/components/shared/fields"
-import { ActionError } from "@/components/shared/messages"
 import {
   PersonFields,
   emptyPersonDraft,
@@ -216,10 +215,10 @@ export function NewPersonDraftForm({
             </Button>
           </div>
         ) : null}
-        {error ? <ActionError>{error}</ActionError> : null}
       </div>
       <RelationshipEditFooter
         saving={saving}
+        error={error}
         saveDisabled={!canSave || (Boolean(placementOptions?.length) && !placementValue)}
         onCancel={requestClose}
         onSave={() => void onSave(draft)}

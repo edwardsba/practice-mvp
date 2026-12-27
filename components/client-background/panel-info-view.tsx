@@ -73,13 +73,16 @@ export function PanelConnectedGroup({
 export function SidePanelInfoFooter({
   onEdit,
   extra,
+  error,
 }: {
   onEdit: () => void
   extra?: ReactNode
+  error?: string | null
 }) {
   return (
     <footer className="p-4">
       <ButtonRow
+        error={error}
         main={
           <Button kind="main" type="button" onClick={onEdit}>
             Edit

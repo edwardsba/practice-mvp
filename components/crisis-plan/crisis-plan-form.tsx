@@ -1,9 +1,11 @@
 "use client"
 
+import { GENERATING_PREVIEW } from "@/lib/ui/message-words"
+
 import { useActionState, useEffect, useState } from "react"
+import { useLatestError } from "@/components/shared/messages"
 import { useRouter } from "next/navigation"
 
-import { ActionError } from "@/components/shared/messages"
 import {
   previewCrisisPlan,
   saveCrisisPlan,
@@ -96,6 +98,11 @@ export function CrisisPlanForm({
       {} as SaveCrisisPlanAndSendState,
     )
 
+  const saveError = useLatestError([
+    saveState.error,
+    saveAndDownloadState.error,
+    saveAndSendState.error,
+  ])
   const [previewDismissed, setPreviewDismissed] = useState(false)
   const showPreviewModal = Boolean(previewState.pdfBase64) && !previewDismissed
 
@@ -239,14 +246,13 @@ export function CrisisPlanForm({
           </SectionCard>
         </SectionCards>
 
-        {previewState.error ? (
-          <ActionError>{previewState.error}</ActionError>
-        ) : null}
+        
 
         <ButtonRow
+          error={previewState.error}
         main={
-          <Button kind="main" type="submit" disabled={previewPending}>
-            {previewPending ? "Generating preview…" : "Finalise"}
+          <Button kind="main" type="submit" pending={previewPending} pendingWords={GENERATING_PREVIEW}>
+            Finalise
           </Button>
         }
         secondary={
@@ -276,17 +282,8 @@ export function CrisisPlanForm({
           saveAndSendLabel="Save and send"
           saveAndSendPending={saveAndSendPending}
           saveAndSendFormAction={saveAndSendFormAction}
+          error={saveError}
         />
-      ) : null}
-
-      {saveState.error ? (
-        <ActionError>{saveState.error}</ActionError>
-      ) : null}
-      {saveAndDownloadState.error ? (
-        <ActionError>{saveAndDownloadState.error}</ActionError>
-      ) : null}
-      {saveAndSendState.error ? (
-        <ActionError>{saveAndSendState.error}</ActionError>
       ) : null}
     </>
   )

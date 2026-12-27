@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "@/components/shared/buttons"
+import { copied as copiedWords } from "@/lib/ui/message-words"
 
 function formatExpiry(iso: string) {
   const date = new Date(iso)
@@ -52,7 +53,7 @@ export function QuestionnaireLinkPanel({
         Expires: {formatExpiry(expiresAt)}
       </p>
       <Button kind="secondary" type="button" onClick={onCopy}>
-        {copied ? "Copied" : "Copy link"}
+        {copied ? copiedWords() : "Copy link"}
       </Button>
     </div>
   )

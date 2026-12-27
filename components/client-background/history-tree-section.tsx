@@ -3,7 +3,6 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 
-import { ActionError } from "@/components/shared/messages"
 import { couldNot, emptyList } from "@/lib/ui/message-words"
 import {
   createEventAction,
@@ -899,13 +898,14 @@ export function HistoryTreeSection({
                 mode === "edit" ? (
                   <SidePanelFooter
                     saving={pending}
+                    error={error}
                     onCancel={cancel}
                     onSave={() => void save()}
                     saveLabel="Save"
                     onRemove={isNew ? undefined : () => void remove()}
                   />
                 ) : (
-                  <SidePanelInfoFooter onEdit={() => setMode("edit")} />
+                  <SidePanelInfoFooter error={error} onEdit={() => setMode("edit")} />
                 )
               }
             >
@@ -954,9 +954,6 @@ export function HistoryTreeSection({
                       lockContext
                     />
                   ) : null}
-                  {error ? (
-                    <ActionError>{error}</ActionError>
-                  ) : null}
                 </>
               ) : (
                 <>
@@ -983,9 +980,6 @@ export function HistoryTreeSection({
                     </>
                   ) : draft ? (
                     <PanelInfoFields groups={eventInfoGroups(draft)} />
-                  ) : null}
-                  {error ? (
-                    <ActionError>{error}</ActionError>
                   ) : null}
                 </>
               )}

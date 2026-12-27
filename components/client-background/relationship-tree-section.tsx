@@ -3,8 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 
-import { ActionError } from "@/components/shared/messages"
-import { couldNot } from "@/lib/ui/message-words"
+import { couldNot, notPlaced } from "@/lib/ui/message-words"
 import {
   deleteRelationshipBlockAction,
   moveBlockMemberAction,
@@ -1247,7 +1246,7 @@ function PersonPanel({
                 <PanelConnectedGroup
                   index={infoGroups.length}
                   links={connectedLinks}
-                  empty={block ? undefined : "Not placed"}
+                  empty={block ? undefined : notPlaced()}
                 />
                 {history.length > 0 ? (
                   <PanelGroup
@@ -1279,13 +1278,11 @@ function PersonPanel({
                 onChange={setDraft}
               />
             )}
-            {error ? (
-              <ActionError>{error}</ActionError>
-            ) : null}
           </div>
           {mode === "view" ? (
             <div className="border-t">
               <SidePanelInfoFooter
+                error={error}
                 onEdit={onEdit}
                 extra={
                   <Button kind="secondary" type="button" onClick={onStartMove}>
@@ -1298,6 +1295,7 @@ function PersonPanel({
             <div className="border-t">
               <RelationshipEditFooter
                 saving={saving}
+                error={error}
                 onRemove={() => void onRemove()}
                 onCancel={onCancel}
                 onSave={() => void onSave(draft)}
@@ -1470,18 +1468,16 @@ function BlockPanel({
             })}
           </div>
         )}
-        {error ? (
-          <ActionError>{error}</ActionError>
-        ) : null}
       </div>
       {mode === "view" ? (
         <div className="border-t">
-          <SidePanelInfoFooter onEdit={onEdit} />
+          <SidePanelInfoFooter error={error} onEdit={onEdit} />
         </div>
       ) : (
         <div className="border-t">
           <RelationshipEditFooter
             saving={saving}
+            error={error}
             onRemove={removable ? () => void onRemove() : undefined}
             onCancel={onCancel}
             onSave={() => void onSave(draft)}

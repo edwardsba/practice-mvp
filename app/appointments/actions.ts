@@ -5,7 +5,7 @@ import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 
 import { appointments, auditEvents, clients } from "@/db/schema"
-import { couldNot } from "@/lib/ui/message-words"
+import { cannotMarkCancelledNoShow, couldNot } from "@/lib/ui/message-words"
 import {
   appointmentSaveDetailsFlags,
   isClientsFirstAppointment,
@@ -449,7 +449,7 @@ export async function markAppointmentNoShow(
   )
   if (!appointment) throw new UserMessage("Appointment not found.")
   if (appointment.status === "cancelled") {
-    throw new UserMessage("Cannot mark a cancelled appointment as no-show.")
+    throw new UserMessage(cannotMarkCancelledNoShow())
   }
   if (appointment.status === "no_show") {
     throw new UserMessage("Appointment is already marked as no-show.")

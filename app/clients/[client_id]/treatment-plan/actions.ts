@@ -8,7 +8,7 @@ import { rangeError } from "@/lib/dates/range"
 import { commitTreatmentPlan } from "@/lib/treatment-plans/commit"
 import { buildTreatmentPlanFilename } from "@/lib/treatment-plans/filename"
 import { generateTreatmentPlanPdf } from "@/lib/treatment-plans/generate-pdf"
-import { couldNot } from "@/lib/ui/message-words"
+import { couldNot, savedButPdfFailed } from "@/lib/ui/message-words"
 import {
   loadTreatmentPlanForPractice,
   verifyClientInPractice,
@@ -215,7 +215,7 @@ export async function saveTreatmentPlanAndDownload(
   if (!uploadResult.ok) {
     return {
       error:
-        "Treatment plan was saved, but the PDF could not be generated. Use Download PDF on the plan to try again.",
+        savedButPdfFailed("Treatment plan", "plan"),
     }
   }
 

@@ -4,7 +4,8 @@ import type { ReactNode } from "react"
 import { startTransition, useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 
-import { ActionError } from "@/components/shared/messages"
+import { StatusLine, useLatestError } from "@/components/shared/messages"
+import { notesSavedAt, SAVING, GENERATING_PREVIEW } from "@/lib/ui/message-words"
 import {
   finaliseSessionNote,
   finaliseSessionNoteAndDownload,
@@ -62,6 +63,11 @@ export function SessionNoteEditorPanel({
   )
 
   const showPreviewModal = Boolean(previewState.pdfBase64) && !isFinalised
+  const pageError = useLatestError([saveError, previewState.error])
+  const finaliseError = useLatestError([
+    finaliseState.error,
+    finaliseAndDownloadState.error,
+  ])
 
   useEffect(() => {
     if (finaliseState.success) {
@@ -147,12 +153,13 @@ export function SessionNoteEditorPanel({
         <div className="no-print mt-6 space-y-2">
           <ButtonRow
             pending={savingNotes || previewPending}
+            error={pageError}
             main={
               <Button
                 kind="main"
                 type="button"
                 pending={previewPending}
-                pendingWords="Generating preview…"
+                pendingWords={GENERATING_PREVIEW}
                 onClick={handleReviewAndFinalise}
               >
                 Review and finalise
@@ -165,7 +172,7 @@ export function SessionNoteEditorPanel({
                   kind="secondary"
                   type="button"
                   pending={savingNotes}
-                  pendingWords="Saving…"
+                  pendingWords={SAVING}
                   onClick={handleSaveDraft}
                 >
                   Save draft
@@ -174,29 +181,17 @@ export function SessionNoteEditorPanel({
             }
           />
           {savedAt && !saveError ? (
-            <span className="text-sm text-muted-foreground">
-              Notes saved at{" "}
-              {savedAt.toLocaleTimeString("en-AU", {
-                hour: "numeric",
-                minute: "2-digit",
-                hour12: true,
-              })}
-            </span>
-          ) : null}
-          {saveError ? (
-            <ActionError>{saveError}</ActionError>
+            <StatusLine>
+              {notesSavedAt(
+                savedAt.toLocaleTimeString("en-AU", {
+                  hour: "numeric",
+                  minute: "2-digit",
+                  hour12: true,
+                }),
+              )}
+            </StatusLine>
           ) : null}
         </div>
-      ) : null}
-
-      {previewState.error ? (
-        <ActionError>{previewState.error}</ActionError>
-      ) : null}
-      {finaliseState.error ? (
-        <ActionError>{finaliseState.error}</ActionError>
-      ) : null}
-      {finaliseAndDownloadState.error ? (
-        <ActionError>{finaliseAndDownloadState.error}</ActionError>
       ) : null}
 
       <div className="no-print mt-6">{deleteSection}</div>
@@ -213,6 +208,7 @@ export function SessionNoteEditorPanel({
           saveAndDownloadLabel="Finalise and download"
           saveAndDownloadPending={finaliseAndDownloadPending}
           saveAndDownloadFormAction={finaliseAndDownloadFormAction}
+          error={finaliseError}
         />
       ) : null}
     </>

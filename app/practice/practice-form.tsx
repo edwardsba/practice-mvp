@@ -2,7 +2,8 @@
 
 import { useActionState } from "react"
 
-import { ActionError } from "@/components/shared/messages"
+import { StatusLine } from "@/components/shared/messages"
+import { SAVING, saved } from "@/lib/ui/message-words"
 import {
   updatePractice,
   type PracticeFormState,
@@ -10,7 +11,6 @@ import {
 import { TextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard } from "@/components/shared/section-card"
-import { doneSuccessMessageClass } from "@/lib/ui/status-colours"
 
 type Practice = {
   practiceName: string
@@ -98,16 +98,15 @@ export function PracticeForm({ practice }: { practice: Practice }) {
             label="Address"
             defaultValue={practice.address ?? ""}
           />
-          {state.error ? (
-            <ActionError>{state.error}</ActionError>
-          ) : null}
           {state.success ? (
-            <p className={doneSuccessMessageClass}>Practice details saved.</p>
+            <StatusLine>{saved()}</StatusLine>
           ) : null}
           <ButtonRow
+          pending={pending}
+          error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save"}
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+              Save
             </Button>
         }
         secondary={

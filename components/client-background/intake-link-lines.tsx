@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 
-import { ActionError } from "@/components/shared/messages"
+import { ActionWithMessage } from "@/components/shared/messages"
 import {
   ClientAnswerCrossButton,
   ClientAnswerLine,
@@ -55,6 +55,7 @@ export function IntakeLinkLines({
     ""
   )
   const [error, setError] = useState<string | null>(null)
+  const [errorField, setErrorField] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [mainConfirm, setMainConfirm] = useState<{
     name: string
@@ -194,12 +195,10 @@ export function IntakeLinkLines({
 
   return (
     <div className="space-y-2 py-2">
-      {error && !openItem ? <ActionError>{error}</ActionError> : null}
       {visible.map((item) => {
         const view = intakeLinkLineView(item)
-        return (
+        const line = (
           <ClientAnswerLine
-            key={item.fieldKey}
             state={view.state}
             text={view.text}
             actions={
@@ -209,6 +208,7 @@ export function IntakeLinkLines({
                   onClick={() => {
                     setBusy(true)
                     setError(null)
+                    setErrorField(item.fieldKey)
                     void undoIntakeLinkAction({
                       clientId,
                       fieldKey: item.fieldKey,
@@ -231,6 +231,7 @@ export function IntakeLinkLines({
                       setOpenItem(item)
                       setInsurerKind("")
                       setError(null)
+                      setErrorField(item.fieldKey)
                     }}
                   />
                   <ClientAnswerCrossButton
@@ -246,6 +247,14 @@ export function IntakeLinkLines({
                 </>
               )
             }
+          />
+        )
+        return (
+          <ActionWithMessage
+            key={item.fieldKey}
+            pending={busy}
+            error={error && !openItem && errorField === item.fieldKey ? error : null}
+            control={line}
           />
         )
       })}

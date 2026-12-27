@@ -141,3 +141,115 @@ export function answerAtLeastOne(): string {
 export function fallbackMessage(): string {
   return couldNot("save")
 }
+
+/** A save that finished. Every saved line says this. */
+export function saved(): string {
+  return "Saved."
+}
+
+export const SAVING = working("Saving")
+export const SENDING = working("Sending")
+export const SUBMITTING = working("Submitting")
+export const SIGNING_IN = working("Signing in")
+export const LOADING = working("Loading")
+export const DELETING = working("Deleting")
+export const ADDING = working("Adding")
+export const STARTING = working("Starting")
+export const PREPARING = working("Preparing")
+export const RUNNING = working("Running")
+export const CREATING = working("Creating")
+export const COMPLETING = working("Completing")
+export const CONFIRMING = working("Confirming")
+export const IMPORTING = working("Importing")
+export const UPLOADING = working("Uploading")
+export const GENERATING_PREVIEW = working("Generating preview")
+
+/** Confirm-dialog pending words use the title's own verb. */
+export function confirmingWords(confirmLabel: string): string {
+  const verb = confirmLabel.trim().split(/\s+/)[0] ?? confirmLabel
+  if (/e$/i.test(verb)) return working(`${verb.slice(0, -1)}ing`)
+  return working(`${verb}ing`)
+}
+
+export function copied(): string {
+  return "Copied"
+}
+
+export function emailSent(): string {
+  return "Email sent."
+}
+
+export function emailSentTo(address: string): string {
+  return `Email sent to ${address}.`
+}
+
+export function questionnaireEmailSent(): string {
+  return "Questionnaire email sent."
+}
+
+/** Confirm dialog failure uses the title's own verb. */
+export function couldNotConfirm(confirmLabel: string): string {
+  const verb = confirmLabel.trim().split(/\s+/)[0]?.toLowerCase() || "save"
+  return couldNot(verb)
+}
+
+export function previewDidNotLoad(): string {
+  return "Couldn\u2019t load the preview."
+}
+
+export function notPlaced(): string {
+  return "Not placed"
+}
+
+export function requestNeverReachedServer(): string {
+  return "Request never reached the server \u2014 check your connection and try again."
+}
+
+export function reloadAndTryAgain(what: string): string {
+  return sentence(`${what.trim()}. Reload the page and try again`)
+}
+
+export function questionnaireOptedOut(): string {
+  return "Not sent — this client has opted out of pre-session questionnaires."
+}
+
+export function questionnaireNoEmail(): string {
+  return "Not sent — this client has no email address on file."
+}
+
+export function emailFailedDownloadManually(): string {
+  return "Email failed — try Download PDF and send manually."
+}
+
+export function notesSavedAt(time: string): string {
+  return `Notes saved at ${time}`
+}
+
+export function automationsRan(reminders: number, batteries: number, errors: string[]): string {
+  const extra = errors.length > 0 ? ` Errors: ${errors.join(" ")}` : ""
+  return `Reminders sent: ${reminders}. Batteries sent: ${batteries}.${extra}`
+}
+
+export function answersChangedReload(): string {
+  return "The client's answers waiting in this section have changed. Reload the page and try again."
+}
+
+export function selfReportChangedReload(): string {
+  return "The client's self-report has changed since this page loaded. Reload the page and try again."
+}
+
+export function pdfCouldNotBeMade(): string {
+  return "The PDF couldn't be made. Please try again."
+}
+
+export function savedButPdfFailed(thing: string, place: string): string {
+  return `${thing} was saved, but the PDF could not be generated. Use Download PDF on the ${place} to try again.`
+}
+
+export function cannotMarkCancelledNoShow(): string {
+  return "Cannot mark a cancelled appointment as no-show."
+}
+
+export function dateCannotBeFuture(): string {
+  return "The date can't be in the future."
+}

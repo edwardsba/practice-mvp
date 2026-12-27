@@ -1,10 +1,10 @@
 "use client"
 
-import { emptyList } from "@/lib/ui/message-words"
+import { emptyList, SAVING } from "@/lib/ui/message-words"
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { createPracticeInline } from "@/app/practice/actions"
-import { ActionError, EmptyLine } from "@/components/shared/messages"
+import { EmptyLine } from "@/components/shared/messages"
 import {
   upsertMembership,
   deleteMembership,
@@ -150,13 +150,12 @@ export function MembershipForm({
               label="Timezone"
               defaultValue="Australia/Sydney"
             />
-            {createState.error ? (
-              <ActionError>{createState.error}</ActionError>
-            ) : null}
+            
             <ButtonRow
+          error={createState.error}
         main={
           <Button kind="main" type="submit" disabled={createPending}>
-                {createPending ? "Creating…" : "Create practice"}
+                Create practice
               </Button>
         }
         secondary={
@@ -331,14 +330,13 @@ export function MembershipForm({
             </AddButton>
           </div>
 
-          {state.error ? (
-            <ActionError>{state.error}</ActionError>
-          ) : null}
+          
 
           <ButtonRow
+          error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save"}
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save
             </Button>
         }
         secondary={

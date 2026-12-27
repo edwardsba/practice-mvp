@@ -5,7 +5,6 @@ import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { ChevronRight } from "lucide-react"
 
-import { ActionError } from "@/components/shared/messages"
 import { couldNot } from "@/lib/ui/message-words"
 import {
   deleteRelationshipBlockAction,
@@ -532,6 +531,7 @@ function WhoRaisedYouPanel({
       dirty={dirty}
       saving={saving}
       onSave={() => void handleSave()}
+      error={error}
       onDismiss={onClose}
     >
       <div className="space-y-3 pb-4">
@@ -587,9 +587,6 @@ function WhoRaisedYouPanel({
           )
         })}
 
-        {error ? (
-          <ActionError>{error}</ActionError>
-        ) : null}
       </div>
     </SidePanel>,
     document.body
@@ -657,6 +654,7 @@ function BiologicalParentsStatusPanel({
       dirty={dirty}
       saving={saving}
       onSave={() => void handleSave()}
+      error={error}
       onDismiss={onClose}
     >
       <div className="space-y-5 pb-4">
@@ -704,9 +702,6 @@ function BiologicalParentsStatusPanel({
           onChange={(endedOn) => setDraft((current) => ({ ...current, endedOn }))}
         />
 
-        {error ? (
-          <ActionError>{error}</ActionError>
-        ) : null}
       </div>
     </SidePanel>,
     document.body
@@ -770,6 +765,7 @@ function ArrangementEditPanel({
           dirty={dirty}
           saving={saving}
           onSave={() => void handleSave()}
+          error={error}
           onDismiss={onClose}
         >
           <div className="space-y-5 pb-4">
@@ -777,9 +773,6 @@ function ArrangementEditPanel({
             <div className="border-t pt-4">
               <RemoveEntry entry={title} disabled={saving} onClick={() => setConfirmRemove(true)} />
             </div>
-            {error ? (
-              <ActionError>{error}</ActionError>
-            ) : null}
           </div>
         </SidePanel>,
         document.body
@@ -941,6 +934,7 @@ function CaregiverPersonEditPanel({
       dirty={dirty}
       saving={saving}
       onSave={() => void handleSave()}
+      error={error}
       onDismiss={onClose}
     >
       <div className="space-y-5 pb-4">
@@ -966,9 +960,6 @@ function CaregiverPersonEditPanel({
           onChange={setDraft}
         />
 
-        {error ? (
-          <ActionError>{error}</ActionError>
-        ) : null}
       </div>
     </SidePanel>,
     document.body

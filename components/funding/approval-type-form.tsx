@@ -1,8 +1,9 @@
 "use client"
 
+import { SAVING } from "@/lib/ui/message-words"
+
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { ActionError } from "@/components/shared/messages"
 import {
   upsertFundingApprovalType,
   type FundingFormState,
@@ -211,14 +212,13 @@ export function ApprovalTypeForm({
             </AddButton>
           </div>
 
-          {state.error ? (
-            <ActionError>{state.error}</ActionError>
-          ) : null}
+          
 
           <ButtonRow
+          error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save"}
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save
             </Button>
         }
         secondary={

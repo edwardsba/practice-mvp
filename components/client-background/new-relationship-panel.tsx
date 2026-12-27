@@ -7,7 +7,6 @@ import { DiscardChangesDialog } from "@/components/client-background/discard-cha
 import { SingleChoiceField, TextField } from "@/components/client-background/fields"
 import { FlexibleDateField } from "@/components/shared/date-fields"
 import { RelationshipEditFooter } from "@/components/client-background/relationship-edit-footer"
-import { ActionError } from "@/components/shared/messages"
 import {
   BlockFields,
   PanelGroup,
@@ -187,10 +186,10 @@ export function NewRelationshipPanel({
           </PanelGroup>
         ) : null}
 
-        {error ? <ActionError>{error}</ActionError> : null}
       </div>
       <RelationshipEditFooter
         saving={saving}
+        error={error}
         saveDisabled={!canSave}
         onCancel={requestClose}
         onSave={() =>

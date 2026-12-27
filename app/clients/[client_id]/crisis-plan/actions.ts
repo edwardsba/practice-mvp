@@ -9,7 +9,7 @@ import { generateAndStoreCrisisPlanPdf } from "@/lib/crisis-plan/generate-pdf"
 import { buildCrisisPlanFilename } from "@/lib/crisis-plan/filename"
 import { generateCrisisPlanPdf } from "@/lib/crisis-plan/pdf-document"
 import { commitCrisisPlan } from "@/lib/crisis-plans/commit"
-import { couldNot } from "@/lib/ui/message-words"
+import { couldNot, savedButPdfFailed } from "@/lib/ui/message-words"
 import {
   loadCrisisPlanForPractice,
   loadEmergencyContacts,
@@ -228,7 +228,7 @@ export async function saveCrisisPlanAndDownload(
   } catch {
     return {
       error:
-        "Crisis plan was saved, but the PDF could not be generated. Use Download PDF on the plan to try again.",
+        savedButPdfFailed("Crisis plan", "plan"),
     }
   }
 

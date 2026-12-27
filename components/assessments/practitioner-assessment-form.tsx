@@ -1,5 +1,7 @@
 "use client"
 
+import { SUBMITTING } from "@/lib/ui/message-words"
+
 import { unstable_rethrow, useRouter } from "next/navigation"
 import {
   Suspense,
@@ -520,7 +522,7 @@ function PractitionerAssessmentFormInner({
               kind="main"
               type="button"
               pending={pending}
-              pendingWords="Submitting…"
+              pendingWords={SUBMITTING}
               onClick={handleSubmit}
             >
               Submit

@@ -7,7 +7,7 @@ import { redirect } from "next/navigation"
 
 import { appointments, auditEvents, clients, sessionNotes } from "@/db/schema"
 import { loadAppointmentForPractice } from "@/lib/appointments/load"
-import { couldNot, enter } from "@/lib/ui/message-words"
+import { couldNot, enter, savedButPdfFailed } from "@/lib/ui/message-words"
 import {
   todayDateString,
 } from "@/lib/appointments/format"
@@ -346,7 +346,7 @@ export async function finaliseSessionNoteAndDownload(
   if (!uploadResult.ok) {
     return {
       error:
-        "Session note was saved, but the PDF could not be generated. Use Download PDF on the note to try again.",
+        savedButPdfFailed("Session note", "note"),
     }
   }
 

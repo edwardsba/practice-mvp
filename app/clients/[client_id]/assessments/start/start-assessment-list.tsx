@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation"
 import { startBackgroundInterviewAction } from "@/app/clients/[client_id]/background/actions"
 import { StartAssessmentRow } from "@/app/clients/[client_id]/assessments/start/start-assessment-row"
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import { ActionError } from "@/components/shared/messages"
 import { couldNot } from "@/lib/ui/message-words"
 import {
   BACKGROUND_INTERVIEW_START_CODE,
@@ -136,6 +135,7 @@ export function StartAssessmentList({
           name={row.assessmentName}
           status={row.status}
           disabled={pending}
+          error={error}
           onClick={() => void launchBackgroundInterview()}
         />
       )
@@ -163,10 +163,6 @@ export function StartAssessmentList({
 
   return (
     <div className={cn(selectableMode && "pb-24")}>
-      {error && !selectableMode ? (
-        <ActionError>{error}</ActionError>
-      ) : null}
-
       <section className="mb-8 space-y-3">
         <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
           Practitioner assessments
@@ -189,6 +185,7 @@ export function StartAssessmentList({
         <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto max-w-3xl">
             <ButtonRow
+              pending={pending}
               error={error}
               main={
                 <Button kind="main" type="button" disabled={pending} onClick={() => void launchRow(selectedRow)}>

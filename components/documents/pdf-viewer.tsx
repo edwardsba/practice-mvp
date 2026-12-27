@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react"
 import type * as PdfJsLib from "pdfjs-dist"
 
-import { StatusLine } from "@/components/shared/messages"
-import { working } from "@/lib/ui/message-words"
+import { ActionWithMessage, StatusLine } from "@/components/shared/messages"
+import { previewDidNotLoad, working } from "@/lib/ui/message-words"
 import { pdfViewerPageClass } from "@/lib/ui/status-colours"
 import { logError } from "@/lib/log-error"
 import { InternalError } from "@/lib/ui/user-message"
@@ -198,17 +198,23 @@ export function PdfViewer({
       )}
     >
       {status === "error" ? (
-        <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted-foreground">
-          <p>Couldn&apos;t load the preview.</p>
-          {downloadUrl ? (
-            <a
-              href={downloadUrl}
-              download={title ? `${title}.pdf` : "document.pdf"}
-              className="text-primary underline"
-            >
-              Download the PDF instead
-            </a>
-          ) : null}
+        <div className="flex h-full flex-col items-center justify-center gap-2 p-6">
+          <ActionWithMessage
+            error={previewDidNotLoad()}
+            control={
+              downloadUrl ? (
+                <a
+                  href={downloadUrl}
+                  download={title ? `${title}.pdf` : "document.pdf"}
+                  className="text-primary underline"
+                >
+                  Download the PDF instead
+                </a>
+              ) : (
+                <span />
+              )
+            }
+          />
         </div>
       ) : (
         <div className="mx-auto flex flex-col items-center gap-4 p-4">

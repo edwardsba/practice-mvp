@@ -1,9 +1,10 @@
 "use client"
 
-import { emptyList } from "@/lib/ui/message-words"
+import { emptyList, SAVING } from "@/lib/ui/message-words"
 import { useActionState, useEffect, useState } from "react"
 
-import { ActionError, EmptyLine } from "@/components/shared/messages"
+import { ActionWithMessage, EmptyLine, StatusLine } from "@/components/shared/messages"
+import { saved, UPLOADING } from "@/lib/ui/message-words"
 import {
   updatePractitionerProfile,
   type PractitionerFormState,
@@ -13,7 +14,6 @@ import { FileField, LongTextField, SingleChoiceField, TextField } from "@/compon
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard } from "@/components/shared/section-card"
 import { formatTimeForInput } from "@/lib/dates/time"
-import { doneSuccessMessageClass } from "@/lib/ui/status-colours"
 
 type Profile = {
   title: string | null
@@ -182,23 +182,24 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
               ) : (
                 <EmptyLine>{emptyList("signature image uploaded", { yet: false })}</EmptyLine>
               )}
-              <FileField
-                id="signature_image"
-                label="Signature image"
-                accept="image/png,image/jpeg,image/webp"
-                disabled={sigUploading}
-                onChange={(files) => {
-                  const file = files?.[0]
-                  if (!file) return
-                  void handleSignatureUpload(file)
-                }}
+              <ActionWithMessage
+                pending={sigUploading}
+                error={sigError}
+                status={sigUploading ? UPLOADING : null}
+                control={
+                  <FileField
+                    id="signature_image"
+                    label="Signature image"
+                    accept="image/png,image/jpeg,image/webp"
+                    disabled={sigUploading}
+                    onChange={(files) => {
+                      const file = files?.[0]
+                      if (!file) return
+                      void handleSignatureUpload(file)
+                    }}
+                  />
+                }
               />
-              {sigUploading ? (
-                <p className="text-xs text-muted-foreground">Uploading…</p>
-              ) : null}
-              {sigError ? (
-                <ActionError>{sigError}</ActionError>
-              ) : null}
               <p className="text-xs text-muted-foreground">
                 PNG, JPEG or WebP, max 2MB. White or transparent background
                 recommended.
@@ -243,16 +244,14 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
             />
           </div>
 
-          {state.error ? (
-            <ActionError>{state.error}</ActionError>
-          ) : null}
+          
           {state.success ? (
-            <p className={doneSuccessMessageClass}>Profile saved.</p>
+            <StatusLine>{saved()}</StatusLine>
           ) : null}
-          <ButtonRow
+          <ButtonRow pending={pending} error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save"}
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save
             </Button>
         }
         secondary={

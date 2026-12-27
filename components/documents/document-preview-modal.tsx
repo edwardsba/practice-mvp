@@ -2,6 +2,7 @@
 
 import { PdfViewer } from "@/components/documents/pdf-viewer"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { SAVING } from "@/lib/ui/message-words"
 
 function HiddenFields({ fields }: { fields?: Record<string, string> }) {
   if (!fields) return null
@@ -30,6 +31,7 @@ export function DocumentPreviewModal({
   saveAndSendLabel = "Save and send",
   saveAndSendPending,
   saveAndSendFormAction,
+  error,
 }: {
   title: string
   description: string
@@ -46,6 +48,7 @@ export function DocumentPreviewModal({
   saveAndSendLabel?: string
   saveAndSendPending?: boolean
   saveAndSendFormAction?: (formData: FormData) => void
+  error?: string | null
 }) {
   const anyPending =
     savePending || Boolean(saveAndDownloadPending) || Boolean(saveAndSendPending)
@@ -59,6 +62,7 @@ export function DocumentPreviewModal({
         </div>
         <ButtonRow
           pending={anyPending}
+          error={anyPending ? null : error}
           main={
             <form action={saveFormAction}>
               <HiddenFields fields={hiddenFields} />
@@ -66,7 +70,7 @@ export function DocumentPreviewModal({
                 kind="main"
                 type="submit"
                 pending={savePending}
-                pendingWords="Saving…"
+                pendingWords={SAVING}
               >
                 {saveLabel}
               </Button>
@@ -80,7 +84,7 @@ export function DocumentPreviewModal({
                   kind="secondary"
                   type="submit"
                   pending={Boolean(saveAndDownloadPending)}
-                  pendingWords="Saving…"
+                  pendingWords={SAVING}
                 >
                   {saveAndDownloadLabel}
                 </Button>
@@ -93,7 +97,7 @@ export function DocumentPreviewModal({
                   kind="secondary"
                   type="submit"
                   pending={Boolean(saveAndSendPending)}
-                  pendingWords="Saving…"
+                  pendingWords={SAVING}
                 >
                   {saveAndSendLabel}
                 </Button>

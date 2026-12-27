@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto"
 
 import { and, desc, eq, inArray, isNull } from "drizzle-orm"
 
-import { couldNot } from "@/lib/ui/message-words"
+import { answersChangedReload, couldNot } from "@/lib/ui/message-words"
 import {
   auditEvents,
   assessmentDefinitions,
@@ -2140,7 +2140,7 @@ export async function confirmInterviewSection(input: {
         if (counts.clientChanges > 0) {
           return {
             error:
-              "The client's answers waiting in this section have changed. Reload the page and try again.",
+              answersChangedReload(),
           }
         }
       } else if (section.number === 11) {
@@ -2166,7 +2166,7 @@ export async function confirmInterviewSection(input: {
         if (counts.clientChanges > 0) {
           return {
             error:
-              "The client's answers waiting in this section have changed. Reload the page and try again.",
+              answersChangedReload(),
           }
         }
       }
@@ -2792,7 +2792,7 @@ export async function tickHistoryEntry(input: {
   const entry = suggestions.history?.[parsed.screeningKey]?.entries?.[parsed.index]
   if (!entry) {
     return {
-      error: "The client's answers waiting in this section have changed. Reload the page and try again.",
+      error: answersChangedReload(),
     }
   }
   const question = HISTORY_QUESTIONS[parsed.screeningKey as HistoryQuestionKey]

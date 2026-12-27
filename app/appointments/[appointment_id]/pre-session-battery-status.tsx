@@ -4,8 +4,8 @@ import { useState } from "react"
 
 import { Button } from "@/components/shared/buttons"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
-import { ActionError, StatusLine } from "@/components/shared/messages"
-import { couldNot } from "@/lib/ui/message-words"
+import { ActionWithMessage } from "@/components/shared/messages"
+import { couldNot, questionnaireEmailSent, questionnaireNoEmail, questionnaireOptedOut } from "@/lib/ui/message-words"
 
 export function PreSessionBatteryStatus({
   appointmentId,
@@ -23,19 +23,20 @@ export function PreSessionBatteryStatus({
   if (sentAtLabel) return null
 
   return (
-    <div className="space-y-1">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button kind="secondary" type="button" onClick={() => {
+    <>
+      <ActionWithMessage
+        control={
+          <Button kind="secondary" type="button" onClick={() => {
             setMessage(null)
             setModalOpen(true)
           }}
-        >
-          Send pre-session questionnaire
-        </Button>
-        {message ? (
-          isError ? <ActionError>{message}</ActionError> : <StatusLine>{message}</StatusLine>
-        ) : null}
-      </div>
+          >
+            Send pre-session questionnaire
+          </Button>
+        }
+        error={isError ? message : null}
+        status={!isError ? message : null}
+      />
 
       <SendEmailPanel
         kind="pre_session"
@@ -45,13 +46,13 @@ export function PreSessionBatteryStatus({
         onSendComplete={(result) => {
           if (result.sent) {
             setIsError(false)
-            setMessage("Questionnaire email sent.")
+            setMessage(questionnaireEmailSent())
           } else if (result.skipped && result.reason) {
             setIsError(true)
             setMessage(
               result.reason === "opted_out"
-                ? "Not sent — this client has opted out of pre-session questionnaires."
-                : "Not sent — this client has no email address on file."
+                ? questionnaireOptedOut()
+                : questionnaireNoEmail()
             )
           } else {
             setIsError(true)
@@ -59,6 +60,6 @@ export function PreSessionBatteryStatus({
           }
         }}
       />
-    </div>
+    </>
   )
 }

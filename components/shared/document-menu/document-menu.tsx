@@ -1,13 +1,13 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { createPortal } from "react-dom"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { Menu } from "lucide-react"
 
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { cardCornerIconLook } from "@/lib/ui/button-look"
-import { StatusLine } from "@/components/shared/messages"
+import { ActionWithMessage } from "@/components/shared/messages"
+import { emailFailedDownloadManually, emailSent, emailSentTo } from "@/lib/ui/message-words"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -82,7 +82,7 @@ export function DocumentMenu({
   const [menuOpen, setMenuOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(Boolean(autoOpenSend && send && !sendDisabledReason))
   const [status, setStatus] = useState<string | null>(null)
-  const [statusHost, setStatusHost] = useState<HTMLElement | null>(null)
+  const [statusIsError, setStatusIsError] = useState(false)
 
   const showSend = Boolean(sendLabel)
   const showDownload = Boolean(downloadHref)
@@ -95,18 +95,6 @@ export function DocumentMenu({
     return () => window.clearTimeout(timer)
   }, [status])
 
-  useLayoutEffect(() => {
-    if (!hasItems) return
-    const card = triggerRef.current?.closest("[data-slot='card']")
-    if (!(card instanceof HTMLElement) || !card.parentElement) return
-    const host = document.createElement("div")
-    card.insertAdjacentElement("afterend", host)
-    setStatusHost(host)
-    return () => {
-      host.remove()
-      setStatusHost(null)
-    }
-  }, [hasItems])
 
   if (!hasItems) return null
 
@@ -129,10 +117,11 @@ export function DocumentMenu({
         treatmentPlanId={send.treatmentPlanId}
         templateVariables={send.templateVariables}
         onSendComplete={({ sent }) => {
+          setStatusIsError(!sent)
           setStatus(
             sent
-              ? (sentMessage?.(send.to) ?? `Email sent to ${send.to}`)
-              : (failedMessage ?? "Email failed — try Download PDF and send manually.")
+              ? (sentMessage?.(send.to) ?? emailSentTo(send.to))
+              : (failedMessage ?? emailFailedDownloadManually())
           )
         }}
       />
@@ -150,10 +139,11 @@ export function DocumentMenu({
         crisisPlanId={send.crisisPlanId}
         templateVariables={send.templateVariables}
         onSendComplete={({ sent }) => {
+          setStatusIsError(!sent)
           setStatus(
             sent
-              ? (sentMessage?.(send.to) ?? `Email sent to ${send.to}`)
-              : (failedMessage ?? "Email failed — try Download PDF and send manually.")
+              ? (sentMessage?.(send.to) ?? emailSentTo(send.to))
+              : (failedMessage ?? emailFailedDownloadManually())
           )
         }}
       />
@@ -173,23 +163,24 @@ export function DocumentMenu({
         templateVariables={send.templateVariables}
         sendEndpoint={send.sendEndpoint}
         onSendComplete={({ sent }) => {
+          setStatusIsError(!sent)
           setStatus(
             sent
               ? (sentMessage?.(send.defaultTo) ??
-                (send.defaultTo ? `Email sent to ${send.defaultTo}` : "Email sent."))
-              : (failedMessage ?? "Email failed — try Download PDF and send manually.")
+                (send.defaultTo ? emailSentTo(send.defaultTo) : emailSent()))
+              : (failedMessage ?? emailFailedDownloadManually())
           )
         }}
       />
     )
   }
 
-  const statusLine = status ? (
-    <StatusLine>{status}</StatusLine>
-  ) : null
-
   return (
     <>
+      <ActionWithMessage
+        error={statusIsError ? status : null}
+        status={!statusIsError ? status : null}
+        control={
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild ref={triggerRef}>
           <MenuTriggerButton label={label} />
@@ -225,8 +216,9 @@ export function DocumentMenu({
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
+        }
+      />
       {panel}
-      {statusLine && statusHost ? createPortal(statusLine, statusHost) : statusLine}
     </>
   )
 }

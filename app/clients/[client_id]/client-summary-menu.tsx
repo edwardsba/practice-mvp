@@ -4,7 +4,8 @@ import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 
 import { createDraftSessionNote } from "@/app/session-notes/actions"
-import { StatusLine } from "@/components/shared/messages"
+import { ActionWithMessage } from "@/components/shared/messages"
+import { emailSentTo, PREPARING } from "@/lib/ui/message-words"
 import {
   exportSessionNotePdfs,
   type ExportSessionNotesState,
@@ -30,8 +31,17 @@ import { formatSessionNoteDate } from "@/lib/session-notes/format"
 
 const exportInitial: ExportSessionNotesState = {}
 
-function ClientMenu({ menuContent }: { menuContent: ReactNode }) {
+function ClientMenu({
+  menuContent,
+  status,
+}: {
+  menuContent: ReactNode
+  status?: string | null
+}) {
   return (
+    <ActionWithMessage
+      status={status}
+      control={
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <MenuTriggerButton label="Client menu" />
@@ -40,6 +50,8 @@ function ClientMenu({ menuContent }: { menuContent: ReactNode }) {
         {menuContent}
       </DropdownMenuContent>
     </DropdownMenu>
+      }
+    />
   )
 }
 
@@ -134,7 +146,7 @@ export function ClientSummaryPanel({
             void handleExport()
           }}
         >
-          {exportPending ? "Preparing…" : "Export session notes"}
+          {exportPending ? PREPARING : "Export session notes"}
         </DropdownMenuItem>
       </DropdownMenuGroup>
 
@@ -176,14 +188,10 @@ export function ClientSummaryPanel({
     <>
       <SectionCard
         title="Summary"
-        corner={<ClientMenu menuContent={menuContent} />}
+        corner={<ClientMenu menuContent={menuContent} status={statusMessage} />}
       >
         {children}
       </SectionCard>
-
-      {statusMessage ? (
-        <StatusLine>{statusMessage}</StatusLine>
-      ) : null}
 
       {exportState.links && exportState.links.length > 0 ? (
         <ul className="space-y-1 px-1">
@@ -215,7 +223,7 @@ export function ClientSummaryPanel({
           defaultAssessments={defaultAssessments}
           onSendComplete={({ sent, email }) => {
             if (sent) {
-              setStatusMessage(`Email sent to ${email}`)
+              setStatusMessage(emailSentTo(email))
             }
           }}
         />

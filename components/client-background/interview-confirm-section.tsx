@@ -1,5 +1,7 @@
 "use client"
 
+import { CONFIRMING } from "@/lib/ui/message-words"
+
 import { useState } from "react"
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
@@ -54,7 +56,7 @@ export function InterviewConfirmSection({
             kind="main"
             type="button"
             pending={confirming}
-            pendingWords="Confirming…"
+            pendingWords={CONFIRMING}
             onClick={handleClick}
           >
             {accepting

@@ -1,5 +1,7 @@
 "use client"
 
+import { SAVING } from "@/lib/ui/message-words"
+
 import { useActionState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 
@@ -7,7 +9,6 @@ import { SingleChoiceField, TextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard } from "@/components/shared/section-card"
 import { upsertReportType } from "@/lib/actions/report-types"
-import { ActionError } from "@/components/shared/messages"
 import {
   DEFAULT_TEMPLATE_KEY,
   REPORT_TEMPLATE_LABELS,
@@ -60,14 +61,13 @@ export function ReportTypeForm({
             }))}
           />
 
-          {state.error ? (
-            <ActionError>{state.error}</ActionError>
-          ) : null}
+          
 
           <ButtonRow
+          error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save"}
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save
             </Button>
         }
         secondary={

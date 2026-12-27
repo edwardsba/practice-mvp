@@ -1,7 +1,7 @@
 "use client"
 
-import { couldNot, working, emptyList } from "@/lib/ui/message-words"
-import { ActionError, StatusLine, EmptyLine } from "@/components/shared/messages"
+import { SAVING, couldNot, working, emptyList, GENERATING_PREVIEW } from "@/lib/ui/message-words"
+import { ActionWithMessage, StatusLine, EmptyLine, useLatestError } from "@/components/shared/messages"
 import {
   useActionState,
   useCallback,
@@ -278,6 +278,12 @@ export function ReportForm({
     {} as FinaliseReportAndSendState,
   )
   const [previewDismissed, setPreviewDismissed] = useState(false)
+  const draftError = useLatestError([saveState.error, previewState.error])
+  const finaliseError = useLatestError([
+    finaliseState.error,
+    finaliseAndDownloadState.error,
+    finaliseAndSendState.error,
+  ])
   const showPreviewModal = Boolean(previewState.pdfBase64) && !previewDismissed
 
   const selectedApproval =
@@ -933,7 +939,10 @@ export function ReportForm({
                 allowNone
               />
               {sagePreviewError ? (
-                <ActionError>{sagePreviewError}</ActionError>
+                <ActionWithMessage
+                  control={<p className="text-sm text-muted-foreground">Preview</p>}
+                  error={sagePreviewError}
+                />
               ) : null}
             </SectionCard>
           ) : isReferralAck || isBackground ? null : (
@@ -1014,7 +1023,10 @@ export function ReportForm({
                     </p>
                   )}
                   {previewError ? (
-                    <ActionError>{previewError}</ActionError>
+                    <ActionWithMessage
+                      control={<p className="text-sm text-muted-foreground">Preview</p>}
+                      error={previewError}
+                    />
                   ) : null}
                 </SectionCard>
               ) : (
@@ -1029,7 +1041,10 @@ export function ReportForm({
                     onEndChange={handleEndChange}
                   />
                   {previewError ? (
-                    <ActionError>{previewError}</ActionError>
+                    <ActionWithMessage
+                      control={<p className="text-sm text-muted-foreground">Preview</p>}
+                      error={previewError}
+                    />
                   ) : null}
                 </SectionCard>
               )}
@@ -1080,21 +1095,20 @@ export function ReportForm({
               </div>
             ) : (
               <SectionCard>
-                <ActionError>
-                  {sagePreviewError ?? couldNot("load", "a preview for the selected imports")}
-                </ActionError>
+                <ActionWithMessage
+                  control={<p className="text-sm text-muted-foreground">Preview</p>}
+                  error={sagePreviewError ?? couldNot("load", "a preview for the selected imports")}
+                />
               </SectionCard>
             )}
           </SectionCards>
 
-          {sageSaveState.error ? (
-            <ActionError>{sageSaveState.error}</ActionError>
-          ) : null}
-
           <ButtonRow
+          pending={sageSavePending}
+          error={sageSaveState.error}
         main={
           <Button kind="main" type="submit" disabled={sageSavePending || !reportTypeId || !sageCoreInstanceId}>
-              {sageSavePending ? "Saving…" : "Save draft"}
+              Save draft
             </Button>
         }
         secondary={
@@ -1128,26 +1142,21 @@ export function ReportForm({
             </SectionCards>
           )}
 
-          {saveState.error ? (
-            <ActionError>{saveState.error}</ActionError>
-          ) : null}
-          {previewState.error ? (
-            <ActionError>{previewState.error}</ActionError>
-          ) : null}
-
           <ButtonRow
+          pending={savePending || previewPending}
+          error={draftError}
         main={
           <Button kind="main" type="submit" formAction={previewFormAction} onClick={() => setPreviewDismissed(false)}
-              disabled={previewPending || !reportTypeId || !fundingApprovalId}
+              disabled={!reportTypeId || !fundingApprovalId} pending={previewPending} pendingWords={GENERATING_PREVIEW}
             >
-              {previewPending ? "Generating preview…" : "Review and finalise"}
+              Review and finalise
             </Button>
         }
         secondary={
           <>
           <Button kind="secondary" href={resolvedCancelHref}>Cancel</Button>
-<Button kind="secondary" type="submit" disabled={savePending || !reportTypeId || !fundingApprovalId}>
-              {savePending ? "Saving…" : "Save draft"}
+<Button kind="secondary" type="submit" pending={savePending} pendingWords={SAVING}>
+              Save draft
             </Button>
           </>
         }
@@ -1196,26 +1205,21 @@ export function ReportForm({
             )}
           </SectionCards>
 
-          {saveState.error ? (
-            <ActionError>{saveState.error}</ActionError>
-          ) : null}
-          {previewState.error ? (
-            <ActionError>{previewState.error}</ActionError>
-          ) : null}
-
           <ButtonRow
+          pending={savePending || previewPending}
+          error={draftError}
         main={
           <Button kind="main" type="submit" formAction={previewFormAction} onClick={() => setPreviewDismissed(false)}
-              disabled={previewPending || !reportTypeId || !scheduleReady}
+              disabled={!reportTypeId || !scheduleReady} pending={previewPending} pendingWords={GENERATING_PREVIEW}
             >
-              {previewPending ? "Generating preview…" : "Review and finalise"}
+              Review and finalise
             </Button>
         }
         secondary={
           <>
           <Button kind="secondary" href={resolvedCancelHref}>Cancel</Button>
-<Button kind="secondary" type="submit" disabled={savePending || !reportTypeId || !scheduleReady}>
-              {savePending ? "Saving…" : "Save draft"}
+<Button kind="secondary" type="submit" pending={savePending} pendingWords={SAVING}>
+              Save draft
             </Button>
           </>
         }
@@ -1267,16 +1271,8 @@ export function ReportForm({
           saveAndSendLabel="Finalise and send"
           saveAndSendPending={finaliseAndSendPending}
           saveAndSendFormAction={finaliseAndSendFormAction}
+          error={finaliseError}
         />
-      ) : null}
-      {finaliseState.error ? (
-        <ActionError>{finaliseState.error}</ActionError>
-      ) : null}
-      {finaliseAndDownloadState.error ? (
-        <ActionError>{finaliseAndDownloadState.error}</ActionError>
-      ) : null}
-      {finaliseAndSendState.error ? (
-        <ActionError>{finaliseAndSendState.error}</ActionError>
       ) : null}
     </>
   )

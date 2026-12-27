@@ -3,8 +3,7 @@
 import { useActionState, useEffect, useMemo, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
-import { ActionError } from "@/components/shared/messages"
-import { couldNot, choose } from "@/lib/ui/message-words"
+import { couldNot, choose, SAVING } from "@/lib/ui/message-words"
 import {
   createUnplacedReferrerPerson,
   upsertFundingApproval,
@@ -161,6 +160,7 @@ export function FundingApprovalForm({
   onSaved,
   onCancel,
   onPendingChange,
+  onErrorChange,
   onPersonCreated,
 }: {
   practiceId: string
@@ -184,6 +184,7 @@ export function FundingApprovalForm({
   onSaved?: (fundingApprovalId: string) => void
   onCancel?: () => void
   onPendingChange?: (pending: boolean) => void
+  onErrorChange?: (error: string | null) => void
   onPersonCreated?: (person: RelationshipOption) => void
 }) {
   const router = useRouter()
@@ -410,6 +411,10 @@ export function FundingApprovalForm({
   useEffect(() => {
     onPendingChange?.(pending)
   }, [pending, onPendingChange])
+
+  useEffect(() => {
+    onErrorChange?.(state.error ?? null)
+  }, [state.error, onErrorChange])
 
   const isReferral = formKind === "referral"
   const hasFundingValues = Boolean(
@@ -789,14 +794,13 @@ export function FundingApprovalForm({
                         </optgroup>
                       ))}
                     </SelectField>
-                    {personError ? (
-                      <ActionError>{personError}</ActionError>
-                    ) : null}
+                    
                     <ButtonRow
+          error={personError}
         main={
-          <Button kind="main" type="button" disabled={personPending} onClick={() => void handleAddPerson()}
+          <Button kind="main" type="button" pending={personPending} pendingWords={SAVING} onClick={() => void handleAddPerson()}
                       >
-                        {personPending ? "Saving…" : "Save"}
+                        Save
                       </Button>
         }
         secondary={
@@ -930,15 +934,13 @@ export function FundingApprovalForm({
         </CardGroup>
       )}
 
-      {state.error ? (
-        <ActionError>{state.error}</ActionError>
-      ) : null}
-
       {hideActions ? null : (
         <ButtonRow
+          pending={pending}
+          error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-            {pending ? "Saving…" : "Save"}
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save
           </Button>
         }
         secondary={

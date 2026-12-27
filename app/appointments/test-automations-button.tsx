@@ -4,7 +4,8 @@ import { useState, useTransition } from "react"
 
 import { testAppointmentAutomations } from "@/app/appointments/actions"
 import { Button } from "@/components/shared/buttons"
-import { ActionError, StatusLine } from "@/components/shared/messages"
+import { ActionWithMessage } from "@/components/shared/messages"
+import { automationsRan, RUNNING } from "@/lib/ui/message-words"
 
 export function TestAutomationsButton() {
   const [message, setMessage] = useState<string | null>(null)
@@ -23,25 +24,27 @@ export function TestAutomationsButton() {
       }
 
       if (result.result) {
-        const errorSummary =
-          result.result.errors.length > 0
-            ? ` Errors: ${result.result.errors.join(" ")}`
-            : ""
         setMessage(
-          `Reminders sent: ${result.result.reminders_sent}. Batteries sent: ${result.result.batteries_sent}.${errorSummary}`
+          automationsRan(
+            result.result.reminders_sent,
+            result.result.batteries_sent,
+            result.result.errors,
+          )
         )
       }
     })
   }
 
   return (
-    <div className="flex flex-col items-end gap-2">
-      <Button kind="secondary" type="button" onClick={handleClick} disabled={pending}>
-        {pending ? "Running…" : "Test automations"}
-      </Button>
-      {message ? (
-        isError ? <ActionError>{message}</ActionError> : <StatusLine>{message}</StatusLine>
-      ) : null}
-    </div>
+    <ActionWithMessage
+      pending={pending}
+      error={isError ? message : null}
+      status={!isError ? message : null}
+      control={
+        <Button kind="secondary" type="button" onClick={handleClick} disabled={pending} pending={pending} pendingWords={RUNNING}>
+          Test automations
+        </Button>
+      }
+    />
   )
 }

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react"
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import { fallbackMessage } from "@/lib/ui/message-words"
+import { confirmingWords, couldNotConfirm } from "@/lib/ui/message-words"
 import {
   Dialog,
   DialogContent,
@@ -25,12 +25,6 @@ export function discardChangesCopy(): {
     description: "You have unsaved changes. Discard them, or keep editing.",
     confirmLabel: "Discard",
   }
-}
-
-function pendingLabel(confirmLabel: string): string {
-  const verb = confirmLabel.trim().split(/\s+/)[0] ?? confirmLabel
-  if (/e$/i.test(verb)) return `${verb.slice(0, -1)}ing…`
-  return `${verb}ing…`
 }
 
 /**
@@ -88,7 +82,7 @@ export function ConfirmDialog({
       onOpenChange(false)
     } catch (err) {
       setError(
-        messageForUser(err, fallbackMessage())
+        messageForUser(err, couldNotConfirm(confirmLabel))
       )
       setPending(false)
     }
@@ -149,7 +143,7 @@ export function ConfirmDialog({
                 type="button"
                 disabled={!requireOk}
                 pending={pending}
-                pendingWords={pendingLabel(confirmLabel)}
+                pendingWords={confirmingWords(confirmLabel)}
                 onClick={() => void handleConfirm()}
               >
                 {confirmLabel}
@@ -160,7 +154,7 @@ export function ConfirmDialog({
                 type="button"
                 disabled={!requireOk}
                 pending={pending}
-                pendingWords={pendingLabel(confirmLabel)}
+                pendingWords={confirmingWords(confirmLabel)}
                 onClick={() => void handleConfirm()}
               >
                 {confirmLabel}

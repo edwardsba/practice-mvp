@@ -1,9 +1,10 @@
 "use client"
 
+import { SAVING } from "@/lib/ui/message-words"
+
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect } from "react"
 
-import { ActionError } from "@/components/shared/messages"
 import {
   deleteEmergencyContact,
   updateEmergencyContact,
@@ -65,14 +66,13 @@ export function EmergencyContactEditForm({
           defaultValue={contact.email ?? ""}
         />
 
-        {state.error ? (
-          <ActionError>{state.error}</ActionError>
-        ) : null}
+        
 
         <ButtonRow
+          error={state.error}
         main={
-          <Button kind="main" type="submit" disabled={pending}>
-            {pending ? "Saving…" : "Save"}
+          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
+          Save
           </Button>
         }
         secondary={

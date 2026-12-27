@@ -1,8 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { ActionError, Notice } from "@/components/shared/messages"
-import { couldNot } from "@/lib/ui/message-words"
+import { Notice } from "@/components/shared/messages"
+import { couldNot, COMPLETING } from "@/lib/ui/message-words"
 import {
   useCallback,
   useEffect,
@@ -1498,17 +1498,16 @@ export function InterviewPage({
               </div>
             </Notice>
           ) : null}
-          {completeError ? (
-            <ActionError>{completeError}</ActionError>
-          ) : null}
+          
           <ButtonRow
+          error={completing ? null : completeError}
             pending={completing}
             main={
               <Button
                 kind="main"
                 type="button"
                 pending={completing}
-                pendingWords="Completing…"
+                pendingWords={COMPLETING}
                 onClick={() => void finishComplete()}
               >
                 Complete

@@ -33,7 +33,7 @@ export function ButtonRow({
   return (
     <ButtonRowContext.Provider value={pending}>
       <div className="min-w-0 space-y-3" data-button-row="">
-        <ActionError>{error}</ActionError>
+        {pending ? null : <ActionError>{error}</ActionError>}
         <div className={buttonRowLook}>
           {main ? (
             <div data-button-slot="main" className={buttonRowMainSlotLook}>

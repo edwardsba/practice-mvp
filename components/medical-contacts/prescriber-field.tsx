@@ -1,5 +1,7 @@
 "use client"
 
+import { ADDING } from "@/lib/ui/message-words"
+
 import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
@@ -7,7 +9,6 @@ import Link from "next/link"
 import { ensureMedicalContactAction } from "@/app/clients/[client_id]/medical-contacts/actions"
 import { SelectField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import { ActionError } from "@/components/shared/messages"
 import {
   Dialog,
   DialogContent,
@@ -113,11 +114,9 @@ export function PrescriberField({
                 + Add professional
               </Link>
             </p>
-            {error ? (
-              <ActionError>{error}</ActionError>
-            ) : null}
+            
           </div>
-          <ButtonRow
+          <ButtonRow error={error}
             pending={busy}
             main={
               <Button
@@ -125,7 +124,7 @@ export function PrescriberField({
                 type="button"
                 disabled={!pendingId}
                 pending={busy}
-                pendingWords="Adding…"
+                pendingWords={ADDING}
                 onClick={() => {
                   void (async () => {
                     setBusy(true)

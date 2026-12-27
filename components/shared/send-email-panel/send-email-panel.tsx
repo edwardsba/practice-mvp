@@ -7,8 +7,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 
-import { working } from "@/lib/ui/message-words"
-import { ActionError, StatusLine } from "@/components/shared/messages"
+import { working, SENDING } from "@/lib/ui/message-words"
+import { StatusLine } from "@/components/shared/messages"
 import {
   applyLoadedCommunicationTemplate,
   communicationHasUnfilledVariables,
@@ -285,6 +285,7 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
           <div className="p-4">
             <ButtonRow
               pending={fields.sending}
+              error={fields.sending ? null : sendError ?? loadError ?? (skipReason ? skipMessage(skipReason) : null)}
               main={
                 showSend ? (
                   <Button
@@ -292,7 +293,7 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
                     type="button"
                     disabled={!canSend}
                     pending={fields.sending}
-                    pendingWords="Sending…"
+                    pendingWords={SENDING}
                     onClick={() => void handleSend()}
                   >
                     Send
@@ -311,11 +312,7 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
         <div className="space-y-4">
           {loading ? (
             <StatusLine>{working("Loading email")}</StatusLine>
-          ) : skipReason ? (
-            <ActionError>{skipMessage(skipReason)}</ActionError>
-          ) : loadError ? (
-            <ActionError>{loadError}</ActionError>
-          ) : showForm ? (
+          ) : skipReason || loadError ? null : showForm ? (
             <>
               {entry.toEditable ? (
                 <TextField
@@ -454,9 +451,6 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
                 </p>
               ) : null}
 
-              {sendError ? (
-                <ActionError>{sendError}</ActionError>
-              ) : null}
             </>
           ) : null}
         </div>

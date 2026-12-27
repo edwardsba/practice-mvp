@@ -4,7 +4,7 @@
 
 import { todayDateInput } from "@/lib/dates/practice-time"
 
-import { importedDateNotSaved, signedOutChangeNotSaved } from "@/lib/ui/message-words"
+import { dateCannotBeFuture, importedDateNotSaved, signedOutChangeNotSaved } from "@/lib/ui/message-words"
 
 export const IMPORTED_DATE_SAVE_FAILED_MESSAGE = importedDateNotSaved()
 
@@ -16,7 +16,7 @@ export function validateImportedAssessmentDate(value: string): string | null {
     return "Enter a valid date."
   }
   if (value > todayDateInput()) {
-    return "The date can't be in the future."
+    return dateCannotBeFuture()
   }
   return null
 }

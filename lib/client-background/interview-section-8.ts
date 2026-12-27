@@ -5,7 +5,7 @@
 
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import type { HistoryListEntry } from "@/lib/assessments/form-lists"
-import { couldNot } from "@/lib/ui/message-words"
+import { answersChangedReload, couldNot } from "@/lib/ui/message-words"
 import {
   confirmSectionAnswers,
   INTERVIEW_SECTIONS,
@@ -353,7 +353,7 @@ export function prepareAcceptHistoryYnSection(input: {
   ) {
     return {
       ok: false,
-      error: "The client's answers waiting in this section have changed. Reload the page and try again.",
+      error: answersChangedReload(),
     }
   }
 

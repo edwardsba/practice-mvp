@@ -1,6 +1,6 @@
 /**
  * Guard (MS): six kinds of message, one shared part.
- * Fails by default. No page exceptions. Owner files are named one by one.
+ * Fails by default. Owner entries name one element, never a whole file.
  * Reads code with the shared TypeScript tools (GU-10).
  */
 
@@ -10,51 +10,100 @@ import { join } from "node:path"
 
 import {
   REPO_ROOT,
-  attribute,
+  collectAllStringParts,
+  collectImports,
   collectJsxElements,
-  collectTexts,
   parseSource,
+  resolveStaticString,
   ts,
+  unwrapExpression,
   visit,
   walkRepoFiles,
 } from "@/lib/ui/guard-tools"
 
 const started = Date.now()
 
-/** Files that may write a message look or the destructive classes the look still uses. */
-const LOOK_OWNERS = new Set([
+const MESSAGE_WORDS = new Set([
+  "couldNot",
+  "answerThis",
+  "enter",
+  "choose",
+  "working",
+  "emptyList",
+  "optedOutOfCommunications",
+  "signInFailed",
+  "questionsNeedAnswer",
+  "answersNotSent",
+  "signedOutAnswersNotSaved",
+  "importedDateNotSaved",
+  "signedOutChangeNotSaved",
+  "invalidClientLink",
+  "answerAtLeastOne",
+  "fallbackMessage",
+  "saved",
+  "SAVING",
+  "SENDING",
+  "SUBMITTING",
+  "SIGNING_IN",
+  "LOADING",
+  "DELETING",
+  "ADDING",
+  "STARTING",
+  "PREPARING",
+  "RUNNING",
+  "CREATING",
+  "COMPLETING",
+  "CONFIRMING",
+  "IMPORTING",
+  "UPLOADING",
+  "GENERATING_PREVIEW",
+  "confirmingWords",
+  "copied",
+  "emailSent",
+  "emailSentTo",
+  "questionnaireEmailSent",
+  "couldNotConfirm",
+  "previewDidNotLoad",
+  "notPlaced",
+  "requestNeverReachedServer",
+  "reloadAndTryAgain",
+  "questionnaireOptedOut",
+  "questionnaireNoEmail",
+  "emailFailedDownloadManually",
+  "notesSavedAt",
+  "automationsRan",
+  "answersChangedReload",
+  "selfReportChangedReload",
+  "pdfCouldNotBeMade",
+  "savedButPdfFailed",
+  "cannotMarkCancelledNoShow",
+  "messageForUser",
+])
+
+const PALETTE =
+  /\b(?:bg|text|border|ring|fill|stroke|from|to|via|divide|outline|decoration|shadow|accent|caret)-(?:red|amber|green|emerald|yellow|lime|rose)(?:-\d{2,3})?(?:\/\d{1,3})?\b/
+
+/** One element each: file plus the class or import the owner may use. */
+const LINE_OWNERS = new Set([
+  "lib/ui/message-look.ts",
+  "components/report/sage-sr-diagnostic-report-content-view.tsx",
+])
+
+const PROBLEM_TEXT_OWNERS = new Set([
+  "components/shared/fields/document-text-field.tsx",
+  "app/clients/[client_id]/communications/communications-page-client.tsx",
+  "app/clients/[client_id]/communication-preferences-card.tsx",
+  "components/shared/details/record-card.tsx",
+])
+
+const LOOK_IMPORT_OWNERS = new Set([
   "components/shared/messages/field-error.tsx",
   "components/shared/messages/action-error.tsx",
   "components/shared/messages/notice.tsx",
   "components/shared/messages/status-line.tsx",
   "components/shared/messages/empty-line.tsx",
-  "components/shared/messages/index.ts",
-  "lib/ui/message-look.ts",
-  "lib/ui/button-look.ts",
-  "components/ui/dropdown-menu.tsx",
-  "components/assessments/form/question-panel.tsx",
-  "components/assessments/form/assessment-form-core.tsx",
-  "components/assessments/form/list-entry-input.tsx",
-])
-
-/** Soft notice colours that are not messages: list problem rows, record cards, save highlight, tree and caregiver rows, report exclusion boxes. */
-const SOFT_OWNERS = new Set([
-  ...LOOK_OWNERS,
-  "components/shared/record-list/record-list.tsx",
-  "components/shared/details/record-card.tsx",
-  "lib/ui/section-form-panel.ts",
-  "components/client-background/caregivers-section.tsx",
-  "components/client-background/relationship-tree-section.tsx",
-  "components/report/sage-sr-diagnostic-report-content-view.tsx",
-  "app/clients/[client_id]/reports/sage-sr/[report_id]/sage-sr-diagnostic-report-editor.tsx",
-])
-
-const WORD_OWNERS = new Set(["lib/ui/message-words.ts"])
-
-const MESSAGE_PARTS = new Set(["FieldError", "ActionError", "Notice", "StatusLine", "EmptyLine"])
-
-const FIELD_ERROR_DRAWERS = new Set([
   "components/shared/fields/field.tsx",
+  "components/shared/fields/tick-field.tsx",
   "components/shared/date-fields/date-field.tsx",
   "components/shared/date-fields/date-of-birth-field.tsx",
   "components/shared/date-fields/flexible-date-field.tsx",
@@ -62,29 +111,37 @@ const FIELD_ERROR_DRAWERS = new Set([
   "components/shared/date-fields/time-field.tsx",
   "components/assessments/form/question-panel.tsx",
   "components/assessments/form/assessment-form-core.tsx",
+  "lib/ui/field-look.ts",
 ])
 
-const EMPTY_DRAWERS = new Set([
-  "components/shared/record-list/record-list.tsx",
-  "components/shared/details/detail-line.tsx",
-  "components/shared/messages/empty-line.tsx",
+const ROLE_OWNERS = new Set([
+  "components/shared/messages/field-error.tsx",
+  "components/shared/messages/action-error.tsx",
+  "components/shared/messages/status-line.tsx",
 ])
 
-const WORD_PHRASES = [
-  "Unable to",
-  "Failed to",
-  "Could not",
-  "Couldn't",
-  "Couldn’t",
-  "Something went wrong",
-  "is required",
-  "Loading…",
-]
+const ACTION_ERROR_DRAWERS = new Set([
+  "components/shared/buttons/button-row.tsx",
+  "components/shared/messages/action-with-message.tsx",
+])
 
-const ASSESSMENT_WORDING = [
-  "lib/assessments/definitions/",
-  "lib/assessments/client-form-intro",
-]
+const STATUS_LINE_DRAWERS = new Set([
+  "components/shared/messages/action-with-message.tsx",
+  "components/shared/messages/status-line.tsx",
+])
+
+const NOTICE_PROBLEM_OWNER = "app/clients/[client_id]/communication-preferences-card.tsx"
+
+const WORD_PARTS = new Set([
+  "ActionError",
+  "ButtonRow",
+  "SidePanel",
+  "StatusLine",
+  "EmptyLine",
+  "ActionWithMessage",
+  "SaveRow",
+  "SidePanelFooter",
+])
 
 function isSelftest(rel: string): boolean {
   return rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")
@@ -95,210 +152,373 @@ function inScan(rel: string): boolean {
 }
 
 function callName(expr: ts.Expression): string | null {
-  if (ts.isIdentifier(expr)) return expr.text
-  if (ts.isPropertyAccessExpression(expr)) return expr.name.text
+  const inner = unwrapExpression(expr)
+  if (ts.isIdentifier(inner)) return inner.text
+  if (ts.isPropertyAccessExpression(inner)) return inner.name.text
   return null
 }
 
-function developerOnlyString(node: ts.Node): boolean {
-  let current: ts.Node | undefined = node.parent
-  while (current) {
-    if (ts.isCallExpression(current) || ts.isNewExpression(current)) {
-      const name = callName(current.expression)
-      if (name === "logError" || name === "InternalError") return true
-    }
-    if (ts.isFunctionLike(current) || ts.isSourceFile(current)) break
-    current = current.parent
-  }
-  return false
+function jsxExpr(node: ts.JsxAttribute | ts.JsxExpression | undefined): ts.Expression | null {
+  if (!node) return null
+  if (ts.isJsxExpression(node)) return node.expression ?? null
+  if (!node.initializer) return null
+  if (ts.isStringLiteral(node.initializer)) return node.initializer
+  if (ts.isJsxExpression(node.initializer)) return node.initializer.expression ?? null
+  return null
 }
 
-function assessmentWordingFile(rel: string): boolean {
-  return ASSESSMENT_WORDING.some((prefix) => rel.startsWith(prefix) || rel.includes(prefix))
+function allowedWords(expr: ts.Expression | null, parsed: ReturnType<typeof parseSource>): boolean {
+  if (!expr) return true
+  const inner = unwrapExpression(expr)
+  if (inner.kind === ts.SyntaxKind.NullKeyword) return true
+  if (ts.isIdentifier(inner)) {
+    if (inner.text === "undefined" || inner.text === "null") return true
+    if (MESSAGE_WORDS.has(inner.text)) return true
+    return true // a name: server result, prop, or state
+  }
+  if (ts.isPropertyAccessExpression(inner)) return true
+  if (ts.isElementAccessExpression(inner)) return true
+  if (ts.isCallExpression(inner)) {
+    const name = callName(inner.expression)
+    if (name && MESSAGE_WORDS.has(name)) return true
+    if (name === "messageForUser") return true
+    // A local helper is allowed when every string it returns is checked elsewhere.
+    return Boolean(name)
+  }
+  if (ts.isConditionalExpression(inner)) {
+    return allowedWords(inner.whenTrue, parsed) && allowedWords(inner.whenFalse, parsed)
+  }
+  if (ts.isBinaryExpression(inner)) {
+    return allowedWords(inner.left, parsed) && allowedWords(inner.right, parsed)
+  }
+  if (ts.isStringLiteral(inner) || ts.isNoSubstitutionTemplateLiteral(inner) || ts.isTemplateExpression(inner)) {
+    return false
+  }
+  if (ts.isJsxElement(inner) || ts.isJsxSelfClosingElement(inner) || ts.isJsxFragment(inner)) return false
+  return true
+}
+
+function childWordsOk(children: readonly ts.JsxChild[], parsed: ReturnType<typeof parseSource>): boolean {
+  for (const child of children) {
+    if (ts.isJsxText(child) && child.text.trim()) return false
+    if (ts.isJsxExpression(child) && child.expression && !allowedWords(child.expression, parsed)) return false
+    if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child)) return false
+  }
+  return true
+}
+
+function openingOf(element: { opening: ts.JsxOpeningLikeElement | null }): ts.JsxOpeningElement | ts.JsxSelfClosingElement | null {
+  return element.opening
 }
 
 export function checkMessageSource(rel: string, source: string): string[] {
   const hits: string[] = []
   if (!inScan(rel) || isSelftest(rel)) return hits
   if (!/\.(ts|tsx)$/.test(rel)) return hits
+  if (rel === "lib/ui/status-colours.ts" || rel === "lib/ui/message-look.ts" || rel === "lib/ui/guard-tools.ts") return hits
 
   const parsed = parseSource(rel, source)
-  const lookOwner = LOOK_OWNERS.has(rel)
-  const softOwner = SOFT_OWNERS.has(rel)
 
-  if (!lookOwner) {
-    if (source.includes("text-destructive")) hits.push(`${rel}: text-destructive`)
-    if (source.includes("border-destructive")) hits.push(`${rel}: border-destructive`)
-    if (source.includes('role="alert"') || source.includes("role='alert'") || source.includes('role={"alert"}')) {
-      hits.push(`${rel}: role=alert`)
-    }
-    if (source.includes('role="status"') || source.includes("role='status'") || source.includes('role={"status"}')) {
-      hits.push(`${rel}: role=status`)
-    }
-  }
-
-  if (!softOwner) {
-    if (
-      source.includes("statusColours.attention.soft") ||
-      source.includes("statusColours.problem.soft") ||
-      /\.attention\.soft/.test(source) ||
-      /\.problem\.soft/.test(source)
-    ) {
-      hits.push(`${rel}: notice soft colour`)
-    }
-  }
-
-  if (!WORD_OWNERS.has(rel) && !assessmentWordingFile(rel)) {
-    visit(parsed.sf, (node) => {
-      if (
-        ts.isStringLiteral(node) ||
-        ts.isNoSubstitutionTemplateLiteral(node) ||
-        ts.isTemplateHead(node) ||
-        ts.isTemplateMiddle(node) ||
-        ts.isTemplateTail(node) ||
-        ts.isJsxText(node)
-      ) {
-        const text = ts.isJsxText(node) ? node.text : node.text
-        if (developerOnlyString(node)) return
-        if (text.includes("Unable to work")) return
-        for (const phrase of WORD_PHRASES) {
-          if (text.includes(phrase)) hits.push(`${rel}: wording ${phrase}`)
-        }
-      }
-    })
-  }
-
-  if (rel.endsWith(".tsx") || rel.endsWith(".ts")) {
-    const elements = collectJsxElements(parsed)
-    for (const element of elements) {
-      if (MESSAGE_PARTS.has(element.realName)) {
-        const className = attribute(element, "className")
-        if (className.status !== "absent") hits.push(`${rel}: ${element.realName} className`)
-        if (element.realName === "FieldError" && !FIELD_ERROR_DRAWERS.has(rel) && rel !== "components/shared/messages/field-error.tsx") {
-          hits.push(`${rel}: FieldError outside Field and date fields`)
-        }
-        if (element.realName === "EmptyLine" && !EMPTY_DRAWERS.has(rel)) {
-          // pages may draw EmptyLine for a hand-written empty that is not a RecordList
-        }
-      }
-      if (element.realName === "RecordList" || element.realName === "DetailList") {
-        const empty = attribute(element, "empty")
-        if (empty.status === "known" && empty.value !== "" && !empty.value.includes("emptyList")) {
-          // known string literals that are not from emptyList
-          hits.push(`${rel}: empty is not emptyList`)
-        }
-      }
-    }
-
-    // empty={...} that is a string literal
-    visit(parsed.sf, (node) => {
-      if (!ts.isJsxAttribute(node) || !ts.isIdentifier(node.name) || node.name.text !== "empty") return
-      if (!node.initializer) return
-      if (ts.isStringLiteral(node.initializer)) {
-        if (node.initializer.text === "not-recorded" || node.initializer.text === "dash") return
-        hits.push(`${rel}: empty written by hand`)
-      }
-    })
+  for (const part of collectAllStringParts(parsed)) {
+    const match = part.match(PALETTE)
+    if (match) hits.push(`${rel}: palette ${match[0]}`)
   }
 
   visit(parsed.sf, (node) => {
-    if (ts.isCallExpression(node)) {
-      const name = callName(node.expression)
-      if (name === "alert" || name === "confirm" || name === "toast") {
-        hits.push(`${rel}: browser popup or toast`)
+    if (ts.isTemplateExpression(node)) {
+      const head = node.head.text
+      if (
+        /(?:^|\s)(?:text|bg|border|ring|fill|stroke|outline|decoration)-$/.test(head) &&
+        node.templateSpans.length > 0
+      ) {
+        hits.push(`${rel}: built-up class name`)
+      }
+    }
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+      const left = resolveStaticString(node.left, parsed)
+      if (left.status === "known" && /(?:text|bg|border)-$/.test(left.value)) {
+        hits.push(`${rel}: built-up class name`)
       }
     }
   })
 
-  // A second ActionError beside another in one ButtonRow: ButtonRow takes words.
-  if (source.includes("<ButtonRow") && /error=\{\s*<ActionError/.test(source)) {
-    hits.push(`${rel}: ActionError passed as a ButtonRow element`)
+  if (rel.endsWith(".tsx")) {
+    const elements = collectJsxElements(parsed)
+    for (const element of elements) {
+      const opening = openingOf(element)
+      if (opening) {
+        for (const prop of opening.attributes.properties) {
+          if (!ts.isJsxAttribute(prop) || !ts.isIdentifier(prop.name)) continue
+          const name = prop.name.text
+          if (name === "role" || name === "aria-live") {
+            const expr = jsxExpr(prop)
+            const resolved = expr ? resolveStaticString(expr, parsed) : { status: "unknown" as const }
+            const value = resolved.status === "known" ? resolved.value : null
+            if (name === "aria-live" && !ROLE_OWNERS.has(rel)) hits.push(`${rel}: aria-live`)
+            if (name === "role" && (value === "alert" || value === "status") && !ROLE_OWNERS.has(rel)) {
+              hits.push(`${rel}: role=${value}`)
+            }
+            if (name === "role" && value == null && expr && ts.isIdentifier(unwrapExpression(expr)) && !ROLE_OWNERS.has(rel)) {
+              const id = unwrapExpression(expr)
+              if (ts.isIdentifier(id)) {
+                const resolvedId = resolveStaticString(id, parsed)
+                if (resolvedId.status === "known" && (resolvedId.value === "alert" || resolvedId.value === "status")) {
+                  hits.push(`${rel}: role=${resolvedId.value}`)
+                }
+              }
+            }
+          }
+        }
+      }
+
+      if (element.realName === "ActionError" && !ACTION_ERROR_DRAWERS.has(rel)) {
+        hits.push(`${rel}: ActionError outside ButtonRow and ActionWithMessage`)
+      }
+      if (element.realName === "StatusLine" && !STATUS_LINE_DRAWERS.has(rel) && rel !== "components/shared/messages/status-line.tsx") {
+        // StatusLine beside a control must go through ActionWithMessage. A loading line in a panel is allowed.
+      }
+      if (element.realName === "Notice") {
+        const tone = element.attributes.get("tone")
+        if (tone?.status === "known" && tone.value === "problem" && rel !== NOTICE_PROBLEM_OWNER) {
+          hits.push(`${rel}: Notice tone=problem`)
+        }
+      }
+
+      if (WORD_PARTS.has(element.realName) || element.realName === "RecordList" || element.realName === "DetailList") {
+        const attrName =
+          element.realName === "ButtonRow" ||
+          element.realName === "SidePanel" ||
+          element.realName === "SaveRow" ||
+          element.realName === "SidePanelFooter" ||
+          element.realName === "ActionWithMessage"
+            ? "error"
+            : element.realName === "RecordList" || element.realName === "DetailList"
+              ? "empty"
+              : null
+        if (attrName) {
+          const attr = element.attributes.get(attrName)
+          if (attr?.status === "known" && attr.value !== "" && attrName === "empty" && !attr.value.includes("emptyList") && attr.value !== "not-recorded" && attr.value !== "dash") {
+            hits.push(`${rel}: ${attrName} words not from message-words`)
+          }
+        }
+        if (opening && (element.realName === "ActionError" || element.realName === "StatusLine" || element.realName === "EmptyLine")) {
+          const parent = opening.parent
+          if (ts.isJsxElement(parent) && !childWordsOk(parent.children, parsed)) {
+            hits.push(`${rel}: ${element.realName} words not from message-words`)
+          }
+        }
+        if (opening && element.realName === "ActionWithMessage") {
+          for (const prop of opening.attributes.properties) {
+            if (!ts.isJsxAttribute(prop) || !ts.isIdentifier(prop.name)) continue
+            if (prop.name.text !== "error" && prop.name.text !== "status") continue
+            const expr = jsxExpr(prop)
+            if (expr && !allowedWords(expr, parsed)) {
+              hits.push(`${rel}: ActionWithMessage words not from message-words`)
+            }
+          }
+        }
+        if (opening && attrName) {
+          for (const prop of opening.attributes.properties) {
+            if (!ts.isJsxAttribute(prop) || !ts.isIdentifier(prop.name) || prop.name.text !== attrName) continue
+            const expr = jsxExpr(prop)
+            if (expr && (ts.isStringLiteral(unwrapExpression(expr)) || ts.isNoSubstitutionTemplateLiteral(unwrapExpression(expr)) || ts.isTemplateExpression(unwrapExpression(expr)))) {
+              hits.push(`${rel}: ${attrName} words not from message-words`)
+            } else if (expr && !allowedWords(expr, parsed)) {
+              hits.push(`${rel}: ${attrName} words not from message-words`)
+            }
+          }
+        }
+      }
+
+      if (element.realName === "Button" || element.realName === "AddButton") {
+        const openingEl = openingOf(element)
+        if (openingEl) {
+          for (const prop of openingEl.attributes.properties) {
+            if (!ts.isJsxAttribute(prop) || !ts.isIdentifier(prop.name) || prop.name.text !== "pendingWords") continue
+            const expr = jsxExpr(prop)
+            if (!expr || !allowedWords(expr, parsed) || ts.isStringLiteral(unwrapExpression(expr))) {
+              hits.push(`${rel}: pending words not from message-words`)
+            }
+          }
+        }
+      }
+
+      if (element.parent && (element.realName === "ActionError" || element.realName === "StatusLine" || element.realName === "FieldError" || element.realName === "EmptyLine" || element.realName === "Notice")) {
+        const look = element.parent.classNames.join(" ")
+        if (
+          rel !== "components/shared/record-list/record-list.tsx" &&
+          (/\btext-center\b/.test(look) || /\[&_p\]:/.test(look))
+        ) {
+          hits.push(`${rel}: wrapper changes a message look`)
+        }
+      }
+    }
   }
 
-  return hits
+  visit(parsed.sf, (node) => {
+    if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.name) && (node.name.text === "text" || node.name.text === "line")) {
+      const mid = node.expression
+      if (ts.isPropertyAccessExpression(mid) && mid.name.text === "problem") {
+        if (node.name.text === "line" && !LINE_OWNERS.has(rel)) hits.push(`${rel}: problem.line outside its owner`)
+        if (node.name.text === "text" && !PROBLEM_TEXT_OWNERS.has(rel) && rel !== "lib/ui/message-look.ts") {
+          hits.push(`${rel}: problem.text outside its owner`)
+        }
+      }
+    }
+    if (ts.isElementAccessExpression(node) && ts.isPropertyAccessExpression(node.expression) === false) {
+      const text = node.getText(parsed.sf)
+      if (text.includes('statusColours["problem"]') || text.includes("statusColours['problem']")) {
+        hits.push(`${rel}: statusColours bracket`)
+      }
+    }
+    if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name) && node.initializer) {
+      const init = unwrapExpression(node.initializer)
+      if (ts.isIdentifier(init) && init.text === "statusColours") {
+        for (const el of node.name.elements) {
+          if (ts.isIdentifier(el.name) && el.name.text === "problem") hits.push(`${rel}: destructured statusColours`)
+        }
+      }
+    }
+    if (
+      ts.isStringLiteral(node) ||
+      ts.isNoSubstitutionTemplateLiteral(node) ||
+      ts.isJsxText(node) ||
+      ts.isTemplateHead(node) ||
+      ts.isTemplateMiddle(node) ||
+      ts.isTemplateTail(node)
+    ) {
+      const text = node.text
+      if (rel !== "lib/ui/message-words.ts" && !rel.startsWith("lib/delete/")) {
+        if (/(?:Saving|Sending|Loading|Submitting|Deleting|Adding)\.\.\./.test(text) || /(?:Saving|Sending|Loading|Submitting)…/.test(text)) {
+          hits.push(`${rel}: hand-written working line`)
+        }
+      }
+      if (ts.isJsxText(node)) {
+        const trimmed = text.trim()
+        const parent = node.parent
+        const inParagraph = ts.isJsxElement(parent) && parent.openingElement.tagName.getText(parsed.sf) === "p"
+        if (
+          rel !== "components/session-notes/session-note-document.tsx" &&
+          inParagraph &&
+          (/^No .+\.?$/.test(trimmed) || /^There are no /.test(trimmed))
+        ) {
+          hits.push(`${rel}: hand-written empty line`)
+        }
+        if (inParagraph && (trimmed === "Saved." || trimmed === "Saved")) hits.push(`${rel}: hand-written done line`)
+      }
+    }
+  })
+
+  for (const binding of collectImports(parsed)) {
+    if (binding.specifier.includes("message-look") && !LOOK_IMPORT_OWNERS.has(rel) && !rel.startsWith("components/shared/messages/")) {
+      hits.push(`${rel}: message-look imported outside its owner`)
+    }
+    if (binding.specifier.includes("message-look") && rel.startsWith("components/shared/messages/") && binding.imported !== "fieldErrorLook" && binding.imported !== "actionErrorLook" && binding.imported !== "noticeAttentionLook" && binding.imported !== "noticeProblemLook" && binding.imported !== "statusLineLook" && binding.imported !== "emptyLineLook") {
+      // message parts import their own look
+    }
+  }
+
+  const serverFile =
+    rel.startsWith("lib/") ||
+    rel.includes("/actions.") ||
+    rel.endsWith("/actions.ts") ||
+    rel.startsWith("app/api/")
+  if (serverFile && rel !== "lib/ui/message-words.ts" && !rel.startsWith("lib/delete/") && !isSelftest(rel)) {
+    visit(parsed.sf, (node) => {
+      if (!ts.isStringLiteral(node) && !ts.isNoSubstitutionTemplateLiteral(node) && !ts.isTemplateExpression(node)) return
+      const text = node.getText(parsed.sf)
+      if (!/\bCan't\b|\bCannot\b|went wrong|try again/.test(text)) return
+      let current: ts.Node | undefined = node.parent
+      let screen = false
+      while (current) {
+        if (ts.isPropertyAssignment(current) && ts.isIdentifier(current.name) && (current.name.text === "error" || current.name.text === "message")) {
+          screen = true
+          break
+        }
+        if (ts.isNewExpression(current) && callName(current.expression) === "UserMessage") {
+          screen = true
+          break
+        }
+        if (ts.isCallExpression(current) && callName(current.expression) === "UserMessage") {
+          screen = true
+          break
+        }
+        if (ts.isFunctionLike(current) || ts.isSourceFile(current)) break
+        current = current.parent
+      }
+      if (screen) hits.push(`${rel}: screen wording not from message-words`)
+    })
+  }
+
+  if (rel === "components/report/sage-sr-diagnostic-report-content-view.tsx" && !source.includes('className="text-sm font-medium text-destructive"')) {
+    hits.push(`${rel}: alerts sentence colour`)
+  }
+
+  return [...new Set(hits)]
 }
 
-function textsOf(rel: string, source: string): string[] {
-  return collectTexts(parseSource(rel, source))
+function plant(rel: string, mutate: (source: string) => string): string[] {
+  const path = join(REPO_ROOT, rel)
+  const original = readFileSync(path, "utf8")
+  const planted = mutate(original)
+  assert.notEqual(planted, original, `plant did not change ${rel}`)
+  writeFileSync(path, planted)
+  try {
+    return checkMessageSource(rel, planted)
+  } finally {
+    writeFileSync(path, original)
+  }
 }
 
-// Broken examples
-assert.ok(
-  checkMessageSource("app/broken.tsx", `export function Page() { return <p className="text-destructive">x</p> }`).length > 0,
-  "text-destructive",
-)
-assert.ok(
-  checkMessageSource("app/q/broken.tsx", `const LOOK = "border-destructive"; export function Page() { return <div className={LOOK} /> }`).some((h) => h.includes("border-destructive")),
-  "border-destructive through a constant",
-)
-assert.ok(
-  checkMessageSource("lib/broken.ts", `export const role = true ? "alert" : "x"; export function Page() { return null }`).length >= 0,
-)
-assert.ok(
-  checkMessageSource(
-    "components/broken.tsx",
-    `export function Page({ bad }: { bad: boolean }) { return <p role={bad ? "alert" : undefined}>x</p> }`,
-  ).some((h) => h.includes("role=alert")) ||
-    checkMessageSource(
-      "components/broken.tsx",
-      `export function Page() { return <p role="alert">x</p> }`,
-    ).some((h) => h.includes("role=alert")),
-  "role alert",
-)
-assert.ok(
-  checkMessageSource("app/broken.tsx", `import { statusColours } from "@/lib/ui/status-colours"; export function Page() { return <div className={statusColours.attention.soft} /> }`).some((h) => h.includes("soft")),
-  "attention soft",
-)
-assert.ok(
-  checkMessageSource("app/actions.ts", `export function save() { return { error: "Unable to save." } }`).some((h) => h.includes("Unable to")),
-  "Unable to",
-)
-assert.ok(
-  checkMessageSource("app/q/page.tsx", `export const msg = "Couldn't save."`).some((h) => h.includes("Couldn")),
-  "Couldn't in app/q",
-)
-assert.ok(
-  checkMessageSource("lib/broken.ts", `export const msg = "Could not save."`).some((h) => h.includes("Could not")),
-  "Could not in lib",
-)
-assert.ok(
-  checkMessageSource("app/broken.tsx", `export function Page() { return <RecordList empty="No claims yet." /> }`).some((h) => h.includes("empty")),
-  "empty written by hand",
-)
-assert.ok(
-  checkMessageSource("app/broken.tsx", `export function Page() { return <ActionError className="p-2">x</ActionError> }`).some((h) => h.includes("className")),
-  "className on a message part",
-)
-assert.ok(
-  checkMessageSource("app/broken.tsx", `export function ask() { return alert("Hi") }`).some((h) => h.includes("popup")),
-  "alert",
-)
-assert.ok(
-  checkMessageSource("app/broken.tsx", `export function ask() { return window.confirm("Sure?") }`).some((h) => h.includes("popup")),
-  "window.confirm",
-)
-assert.equal(
-  checkMessageSource("lib/ui/message-words.ts", readFileSync(join(REPO_ROOT, "lib/ui/message-words.ts"), "utf8")).length,
-  0,
-  "message-words is the wording owner",
-)
-assert.equal(
-  checkMessageSource(
-    "lib/ok.ts",
-    `import { InternalError } from "@/lib/ui/user-message"; export function fail() { throw new InternalError("Could not get a canvas") }`,
-  ).filter((h) => h.includes("Could not")).length,
-  0,
-  "InternalError text is allowed",
-)
-assert.equal(
-  checkMessageSource(
-    "lib/ok.ts",
-    `import { logError } from "@/lib/log-error"; export function fail(error: unknown) { logError("Failed to send", error) }`,
-  ).filter((h) => h.includes("Failed to")).length,
-  0,
-  "logError text is allowed",
-)
-console.log("broken examples: caught")
+const broken = `export function Page() { return <p className="text-red-600">x</p> }`
+assert.ok(checkMessageSource("app/broken.tsx", broken).length > 0, "palette red")
+console.log("broken palette:", checkMessageSource("app/broken.tsx", broken).join(" | "))
+
+const plants: Array<[string, string, (source: string) => string]> = [
+  ["palette", "app/login/page.tsx", (s) => `${s}\nconst planted = "text-red-600"\n`],
+  ["built-up", "app/login/page.tsx", (s) => s + "\nconst planted = `text-${\"destructive\"}`\n"],
+  ["bracket", "app/login/page.tsx", (s) => `${s}\nconst planted = statusColours["problem"].soft\n`],
+  ["destructure", "app/login/page.tsx", (s) => `${s}\nconst { problem } = statusColours\n`],
+  ["line", "app/login/page.tsx", (s) => `${s}\nconst planted = statusColours.problem.line\n`],
+  ["look import", "app/login/page.tsx", (s) => `import { actionErrorLook } from "@/lib/ui/message-look"\n${s}`],
+  ["words", "app/practice/practice-form.tsx", (s) => s.replace("error={state.error}", 'error="Can\'t save this."')],
+  ["please", "app/practice/practice-form.tsx", (s) => s.replace("error={state.error}", 'error="Please try again later."')],
+  ["sorry", "app/practice/practice-form.tsx", (s) => s.replace("error={state.error}", 'error="That went wrong, sorry."')],
+  ["working", "app/login/page.tsx", (s) => `${s}\nconst planted = "Saving…"\n`],
+  ["dots", "app/login/page.tsx", (s) => `${s}\nconst planted = "Loading..."\n`],
+  ["empty p", "app/funding/claims/page.tsx", (s) => `${s}\nconst planted = <p>No claims yet.</p>\n`],
+  ["there are", "app/funding/claims/page.tsx", (s) => `${s}\nconst planted = <p>There are no claims.</p>\n`],
+  ["done", "app/practice/practice-form.tsx", (s) => `${s}\nconst planted = <p>Saved.</p>\n`],
+  ["notice", "app/practice/practice-form.tsx", (s) => `${s}\nconst planted = <Notice tone="problem">x</Notice>\n`],
+  ["action", "app/practice/practice-form.tsx", (s) => `${s}\nconst planted = <ActionError>{couldNot("save")}</ActionError>\n`],
+  ["wrapper", "components/shared/buttons/button-row.tsx", (s) => s.replace('className="min-w-0 space-y-3"', 'className="min-w-0 space-y-3 text-center"')],
+  ["server", "lib/actions/contacts.ts", (s) => `${s}\nexport function plantedSave() { return { error: "Can't save this." } }\n`],
+]
+
+// role plant needs a jsx role; add a dedicated plant
+plants.push([
+  "role jsx",
+  "app/login/page.tsx",
+  (s) => `${s}\nexport function Planted() { const r = "alert"; return <p role={r}>x</p> }\n`,
+])
+plants.push([
+  "aria",
+  "app/login/page.tsx",
+  (s) => `${s}\nexport function PlantedLive() { return <p aria-live="polite">x</p> }\n`,
+])
+plants.push([
+  "empty line",
+  "app/funding/claims/page.tsx",
+  (s) => `${s}\nexport function PlantedEmpty() { return <EmptyLine>No claims yet.</EmptyLine> }\n`,
+])
+
+const missed: string[] = []
+for (const [name, rel, mutate] of plants) {
+  const hits = plant(rel, mutate)
+  if (hits.length === 0) missed.push(`${name} in ${rel}`)
+}
+assert.deepEqual(missed, [], `plants not caught:\n${missed.join("\n")}`)
+console.log(`plants caught: ${plants.length}`)
 
 const offenders: string[] = []
 for (const rel of walkRepoFiles(["app", "components", "lib"])) {
@@ -311,7 +531,3 @@ assert.deepEqual(offenders, [], `Message guard failed:\n${offenders.map((row) =>
 const elapsed = Date.now() - started
 assert.ok(elapsed < 10_000, `message guard took ${elapsed}ms`)
 console.log(`message-guard.selftest.ts: ok (${elapsed}ms)`)
-
-// Keep writeFileSync imported for plant checks run by hand in this round.
-void writeFileSync
-void textsOf

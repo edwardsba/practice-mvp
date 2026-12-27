@@ -2,7 +2,6 @@
 
 import { useActionState } from "react"
 
-import { ActionError } from "@/components/shared/messages"
 import { emptyList } from "@/lib/ui/message-words"
 import {
   saveProfessionAction,
@@ -35,19 +34,17 @@ export function ProfessionsManager({
           placeholder="e.g. GP, Caseworker"
           action={
             <ButtonRow
+              pending={pending}
+              error={state.error}
               main={
                 <Button kind="main" type="submit" disabled={pending}>
-                  {pending ? "Adding…" : "+ Add profession"}
+                  + Add profession
                 </Button>
               }
             />
           }
         />
       </form>
-
-      {state.error ? (
-        <ActionError>{state.error}</ActionError>
-      ) : null}
 
       <RecordList
         page="/settings/professions"

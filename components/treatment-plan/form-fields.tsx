@@ -6,7 +6,6 @@ import { FlexibleDateField } from "@/components/shared/date-fields"
 import { ListField, SingleChoiceField, TextField, TickField } from "@/components/shared/fields"
 import { CardGroup } from "@/components/shared/section-card"
 import { AddButton, RemoveEntry } from "@/components/shared/buttons"
-import { ActionError } from "@/components/shared/messages"
 import {
   partialDateFromYearMonthDay,
   yearMonthDayFromPartialDate,
@@ -290,10 +289,8 @@ export function SuicideAttemptsFields({
                   day: parts.day,
                 })
               }}
+              error={item.year == null ? SUICIDE_ATTEMPT_YEAR_REQUIRED : null}
             />
-            {item.year == null ? (
-              <ActionError>{SUICIDE_ATTEMPT_YEAR_REQUIRED}</ActionError>
-            ) : null}
           </div>
           <TextField
             id={`suicide_attempt_notes_${item.id}`}

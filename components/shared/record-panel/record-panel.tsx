@@ -5,7 +5,7 @@
  */
 
 import { couldNot, working } from "@/lib/ui/message-words"
-import { ActionError, StatusLine } from "@/components/shared/messages"
+import { StatusLine } from "@/components/shared/messages"
 import {
   useCallback,
   useEffect,
@@ -401,6 +401,7 @@ export function RecordPanel(props: RecordPanelProps) {
       <SidePanel
         title={primaryTitle()}
         dirty={false}
+        error={state.primary.step === "form" ? null : shownError}
         onDismiss={() => dispatch({ type: "request-close" })}
       >
         <PanelBody>
@@ -445,9 +446,6 @@ export function RecordPanel(props: RecordPanelProps) {
               >
                 {entry.addNewLabel}
               </AddButton>
-              {shownError ? (
-                <ActionError>{shownError}</ActionError>
-              ) : null}
             </div>
           ) : null}
 
@@ -480,9 +478,6 @@ export function RecordPanel(props: RecordPanelProps) {
               ) : (
                 <StatusLine>{working("Loading")}</StatusLine>
               )}
-              {shownError ? (
-                <ActionError>{shownError}</ActionError>
-              ) : null}
             </div>
           ) : null}
         </PanelBody>

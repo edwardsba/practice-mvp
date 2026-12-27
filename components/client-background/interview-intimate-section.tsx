@@ -9,7 +9,7 @@ import { DiscardChangesDialog } from "@/components/client-background/discard-cha
 import { SingleChoiceField, TextField } from "@/components/client-background/fields"
 import { FieldClientAnswer } from "@/components/client-background/client-answer-line"
 import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
-import { ActionError, Notice } from "@/components/shared/messages"
+import { Notice } from "@/components/shared/messages"
 import { couldNot } from "@/lib/ui/message-words"
 import {
   InterviewRelationshipComparisonLine,
@@ -21,7 +21,7 @@ import {
   type PersonDraft,
 } from "@/components/client-background/relationship-panel-shared"
 import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
-import { AddButton, Button } from "@/components/shared/buttons"
+import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import {
   blockHeadingNeedsStatusAttention,
@@ -653,8 +653,12 @@ function StatusPickerPanel({
             }
           />
         ) : null}
-        {error ? <ActionError>{error}</ActionError> : null}
       </div>
+      {error ? (
+        <div className="border-t p-4">
+          <ButtonRow error={error} />
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -744,12 +748,16 @@ function AddToBlockPanel({
           New child
           <ChevronRight className="size-5 opacity-70" aria-hidden />
         </button>
-        {error ? <ActionError>{error}</ActionError> : null}
       </div>
       <div className="border-t p-4">
-        <Button kind="secondary" type="button" onClick={onCancel}>
-          Cancel
-        </Button>
+        <ButtonRow
+          error={error}
+          secondary={
+            <Button kind="secondary" type="button" onClick={onCancel}>
+              Cancel
+            </Button>
+          }
+        />
       </div>
     </div>
   )

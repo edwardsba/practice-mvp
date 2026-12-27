@@ -1,5 +1,7 @@
 "use client"
 
+import { SAVING } from "@/lib/ui/message-words"
+
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SidePanelFooter } from "@/components/shared/side-panel"
 
@@ -14,6 +16,7 @@ export function RelationshipEditFooter({
   onRemove,
   onCancel,
   onSave,
+  error,
 }: {
   saving?: boolean
   saveDisabled?: boolean
@@ -21,6 +24,7 @@ export function RelationshipEditFooter({
   onRemove?: () => void
   onCancel: () => void
   onSave: () => void
+  error?: string | null
 }) {
   return (
     <SidePanelFooter
@@ -30,6 +34,7 @@ export function RelationshipEditFooter({
       onRemove={onRemove}
       onCancel={onCancel}
       onSave={onSave}
+      error={error}
     />
   )
 }
@@ -61,7 +66,7 @@ export function RelationshipSectionFooter({
             type="button"
             disabled={unsavedCount === 0}
             pending={saving}
-            pendingWords="Saving…"
+            pendingWords={SAVING}
             onClick={onSave}
           >
             Save

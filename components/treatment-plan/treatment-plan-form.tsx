@@ -1,11 +1,12 @@
 "use client"
 
-import { emptyList } from "@/lib/ui/message-words"
+import { emptyList, GENERATING_PREVIEW } from "@/lib/ui/message-words"
 import { useActionState, useEffect, useState } from "react"
+import { useLatestError } from "@/components/shared/messages"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 
-import { ActionError, EmptyLine } from "@/components/shared/messages"
+import { EmptyLine } from "@/components/shared/messages"
 import {
   previewTreatmentPlan,
   saveTreatmentPlan,
@@ -151,6 +152,11 @@ export function TreatmentPlanForm({
       {} as SaveTreatmentPlanAndSendState,
     )
 
+  const saveError = useLatestError([
+    saveState.error,
+    saveAndDownloadState.error,
+    saveAndSendState.error,
+  ])
   const [previewDismissed, setPreviewDismissed] = useState(false)
 
   const showPreviewModal = Boolean(previewState.pdfBase64) && !previewDismissed
@@ -332,14 +338,13 @@ export function TreatmentPlanForm({
           </SectionCard>
         </SectionCards>
 
-        {previewState.error ? (
-          <ActionError>{previewState.error}</ActionError>
-        ) : null}
+        
 
         <ButtonRow
+          error={previewState.error}
         main={
-          <Button kind="main" type="submit" disabled={previewPending}>
-            {previewPending ? "Generating preview…" : "Finalise"}
+          <Button kind="main" type="submit" pending={previewPending} pendingWords={GENERATING_PREVIEW}>
+            Finalise
           </Button>
         }
         secondary={
@@ -369,17 +374,8 @@ export function TreatmentPlanForm({
           saveAndSendLabel="Save and send"
           saveAndSendPending={saveAndSendPending}
           saveAndSendFormAction={saveAndSendFormAction}
+          error={saveError}
         />
-      ) : null}
-
-      {saveState.error ? (
-        <ActionError>{saveState.error}</ActionError>
-      ) : null}
-      {saveAndDownloadState.error ? (
-        <ActionError>{saveAndDownloadState.error}</ActionError>
-      ) : null}
-      {saveAndSendState.error ? (
-        <ActionError>{saveAndSendState.error}</ActionError>
       ) : null}
     </>
   )

@@ -4,7 +4,6 @@ import { useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 
-import { ActionError } from "@/components/shared/messages"
 import { couldNot } from "@/lib/ui/message-words"
 import {
   saveEducationAction,
@@ -77,13 +76,11 @@ function SectionValuePanel<T>({
       dirty={dirty}
       saving={saving}
       onSave={() => void handleSave()}
+      error={error}
       onDismiss={onClose}
     >
       <div className="space-y-4 pb-4">
         {children(draft, setDraft)}
-        {error ? (
-          <ActionError>{error}</ActionError>
-        ) : null}
       </div>
     </SidePanel>,
     document.body
@@ -304,6 +301,7 @@ export function LivingSituationPanel({
       dirty={dirty}
       saving={saving}
       onSave={() => void handleSave()}
+      error={error}
       onDismiss={onClose}
     >
       <div className="space-y-4 pb-4">
@@ -320,9 +318,6 @@ export function LivingSituationPanel({
             )
           }
         />
-        {error ? (
-          <ActionError>{error}</ActionError>
-        ) : null}
       </div>
     </SidePanel>,
     document.body

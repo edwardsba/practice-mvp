@@ -253,3 +253,35 @@ export function cannotMarkCancelledNoShow(): string {
 export function dateCannotBeFuture(): string {
   return "The date can't be in the future."
 }
+
+export function namesRequired(): string {
+  return "First name and last name are required."
+}
+
+export function checkFieldsAbove(): string {
+  return "Check the fields above."
+}
+
+export function endBeforeStart(): string {
+  return "The end can't be before the start."
+}
+
+export function describeParentsRelationship(): string {
+  return "Describe the parents' relationship."
+}
+
+export function givenNameAndRelationshipRequired(): string {
+  return "Given name and relationship are required."
+}
+
+export function uploadFailed(): string {
+  return "Upload failed"
+}
+
+export function noSessionNotePdfs(): string {
+  return "No session note PDFs to export"
+}
+
+export function sessionNotePdfsReady(count: number): string {
+  return `${count} PDF${count !== 1 ? "s" : ""} ready — links expire in 5 minutes`
+}

@@ -5,7 +5,7 @@ import Link from "next/link"
 
 import { createDraftSessionNote } from "@/app/session-notes/actions"
 import { ActionWithMessage } from "@/components/shared/messages"
-import { emailSentTo, PREPARING } from "@/lib/ui/message-words"
+import { emailSentTo, noSessionNotePdfs, PREPARING, sessionNotePdfsReady } from "@/lib/ui/message-words"
 import {
   exportSessionNotePdfs,
   type ExportSessionNotesState,
@@ -93,11 +93,9 @@ export function ClientSummaryPanel({
       if (result.error) {
         setStatusMessage(result.error)
       } else if (result.links && result.links.length > 0) {
-        setStatusMessage(
-          `${result.links.length} PDF${result.links.length !== 1 ? "s" : ""} ready — links expire in 5 minutes`,
-        )
+        setStatusMessage(sessionNotePdfsReady(result.links.length))
       } else {
-        setStatusMessage("No session note PDFs to export")
+        setStatusMessage(noSessionNotePdfs())
       }
     } finally {
       setExportPending(false)

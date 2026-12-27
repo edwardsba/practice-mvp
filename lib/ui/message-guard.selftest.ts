@@ -2,10 +2,11 @@
  * Guard (MS): six kinds of message, one shared part.
  * Fails by default. Owner entries name one element, never a whole file.
  * Reads code with the shared TypeScript tools (GU-10).
+ * Plants stay in memory. A rewrite keeps every plant in PLANTS.
  */
 
 import assert from "node:assert/strict"
-import { readFileSync, writeFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
 import {
@@ -77,13 +78,35 @@ const MESSAGE_WORDS = new Set([
   "pdfCouldNotBeMade",
   "savedButPdfFailed",
   "cannotMarkCancelledNoShow",
+  "dateCannotBeFuture",
+  "namesRequired",
+  "checkFieldsAbove",
+  "endBeforeStart",
+  "describeParentsRelationship",
+  "givenNameAndRelationshipRequired",
+  "uploadFailed",
+  "noSessionNotePdfs",
+  "sessionNotePdfsReady",
   "messageForUser",
 ])
 
 const PALETTE =
   /\b(?:bg|text|border|ring|fill|stroke|from|to|via|divide|outline|decoration|shadow|accent|caret)-(?:red|amber|green|emerald|yellow|lime|rose)(?:-\d{2,3})?(?:\/\d{1,3})?\b/
 
-/** One element each: file plus the class or import the owner may use. */
+const WORD_PHRASES = [
+  "Unable to",
+  "Failed to",
+  "Could not",
+  "Couldn't",
+  "Couldn’t",
+  "Something went wrong",
+  "is required",
+  "Loading…",
+]
+
+const ASSESSMENT_WORDING = ["lib/assessments/definitions/", "lib/assessments/client-form-intro"]
+
+/** One element each. */
 const LINE_OWNERS = new Set([
   "lib/ui/message-look.ts",
   "components/report/sage-sr-diagnostic-report-content-view.tsx",
@@ -125,12 +148,24 @@ const ACTION_ERROR_DRAWERS = new Set([
   "components/shared/messages/action-with-message.tsx",
 ])
 
-const STATUS_LINE_DRAWERS = new Set([
-  "components/shared/messages/action-with-message.tsx",
-  "components/shared/messages/status-line.tsx",
-])
-
 const NOTICE_PROBLEM_OWNER = "app/clients/[client_id]/communication-preferences-card.tsx"
+
+const TEXT_DESTRUCTIVE_OWNERS: Record<string, string> = {
+  "components/report/sage-sr-diagnostic-report-content-view.tsx": "text-sm font-medium text-destructive",
+  "lib/ui/button-look.ts": "text-destructive",
+  "components/ui/dropdown-menu.tsx": "text-destructive",
+}
+
+const SOFT_OWNERS = new Set([
+  "lib/ui/message-look.ts",
+  "components/shared/record-list/record-list.tsx",
+  "components/shared/details/record-card.tsx",
+  "lib/ui/section-form-panel.ts",
+  "components/client-background/caregivers-section.tsx",
+  "components/client-background/relationship-tree-section.tsx",
+  "components/report/sage-sr-diagnostic-report-content-view.tsx",
+  "app/clients/[client_id]/reports/sage-sr/[report_id]/sage-sr-diagnostic-report-editor.tsx",
+])
 
 const WORD_PARTS = new Set([
   "ActionError",
@@ -141,7 +176,11 @@ const WORD_PARTS = new Set([
   "ActionWithMessage",
   "SaveRow",
   "SidePanelFooter",
+  "Notice",
+  "FieldError",
 ])
+
+const MESSAGE_PARTS = new Set(["FieldError", "ActionError", "Notice", "StatusLine", "EmptyLine"])
 
 function isSelftest(rel: string): boolean {
   return rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")
@@ -167,14 +206,81 @@ function jsxExpr(node: ts.JsxAttribute | ts.JsxExpression | undefined): ts.Expre
   return null
 }
 
-function allowedWords(expr: ts.Expression | null, parsed: ReturnType<typeof parseSource>): boolean {
+function developerOnlyString(node: ts.Node): boolean {
+  let current: ts.Node | undefined = node.parent
+  while (current) {
+    if (ts.isCallExpression(current) || ts.isNewExpression(current)) {
+      const name = callName(current.expression)
+      if (name === "logError" || name === "InternalError") return true
+    }
+    if (ts.isFunctionLike(current) || ts.isSourceFile(current)) break
+    current = current.parent
+  }
+  return false
+}
+
+function assessmentWordingFile(rel: string): boolean {
+  return ASSESSMENT_WORDING.some((prefix) => rel.startsWith(prefix) || rel.includes(prefix))
+}
+
+function repoFileForImport(fromRel: string, specifier: string): string | null {
+  let base: string
+  if (specifier.startsWith("@/")) base = specifier.slice(2)
+  else if (specifier.startsWith(".")) {
+    const dir = fromRel.split("/").slice(0, -1).join("/")
+    base = join(dir, specifier).replaceAll("\\", "/")
+  } else return null
+  for (const ext of ["", ".ts", ".tsx"]) {
+    try {
+      readFileSync(join(REPO_ROOT, `${base}${ext}`))
+      return `${base}${ext}`
+    } catch {
+      // next
+    }
+  }
+  return null
+}
+
+const importedSource = new Map<string, string>()
+
+function importedConstString(rel: string, parsed: ReturnType<typeof parseSource>, name: string): string | null {
+  const binding = collectImports(parsed).find((row) => row.local === name)
+  if (!binding) return null
+  if (binding.specifier.includes("message-words")) return null
+  const file = repoFileForImport(rel, binding.specifier)
+  if (!file || file === "lib/ui/message-words.ts") return null
+  let source = importedSource.get(file)
+  if (source == null) {
+    source = readFileSync(join(REPO_ROOT, file), "utf8")
+    importedSource.set(file, source)
+  }
+  const other = parseSource(file, source)
+  const exported = binding.imported === "default" ? "default" : binding.imported
+  let found: string | null = null
+  visit(other.sf, (node) => {
+    if (found) return
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === exported && node.initializer) {
+      const resolved = resolveStaticString(node.initializer, other)
+      if (resolved.status === "known") found = resolved.value
+    }
+  })
+  return found
+}
+
+function allowedWords(expr: ts.Expression | null, parsed: ReturnType<typeof parseSource>, rel: string): boolean {
   if (!expr) return true
   const inner = unwrapExpression(expr)
   if (inner.kind === ts.SyntaxKind.NullKeyword) return true
   if (ts.isIdentifier(inner)) {
     if (inner.text === "undefined" || inner.text === "null") return true
     if (MESSAGE_WORDS.has(inner.text)) return true
-    return true // a name: server result, prop, or state
+    const imported = collectImports(parsed).find((row) => row.local === inner.text)
+    if (imported?.specifier.includes("message-words")) return true
+    const resolved = resolveStaticString(inner, parsed)
+    if (resolved.status === "known" && resolved.value.trim() !== "") return false
+    const fromImport = importedConstString(rel, parsed, inner.text)
+    if (fromImport && fromImport.trim() !== "") return false
+    return true
   }
   if (ts.isPropertyAccessExpression(inner)) return true
   if (ts.isElementAccessExpression(inner)) return true
@@ -182,26 +288,33 @@ function allowedWords(expr: ts.Expression | null, parsed: ReturnType<typeof pars
     const name = callName(inner.expression)
     if (name && MESSAGE_WORDS.has(name)) return true
     if (name === "messageForUser") return true
-    // A local helper is allowed when every string it returns is checked elsewhere.
     return Boolean(name)
   }
   if (ts.isConditionalExpression(inner)) {
-    return allowedWords(inner.whenTrue, parsed) && allowedWords(inner.whenFalse, parsed)
+    return allowedWords(inner.whenTrue, parsed, rel) && allowedWords(inner.whenFalse, parsed, rel)
   }
   if (ts.isBinaryExpression(inner)) {
-    return allowedWords(inner.left, parsed) && allowedWords(inner.right, parsed)
+    if (inner.operatorToken.kind === ts.SyntaxKind.InKeyword) return true
+    return allowedWords(inner.left, parsed, rel) && allowedWords(inner.right, parsed, rel)
   }
-  if (ts.isStringLiteral(inner) || ts.isNoSubstitutionTemplateLiteral(inner) || ts.isTemplateExpression(inner)) {
+  if (ts.isStringLiteral(inner) || ts.isNoSubstitutionTemplateLiteral(inner)) {
+    return inner.text.trim() === ""
+  }
+  if (ts.isTemplateExpression(inner)) {
     return false
   }
   if (ts.isJsxElement(inner) || ts.isJsxSelfClosingElement(inner) || ts.isJsxFragment(inner)) return false
   return true
 }
 
-function childWordsOk(children: readonly ts.JsxChild[], parsed: ReturnType<typeof parseSource>): boolean {
+function childWordsOk(
+  children: readonly ts.JsxChild[],
+  parsed: ReturnType<typeof parseSource>,
+  rel: string,
+): boolean {
   for (const child of children) {
     if (ts.isJsxText(child) && child.text.trim()) return false
-    if (ts.isJsxExpression(child) && child.expression && !allowedWords(child.expression, parsed)) return false
+    if (ts.isJsxExpression(child) && child.expression && !allowedWords(child.expression, parsed, rel)) return false
     if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child)) return false
   }
   return true
@@ -209,6 +322,52 @@ function childWordsOk(children: readonly ts.JsxChild[], parsed: ReturnType<typeo
 
 function openingOf(element: { opening: ts.JsxOpeningLikeElement | null }): ts.JsxOpeningElement | ts.JsxSelfClosingElement | null {
   return element.opening
+}
+
+function stateNamesUsedAsWords(parsed: ReturnType<typeof parseSource>): Set<string> {
+  const names = new Set<string>()
+  if (!parsed.rel.endsWith(".tsx") && !parsed.rel.endsWith(".ts")) return names
+  const elements = parsed.rel.endsWith(".tsx") ? collectJsxElements(parsed) : []
+  for (const element of elements) {
+    const opening = openingOf(element)
+    if (!opening) continue
+    const wordHost =
+      WORD_PARTS.has(element.realName) ||
+      element.realName === "RecordList" ||
+      element.realName === "DetailList" ||
+      element.realName === "Button" ||
+      element.realName === "AddButton"
+    if (!wordHost) continue
+    for (const prop of opening.attributes.properties) {
+      if (!ts.isJsxAttribute(prop) || !ts.isIdentifier(prop.name)) continue
+      if (!["error", "status", "empty", "pendingWords"].includes(prop.name.text)) continue
+      const expr = jsxExpr(prop)
+      const inner = expr ? unwrapExpression(expr) : null
+      if (inner && ts.isIdentifier(inner)) names.add(inner.text)
+    }
+    if (["ActionError", "StatusLine", "EmptyLine", "FieldError"].includes(element.realName) && ts.isJsxElement(opening.parent)) {
+      for (const child of opening.parent.children) {
+        if (!ts.isJsxExpression(child) || !child.expression) continue
+        const inner = unwrapExpression(child.expression)
+        if (ts.isIdentifier(inner)) names.add(inner.text)
+      }
+    }
+  }
+  return names
+}
+
+function setterNames(parsed: ReturnType<typeof parseSource>, states: Set<string>): Set<string> {
+  const setters = new Set<string>()
+  visit(parsed.sf, (node) => {
+    if (!ts.isVariableDeclaration(node) || !ts.isArrayBindingPattern(node.name) || !node.initializer) return
+    if (!ts.isCallExpression(node.initializer) || callName(node.initializer.expression) !== "useState") return
+    const first = node.name.elements[0]
+    const second = node.name.elements[1]
+    if (!first || !second || !ts.isBindingElement(first) || !ts.isBindingElement(second)) return
+    if (!ts.isIdentifier(first.name) || !ts.isIdentifier(second.name)) return
+    if (states.has(first.name.text)) setters.add(second.name.text)
+  })
+  return setters
 }
 
 export function checkMessageSource(rel: string, source: string): string[] {
@@ -222,15 +381,38 @@ export function checkMessageSource(rel: string, source: string): string[] {
   for (const part of collectAllStringParts(parsed)) {
     const match = part.match(PALETTE)
     if (match) hits.push(`${rel}: palette ${match[0]}`)
+    if (part.includes("text-destructive")) {
+      const owner = TEXT_DESTRUCTIVE_OWNERS[rel]
+      if (!owner || (rel.startsWith("components/report/") && part !== owner)) {
+        hits.push(`${rel}: text-destructive`)
+      }
+    }
+    if (
+      part.includes("border-destructive") &&
+      rel !== "lib/ui/button-look.ts" &&
+      rel !== "components/ui/dropdown-menu.tsx" &&
+      rel !== "components/assessments/form/question-panel.tsx" &&
+      rel !== "components/assessments/form/list-entry-input.tsx"
+    ) {
+      hits.push(`${rel}: border-destructive`)
+    }
+  }
+
+  if (!SOFT_OWNERS.has(rel)) {
+    if (
+      source.includes("statusColours.attention.soft") ||
+      source.includes("statusColours.problem.soft") ||
+      /\.attention\.soft/.test(source) ||
+      /\.problem\.soft/.test(source)
+    ) {
+      hits.push(`${rel}: notice soft colour`)
+    }
   }
 
   visit(parsed.sf, (node) => {
     if (ts.isTemplateExpression(node)) {
       const head = node.head.text
-      if (
-        /(?:^|\s)(?:text|bg|border|ring|fill|stroke|outline|decoration)-$/.test(head) &&
-        node.templateSpans.length > 0
-      ) {
+      if (/(?:^|\s)(?:text|bg|border|ring|fill|stroke|outline|decoration)-$/.test(head) && node.templateSpans.length > 0) {
         hits.push(`${rel}: built-up class name`)
       }
     }
@@ -241,6 +423,28 @@ export function checkMessageSource(rel: string, source: string): string[] {
       }
     }
   })
+
+  if (rel !== "lib/ui/message-words.ts" && !assessmentWordingFile(rel)) {
+    visit(parsed.sf, (node) => {
+      if (
+        ts.isStringLiteral(node) ||
+        ts.isNoSubstitutionTemplateLiteral(node) ||
+        ts.isTemplateHead(node) ||
+        ts.isTemplateMiddle(node) ||
+        ts.isTemplateTail(node) ||
+        ts.isJsxText(node) ||
+        ts.isTemplateExpression(node)
+      ) {
+        const text = ts.isTemplateExpression(node) ? node.getText(parsed.sf) : node.text
+        if (developerOnlyString(node)) return
+        if (text.includes("Unable to work")) return
+        if (rel.startsWith("lib/delete/") && text.includes("Cannot delete:")) return
+        for (const phrase of WORD_PHRASES) {
+          if (text.includes(phrase)) hits.push(`${rel}: wording ${phrase}`)
+        }
+      }
+    })
+  }
 
   if (rel.endsWith(".tsx")) {
     const elements = collectJsxElements(parsed)
@@ -258,24 +462,15 @@ export function checkMessageSource(rel: string, source: string): string[] {
             if (name === "role" && (value === "alert" || value === "status") && !ROLE_OWNERS.has(rel)) {
               hits.push(`${rel}: role=${value}`)
             }
-            if (name === "role" && value == null && expr && ts.isIdentifier(unwrapExpression(expr)) && !ROLE_OWNERS.has(rel)) {
-              const id = unwrapExpression(expr)
-              if (ts.isIdentifier(id)) {
-                const resolvedId = resolveStaticString(id, parsed)
-                if (resolvedId.status === "known" && (resolvedId.value === "alert" || resolvedId.value === "status")) {
-                  hits.push(`${rel}: role=${resolvedId.value}`)
-                }
-              }
-            }
+          }
+          if (name === "className" && MESSAGE_PARTS.has(element.realName)) {
+            hits.push(`${rel}: ${element.realName} className`)
           }
         }
       }
 
       if (element.realName === "ActionError" && !ACTION_ERROR_DRAWERS.has(rel)) {
         hits.push(`${rel}: ActionError outside ButtonRow and ActionWithMessage`)
-      }
-      if (element.realName === "StatusLine" && !STATUS_LINE_DRAWERS.has(rel) && rel !== "components/shared/messages/status-line.tsx") {
-        // StatusLine beside a control must go through ActionWithMessage. A loading line in a panel is allowed.
       }
       if (element.realName === "Notice") {
         const tone = element.attributes.get("tone")
@@ -285,47 +480,33 @@ export function checkMessageSource(rel: string, source: string): string[] {
       }
 
       if (WORD_PARTS.has(element.realName) || element.realName === "RecordList" || element.realName === "DetailList") {
-        const attrName =
-          element.realName === "ButtonRow" ||
-          element.realName === "SidePanel" ||
-          element.realName === "SaveRow" ||
-          element.realName === "SidePanelFooter" ||
-          element.realName === "ActionWithMessage"
-            ? "error"
-            : element.realName === "RecordList" || element.realName === "DetailList"
-              ? "empty"
-              : null
-        if (attrName) {
-          const attr = element.attributes.get(attrName)
-          if (attr?.status === "known" && attr.value !== "" && attrName === "empty" && !attr.value.includes("emptyList") && attr.value !== "not-recorded" && attr.value !== "dash") {
-            hits.push(`${rel}: ${attrName} words not from message-words`)
-          }
-        }
-        if (opening && (element.realName === "ActionError" || element.realName === "StatusLine" || element.realName === "EmptyLine")) {
-          const parent = opening.parent
-          if (ts.isJsxElement(parent) && !childWordsOk(parent.children, parsed)) {
-            hits.push(`${rel}: ${element.realName} words not from message-words`)
-          }
-        }
-        if (opening && element.realName === "ActionWithMessage") {
+        if (opening) {
           for (const prop of opening.attributes.properties) {
             if (!ts.isJsxAttribute(prop) || !ts.isIdentifier(prop.name)) continue
-            if (prop.name.text !== "error" && prop.name.text !== "status") continue
+            if (!["error", "status", "empty"].includes(prop.name.text)) continue
+            if (prop.name.text === "empty" && element.realName !== "RecordList" && element.realName !== "DetailList") continue
+            if (
+              (prop.name.text === "error" || prop.name.text === "status") &&
+              !["ButtonRow", "SidePanel", "SaveRow", "SidePanelFooter", "ActionWithMessage"].includes(element.realName)
+            ) {
+              continue
+            }
             const expr = jsxExpr(prop)
-            if (expr && !allowedWords(expr, parsed)) {
-              hits.push(`${rel}: ActionWithMessage words not from message-words`)
+            if (expr && !allowedWords(expr, parsed, rel)) {
+              hits.push(`${rel}: ${prop.name.text} words not from message-words`)
             }
           }
         }
-        if (opening && attrName) {
-          for (const prop of opening.attributes.properties) {
-            if (!ts.isJsxAttribute(prop) || !ts.isIdentifier(prop.name) || prop.name.text !== attrName) continue
-            const expr = jsxExpr(prop)
-            if (expr && (ts.isStringLiteral(unwrapExpression(expr)) || ts.isNoSubstitutionTemplateLiteral(unwrapExpression(expr)) || ts.isTemplateExpression(unwrapExpression(expr)))) {
-              hits.push(`${rel}: ${attrName} words not from message-words`)
-            } else if (expr && !allowedWords(expr, parsed)) {
-              hits.push(`${rel}: ${attrName} words not from message-words`)
-            }
+        if (
+          opening &&
+          (element.realName === "ActionError" ||
+            element.realName === "StatusLine" ||
+            element.realName === "EmptyLine" ||
+            element.realName === "FieldError")
+        ) {
+          const parent = opening.parent
+          if (ts.isJsxElement(parent) && !childWordsOk(parent.children, parsed, rel)) {
+            hits.push(`${rel}: ${element.realName} words not from message-words`)
           }
         }
       }
@@ -336,23 +517,36 @@ export function checkMessageSource(rel: string, source: string): string[] {
           for (const prop of openingEl.attributes.properties) {
             if (!ts.isJsxAttribute(prop) || !ts.isIdentifier(prop.name) || prop.name.text !== "pendingWords") continue
             const expr = jsxExpr(prop)
-            if (!expr || !allowedWords(expr, parsed) || ts.isStringLiteral(unwrapExpression(expr))) {
+            if (!expr || !allowedWords(expr, parsed, rel)) {
               hits.push(`${rel}: pending words not from message-words`)
             }
           }
         }
       }
 
-      if (element.parent && (element.realName === "ActionError" || element.realName === "StatusLine" || element.realName === "FieldError" || element.realName === "EmptyLine" || element.realName === "Notice")) {
+      if (
+        element.parent &&
+        (element.realName === "ActionError" ||
+          element.realName === "StatusLine" ||
+          element.realName === "FieldError" ||
+          element.realName === "EmptyLine" ||
+          element.realName === "Notice")
+      ) {
         const look = element.parent.classNames.join(" ")
-        if (
-          rel !== "components/shared/record-list/record-list.tsx" &&
-          (/\btext-center\b/.test(look) || /\[&_p\]:/.test(look))
-        ) {
+        if (rel !== "components/shared/record-list/record-list.tsx" && (/\btext-center\b/.test(look) || /\[&_p\]:/.test(look))) {
           hits.push(`${rel}: wrapper changes a message look`)
         }
       }
     }
+
+    const states = stateNamesUsedAsWords(parsed)
+    const setters = setterNames(parsed, states)
+    visit(parsed.sf, (node) => {
+      if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) return
+      if (!setters.has(node.expression.text)) return
+      const arg = node.arguments[0]
+      if (arg && !allowedWords(arg, parsed, rel)) hits.push(`${rel}: set state words not from message-words`)
+    })
   }
 
   visit(parsed.sf, (node) => {
@@ -370,12 +564,17 @@ export function checkMessageSource(rel: string, source: string): string[] {
       if (text.includes('statusColours["problem"]') || text.includes("statusColours['problem']")) {
         hits.push(`${rel}: statusColours bracket`)
       }
+      if (text.includes('statusColours["attention"]') || text.includes("statusColours['attention']")) {
+        hits.push(`${rel}: statusColours bracket`)
+      }
     }
     if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name) && node.initializer) {
       const init = unwrapExpression(node.initializer)
       if (ts.isIdentifier(init) && init.text === "statusColours") {
         for (const el of node.name.elements) {
-          if (ts.isIdentifier(el.name) && el.name.text === "problem") hits.push(`${rel}: destructured statusColours`)
+          if (ts.isIdentifier(el.name) && (el.name.text === "problem" || el.name.text === "attention")) {
+            hits.push(`${rel}: destructured statusColours`)
+          }
         }
       }
     }
@@ -389,7 +588,9 @@ export function checkMessageSource(rel: string, source: string): string[] {
     ) {
       const text = node.text
       if (rel !== "lib/ui/message-words.ts" && !rel.startsWith("lib/delete/")) {
-        if (/(?:Saving|Sending|Loading|Submitting|Deleting|Adding)\.\.\./.test(text) || /(?:Saving|Sending|Loading|Submitting)…/.test(text)) {
+        if (
+          /(?:Saving|Sending|Loading|Submitting|Deleting|Adding|Starting|Signing in)(?:\.\.\.|…)/.test(text)
+        ) {
           hits.push(`${rel}: hand-written working line`)
         }
       }
@@ -407,27 +608,37 @@ export function checkMessageSource(rel: string, source: string): string[] {
         if (inParagraph && (trimmed === "Saved." || trimmed === "Saved")) hits.push(`${rel}: hand-written done line`)
       }
     }
+    if (ts.isCallExpression(node)) {
+      const name = callName(node.expression)
+      if (name === "alert" || name === "confirm" || name === "toast") hits.push(`${rel}: browser popup or toast`)
+      if (
+        ts.isPropertyAccessExpression(node.expression) &&
+        (node.expression.name.text === "alert" ||
+          node.expression.name.text === "confirm" ||
+          node.expression.name.text === "toast")
+      ) {
+        hits.push(`${rel}: browser popup or toast`)
+      }
+    }
   })
 
   for (const binding of collectImports(parsed)) {
     if (binding.specifier.includes("message-look") && !LOOK_IMPORT_OWNERS.has(rel) && !rel.startsWith("components/shared/messages/")) {
       hits.push(`${rel}: message-look imported outside its owner`)
     }
-    if (binding.specifier.includes("message-look") && rel.startsWith("components/shared/messages/") && binding.imported !== "fieldErrorLook" && binding.imported !== "actionErrorLook" && binding.imported !== "noticeAttentionLook" && binding.imported !== "noticeProblemLook" && binding.imported !== "statusLineLook" && binding.imported !== "emptyLineLook") {
-      // message parts import their own look
+    if (/sonner|react-hot-toast|toast/.test(binding.specifier) && !binding.specifier.includes("message")) {
+      hits.push(`${rel}: toast import`)
     }
   }
 
   const serverFile =
-    rel.startsWith("lib/") ||
-    rel.includes("/actions.") ||
-    rel.endsWith("/actions.ts") ||
-    rel.startsWith("app/api/")
-  if (serverFile && rel !== "lib/ui/message-words.ts" && !rel.startsWith("lib/delete/") && !isSelftest(rel)) {
+    rel.startsWith("lib/") || rel.includes("/actions.") || rel.endsWith("/actions.ts") || rel.startsWith("app/api/")
+  if (serverFile && rel !== "lib/ui/message-words.ts" && !isSelftest(rel)) {
     visit(parsed.sf, (node) => {
       if (!ts.isStringLiteral(node) && !ts.isNoSubstitutionTemplateLiteral(node) && !ts.isTemplateExpression(node)) return
       const text = node.getText(parsed.sf)
       if (!/\bCan't\b|\bCannot\b|went wrong|try again/.test(text)) return
+      if (rel.startsWith("lib/delete/") && text.includes("Cannot delete:")) return
       let current: ts.Node | undefined = node.parent
       let screen = false
       while (current) {
@@ -457,68 +668,116 @@ export function checkMessageSource(rel: string, source: string): string[] {
   return [...new Set(hits)]
 }
 
-function plant(rel: string, mutate: (source: string) => string): string[] {
-  const path = join(REPO_ROOT, rel)
-  const original = readFileSync(path, "utf8")
-  const planted = mutate(original)
-  assert.notEqual(planted, original, `plant did not change ${rel}`)
-  writeFileSync(path, planted)
-  try {
-    return checkMessageSource(rel, planted)
-  } finally {
-    writeFileSync(path, original)
-  }
+type Plant = {
+  name: string
+  rel: string
+  source: string
+  reason: string
 }
 
-const broken = `export function Page() { return <p className="text-red-600">x</p> }`
-assert.ok(checkMessageSource("app/broken.tsx", broken).length > 0, "palette red")
-console.log("broken palette:", checkMessageSource("app/broken.tsx", broken).join(" | "))
-
-const plants: Array<[string, string, (source: string) => string]> = [
-  ["palette", "app/login/page.tsx", (s) => `${s}\nconst planted = "text-red-600"\n`],
-  ["built-up", "app/login/page.tsx", (s) => s + "\nconst planted = `text-${\"destructive\"}`\n"],
-  ["bracket", "app/login/page.tsx", (s) => `${s}\nconst planted = statusColours["problem"].soft\n`],
-  ["destructure", "app/login/page.tsx", (s) => `${s}\nconst { problem } = statusColours\n`],
-  ["line", "app/login/page.tsx", (s) => `${s}\nconst planted = statusColours.problem.line\n`],
-  ["look import", "app/login/page.tsx", (s) => `import { actionErrorLook } from "@/lib/ui/message-look"\n${s}`],
-  ["words", "app/practice/practice-form.tsx", (s) => s.replace("error={state.error}", 'error="Can\'t save this."')],
-  ["please", "app/practice/practice-form.tsx", (s) => s.replace("error={state.error}", 'error="Please try again later."')],
-  ["sorry", "app/practice/practice-form.tsx", (s) => s.replace("error={state.error}", 'error="That went wrong, sorry."')],
-  ["working", "app/login/page.tsx", (s) => `${s}\nconst planted = "Saving…"\n`],
-  ["dots", "app/login/page.tsx", (s) => `${s}\nconst planted = "Loading..."\n`],
-  ["empty p", "app/funding/claims/page.tsx", (s) => `${s}\nconst planted = <p>No claims yet.</p>\n`],
-  ["there are", "app/funding/claims/page.tsx", (s) => `${s}\nconst planted = <p>There are no claims.</p>\n`],
-  ["done", "app/practice/practice-form.tsx", (s) => `${s}\nconst planted = <p>Saved.</p>\n`],
-  ["notice", "app/practice/practice-form.tsx", (s) => `${s}\nconst planted = <Notice tone="problem">x</Notice>\n`],
-  ["action", "app/practice/practice-form.tsx", (s) => `${s}\nconst planted = <ActionError>{couldNot("save")}</ActionError>\n`],
-  ["wrapper", "components/shared/buttons/button-row.tsx", (s) => s.replace('className="min-w-0 space-y-3"', 'className="min-w-0 space-y-3 text-center"')],
-  ["server", "lib/actions/contacts.ts", (s) => `${s}\nexport function plantedSave() { return { error: "Can't save this." } }\n`],
+const PLANTS: Plant[] = [
+  { name: "text-destructive plain", rel: "app/login/page.tsx", source: `export function Page() { return <p className="text-destructive">x</p> }`, reason: "text-destructive" },
+  { name: "text-destructive through cn and a constant", rel: "app/login/page.tsx", source: `const LOOK = "text-destructive"; export function Page() { return <div className={cn(LOOK)} /> }`, reason: "text-destructive" },
+  { name: "built up in a template", rel: "app/login/page.tsx", source: "export const planted = `text-${\"destructive\"}`", reason: "built-up class name" },
+  { name: "text-red-600", rel: "app/login/page.tsx", source: `export function Page() { return <p className="text-red-600">x</p> }`, reason: "palette" },
+  { name: "role=alert", rel: "app/login/page.tsx", source: `export function Page() { return <p role="alert">x</p> }`, reason: "role=alert" },
+  { name: "role={r}", rel: "app/login/page.tsx", source: `export function Page() { const r = "alert"; return <p role={r}>x</p> }`, reason: "role=alert" },
+  { name: "aria-live", rel: "app/login/page.tsx", source: `export function Page() { return <p aria-live="polite">x</p> }`, reason: "aria-live" },
+  { name: "statusColours.attention.soft", rel: "app/login/page.tsx", source: `export function Page() { return <div className={statusColours.attention.soft} /> }`, reason: "soft" },
+  { name: "statusColours[\"problem\"].soft", rel: "app/login/page.tsx", source: `const planted = statusColours["problem"].soft`, reason: "statusColours bracket" },
+  { name: "const { problem } = statusColours", rel: "app/login/page.tsx", source: `const { problem } = statusColours`, reason: "destructured statusColours" },
+  { name: "statusColours.problem.text", rel: "app/login/page.tsx", source: `const planted = statusColours.problem.text`, reason: "problem.text" },
+  { name: "Unable to save. in ActionError", rel: "app/practice/practice-form.tsx", source: `export function Page() { return <ActionError>Unable to save.</ActionError> }`, reason: "Unable to" },
+  { name: "Unable to in a template string", rel: "lib/actions/contacts.ts", source: "export const msg = `Unable to save.`", reason: "Unable to" },
+  { name: "Unable to in lib/actions", rel: "lib/actions/contacts.ts", source: `export function save() { return { error: "Unable to save." } }`, reason: "Unable to" },
+  { name: "Failed to send. in a route", rel: "app/api/email/send/route.ts", source: `export function POST() { return { error: "Failed to send." } }`, reason: "Failed to" },
+  { name: "Can't save this. Try again.", rel: "app/practice/practice-form.tsx", source: `export function Page() { return <ButtonRow error="Can't save this. Try again." /> }`, reason: "words not from message-words" },
+  { name: "Name is required.", rel: "app/practice/practice-form.tsx", source: `export function Page() { return <ActionError>Name is required.</ActionError> }`, reason: "is required" },
+  { name: "Please try again later.", rel: "app/practice/practice-form.tsx", source: `export function Page() { return <ButtonRow error="Please try again later." /> }`, reason: "words not from message-words" },
+  { name: "That went wrong, sorry.", rel: "app/practice/practice-form.tsx", source: `export function Page() { return <ButtonRow error="That went wrong, sorry." /> }`, reason: "words not from message-words" },
+  { name: "constant string given to ButtonRow error=", rel: "app/practice/practice-form.tsx", source: `const M = "Oops."; export function Page() { return <ButtonRow error={M} /> }`, reason: "words not from message-words" },
+  { name: "setError(\"Oops.\")", rel: "app/login/page.tsx", source: `export function Page() { const [error, setError] = useState<string | null>(null); function go() { setError("Oops.") } return <ButtonRow error={error} /> }`, reason: "set state words" },
+  { name: "Loading…", rel: "app/login/page.tsx", source: `const planted = "Loading…"`, reason: "Loading…" },
+  { name: "Loading...", rel: "app/login/page.tsx", source: `const planted = "Loading..."`, reason: "hand-written working line" },
+  { name: "Sending…", rel: "app/login/page.tsx", source: `const planted = "Sending…"`, reason: "hand-written working line" },
+  { name: "<p>No claims yet.</p>", rel: "app/funding/claims/page.tsx", source: `export function Page() { return <p>No claims yet.</p> }`, reason: "hand-written empty line" },
+  { name: "<p>There are no claims.</p>", rel: "app/funding/claims/page.tsx", source: `export function Page() { return <p>There are no claims.</p> }`, reason: "hand-written empty line" },
+  { name: "<EmptyLine>No claims here.</EmptyLine>", rel: "app/funding/claims/page.tsx", source: `export function Page() { return <EmptyLine>No claims here.</EmptyLine> }`, reason: "words not from message-words" },
+  { name: "constant given to RecordList empty=", rel: "app/funding/claims/page.tsx", source: `const EMPTY = "No claims yet."; export function Page() { return <RecordList empty={EMPTY} /> }`, reason: "empty words not from message-words" },
+  { name: "<Notice className>", rel: "app/practice/practice-form.tsx", source: `export function Page() { return <Notice tone="attention" className="p-1">x</Notice> }`, reason: "className" },
+  { name: "wrapper with [&_p]:text-lg", rel: "components/shared/buttons/button-row.tsx", source: `export function Page() { return <div className="[&_p]:text-lg"><ActionError>{couldNot("save")}</ActionError></div> }`, reason: "wrapper changes a message look" },
+  { name: "wrapper with text-center", rel: "components/shared/buttons/button-row.tsx", source: `export function Page() { return <div className="text-center"><ActionError>{couldNot("save")}</ActionError></div> }`, reason: "wrapper changes a message look" },
+  { name: "ActionError beside a ButtonRow", rel: "app/practice/practice-form.tsx", source: `export function Page() { return <><ActionError>{couldNot("save")}</ActionError><ButtonRow /></> }`, reason: "ActionError outside" },
+  { name: "alert()", rel: "app/login/page.tsx", source: `export function ask() { return alert("x") }`, reason: "popup" },
+  { name: "window.confirm()", rel: "app/login/page.tsx", source: `export function ask() { return window.confirm("x") }`, reason: "popup" },
+  { name: "<p>Saved.</p>", rel: "app/practice/practice-form.tsx", source: `export function Page() { return <p>Saved.</p> }`, reason: "hand-written done line" },
+  { name: "<Notice tone=\"problem\"> in a new place", rel: "app/practice/practice-form.tsx", source: `export function Page() { return <Notice tone="problem">x</Notice> }`, reason: "Notice tone=problem" },
+  { name: "actionErrorLook imported in a page", rel: "app/login/page.tsx", source: `import { actionErrorLook } from "@/lib/ui/message-look"\nexport function Page() { return null }`, reason: "message-look imported" },
+  { name: "text-destructive in app/q", rel: "app/q/client-assessment-form.tsx", source: `export function Page() { return <p className="text-destructive">x</p> }`, reason: "text-destructive" },
+  { name: "text-destructive in components/shared/fields/", rel: "components/shared/fields/field.tsx", source: `export function Page() { return <p className="text-destructive">x</p> }`, reason: "text-destructive" },
+  { name: "text-destructive in components/shared/messages/", rel: "components/shared/messages/action-error.tsx", source: `export function Page() { return <p className="text-destructive">x</p> }`, reason: "text-destructive" },
 ]
 
-// role plant needs a jsx role; add a dedicated plant
-plants.push([
-  "role jsx",
-  "app/login/page.tsx",
-  (s) => `${s}\nexport function Planted() { const r = "alert"; return <p role={r}>x</p> }\n`,
-])
-plants.push([
-  "aria",
-  "app/login/page.tsx",
-  (s) => `${s}\nexport function PlantedLive() { return <p aria-live="polite">x</p> }\n`,
-])
-plants.push([
-  "empty line",
-  "app/funding/claims/page.tsx",
-  (s) => `${s}\nexport function PlantedEmpty() { return <EmptyLine>No claims yet.</EmptyLine> }\n`,
-])
+const REQUIRED = [
+  "text-destructive plain",
+  "text-destructive through cn and a constant",
+  "built up in a template",
+  "text-red-600",
+  "role=alert",
+  "role={r}",
+  "aria-live",
+  "statusColours.attention.soft",
+  "statusColours[\"problem\"].soft",
+  "const { problem } = statusColours",
+  "statusColours.problem.text",
+  "Unable to save. in ActionError",
+  "Unable to in a template string",
+  "Unable to in lib/actions",
+  "Failed to send. in a route",
+  "Can't save this. Try again.",
+  "Name is required.",
+  "Please try again later.",
+  "That went wrong, sorry.",
+  "constant string given to ButtonRow error=",
+  "setError(\"Oops.\")",
+  "Loading…",
+  "Loading...",
+  "Sending…",
+  "<p>No claims yet.</p>",
+  "<p>There are no claims.</p>",
+  "<EmptyLine>No claims here.</EmptyLine>",
+  "constant given to RecordList empty=",
+  "<Notice className>",
+  "wrapper with [&_p]:text-lg",
+  "wrapper with text-center",
+  "ActionError beside a ButtonRow",
+  "alert()",
+  "window.confirm()",
+  "<p>Saved.</p>",
+  "<Notice tone=\"problem\"> in a new place",
+  "actionErrorLook imported in a page",
+  "text-destructive in app/q",
+  "text-destructive in components/shared/fields/",
+  "text-destructive in components/shared/messages/",
+]
+
+assert.deepEqual(
+  REQUIRED.filter((name) => !PLANTS.some((plant) => plant.name === name)),
+  [],
+  "a required plant is missing from the guard",
+)
+
+const broken = `export function Page() { return <p className="text-destructive">x</p> }`
+assert.ok(checkMessageSource("app/broken.tsx", broken).length > 0, "text-destructive")
+console.log("broken text-destructive:", checkMessageSource("app/broken.tsx", broken).join(" | "))
 
 const missed: string[] = []
-for (const [name, rel, mutate] of plants) {
-  const hits = plant(rel, mutate)
-  if (hits.length === 0) missed.push(`${name} in ${rel}`)
+for (const plant of PLANTS) {
+  const hits = checkMessageSource(plant.rel, plant.source)
+  if (!hits.some((hit) => hit.includes(plant.reason))) missed.push(`${plant.name}: ${hits.join(" | ") || "no hit"}`)
 }
 assert.deepEqual(missed, [], `plants not caught:\n${missed.join("\n")}`)
-console.log(`plants caught: ${plants.length}`)
+console.log(`plants caught: ${PLANTS.length}`)
 
 const offenders: string[] = []
 for (const rel of walkRepoFiles(["app", "components", "lib"])) {

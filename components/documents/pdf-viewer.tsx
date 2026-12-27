@@ -89,18 +89,6 @@ export function PdfViewer({
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading"
   )
-  const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
-
-  useEffect(() => {
-    const bytes = base64ToUint8Array(pdfBase64)
-    const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" })
-    const url = URL.createObjectURL(blob)
-    setDownloadUrl(url)
-    return () => {
-      URL.revokeObjectURL(url)
-    }
-  }, [pdfBase64])
-
   useEffect(() => {
     let cancelled = false
     let pdfDoc: PdfJsLib.PDFDocumentProxy | null = null
@@ -192,29 +180,15 @@ export function PdfViewer({
   return (
     <div
       ref={scrollContainerRef}
+      aria-label={title}
       className={cn(
         "h-full min-h-0 w-full overflow-y-auto rounded-lg border bg-muted/30",
         className
       )}
     >
       {status === "error" ? (
-        <div className="flex h-full flex-col items-center justify-center gap-2 p-6">
-          <ActionWithMessage
-            error={previewDidNotLoad()}
-            control={
-              downloadUrl ? (
-                <a
-                  href={downloadUrl}
-                  download={title ? `${title}.pdf` : "document.pdf"}
-                  className="text-primary underline"
-                >
-                  Download the PDF instead
-                </a>
-              ) : (
-                <span />
-              )
-            }
-          />
+        <div className="flex h-full flex-col items-center justify-center p-6">
+          <ActionWithMessage error={previewDidNotLoad()} />
         </div>
       ) : (
         <div className="mx-auto flex flex-col items-center gap-4 p-4">

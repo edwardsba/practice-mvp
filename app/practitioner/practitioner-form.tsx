@@ -4,7 +4,7 @@ import { emptyList, SAVING } from "@/lib/ui/message-words"
 import { useActionState, useEffect, useState } from "react"
 
 import { ActionWithMessage, EmptyLine, StatusLine } from "@/components/shared/messages"
-import { saved, UPLOADING } from "@/lib/ui/message-words"
+import { saved, UPLOADING, uploadFailed } from "@/lib/ui/message-words"
 import {
   updatePractitionerProfile,
   type PractitionerFormState,
@@ -81,7 +81,7 @@ export function PractitionerForm({ profile }: { profile: Profile }) {
       const pd = (await preview.json()) as { dataUrl?: string }
       if (pd.dataUrl) setSigPreviewUrl(pd.dataUrl)
     } else {
-      setSigError(data.error ?? "Upload failed")
+      setSigError(data.error ?? uploadFailed())
     }
     setSigUploading(false)
   }

@@ -1,5 +1,6 @@
 export { ActionError } from "@/components/shared/messages/action-error"
 export { ActionWithMessage } from "@/components/shared/messages/action-with-message"
+export { CardCornerPlace, MessagePlace, MessageSlot } from "@/components/shared/messages/message-place"
 export { useLatestError } from "@/components/shared/messages/latest-error"
 export { EmptyLine } from "@/components/shared/messages/empty-line"
 export { FieldError } from "@/components/shared/messages/field-error"

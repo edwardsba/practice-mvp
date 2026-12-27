@@ -4,6 +4,7 @@ import { Children, type ReactNode } from "react"
 
 import { ActionError } from "@/components/shared/messages"
 import { ButtonRowContext } from "@/components/shared/buttons/button-row-context"
+import { useSidePanelError } from "@/components/shared/side-panel-error"
 import {
   buttonRowLook,
   buttonRowMainSlotLook,
@@ -29,11 +30,15 @@ export function ButtonRow({
   error?: string | null
   pending?: boolean
 }) {
+  const panel = useSidePanelError()
+  if (panel) panel.claim()
+  const shownError = error ?? (panel && !panel.pending ? panel.error : null)
+  const shownPending = pending || Boolean(panel?.pending)
   const extras = secondary == null ? [] : Children.toArray(secondary)
   return (
-    <ButtonRowContext.Provider value={pending}>
+    <ButtonRowContext.Provider value={shownPending}>
       <div className="min-w-0 space-y-3" data-button-row="">
-        {pending ? null : <ActionError>{error}</ActionError>}
+        {shownPending ? null : <ActionError>{shownError}</ActionError>}
         <div className={buttonRowLook}>
           {main ? (
             <div data-button-slot="main" className={buttonRowMainSlotLook}>

@@ -13,11 +13,18 @@ import assert from "node:assert/strict"
 import { useState } from "react"
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { RelationshipEditFooter } from "@/components/client-background/relationship-edit-footer"
+import { DocumentMenu } from "@/components/shared/document-menu"
 import { TextField } from "@/components/shared/fields"
+import { ActionWithMessage } from "@/components/shared/messages"
+import { PageHeader } from "@/components/shared/page-header"
+import { SectionCard } from "@/components/shared/section-card"
 import { SidePanel } from "@/components/shared/side-panel"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
-import { couldNot } from "@/lib/ui/message-words"
+import { couldNot, emailSentTo } from "@/lib/ui/message-words"
 import { UserMessage } from "@/lib/ui/user-message"
+
+const LONG_EMAIL = "averylongaddress.for.messages@exampleclinic.com.au"
 
 function alertText() {
   return document.querySelector('[role="alert"]')?.textContent ?? ""
@@ -144,6 +151,110 @@ async function main() {
   assert.equal(alertText(), couldNot("delete"))
   await close()
 
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input)
+    if (url.includes("/api/email/template")) {
+      return new Response(JSON.stringify({ subject: "Hello", message: "Body" }), { status: 200 })
+    }
+    if (url.includes("/send-email")) {
+      return new Response(JSON.stringify({ sent: true }), { status: 200 })
+    }
+    return new Response(JSON.stringify({}), { status: 404 })
+  }) as typeof fetch
+
+  close = await show(
+    <SectionCard
+      title="Crisis plan"
+      corner={
+        <DocumentMenu
+          label="Crisis plan menu"
+          sendLabel="Send to client"
+          send={{
+            kind: "crisis_plan",
+            crisisPlanId: "sample",
+            to: LONG_EMAIL,
+            templateVariables: {
+              client_first_name: "Sample",
+              practice_name: "Sample",
+              practitioner_name: "Sample",
+            },
+          }}
+        />
+      }
+    >
+      Body
+    </SectionCard>,
+  )
+  await tap(find("button", "Crisis plan menu"))
+  await tap(find("menuitem", "Send to client"))
+  await new Promise((resolve) => setTimeout(resolve, 40))
+  await tap(find("button", "Send"))
+  await new Promise((resolve) => setTimeout(resolve, 40))
+  const cardStatus = document.querySelector('[data-message-slot="card"] [role="status"]')
+  assert.ok(cardStatus, "card message is in the body")
+  assert.equal(cardStatus?.textContent, emailSentTo(LONG_EMAIL))
+  const corner = document.querySelector("[data-slot=card-header]")
+  assert.equal(corner?.querySelector('[role="status"]'), null, "card message is not in the corner")
+  await close()
+
+  function HeaderHarness() {
+    const [status, setStatus] = useState<string | null>(null)
+    return (
+      <PageHeader
+        page="/clients/[client_id]/communications"
+        data={{ clientId: "sample", clientName: "Sample" }}
+        kicker="Communications"
+        title="Sample"
+        action={
+          <ActionWithMessage
+            status={status}
+            control={
+              <Button kind="main" type="button" onClick={() => setStatus(emailSentTo(LONG_EMAIL))}>
+                Send communication
+              </Button>
+            }
+          />
+        }
+      />
+    )
+  }
+  close = await show(<HeaderHarness />)
+  const headerButton = find("button", "Send communication")
+  await tap(headerButton)
+  const headerStatus = document.querySelector('[data-message-slot="header"] [role="status"]')
+  assert.ok(headerStatus, "header message is under the header")
+  assert.equal(headerStatus?.textContent, emailSentTo(LONG_EMAIL))
+  assert.equal(headerButton.parentElement?.querySelector('[role="status"]'), null, "header message is not beside the button")
+  await close()
+
+  function FooterPanel() {
+    const [error, setError] = useState<string | null>(null)
+    return (
+      <SidePanel
+        title="Person"
+        error={error}
+        onDismiss={() => {}}
+        footer={
+          <RelationshipEditFooter
+            onCancel={() => {}}
+            onSave={() => setError(couldNot("save"))}
+          />
+        }
+      >
+        Form
+      </SidePanel>
+    )
+  }
+  close = await show(<FooterPanel />)
+  await tap(find("button", "Save"))
+  assert.equal(alertText(), couldNot("save"))
+  const footerAlert = document.querySelector('[role="alert"]')
+  const footerSave = find("button", "Save")
+  assert.ok(footerAlert && footerSave.compareDocumentPosition(footerAlert) & Node.DOCUMENT_POSITION_PRECEDING)
+  await close()
+
+  globalThis.fetch = originalFetch
   console.log("messages.dom.selftest.tsx: ok")
 }
 

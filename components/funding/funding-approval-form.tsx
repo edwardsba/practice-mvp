@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useMemo, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
-import { couldNot, choose, SAVING } from "@/lib/ui/message-words"
+import { couldNot, choose, givenNameAndRelationshipRequired, SAVING } from "@/lib/ui/message-words"
 import {
   createUnplacedReferrerPerson,
   upsertFundingApproval,
@@ -499,7 +499,7 @@ export function FundingApprovalForm({
       return
     }
     if (!newPersonName.trim() || !newPersonRole) {
-      setPersonError("Given name and relationship are required.")
+      setPersonError(givenNameAndRelationshipRequired())
       return
     }
     setPersonPending(true)

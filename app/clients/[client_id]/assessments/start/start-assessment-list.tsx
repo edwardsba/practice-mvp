@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { startBackgroundInterviewAction } from "@/app/clients/[client_id]/background/actions"
 import { StartAssessmentRow } from "@/app/clients/[client_id]/assessments/start/start-assessment-row"
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import { couldNot } from "@/lib/ui/message-words"
+import { STARTING, couldNot } from "@/lib/ui/message-words"
 import {
   BACKGROUND_INTERVIEW_START_CODE,
   startActionButtonLabel,
@@ -152,13 +152,11 @@ export function StartAssessmentList({
   }
 
   const buttonLabel = selectedRow
-    ? pending
-      ? "Starting…"
-      : startActionButtonLabel({
-          assessmentCode: selectedRow.assessmentCode,
-          assessmentName: selectedRow.assessmentName,
-          backgroundInterviewInProgress,
-        })
+    ? startActionButtonLabel({
+        assessmentCode: selectedRow.assessmentCode,
+        assessmentName: selectedRow.assessmentName,
+        backgroundInterviewInProgress,
+      })
     : null
 
   return (
@@ -188,7 +186,14 @@ export function StartAssessmentList({
               pending={pending}
               error={error}
               main={
-                <Button kind="main" type="button" disabled={pending} onClick={() => void launchRow(selectedRow)}>
+                <Button
+                  kind="main"
+                  type="button"
+                  disabled={pending}
+                  pending={pending}
+                  pendingWords={STARTING}
+                  onClick={() => void launchRow(selectedRow)}
+                >
                   {buttonLabel}
                 </Button>
               }

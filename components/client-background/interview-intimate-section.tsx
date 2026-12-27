@@ -10,7 +10,7 @@ import { SingleChoiceField, TextField } from "@/components/client-background/fie
 import { FieldClientAnswer } from "@/components/client-background/client-answer-line"
 import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
 import { Notice } from "@/components/shared/messages"
-import { couldNot } from "@/lib/ui/message-words"
+import { choose, couldNot, enter } from "@/lib/ui/message-words"
 import {
   InterviewRelationshipComparisonLine,
   InterviewRelationshipStatusLine,
@@ -192,7 +192,7 @@ export function InterviewIntimateSection({
     setError("")
     if (status === "other" && !statusOther.trim()) {
       setShowOtherInput(true)
-      setError("Enter the other relationship status.")
+      setError(enter("the other relationship status"))
       return
     }
     setBusy(true)
@@ -277,7 +277,7 @@ export function InterviewIntimateSection({
 
   async function createChildFromPrompt(draft: PersonDraft) {
     if (!placementValue) {
-      setError("Choose a relationship.")
+      setError(choose("a relationship"))
       return
     }
     setBusy(true)

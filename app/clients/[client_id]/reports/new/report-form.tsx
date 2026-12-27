@@ -938,12 +938,7 @@ export function ReportForm({
                 onChange={setSagePersonalityInstanceId}
                 allowNone
               />
-              {sagePreviewError ? (
-                <ActionWithMessage
-                  control={<p className="text-sm text-muted-foreground">Preview</p>}
-                  error={sagePreviewError}
-                />
-              ) : null}
+              {sagePreviewError ? <ActionWithMessage error={sagePreviewError} /> : null}
             </SectionCard>
           ) : isReferralAck || isBackground ? null : (
             <>
@@ -1022,12 +1017,7 @@ export function ReportForm({
                       {derivedDateRangeEnd}
                     </p>
                   )}
-                  {previewError ? (
-                    <ActionWithMessage
-                      control={<p className="text-sm text-muted-foreground">Preview</p>}
-                      error={previewError}
-                    />
-                  ) : null}
+                  {previewError ? <ActionWithMessage error={previewError} /> : null}
                 </SectionCard>
               ) : (
                 <SectionCard title="Date range">
@@ -1040,12 +1030,7 @@ export function ReportForm({
                     onStartChange={handleStartChange}
                     onEndChange={handleEndChange}
                   />
-                  {previewError ? (
-                    <ActionWithMessage
-                      control={<p className="text-sm text-muted-foreground">Preview</p>}
-                      error={previewError}
-                    />
-                  ) : null}
+                  {previewError ? <ActionWithMessage error={previewError} /> : null}
                 </SectionCard>
               )}
             </>
@@ -1096,7 +1081,6 @@ export function ReportForm({
             ) : (
               <SectionCard>
                 <ActionWithMessage
-                  control={<p className="text-sm text-muted-foreground">Preview</p>}
                   error={sagePreviewError ?? couldNot("load", "a preview for the selected imports")}
                 />
               </SectionCard>

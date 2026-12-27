@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { ChevronRight } from "lucide-react"
 
-import { couldNot } from "@/lib/ui/message-words"
+import { choose, couldNot, describeParentsRelationship, endBeforeStart } from "@/lib/ui/message-words"
 import {
   deleteRelationshipBlockAction,
   moveBlockMemberAction,
@@ -509,7 +509,7 @@ function WhoRaisedYouPanel({
     for (const arrangement of draft.arrangements) {
       if (!isFlexibleRangeValid(arrangement.startedOn, arrangement.endedOn)) {
         setSaving(false)
-        setError("The end can't be before the start.")
+        setError(endBeforeStart())
         return
       }
     }
@@ -625,7 +625,7 @@ function BiologicalParentsStatusPanel({
   async function handleSave() {
     if (saving) return
     if (draft.status === "other" && !draft.statusDetail.trim()) {
-      setError("Describe the parents' relationship.")
+      setError(describeParentsRelationship())
       return
     }
     setSaving(true)
@@ -885,7 +885,7 @@ function CaregiverPersonEditPanel({
   async function handleSave() {
     if (saving) return
     if (requirePlacement && !placementId) {
-      setError("Choose a relationship.")
+      setError(choose("a relationship"))
       return
     }
     setSaving(true)
@@ -896,7 +896,7 @@ function CaregiverPersonEditPanel({
       const chosen = placementOptions.find((option) => option.id === placementId)
       if (!chosen) {
         setSaving(false)
-        setError("Choose a relationship.")
+        setError(choose("a relationship"))
         return
       }
       const moved = await moveBlockMemberAction(

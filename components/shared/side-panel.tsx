@@ -1,20 +1,17 @@
 "use client"
 
 import {
-  Children,
-  cloneElement,
-  isValidElement,
   useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
-  type ReactElement,
   type ReactNode,
 } from "react"
 import { ArrowLeft, X } from "lucide-react"
 
 import { Button, ButtonRow, IconButton } from "@/components/shared/buttons"
+import { SidePanelErrorContext } from "@/components/shared/side-panel-error"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   discardSectionFormCopy,
@@ -23,21 +20,6 @@ import {
 import { SAVING } from "@/lib/ui/message-words"
 import { sidePanelScrimClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
-
-/** Give a footer ButtonRow or SidePanelFooter the panel error. */
-function footerWithError(footer: ReactNode, error: string | null | undefined): ReactNode {
-  if (!error) return footer
-  if (!isValidElement(footer)) return footer
-  const element = footer as ReactElement<{ error?: string | null; children?: ReactNode }>
-  if (element.type === ButtonRow || element.type === SidePanelFooter) {
-    return cloneElement(element, { error: element.props.error ?? error })
-  }
-  const children = element.props.children
-  if (children == null) return footer
-  return cloneElement(element, {
-    children: Children.map(children, (child) => footerWithError(child, error)),
-  })
-}
 
 /**
  * Shared right-hand side panel (PN-2, FM-13).
@@ -196,6 +178,18 @@ export function SidePanel({
   }, [])
 
   const discardCopy = discardSectionFormCopy(title)
+  const footerRef = useRef<HTMLDivElement>(null)
+  const [fallbackError, setFallbackError] = useState(false)
+  const panelError = saving ? null : (error ?? null)
+  useLayoutEffect(() => {
+    const hasRow = Boolean(footerRef.current?.querySelector("[data-button-row]"))
+    setFallbackError(Boolean(panelError) && Boolean(footer) && !isSectionForm && !hasRow)
+  }, [panelError, footer, isSectionForm])
+  const errorContext = {
+    error: panelError,
+    pending: saving,
+    claim: () => {},
+  }
   return (
     <>
       <div ref={rootRef} className="fixed inset-0 z-50 mt-0! h-dvh">
@@ -312,7 +306,14 @@ export function SidePanel({
               </div>
             </div>
           ) : footer ? (
-            <div className="shrink-0 border-t p-4">{footerWithError(footer, saving ? null : error)}</div>
+            <div className="shrink-0 border-t p-4">
+              <SidePanelErrorContext.Provider value={errorContext}>
+                <>
+                  {fallbackError ? <ButtonRow error={panelError} /> : null}
+                  <div ref={footerRef}>{footer}</div>
+                </>
+              </SidePanelErrorContext.Provider>
+            </div>
           ) : error ? (
             <div className="shrink-0 border-t p-4">
               <ButtonRow error={saving ? null : error} />

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
 import { CardCorner } from "@/components/shared/card-corner/card-corner"
+import { CardCornerPlace, MessagePlace, MessageSlot } from "@/components/shared/messages/message-place"
 
 /**
  * A group inside a section card (PG-4). Optional small heading, then the
@@ -19,23 +20,28 @@ export function CardGroup({
 }) {
   return (
     <div className="min-w-0 space-y-4 border-t border-border pt-4 break-words [overflow-wrap:anywhere] first:border-t-0 first:pt-0">
-      {(title != null && title !== "") || corner ? (
-        <div className="flex min-w-0 items-center justify-between gap-3">
-          {title != null && title !== "" ? (
-            <h3 className="min-w-0 flex-1 text-sm font-semibold break-words [overflow-wrap:anywhere]">
-              {title}
-            </h3>
-          ) : (
-            <span className="min-w-0" />
-          )}
-          {corner ? (
-            <div className="shrink-0">
-              <CardCorner>{corner}</CardCorner>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-      {children}
+      <MessagePlace kind="card">
+        {(title != null && title !== "") || corner ? (
+          <div className="flex min-w-0 items-center justify-between gap-3">
+            {title != null && title !== "" ? (
+              <h3 className="min-w-0 flex-1 text-sm font-semibold break-words [overflow-wrap:anywhere]">
+                {title}
+              </h3>
+            ) : (
+              <span className="min-w-0" />
+            )}
+            {corner ? (
+              <div className="shrink-0">
+                <CardCornerPlace>
+                  <CardCorner>{corner}</CardCorner>
+                </CardCornerPlace>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        <MessageSlot />
+        {children}
+      </MessagePlace>
     </div>
   )
 }

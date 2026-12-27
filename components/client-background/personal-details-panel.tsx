@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation"
 import { savePersonalDetailsAction } from "@/app/clients/[client_id]/background/actions"
 import { SingleChoiceField, TextField } from "@/components/shared/fields"
 import { FormClientAnswerLine } from "@/components/client-background/form-client-answer-line"
-import { couldNot } from "@/lib/ui/message-words"
+import { checkFieldsAbove, couldNot, namesRequired } from "@/lib/ui/message-words"
 import {
   ControlledContactDetailsFields,
   type ContactDetailsClient,
@@ -171,7 +171,7 @@ export function PersonalDetailsPanel({
     setAgeError(null)
 
     if (!contact.firstName.trim() || !contact.lastName.trim()) {
-      setError("First name and last name are required.")
+      setError(namesRequired())
       return
     }
 
@@ -186,13 +186,13 @@ export function PersonalDetailsPanel({
       const trimmed = ethnicity.ageOnArrivalText.trim()
       if (!/^\d+$/.test(trimmed)) {
         setAgeError("Enter a whole number.")
-        setError("Check the fields above.")
+        setError(checkFieldsAbove())
         return
       }
       const parsed = Number(trimmed)
       if (!Number.isInteger(parsed) || parsed < 0 || parsed > 130) {
         setAgeError("Enter a whole number between 0 and 130.")
-        setError("Check the fields above.")
+        setError(checkFieldsAbove())
         return
       }
       ageOnArrival = parsed

@@ -260,42 +260,6 @@ const EXCEPTIONS: Exception[] = [
     reason: "choice mark, not a section card",
   },
   {
-    file: "components/assessments/answers/assessment-result-score-tables.tsx",
-    component: "SageSrDiagnosisTable",
-    classes: "rounded-lg border",
-    reason: "score tables",
-  },
-  {
-    file: "components/assessments/answers/assessment-result-score-tables.tsx",
-    component: "SageSrResponseTable",
-    classes: "rounded-lg border",
-    reason: "score tables",
-  },
-  {
-    file: "components/assessments/answers/assessment-result-score-tables.tsx",
-    component: "SageSrTraitTable",
-    classes: "rounded-lg border",
-    reason: "score tables",
-  },
-  {
-    file: "components/assessments/answers/assessment-result-score-tables.tsx",
-    component: "SageSrCriteriaTable",
-    classes: "rounded-lg border",
-    reason: "score tables",
-  },
-  {
-    file: "components/assessments/answers/assessment-result-score-tables.tsx",
-    component: "SageSrTraitItemsTable",
-    classes: "rounded-lg border",
-    reason: "score tables",
-  },
-  {
-    file: "components/assessments/answers/assessment-result-score-tables.tsx",
-    component: "PsfQuestionsTable",
-    classes: "rounded-lg border",
-    reason: "score tables",
-  },
-  {
     file: "components/assessments/form/client-questionnaire-form.tsx",
     component: "ClientQuestionnaireForm",
     classes:
@@ -355,24 +319,6 @@ const EXCEPTIONS: Exception[] = [
     classes:
       "mb-3 break-all rounded-md border bg-background px-3 py-2 font-mono text-sm",
     reason: "inside a side panel",
-  },
-  {
-    file: "components/session-notes/btp-targets-table.tsx",
-    component: "BtpTargetsTable",
-    classes: "rounded-lg border",
-    reason: "a table",
-  },
-  {
-    file: "components/session-notes/ongoing-assessments-table.tsx",
-    component: "OngoingAssessmentsTable",
-    classes: "rounded-lg border",
-    reason: "a table",
-  },
-  {
-    file: "components/session-notes/risk-assessment-table.tsx",
-    component: "RiskAssessmentTable",
-    classes: "rounded-lg border",
-    reason: "a table",
   },
   {
     file: "components/shared/record-list/record-list.tsx",

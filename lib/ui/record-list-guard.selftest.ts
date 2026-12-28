@@ -26,13 +26,7 @@ import {
 const TABLE_EXCEPTIONS: Record<string, string> = {
   "components/ui/table.tsx": "the shared table primitive RecordList draws",
   "components/shared/record-list/record-list.tsx": "RecordList itself",
-  "components/assessments/answers/assessment-result-score-tables.tsx": "assessment score tables",
-  "components/session-notes/ongoing-assessments-table.tsx": "session note ongoing assessment scores",
-  "components/session-notes/risk-assessment-table.tsx": "session note risk scores",
-  "components/session-notes/btp-targets-table.tsx": "session note BTP scores",
-  "components/session-notes/session-note-document.tsx": "session note document tables",
-  "components/report/results-table.tsx": "report score tables",
-  "components/report/btp-results-table.tsx": "report BTP score tables",
+  "components/shared/score-table/score-table.tsx": "ScoreTable, for documents (DP-8)",
   "components/report/assessment-summary-methodology-note.tsx": "report methodology table",
   "components/assessments/answers/result-summary-box.tsx": "assessment summary comparison table",
   "components/calendar/calendar-timed-grid.tsx": "calendar time grid",
@@ -281,7 +275,7 @@ function writesStatusMap(parsed: ReturnType<typeof parseSource>): boolean {
 }
 
 const BADGE_TEXT_NOT_STATUS: Record<string, string> = {
-  "app/clients/[client_id]/results/[result_id]/page.tsx": "results alerts, which are not a status",
+  "components/assessments/answers/result-summary-box.tsx": "results alerts, which are not a status",
 }
 
 function badgeTextWrittenInPlace(expr: ts.Expression): boolean {
@@ -632,12 +626,12 @@ assert.ok(
 )
 assert.ok(
   checkRecordListSource(
-    "components/session-notes/btp-targets-table.tsx",
+    "components/shared/score-table/score-table.tsx",
     "export default function TableView() { return null }",
     new Map([
       [
         "app/session-notes/[session_note_id]/page.tsx",
-        `export { default } from "@/components/session-notes/btp-targets-table"`,
+        `export { default } from "@/components/shared/score-table/score-table"`,
       ],
     ])
   ).some((hit) => hit.includes("page"))

@@ -1,0 +1,67 @@
+# Round RL.1: one layout for every result, and one way to show scores
+
+Branch `test/rl1-results-layout` from `main` at `c0d6b54e2cb6d4675a7a90822f0a64c9d1297206`. Pushed only. No pull request. Not merged. No migration. No shared-database writes. Made-up names and answers only.
+
+- **Built by:** Claude (Cursor was at its usage limit). Reviewed by a separate agent that didn't see the build.
+- **Started:** Mon 28 Dec 2026, 8:35 pm AEDT
+- **Pushed:** Mon 28 Dec 2026, 9:04 pm AEDT
+
+## 1. What changed
+
+- **One results page.** `app/clients/[client_id]/results/[result_id]/page.tsx` went from six layouts to one. `lib/assessments/load-result-page.ts` loads any result. `lib/assessments/result-summaries.ts` says what each assessment shows. Neither the page nor the loader tests a code or template.
+- **Summaries.** `lib/assessments/scored-summaries.ts` reads the stored scores. `lib/sage-sr/result-content.ts` shapes the three SAGE-SR reports.
+- **Whose questions (AS-10).** `lib/assessments/element-scope.ts`. See section 2.
+- **Headings.** `AnswerSections` and practitioner forms draw each subheading as a `CardGroup`.
+- **Scores.** `formatScore`, `ScoreTable`, `drawScoreTable`, and the tables' words in `lib/score-table/`. The session note page uses `RecordList`.
+- **Deleted:** `assessment-result-score-tables.tsx`, `shared-practitioner-result.tsx`, three session note tables, two report tables, two `drawTable` functions, `usesSharedResultsLayout`.
+
+## 2. Queries fixed for AS-10
+
+| Place | Before |
+| --- | --- |
+| `lib/assessments/load-form-definition.ts` | Every client's targets on a BTP result. Fixed at the loader; the results page names its own instance |
+| `lib/assessments/max-score.ts` | Added up every client's targets |
+| `lib/assessments/load-client-questionnaire.ts` | By-definition branch |
+| `lib/assessments/load-sendable-assessments.ts` | Count |
+| `lib/actions/assessment-definitions.ts` | Settings: the count, the list and its options |
+| `app/clients/[client_id]/assessments/start/page.tsx` | Count. BTP keeps its greyed row |
+| `app/api/assessments/submit/route.ts` | Was right; now uses the shared rule |
+
+Settings now says "Written for each client" for BTP, not 91 questions.
+
+## 3. Maximums, checked against each scoring file
+
+| Assessment | Maximum | Assessment | Maximum |
+| --- | --- | --- | --- |
+| PHQ-9 | 27 | ASQ | 5 |
+| GAD-7 | 21 | ASRM | 20 |
+| PHQ-15 | 30 | ASSIST | 39 |
+| PCL-5 | 80 | DES-B | 32 |
+| PC-PTSD-5 | 5 (was 6) | SCI | 32 |
+| Five anxiety scales | 40 each | PSF | 10 each way |
+
+DASS-21, Level 1, both ASRS parts, the Selector, Substance Use and PID-5 store no total, so none is shown.
+
+## 4. Checks
+
+- **Drawn** at 320, 375, 700 and 1200 px: 14 kinds of result, the session note lists, both documents and a practitioner form. Found and fixed: a long alert chip ran off a phone; report tables were 8 px too wide at 320 px.
+- **Measured:** nothing is wider than its card. Only the Stressors comparison scrolls sideways. A made-up 136-letter word still makes a `RecordList` table scroll inside its own area, as on every other list.
+- **PDFs** before and after: the report is the same. The session note has the report's thinner lines and `14 / 27`.
+- **Checked on the final code:** type check, `npm run test:guards`, build, every self-test except `tom-example-db`, eslint 21 errors and 54 warnings (`main`: 21 and 55). The build used a local font, because this workspace can't reach Google Fonts.
+- **Not checked here:** real saved results behind a sign-in. That is Ben's phone test.
+
+## 5. Planted faults, all caught
+
+A branch on a code, a branch on a template, a table, its own card, a branch in the loader; five ways of joining a score by hand; a second PDF table; a question loader, count, join and option list that don't say whose.
+
+## 6. Choices made
+
+- A table with no rows shows its grey line with no headings, as the behavioural targets already did.
+- Empty Summary lines are left out, except the SAGE-SR completion lines, which say "Not recorded".
+- Sentences in reports, and the stored feedback words, keep `14/27`.
+- PSF answers show the words chosen, like every other questionnaire, and no longer each answer's number.
+
+## 7. Please check
+
+- **PID-5 "elevated" isn't shown, though the design had it.** `lib/assessments/pid5-fbf.ts` compares raw sums (each facet 0 to 12) with cut-offs that look like they were published for averages (each facet 0 to 3). If so, almost everyone is marked elevated. Scoring wasn't changed. Added to Known gaps.
+- ASRS section titles are stored in small letters ("inattention"). They show as stored.

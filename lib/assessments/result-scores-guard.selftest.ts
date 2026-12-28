@@ -111,7 +111,7 @@ function pdfTableFaults(rel: string, source: string): string[] {
   return faults
 }
 
-// Planted faults: each must be caught.
+// Broken examples, planted: each must be caught.
 const page = readFileSync(join(REPO_ROOT, RESULTS_PAGE), "utf8")
 const plant = (find: string, put: string) => {
   assert.ok(page.includes(find), `the plant needs ${find}`)

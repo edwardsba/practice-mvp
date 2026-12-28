@@ -67,7 +67,7 @@ function scopeFaults(rel: string, source: string): string[] {
   return faults
 }
 
-// Planted faults: each must be caught.
+// Broken examples, planted: each must be caught.
 const PLANTS: Array<[string, string]> = [
   [
     "loader by definition",

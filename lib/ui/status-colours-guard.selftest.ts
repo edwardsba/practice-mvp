@@ -36,6 +36,7 @@ const GENERATOR_SKIP = [
   "lib/reports/render-letter-body-pdf.ts",
   "lib/crisis-plan/pdf-document.ts",
   "lib/crisis-plan/generate-pdf.ts",
+  "lib/pdf/draw-score-table.ts",
   "lib/session-notes/generate-pdf.ts",
   "lib/treatment-plans/generate-pdf.ts",
   "lib/agreement/generate-agreement-pdf.ts",

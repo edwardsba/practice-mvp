@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react"
 import { createPortal } from "react-dom"
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react"
 
@@ -175,7 +175,7 @@ export function DatePicker({
   id,
   anchor,
   labelledBy,
-  labelShown,
+  shownLabel,
   value,
   min,
   max,
@@ -188,8 +188,8 @@ export function DatePicker({
   anchor: HTMLElement
   /** The field's label, which names the picker too. */
   labelledBy: string
-  /** The label is shown above the box, so a picker opened above goes above it too. */
-  labelShown: boolean
+  /** The field's shown label: a picker opened above goes above it too. Empty when the label is hidden. */
+  shownLabel: RefObject<HTMLElement | null>
   value: string
   min?: string
   max?: string
@@ -251,7 +251,7 @@ export function DatePicker({
       const screen = { width: viewport?.width ?? window.innerWidth, height: viewport?.height ?? window.innerHeight }
       // Its whole height, borders too, even while held to a smaller maxHeight.
       const height = panel.scrollHeight + panel.offsetHeight - panel.clientHeight
-      const label = labelShown ? document.getElementById(labelledBy) : null
+      const label = shownLabel.current
       const placeNow = () => placePicker(anchor.getBoundingClientRect(), height, screen, label?.getBoundingClientRect().top)
       let next = placeNow()
       if (next.side === "neither" && !scrolledFor.current) {
@@ -278,7 +278,7 @@ export function DatePicker({
       window.removeEventListener("scroll", measure, true)
       window.visualViewport?.removeEventListener("resize", measure)
     }
-  }, [anchor, labelShown, labelledBy, view, month])
+  }, [anchor, shownLabel, view, month])
 
   function showMonth(date: string) {
     setMonth(monthStart(date))

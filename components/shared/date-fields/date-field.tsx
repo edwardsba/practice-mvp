@@ -82,6 +82,7 @@ export function DateField({
   const [missing, setMissing] = useState(false)
   const boxRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const labelRef = useRef<HTMLLabelElement>(null)
   const openRef = useRef(false)
   const valueRef = useRef(current)
   const pickerId = useId()
@@ -167,7 +168,7 @@ export function DateField({
           {label}
         </span>
       ) : (
-        <Label id={labelId} htmlFor={id} onClick={() => boxRef.current?.focus()}>
+        <Label ref={labelRef} id={labelId} htmlFor={id} onClick={() => boxRef.current?.focus()}>
           {label}
           {required ? (
             <span className={requiredStarLook} aria-hidden>
@@ -216,7 +217,7 @@ export function DateField({
           id={pickerId}
           anchor={anchor}
           labelledBy={labelId}
-          labelShown={!hideLabel}
+          shownLabel={labelRef}
           value={current}
           min={effectiveMin}
           max={max}

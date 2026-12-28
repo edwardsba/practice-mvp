@@ -228,7 +228,7 @@ export function DatePicker({
         current &&
         current.top === next.top &&
         current.left === next.left &&
-        current.width === next.width &&
+        current.right === next.right &&
         current.maxHeight === next.maxHeight
           ? current
           : next,
@@ -300,7 +300,7 @@ export function DatePicker({
       style={{
         top: place?.top ?? 0,
         left: place?.left ?? 0,
-        width: place?.width,
+        right: place?.right,
         maxHeight: place?.maxHeight,
         opacity: place ? 1 : 0,
       }}

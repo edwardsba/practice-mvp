@@ -16,6 +16,8 @@ export type Screen = { width: number; height: number }
 export type PickerPlace = {
   top: number
   left: number
+  /** Distance from the screen's right edge, so the picker is placed without setting a width. */
+  right: number
   width: number
   maxHeight: number
   side: "below" | "above" | "neither"
@@ -25,15 +27,16 @@ export function placePicker(box: BoxRect, pickerHeight: number, screen: Screen):
   const room = Math.max(0, screen.width - PICKER_EDGE_PX * 2)
   const width = Math.min(Math.max(box.width, PICKER_MIN_WIDTH_PX), PICKER_MAX_WIDTH_PX, room)
   const left = Math.min(Math.max(box.left, PICKER_EDGE_PX), screen.width - PICKER_EDGE_PX - width)
+  const right = screen.width - left - width
   const below = screen.height - box.bottom - PICKER_GAP_PX - PICKER_EDGE_PX
   const above = box.top - PICKER_GAP_PX - PICKER_EDGE_PX
   const maxHeight = Math.max(0, screen.height - PICKER_EDGE_PX * 2)
   if (pickerHeight <= below) {
-    return { top: box.bottom + PICKER_GAP_PX, left, width, maxHeight: below, side: "below" }
+    return { top: box.bottom + PICKER_GAP_PX, left, right, width, maxHeight: below, side: "below" }
   }
   if (pickerHeight <= above) {
-    return { top: box.top - PICKER_GAP_PX - pickerHeight, left, width, maxHeight: above, side: "above" }
+    return { top: box.top - PICKER_GAP_PX - pickerHeight, left, right, width, maxHeight: above, side: "above" }
   }
   const top = Math.max(PICKER_EDGE_PX, Math.min(box.bottom + PICKER_GAP_PX, screen.height - PICKER_EDGE_PX - pickerHeight))
-  return { top, left, width, maxHeight, side: "neither" }
+  return { top, left, right, width, maxHeight, side: "neither" }
 }

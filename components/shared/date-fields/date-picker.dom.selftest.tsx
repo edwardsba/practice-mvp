@@ -94,7 +94,7 @@ function nameOf(element: HTMLElement) {
     .trim()
 }
 function weeksShown() {
-  return picker()!.querySelectorAll("tbody tr").length
+  return picker()!.querySelectorAll("[data-week]").length
 }
 
 /** A field that keeps its own value, like most pages. */
@@ -164,10 +164,10 @@ async function main() {
   check("opens on the chosen month", shownMonth(), "Feb 2027")
   check("only one picker", pickers(), 1)
   check("box says it is open", box().getAttribute("aria-expanded"), "true")
-  check("weekday headings Mon to Sun", [...picker()!.querySelectorAll("thead th")].map((th) => th.textContent), [...WEEKDAY_LABELS])
-  check("width is the field's, at least 288 px", parseFloat(picker()!.style.width), PICKER_MIN_WIDTH_PX)
+  check("weekday headings Mon to Sun", [...picker()!.querySelectorAll("[data-weekdays] span")].map((th) => th.textContent), [...WEEKDAY_LABELS])
+  check("width is the field's, at least 288 px", window.innerWidth - parseFloat(picker()!.style.left) - parseFloat(picker()!.style.right), PICKER_MIN_WIDTH_PX)
   check("the arrows and the month are at least 44 px buttons", [...picker()!.querySelectorAll("button")].slice(0, 3).every((button) => /\bh-11\b|\bsize-11\b|min-h-11/.test(button.className)), true)
-  check("days are 44 px high", [...picker()!.querySelectorAll("[role=gridcell]")].every((td) => td.className.includes("h-11")), true)
+  check("days are 44 px high", [...picker()!.querySelectorAll("[data-date]")].every((td) => td.className.includes("h-11")), true)
   check("focus is on the chosen day", document.activeElement?.getAttribute("data-date"), "2027-02-15")
   const chosen = cell("2027-02-15")!
   check("each day's name is its full date", chosen.getAttribute("aria-label"), "Mon, 15 Feb 2027")
@@ -259,7 +259,7 @@ async function main() {
   check("a saved date outside the limits still opens on its month", shownMonth(), "Aug 2027")
   check("and is shown chosen but not allowed", [cell("2027-08-15")!.getAttribute("aria-selected"), cell("2027-08-15")!.getAttribute("aria-disabled")], ["true", "true"])
   await tap(buttonIn(picker()!, "Previous month")!)
-  check("the one allowed day", [...picker()!.querySelectorAll("[role=gridcell]:not([aria-disabled])")].map((td) => td.getAttribute("data-date")), ["2027-07-01"])
+  check("the one allowed day", [...picker()!.querySelectorAll("[data-date]:not([aria-disabled])")].map((td) => td.getAttribute("data-date")), ["2027-07-01"])
   await press(document.activeElement!, "Escape")
   await close()
 
@@ -536,10 +536,10 @@ async function main() {
 
   // --- Where it opens ------------------------------------------------------------------------
   const screen = { width: 375, height: 667 }
-  check("below the box, the box's width", placePicker({ top: 100, bottom: 144, left: 16, width: 343 }, 400, screen), { top: 148, left: 16, width: 343, maxHeight: 667 - 144 - 4 - 8, side: "below" })
+  check("below the box, the box's width", placePicker({ top: 100, bottom: 144, left: 16, width: 343 }, 400, screen), { top: 148, left: 16, right: 16, width: 343, maxHeight: 667 - 144 - 4 - 8, side: "below" })
   check("above when there's no room below", placePicker({ top: 500, bottom: 544, left: 16, width: 343 }, 400, screen).side, "above")
-  check("neither: kept inside the screen", placePicker({ top: 280, bottom: 324, left: 16, width: 343 }, 600, screen), { top: 59, left: 16, width: 343, maxHeight: 667 - 16, side: "neither" })
-  check("at least 288 px, never past the edge", placePicker({ top: 0, bottom: 44, left: 300, width: 60 }, 300, screen), { top: 48, left: 375 - 8 - 288, width: 288, maxHeight: 667 - 44 - 12, side: "below" })
+  check("neither: kept inside the screen", placePicker({ top: 280, bottom: 324, left: 16, width: 343 }, 600, screen), { top: 59, left: 16, right: 16, width: 343, maxHeight: 667 - 16, side: "neither" })
+  check("at least 288 px, never past the edge", placePicker({ top: 0, bottom: 44, left: 300, width: 60 }, 300, screen), { top: 48, left: 375 - 8 - 288, right: 8, width: 288, maxHeight: 667 - 44 - 12, side: "below" })
   check("at most 360 px", placePicker({ top: 0, bottom: 44, left: 20, width: 900 }, 300, { width: 1200, height: 900 }).width, PICKER_MAX_WIDTH_PX)
   check("on a 320 px screen it fits", placePicker({ top: 0, bottom: 44, left: 16, width: 400 }, 300, { width: 320, height: 568 }).width, 320 - PICKER_EDGE_PX * 2)
 
@@ -585,12 +585,12 @@ async function randomRuns() {
         await tap([...picker()!.querySelectorAll<HTMLElement>("[role=option]")].find((option) => option.textContent === String(year)) ?? picker()!.querySelector<HTMLElement>("[role=option]")!)
         await tap(picker()!.querySelectorAll<HTMLElement>("[role=option]")[month - 1]!)
       }
-      const shown = picker()!.querySelectorAll<HTMLElement>("[role=gridcell]")
+      const shown = picker()!.querySelectorAll<HTMLElement>("[data-date]")
       const monthKey = (chosen || first).slice(0, 7)
       const own = [...shown].filter((td) => td.getAttribute("data-date")!.startsWith(monthKey))
       const days = new Set(own.map((td) => td.getAttribute("data-date")))
       const length = daysInMonth(Number(monthKey.slice(0, 4)), Number(monthKey.slice(5, 7)))
-      if (picker()!.querySelector("thead") && shownMonthOf() === formatMonth(`${monthKey}-01`)) {
+      if (picker()!.querySelector("[data-weekdays]") && shownMonthOf() === formatMonth(`${monthKey}-01`)) {
         if (own.length !== length || days.size !== length) failures.push(`run ${run}: ${monthKey} shows ${own.length} of ${length} days`)
         shown.forEach((td, index) => {
           const weekday = WEEKDAY_LABELS[index % 7]

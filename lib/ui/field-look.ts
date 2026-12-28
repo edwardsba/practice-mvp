@@ -57,11 +57,14 @@ export const datePickerLook =
   "fixed z-[60] flex flex-col overflow-y-auto overscroll-contain rounded-lg border bg-popover p-2 text-popover-foreground shadow-md"
 
 /** Weekday names over the month grid. */
-export const monthGridHeadLook = "h-8 text-center text-xs font-medium text-muted-foreground"
+export const monthGridHeadLook = "flex h-8 items-center justify-center text-xs font-medium text-muted-foreground"
+
+/** One week: seven equal columns. */
+export const monthGridWeekLook = "grid grid-cols-7"
 
 /** One day: 44 px high, an equal share of the width. */
 export const monthGridCellLook =
-  "h-11 cursor-pointer p-0 text-center align-middle outline-none aria-disabled:cursor-not-allowed [&:focus-visible>span]:ring-3 [&:focus-visible>span]:ring-ring/50"
+  "flex h-11 min-w-0 cursor-pointer items-center justify-center outline-none aria-disabled:cursor-not-allowed [&:focus-visible>span]:ring-3 [&:focus-visible>span]:ring-ring/50"
 
 /** The number in its circle. Chosen is filled, today has a thin outline, a day that is both is filled. */
 export const monthGridDayLook = "mx-auto flex size-9 items-center justify-center rounded-full text-base lg:text-sm"

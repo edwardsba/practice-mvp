@@ -65,9 +65,7 @@ export function SessionNoteActions({
                 sessionNoteId,
               )}
             >
-              <CardEditButton type="submit">
-                Edit / Create new version
-              </CardEditButton>
+              <CardEditButton type="submit">New version</CardEditButton>
             </form>
             <DocumentMenu
               label="Session note menu"

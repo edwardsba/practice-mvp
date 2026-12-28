@@ -36,9 +36,12 @@ export function buttonLook(kind: ButtonKind): string {
 export const iconButtonLook =
   "relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-muted disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4"
 
-/** Card corner: 28 px look, 44 px tap area (PG-7, PG-8). */
+/**
+ * Card corner: 28 px look, 44 px tap area (PG-7, PG-8). Its words stay on one
+ * line, so they can never spill out of the button. The heading wraps instead.
+ */
 export const cardCornerLook =
-  "relative inline-flex h-7 min-h-7 max-w-full min-w-0 shrink items-center justify-center rounded-lg border border-border bg-background px-2.5 text-[0.8rem] font-medium whitespace-normal after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-['']"
+  "relative inline-flex h-7 min-h-7 shrink-0 items-center justify-center rounded-lg border border-border bg-background px-2.5 text-[0.8rem] font-medium whitespace-nowrap after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-['']"
 
 export const cardCornerIconLook =
   "relative inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-background after:absolute after:left-1/2 after:top-1/2 after:size-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] [&_svg]:size-4"

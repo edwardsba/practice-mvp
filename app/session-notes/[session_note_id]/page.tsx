@@ -259,7 +259,7 @@ export default async function SessionNoteViewPage({
                   columns={[
                     { id: "name", label: "Assessment", part: "name" },
                     { id: "score", label: "Score", part: "fact" },
-                    { id: "outcome", label: "Screen outcome", part: "fact" },
+                    { id: "details", label: "Details", part: "fact" },
                   ]}
                   items={[
                     {
@@ -276,46 +276,56 @@ export default async function SessionNoteViewPage({
                         score: viewContext.asqResult
                           ? formatScore(viewContext.asqResult.score, ASQ_MAX_SCORE)
                           : "Not completed, tap to start",
-                        outcome: viewContext.asqResult?.acuteRiskRating,
+                        details: viewContext.asqResult?.acuteRiskRating,
+                      },
+                    },
+                    {
+                      key: "crisis_plan",
+                      href: viewContext.crisisPlan
+                        ? `/clients/${note.clientId}/crisis-plan/${viewContext.crisisPlan.crisisPlanId}`
+                        : undefined,
+                      cells: {
+                        name: "Crisis plan",
+                        score: null,
+                        details: viewContext.crisisPlan
+                          ? `Version ${viewContext.crisisPlan.versionNumber}, ${formatDateWithWeekday(viewContext.crisisPlan.dateOfPlan)}`
+                          : "No active plan",
                       },
                     },
                   ]}
                 />
-                <div>
-                  <p className="mb-1 text-sm font-medium">Crisis plan</p>
-                  {viewContext.crisisPlan ? (
-                    <Link
-                      href={`/clients/${note.clientId}/crisis-plan/${viewContext.crisisPlan.crisisPlanId}`}
-                      className="text-sm text-primary hover:underline"
-                    >
-                      v{viewContext.crisisPlan.versionNumber} (
-                      {formatDateWithWeekday(viewContext.crisisPlan.dateOfPlan)}
-                      )
-                    </Link>
-                  ) : (
-                    <EmptyLine>{emptyList("active crisis plan", { yet: false })}</EmptyLine>
-                  )}
-                </div>
               </SectionCard>
 
               <SectionCard title="Treatment plan progress">
-                {viewContext.treatmentPlan ? (
-                  <Link
-                    href={`/clients/${note.clientId}/treatment-plan/${viewContext.treatmentPlan.treatmentPlanId}`}
-                    className="mb-3 block text-sm font-medium text-primary hover:underline"
-                  >
-                    v.{viewContext.treatmentPlan.versionNumber} created:{" "}
-                    {formatDateWithWeekday(viewContext.treatmentPlan.startDate) || "—"}
-                  </Link>
-                ) : (
-                  <EmptyLine>{emptyList("treatment plan", { yet: false })}</EmptyLine>
-                )}
-                {viewContext.treatmentPlan?.therapeuticTarget ? (
-                  <p className="mb-3 text-sm">
-                    <span className="font-medium">Therapeutic target: </span>
-                    {viewContext.treatmentPlan.therapeuticTarget}
-                  </p>
-                ) : null}
+                <RecordList
+                  page="/session-notes/[session_note_id]"
+                  empty={emptyList("treatment plan", { yet: false })}
+                  columns={[
+                    { id: "name", label: "Plan", part: "name" },
+                    { id: "version", label: "Version", part: "fact" },
+                    {
+                      id: "target",
+                      label: "Therapeutic target",
+                      part: "fact",
+                      labelled: true,
+                    },
+                  ]}
+                  items={
+                    viewContext.treatmentPlan
+                      ? [
+                          {
+                            key: "treatment_plan",
+                            href: `/clients/${note.clientId}/treatment-plan/${viewContext.treatmentPlan.treatmentPlanId}`,
+                            cells: {
+                              name: "Treatment plan",
+                              version: `Version ${viewContext.treatmentPlan.versionNumber}, ${formatDateWithWeekday(viewContext.treatmentPlan.startDate) || "—"}`,
+                              target: viewContext.treatmentPlan.therapeuticTarget,
+                            },
+                          },
+                        ]
+                      : []
+                  }
+                />
                 {viewContext.btpTargets.length === 0 ? (
                   <EmptyLine>{emptyList("BTP results for this session", { yet: false })}</EmptyLine>
                 ) : (

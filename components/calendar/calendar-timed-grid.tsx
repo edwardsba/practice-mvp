@@ -13,7 +13,6 @@ import {
 } from "@/lib/calendar/availability"
 import {
   CALENDAR_BLOCK_GAP_PX,
-  CALENDAR_ROW_HEIGHT_PX,
   layoutCalendarGrid,
   type CalendarOverlap,
   type PlacedAppointment,
@@ -50,10 +49,13 @@ function calendarSearchParams(
   return params
 }
 
+type MoreAtThisTime = { count: number; dayHref: string; label: string }
+
 function AppointmentBlock({
   appointment,
   heightPx,
   detailed,
+  more,
   calendarView,
   calendarDate,
   clientId,
@@ -61,6 +63,8 @@ function AppointmentBlock({
   appointment: CalendarAppointment
   heightPx: number
   detailed: boolean
+  /** Phone week: the whole block opens that day in Day view and shows "+N". */
+  more: MoreAtThisTime | null
   calendarView: CalendarView
   calendarDate: string
   clientId?: string
@@ -70,14 +74,16 @@ function AppointmentBlock({
     appointment.appointmentId,
     calendarSearchParams(calendarView, calendarDate, clientId)
   )
-  const showExtraDetail = detailed && heightPx >= 72
+  const showExtraDetail = detailed && heightPx >= 72 && !more
   const isCancelled = appointment.status === "cancelled"
 
   if (!showExtraDetail) {
     return (
       <Link
-        href={href}
+        href={more ? more.dayHref : href}
+        aria-label={more?.label}
         data-calendar-appointment={appointment.appointmentId}
+        data-calendar-more={more?.count}
         className={cn(
           "flex h-full min-h-0 flex-col justify-center truncate rounded-md border px-1 text-[10px] font-medium leading-tight sm:px-2 sm:text-xs",
           isCancelled
@@ -85,9 +91,18 @@ function AppointmentBlock({
             : "border-primary/20 bg-primary/10 text-primary hover:bg-primary/15"
         )}
       >
-        <span className={cn(isCancelled && "line-through")}>
-          {formatAppointmentClientName(appointment)}
-        </span>
+        {more ? (
+          <span className="flex min-w-0 items-center gap-0.5">
+            <span className={cn("min-w-0 truncate", isCancelled && "line-through")}>
+              {formatAppointmentClientName(appointment)}
+            </span>
+            <span className="shrink-0">+{more.count}</span>
+          </span>
+        ) : (
+          <span className={cn(isCancelled && "line-through")}>
+            {formatAppointmentClientName(appointment)}
+          </span>
+        )}
       </Link>
     )
   }
@@ -153,10 +168,19 @@ function PlacedBlock({
   calendarDate: string
   clientId?: string
 }) {
-  const more = block.hidden.length
+  const count = block.hidden.length
+  const more =
+    count > 0
+      ? {
+          count,
+          dayHref: buildCalendarUrl("day", day, "week", clientId),
+          label: `${formatAppointmentClientName(block.appointment)} and ${count} more at this time. Open ${formatDateWithWeekday(day)}`,
+        }
+      : null
   return (
     <div
-      className="absolute z-10 grid grid-cols-[minmax(0,1fr)_auto] gap-px"
+      data-calendar-block
+      className="absolute z-10 rounded-md bg-background"
       style={{
         top: block.topPx,
         height: block.heightPx,
@@ -168,20 +192,11 @@ function PlacedBlock({
         appointment={block.appointment}
         heightPx={block.heightPx}
         detailed={detailed}
+        more={more}
         calendarView={calendarView}
         calendarDate={calendarDate}
         clientId={clientId}
       />
-      {more > 0 ? (
-        <Link
-          href={buildCalendarUrl("day", day, "week", clientId)}
-          data-calendar-more={more}
-          aria-label={`${more} more at this time. Open ${formatDateWithWeekday(day)}`}
-          className="flex items-center text-[10px] leading-tight text-muted-foreground hover:underline"
-        >
-          +{more}
-        </Link>
-      ) : null}
     </div>
   )
 }
@@ -260,11 +275,11 @@ function TimedGridTable({
             <td className="w-12 bg-muted/20 p-0 align-top sm:w-20">
               {layout.rows.map((row) => (
                 <div
-                  key={row}
+                  key={row.time}
                   className="border-b px-1 py-1 text-[10px] text-muted-foreground sm:px-2 sm:text-xs"
-                  style={{ height: CALENDAR_ROW_HEIGHT_PX }}
+                  style={{ height: row.heightPx }}
                 >
-                  {formatTime(row)}
+                  {formatTime(row.time)}
                 </div>
               ))}
             </td>
@@ -272,11 +287,11 @@ function TimedGridTable({
               <td key={day} className="border-l p-0 align-top">
                 <div className="relative" style={{ height: layout.heightPx }}>
                   {layout.rows.map((row) => {
-                    const available = isSlotAvailable(day, row, availabilityBlocks)
+                    const available = isSlotAvailable(day, row.time, availabilityBlocks)
                     return (
                       <Link
-                        key={row}
-                        href={newAppointmentUrl(day, row, clientId, {
+                        key={row.time}
+                        href={newAppointmentUrl(day, row.time, clientId, {
                           view: calendarView,
                           date: calendarDate,
                         })}
@@ -286,8 +301,8 @@ function TimedGridTable({
                             ? "hover:bg-muted/50"
                             : "bg-muted/30 hover:bg-muted/40"
                         )}
-                        style={{ height: CALENDAR_ROW_HEIGHT_PX }}
-                        aria-label={`Add appointment on ${day} at ${row}`}
+                        style={{ height: row.heightPx }}
+                        aria-label={`Add appointment on ${day} at ${row.time}`}
                       />
                     )
                   })}

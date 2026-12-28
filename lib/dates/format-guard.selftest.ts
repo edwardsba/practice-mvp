@@ -80,13 +80,48 @@ function propertyNameText(name: ts.PropertyName): string {
   return ""
 }
 
+const DATE_STRING_METHODS = new Set(["toDateString", "toTimeString", "toUTCString", "toGMTString"])
+const ISO_METHODS = new Set(["toISOString", "toJSON"])
+
 function isToIsoStringCall(expr: ts.Expression): boolean {
   const inner = unwrapExpression(expr)
   return (
     ts.isCallExpression(inner) &&
     ts.isPropertyAccessExpression(inner.expression) &&
-    inner.expression.name.text === "toISOString"
+    ISO_METHODS.has(inner.expression.name.text)
   )
+}
+
+function isoMethodName(expr: ts.Expression): string {
+  const inner = unwrapExpression(expr)
+  return ts.isCallExpression(inner) && ts.isPropertyAccessExpression(inner.expression)
+    ? inner.expression.name.text
+    : "toISOString"
+}
+
+/** The pieces of `a + " " + b + …`, left to right. */
+function plusPieces(expr: ts.Expression): ts.Expression[] {
+  const inner = unwrapExpression(expr)
+  if (ts.isBinaryExpression(inner) && inner.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    return [...plusPieces(inner.left), ...plusPieces(inner.right)]
+  }
+  return [inner]
+}
+
+function plusBuildsDateWords(node: ts.BinaryExpression): boolean {
+  const parent = node.parent
+  if (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.PlusToken) return false
+  const pieces = plusPieces(node)
+  for (let i = 0; i + 2 < pieces.length; i++) {
+    const middle = pieces[i + 1]!
+    if (!(ts.isStringLiteral(middle) || ts.isNoSubstitutionTemplateLiteral(middle))) continue
+    if (!WORD_SEPARATOR.test(middle.text)) continue
+    const left = dateParts(pieces[i]!)
+    const right = dateParts(pieces[i + 2]!)
+    if (left.size === 0 || right.size === 0) continue
+    if ([...left].some((part) => !right.has(part)) || [...right].some((part) => !left.has(part))) return true
+  }
+  return false
 }
 
 function receiverName(expr: ts.Expression): string {
@@ -197,12 +232,16 @@ export function checkDateFormatSource(rel: string, source: string): string[] {
     }
   }
 
-  const isoNames = new Set<string>()
+  const isoNames = new Map<string, string>()
   visit(parsed.sf, (node) => {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && isToIsoStringCall(node.initializer)) {
-      isoNames.add(node.name.text)
+      isoNames.set(node.name.text, isoMethodName(node.initializer))
     }
   })
+  const isoMethodOf = (expr: ts.Expression) => {
+    const inner = unwrapExpression(expr)
+    return ts.isIdentifier(inner) && isoNames.has(inner.text) ? isoNames.get(inner.text)! : isoMethodName(inner)
+  }
   const isIsoText = (expr: ts.Expression) => {
     const inner = unwrapExpression(expr)
     return isToIsoStringCall(inner) || (ts.isIdentifier(inner) && isoNames.has(inner.text))
@@ -212,6 +251,7 @@ export function checkDateFormatSource(rel: string, source: string): string[] {
     if (ts.isPropertyAccessExpression(node)) {
       const name = node.name.text
       if (name === "toLocaleDateString" || name === "toLocaleTimeString") at(node, name)
+      if (DATE_STRING_METHODS.has(name)) at(node, name)
       if (name === "DateTimeFormat" && ts.isIdentifier(node.expression) && node.expression.text === "Intl") {
         at(node, "Intl.DateTimeFormat")
       }
@@ -228,9 +268,10 @@ export function checkDateFormatSource(rel: string, source: string): string[] {
           DATE_NAME.test(receiverName(receiver))
         if (onDate) at(node, "toLocaleString on a date or time")
       }
-      if (CUTS.has(method) && isIsoText(receiver)) at(node, `toISOString() cut to a day with ${method}`)
-      if ((method === "exec" || method === "test") && node.arguments.some((arg) => isIsoText(arg))) {
-        at(node, "toISOString() cut to a day with a pattern")
+      if (CUTS.has(method) && isIsoText(receiver)) at(node, `${isoMethodOf(receiver)}() cut to a day with ${method}`)
+      const isoArgument = node.arguments.find((arg) => isIsoText(arg))
+      if ((method === "exec" || method === "test") && isoArgument) {
+        at(node, `${isoMethodOf(isoArgument)}() cut to a day with a pattern`)
       }
     }
 
@@ -254,6 +295,7 @@ export function checkDateFormatSource(rel: string, source: string): string[] {
     }
 
     if (ts.isTemplateExpression(node) && templateBuildsDateWords(node)) at(node, "date words built from their parts")
+    if (ts.isBinaryExpression(node) && plusBuildsDateWords(node)) at(node, "date words built from their parts")
     if (ts.isCallExpression(node) && joinBuildsDateWords(node)) at(node, "date words built from their parts")
   })
 
@@ -278,6 +320,17 @@ const plants: Array<{ name: string; code: string; expect: string }> = [
   { name: "toISOString().substring", code: `export const a = new Date().toISOString().substring(0, 10)`, expect: "cut to a day with substring" },
   { name: "toISOString through a name", code: `const iso = new Date().toISOString()\nexport const a = iso.slice(0, 10)`, expect: "cut to a day with slice" },
   { name: "toISOString with a pattern", code: `export const a = /^\\d{4}-\\d{2}-\\d{2}/.exec(new Date().toISOString())`, expect: "cut to a day with a pattern" },
+  { name: "toDateString", code: `export const a = (x: Date) => x.toDateString()`, expect: "toDateString" },
+  { name: "toTimeString", code: `export const a = (x: Date) => x.toTimeString()`, expect: "toTimeString" },
+  { name: "toUTCString", code: `export const a = (x: Date) => x.toUTCString()`, expect: "toUTCString" },
+  { name: "toGMTString", code: `export const a = (x: Date & { toGMTString(): string }) => x.toGMTString()`, expect: "toGMTString" },
+  { name: "toJSON().slice", code: `export const a = (x: Date) => x.toJSON().slice(0, 10)`, expect: "toJSON() cut to a day with slice" },
+  { name: "toJSON().split", code: `export const a = (x: Date) => x.toJSON().split("T")[0]`, expect: "toJSON() cut to a day with split" },
+  { name: "toJSON().substring", code: `export const a = (x: Date) => x.toJSON().substring(0, 10)`, expect: "toJSON() cut to a day with substring" },
+  { name: "toJSON through a name", code: `const json = new Date().toJSON()\nexport const a = json.slice(0, 10)`, expect: "toJSON() cut to a day with slice" },
+  { name: "toJSON with a pattern", code: `export const a = /^\\d{4}-\\d{2}-\\d{2}/.exec(new Date().toJSON())`, expect: "toJSON() cut to a day with a pattern" },
+  { name: "date words joined with +", code: `export const a = (day: number, month: string, year: number) => day + " " + month + " " + year`, expect: "date words built from their parts" },
+  { name: "date words with + and slashes", code: `export const a = (dd: string, mm: string, yyyy: string) => dd + "/" + mm + "/" + yyyy`, expect: "date words built from their parts" },
   { name: "full month list", code: `export const M = ["January", "February", "March", "April"]`, expect: "a list of month names" },
   { name: "short month list", code: `export const M = ["Jan", "Feb", "Mar", "Apr"]`, expect: "a list of month names" },
   { name: "month map", code: `export const M: Record<number, string> = { 1: "Jan", 2: "Feb", 3: "Mar" }`, expect: "a map of month names" },
@@ -304,6 +357,9 @@ const allowed = [
   `export const a = new Date().toISOString()`,
   "export const a = (year: number, month: number) => `${year}-${month}`",
   "export const a = (years: number, months: number) => `${years} years and ${months} months`",
+  `export const a = (year: number, month: number) => year + "-" + month`,
+  `export const a = (first: string, last: string) => first + " " + last`,
+  `export const a = (years: number, months: number) => years + " years and " + months + " months"`,
   `export const a = ["Mon", "Tue", "Wed"]`,
 ]
 for (const code of allowed) {

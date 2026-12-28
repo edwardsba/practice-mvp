@@ -53,17 +53,46 @@ function percent(value: string): number {
 
 function readBlocks(root: HTMLElement): Block[] {
   return [...root.querySelectorAll<HTMLElement>("[data-calendar-appointment]")].map((link) => {
-    const box = link.parentElement!
-    const more = box.querySelector<HTMLElement>("[data-calendar-more]")
+    const box = link.closest<HTMLElement>("[data-calendar-block]")!
     return {
       id: link.dataset.calendarAppointment!,
       top: parseFloat(box.style.top),
       height: parseFloat(box.style.height),
       left: percent(box.style.left),
       width: percent(box.style.width),
-      more: more ? Number(more.dataset.calendarMore) : 0,
+      more: link.dataset.calendarMore ? Number(link.dataset.calendarMore) : 0,
     }
   })
+}
+
+/**
+ * Every placed box has a solid page background under the block's fill, with
+ * the block's corners, so hour lines and shading don't show through. A block
+ * with "+N" is one link to that day's Day view, filling the block.
+ */
+function assertBlockShape(label: string, root: HTMLElement) {
+  for (const box of root.querySelectorAll<HTMLElement>("[data-calendar-block]")) {
+    const classes = box.className.split(/\s+/)
+    assert.ok(classes.includes("bg-background"), `${label}: the placed box has a solid background`)
+    assert.ok(classes.includes("rounded-md"), `${label}: the solid background has the block's corners`)
+    const links = box.querySelectorAll<HTMLAnchorElement>("a")
+    assert.equal(links.length, 1, `${label}: one link in the block`)
+    const link = links[0]!
+    assert.equal(link.parentElement, box, `${label}: the link is the block`)
+    assert.ok(link.className.split(/\s+/).includes("h-full"), `${label}: the link fills the block`)
+    const more = Number(link.dataset.calendarMore ?? 0)
+    if (more > 0) {
+      assert.equal(link.getAttribute("href"), `/calendar?view=day&date=${DAY}`, `${label}: +${more} opens that day in Day view`)
+      assert.match(
+        link.getAttribute("aria-label") ?? "",
+        new RegExp(`^Sample\\d+ Person and ${more} more at this time\\. Open Mon, 15 Feb 2027$`),
+        `${label}: the block says who and how many more`
+      )
+      assert.match(link.textContent ?? "", new RegExp(`\\+${more}$`), `${label}: +${more} is at the right, whole`)
+    } else {
+      assert.match(link.getAttribute("href") ?? "", /appointment/, `${label}: a block with no +N opens its appointment`)
+    }
+  }
 }
 
 function rowLabels(root: HTMLElement): string[] {
@@ -230,6 +259,7 @@ async function main() {
         const label = `${testCase.name} · ${view} · ${layout}`
         try {
           assertNothingLeftOut(label, blocks, given)
+          assertBlockShape(label, root)
           testCase.check(blocks, given, { view, layout, root })
           console.log(`ok — ${label}`)
         } catch (error) {
@@ -242,19 +272,19 @@ async function main() {
   assert.deepEqual(missed, [], `Calendar layout faults:\n${missed.map((row) => `  - ${row}`).join("\n")}`)
 
   const { at, close } = await draw("week", [appointment("09:00", 50), appointment("09:00", 50, "cancelled")])
-  const more = at("phone").querySelector<HTMLAnchorElement>("[data-calendar-more]")!
-  assert.equal(more.textContent, "+1")
-  assert.equal(more.getAttribute("aria-label"), "1 more at this time. Open Mon, 15 Feb 2027")
-  assert.equal(more.getAttribute("href"), `/calendar?view=day&date=${DAY}`, "+1 opens that day in Day view")
-  const opened = more.closest("div")!.querySelector<HTMLAnchorElement>("[data-calendar-appointment]")!
-  assert.match(opened.getAttribute("href") ?? "", /appointment/, "the appointment itself opens it")
+  const block = at("phone").querySelector<HTMLAnchorElement>("[data-calendar-more]")!
+  assert.equal(block.querySelectorAll("a").length, 0, "no separate +1 link")
+  assert.match(block.getAttribute("aria-label") ?? "", /^Sample\d+ Person and 1 more at this time\. Open Mon, 15 Feb 2027$/)
+  assert.doesNotMatch(block.textContent ?? "", /line-through/)
   let followed = ""
-  more.addEventListener("click", (event) => {
+  block.addEventListener("click", (event) => {
     followed = (event.currentTarget as HTMLAnchorElement).getAttribute("href") ?? ""
     event.preventDefault()
   })
-  await tap(more)
-  assert.equal(followed, `/calendar?view=day&date=${DAY}`, "tapping +1 follows its link")
+  await tap(block)
+  assert.equal(followed, `/calendar?view=day&date=${DAY}`, "tapping the block with +1 opens that day in Day view")
+  const computerLinks = [...at("computer").querySelectorAll<HTMLAnchorElement>("[data-calendar-appointment]")]
+  assert.ok(computerLinks.every((link) => /appointment/.test(link.getAttribute("href") ?? "")), "on a computer each opens its appointment")
   await close()
 
   const busyDay = Array.from({ length: 6 }, (_, index) => appointment(`${String(9 + index).padStart(2, "0")}:00`, 50))

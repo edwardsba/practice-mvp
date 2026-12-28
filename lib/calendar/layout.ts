@@ -40,9 +40,16 @@ export type CalendarDayLayout = {
   placed: PlacedAppointment[]
 }
 
+export type CalendarGridRow = {
+  /** Start of the row, as `HH:mm`. */
+  time: string
+  /** 48 px, except a last row cut short at midnight. */
+  heightPx: number
+}
+
 export type CalendarGridLayout = {
-  /** Start of each row, as `HH:mm`. */
-  rows: string[]
+  /** No row starts at or after midnight, and the grid ends there at the latest. */
+  rows: CalendarGridRow[]
   rowMinutes: number
   startMinutes: number
   heightPx: number
@@ -131,6 +138,44 @@ function shownWithCounts(cluster: Span[]): Map<Span, Span[]> {
   return shown
 }
 
+function sameLane(a: PlacedAppointment, b: PlacedAppointment): boolean {
+  return a !== b && a.left < b.left + b.width - 1e-9 && b.left < a.left + a.width - 1e-9
+}
+
+/**
+ * Blocks in one lane never share time, so their true boxes never cover each
+ * other. Each block is made at least 24 px tall where there is room: first
+ * downwards, then by moving its top up and shortening the block above. A block
+ * squeezed at the bottom of the grid (11:55 pm) is moved up. Nothing leaves
+ * the grid and every block keeps some height.
+ */
+function fitBlocks(placed: PlacedAppointment[], gridHeightPx: number): void {
+  const gap = CALENDAR_BLOCK_GAP_PX
+  const gridBottom = gridHeightPx - gap
+  const below = (block: PlacedAppointment) =>
+    Math.min(gridBottom, ...placed.filter((other) => sameLane(block, other) && other.topPx > block.topPx).map((other) => other.topPx - gap * 2))
+
+  for (const block of [...placed].sort((a, b) => a.topPx - b.topPx)) {
+    const room = below(block) - block.topPx
+    block.heightPx = Math.min(Math.max(block.heightPx, CALENDAR_MIN_BLOCK_HEIGHT_PX), room)
+  }
+
+  for (const block of [...placed].sort((a, b) => b.topPx - a.topPx)) {
+    const limit = below(block)
+    if (limit - block.topPx >= CALENDAR_MIN_BLOCK_HEIGHT_PX) continue
+    const above = placed.filter((other) => sameLane(block, other) && other.topPx < block.topPx)
+    let top = block.topPx
+    for (const floor of [(other: PlacedAppointment) => Math.min(other.heightPx, CALENDAR_MIN_BLOCK_HEIGHT_PX), () => 1]) {
+      const highest = Math.max(gap, ...above.map((other) => other.topPx + floor(other) + gap * 2))
+      top = Math.min(block.topPx, Math.max(highest, limit - CALENDAR_MIN_BLOCK_HEIGHT_PX))
+      if (limit - top >= CALENDAR_MIN_BLOCK_HEIGHT_PX) break
+    }
+    block.topPx = top
+    block.heightPx = limit - top
+    for (const other of above) other.heightPx = Math.min(other.heightPx, top - gap * 2 - other.topPx)
+  }
+}
+
 function floorHour(minutes: number): number {
   return Math.floor(minutes / 60) * 60
 }
@@ -172,15 +217,21 @@ export function layoutCalendarGrid(input: {
   const bottom =
     latest > settingsBottom ? Math.max(settingsBottom, Math.min(DAY_MINUTES, ceilHour(latest))) : settingsBottom
 
-  const rows: string[] = []
-  for (let minutes = startMinutes; minutes < bottom; minutes += rowMinutes) rows.push(clock(minutes))
-  const gridMinutes = rows.length * rowMinutes
-  const heightPx = rows.length * CALENDAR_ROW_HEIGHT_PX
+  const rowStarts: number[] = []
+  for (let minutes = startMinutes; minutes < Math.min(bottom, DAY_MINUTES); minutes += rowMinutes) {
+    rowStarts.push(minutes)
+  }
+  const gridEnd = Math.min(startMinutes + rowStarts.length * rowMinutes, DAY_MINUTES)
   const pxPerMinute = CALENDAR_ROW_HEIGHT_PX / rowMinutes
+  const rows = rowStarts.map((minutes) => ({
+    time: clock(minutes),
+    heightPx: (Math.min(minutes + rowMinutes, gridEnd) - minutes) * pxPerMinute,
+  }))
+  const heightPx = (gridEnd - startMinutes) * pxPerMinute
 
   const topOf = (span: Span) => (span.start - startMinutes) * pxPerMinute + CALENDAR_BLOCK_GAP_PX
   const fullHeightOf = (span: Span) =>
-    (Math.min(span.end, startMinutes + gridMinutes) - span.start) * pxPerMinute - CALENDAR_BLOCK_GAP_PX * 2
+    (Math.min(span.end, gridEnd) - span.start) * pxPerMinute - CALENDAR_BLOCK_GAP_PX * 2
 
   const layoutDays = days.map((date) => {
     const daySpans = spans.filter((span) => span.appointment.appointmentDate === date)
@@ -213,19 +264,7 @@ export function layoutCalendarGrid(input: {
       }
     }
 
-    for (const block of placed) {
-      const nextTop = placed
-        .filter(
-          (other) =>
-            other !== block &&
-            other.left < block.left + block.width &&
-            block.left < other.left + other.width &&
-            other.topPx > block.topPx
-        )
-        .reduce((nearest, other) => Math.min(nearest, other.topPx), heightPx + CALENDAR_BLOCK_GAP_PX)
-      const room = nextTop - CALENDAR_BLOCK_GAP_PX * 2 - block.topPx
-      block.heightPx = Math.max(block.heightPx, Math.min(CALENDAR_MIN_BLOCK_HEIGHT_PX, room))
-    }
+    fitBlocks(placed, heightPx)
     placed.sort((a, b) => a.topPx - b.topPx || a.left - b.left)
     return { date, placed }
   })

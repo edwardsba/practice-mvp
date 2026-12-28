@@ -71,7 +71,49 @@ export type AnswerSection = {
   title: string
   skipped: boolean
   rows: AnswerRow[]
+  /** A long or background section that starts folded. */
+  startClosed?: boolean
 }
+
+/** One line of a section built from stored scores, not from the form's questions. */
+export function storedRow(
+  question: string,
+  answer: string | readonly string[] | null | undefined,
+  options?: { depth?: number }
+): AnswerRow {
+  const display: AnswerDisplay = Array.isArray(answer)
+    ? { kind: "list", values: [...answer] }
+    : typeof answer === "string" && answer.trim()
+      ? { kind: "text", value: answer }
+      : { kind: "not_answered" }
+  return {
+    kind: "answer",
+    elementKey: `stored:${question}`,
+    depth: options?.depth ?? 0,
+    reference: null,
+    question,
+    answer: display,
+  }
+}
+
+/** A section built from stored scores (PID-5 facets, SAGE-SR reports). */
+export function storedSection(
+  title: string,
+  rows: AnswerRow[],
+  options?: { startClosed?: boolean }
+): AnswerSection {
+  return {
+    groupLabel: title,
+    letter: null,
+    title,
+    skipped: false,
+    rows,
+    startClosed: options?.startClosed,
+  }
+}
+
+/** The title of a section that holds the answers and has no name of its own. */
+export const ANSWERS_SECTION_TITLE = "Answers"
 
 function elementByKey(elements: FormElement[]): Map<string, FormElement> {
   return new Map(elements.map((el) => [el.elementKey, el]))
@@ -442,8 +484,8 @@ export function buildAnswerSections(
         letter: null as string | null,
         title:
           presented.groupLabel === UNGROUPED_SECTION_KEY
-            ? "Responses"
-            : presented.title || "Responses",
+            ? ANSWERS_SECTION_TITLE
+            : presented.title || ANSWERS_SECTION_TITLE,
       }))
 
   return sectionSpecs.map((spec) => {

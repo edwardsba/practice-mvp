@@ -1,6 +1,7 @@
 /**
- * Tiny registry: assessment code → result summary builder.
- * Shared-form assessments with no entry simply show no summary box.
+ * The one registry: assessment code → what its result shows (AS-2, AT-23).
+ * The results page asks here and never looks at a code itself.
+ * Nothing to summarise means no Summary card.
  */
 
 import {
@@ -14,10 +15,36 @@ import {
 } from "@/lib/assessments/lramp-summary"
 import { mseResultSummary } from "@/lib/assessments/mse-summary"
 import {
+  asrsPartASummary,
+  dass21Summary,
+  level1Summary,
+  pcl5Summary,
+  pid5FacetLines,
+  pid5Summary,
+  psfSummary,
+  specificDisorderSelectorSummary,
+  substanceUseL2Summary,
+  totalScoreSummary,
+  type ScoredResultExtras,
+} from "@/lib/assessments/scored-summaries"
+import {
   stressorsResultSummary,
   type ResultSummaryComparisonTable,
   type StressorsResultSummaryExtras,
 } from "@/lib/assessments/stressors-summary"
+import {
+  storedRow,
+  storedSection,
+  type AnswerSection,
+} from "@/lib/assessments/answer-rows"
+import {
+  sageSrBackgroundSections,
+  sageSrCoreSections,
+  sageSrCoreSummary,
+  sageSrPersonalitySections,
+  sageSrPersonalitySummary,
+} from "@/lib/sage-sr/result-content"
+import type { SageSrPersonalityDisorderScore } from "@/lib/sage-sr/score-personality-criteria"
 import type { FormAnswers, FormElement } from "@/lib/assessments/form-rules"
 
 export type { ResultSummaryComparisonTable }
@@ -26,9 +53,15 @@ export type ResultSummaryLine = BaseResultSummaryLine & {
   comparisonTable?: ResultSummaryComparisonTable
 }
 
-/** Optional stored-result fields some builders (ASQ, STRESSORS) read. */
+/** The stored-result fields builders read. */
 export type ResultSummaryExtras = AsqResultSummaryExtras &
-  StressorsResultSummaryExtras
+  StressorsResultSummaryExtras &
+  ScoredResultExtras & {
+    /** False for assessments that aren't scored, which have no total. */
+    scoringEnabled?: boolean
+    /** Personality criteria, worked out from the stored answers. */
+    criteriaScores?: readonly SageSrPersonalityDisorderScore[]
+  }
 
 export type ResultSummaryBuilder = (
   answers: FormAnswers,
@@ -36,15 +69,78 @@ export type ResultSummaryBuilder = (
   extras?: ResultSummaryExtras
 ) => ResultSummaryLine[]
 
-const REGISTRY: Record<string, ResultSummaryBuilder> = {
-  LRAMP: lrampResultSummary,
-  ASQ: asqResultSummary,
-  mse: mseResultSummary,
-  [STRESSORS_ASSESSMENT_CODE]: stressorsResultSummary,
+/** What one result shows. */
+type ResultContentEntry = {
+  summary?: ResultSummaryBuilder
+  /** Sections built from the stored scores. They come before the answers. */
+  sections?: (structuredScore: unknown) => AnswerSection[]
 }
 
+const scored =
+  (build: (extras?: ScoredResultExtras) => ResultSummaryLine[]): ResultSummaryBuilder =>
+  (_answers, _elements, extras) =>
+    build(extras)
+
+const REGISTRY: Record<string, ResultContentEntry> = {
+  LRAMP: { summary: lrampResultSummary },
+  ASQ: { summary: asqResultSummary },
+  mse: { summary: mseResultSummary },
+  [STRESSORS_ASSESSMENT_CODE]: { summary: stressorsResultSummary },
+  PSF: { summary: scored(psfSummary) },
+  DASS21: { summary: scored(dass21Summary) },
+  LEVEL1_XC: { summary: scored(level1Summary) },
+  ASRS_PART_A: { summary: scored(asrsPartASummary) },
+  SPECIFIC_DISORDER_SELECTOR: { summary: scored(specificDisorderSelectorSummary) },
+  SUBSTANCE_USE_L2: { summary: scored(substanceUseL2Summary) },
+  PCL5: { summary: scored(pcl5Summary) },
+  PID5_FBF: { summary: scored(pid5Summary), sections: pid5FacetSections },
+  SAGE_SR_CORE: {
+    summary: (_answers, _elements, extras) => sageSrCoreSummary(extras?.structuredScore),
+    sections: sageSrCoreSections,
+  },
+  SAGE_SR_PERSONALITY: {
+    summary: (_answers, _elements, extras) =>
+      sageSrPersonalitySummary(extras?.criteriaScores ?? []),
+    sections: sageSrPersonalitySections,
+  },
+  SAGE_SR_BACKGROUND: { sections: sageSrBackgroundSections },
+}
+
+function pid5FacetSections(structuredScore: unknown): AnswerSection[] {
+  const lines = pid5FacetLines(structuredScore)
+  if (lines.length === 0) return []
+  return [
+    storedSection(
+      "Facets (average)",
+      lines.map((line) => storedRow(line.label, line.value)),
+      { startClosed: true }
+    ),
+  ]
+}
+
+/** The assessment's own builder, or null when it has none. */
 export function getResultSummaryBuilder(
   assessmentCode: string
 ): ResultSummaryBuilder | null {
-  return REGISTRY[assessmentCode] ?? null
+  return REGISTRY[assessmentCode]?.summary ?? null
+}
+
+/** The Summary lines for one result. Empty means no Summary card. */
+export function resultSummaryLines(
+  assessmentCode: string,
+  answers: FormAnswers,
+  elements: FormElement[],
+  extras: ResultSummaryExtras
+): ResultSummaryLine[] {
+  const own = getResultSummaryBuilder(assessmentCode)
+  if (own) return own(answers, elements, extras)
+  return extras.scoringEnabled ? totalScoreSummary(extras) : []
+}
+
+/** Sections built from the stored scores: PID-5 facets, SAGE-SR reports. */
+export function storedResultSections(
+  assessmentCode: string,
+  structuredScore: unknown
+): AnswerSection[] {
+  return REGISTRY[assessmentCode]?.sections?.(structuredScore) ?? []
 }

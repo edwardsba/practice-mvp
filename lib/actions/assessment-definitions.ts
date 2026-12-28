@@ -7,6 +7,7 @@ import {
   assessmentElements,
   assessmentOptions,
 } from "@/db/schema"
+import { sharedElementsOnly } from "@/lib/assessments/element-scope"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 
@@ -37,7 +38,7 @@ export async function getAssessmentDefinitions(_practiceId?: string) {
       elementCount: sql<number>`count(*)::int`,
     })
     .from(assessmentElements)
-    .where(eq(assessmentElements.isActive, true))
+    .where(and(sharedElementsOnly(), eq(assessmentElements.isActive, true)))
     .groupBy(assessmentElements.assessmentDefinitionId)
 
   const countByDefinitionId = new Map(
@@ -90,6 +91,7 @@ export async function getAssessmentDefinitionByCode(assessmentCode: string) {
     .where(
       and(
         eq(assessmentElements.assessmentDefinitionId, definition.assessmentDefinitionId),
+        sharedElementsOnly(),
         eq(assessmentElements.isActive, true)
       )
     )

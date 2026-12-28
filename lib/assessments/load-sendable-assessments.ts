@@ -4,6 +4,7 @@ import {
   assessmentDefinitions,
   assessmentElements,
 } from "@/db/schema"
+import { sharedElementsOnly } from "@/lib/assessments/element-scope"
 import { nicknameOf } from "@/lib/assessments/assessment-names"
 import {
   displayLabelForAssessment,
@@ -46,6 +47,7 @@ export async function loadSendableAssessments(): Promise<SendableAssessment[]> {
     .where(
       and(
         inArray(assessmentElements.assessmentDefinitionId, definitionIds),
+        sharedElementsOnly(),
         eq(assessmentElements.isActive, true)
       )
     )

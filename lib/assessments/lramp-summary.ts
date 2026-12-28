@@ -11,6 +11,12 @@ export type ResultSummaryLine = {
   value: string
   /** Bold prefix such as "B." for Final disposition. */
   lead?: string
+  /** Lines with the same group sit together under this heading. */
+  group?: string
+  /** Shown as red status chips in place of the value (SAGE-SR alerts). */
+  alerts?: string[]
+  /** One closing note in ordinary grey words, under everything else. */
+  note?: boolean
 }
 
 function firstClauseOfLabel(label: string): string {

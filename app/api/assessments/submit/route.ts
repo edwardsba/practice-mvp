@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm"
+import { and, eq, inArray } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
 import { couldNot } from "@/lib/ui/message-words"
@@ -12,6 +12,7 @@ import {
   assessmentResults,
   auditEvents,
 } from "@/db/schema"
+import { sharedElementsOnly } from "@/lib/assessments/element-scope"
 import {
   completeBatteryIfLastLink,
   markBatteryInProgress,
@@ -138,7 +139,7 @@ export async function POST(request: Request) {
               instance.assessmentDefinitionId
             ),
             eq(assessmentElements.isActive, true),
-            isNull(assessmentElements.assessmentInstanceId)
+            sharedElementsOnly()
           )
     )
 

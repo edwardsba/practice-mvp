@@ -57,7 +57,7 @@ const DOMAIN_FACETS: Record<string, string[]> = {
 // facets plus 3 more, two of which (Anxiousness, Withdrawal) are reverse-scored specifically
 // within this one composite — reversal doesn't apply to those facets' normal scoring anywhere
 // else (not in their own facet score, not in the domains that use them).
-const PD_COMPOSITE_FACETS: Record<string, string[]> = {
+export const PD_COMPOSITE_FACETS: Record<string, string[]> = {
   Schizotypal: [
     "Perceptual Dysregulation",
     "Unusual Beliefs and Experiences",

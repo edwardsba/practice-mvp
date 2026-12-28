@@ -29,6 +29,13 @@ Object.assign(page.HTMLElement.prototype, {
   hasPointerCapture: () => false,
   releasePointerCapture() {},
 })
+
+// A browser never focuses anything inside an inert element; jsdom would.
+const focus = page.HTMLElement.prototype.focus
+page.HTMLElement.prototype.focus = function (this: HTMLElement, options?: FocusOptions) {
+  if (this.closest("[inert]")) return
+  focus.call(this, options)
+}
 for (const name of Object.getOwnPropertyNames(page)) {
   if (name in globalThis) continue
   Object.defineProperty(globalThis, name, { configurable: true, get: () => (page as never)[name] })
@@ -99,15 +106,36 @@ export function listView(kind: "slim" | "cards" | "table") {
   return found
 }
 
-/** Tap it the way a finger does. */
-export async function tap(element: HTMLElement) {
+function fire(element: HTMLElement, types: string[]) {
+  for (const type of types) {
+    const detail = type.startsWith("pointer") ? 0 : 1
+    element.dispatchEvent(new page.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, detail }))
+  }
+}
+
+/** Tap it the way a finger does. `hold` keeps the finger down that many milliseconds first. */
+export async function tap(element: HTMLElement, options: { hold?: number } = {}) {
+  const { act } = await import("react")
+  await act(async () => fire(element, ["pointerdown", "mousedown"]))
+  if (options.hold) {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, options.hold))
+    })
+  }
+  await act(async () => fire(element, ["pointerup", "mouseup", "click"]))
+  await settle()
+}
+
+/** Let everything the last step started finish: React's work, microtasks and zero-delay timers. */
+export async function settle() {
   const { act } = await import("react")
   await act(async () => {
-    for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {
-      element.dispatchEvent(new page.MouseEvent(type, { bubbles: true, cancelable: true, button: 0 }))
-    }
+    await new Promise((resolve) => setTimeout(resolve, 0))
   })
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 20))
-  })
+}
+
+/** Put a finger down and drag: the browser turns it into a scroll and cancels the tap. */
+export async function drag(element: HTMLElement) {
+  const { act } = await import("react")
+  await act(async () => fire(element, ["pointerdown", "pointermove", "pointercancel"]))
 }

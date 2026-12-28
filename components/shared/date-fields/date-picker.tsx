@@ -17,6 +17,7 @@ import {
   datePickerChoiceChosenLook,
   datePickerChoiceLook,
   datePickerChoicePlainLook,
+  datePickerBodyLook,
   datePickerLook,
 } from "@/lib/ui/field-look"
 import { cn } from "@/lib/utils"
@@ -24,6 +25,11 @@ import { cn } from "@/lib/utils"
 type View = "days" | "years" | "months"
 
 const YEARS_EACH_SIDE = 10
+
+/** The days, years or months list: what the date box opens and controls. */
+export function pickerListId(pickerId: string) {
+  return `${pickerId}-list`
+}
 
 function monthStart(date: string): string {
   return `${date.slice(0, 7)}-01`
@@ -51,25 +57,43 @@ export function pickerYears(options: { thisYear: number; min?: string; max?: str
 
 /**
  * A tap outside closes the picker and does nothing else: the rest of that tap
- * (mouse down, up and the click) never reaches what is under it.
+ * (mouse down, up and its click) never reaches what is under it, however long
+ * the finger stays down. It follows the tap, not a clock: it ends with that
+ * tap's click, when the browser cancels the tap because it became a scroll,
+ * or when the next tap starts.
  */
-function swallowRestOfTap() {
-  const types = ["mousedown", "pointerup", "mouseup", "click", "touchend"] as const
-  const stop = (event: Event) => {
+function swallowRestOfTap(down: Event) {
+  const pointerId = (down as PointerEvent).pointerId
+  const swallowed = ["mousedown", "pointerup", "mouseup", "click"] as const
+  const swallow = (event: Event) => {
+    // A click from the keyboard (detail 0) isn't part of any tap.
+    if (event.type === "click" && (event as MouseEvent).detail === 0) return done()
     event.preventDefault()
     event.stopPropagation()
     if (event.type === "click") done()
   }
-  const done = () => {
-    for (const type of types) document.removeEventListener(type, stop, true)
-    window.clearTimeout(timer)
+  const hideTouchEnd = (event: Event) => event.stopPropagation()
+  const nextTap = (event: Event) => {
+    if (event !== down) done()
   }
-  for (const type of types) document.addEventListener(type, stop, true)
-  const timer = window.setTimeout(done, 700)
+  const cancelled = (event: Event) => {
+    if ((event as PointerEvent).pointerId === pointerId) done()
+  }
+  function done() {
+    for (const type of swallowed) document.removeEventListener(type, swallow, true)
+    document.removeEventListener("touchend", hideTouchEnd, true)
+    document.removeEventListener("pointerdown", nextTap, true)
+    document.removeEventListener("pointercancel", cancelled, true)
+  }
+  for (const type of swallowed) document.addEventListener(type, swallow, true)
+  document.addEventListener("touchend", hideTouchEnd, true)
+  document.addEventListener("pointerdown", nextTap, true)
+  document.addEventListener("pointercancel", cancelled, true)
 }
 
 /** A choice list (years or months) that moves with the arrow keys. */
 function ChoiceList({
+  id,
   label,
   columns,
   choices,
@@ -77,6 +101,7 @@ function ChoiceList({
   onFocusIndex,
   onPick,
 }: {
+  id: string
   label: string
   columns: number
   choices: { key: string; text: string; chosen: boolean; allowed: boolean }[]
@@ -111,6 +136,7 @@ function ChoiceList({
   return (
     <div
       ref={listRef}
+      id={id}
       role="listbox"
       aria-label={label}
       className="grid gap-1 py-1"
@@ -148,7 +174,7 @@ function ChoiceList({
 export function DatePicker({
   id,
   anchor,
-  label,
+  labelledBy,
   value,
   min,
   max,
@@ -159,7 +185,8 @@ export function DatePicker({
 }: {
   id: string
   anchor: HTMLElement
-  label: string
+  /** The field's label, which names the picker too. */
+  labelledBy: string
   value: string
   min?: string
   max?: string
@@ -190,12 +217,14 @@ export function DatePicker({
   const scrolledFor = useRef(false)
   const [place, setPlace] = useState<PickerPlace | null>(null)
   const headingId = `${id}-heading`
+  const listId = pickerListId(id)
 
   useOverlayLayer({
     kind: "menu",
     trapTab: true,
     root: () => rootRef.current,
     onEscape: onClose,
+    returnFocus: () => anchor,
   })
 
   useEffect(() => {
@@ -204,7 +233,7 @@ export function DatePicker({
       if (!target || rootRef.current?.contains(target)) return
       event.preventDefault()
       event.stopPropagation()
-      swallowRestOfTap()
+      swallowRestOfTap(event)
       onCloseRef.current()
     }
     document.addEventListener("pointerdown", outside, true)
@@ -221,7 +250,7 @@ export function DatePicker({
       let next = placePicker(anchor.getBoundingClientRect(), height, screen)
       if (next.side === "neither" && !scrolledFor.current) {
         scrolledFor.current = true
-        anchor.scrollIntoView({ block: "start" })
+        ;(anchor.closest<HTMLElement>("[data-date-field]") ?? anchor).scrollIntoView({ block: "start" })
         next = placePicker(anchor.getBoundingClientRect(), height, screen)
       }
       setPlace((current) =>
@@ -294,7 +323,7 @@ export function DatePicker({
       ref={rootRef}
       id={id}
       role="group"
-      aria-label={label}
+      aria-labelledby={labelledBy}
       data-date-picker=""
       className={datePickerLook}
       style={{
@@ -332,50 +361,55 @@ export function DatePicker({
           ) : null}
         </div>
 
-        {view === "days" ? (
-          <MonthGrid
-            month={month}
-            selected={value || undefined}
-            today={today}
-            focusDate={focusDate}
-            isAllowed={isAllowed}
-            labelledBy={headingId}
-            autoFocus={gridFocus}
-            onFocusDate={moveFocus}
-            onPick={onPick}
-          />
-        ) : view === "years" ? (
-          <ChoiceList
-            label="Years"
-            columns={4}
-            focusIndex={listFocus}
-            onFocusIndex={setListFocus}
-            choices={years.map((year) => ({
-              key: String(year),
-              text: String(year),
-              chosen: year === shownYear,
-              allowed: (!min || Number(min.slice(0, 4)) <= year) && (!max || Number(max.slice(0, 4)) >= year),
-            }))}
-            onPick={(index) => openMonths(years[index]!)}
-          />
-        ) : (
-          <ChoiceList
-            label={`Months of ${listYear}`}
-            columns={3}
-            focusIndex={listFocus}
-            onFocusIndex={setListFocus}
-            choices={MONTH_LABELS.map((name, index) => {
-              const first = formatPartialDate({ year: listYear, month: index + 1, day: 1 })
-              return {
-                key: name,
-                text: name,
-                chosen: monthStart(first) === month,
-                allowed: monthAllowed(first),
-              }
-            })}
-            onPick={chooseMonth}
-          />
-        )}
+        <div className={datePickerBodyLook} data-picker-body="">
+          {view === "days" ? (
+            <MonthGrid
+              id={listId}
+              month={month}
+              selected={value || undefined}
+              today={today}
+              focusDate={focusDate}
+              isAllowed={isAllowed}
+              labelledBy={headingId}
+              autoFocus={gridFocus}
+              onFocusDate={moveFocus}
+              onPick={onPick}
+            />
+          ) : view === "years" ? (
+            <ChoiceList
+              id={listId}
+              label="Years"
+              columns={4}
+              focusIndex={listFocus}
+              onFocusIndex={setListFocus}
+              choices={years.map((year) => ({
+                key: String(year),
+                text: String(year),
+                chosen: year === shownYear,
+                allowed: (!min || Number(min.slice(0, 4)) <= year) && (!max || Number(max.slice(0, 4)) >= year),
+              }))}
+              onPick={(index) => openMonths(years[index]!)}
+            />
+          ) : (
+            <ChoiceList
+              id={listId}
+              label={`Months of ${listYear}`}
+              columns={3}
+              focusIndex={listFocus}
+              onFocusIndex={setListFocus}
+              choices={MONTH_LABELS.map((name, index) => {
+                const first = formatPartialDate({ year: listYear, month: index + 1, day: 1 })
+                return {
+                  key: name,
+                  text: name,
+                  chosen: monthStart(first) === month,
+                  allowed: monthAllowed(first),
+                }
+              })}
+              onPick={chooseMonth}
+            />
+          )}
+        </div>
 
         <div className="flex min-h-11 items-center justify-between gap-2">
           {isAllowed(today) ? (

@@ -20,12 +20,13 @@ import { cn } from "@/lib/utils"
 
 /**
  * DT-8: one month of days, Mon to Sun, with the days of the months either
- * side. Knows nothing about forms. The days are a list (listbox and options)
+ * side, always six weeks so its height never changes. Knows nothing about forms. The days are a list (listbox and options)
  * laid out in weeks; each day's name carries its weekday. The day with
  * keyboard focus is the only one in the tab order; arrows, Page Up/Down and
  * Home/End move it.
  */
 export function MonthGrid({
+  id,
   month,
   selected,
   today,
@@ -36,6 +37,7 @@ export function MonthGrid({
   labelledBy,
   autoFocus,
 }: {
+  id?: string
   /** Any `yyyy-MM-dd` in the month to show. */
   month: string
   selected?: string
@@ -50,7 +52,7 @@ export function MonthGrid({
   /** Move real focus to `focusDate` whenever it changes. */
   autoFocus?: boolean
 }) {
-  const days = getMonthGridDays(month)
+  const days = getMonthGridDays(month, { sixWeeks: true })
   const weeks = Array.from({ length: days.length / 7 }, (_, week) => days.slice(week * 7, week * 7 + 7))
   const gridRef = useRef<HTMLDivElement>(null)
 
@@ -88,6 +90,7 @@ export function MonthGrid({
   return (
     <div
       ref={gridRef}
+      id={id}
       role="listbox"
       aria-labelledby={labelledBy}
       data-month-grid=""

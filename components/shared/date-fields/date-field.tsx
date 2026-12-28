@@ -3,7 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react"
 import { CalendarDays } from "lucide-react"
 
-import { DatePicker } from "@/components/shared/date-fields/date-picker"
+import { DatePicker, pickerListId } from "@/components/shared/date-fields/date-picker"
 import { FieldError } from "@/components/shared/messages"
 import { Label } from "@/components/ui/label"
 import { formatDateWithWeekday } from "@/lib/dates/format"
@@ -161,7 +161,7 @@ export function DateField({
   }
 
   return (
-    <div className="min-w-0 space-y-1.5" data-date-field="">
+    <div className="min-w-0 scroll-mt-2 space-y-1.5" data-date-field="">
       {hideLabel ? (
         <span id={labelId} className="sr-only">
           {label}
@@ -182,9 +182,9 @@ export function DateField({
         id={id}
         role="combobox"
         tabIndex={disabled ? -1 : 0}
-        aria-haspopup="grid"
+        aria-haspopup="listbox"
         aria-expanded={open}
-        aria-controls={open ? pickerId : undefined}
+        aria-controls={open ? pickerListId(pickerId) : undefined}
         aria-labelledby={`${labelId} ${valueId}`}
         aria-describedby={shownError || hint ? messageId : undefined}
         aria-invalid={showInvalid || undefined}
@@ -215,7 +215,7 @@ export function DateField({
         <DatePicker
           id={pickerId}
           anchor={anchor}
-          label={label}
+          labelledBy={labelId}
           value={current}
           min={effectiveMin}
           max={max}

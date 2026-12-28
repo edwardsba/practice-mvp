@@ -95,12 +95,13 @@ export type MonthGridDay = {
   inMonth: boolean
 }
 
-export function getMonthGridDays(anchorDate: string): MonthGridDay[] {
+/** The weeks that hold a month, Mon to Sun. `sixWeeks` fills with next month's days so every month has six. */
+export function getMonthGridDays(anchorDate: string, options: { sixWeeks?: boolean } = {}): MonthGridDay[] {
   const anchor = parseDateString(anchorDate)
   const monthStart = startOfMonth(anchor)
   const gridStart = startOfWeek(monthStart, { weekStartsOn: 1 })
   const monthEnd = endOfMonth(anchor)
-  const gridEnd = endOfWeek(monthEnd, { weekStartsOn: 1 })
+  const gridEnd = options.sixWeeks ? addDays(gridStart, 6 * 7 - 1) : endOfWeek(monthEnd, { weekStartsOn: 1 })
 
   return eachDayOfInterval({ start: gridStart, end: gridEnd }).map((day) => ({
     date: plainDateOf(day),

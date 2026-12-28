@@ -56,6 +56,12 @@ export const fieldDateIconLook = "pointer-events-none size-4 shrink-0 text-muted
 export const datePickerLook =
   "fixed z-[60] flex flex-col overflow-y-auto overscroll-contain rounded-lg border bg-popover p-2 text-popover-foreground shadow-md"
 
+/**
+ * The days, the years and the months all take this height: the weekday row
+ * (32 px) and six weeks of 44 px. The picker's top row never moves.
+ */
+export const datePickerBodyLook = "h-74 shrink-0 overflow-y-auto"
+
 /** Weekday names over the month grid. */
 export const monthGridHeadLook = "flex h-8 items-center justify-center text-xs font-medium text-muted-foreground"
 

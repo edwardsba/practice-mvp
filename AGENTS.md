@@ -270,6 +270,8 @@ Appointment automations: `lib/appointments/run-automations.ts` via daily cron (`
 ## Dates and localisation
 
 - Use helpers from `lib/dates/practice-time.ts` (`todayDateString`, `practiceLocalToUtc`, etc.).
+- Write every date or time with `lib/dates/format.ts` (DT-1): short months, plain dates never move, stored times in Sydney time. The guard `lib/dates/format-guard.selftest.ts` fails `toLocale…`, `Intl.DateTimeFormat`, date-fns `format` and `toISOString()` day cuts anywhere else.
+- The calendar's Day and Week grids are placed by `layoutCalendarGrid` in `lib/calendar/layout.ts` (DT-9).
 - Any year, month, day or time entry uses the shared date tools: see design guide DT-8.
 - Enter dates and times only with `components/shared/date-fields/` and `lib/dates/` (DT-7).
 - Do not casually parse date-only strings as UTC.

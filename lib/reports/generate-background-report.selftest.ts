@@ -322,7 +322,7 @@ assert.equal(textOf(draft.document.content[0]), "Purpose and Scope")
 assert.equal(draft.document.content.at(-1)?.type, "paragraph")
 assert.equal(textOf(draft.document.content.at(-1)!), "Yours sincerely,")
 assert.doesNotMatch(body, /BACKGROUND REPORT/i)
-assert.doesNotMatch(body, /29 October 2026/)
+assert.doesNotMatch(body, /29 Oct 2026/)
 assert.doesNotMatch(body, /\bdenied\b/i)
 assert.doesNotMatch(body, /SECRET/i)
 assert.match(body, /Ben01's mother \(Margaret\)/)
@@ -359,13 +359,13 @@ assert.equal(
 assert.deepEqual(
   outline.filter((line) => line.startsWith("2.")),
   [
-    "2.1. Referral from Dr Harry Nguyen, GP, 20 July 2026.",
-    "2.2. Clinical interview, 1 October 2026.",
+    "2.1. Referral from Dr Harry Nguyen, GP, 20 Jul 2026.",
+    "2.2. Clinical interview, 1 Oct 2026.",
   ]
 )
 
 const presenting = outline.filter((line) => line.startsWith("3.")).join("\n")
-assert.match(presenting, /Ben01 was referred by his GP, Dr Harry Nguyen, on 20 July 2026, with concerns about low mood\./)
+assert.match(presenting, /Ben01 was referred by his GP, Dr Harry Nguyen, on 20 Jul 2026, with concerns about low mood\./)
 assert.match(presenting, /Ben01 reported current difficulties with primary caregivers and siblings and money\./)
 assert.doesNotMatch(presenting, /friends|work and study|denied/i)
 assert.match(presenting, /He described the main problem as "I can't switch off"\./)
@@ -599,7 +599,7 @@ duplicateDates.interviews = [{ date: "2026-10-15" }, { date: "2026-10-15" }]
 const duplicateSources = numberedLetterOutline(generateBackgroundReport(duplicateDates).document).filter((line) =>
   line.includes("Clinical interview")
 )
-assert.deepEqual(duplicateSources, ["2.2. Clinical interview, 15 October 2026."])
+assert.deepEqual(duplicateSources, ["2.2. Clinical interview, 15 Oct 2026."])
 
 const incomplete = benSource()
 incomplete.screeningFromIncomplete = true

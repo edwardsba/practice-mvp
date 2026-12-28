@@ -19,8 +19,9 @@ import { formatDate } from "@/lib/dates/format"
 export function formatDobWithAge(dateOfBirth: string | null | undefined, ageLabel: string): string {
   const dob = dateOfBirth?.trim()
   if (!dob) return "Not recorded"
-  if (ageLabel.trim()) return `${dob} (age ${ageLabel.trim()})`
-  return dob
+  const shown = formatDate(dob) || dob
+  if (ageLabel.trim()) return `${shown} (age ${ageLabel.trim()})`
+  return shown
 }
 
 export function section1FactLines(input: {

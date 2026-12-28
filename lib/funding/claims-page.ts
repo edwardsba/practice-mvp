@@ -10,6 +10,7 @@ import {
   type ReferralSource,
 } from "@/lib/funding/referral"
 import type { ReportingRequirementStatus } from "@/lib/funding/reporting-status"
+import { currentPracticeYear } from "@/lib/dates/practice-time"
 
 export type ClaimsPageClaimInput = {
   claimId: string
@@ -135,7 +136,7 @@ function asReferralSource(value: string | null | undefined): ReferralSource | nu
 /** Calendar year for a yyyy-MM-dd practice-local date string. */
 export function calendarYearFromDateString(today: string): number {
   const year = Number(today.slice(0, 4))
-  return Number.isFinite(year) ? year : new Date().getFullYear()
+  return Number.isFinite(year) ? year : currentPracticeYear()
 }
 
 /**

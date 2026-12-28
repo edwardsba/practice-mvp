@@ -68,6 +68,7 @@ import { loadMedicalContactsForClient } from "@/lib/medical-contacts/load"
 import { formatMedicalContactLabel } from "@/lib/medical-contacts/rules"
 import { ATTENDANCE_RISK_CONFIG, CLIENT_STATUS_CONFIG } from "@/lib/status"
 import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
+import { currentPracticeYear } from "@/lib/dates/practice-time"
 
 function estimatedLinkExpiry(): Date {
   return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
@@ -135,7 +136,7 @@ export default async function ClientDetailPage({
       referralsWithoutClaim: [],
       activeClaims: [],
       inactiveClaims: [],
-      calendarYear: new Date().getFullYear(),
+      calendarYear: currentPracticeYear(),
     },
   )
 

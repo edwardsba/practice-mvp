@@ -26,6 +26,11 @@ export function todayDateString(): string {
   return format(toZonedTime(new Date(), PRACTICE_TIMEZONE), "yyyy-MM-dd")
 }
 
+/** This year, in the practice's local timezone. */
+export function currentPracticeYear(): number {
+  return Number(todayDateString().slice(0, 4))
+}
+
 /** Today + N days, in the practice's local timezone, as "yyyy-MM-dd". */
 export function sydneyDatePlusDays(days: number): string {
   const practiceNow = toZonedTime(new Date(), PRACTICE_TIMEZONE)

@@ -8,6 +8,7 @@ import { show, tap } from "@/lib/testing/real-dom"
 
 import assert from "node:assert/strict"
 
+import { CalendarMonthView } from "@/components/calendar/calendar-month-view"
 import { CalendarTimedGrid } from "@/components/calendar/calendar-timed-grid"
 import type { CalendarAppointment } from "@/lib/appointments/load"
 import { getWeekDays } from "@/lib/calendar/dates"
@@ -255,6 +256,23 @@ async function main() {
   await tap(more)
   assert.equal(followed, `/calendar?view=day&date=${DAY}`, "tapping +1 follows its link")
   await close()
+
+  const busyDay = Array.from({ length: 6 }, (_, index) => appointment(`${String(9 + index).padStart(2, "0")}:00`, 50))
+  const closeMonth = await show(<CalendarMonthView anchorDate={DAY} appointments={busyDay} />)
+  const cell = document.querySelector<HTMLElement>(`a[href="/calendar?view=day&date=${DAY}"]`)!
+  const [phoneList, wideList] = [...cell.querySelectorAll<HTMLElement>(":scope > div")]
+  for (const [layout, list, shown] of [["phone", phoneList!, 2], ["computer", wideList!, 4]] as const) {
+    const names = [...list.children].filter((item) => !/more$/.test(item.textContent ?? ""))
+    const more = Number(/\+(\d+) more/.exec(list.textContent ?? "")?.[1] ?? 0)
+    assert.equal(names.length, shown, `month ${layout}: ${shown} names shown`)
+    assert.equal(names.length + more, busyDay.length, `month ${layout}: every appointment shown or in "+N more"`)
+  }
+  const grid = cell.parentElement!
+  const busyWeek = Math.floor([...grid.children].indexOf(cell) / 7)
+  const rowMin = [...grid.style.gridTemplateRows.matchAll(/minmax\(([\d.]+)rem/g)].map((match) => Number(match[1]))
+  assert.ok(rowMin[busyWeek]! > 8, "a busy week's row grows to fit four names and +N more")
+  assert.equal(rowMin[busyWeek === 0 ? 1 : 0], 3.5, "a quiet week keeps its height")
+  await closeMonth()
 
   console.log("calendar-layout.dom.selftest.tsx: ok")
 }

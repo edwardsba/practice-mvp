@@ -34,7 +34,7 @@ import { professionalOptionLabel } from "@/lib/client-background/professionals"
 import { emptyMedicationSupervision } from "@/lib/client-background/types"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { loadEmergencyContacts } from "@/lib/crisis-plans/load"
-import { todayDateString } from "@/lib/dates/practice-time"
+import { todayDateString, currentPracticeYear } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 import { loadClaimsPageForClient } from "@/lib/funding/load-claims-page"
 import { buildReferralFundingCardProps } from "@/lib/funding/referral-funding-card-props"
@@ -117,7 +117,7 @@ export default async function ClientBackgroundRoute({
     referralsWithoutClaim: [],
     activeClaims: [],
     inactiveClaims: [],
-    calendarYear: new Date().getFullYear(),
+    calendarYear: currentPracticeYear(),
   }
   const interviewClaims = interviewClaimsFromModel(claimsModel)
 

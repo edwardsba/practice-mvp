@@ -49,6 +49,8 @@
 | Dropdown | `Dropdown` in `components/shared/fields/dropdown.tsx`. Pages use `SelectField`. Only the named date tools, `SelectField` and the tree dropdown use `Dropdown`. | FD-7 | `lib/ui/fields-guard.selftest.ts` (fails by default) |
 | Typing in a document | `DocumentTextField` in `components/shared/fields/document-text-field.tsx` | FD-14 | `lib/ui/fields-guard.selftest.ts` |
 | Date tools | `components/shared/date-fields/` | DT-8 | `lib/ui/date-fields-guard.selftest.ts` |
+| Written dates | `lib/dates/format.ts`; today and the Sydney day in `lib/dates/practice-time.ts` | DT-1 | `lib/dates/format-guard.selftest.ts` (fails by default), `lib/dates/format.selftest.ts` |
+| Calendar layout | `layoutCalendarGrid` in `lib/calendar/layout.ts`, drawn by `CalendarTimedGrid` | DT-9 | `components/calendar/calendar-layout.dom.selftest.tsx` |
 | Details | `components/shared/details/` | DP | `lib/ui/details-guard.selftest.ts` |
 | Name and status chip | `NameWithStatus` in `components/shared/details/` | LS-6, DP-6, PG-1, CL-7 | `lib/ui/name-status-guard.selftest.ts` (fails by default), `components/shared/details/name-with-status.dom.selftest.tsx` |
 | Client names | `lib/clients/client-name.ts` | TX-6 | `lib/clients/client-name-guard.selftest.ts` (fails by default), `lib/clients/client-name.selftest.ts` |
@@ -181,7 +183,7 @@ A button does something; a link goes somewhere.
   - Only the row that moves to the footer as the form's own is given `type="submit"` and `form`. A button marked `type="button"` is never changed.
 - **BT-9 One shared Delete.** Every record a person can delete goes through `deleteRecord`. The rules in `lib/delete/delete-rules.ts` say what the record is called, how it is found, what blocks it, how it is removed, and its audit event. Each "used by" entry carries its own count. A kind with nothing to block it says so, with the reason. `whyBlocked` and `deleteRecord` only walk the rule. When a client id is given, a record belonging to someone else is not found, and nothing is touched. After a record is removed, the delete returns success or throws, so the transaction is undone. `EntityDeleteSection` greys out Delete and shows the reason. If the check cannot run, it shows "Cannot delete: the check could not be completed. Try again." A check that fails blocks the delete. Deleting a draft session note that replaced a finalised note brings that finalised note back, with its assessments. A professional is counted only against clients who are not deleted. Treatment plans and crisis plans are never blocked: they are living documents, and emailing one blocks nothing. A count of 1 reads in the singular. When Delete asks again, the dialog warning comes from the rule. The refusal when that confirmation is missing has its own wording in the shared wording file.
 - **BT-10 Button words.** One file, `lib/ui/button-words.ts`, holds the shared words. Sentence case (TX-5). Save is **Save** (while saving: Saving…). Save Draft is **Save draft**. Review and Finalise is **Review and finalise**. An add is **+ Add** and the thing's name. Remove is **Remove**; the accessible name says what. Delete on a record stays as DL.1 left it. Finalise, Submit, Send, Complete, Confirm section, Create report, Import, Export, Download PDF and Sign in stay, because they say what is about to happen. A thing has one name everywhere.
-- **BT-11 What is not a button in this sense.** These keep their own look, named beside `button-look.ts`: the purple client answer buttons; ⊕ and the choices on the trees; Yes and No and every answer row; the calendar's controls and the appointments drawn on it; tappable rows and cards; progress chips; the app menu, dropdown menus and the back button; appointments-list filters, the letter editor toolbar, and email-template variable chips.
+- **BT-11 What is not a button in this sense.** These keep their own look, named beside `button-look.ts`: the purple client answer buttons; ⊕ and the choices on the trees; Yes and No and every answer row; the calendar's controls and the appointments drawn on it (placed by DT-9); tappable rows and cards; progress chips; the app menu, dropdown menus and the back button; appointments-list filters, the letter editor toolbar, and email-template variable chips.
 
 
 ## 4. Fields and forms (FM)
@@ -340,12 +342,16 @@ All dates show in the practice's time zone, in one format, from one shared helpe
 | What | Format | Example |
 | --- | --- | --- |
 | A date | Day, short month, year | 28 Nov 2026 |
+| A date with its weekday (appointments, session notes, the calendar) | Short weekday, then the date | Mon, 15 Feb 2027 |
 | Date and time | Date, then 12-hour time | 28 Nov 2026, 2:30 pm |
 | A month | Short month, year | Nov 2026 |
 | A partial date (history) | Whatever is known | 2019 · Mar 2019 · ~25 |
 | Age | A number; "aged … years" in sentences | 51 · aged 51 years |
 | Range | Start – end; a blank end is ongoing; same day is one date | 3 Feb – 30 Jun 2026 · 1 Jul 2026 – ongoing |
+| Accepted time on an agreement | Date and time, then the Sydney zone | 18 Dec 2026, 8:21 am AEDT |
 | Money | $ with cents | $1,234.50 |
+
+  The short month is used everywhere: screens, reports, letters, treatment and crisis plans, session notes, every PDF and every email. No full month name is written. The weekday shows only where the table says. A plain date (`2027-02-15`) is a calendar day and never moves. A stored time (a timestamp) shows its day and time in Sydney time, the same on the server and in any browser. An empty or unreadable value gives one answer, and the page shows its own "—" or "Not recorded". One helper, `lib/dates/format.ts`, writes every date and time. `lib/dates/practice-time.ts` works out today and which day a stored time is in Sydney. Text already saved in a report or snapshot is not rewritten. The guard `lib/dates/format-guard.selftest.ts` fails anything else in `app/`, `components/` or `lib/` that writes a date: `toLocaleDateString`, `toLocaleTimeString`, `toLocaleString` or `Intl.DateTimeFormat` on a date, `format` from date-fns, `toISOString()` cut to a day, a list of month names, or date words built from their parts.
 
 - **DT-2 Phone numbers** are shown in groups: 0412 345 678.
 - **DT-3 Labels** are questions or short nouns: "Date of birth", "Do they live with you?".
@@ -375,6 +381,18 @@ All dates show in the practice's time zone, in one format, from one shared helpe
   10. **Something new needed?** Show Ben what exists first (GU-8). A new kind is added to the shared folder, never inside a page.
 
   The guard (`lib/ui/date-fields-guard.selftest.ts`) enforces points 1 and 2.
+
+- **DT-9 The calendar.** Day, Week and Month keep their look: the seven columns (on a phone too), the hour labels, the colours, the text sizes and the buttons. One shared layout, `layoutCalendarGrid` in `lib/calendar/layout.ts`, decides where every appointment goes in Day and Week, on a phone and a computer.
+  1. **Placed by its real time.** An appointment starts at its own start time, and its height is its own length. One hour is one 48 px row on a phone; on a computer a row is the practitioner's interval. A small gap is kept around each block. A very short appointment is at least 24 px tall, unless the next block starts sooner.
+  2. **Nothing is left out.** Every appointment loaded for the days on screen is drawn, or counted in a "+N".
+  3. **At the same time, in Day view (any screen) and Week view on a computer:** side by side, sharing the column's width. Booked first, then cancelled.
+  4. **At the same time, in Week view on a phone:** one is drawn, with "+1" (or "+2") beside it, like "+1 more" in Month view. A booked appointment is always the one drawn, never a cancelled one while a booked one is there. Tapping "+1" opens that day in Day view; tapping the appointment opens it. The accessible name says what it is: "1 more at this time. Open Mon, 15 Feb 2027".
+  5. **At the same time means the times really overlap.** 9:00 to 9:30 and 9:30 to 10:00 don't; nor do 9:00 to 9:50 and 10:00.
+  6. **Outside calendar hours.** The grid grows by whole hours to take in the earliest and latest appointment on the days shown, and the last row fits an appointment that runs past closing time. With none outside, the hours are the practitioner's.
+  7. **Empty times** open Add appointment with that day and time. Unavailable times stay shaded.
+  8. **Headings** come from the shared date helper (DT-1): Day `Mon, 15 Feb 2027`, Week `15 Feb – 21 Feb 2027`, Month `Feb 2027`. The single Day column keeps its own heading. Month view keeps its look, and every appointment it can't show is in its "+N more".
+
+  The test `components/calendar/calendar-layout.dom.selftest.tsx` draws the real grid in Day and Week, at phone and computer layouts.
 
 ## 9. Phone and touch (PH)
 
@@ -864,7 +882,6 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PN-1, PN-2 | Forms and panels | Contacts, funding, appointments, settings, client details, practice and practitioner forms are still full pages | Move area by area (panels rollout) |
 | AS-1 | Results page | Special layouts for PSF, SAGE-SR (3 reports), PHQ-9 and GAD-7 | Move each onto the shared results view with a summary box |
 | PG-1 | Page headers | Assessment new / edit pages keep the assessment header | Left as the assessment exception |
-| DT-1 | Dates | Entry fields are done in CE.1a; files still format dates themselves (listed in the GD.1 round note) | Display helpers come in the dates round |
 | AS-6 | Background self-report | Its 42 element keys have no prefix (`sex`, `partner`, `employer`) | Rename to `bsr_` keys in a clean-up round |
 | NV-2 | Treatment plan, crisis plan | Documents with no client list above them; default parent is the client for now | To decide with Ben: a versions list, or allow one-current-record pages under an entity |
 | NV-2 | Funding approvals | Hang off a Claim (`details:record`), not a client list; default parent is the claim for now | To decide with Ben: treat Claim as an entity, or allow a record to own records |
@@ -889,6 +906,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 28 Dec 2026 | DT-1, DT-9, BT-11, GU-9 | One helper writes every date and time, with short months everywhere and stored times in Sydney time; a guard fails dates written anywhere else. The calendar places every appointment by its real time and leaves none out: side by side, or one with "+N" in a phone week; the grid grows to fit appointments outside calendar hours. Known gap DT-1 closed | DA.1 |
 | 28 Dec 2026 | PG-9, FM-8 | A closed card's summary takes the room the title leaves, and isn't drawn under about 64 px; the funding card's summary wraps again; a button picks its action with `intent`, not `formAction`; an action that throws reaches the error boundary | PN.4.2 |
 | 27 Dec 2026 | FM-8, BT-8, PG-4, PG-9, MS-2, GU-9, NV-1 | A failed save keeps every answer; a refused save says why; a type=button stays a button; folding titles wrap between words; Edit client is a section page | PN.4.1 |
 | 27 Dec 2026 | PG-4, PG-9, FM-13, PN-1, PN-2, GU-9 | Edit client folds like Background; a card never swaps its details for a form; a closed layer adds no space; a form's submit row reaches the footer at any depth | PN.4 |

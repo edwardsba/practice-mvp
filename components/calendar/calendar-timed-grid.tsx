@@ -79,7 +79,7 @@ function AppointmentBlock({
         href={href}
         data-calendar-appointment={appointment.appointmentId}
         className={cn(
-          "flex h-full min-h-0 min-w-0 flex-1 flex-col justify-center truncate rounded-md border px-1 text-[10px] font-medium leading-tight sm:px-2 sm:text-xs",
+          "flex h-full min-h-0 flex-col justify-center truncate rounded-md border px-1 text-[10px] font-medium leading-tight sm:px-2 sm:text-xs",
           isCancelled
             ? "border-muted-foreground/20 bg-muted/40 text-muted-foreground hover:bg-muted/50"
             : "border-primary/20 bg-primary/10 text-primary hover:bg-primary/15"
@@ -107,7 +107,7 @@ function AppointmentBlock({
       href={href}
       data-calendar-appointment={appointment.appointmentId}
       className={cn(
-        "flex h-full min-h-0 min-w-0 flex-1 flex-col justify-center gap-1 truncate rounded-md border px-2 py-1.5 text-xs font-medium leading-tight",
+        "flex h-full min-h-0 flex-col justify-center gap-1 truncate rounded-md border px-2 py-1.5 text-xs font-medium leading-tight",
         isCancelled
           ? "border-muted-foreground/20 bg-muted/40 text-muted-foreground hover:bg-muted/50"
           : "border-primary/20 bg-primary/10 text-primary hover:bg-primary/15"
@@ -156,7 +156,7 @@ function PlacedBlock({
   const more = block.hidden.length
   return (
     <div
-      className="absolute z-10 flex gap-px"
+      className="absolute z-10 grid grid-cols-[minmax(0,1fr)_auto] gap-px"
       style={{
         top: block.topPx,
         height: block.heightPx,
@@ -177,7 +177,7 @@ function PlacedBlock({
           href={buildCalendarUrl("day", day, "week", clientId)}
           data-calendar-more={more}
           aria-label={`${more} more at this time. Open ${formatDateWithWeekday(day)}`}
-          className="flex shrink-0 items-center rounded-md border bg-background px-0.5 text-[10px] font-medium leading-tight text-muted-foreground hover:bg-muted/50"
+          className="flex items-center text-[10px] leading-tight text-muted-foreground hover:underline"
         >
           +{more}
         </Link>

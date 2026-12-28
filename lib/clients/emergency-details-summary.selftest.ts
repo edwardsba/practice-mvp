@@ -65,7 +65,7 @@ assert.equal(formatCrisisPlanSummary(null), "No crisis plan")
 
 assert.equal(
   formatCrisisPlanSummary({ versionNumber: 1, dateOfPlan: "2026-10-05" }),
-  "v1 · 5 October 2026"
+  "v1 · 5 Oct 2026"
 )
 
 console.log("emergency-details-summary.selftest.ts: ok")

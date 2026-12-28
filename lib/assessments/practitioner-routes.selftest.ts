@@ -2,7 +2,6 @@ import assert from "node:assert/strict"
 
 import {
   canCompleteInSharedForm,
-  usesSharedResultsLayout,
 } from "@/lib/assessments/practitioner-routes"
 
 function check(name: string, actual: unknown, expected: unknown) {
@@ -96,46 +95,6 @@ check(
     hasActiveElements: false,
   }),
   false
-)
-
-check(
-  "LRAMP → usesSharedResultsLayout true",
-  usesSharedResultsLayout({
-    assessmentCode: "LRAMP",
-    clientCompletable: false,
-    practitionerCompletable: true,
-  }),
-  true
-)
-
-check(
-  "PHQ9 → usesSharedResultsLayout false",
-  usesSharedResultsLayout({
-    assessmentCode: "PHQ9",
-    clientCompletable: true,
-    practitionerCompletable: true,
-  }),
-  false
-)
-
-check(
-  "ASQ → usesSharedResultsLayout true",
-  usesSharedResultsLayout({
-    assessmentCode: "ASQ",
-    clientCompletable: false,
-    practitionerCompletable: true,
-  }),
-  true
-)
-
-check(
-  "mse → usesSharedResultsLayout true",
-  usesSharedResultsLayout({
-    assessmentCode: "mse",
-    clientCompletable: false,
-    practitionerCompletable: true,
-  }),
-  true
 )
 
 console.log("practitioner-routes.selftest.ts: ok")

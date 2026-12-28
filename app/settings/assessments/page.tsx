@@ -1,3 +1,7 @@
+import {
+  hasOwnQuestions,
+  OWN_QUESTIONS_TEXT,
+} from "@/lib/assessments/own-questions"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
@@ -47,7 +51,9 @@ export default async function AssessmentDefinitionsPage() {
               name: nicknameOf(definition),
               code: definition.assessmentCode,
               template: templateLabelOf(definition.template),
-              questions: definition.elementCount,
+              questions: hasOwnQuestions(definition.assessmentCode)
+                ? OWN_QUESTIONS_TEXT
+                : definition.elementCount,
               client: formatYesNo(definition.clientCompletable),
               practitioner: formatYesNo(definition.practitionerCompletable),
               status: {

@@ -1,6 +1,6 @@
 "use server"
 
-import { and, asc, eq, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, sql } from "drizzle-orm"
 
 import {
   assessmentDefinitions,
@@ -112,10 +112,7 @@ export async function getAssessmentDefinitionByCode(assessmentCode: string) {
           })
           .from(assessmentOptions)
           .where(
-            eq(
-              assessmentOptions.assessmentDefinitionId,
-              definition.assessmentDefinitionId
-            )
+            inArray(assessmentOptions.assessmentElementId, elementIds)
           )
           .orderBy(asc(assessmentOptions.displayOrder))
 

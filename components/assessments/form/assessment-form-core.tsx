@@ -1,9 +1,11 @@
 "use client"
 
+
 import type { ReactNode } from "react"
 
 import { ElementControl } from "@/components/assessments/form/element-control"
 import type { ListEntryPresentation } from "@/components/assessments/form/list-entry-input"
+import { CardGroup } from "@/components/shared/section-card"
 import { FieldError } from "@/components/shared/messages"
 import { PrefilledTag } from "@/components/shared/prefilled-tag"
 import { Label } from "@/components/ui/label"
@@ -276,34 +278,31 @@ export function AssessmentFormCore({
     )
   }
 
-  if (subgroupAsCards) {
-    // Bucket consecutive top-level elements by subgroupLabel into cards (CP-9).
-    type Bucket = { label: string | null; elements: FormElement[] }
-    const buckets: Bucket[] = []
-    for (const element of topLevel) {
-      const label = element.subgroupLabel
-      const last = buckets[buckets.length - 1]
-      if (last && last.label === label) {
-        last.elements.push(element)
-      } else {
-        buckets.push({ label, elements: [element] })
-      }
+  // Neighbouring questions with the same subheading belong together.
+  type Bucket = { label: string | null; elements: FormElement[] }
+  const buckets: Bucket[] = []
+  for (const element of topLevel) {
+    const label = element.subgroupLabel || null
+    const last = buckets[buckets.length - 1]
+    if (last && last.label === label) {
+      last.elements.push(element)
+    } else {
+      buckets.push({ label, elements: [element] })
     }
-
+  }
+  if (subgroupAsCards) {
+    // Client forms: a card for each subheading (CP-9).
     return (
       <div className="space-y-4">
         {buckets
-          .filter((bucket) => subgroupCardHasVisibleQuestion(bucket.elements, visible))
-          .map((bucket, index) => {
-          const needsPanel = subgroupCardNeedsPanel(
-            bucket.label,
-            bucket.elements
+          .filter((bucket) =>
+            subgroupCardHasVisibleQuestion(bucket.elements, visible)
           )
-          return (
+          .map((bucket) => (
           <div
-            key={`panel-${bucket.label ?? "none"}-${bucket.elements[0]?.elementKey ?? index}`}
+            key={bucket.elements[0].elementKey}
             className={
-              needsPanel
+              subgroupCardNeedsPanel(bucket.label, bucket.elements)
                 ? "space-y-5 rounded-lg border bg-card p-4"
                 : "space-y-5"
             }
@@ -313,32 +312,21 @@ export function AssessmentFormCore({
             ) : null}
             {bucket.elements.map((element) => renderElement(element, 0))}
           </div>
-          )
-        })}
+        ))}
       </div>
     )
   }
 
-  // Practitioner (and default): flat subgroup headings.
-  const nodes: ReactNode[] = []
-  let lastSubgroup: string | null | undefined = undefined
-
-  for (const element of topLevel) {
-    if (element.subgroupLabel && element.subgroupLabel !== lastSubgroup) {
-      nodes.push(
-        <h3
-          key={`subgroup-${element.elementKey}`}
-          className="pt-2 text-sm font-semibold text-muted-foreground"
-        >
-          {element.subgroupLabel}
-        </h3>
-      )
-      lastSubgroup = element.subgroupLabel
-    } else if (!element.subgroupLabel) {
-      lastSubgroup = element.subgroupLabel
-    }
-    nodes.push(renderElement(element, 0))
-  }
-
-  return <div className="space-y-5">{nodes}</div>
+  // Practitioner forms: a group for each subheading (PG-4).
+  return (
+    <div className="space-y-5">
+      {buckets.map((bucket) => (
+        <CardGroup key={bucket.elements[0].elementKey} title={bucket.label}>
+          <div className="space-y-5">
+            {bucket.elements.map((element) => renderElement(element, 0))}
+          </div>
+        </CardGroup>
+      ))}
+    </div>
+  )
 }

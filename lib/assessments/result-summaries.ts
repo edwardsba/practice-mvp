@@ -13,6 +13,10 @@ import {
   lrampResultSummary,
   type ResultSummaryLine as BaseResultSummaryLine,
 } from "@/lib/assessments/lramp-summary"
+import {
+  GAD7_IMPAIRMENT_ELEMENT_KEY,
+  PHQ9_IMPAIRMENT_ELEMENT_KEY,
+} from "@/lib/assessments/impairment-keys"
 import { mseResultSummary } from "@/lib/assessments/mse-summary"
 import {
   asrsPartASummary,
@@ -74,7 +78,14 @@ type ResultContentEntry = {
   summary?: ResultSummaryBuilder
   /** Sections built from the stored scores. They come before the answers. */
   sections?: (structuredScore: unknown) => AnswerSection[]
+  /** What the summary needs beyond the stored result. The loader fetches it. */
+  needs?: ResultNeed
 }
+
+export type ResultNeed =
+  | { kind: "functionalImpairment"; elementKey: string }
+  | { kind: "stressorsHistory" }
+  | { kind: "personalityCriteria" }
 
 const scored =
   (build: (extras?: ScoredResultExtras) => ResultSummaryLine[]): ResultSummaryBuilder =>
@@ -85,7 +96,12 @@ const REGISTRY: Record<string, ResultContentEntry> = {
   LRAMP: { summary: lrampResultSummary },
   ASQ: { summary: asqResultSummary },
   mse: { summary: mseResultSummary },
-  [STRESSORS_ASSESSMENT_CODE]: { summary: stressorsResultSummary },
+  [STRESSORS_ASSESSMENT_CODE]: {
+    summary: stressorsResultSummary,
+    needs: { kind: "stressorsHistory" },
+  },
+  PHQ9: { needs: { kind: "functionalImpairment", elementKey: PHQ9_IMPAIRMENT_ELEMENT_KEY } },
+  GAD7: { needs: { kind: "functionalImpairment", elementKey: GAD7_IMPAIRMENT_ELEMENT_KEY } },
   PSF: { summary: scored(psfSummary) },
   DASS21: { summary: scored(dass21Summary) },
   LEVEL1_XC: { summary: scored(level1Summary) },
@@ -102,6 +118,7 @@ const REGISTRY: Record<string, ResultContentEntry> = {
     summary: (_answers, _elements, extras) =>
       sageSrPersonalitySummary(extras?.criteriaScores ?? []),
     sections: sageSrPersonalitySections,
+    needs: { kind: "personalityCriteria" },
   },
   SAGE_SR_BACKGROUND: { sections: sageSrBackgroundSections },
 }
@@ -123,6 +140,10 @@ export function getResultSummaryBuilder(
   assessmentCode: string
 ): ResultSummaryBuilder | null {
   return REGISTRY[assessmentCode]?.summary ?? null
+}
+
+export function resultNeed(assessmentCode: string): ResultNeed | null {
+  return REGISTRY[assessmentCode]?.needs ?? null
 }
 
 /** The Summary lines for one result. Empty means no Summary card. */

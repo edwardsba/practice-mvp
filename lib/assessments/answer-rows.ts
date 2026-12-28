@@ -51,7 +51,10 @@ export type AnswerDisplay =
   | { kind: "none" }
 
 export type AnswerRow =
+  /** No indent: a heading over the rows that follow. With one: a list entry's own line. */
   | { kind: "subheading"; label: string; indent?: 0 | 1 | 2 }
+  /** The rows that follow belong to no subheading. */
+  | { kind: "group_end" }
   | {
       kind: "answer"
       elementKey: string
@@ -419,6 +422,8 @@ function pushSubheading(
     rows.push({ kind: "subheading", label: subgroup })
     lastSubgroup.value = subgroup
   } else if (!subgroup) {
+    // A question after a subgroup that belongs to none ends that group.
+    if (lastSubgroup.value) rows.push({ kind: "group_end" })
     lastSubgroup.value = null
   }
 }

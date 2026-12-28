@@ -1,3 +1,7 @@
+import {
+  hasOwnQuestions,
+  OWN_QUESTIONS_TEXT,
+} from "@/lib/assessments/own-questions"
 import { notFound } from "next/navigation"
 
 import { AppShell } from "@/components/app-shell"
@@ -122,7 +126,11 @@ export default async function AssessmentDefinitionDetailPage({
         <SectionCard title="Questions">
           <RecordList
             page="/settings/assessments/[assessment_code]"
-            empty={emptyList("questions configured", { yet: false })}
+            empty={
+              hasOwnQuestions(definition.assessmentCode)
+                ? `${OWN_QUESTIONS_TEXT}.`
+                : emptyList("questions configured", { yet: false })
+            }
             columns={[
               { id: "no", label: "#", part: "name" },
               { id: "question", label: "Question", part: "fact" },

@@ -76,3 +76,11 @@ No fault in what the page shows, and no way found for a result to show another c
 - **SAGE-SR Personality** keeps the caution about its ICD-10 codes, with or without the answers.
 - **ASSIST in the older report PDF** showed even when the report left it out (a fault on `main` too). One place now decides for the screen and both PDFs, which also removes an empty "Assessment Data" heading.
 - **Behavioural targets** never show a total, whatever the settings say.
+
+## 9. From Ben's phone test (RL.1.2, 29 Dec)
+
+- **Fault:** the client panel at the top of a result had less space, smaller corners and no white background, because it used the small card meant for lists.
+- **Fixed in the shared parts.** The assessment details card is now a `SectionCard`, on results and on practitioner forms. The one-section practitioner form (MSE) used a hand-built box and is now a `SectionCard` too.
+- **Same problem elsewhere:** question, section, subheading and entry cards on assessment and client forms were built by hand in 7 places, most with smaller corners and no shadow. All are now `FormCard`. The look is written once in `lib/ui/panel-look.ts`.
+- **Guards:** a `RecordCard` outside a list now fails (planted). Seven exceptions to the section card guard were removed.
+- **Checked** at 320, 375, 700 and 1200 px: same space, corners, background and shadow on every panel. Tapping anywhere on the details card, or pressing Enter, opens the date panel. Closing it returns focus to the card.

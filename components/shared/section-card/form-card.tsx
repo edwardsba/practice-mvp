@@ -1,5 +1,9 @@
 import type { ComponentProps } from "react"
 
+import {
+  fieldErrorBorderLook,
+  questionErrorOutlineLook,
+} from "@/lib/ui/message-look"
 import { panelLookClass } from "@/lib/ui/panel-look"
 import { cn } from "@/lib/utils"
 
@@ -26,8 +30,8 @@ export function FormCard({
       className={cn(
         panelLookClass,
         spacing === "section" ? "scroll-mt-20 space-y-5" : "space-y-3",
-        problem && "border-destructive",
-        problem === "question" && "outline outline-2 outline-destructive/70"
+        problem === "entry" && fieldErrorBorderLook,
+        problem === "question" && questionErrorOutlineLook
       )}
       {...rest}
     >

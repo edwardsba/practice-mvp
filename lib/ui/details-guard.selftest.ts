@@ -193,6 +193,10 @@ import { DetailLine } from "@/components/shared/details"
 export function Line() { return <DetailLine {...{ className: "w-1/2" }} label="Phone" value="x" /> }
 `
 const brokenEmpty = `export function Line() { return <p>{"Phone: Not recorded"}</p> }`
+const brokenAlone = `
+import { RecordCard } from "@/components/shared/details"
+export function Details() { return <div><RecordCard name="Sam" /></div> }
+`
 const correct = `
 import { DetailLine, DetailList } from "@/components/shared/details"
 export function Line() { return <DetailList><DetailLine label="Phone" value="x" /></DetailList> }
@@ -201,6 +205,8 @@ export function Line() { return <DetailList><DetailLine label="Phone" value="x" 
 assert.ok(checkDetailsSource("components/broken.tsx", brokenAlias).some((h) => h.includes("layout")))
 assert.ok(checkDetailsSource("components/broken.tsx", brokenSpread).some((h) => h.includes("layout")))
 assert.ok(checkDetailsSource("components/broken.tsx", brokenEmpty).some((h) => h.includes("empty wording")))
+assert.ok(checkDetailsSource("components/broken.tsx", brokenAlone).some((h) => h.includes("outside RecordCardList")))
+console.log("broken lone record card:", checkDetailsSource("components/broken.tsx", brokenAlone).join(" | "))
 assert.deepEqual(checkDetailsSource("components/ok.tsx", correct), [])
 console.log("broken DetailLine alias:", checkDetailsSource("components/broken.tsx", brokenAlias).join(" | "))
 console.log("broken DetailLine spread:", checkDetailsSource("components/broken.tsx", brokenSpread).join(" | "))

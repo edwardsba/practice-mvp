@@ -14,7 +14,7 @@ if (typeof window.scrollTo !== "function") {
 
 import assert from "node:assert/strict"
 import Module from "node:module"
-import { StrictMode, useState } from "react"
+import { StrictMode, useLayoutEffect, useRef, useState } from "react"
 
 const loader = Module as unknown as { _load: (request: string, ...rest: unknown[]) => unknown }
 const load = loader._load
@@ -89,7 +89,7 @@ async function main() {
   const { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } = await import(
     "@/components/ui/dropdown-menu"
   )
-  const { overlayCount } = await import("@/components/shared/overlay-stack")
+  const { overlayCount, useOverlayLayer } = await import("@/components/shared/overlay-stack")
   const { TextField } = await import("@/components/shared/fields")
 
   let submits = 0
@@ -452,6 +452,114 @@ async function main() {
   await escape()
   assert.equal(reached, true, "Escape reaches the page")
   await close()
+
+  // Closing a layer never jumps back to a text box the person had already left.
+  // Taps here give no focus to what they tap, as in Safari.
+  const faults: string[] = []
+  function expect(label: string, ok: boolean) {
+    if (!ok) faults.push(label)
+  }
+
+  function TakesFocusWhileDrawn() {
+    const ref = useRef<HTMLButtonElement>(null)
+    useLayoutEffect(() => {
+      ref.current?.focus()
+    }, [])
+    return (
+      <button ref={ref} type="button">
+        Inside
+      </button>
+    )
+  }
+  function QuickLayer({ onClose }: { onClose: () => void }) {
+    const ref = useRef<HTMLDivElement>(null)
+    useOverlayLayer({ kind: "menu", trapTab: true, root: () => ref.current, onEscape: onClose })
+    return (
+      <div ref={ref}>
+        <TakesFocusWhileDrawn />
+      </div>
+    )
+  }
+  function LeftBehind({ inPanel }: { inPanel: boolean }) {
+    const [note, setNote] = useState("")
+    const [panel, setPanel] = useState(false)
+    const [popup, setPopup] = useState(false)
+    const [quick, setQuick] = useState(false)
+    const page = (
+      <>
+        <TextField id="left_note" label="Note" value={note} onChange={setNote} />
+        <button type="button" onClick={() => setPanel(true)}>
+          Open panel
+        </button>
+        <button type="button" onClick={() => setPopup(true)}>
+          Open pop-up
+        </button>
+        <button type="button" onClick={() => setQuick(true)}>
+          Open quick
+        </button>
+        {panel ? (
+          <SidePanel title="Over" onDismiss={() => setPanel(false)}>
+            Over body
+          </SidePanel>
+        ) : null}
+        <ConfirmDialog open={popup} onOpenChange={setPopup} title="Are you sure?" confirmLabel="Yes" onConfirm={() => setPopup(false)} />
+        {quick ? <QuickLayer onClose={() => setQuick(false)} /> : null}
+      </>
+    )
+    return inPanel ? (
+      <SidePanel title="Under" onDismiss={() => {}}>
+        {page}
+      </SidePanel>
+    ) : (
+      page
+    )
+  }
+
+  async function typeThenLeave() {
+    const input = document.getElementById("left_note") as HTMLInputElement
+    const { act } = await import("react")
+    await act(async () => {
+      input.focus()
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Sam")
+      input.dispatchEvent(new Event("input", { bubbles: true }))
+    })
+    await act(async () => input.blur())
+    return input
+  }
+
+  for (const where of ["page", "panel"] as const) {
+    close = await show(<LeftBehind inPanel={where === "panel"} />)
+    await wait()
+    const ways: Array<[string, string, () => Promise<void>]> = [
+      ["a side panel closed with ×", "Open panel", async () => tap(dialogs().at(-1)!.querySelector<HTMLElement>('[aria-label="Close"], [aria-label="Back"]')!)],
+      ["a side panel closed with Escape", "Open panel", escape],
+      ["a pop-up closed with Cancel", "Open pop-up", async () => tap([...popup().querySelectorAll("button")].find((button) => button.textContent?.trim() === "Cancel")!)],
+      ["a pop-up closed with Escape", "Open pop-up", escape],
+      ["a layer that takes focus while drawn, closed with Escape", "Open quick", escape],
+    ]
+    for (const [way, opener, closeIt] of ways) {
+      const input = await typeThenLeave()
+      expect(`${where}: the box was left`, document.activeElement !== input)
+      await tap(find("button", opener))
+      await wait()
+      expect(`${where}: ${way} opened`, overlayCount() === (where === "panel" ? 2 : 1))
+      await closeIt()
+      await wait()
+      expect(`${where}: ${way} closed`, overlayCount() === (where === "panel" ? 1 : 0))
+      expect(`${where}: after ${way}, focus isn't on the text box`, document.activeElement !== input)
+    }
+    // With focus on what opened it, the layer still gives it back.
+    const opener = find("button", "Open quick")
+    opener.focus()
+    await tap(opener)
+    await wait()
+    expect(`${where}: a layer that takes focus while drawn took it`, document.activeElement === find("button", "Inside"))
+    await escape()
+    await wait()
+    expect(`${where}: and gives it back to what opened it`, document.activeElement === opener)
+    await close()
+  }
+  assert.deepEqual(faults, [], "closing a layer leaves focus off a text box the person had left")
 
   console.log("side-panel.pn32.dom.selftest.tsx: ok")
 }

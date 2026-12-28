@@ -29,21 +29,30 @@ const listeners = new Set<() => void>()
 let listening = false
 
 /**
- * The last few elements that had focus, newest last. A layer that takes focus
- * while it is being drawn (before it registers) still finds what opened it.
+ * What has focus now, and what had it immediately before. A layer that takes
+ * focus while it is being drawn (before it registers) finds what opened it one
+ * step back, and only one: when focus had been let go first, there's nothing.
  */
-const focusHistory: HTMLElement[] = []
-const FOCUS_HISTORY_LENGTH = 8
+let focusNow: HTMLElement | null = null
+let focusJustBefore: HTMLElement | null = null
 
-function rememberFocus(event: FocusEvent) {
+function focusMoved(event: FocusEvent) {
   const target = event.target
-  if (!(target instanceof HTMLElement)) return
-  if (focusHistory[focusHistory.length - 1] === target) return
-  focusHistory.push(target)
-  if (focusHistory.length > FOCUS_HISTORY_LENGTH) focusHistory.shift()
+  if (!(target instanceof HTMLElement) || target === focusNow) return
+  focusJustBefore = focusNow
+  focusNow = target
 }
 
-if (typeof document !== "undefined") document.addEventListener("focusin", rememberFocus, true)
+function focusLetGo(event: FocusEvent) {
+  // Focus going straight to another element is a move, seen by focusin.
+  if (event.relatedTarget) return
+  if (event.target === focusNow) focusNow = null
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener("focusin", focusMoved, true)
+  document.addEventListener("focusout", focusLetGo, true)
+}
 
 function emit() {
   for (const listener of listeners) listener()
@@ -184,17 +193,18 @@ function keepFocusInOpenLayer(saved: HTMLElement | null) {
   focusTopLayer()
 }
 
-/** What had focus before this layer was drawn, skipping anything the layer itself focused. */
+/**
+ * What had focus when this layer was drawn. If the layer took focus while it
+ * was being drawn, what had it immediately before. If nothing had focus, nothing:
+ * closing the layer never moves focus to something the person had already left.
+ */
 function focusBeforeLayer(layer: OverlayLayer) {
   const root = layer.root()
-  const outside = (el: HTMLElement | null) => usableFocus(el) && !root?.contains(el)
   const active = document.activeElement as HTMLElement | null
-  if (outside(active)) return active
-  for (let index = focusHistory.length - 1; index >= 0; index -= 1) {
-    const el = focusHistory[index]!
-    if (outside(el)) return el
-  }
-  return null
+  if (!usableFocus(active)) return null
+  if (!root?.contains(active)) return active
+  if (active !== focusNow) return null
+  return usableFocus(focusJustBefore) && !root.contains(focusJustBefore) ? focusJustBefore : null
 }
 
 export function registerOverlay(layer: OverlayLayer) {

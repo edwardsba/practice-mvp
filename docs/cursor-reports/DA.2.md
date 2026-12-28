@@ -3,7 +3,7 @@
 Branch `test/da2-date-picker` from `main` at `8178125aadfc4b5e02060ed7fc9981853a257e69` (checked: `origin/main` was there). Pushed only. No pull request. Not merged. No migration. No shared-database writes. Made-up names only.
 
 - **Started:** Mon 28 Dec 2026, 2:06 pm AEDT
-- **Pushed:** PUSHED_AT
+- **Pushed:** Mon 28 Dec 2026, 3:26 pm AEDT
 
 ## 1. What changed
 
@@ -126,7 +126,13 @@ Branch `test/da2-date-picker` from `main` at `8178125aadfc4b5e02060ed7fc9981853a
 
 ## 4. Checks run, with results
 
-CHECKS
+All run after `rm -rf .next`, on the final code:
+- `npx tsc --noEmit` — passes.
+- `npm run test:guards` — passes, including `lib/ui/date-fields-guard.selftest.ts` and `components/shared/date-fields/date-picker.dom.selftest.tsx` (105 checks, the same in UTC, Sydney and Los Angeles, and 2,100 random runs).
+- Every self-test except `lib/reports/tom-example-db.selftest.ts`: 198 run, 198 pass.
+- `npx eslint .` — 21 errors, 55 warnings: the same messages as `main`.
+- `npm run build` — passes.
+- In the browser: 257 checks across 320, 375, 700 and 1200 px, all passing (section 2).
 
 ## 5. Choices made
 

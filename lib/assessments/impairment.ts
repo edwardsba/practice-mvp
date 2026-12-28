@@ -9,8 +9,10 @@ import {
 } from "@/db/schema"
 import { db } from "@/lib/db"
 
-export const PHQ9_IMPAIRMENT_ELEMENT_KEY = "phq9_impairment"
-export const GAD7_IMPAIRMENT_ELEMENT_KEY = "gad7_impairment"
+export {
+  GAD7_IMPAIRMENT_ELEMENT_KEY,
+  PHQ9_IMPAIRMENT_ELEMENT_KEY,
+} from "@/lib/assessments/impairment-keys"
 
 export async function getFunctionalImpairmentLabelForResult(
   assessmentInstanceId: string,

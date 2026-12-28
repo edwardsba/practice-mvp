@@ -14,6 +14,7 @@ import {
   clients,
   sessionNotes,
 } from "@/db/schema"
+import { sharedElementsOnly } from "@/lib/assessments/element-scope"
 import { nicknameOf } from "@/lib/assessments/assessment-names"
 import { buildPractitionerStartHref } from "@/lib/assessments/practitioner-routes"
 import {
@@ -78,6 +79,7 @@ export default async function StartAssessmentPage({
             assessmentElements.assessmentDefinitionId,
             assessmentDefinitions.assessmentDefinitionId,
           ),
+          sharedElementsOnly(),
           eq(assessmentElements.isActive, true),
         ),
       )

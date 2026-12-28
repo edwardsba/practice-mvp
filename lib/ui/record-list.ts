@@ -31,7 +31,8 @@ export function recordListDesign(type: PageType): RecordListDesign | null {
     type === "overview:calendar" ||
     type === "details:entity" ||
     type === "details:section" ||
-    type === "details:record"
+    type === "details:record" ||
+    type === "document:read"
   ) {
     return NESTED
   }

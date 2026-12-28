@@ -7,15 +7,14 @@ import type {
   SessionNoteCrisisPlanInfo,
   SessionNoteNextAppointment,
 } from "@/lib/session-notes/load-context"
+import { drawScoreTable } from "@/lib/pdf/draw-score-table"
+import type { ScoreTableData } from "@/lib/score-table/score-table"
+import { sessionNoteScoreTables } from "@/lib/score-table/session-note-score-tables"
 import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
 
 const PAGE_MARGIN = 50
-const PAGE_WIDTH = 595.28 // A4 width in points
-const CONTENT_WIDTH = PAGE_WIDTH - PAGE_MARGIN * 2
 const BASE_FONT_SIZE = 10
 const LINE_GAP = 4
-const HEADER_RULE_COLOR = "#999999"
-const BOTTOM_RULE_COLOR = "#999999"
 const TEXT_COLOR = "#111111"
 const MUTED_COLOR = "#555555"
 
@@ -39,11 +38,6 @@ export type SessionNotePdfData = {
   practitionerDisplayName: string
 }
 
-type TableColumn = {
-  header: string
-  width: number
-}
-
 function bodyText(doc: PDFKit.PDFDocument, text: string, options: PDFKit.Mixins.TextOptions = {}) {
   doc
     .font("Helvetica")
@@ -52,58 +46,10 @@ function bodyText(doc: PDFKit.PDFDocument, text: string, options: PDFKit.Mixins.
     .text(text, { lineGap: LINE_GAP, ...options })
 }
 
-function drawTable(
-  doc: PDFKit.PDFDocument,
-  columns: TableColumn[],
-  rows: string[][]
-) {
-  const startX = doc.x
-  let y = doc.y
-  const rowPadding = 6
-
-  doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-  let x = startX
-  for (const col of columns) {
-    doc.text(col.header, x, y, { width: col.width })
-    x += col.width
-  }
-  y = doc.y + rowPadding
-  doc
-    .moveTo(startX, y)
-    .lineTo(startX + CONTENT_WIDTH, y)
-    .strokeColor(HEADER_RULE_COLOR)
-    .lineWidth(0.75)
-    .stroke()
-  y += rowPadding
-
-  doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-  for (const row of rows) {
-    const rowStartY = y
-    let maxHeight = 0
-    for (let i = 0; i < columns.length; i++) {
-      const cellHeight = doc.heightOfString(row[i] ?? "—", {
-        width: columns[i].width,
-      })
-      maxHeight = Math.max(maxHeight, cellHeight)
-    }
-    x = startX
-    for (let i = 0; i < columns.length; i++) {
-      doc.text(row[i] ?? "—", x, rowStartY, { width: columns[i].width })
-      x += columns[i].width
-    }
-    y = rowStartY + maxHeight + rowPadding
-  }
-
-  doc
-    .moveTo(startX, y)
-    .lineTo(startX + CONTENT_WIDTH, y)
-    .strokeColor(BOTTOM_RULE_COLOR)
-    .lineWidth(0.75)
-    .stroke()
-  y += rowPadding
-
-  doc.x = startX
-  doc.y = y
+/** The table, or its own words when there is nothing to show. */
+function scoresOrEmpty(doc: PDFKit.PDFDocument, table: ScoreTableData) {
+  if (table.rows.length === 0) bodyText(doc, table.empty)
+  else drawScoreTable(doc, table)
 }
 
 function sectionLabel(doc: PDFKit.PDFDocument, text: string) {
@@ -124,6 +70,8 @@ export function generateSessionNotePdf(data: SessionNotePdfData): Promise<Buffer
     doc.on("data", (chunk) => chunks.push(chunk))
     doc.on("end", () => resolve(Buffer.concat(chunks)))
     doc.on("error", reject)
+
+    const tables = sessionNoteScoreTables(data)
 
     // Title
     doc
@@ -148,48 +96,11 @@ export function generateSessionNotePdf(data: SessionNotePdfData): Promise<Buffer
 
     // Mood Assessment
     sectionLabel(doc, "Mood Assessment")
-    const completedAssessments = data.assessments.filter(
-      (a) => a.assessmentResultId
-    )
-    if (completedAssessments.length === 0) {
-      doc.fillColor(MUTED_COLOR)
-      bodyText(doc, "No objective measures completed this session.")
-      doc.fillColor(TEXT_COLOR)
-    } else {
-      drawTable(
-        doc,
-        [
-          { header: "Assessment", width: 90 },
-          { header: "Score", width: 55 },
-          { header: "Rating", width: 210 },
-          { header: "Functional Impairment", width: 140 },
-        ],
-        completedAssessments.map((a) => [
-          a.name,
-          `${a.score}${a.maxScore != null ? `/${a.maxScore}` : ""}`,
-          a.severity ?? "—",
-          a.functionalImpairmentLabel ?? "—",
-        ])
-      )
-    }
+    scoresOrEmpty(doc, tables.mood)
 
     // Risk Assessment
     sectionLabel(doc, "Risk Assessment")
-    if (data.asqResult) {
-      drawTable(
-        doc,
-        [
-          { header: "Assessment", width: 110 },
-          { header: "Score", width: 110 },
-          { header: "Rating", width: 275 },
-        ],
-        [["ASQ", `${data.asqResult.score}/5`, data.asqResult.acuteRiskRating ?? "—"]]
-      )
-    } else {
-      doc.fillColor(MUTED_COLOR)
-      bodyText(doc, "No ASQ administered this session.")
-      doc.fillColor(TEXT_COLOR)
-    }
+    scoresOrEmpty(doc, tables.asq)
     doc.moveDown(0.3)
     bodyText(
       doc,
@@ -204,38 +115,10 @@ export function generateSessionNotePdf(data: SessionNotePdfData): Promise<Buffer
     sectionLabel(doc, "Treatment Plan Progress")
     bodyText(doc, `Therapeutic target: ${data.therapeuticTarget || "No treatment plan"}`)
     doc.moveDown(0.3)
-    if (data.btpTargets.length === 0) {
-      doc.fillColor(MUTED_COLOR)
-      bodyText(doc, "No behavioural target results for this session.")
-      doc.fillColor(TEXT_COLOR)
-    } else {
-      drawTable(
-        doc,
-        [
-          { header: "Behavioural Target", width: 245 },
-          { header: "Score", width: 100 },
-          { header: "Rating", width: 150 },
-        ],
-        data.btpTargets.map((t) => [t.target, `${t.score}/5`, t.ratingLabel])
-      )
-    }
-    if (data.assistResult) {
+    scoresOrEmpty(doc, tables.btp)
+    if (tables.assist) {
       doc.moveDown(0.3)
-      drawTable(
-        doc,
-        [
-          { header: "Assessment", width: 165 },
-          { header: "Score", width: 165 },
-          { header: "Risk Level", width: 165 },
-        ],
-        [
-          [
-            "ASSIST",
-            `${data.assistResult.score}${data.assistResult.maxScore != null ? `/${data.assistResult.maxScore}` : ""}`,
-            data.assistResult.severity ?? "—",
-          ],
-        ]
-      )
+      scoresOrEmpty(doc, tables.assist)
     }
 
     // Notes

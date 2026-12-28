@@ -440,18 +440,22 @@ function PractitionerAssessmentFormInner({
       )}
 
       {singleSection ? (
-        <div className="mt-4 rounded-lg border bg-card p-4">
-          <AssessmentFormCore
-            elements={elements}
-            answers={answers}
-            onAnswersChange={updateAnswers}
-            onElementActivate={confirmElement}
-            prefilledKeys={prefilledKeys}
-            errors={errors}
-            disabled={pending}
-            questionNumbers={questionNumbers}
-            clientDateOfBirth={clientDateOfBirth}
-          />
+        <div className="mt-4">
+          <SectionCards>
+            <SectionCard>
+              <AssessmentFormCore
+                elements={elements}
+                answers={answers}
+                onAnswersChange={updateAnswers}
+                onElementActivate={confirmElement}
+                prefilledKeys={prefilledKeys}
+                errors={errors}
+                disabled={pending}
+                questionNumbers={questionNumbers}
+                clientDateOfBirth={clientDateOfBirth}
+              />
+            </SectionCard>
+          </SectionCards>
         </div>
       ) : (
         <div className="mt-4">

@@ -161,6 +161,13 @@ const EXCEPTIONS: {
     reason: "Tappable record card (BT-11).",
   },
   {
+    path: "components/shared/section-card/section-card.tsx",
+    component: "SectionCard",
+    classes:
+      "absolute inset-0 w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    reason: "A whole section card that opens something (BT-11).",
+  },
+  {
     path: "components/shared/section-card/fold-heading.tsx",
     component: "FoldHeading",
     classes: "flex min-h-11 w-full min-w-0 items-center gap-3 text-left",

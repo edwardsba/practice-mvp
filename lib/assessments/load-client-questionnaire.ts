@@ -9,6 +9,7 @@ import {
   auditEvents,
   practices,
 } from "@/db/schema"
+import { sharedElementsOnly } from "@/lib/assessments/element-scope"
 import { clientFacingNameOf } from "@/lib/assessments/assessment-names"
 import type { BatteryNavContext } from "@/lib/assessments/battery-nav"
 import { loadBatteryNavContext } from "@/lib/assessments/battery-nav"
@@ -145,6 +146,7 @@ async function loadElementsForQuestionnaire(
     .where(
       and(
         eq(assessmentElements.assessmentDefinitionId, assessmentDefinitionId),
+        sharedElementsOnly(),
         eq(assessmentElements.isActive, true)
       )
     )

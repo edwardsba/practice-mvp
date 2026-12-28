@@ -49,6 +49,7 @@ const SHARED_EDGE = new Set([
   "SectionCards",
   "FoldingCard",
   "CardGroup",
+  "FormCard",
   "FundingFoldingCard",
   "PageBody",
   "PageHeader",
@@ -146,45 +147,6 @@ const EXCEPTIONS: Exception[] = [
     reason: "waiting for Ben",
   },
   {
-    file: "components/assessments/form/question-panel.tsx",
-    component: "QuestionPanel",
-    classes:
-      "space-y-3 rounded-xl border bg-card p-4 shadow-sm border-destructive outline outline-2 outline-destructive/70",
-    reason: "question cards (AT-7)",
-  },
-  {
-    file: "components/assessments/practitioner-assessment-form.tsx",
-    component: "PractitionerAssessmentFormInner",
-    classes: "mt-4 rounded-lg border bg-card p-4",
-    reason: "one-section form has no section card (FM-15)",
-  },
-  {
-    file: "app/q/client-assessment-form.tsx",
-    component: "ClientAssessmentForm",
-    classes:
-      "scroll-mt-20 space-y-5 scroll-mt-20 space-y-5 rounded-lg border bg-card p-4",
-    reason: "client form section cards (CP-9)",
-  },
-  {
-    file: "app/q/client-assessment-form.tsx",
-    component: "ClientAssessmentForm",
-    classes: "rounded-lg border bg-card p-4 text-sm text-muted-foreground",
-    reason: "client form section cards (CP-9)",
-  },
-  {
-    file: "components/assessments/form/list-entry-input.tsx",
-    component: "ListEntryInput",
-    classes: "space-y-3 rounded-lg border bg-card p-4 border-destructive",
-    reason: "entry cards on client forms (CP-7)",
-  },
-  {
-    file: "components/assessments/form/list-entry-input.tsx",
-    component: "ListEntryInput",
-    classes:
-      "space-y-3 rounded-lg border bg-card p-4 border-destructive space-y-3 rounded-md border p-3 border-destructive",
-    reason: "entry cards on client forms (CP-7)",
-  },
-  {
     file: "components/assessments/form/list-entry-input.tsx",
     component: "ListEntryInput",
     classes: "space-y-3 rounded-md border p-3 border-destructive",
@@ -203,12 +165,6 @@ const EXCEPTIONS: Exception[] = [
     classes:
       "space-y-2 rounded-md p-1 outline outline-2 outline-destructive/70",
     reason: "question error outline, not a section card",
-  },
-  {
-    file: "components/assessments/form/assessment-form-core.tsx",
-    component: "AssessmentFormCore",
-    classes: "space-y-5 rounded-lg border bg-card p-4 space-y-5",
-    reason: "client form subgroup cards (CP-9)",
   },
   {
     file: "components/client-background/interview-answer-buttons.tsx",
@@ -258,42 +214,6 @@ const EXCEPTIONS: Exception[] = [
     classes:
       "size-4 shrink-0 rounded-full border border-muted-foreground border-primary bg-primary",
     reason: "choice mark, not a section card",
-  },
-  {
-    file: "components/assessments/answers/assessment-result-score-tables.tsx",
-    component: "SageSrDiagnosisTable",
-    classes: "rounded-lg border",
-    reason: "score tables",
-  },
-  {
-    file: "components/assessments/answers/assessment-result-score-tables.tsx",
-    component: "SageSrResponseTable",
-    classes: "rounded-lg border",
-    reason: "score tables",
-  },
-  {
-    file: "components/assessments/answers/assessment-result-score-tables.tsx",
-    component: "SageSrTraitTable",
-    classes: "rounded-lg border",
-    reason: "score tables",
-  },
-  {
-    file: "components/assessments/answers/assessment-result-score-tables.tsx",
-    component: "SageSrCriteriaTable",
-    classes: "rounded-lg border",
-    reason: "score tables",
-  },
-  {
-    file: "components/assessments/answers/assessment-result-score-tables.tsx",
-    component: "SageSrTraitItemsTable",
-    classes: "rounded-lg border",
-    reason: "score tables",
-  },
-  {
-    file: "components/assessments/answers/assessment-result-score-tables.tsx",
-    component: "PsfQuestionsTable",
-    classes: "rounded-lg border",
-    reason: "score tables",
   },
   {
     file: "components/assessments/form/client-questionnaire-form.tsx",
@@ -355,24 +275,6 @@ const EXCEPTIONS: Exception[] = [
     classes:
       "mb-3 break-all rounded-md border bg-background px-3 py-2 font-mono text-sm",
     reason: "inside a side panel",
-  },
-  {
-    file: "components/session-notes/btp-targets-table.tsx",
-    component: "BtpTargetsTable",
-    classes: "rounded-lg border",
-    reason: "a table",
-  },
-  {
-    file: "components/session-notes/ongoing-assessments-table.tsx",
-    component: "OngoingAssessmentsTable",
-    classes: "rounded-lg border",
-    reason: "a table",
-  },
-  {
-    file: "components/session-notes/risk-assessment-table.tsx",
-    component: "RiskAssessmentTable",
-    classes: "rounded-lg border",
-    reason: "a table",
   },
   {
     file: "components/shared/record-list/record-list.tsx",
@@ -939,11 +841,59 @@ function hidesContent(parsed: ParsedSource): boolean {
   return hides
 }
 
+/** The only files that lay out assessment and client forms (AT-7, CP-7, CP-9). */
+const FORM_CARD_FILES = new Set([
+  "app/q/client-assessment-form.tsx",
+  "components/assessments/form/assessment-form-core.tsx",
+  "components/assessments/form/list-entry-input.tsx",
+  "components/assessments/form/question-panel.tsx",
+])
+const PANEL_LOOK_FILES = new Set([
+  "components/shared/section-card/form-card.tsx",
+  "components/ui/card.tsx",
+])
+const CONTROLS =
+  /^(a|button|input|select|textarea|Link|Button|ValueLink|ValueButton|RecordList|DocumentMenu|Card(Edit|Corner)(Link|Button)|\w+Field|TickBox)$/
+
+/** The shared panel look can't be borrowed to draw a box the rules forbid. */
+function panelHits(rel: string, parsed: ParsedSource): string[] {
+  const hits: string[] = []
+  for (const binding of collectImports(parsed)) {
+    if (/panel-look$/.test(binding.specifier) && !PANEL_LOOK_FILES.has(rel)) {
+      hits.push(`${rel}: panel-look imported outside the shared cards`)
+    }
+  }
+  for (const element of elementsOf(parsed)) {
+    if (element.realName === "FormCard" && !FORM_CARD_FILES.has(rel)) {
+      hits.push(`${rel}: FormCard is only for assessment and client forms`)
+    }
+    if (
+      element.realName === "SectionCard" &&
+      attribute(element, "onOpen").status !== "absent" &&
+      attribute(element, "corner").status !== "absent"
+    ) {
+      hits.push(`${rel}: a card that opens something holds another control`)
+    }
+    if (!CONTROLS.test(element.realName)) continue
+    let parent = element.parent
+    while (parent) {
+      if (
+        parent.realName === "SectionCard" &&
+        attribute(parent, "onOpen").status !== "absent"
+      ) {
+        hits.push(`${rel}: a card that opens something holds another control`)
+      }
+      parent = parent.parent
+    }
+  }
+  return hits
+}
+
 export function checkSectionCardSource(rel: string, source: string): string[] {
   if (!/\.(ts|tsx)$/.test(rel)) return []
   if (rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) return []
   const parsed = parseSource(rel, source)
-  const hits: string[] = []
+  const hits: string[] = panelHits(rel, parsed)
   const sharedCard =
     rel.startsWith("components/shared/section-card/") ||
     rel.startsWith("components/ui/") ||
@@ -1851,6 +1801,22 @@ function caught(source: string, needle: string, file = "app/example/page.tsx") {
 caught(
   `import { SectionCard } from "@/components/shared/section-card"\nexport function Page() { return <SectionCard title="A"><div className="border">x</div></SectionCard> }`,
   "bordered box",
+)
+caught(
+  `import { FormCard, SectionCard } from "@/components/shared/section-card"\nexport function Page() { return <SectionCard title="A"><FormCard>x</FormCard></SectionCard> }`,
+  "FormCard is only for",
+)
+caught(
+  `import { panelLookClass } from "@/lib/ui/panel-look"\nexport function Page() { return <div className={panelLookClass}>x</div> }`,
+  "panel-look imported",
+)
+caught(
+  `import { SectionCard } from "@/components/shared/section-card"\nexport function Page() { return <SectionCard onOpen={go}><button>x</button></SectionCard> }`,
+  "holds another control",
+)
+caught(
+  `import { SectionCard } from "@/components/shared/section-card"\nimport { CardEditLink } from "@/components/shared/card-corner"\nexport function Page() { return <SectionCard onOpen={go} corner={<CardEditLink href="/x" />}>x</SectionCard> }`,
+  "holds another control",
 )
 caught(
   `import * as C from "@/components/ui/card"\nexport function Page() { return <C.Card /> }`,

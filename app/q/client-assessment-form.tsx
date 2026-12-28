@@ -1,5 +1,6 @@
 "use client"
 
+import { FormCard } from "@/components/shared/section-card"
 import { SUBMITTING } from "@/lib/ui/message-words"
 
 import { useRouter } from "next/navigation"
@@ -595,16 +596,10 @@ export function ClientAssessmentForm({
           {sections.map((section) => {
             const sectionUngrouped =
               section.groupLabel === UNGROUPED_SECTION_KEY
-            return (
-              <section
-                key={section.groupLabel || "ungrouped"}
-                id={`section-${section.letter}`}
-                className={
-                  singleSection
-                    ? "scroll-mt-20 space-y-5"
-                    : "scroll-mt-20 space-y-5 rounded-lg border bg-card p-4"
-                }
-              >
+            const key = section.groupLabel || "ungrouped"
+            const id = `section-${section.letter}`
+            const body = (
+              <>
                 {sectionUngrouped || singleSection ? null : (
                   <div className="flex items-center gap-3">
                     <SectionNumberBadge section={section} />
@@ -643,7 +638,12 @@ export function ClientAssessmentForm({
                     clientDateOfBirth={clientDateOfBirth}
                   />
                 )}
-              </section>
+              </>
+            )
+            return (
+              <FormCard key={key} as="section" id={id} spacing="section" flat={singleSection}>
+                {body}
+              </FormCard>
             )
           })}
         </div>
@@ -661,9 +661,11 @@ export function ClientAssessmentForm({
             </div>
           )}
           {currentSection.status === "skipped" ? (
-            <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">
-              Not asked, because of an earlier answer.
-            </p>
+            <FormCard>
+              <p className="text-sm text-muted-foreground">
+                Not asked, because of an earlier answer.
+              </p>
+            </FormCard>
           ) : (
             <AssessmentFormCore
               elements={elements}

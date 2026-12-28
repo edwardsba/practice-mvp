@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm"
+import { and, asc, eq, inArray } from "drizzle-orm"
 
 import {
   assessmentDefinitions,
@@ -6,6 +6,7 @@ import {
   assessmentOptions,
 } from "@/db/schema"
 import { nicknameOf } from "@/lib/assessments/assessment-names"
+import { sharedAndInstanceElements } from "@/lib/assessments/element-scope"
 import { parseFormListConfig } from "@/lib/assessments/form-lists"
 import {
   parseClientFormLayout,
@@ -105,10 +106,17 @@ function asElementType(value: string): FormElementType {
 /**
  * Load an active assessment definition by code with active elements and options,
  * mapped into Round AB FormElement[].
+ *
+ * Returns the shared questions. Questions written for one assessment (each
+ * client's own behavioural targets) come only when that assessment is named.
  */
 export async function loadFormDefinitionByCode(
   assessmentCode: string,
-  options?: { includeInactiveElements?: boolean }
+  options?: {
+    includeInactiveElements?: boolean
+    /** Adds the questions written for this one assessment. */
+    assessmentInstanceId?: string
+  }
 ): Promise<LoadedFormDefinition | null> {
   const [definition] = await db
     .select({
@@ -158,18 +166,16 @@ export async function loadFormDefinitionByCode(
     })
     .from(assessmentElements)
     .where(
-      options?.includeInactiveElements
-        ? eq(
-            assessmentElements.assessmentDefinitionId,
-            definition.assessmentDefinitionId
-          )
-        : and(
-            eq(
-              assessmentElements.assessmentDefinitionId,
-              definition.assessmentDefinitionId
-            ),
-            eq(assessmentElements.isActive, true)
-          )
+      and(
+        eq(
+          assessmentElements.assessmentDefinitionId,
+          definition.assessmentDefinitionId
+        ),
+        sharedAndInstanceElements(options?.assessmentInstanceId),
+        options?.includeInactiveElements
+          ? undefined
+          : eq(assessmentElements.isActive, true)
+      )
     )
     .orderBy(asc(assessmentElements.displayOrder))
 
@@ -188,9 +194,9 @@ export async function loadFormDefinitionByCode(
           })
           .from(assessmentOptions)
           .where(
-            eq(
-              assessmentOptions.assessmentDefinitionId,
-              definition.assessmentDefinitionId
+            inArray(
+              assessmentOptions.assessmentElementId,
+              elementRows.map((row) => row.assessmentElementId)
             )
           )
           .orderBy(asc(assessmentOptions.displayOrder))

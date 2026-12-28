@@ -135,6 +135,7 @@ const LOOK_IMPORT_OWNERS = new Set([
   "components/shared/date-fields/month-year-field.tsx",
   "components/shared/date-fields/time-field.tsx",
   "components/assessments/form/question-panel.tsx",
+  "components/shared/section-card/form-card.tsx",
   "components/assessments/form/assessment-form-core.tsx",
   "lib/ui/field-look.ts",
 ])
@@ -393,7 +394,6 @@ export function checkMessageSource(rel: string, source: string): string[] {
       part.includes("border-destructive") &&
       rel !== "lib/ui/button-look.ts" &&
       rel !== "components/ui/dropdown-menu.tsx" &&
-      rel !== "components/assessments/form/question-panel.tsx" &&
       rel !== "components/assessments/form/list-entry-input.tsx"
     ) {
       hits.push(`${rel}: border-destructive`)

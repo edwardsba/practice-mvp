@@ -1,5 +1,6 @@
 "use server"
 
+import { BTP_MAX_SCORE } from "@/lib/assessments/score-maximums"
 import { and, count, desc, eq, gte, inArray, lte } from "drizzle-orm"
 import { redirect } from "next/navigation"
 
@@ -437,7 +438,7 @@ export async function fetchReportResultsForRange(
     date: result.assessmentDate.toISOString(),
     targets: result.targets.map((t) => ({
       ...t,
-      maxScore: 5,
+      maxScore: BTP_MAX_SCORE,
     })),
   }))
 
@@ -532,7 +533,7 @@ export async function fetchReportResultsForAppointments(
   const btpResults: BtpReportResultRow[] = btpSummaries.map((result) => ({
     assessmentResultId: result.assessmentResultId,
     date: result.assessmentDate.toISOString(),
-    targets: result.targets.map((t) => ({ ...t, maxScore: 5 })),
+    targets: result.targets.map((t) => ({ ...t, maxScore: BTP_MAX_SCORE })),
   }))
 
   return {

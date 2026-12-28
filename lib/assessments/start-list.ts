@@ -2,6 +2,7 @@
  * Pure helpers for the Assessments › Start page list and today's session note.
  */
 
+import { hasOwnQuestions } from "@/lib/assessments/own-questions"
 import { canCompleteInSharedForm } from "@/lib/assessments/practitioner-routes"
 
 /** Fixed code for the Background interview on the Start assessment page (AS-7, no DB definition). */
@@ -97,7 +98,7 @@ export function buildStartAssessmentList(
   definitions: StartListDefinition[]
 ): { practitioner: StartListRow[]; client: StartListRow[] } {
   const withElements = definitions.filter(
-    (d) => d.isActive && d.elementCount > 0
+    (d) => d.isActive && (d.elementCount > 0 || hasOwnQuestions(d.assessmentCode))
   )
 
   const practitioner = withElements
@@ -128,13 +129,12 @@ export function buildStartAssessmentList(
         isActive: d.isActive,
         hasActiveElements: d.elementCount > 0,
       })
-      const isBtp = d.assessmentCode === "BTP"
       return {
         assessmentCode: d.assessmentCode,
         assessmentName: d.assessmentName,
         enabled,
         section: "client",
-        disabledNote: !enabled && isBtp ? "Sent before sessions" : undefined,
+        disabledNote: !enabled && hasOwnQuestions(d.assessmentCode) ? "Sent before sessions" : undefined,
       }
     })
     .sort((a, b) =>

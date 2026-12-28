@@ -1,13 +1,9 @@
 import PDFDocument from "pdfkit"
 
 import type { ReportSnapshot } from "@/lib/reports/snapshot"
-import {
-  getAsqResultsFromSnapshot,
-  getAssistResultsFromSnapshot,
-  getBtpResultsFromSnapshot,
-  getGad7ResultsFromSnapshot,
-  getPhq9ResultsFromSnapshot,
-} from "@/lib/reports/snapshot"
+import { drawScoreTable } from "@/lib/pdf/draw-score-table"
+import { reportScoreTables } from "@/lib/score-table/report-score-tables"
+import type { ScoreTableData } from "@/lib/score-table/score-table"
 import { resolveTemplateKey } from "@/lib/reports/templates"
 import { renderLetterBodyPdf } from "@/lib/reports/render-letter-body-pdf"
 import { isLetterBodyDoc } from "@/lib/reports/letter-body-types"
@@ -19,100 +15,9 @@ const PAGE_WIDTH = 595.28
 const CONTENT_WIDTH = PAGE_WIDTH - PAGE_MARGIN * 2
 const BASE_FONT_SIZE = 10
 const LINE_GAP = 4
-const HEADER_RULE_COLOR = "#e0e0e0"
-const BOTTOM_RULE_COLOR = "#e0e0e0"
 const TEXT_COLOR = "#111111"
 const MUTED_COLOR = "#555555"
 const SECTION_GAP = 12
-const ROW_PADDING = 5
-const INSTRUMENT_GAP = 8
-
-type TableColumn = { header: string; width: number }
-
-function drawTable(
-  doc: PDFKit.PDFDocument,
-  columns: TableColumn[],
-  rows: string[][]
-) {
-  const startX = PAGE_MARGIN
-  const rowPadding = ROW_PADDING
-  const pageBottomMargin = doc.page.height - PAGE_MARGIN
-  const lineHeight = doc.currentLineHeight(true)
-
-  const headerHeight = lineHeight + rowPadding * 2
-  const minRowHeight = lineHeight + rowPadding
-  if (doc.y + headerHeight + minRowHeight > pageBottomMargin) {
-    doc.addPage()
-    doc.x = startX
-  }
-
-  let y = doc.y
-  doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-  let x = startX
-  for (const col of columns) {
-    doc.text(col.header, x, y, { width: col.width, lineBreak: false })
-    x += col.width
-  }
-  y += lineHeight + rowPadding
-
-  doc
-    .moveTo(startX, y)
-    .lineTo(startX + CONTENT_WIDTH, y)
-    .strokeColor(HEADER_RULE_COLOR)
-    .lineWidth(0.75)
-    .stroke()
-  y += rowPadding
-
-  doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-  for (const row of rows) {
-    let maxHeight = lineHeight
-    for (let i = 0; i < columns.length; i++) {
-      const cellText = row[i] ?? "—"
-      const h = doc.heightOfString(cellText, { width: columns[i].width })
-      if (h > maxHeight) maxHeight = h
-    }
-    const rowHeight = maxHeight + rowPadding
-
-    if (y + rowHeight > pageBottomMargin) {
-      doc.addPage()
-      y = PAGE_MARGIN
-      doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-      x = startX
-      for (const col of columns) {
-        doc.text(col.header, x, y, { width: col.width, lineBreak: false })
-        x += col.width
-      }
-      y += lineHeight + rowPadding
-      doc
-        .moveTo(startX, y)
-        .lineTo(startX + CONTENT_WIDTH, y)
-        .strokeColor(HEADER_RULE_COLOR)
-        .lineWidth(0.75)
-        .stroke()
-      y += rowPadding
-      doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-    }
-
-    x = startX
-    for (let i = 0; i < columns.length; i++) {
-      const cellText = row[i] ?? "—"
-      doc.text(cellText, x, y, { width: columns[i].width, lineBreak: false })
-      x += columns[i].width
-    }
-    y += rowHeight
-  }
-
-  doc
-    .moveTo(startX, y)
-    .lineTo(startX + CONTENT_WIDTH, y)
-    .strokeColor(BOTTOM_RULE_COLOR)
-    .lineWidth(0.75)
-    .stroke()
-  y += rowPadding
-
-  doc.x = startX
-  doc.y = y
-}
 
 function sectionHeading(doc: PDFKit.PDFDocument, text: string) {
   doc.moveDown(0.75)
@@ -304,149 +209,32 @@ function drawProgressReportFixedHeader(
   }
 }
 
-function scoreCell(score: number | null, maxScore?: number | null): string {
-  if (score === null) return "—"
-  return maxScore != null ? `${score} / ${maxScore}` : String(score)
+/** Every score table in a report PDF is drawn here, with its heading. */
+function drawReportTables(doc: PDFKit.PDFDocument, tables: ScoreTableData[]) {
+  for (const table of tables) {
+    if (table.rows.length === 0) continue
+    if (table.title) instrumentHeading(doc, table.title)
+    drawScoreTable(doc, table)
+  }
+}
+
+function drawTargetTables(doc: PDFKit.PDFDocument, tables: ScoreTableData[]) {
+  for (const table of tables) {
+    doc.moveDown(0.3)
+    drawReportTables(doc, [table])
+  }
 }
 
 function drawAssessmentDataTables(
   doc: PDFKit.PDFDocument,
   snapshot: ReportSnapshot
 ) {
-  const phq9Results = getPhq9ResultsFromSnapshot(snapshot)
-  const gad7Results = getGad7ResultsFromSnapshot(snapshot)
-  const asqResults = getAsqResultsFromSnapshot(snapshot)
-  const assistResults = getAssistResultsFromSnapshot(snapshot)
-  const btpResults = getBtpResultsFromSnapshot(snapshot)
-
-  if (
-    phq9Results.length === 0 &&
-    gad7Results.length === 0 &&
-    assistResults.length === 0 &&
-    asqResults.length === 0 &&
-    btpResults.length === 0
-  ) {
-    return
-  }
+  const { mood, asq, btp } = reportScoreTables(snapshot)
+  if ([...mood, asq, ...btp].every((table) => table.rows.length === 0)) return
 
   sectionHeading(doc, "Assessment Data")
-
-  if (phq9Results.length > 0) {
-    instrumentHeading(doc, "Patient Health Questionnaire 9 (PHQ-9) results")
-    drawTable(
-      doc,
-      [
-        { header: "Date", width: 95 },
-        { header: "Score", width: 65 },
-        { header: "Severity", width: 200 },
-        { header: "Functional Impairment", width: 135 },
-      ],
-      phq9Results.map((r) => [
-        formatDate(r.date),
-        scoreCell(r.score, r.maxScore),
-        r.severity ?? "—",
-        r.functionalImpairmentLabel ?? "—",
-      ])
-    )
-  }
-
-  if (gad7Results.length > 0) {
-    instrumentHeading(doc, "Generalised Anxiety Disorder 7 (GAD-7) results")
-    drawTable(
-      doc,
-      [
-        { header: "Date", width: 95 },
-        { header: "Score", width: 65 },
-        { header: "Severity", width: 200 },
-        { header: "Functional Impairment", width: 135 },
-      ],
-      gad7Results.map((r) => [
-        formatDate(r.date),
-        scoreCell(r.score, r.maxScore),
-        r.severity ?? "—",
-        r.functionalImpairmentLabel ?? "—",
-      ])
-    )
-  }
-
-  if (snapshot.assistEnabled && assistResults.length > 0) {
-    instrumentHeading(
-      doc,
-      "Alcohol, Smoking and Substance Involvement Screening Test (ASSIST) results"
-    )
-    drawTable(
-      doc,
-      [
-        { header: "Date", width: 95 },
-        { header: "Score", width: 65 },
-        { header: "Risk Level", width: 335 },
-      ],
-      assistResults.map((r) => [
-        formatDate(r.date),
-        scoreCell(r.score, r.maxScore),
-        r.severity ?? "—",
-      ])
-    )
-  }
-
-  if (asqResults.length > 0) {
-    instrumentHeading(doc, "Ask Suicide-Screening Questions (ASQ) results")
-    drawTable(
-      doc,
-      [
-        { header: "Date", width: 95 },
-        { header: "Score", width: 65 },
-        { header: "Screen outcome", width: 335 },
-      ],
-      asqResults.map((r) => [
-        formatDate(r.date),
-        scoreCell(r.score, r.maxScore),
-        r.acuteRiskRating ?? "—",
-      ])
-    )
-  }
-
-  if (btpResults.length > 0) {
-    const targetMap = new Map<
-      string,
-      Array<{
-        date: string
-        score: number
-        maxScore?: number | null
-        ratingLabel: string
-      }>
-    >()
-    for (const result of btpResults) {
-      for (const target of result.targets) {
-        const rows = targetMap.get(target.target) ?? []
-        rows.push({
-          date: result.date,
-          score: target.score,
-          maxScore: target.maxScore,
-          ratingLabel: target.ratingLabel,
-        })
-        targetMap.set(target.target, rows)
-      }
-    }
-
-    for (const [target, rows] of targetMap.entries()) {
-      doc.moveDown(0.3)
-      instrumentHeading(doc, target)
-      drawTable(
-        doc,
-        [
-          { header: "Date", width: 95 },
-          { header: "Score", width: 65 },
-          { header: "Rating", width: 335 },
-        ],
-        rows.map((r) => [
-          formatDate(r.date),
-          scoreCell(r.score, r.maxScore),
-          r.ratingLabel,
-        ])
-      )
-    }
-  }
+  drawReportTables(doc, [...mood, asq])
+  drawTargetTables(doc, btp)
 }
 
 function drawBackgroundReportBody(doc: PDFKit.PDFDocument, snapshot: ReportSnapshot) {
@@ -489,11 +277,7 @@ function drawProgressReportBody(doc: PDFKit.PDFDocument, snapshot: ReportSnapsho
 
   drawProgressReportFixedHeader(doc, snapshot)
 
-  const phq9Results = getPhq9ResultsFromSnapshot(snapshot)
-  const gad7Results = getGad7ResultsFromSnapshot(snapshot)
-  const asqResults = getAsqResultsFromSnapshot(snapshot)
-  const assistResults = getAssistResultsFromSnapshot(snapshot)
-  const btpResults = getBtpResultsFromSnapshot(snapshot)
+  const tables = reportScoreTables(snapshot)
 
   const referrerFirstName =
     snapshot.recipient?.type === "referrer"
@@ -516,113 +300,17 @@ function drawProgressReportBody(doc: PDFKit.PDFDocument, snapshot: ReportSnapsho
     doc.y = doc.y + SECTION_GAP
   }
 
-  if (
-    phq9Results.length > 0 ||
-    gad7Results.length > 0 ||
-    assistResults.length > 0
-  ) {
+  if (tables.mood.some((table) => table.rows.length > 0)) {
     groupHeading(doc, "Ongoing objective assessments")
-
-    if (phq9Results.length > 0) {
-      instrumentHeading(doc, "Patient Health Questionnaire 9 (PHQ-9) results")
-      drawTable(
-        doc,
-        [
-          { header: "Date", width: 95 },
-          { header: "Score", width: 65 },
-          { header: "Severity", width: 200 },
-          { header: "Functional Impairment", width: 135 },
-        ],
-        phq9Results.map((r) => [
-          formatDate(r.date),
-          scoreCell(r.score, r.maxScore),
-          r.severity ?? "—",
-          r.functionalImpairmentLabel ?? "—",
-        ])
-      )
-    }
-
-    if (gad7Results.length > 0) {
-      instrumentHeading(doc, "Generalised Anxiety Disorder 7 (GAD-7) results")
-      drawTable(
-        doc,
-        [
-          { header: "Date", width: 95 },
-          { header: "Score", width: 65 },
-          { header: "Severity", width: 200 },
-          { header: "Functional Impairment", width: 135 },
-        ],
-        gad7Results.map((r) => [
-          formatDate(r.date),
-          scoreCell(r.score, r.maxScore),
-          r.severity ?? "—",
-          r.functionalImpairmentLabel ?? "—",
-        ])
-      )
-    }
-
-    if (assistResults.length > 0) {
-      instrumentHeading(
-        doc,
-        "Alcohol, Smoking and Substance Involvement Screening Test (ASSIST) results"
-      )
-      drawTable(
-        doc,
-        [
-          { header: "Date", width: 95 },
-          { header: "Score", width: 65 },
-          { header: "Risk Level", width: 335 },
-        ],
-        assistResults.map((r) => [
-          formatDate(r.date),
-          scoreCell(r.score, r.maxScore),
-          r.severity ?? "—",
-        ])
-      )
-    }
+    drawReportTables(doc, tables.mood)
   }
 
-  if (asqResults.length > 0) {
+  if (tables.asq.rows.length > 0) {
     groupHeading(doc, "Risk assessments")
-    instrumentHeading(doc, "Ask Suicide-Screening Questions (ASQ) results")
-    drawTable(
-      doc,
-      [
-        { header: "Date", width: 95 },
-        { header: "Score", width: 65 },
-        { header: "Screen outcome", width: 335 },
-      ],
-      asqResults.map((r) => [
-        formatDate(r.date),
-        scoreCell(r.score, r.maxScore),
-        r.acuteRiskRating ?? "—",
-      ])
-    )
+    drawReportTables(doc, [tables.asq])
   }
 
-  if (btpResults.length > 0) {
-    const targetMap = new Map<
-      string,
-      Array<{
-        date: string
-        score: number
-        maxScore?: number | null
-        ratingLabel: string
-      }>
-    >()
-    for (const result of btpResults) {
-      for (const target of result.targets) {
-        const rows = targetMap.get(target.target) ?? []
-        rows.push({
-          date: result.date,
-          score: target.score,
-          maxScore: target.maxScore,
-          ratingLabel: target.ratingLabel,
-        })
-        targetMap.set(target.target, rows)
-      }
-    }
-
+  if (tables.btp.length > 0) {
     groupHeading(doc, "Treatment plan progress")
 
     if (snapshot.therapeuticTarget) {
@@ -645,23 +333,7 @@ function drawProgressReportBody(doc: PDFKit.PDFDocument, snapshot: ReportSnapsho
       doc.y = doc.y + SECTION_GAP * 0.75
     }
 
-    for (const [target, rows] of targetMap.entries()) {
-      doc.moveDown(0.3)
-      instrumentHeading(doc, target)
-      drawTable(
-        doc,
-        [
-          { header: "Date", width: 95 },
-          { header: "Score", width: 65 },
-          { header: "Rating", width: 335 },
-        ],
-        rows.map((r) => [
-          formatDate(r.date),
-          scoreCell(r.score, r.maxScore),
-          r.ratingLabel,
-        ])
-      )
-    }
+    drawTargetTables(doc, tables.btp)
   }
 
   if (snapshot.clinicalSummaryText?.trim()) {

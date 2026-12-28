@@ -90,7 +90,8 @@ export function checkDetailsSource(rel: string, source: string): string[] {
   }
 
   if (inPageOrComponent && elements.some((element) => element.realName === "RecordCard")) {
-    // RecordCard inside a .map and outside RecordCardList: walk JSX parents.
+    // A small card outside a list would stand on its own as a page's panel,
+    // with less space than the panels beside it (DP-6). Walk JSX parents.
     for (const element of elements) {
       if (element.realName !== "RecordCard") continue
       let parent = element.parent
@@ -99,8 +100,8 @@ export function checkDetailsSource(rel: string, source: string): string[] {
         if (parent.realName === "RecordCardList") inList = true
         parent = parent.parent
       }
-      if (!inList && /\.map\(/.test(source)) {
-        hits.push(`${rel}: RecordCard is used in a loop outside RecordCardList`)
+      if (!inList) {
+        hits.push(`${rel}: RecordCard is used outside RecordCardList`)
         break
       }
     }
@@ -192,6 +193,10 @@ import { DetailLine } from "@/components/shared/details"
 export function Line() { return <DetailLine {...{ className: "w-1/2" }} label="Phone" value="x" /> }
 `
 const brokenEmpty = `export function Line() { return <p>{"Phone: Not recorded"}</p> }`
+const brokenAlone = `
+import { RecordCard } from "@/components/shared/details"
+export function Details() { return <div><RecordCard name="Sam" /></div> }
+`
 const correct = `
 import { DetailLine, DetailList } from "@/components/shared/details"
 export function Line() { return <DetailList><DetailLine label="Phone" value="x" /></DetailList> }
@@ -200,6 +205,8 @@ export function Line() { return <DetailList><DetailLine label="Phone" value="x" 
 assert.ok(checkDetailsSource("components/broken.tsx", brokenAlias).some((h) => h.includes("layout")))
 assert.ok(checkDetailsSource("components/broken.tsx", brokenSpread).some((h) => h.includes("layout")))
 assert.ok(checkDetailsSource("components/broken.tsx", brokenEmpty).some((h) => h.includes("empty wording")))
+assert.ok(checkDetailsSource("components/broken.tsx", brokenAlone).some((h) => h.includes("outside RecordCardList")))
+console.log("broken lone record card:", checkDetailsSource("components/broken.tsx", brokenAlone).join(" | "))
 assert.deepEqual(checkDetailsSource("components/ok.tsx", correct), [])
 console.log("broken DetailLine alias:", checkDetailsSource("components/broken.tsx", brokenAlias).join(" | "))
 console.log("broken DetailLine spread:", checkDetailsSource("components/broken.tsx", brokenSpread).join(" | "))

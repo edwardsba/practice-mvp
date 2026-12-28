@@ -6,6 +6,7 @@ import { FlexibleDateField, FlexibleRangeField } from "@/components/shared/date-
 import { SingleChoiceField, TextField, TickField } from "@/components/shared/fields"
 import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { FormCard } from "@/components/shared/section-card"
 import {
   addAnotherListButtonLabel,
   CONDITION_PREFILL_HINT,
@@ -883,16 +884,9 @@ export function ListEntryInput({
             parsePersonListEntry(rows[index] ?? "", config, { keepTyping: true }) ?? {
               relationship: preset.relationship,
             }
-          return (
-            <div
-              key={`${id}-preset-${preset.relationship}-${index}`}
-              className={cn(
-                useCards
-                  ? "space-y-3 rounded-lg border bg-card p-4"
-                  : "space-y-3 rounded-md border p-3",
-                error && "border-destructive"
-              )}
-            >
+          const key = `${id}-preset-${preset.relationship}-${index}`
+          const body = (
+            <>
               <p className="text-sm font-semibold">
                 {useCards
                   ? listCardTitle("person", person, config, index, {
@@ -906,6 +900,21 @@ export function ListEntryInput({
                 `${id}-preset-${index}`,
                 { hideRelationship: true, cardIndex: useCards ? index : undefined }
               )}
+            </>
+          )
+          return useCards ? (
+            <FormCard key={key} problem={error ? "entry" : false}>
+              {body}
+            </FormCard>
+          ) : (
+            <div
+              key={key}
+              className={cn(
+                "space-y-3 rounded-md border p-3",
+                error && "border-destructive"
+              )}
+            >
+              {body}
             </div>
           )
         })}
@@ -923,12 +932,9 @@ export function ListEntryInput({
             const showSeedHint =
               showConditionHint && index === 0 && Boolean(seedTitle)
             return (
-              <div
+              <FormCard
                 key={`${id}-card-${index}`}
-                className={cn(
-                  "space-y-3 rounded-lg border bg-card p-4",
-                  error && "border-destructive"
-                )}
+                problem={error ? "entry" : false}
               >
                 <p className="text-sm font-semibold">
                   {listCardTitle("person", person, config, index, {
@@ -956,17 +962,14 @@ export function ListEntryInput({
                     onClick={() => requestRemoveCard(index)}
                   />
                 ) : null}
-              </div>
+              </FormCard>
             )
           }
           const history = readHistoryCard(raw)
           return (
-            <div
+            <FormCard
               key={`${id}-card-${index}`}
-              className={cn(
-                "space-y-3 rounded-lg border bg-card p-4",
-                error && "border-destructive"
-              )}
+              problem={error ? "entry" : false}
             >
               <p className="text-sm font-semibold">
                 {listCardTitle("history", history, config, index, {
@@ -982,7 +985,7 @@ export function ListEntryInput({
                   onClick={() => requestRemoveCard(index)}
                 />
               ) : null}
-            </div>
+            </FormCard>
           )
         })}
 

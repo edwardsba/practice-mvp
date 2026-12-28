@@ -30,7 +30,7 @@ type AssessmentResultRow = {
   scoreLabel?: string | null
 }
 
-function formatScore(result: AssessmentResultRow) {
+function listScore(result: AssessmentResultRow) {
   if (result.assessmentCode === "BACKGROUND_SR") return "—"
   if (result.scoreLabel) return result.scoreLabel
   if (result.score === null) return "—"
@@ -40,16 +40,10 @@ function formatScore(result: AssessmentResultRow) {
   return String(result.score)
 }
 
-function formatSeverityOrRisk(result: AssessmentResultRow) {
-  if (result.assessmentCode === "BACKGROUND_SR") return "—"
-  if (result.assessmentCode === "ASQ") {
-    return result.severity ?? "—"
-  }
-  if (result.assessmentCode === "BTP") {
+/** The stored words (AS-11). These two have none worth showing in a list. */
+function severityOrRisk(result: AssessmentResultRow) {
+  if (result.assessmentCode === "BACKGROUND_SR" || result.assessmentCode === "BTP") {
     return "—"
-  }
-  if (result.assessmentCode === "PSF") {
-    return result.severity ?? "—"
   }
   return result.severity ?? "—"
 }
@@ -95,20 +89,14 @@ export function AssessmentsTable({
           { id: "severity", label: "Severity / Risk", part: "fact" },
         ]}
         items={filteredResults.map((result) => {
-          const severity = formatSeverityOrRisk(result)
-          const capitalise =
-            result.assessmentCode !== "ASQ" && result.assessmentCode !== "PSF"
           return {
             key: result.assessmentResultId,
             href: `/clients/${clientId}/results/${result.assessmentResultId}`,
             cells: {
               date: formatDate(result.assessmentDate),
               type: result.assessmentName,
-              score: formatScore(result),
-              severity:
-                severity !== "—" && capitalise
-                  ? severity.charAt(0).toUpperCase() + severity.slice(1)
-                  : severity,
+              score: listScore(result),
+              severity: severityOrRisk(result),
             },
           }
         })}

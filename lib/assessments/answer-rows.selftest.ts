@@ -472,6 +472,7 @@ function answerLines(rows: AnswerRow[]) {
     if (row.kind === "subheading") {
       return { kind: "subheading" as const, label: row.label, indent: row.indent ?? 0 }
     }
+    if (row.kind === "group_end") return { kind: "group_end" as const }
     return {
       kind: "answer" as const,
       question: row.question,

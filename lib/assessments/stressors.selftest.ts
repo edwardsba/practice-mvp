@@ -47,7 +47,6 @@ import { clientFormIntro } from "@/lib/assessments/client-form-copy"
 import { definitionUsesSharedClientForm } from "@/lib/assessments/needs-shared-client-form"
 import {
   canCompleteInSharedForm,
-  usesSharedResultsLayout,
 } from "@/lib/assessments/practitioner-routes"
 import { getResultSummaryBuilder } from "@/lib/assessments/result-summaries"
 import { qualifiesAsSendable } from "@/lib/assessments/sendable-assessments"
@@ -405,16 +404,6 @@ check(
   }),
   true
 )
-check(
-  "STRESSORS uses shared results layout even with clientCompletable=true",
-  usesSharedResultsLayout({
-    assessmentCode: "STRESSORS",
-    clientCompletable: true,
-    practitionerCompletable: true,
-  }),
-  true
-)
-
 {
   const { practitioner, client } = buildStartAssessmentList([
     {

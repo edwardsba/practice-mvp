@@ -4,9 +4,9 @@ import { ElementControl } from "@/components/assessments/form/element-control"
 import { FieldError } from "@/components/shared/messages"
 import { PrefilledTag } from "@/components/shared/prefilled-tag"
 import type { FormElement } from "@/lib/assessments/form-rules"
+import { FormCard } from "@/components/shared/section-card"
 import { REQUIRED_QUESTION_ERROR } from "@/lib/assessments/submit-error-copy"
 import { requiredStarLook } from "@/lib/ui/message-look"
-import { cn } from "@/lib/utils"
 
 /**
  * One question card (AT-7): number, bold text, required *, answers (FM-1).
@@ -43,16 +43,13 @@ export function QuestionPanel({
   const message = errorMessage?.trim() || (showError ? REQUIRED_QUESTION_ERROR : "")
 
   return (
-    <div
+    <FormCard
       id={`question-${element.elementKey}`}
       role="group"
       aria-labelledby={labelId}
       aria-describedby={showError ? errorId : undefined}
       aria-label={groupLabel}
-      className={cn(
-        "space-y-3 rounded-xl border bg-card p-4 shadow-sm",
-        showError && "border-destructive outline outline-2 outline-destructive/70"
-      )}
+      problem={showError && "question"}
     >
       <p id={labelId} className="text-base leading-snug font-bold">
         <span className="font-normal text-muted-foreground">{numberShort}. </span>
@@ -79,7 +76,7 @@ export function QuestionPanel({
       {showError && message ? (
         <FieldError id={errorId}>{message}</FieldError>
       ) : null}
-    </div>
+    </FormCard>
   )
 }
 

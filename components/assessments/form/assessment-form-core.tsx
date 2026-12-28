@@ -297,26 +297,18 @@ export function AssessmentFormCore({
           .filter((bucket) =>
             subgroupCardHasVisibleQuestion(bucket.elements, visible)
           )
-          .map((bucket) => {
-            const key = bucket.elements[0].elementKey
-            const body = (
-              <>
-                {bucket.label ? (
-                  <h3 className="text-sm font-semibold">{bucket.label}</h3>
-                ) : null}
-                {bucket.elements.map((element) => renderElement(element, 0))}
-              </>
-            )
-            return subgroupCardNeedsPanel(bucket.label, bucket.elements) ? (
-              <FormCard key={key} spacing="section">
-                {body}
-              </FormCard>
-            ) : (
-              <div key={key} className="space-y-5">
-                {body}
-              </div>
-            )
-          })}
+          .map((bucket) => (
+            <FormCard
+              key={bucket.elements[0].elementKey}
+              spacing="section"
+              flat={!subgroupCardNeedsPanel(bucket.label, bucket.elements)}
+            >
+              {bucket.label ? (
+                <h3 className="text-sm font-semibold">{bucket.label}</h3>
+              ) : null}
+              {bucket.elements.map((element) => renderElement(element, 0))}
+            </FormCard>
+          ))}
       </div>
     )
   }

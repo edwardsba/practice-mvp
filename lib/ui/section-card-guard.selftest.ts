@@ -841,11 +841,59 @@ function hidesContent(parsed: ParsedSource): boolean {
   return hides
 }
 
+/** The only files that lay out assessment and client forms (AT-7, CP-7, CP-9). */
+const FORM_CARD_FILES = new Set([
+  "app/q/client-assessment-form.tsx",
+  "components/assessments/form/assessment-form-core.tsx",
+  "components/assessments/form/list-entry-input.tsx",
+  "components/assessments/form/question-panel.tsx",
+])
+const PANEL_LOOK_FILES = new Set([
+  "components/shared/section-card/form-card.tsx",
+  "components/ui/card.tsx",
+])
+const CONTROLS =
+  /^(a|button|input|select|textarea|Link|Button|ValueLink|ValueButton|RecordList|DocumentMenu|Card(Edit|Corner)(Link|Button)|\w+Field|TickBox)$/
+
+/** The shared panel look can't be borrowed to draw a box the rules forbid. */
+function panelHits(rel: string, parsed: ParsedSource): string[] {
+  const hits: string[] = []
+  for (const binding of collectImports(parsed)) {
+    if (/panel-look$/.test(binding.specifier) && !PANEL_LOOK_FILES.has(rel)) {
+      hits.push(`${rel}: panel-look imported outside the shared cards`)
+    }
+  }
+  for (const element of elementsOf(parsed)) {
+    if (element.realName === "FormCard" && !FORM_CARD_FILES.has(rel)) {
+      hits.push(`${rel}: FormCard is only for assessment and client forms`)
+    }
+    if (
+      element.realName === "SectionCard" &&
+      attribute(element, "onOpen").status !== "absent" &&
+      attribute(element, "corner").status !== "absent"
+    ) {
+      hits.push(`${rel}: a card that opens something holds another control`)
+    }
+    if (!CONTROLS.test(element.realName)) continue
+    let parent = element.parent
+    while (parent) {
+      if (
+        parent.realName === "SectionCard" &&
+        attribute(parent, "onOpen").status !== "absent"
+      ) {
+        hits.push(`${rel}: a card that opens something holds another control`)
+      }
+      parent = parent.parent
+    }
+  }
+  return hits
+}
+
 export function checkSectionCardSource(rel: string, source: string): string[] {
   if (!/\.(ts|tsx)$/.test(rel)) return []
   if (rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) return []
   const parsed = parseSource(rel, source)
-  const hits: string[] = []
+  const hits: string[] = panelHits(rel, parsed)
   const sharedCard =
     rel.startsWith("components/shared/section-card/") ||
     rel.startsWith("components/ui/") ||
@@ -1753,6 +1801,22 @@ function caught(source: string, needle: string, file = "app/example/page.tsx") {
 caught(
   `import { SectionCard } from "@/components/shared/section-card"\nexport function Page() { return <SectionCard title="A"><div className="border">x</div></SectionCard> }`,
   "bordered box",
+)
+caught(
+  `import { FormCard, SectionCard } from "@/components/shared/section-card"\nexport function Page() { return <SectionCard title="A"><FormCard>x</FormCard></SectionCard> }`,
+  "FormCard is only for",
+)
+caught(
+  `import { panelLookClass } from "@/lib/ui/panel-look"\nexport function Page() { return <div className={panelLookClass}>x</div> }`,
+  "panel-look imported",
+)
+caught(
+  `import { SectionCard } from "@/components/shared/section-card"\nexport function Page() { return <SectionCard onOpen={go}><button>x</button></SectionCard> }`,
+  "holds another control",
+)
+caught(
+  `import { SectionCard } from "@/components/shared/section-card"\nimport { CardEditLink } from "@/components/shared/card-corner"\nexport function Page() { return <SectionCard onOpen={go} corner={<CardEditLink href="/x" />}>x</SectionCard> }`,
+  "holds another control",
 )
 caught(
   `import * as C from "@/components/ui/card"\nexport function Page() { return <C.Card /> }`,

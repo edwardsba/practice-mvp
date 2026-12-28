@@ -640,12 +640,8 @@ export function ClientAssessmentForm({
                 )}
               </>
             )
-            return singleSection ? (
-              <section key={key} id={id} className="scroll-mt-20 space-y-5">
-                {body}
-              </section>
-            ) : (
-              <FormCard key={key} as="section" id={id} spacing="section">
+            return (
+              <FormCard key={key} as="section" id={id} spacing="section" flat={singleSection}>
                 {body}
               </FormCard>
             )

@@ -10,6 +10,7 @@ import { DocumentMenu } from "@/components/shared/document-menu"
 import { TextField } from "@/components/shared/fields"
 import {
   FoldingCard,
+  FormCard,
   FundingFoldingCard,
   SectionCard,
 } from "@/components/shared/section-card"
@@ -25,6 +26,19 @@ function FoldHarness() {
     >
       <TextField id="phone" label="Phone" value={value} onChange={setValue} />
     </FoldingCard>
+  )
+}
+
+/** A lone tick that becomes a panel once it is ticked and asks a follow-up. */
+function FlatHarness() {
+  const [ticked, setTicked] = useState(false)
+  return (
+    <FormCard flat={!ticked}>
+      <button id="lone-tick" type="button" onClick={() => setTicked(true)}>
+        Tick
+      </button>
+      {ticked ? <p>Follow-up</p> : null}
+    </FormCard>
   )
 }
 
@@ -400,6 +414,21 @@ async function main() {
     "a corner control without a title is not in the body",
   )
   await close()
+
+  const closeFlat = await show(<FlatHarness />)
+  const tick = document.getElementById("lone-tick")
+  assert.ok(tick)
+  assert.equal(tick.parentElement?.className.includes("shadow-sm"), false)
+  tick.focus()
+  await tap(tick)
+  assert.equal(tick.parentElement?.className.includes("shadow-sm"), true)
+  assert.equal(
+    document.getElementById("lone-tick"),
+    tick,
+    "becoming a panel keeps the question being answered",
+  )
+  assert.equal(document.activeElement, tick, "and keeps focus on it")
+  await closeFlat()
 
   console.log("section-card.dom.selftest.tsx: ok")
 }

@@ -16,6 +16,7 @@ export function FormCard({
   as: Tag = "div",
   spacing = "entry",
   problem,
+  flat,
   children,
   ...rest
 }: Omit<ComponentProps<"div">, "className" | "style"> & {
@@ -24,11 +25,16 @@ export function FormCard({
   spacing?: "entry" | "section"
   /** An answer is missing or wrong. A question also gets the thicker line (AT-12). */
   problem?: "entry" | "question" | false
+  /**
+   * A lone question that needs no panel. It is still a FormCard, so answering
+   * can turn it into a panel without rebuilding the question being answered.
+   */
+  flat?: boolean
 }) {
   return (
     <Tag
       className={cn(
-        panelLookClass,
+        !flat && panelLookClass,
         spacing === "section" ? "scroll-mt-20 space-y-5" : "space-y-3",
         problem === "entry" && fieldErrorBorderLook,
         problem === "question" && questionErrorOutlineLook

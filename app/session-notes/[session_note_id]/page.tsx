@@ -289,7 +289,7 @@ export default async function SessionNoteViewPage({
                         score: null,
                         details: viewContext.crisisPlan
                           ? `Version ${viewContext.crisisPlan.versionNumber}, ${formatDateWithWeekday(viewContext.crisisPlan.dateOfPlan)}`
-                          : "No active plan",
+                          : emptyList("active crisis plan", { yet: false }),
                       },
                     },
                   ]}
@@ -297,35 +297,37 @@ export default async function SessionNoteViewPage({
               </SectionCard>
 
               <SectionCard title="Treatment plan progress">
-                <RecordList
-                  page="/session-notes/[session_note_id]"
-                  empty={emptyList("treatment plan", { yet: false })}
-                  columns={[
-                    { id: "name", label: "Plan", part: "name" },
-                    { id: "version", label: "Version", part: "fact" },
-                    {
-                      id: "target",
-                      label: "Therapeutic target",
-                      part: "fact",
-                      labelled: true,
-                    },
-                  ]}
-                  items={
-                    viewContext.treatmentPlan
-                      ? [
-                          {
-                            key: "treatment_plan",
-                            href: `/clients/${note.clientId}/treatment-plan/${viewContext.treatmentPlan.treatmentPlanId}`,
-                            cells: {
-                              name: "Treatment plan",
-                              version: `Version ${viewContext.treatmentPlan.versionNumber}, ${formatDateWithWeekday(viewContext.treatmentPlan.startDate) || "—"}`,
-                              target: viewContext.treatmentPlan.therapeuticTarget,
-                            },
-                          },
-                        ]
-                      : []
-                  }
-                />
+                {viewContext.treatmentPlan ? (
+                  <RecordList
+                    page="/session-notes/[session_note_id]"
+                    empty={emptyList("treatment plan", { yet: false })}
+                    columns={[
+                      { id: "name", label: "Plan", part: "name" },
+                      { id: "version", label: "Version", part: "fact" },
+                      { id: "created", label: "Created", part: "fact", labelled: true },
+                      {
+                        id: "target",
+                        label: "Therapeutic target",
+                        part: "fact",
+                        labelled: true,
+                      },
+                    ]}
+                    items={[
+                      {
+                        key: "treatment_plan",
+                        href: `/clients/${note.clientId}/treatment-plan/${viewContext.treatmentPlan.treatmentPlanId}`,
+                        cells: {
+                          name: "Treatment plan",
+                          version: `Version ${viewContext.treatmentPlan.versionNumber}`,
+                          created: formatDateWithWeekday(viewContext.treatmentPlan.startDate),
+                          target: viewContext.treatmentPlan.therapeuticTarget,
+                        },
+                      },
+                    ]}
+                  />
+                ) : (
+                  <EmptyLine>{emptyList("treatment plan", { yet: false })}</EmptyLine>
+                )}
                 {viewContext.btpTargets.length === 0 ? (
                   <EmptyLine>{emptyList("BTP results for this session", { yet: false })}</EmptyLine>
                 ) : (

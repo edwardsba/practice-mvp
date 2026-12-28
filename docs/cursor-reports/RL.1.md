@@ -86,4 +86,12 @@ No fault in what the page shows, and no way found for a result to show another c
 - **Checked** at 320, 375, 700 and 1200 px: same space, corners, background and shadow on every panel. Tapping anywhere on the details card, or pressing Enter, opens the date panel. Closing it returns focus to the card.
 - **Card corner buttons:** "Edit / Create new version" wrapped to two lines and spilled out of its 28 px button. The shared corner look now keeps words on one line, and a new guard (`lib/ui/card-corner-words.selftest.ts`, two plants) fails any label over 20 characters. The session note's button says "New version".
 - **Session note:** the crisis plan and treatment plan were plain links beside lists. Both are now in the shared `RecordList`.
-- **Not in this round:** 72 behavioural target questions saved before the wording changed still begin "How much (or how often) have you been effective with your behavioural target:". New ones already save only the target. This is stored data, not layout.
+- **Data:** 72 behavioural target questions saved before the wording changed began with the instructions. With Ben's go ahead (29 Dec) each now holds only its target. All 91 match the target saved with them; answers and scores weren't touched.
+
+## 10. After the second separate review (RL.1.3)
+
+No must-fix faults. Fixed:
+
+- A lone tick on a client form would have lost focus when its answer turned it into a panel. No form does this today. `FormCard` now has `flat`, so the question is never rebuilt (DOM test added).
+- The guards now stop `FormCard` and the panel look being used outside forms and the shared cards, and stop a second control inside a card that opens something. The corner words guard also reads renamed parts, constants, templates and split words. All planted.
+- Session note: the treatment plan's date says "Created" again and is left out when there is none; the empty wording for both plans comes from the shared words.

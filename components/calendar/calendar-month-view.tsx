@@ -1,16 +1,15 @@
 import Link from "next/link"
 
-import { buildCalendarUrl, getMonthGridDays, parseDateString } from "@/lib/calendar/dates"
+import { buildCalendarUrl, getMonthGridDays } from "@/lib/calendar/dates"
 import {
   formatAppointmentClientName,
   groupAppointmentsByDate,
 } from "@/lib/calendar/time-slots"
 import type { CalendarAppointment } from "@/lib/appointments/load"
 import { todayDateString } from "@/lib/appointments/format"
+import { formatDayOfMonth, WEEKDAY_LABELS, WEEKDAY_LETTERS } from "@/lib/dates/format"
 import { cn } from "@/lib/utils"
 
-const WEEKDAY_LABELS_FULL = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-const WEEKDAY_LABELS_SHORT = ["M", "Tu", "W", "Th", "F", "Sa", "Su"]
 const MOBILE_VISIBLE_APPOINTMENTS = 2
 const DESKTOP_VISIBLE_APPOINTMENTS = 4
 const MIN_ROW_HEIGHT_REM = 3.5
@@ -33,7 +32,7 @@ export function CalendarMonthView({
   return (
     <div className="flex h-[calc(100dvh-200px)] flex-col overflow-hidden rounded-lg border bg-background sm:h-[calc(100dvh-280px)]">
       <div className="grid shrink-0 grid-cols-7 border-b bg-muted/40 text-xs font-medium text-muted-foreground">
-        {WEEKDAY_LABELS_FULL.map((label, index) => (
+        {WEEKDAY_LABELS.map((label, index) => (
           <div
             key={label}
             className={cn(
@@ -41,7 +40,7 @@ export function CalendarMonthView({
               index === 0 && "border-l-0"
             )}
           >
-            <span className="sm:hidden">{WEEKDAY_LABELS_SHORT[index]}</span>
+            <span className="sm:hidden">{WEEKDAY_LETTERS[index]}</span>
             <span className="hidden sm:inline">{label}</span>
           </div>
         ))}
@@ -57,7 +56,7 @@ export function CalendarMonthView({
           {gridDays.map(({ date, inMonth }, index) => {
             const dayAppointments = appointmentsByDate.get(date) ?? []
             const isToday = date === today
-            const dayNumber = parseDateString(date).getDate()
+            const dayNumber = formatDayOfMonth(date)
             const mobileVisible = dayAppointments.slice(
               0,
               MOBILE_VISIBLE_APPOINTMENTS

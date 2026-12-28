@@ -19,12 +19,14 @@ import {
 } from "@/lib/client-background/add-to-relationship"
 import type { PlacementOption } from "@/lib/client-background/interview-section-5"
 import { personDraftHasRequiredContent } from "@/lib/client-background/person-draft"
+import { choose, nameOrTypeRequired } from "@/lib/ui/message-words"
 import { siblingTypesForBlock } from "@/lib/client-background/relationship-blocks"
 import {
   type BlockRole,
   type RelationshipBlock,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
+import { SaveForm } from "@/components/shared/save-form"
 
 /** @deprecated Use PersonDraft — kept as an alias for call sites mid-migration. */
 export type NewPersonDraftFields = PersonDraft
@@ -88,6 +90,7 @@ export function NewPersonDraftForm({
   }
   const [draft, setDraft] = useState<PersonDraft>(() => seed)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [refuseError, setRefuseError] = useState<string | null>(null)
   const dismiss = useSidePanelDismiss()
   const partnerName = block ? firstPartnerGivenName(people, block.relationshipBlockId) : ""
   const dirty = JSON.stringify(draft) !== JSON.stringify(seed)
@@ -160,11 +163,18 @@ export function NewPersonDraftForm({
   const selectedPlacement = placementOptions?.find((option) => option.id === placementValue)
 
   return (
-    <form
+    <SaveForm
       className="space-y-4"
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (!canSave || (Boolean(placementOptions?.length) && !placementValue)) return
+      onSubmit={() => {
+        if (!canSave) {
+          setRefuseError(nameOrTypeRequired())
+          return false
+        }
+        if (Boolean(placementOptions?.length) && !placementValue) {
+          setRefuseError(choose("a relationship"))
+          return false
+        }
+        setRefuseError(null)
         void onSave(draft)
       }}
     >
@@ -231,10 +241,20 @@ export function NewPersonDraftForm({
       </div>
       <RelationshipEditFooter
         saving={saving}
-        error={error}
-        saveDisabled={!canSave || (Boolean(placementOptions?.length) && !placementValue)}
+        error={refuseError ?? error}
         onCancel={requestClose}
-        onSave={() => void onSave(draft)}
+        onSave={() => {
+          if (!canSave) {
+            setRefuseError(nameOrTypeRequired())
+            return
+          }
+          if (Boolean(placementOptions?.length) && !placementValue) {
+            setRefuseError(choose("a relationship"))
+            return
+          }
+          setRefuseError(null)
+          void onSave(draft)
+        }}
       />
       {confirmName && onDelete ? (
         <ConfirmDialog
@@ -249,6 +269,6 @@ export function NewPersonDraftForm({
           }}
         />
       ) : null}
-    </form>
+    </SaveForm>
   )
 }

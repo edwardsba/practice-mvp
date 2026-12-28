@@ -20,7 +20,7 @@ export function NameWithStatus({
   return (
     <span className="flex min-w-0 items-start gap-2" data-name-with-status="">
       <span
-        className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]"
+        className="min-w-0 flex-1 break-words [overflow-wrap:break-word]"
         data-name-with-status-name=""
       >
         {name}

@@ -13,6 +13,7 @@ import {
 import type { SageSrDiagnosticReportContent } from "@/lib/assessment-summary/load-sage-sr-diagnostic-report"
 import { documentPaperClass, statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
+import { SaveForm } from "@/components/shared/save-form"
 
 const BACKGROUND_FIELD_LABELS = {
   opening: "Opening",
@@ -63,7 +64,7 @@ export function SageSrDiagnosticReportEditor({
   )
 
   return (
-    <form action={formAction} className="space-y-6">
+    <SaveForm action={formAction} className="space-y-6">
       <input
         type="hidden"
         name="edited_content_json"
@@ -267,6 +268,6 @@ export function SageSrDiagnosticReportEditor({
           </>
         }
       />
-    </form>
+    </SaveForm>
   )
 }

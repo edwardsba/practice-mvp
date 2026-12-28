@@ -31,15 +31,13 @@ export function editDetailsPanelElementId(panel: EditDetailsPanelId): string {
   return `edit-panel-${panel}`
 }
 
-/** Build `/clients/[id]/edit?open=…` (and optional saved flag). */
+/** Build `/clients/[id]/edit?open=…`. */
 export function buildEditDetailsHref(
   clientId: string,
   open?: EditDetailsPanelId | null,
-  options?: { saved?: boolean }
 ): string {
   const params = new URLSearchParams()
   if (open) params.set("open", open)
-  if (options?.saved) params.set("saved", "1")
   const query = params.toString()
   return query
     ? `/clients/${clientId}/edit?${query}`

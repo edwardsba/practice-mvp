@@ -1,10 +1,9 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useActionState, useEffect, useLayoutEffect, useRef } from "react"
+import { useActionState, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 
-import { StatusLine } from "@/components/shared/messages"
-import { saved, SAVING } from "@/lib/ui/message-words"
 import {
   updateClientContactDetails,
   type UpdateClientFormState,
@@ -16,8 +15,12 @@ import {
   TickField,
 } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import type { EditDetailsPanelId } from "@/lib/clients/edit-details-panels"
+import { CardGroup } from "@/components/shared/section-card"
+import { SidePanel } from "@/components/shared/side-panel"
 import { formatDateForInput } from "@/lib/dates/practice-time"
+import { isSectionFormDirty } from "@/lib/ui/section-form-panel"
+import { namesRequired, SAVING } from "@/lib/ui/message-words"
+import { SaveForm } from "@/components/shared/save-form"
 
 const initialState: UpdateClientFormState = {}
 
@@ -88,6 +91,7 @@ export function ControlledContactDetailsFields({
   value,
   onChange,
   show = "all",
+  showNotes = false,
   dateOfBirthError,
   onDateOfBirthPartialChange,
 }: {
@@ -96,6 +100,8 @@ export function ControlledContactDetailsFields({
   onChange: (next: ContactDetailsClient) => void
   /** `"essentials"` is first name, last name, phone and email. Default `"all"`. */
   show?: "essentials" | "all"
+  /** Notes sit with contact details on Edit client. Personal details never loads them. */
+  showNotes?: boolean
   dateOfBirthError?: string | null
   onDateOfBirthPartialChange?: (partial: boolean) => void
 }) {
@@ -105,6 +111,7 @@ export function ControlledContactDetailsFields({
     <div className="space-y-4">
       <TextField
         id={`${idPrefix}-first_name`}
+        name="first_name"
         label="First name"
         required
         value={value.firstName}
@@ -113,6 +120,7 @@ export function ControlledContactDetailsFields({
 
       <TextField
         id={`${idPrefix}-last_name`}
+        name="last_name"
         label="Last name"
         required
         value={value.lastName}
@@ -122,6 +130,7 @@ export function ControlledContactDetailsFields({
       {essentialsOnly ? null : (
         <TextField
           id={`${idPrefix}-preferred_name`}
+          name="preferred_name"
           label="Preferred name"
           value={value.preferredName ?? ""}
           placeholder="Optional — used in headers and interview"
@@ -134,6 +143,7 @@ export function ControlledContactDetailsFields({
       {essentialsOnly ? null : (
         <DateOfBirthField
           id={`${idPrefix}-date_of_birth`}
+          name="date_of_birth"
           label="Date of birth"
           value={formatDateForInput(value.dateOfBirth)}
           error={dateOfBirthError}
@@ -144,6 +154,7 @@ export function ControlledContactDetailsFields({
 
       <TextField
         id={`${idPrefix}-phone`}
+        name="phone"
         label="Phone"
         type="tel"
         value={value.phone ?? ""}
@@ -152,6 +163,7 @@ export function ControlledContactDetailsFields({
 
       <TextField
         id={`${idPrefix}-email`}
+        name="email"
         label="Email"
         type="email"
         value={value.email ?? ""}
@@ -161,6 +173,7 @@ export function ControlledContactDetailsFields({
       {essentialsOnly ? null : (
         <TextField
           id={`${idPrefix}-address`}
+          name="address"
           label="Address"
           value={value.address ?? ""}
           placeholder="e.g. 123 Smith St, Sydney NSW 2000"
@@ -168,21 +181,36 @@ export function ControlledContactDetailsFields({
         />
       )}
 
+      {showNotes && !essentialsOnly ? (
+        <LongTextField
+          id={`${idPrefix}-notes`}
+          name="notes"
+          label="Notes"
+          rows={4}
+          value={value.notes ?? ""}
+          placeholder="General notes about this client..."
+          onChange={(next) => onChange({ ...value, notes: next || null })}
+        />
+      ) : null}
+
       {essentialsOnly ? null : (
-        <fieldset className="space-y-3 border-t pt-4">
-          <legend className="text-sm font-semibold">Communication preferences</legend>
+        <CardGroup title="Communication preferences">
+          <div id={`${idPrefix}-communication`} className="scroll-mt-4 space-y-3">
           {COMMUNICATION_PREFERENCE_FIELDS.map((field) => (
             <TickField
               key={field.key}
               id={`${idPrefix}-${field.name}`}
+              name={field.name}
               label={field.label}
               checked={value[field.key]}
+              value="on"
               onChange={(checked) =>
                 onChange({ ...value, [field.key]: checked })
               }
             />
           ))}
-        </fieldset>
+          </div>
+        </CardGroup>
       )}
     </div>
   )
@@ -191,203 +219,115 @@ export function ControlledContactDetailsFields({
 export function ContactDetailsForm({
   clientId,
   client,
-  mode,
   showNotes = false,
-  showSaved = false,
-  redirectPanel = "details",
-  hideSubmit = false,
+  initialSection = "contact",
+  returnFocusRef,
   onSaved,
-  onPendingChange,
+  onClose,
 }: {
   clientId: string
   client: ContactDetailsClient
-  mode: "page" | "embedded"
   showNotes?: boolean
-  showSaved?: boolean
-  /** Which Edit details panel to reopen after save (page mode only). */
-  redirectPanel?: EditDetailsPanelId
-  /** Embedded in a panel whose own footer submits the form. */
-  hideSubmit?: boolean
-  /** Embedded mode: after each successful save. */
-  onSaved?: () => void
-  onPendingChange?: (pending: boolean) => void
+  /** Open at Communication preferences. */
+  initialSection?: "contact" | "communication"
+  returnFocusRef?: React.RefObject<HTMLElement | null>
+  onSaved?: (client: ContactDetailsClient) => void
+  onClose: () => void
 }) {
   const router = useRouter()
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const [draft, setDraft] = useState<ContactDetailsClient>(client)
+  const [dateOfBirthPartial, setDateOfBirthPartial] = useState(false)
+  const [dateOfBirthError, setDateOfBirthError] = useState<string | null>(null)
+  const [refuseError, setRefuseError] = useState<string | null>(null)
   const [state, formAction, pending] = useActionState(
-    updateClientContactDetails.bind(
-      null,
-      clientId,
-      mode,
-      mode === "page" ? redirectPanel : null,
-      showNotes
-    ),
-    initialState
+    updateClientContactDetails.bind(null, clientId, showNotes),
+    initialState,
   )
-  const callbacks = useRef({ onSaved, onPendingChange })
-  useLayoutEffect(() => {
-    callbacks.current = { onSaved, onPendingChange }
-  })
+  const savedOnce = useRef(false)
+  const dirty = isSectionFormDirty(
+    {
+      ...client,
+      notes: showNotes ? (client.notes ?? null) : undefined,
+    },
+    {
+      ...draft,
+      notes: showNotes ? (draft.notes ?? null) : undefined,
+    },
+  )
 
   useEffect(() => {
-    if (mode === "embedded" && state.success) {
-      router.refresh()
-      callbacks.current.onSaved?.()
-    }
-  }, [mode, state, router])
+    if (initialSection !== "communication") return
+    const frame = requestAnimationFrame(() => {
+      bodyRef.current
+        ?.querySelector("#contact-details-communication")
+        ?.scrollIntoView({ behavior: "instant", block: "start" })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [initialSection])
 
   useEffect(() => {
-    callbacks.current.onPendingChange?.(pending)
-  }, [pending])
+    if (!state.success || savedOnce.current) return
+    savedOnce.current = true
+    onSaved?.(draft)
+    onClose()
+    router.refresh()
+  }, [state.success, draft, onSaved, onClose, router])
 
-  const savedVisible =
-    mode === "embedded"
-      ? Boolean(state.success && !state.error)
-      : showSaved && !state.error
+  if (typeof document === "undefined") return null
 
-  return (
-    <form action={formAction} className="space-y-6">
-      <ContactFields client={client} showNotes={showNotes} />
-
-      <fieldset className="space-y-4 border-t pt-6">
-        <legend className="text-sm font-semibold">Communication preferences</legend>
-        <TickField
-          id={`${clientId}-comms_opt_out`}
-          name="comms_opt_out"
-          label="Global contact opt-out"
-          defaultChecked={client.commsOptOut}
-          value="on"
+  return createPortal(
+    <SidePanel
+      title="Contact details"
+      dirty={dirty}
+      saving={pending}
+      error={refuseError ?? state.error}
+      onDismiss={onClose}
+      returnFocusRef={returnFocusRef}
+      bodyRef={bodyRef}
+    >
+      <SaveForm
+        action={formAction}
+        className="space-y-4"
+        onSubmit={() => {
+          if (!draft.firstName.trim() || !draft.lastName.trim()) {
+            setRefuseError(namesRequired())
+            return false
+          }
+          if (dateOfBirthPartial) {
+            setDateOfBirthError("Enter the year, month and day.")
+            return false
+          }
+          setRefuseError(null)
+        }}
+      >
+        <ControlledContactDetailsFields
+          idPrefix="contact-details"
+          value={draft}
+          onChange={setDraft}
+          showNotes={showNotes}
+          dateOfBirthError={dateOfBirthError}
+          onDateOfBirthPartialChange={(partial) => {
+            setDateOfBirthPartial(partial)
+            if (!partial) setDateOfBirthError(null)
+          }}
         />
-        <TickField
-          id={`${clientId}-reminder_opt_out`}
-          name="reminder_opt_out"
-          label="Opt out of appointment reminder emails"
-          defaultChecked={client.reminderOptOut}
-          value="on"
-        />
-        <TickField
-          id={`${clientId}-pre_session_opt_out`}
-          name="pre_session_opt_out"
-          label="Opt out of pre-session questionnaire emails"
-          defaultChecked={client.preSessionOptOut}
-          value="on"
-        />
-        <TickField
-          id={`${clientId}-post_session_opt_out`}
-          name="post_session_opt_out"
-          label="Opt out of post-session questionnaire emails"
-          defaultChecked={client.postSessionOptOut}
-          value="on"
-        />
-        <TickField
-          id={`${clientId}-admin_comms_opt_out`}
-          name="admin_comms_opt_out"
-          label="Opt out of admin communication emails"
-          defaultChecked={client.adminCommsOptOut}
-          value="on"
-        />
-        <TickField
-          id={`${clientId}-online_booking_permitted`}
-          name="online_booking_permitted"
-          label="Online booking permitted"
-          defaultChecked={client.onlineBookingPermitted}
-          value="on"
-        />
-      </fieldset>
-
-      {savedVisible && !hideSubmit ? (
-        <StatusLine>{saved()}</StatusLine>
-      ) : null}
-
-      {hideSubmit ? null : (
         <ButtonRow
           pending={pending}
-          error={state.error}
+          error={refuseError ?? state.error}
           main={
             <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
-          Save
+              Save
+            </Button>
+          }
+          secondary={
+            <Button kind="secondary" type="button">
+              Cancel
             </Button>
           }
         />
-      )}
-    </form>
-  )
-}
-
-function ContactFields({
-  client,
-  showNotes,
-}: {
-  client: ContactDetailsClient
-  showNotes: boolean
-}) {
-  return (
-    <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
-          id="first_name"
-          name="first_name"
-          label="First name"
-          required
-          defaultValue={client.firstName}
-        />
-        <TextField
-          id="last_name"
-          name="last_name"
-          label="Last name"
-          required
-          defaultValue={client.lastName}
-        />
-      </div>
-
-      <TextField
-        id="preferred_name"
-        name="preferred_name"
-        label="Preferred name"
-        defaultValue={client.preferredName ?? ""}
-        placeholder="Optional — used in headers and interview"
-      />
-
-      <DateOfBirthField
-        id="date_of_birth"
-        name="date_of_birth"
-        label="Date of birth"
-        defaultValue={formatDateForInput(client.dateOfBirth)}
-      />
-
-      <TextField
-        id="phone"
-        name="phone"
-        label="Phone"
-        type="tel"
-        defaultValue={client.phone ?? ""}
-      />
-
-      <TextField
-        id="email"
-        name="email"
-        label="Email"
-        type="email"
-        defaultValue={client.email ?? ""}
-      />
-
-      <TextField
-        id="address"
-        name="address"
-        label="Address"
-        defaultValue={client.address ?? ""}
-        placeholder="e.g. 123 Smith St, Sydney NSW 2000"
-      />
-
-      {showNotes ? (
-        <LongTextField
-          id="notes"
-          name="notes"
-          label="Notes"
-          rows={4}
-          defaultValue={client.notes ?? ""}
-          placeholder="General notes about this client..."
-        />
-      ) : null}
-    </div>
+      </SaveForm>
+    </SidePanel>,
+    document.body,
   )
 }

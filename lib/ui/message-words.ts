@@ -262,6 +262,10 @@ export function namesRequired(): string {
   return "First name and last name are required."
 }
 
+export function nameOrTypeRequired(): string {
+  return "Enter a name or choose a type before saving."
+}
+
 export function checkFieldsAbove(): string {
   return "Check the fields above."
 }

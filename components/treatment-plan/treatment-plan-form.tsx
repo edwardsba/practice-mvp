@@ -45,6 +45,7 @@ import type {
   MedicationSupervisionJson,
   TreatmentPlanRow,
 } from "@/lib/treatment-plans/types"
+import { SaveForm } from "@/components/shared/save-form"
 
 function downloadBase64Pdf(pdfBase64: string, filename: string) {
   const byteCharacters = atob(pdfBase64)
@@ -203,7 +204,7 @@ export function TreatmentPlanForm({
 
   return (
     <>
-      <form
+      <SaveForm
         action={previewFormAction}
         onSubmit={() => setPreviewDismissed(false)}
         className="space-y-6"
@@ -356,7 +357,7 @@ export function TreatmentPlanForm({
           </>
         }
       />
-      </form>
+      </SaveForm>
 
       {showPreviewModal ? (
         <DocumentPreviewModal

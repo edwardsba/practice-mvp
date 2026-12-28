@@ -1428,7 +1428,7 @@ function titleOf(element: JsxElementInfo): string | null {
 function repeatedGroupTitles(rel: string, parsed: ParsedSource, elements: JsxElementInfo[]): string[] {
   const hits: string[] = []
   for (const card of elements) {
-    if (!["SectionCard", "ClientEditExpandCard", "FoldingCard"].includes(card.realName) || !card.opening) continue
+    if (!["SectionCard", "FoldingCard"].includes(card.realName) || !card.opening) continue
     const cardTitle = titleOf(card)
     if (!cardTitle) continue
     const parentNode = card.opening.parent

@@ -1,22 +1,12 @@
 "use client"
 
 import {
-  SaveRow,
   SelectField,
   SingleChoiceField,
   TextAreaField,
   TextField,
 } from "@/components/client-background/fields"
 import { FlexibleDateField } from "@/components/shared/date-fields"
-import {
-  DetailLine,
-  DetailList,
-  EmptyValue,
-  LongTextValue,
-} from "@/components/shared/details"
-import { Button, RemoveEntry } from "@/components/shared/buttons"
-import { CardEditButton } from "@/components/shared/card-corner"
-import { CardGroup } from "@/components/shared/section-card"
 import { resolvedAbout } from "@/lib/client-background/interview-history"
 import {
   describeClientAge,
@@ -53,104 +43,6 @@ import {
 } from "@/lib/client-background/types"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
-
-export function HistoryPanel({
-  draft,
-  editing,
-  pending,
-  error,
-  dateOfBirth,
-  relationships,
-  events = [],
-  clientId,
-  medicalContacts = [],
-  professionals = [],
-  onEdit,
-  onCancel,
-  onBack,
-  backLabel = "Back",
-  hideBack = false,
-  isNew = false,
-  onChange,
-  onSave,
-  onRemove,
-}: {
-  draft: EventRecord | null
-  editing: boolean
-  pending: boolean
-  error: string | null
-  dateOfBirth: string | null
-  relationships: RelationshipRecord[]
-  events?: EventRecord[]
-  clientId: string
-  medicalContacts?: ProfessionalOption[]
-  professionals?: ProfessionalOption[]
-  onEdit: () => void
-  onCancel: () => void
-  onBack: () => void
-  backLabel: string
-  hideBack?: boolean
-  isNew?: boolean
-  onChange: (event: EventRecord) => void
-  onSave: () => void
-  onRemove: () => void
-}) {
-  if (!draft) {
-    return (
-      <CardGroup>
-        <p className="text-center text-sm text-muted-foreground">
-          Select an entry from the list, or add a new one
-        </p>
-      </CardGroup>
-    )
-  }
-
-  return (
-    <div className="min-w-0 space-y-4">
-      {hideBack ? null : (
-        <Button kind="secondary" type="button" onClick={onBack}>
-          {backLabel}
-        </Button>
-      )}
-      <CardGroup
-        title={entryListLabel(draft)}
-        corner={editing ? undefined : <CardEditButton onClick={onEdit} />}
-      >
-        {editing ? (
-          <>
-            <EventEditor
-              draft={draft}
-              dateOfBirth={dateOfBirth}
-              relationships={relationships}
-              events={events}
-              clientId={clientId}
-              medicalContacts={medicalContacts}
-              professionals={professionals}
-              onChange={onChange}
-            />
-            {isNew ? null : <RemoveEntry entry="entry" disabled={pending} onClick={onRemove} />}
-            <SaveRow
-              pending={pending}
-              error={error}
-              onSave={onSave}
-              extra={
-                <Button kind="secondary" type="button" disabled={pending} onClick={onCancel}>
-                  Cancel
-                </Button>
-              }
-            />
-          </>
-        ) : (
-          <EventReadOnly
-            draft={draft}
-            dateOfBirth={dateOfBirth}
-            relationships={relationships}
-          />
-        )}
-      </CardGroup>
-    </div>
-  )
-}
 
 export function HistoryTags({ entry }: { entry: EventRecord }) {
   const gap = entryDetailGap(entry)
@@ -196,14 +88,6 @@ export function historyEntryLines(
   }
 }
 
-function ageText(
-  dateOfBirth: string | null,
-  precision: EventRecord["startPrecision"],
-  value: string,
-) {
-  return displayedAge(describeClientAge(dateOfBirth, precision, value))
-}
-
 function storedPartial(value: string) {
   const parsed = parsePartialDate(value)
   return {
@@ -246,157 +130,6 @@ function attributionLabel(
   )
   if (person) return personName(person)
   return entry.aboutOther.trim() || "Significant other"
-}
-
-function yesNoLabel(value: boolean | null) {
-  if (value == null) return ""
-  return value ? "Yes" : "No"
-}
-
-function EventReadOnly({
-  draft,
-  dateOfBirth,
-  relationships,
-}: {
-  draft: EventRecord
-  dateOfBirth: string | null
-  relationships: RelationshipRecord[]
-}) {
-  const stage = lifeStageAtStart(
-    dateOfBirth,
-    draft.startPrecision,
-    draft.startValue,
-  )
-  const linked = relationships.find(
-    (person) => person.relationshipRecordId === draft.relationshipRecordId,
-  )
-
-  return (
-    <div>
-      <DetailList>
-        <DetailLine
-          label="About"
-          value={resolvedAbout(draft) === "self" ? "Self" : "Significant other"}
-        />
-        {resolvedAbout(draft) === "significant_other" ? (
-          <DetailLine
-            label="Who"
-            value={
-              (linked ? personName(linked) : draft.aboutOther).trim() || (
-                <EmptyValue />
-              )
-            }
-          />
-        ) : null}
-        <DetailLine
-          label="Event type"
-          value={EVENT_TYPE_LABELS[draft.eventType]}
-        />
-        {draft.eventType === "self_harm" ? (
-          <DetailLine
-            label="Type of self-harm behaviour"
-            value={
-              draft.selfHarmType ? (
-                SELF_HARM_TYPE_LABELS[draft.selfHarmType]
-              ) : (
-                <EmptyValue />
-              )
-            }
-          />
-        ) : null}
-        <DetailLine
-          label="Title"
-          value={draft.title.trim() ? draft.title : <EmptyValue />}
-        />
-        <LongTextValue label="Description">{draft.description}</LongTextValue>
-        <DetailLine
-          label="Start"
-          value={
-            formatPartialWhen(
-              draft.startPrecision,
-              draft.startValue,
-            ).trim() || <EmptyValue />
-          }
-        />
-        <DetailLine
-          label="Client age at start"
-          value={
-            ageText(
-              dateOfBirth,
-              draft.startPrecision,
-              draft.startValue,
-            ).trim() || <EmptyValue />
-          }
-        />
-        <DetailLine
-          label="End"
-          value={
-            draft.resolvedOrOngoing === "ongoing"
-              ? "Left blank — ongoing"
-              : formatPartialWhen(
-                  draft.endPrecision,
-                  draft.endValue,
-                ).trim() || <EmptyValue />
-          }
-        />
-        {draft.resolvedOrOngoing === "ongoing" ? null : (
-          <DetailLine
-            label="Client age at end"
-            value={
-              ageText(
-                dateOfBirth,
-                draft.endPrecision,
-                draft.endValue,
-              ).trim() || <EmptyValue />
-            }
-          />
-        )}
-        {stage ? (
-          <DetailLine
-            label="Category"
-            value={stage === "childhood" ? "Childhood" : "Adulthood"}
-          />
-        ) : null}
-        <DetailLine
-          label="Resolved / Ongoing"
-          value={
-            draft.resolvedOrOngoing === "ongoing" ? (
-              "Ongoing"
-            ) : draft.resolvedOrOngoing === "resolved" ? (
-              "Resolved"
-            ) : (
-              <EmptyValue />
-            )
-          }
-        />
-        {draft.eventType === "substance_use" ? (
-          <>
-            <DetailLine
-              label="Status"
-              value={
-                draft.substanceStatus ? (
-                  SUBSTANCE_STATUS_LABELS[draft.substanceStatus]
-                ) : (
-                  <EmptyValue />
-                )
-              }
-            />
-            {draft.substanceStatus === "abstinent" ? (
-              <DetailLine
-                label="Abstinent since"
-                value={
-                  formatPartialWhen(
-                    draft.abstinentSincePrecision,
-                    draft.abstinentSinceValue,
-                  ).trim() || <EmptyValue />
-                }
-              />
-            ) : null}
-          </>
-        ) : null}
-      </DetailList>
-    </div>
-  )
 }
 
 export function EventEditor({

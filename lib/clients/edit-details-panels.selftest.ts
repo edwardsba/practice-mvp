@@ -42,12 +42,8 @@ assert.equal(
   "/clients/abc/edit?open=details"
 )
 assert.equal(
-  buildEditDetailsHref("abc", "communication", { saved: true }),
-  "/clients/abc/edit?open=communication&saved=1"
-)
-assert.equal(
-  buildEditDetailsHref("abc", null, { saved: true }),
-  "/clients/abc/edit?saved=1"
+  buildEditDetailsHref("abc", "communication"),
+  "/clients/abc/edit?open=communication"
 )
 
 console.log("edit-details-panels.selftest.ts: ok")

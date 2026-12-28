@@ -34,6 +34,12 @@ function isErrorOnly(main: ReactNode, secondary: ReactNode | ReactNode[] | undef
   return main == null && extras.length === 0 && remove == null
 }
 
+/** The row whose main button submits the form, at any depth (PN-2). */
+function mainSubmits(main: ReactNode): boolean {
+  if (!isValidElement(main)) return false
+  return (main.props as { type?: string }).type === "submit"
+}
+
 /**
  * The only layout for buttons (BT-8).
  * Main is first in the document so Enter in a form presses it, and so a
@@ -72,7 +78,7 @@ export function ButtonRow({
       if (!node) return
       anchorRef.current = node
       const form = node.closest("form")
-      const nextFormRow = Boolean(form && node.parentElement === form)
+      const nextFormRow = Boolean(form && mainSubmits(main))
       setFormRow((current) => (current === nextFormRow ? current : nextFormRow))
       if (form && footer) {
         if (!form.id) form.id = footer.formId
@@ -80,7 +86,7 @@ export function ButtonRow({
         setFormId((current) => (current === id ? current : id))
       }
     },
-    [footer],
+    [footer, main],
   )
 
   useLayoutEffect(() => {
@@ -89,8 +95,9 @@ export function ButtonRow({
     return () => footer.release()
   }, [footer, portal])
 
+  const mainType = isValidElement(main) ? (main.props as { type?: string }).type : undefined
   const submitMain =
-    formId && isValidElement(main)
+    portal && formRow && formId && isValidElement(main) && mainType !== "button"
       ? cloneElement(main as ReactElement<{ type?: string; form?: string }>, {
           type: "submit",
           form: formId,

@@ -4,7 +4,7 @@ import * as React from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { XIcon } from "lucide-react"
 
-import { LayerBoundary } from "@/components/shared/layer-boundary"
+import { LayerBoundary, stopLayerSubmit } from "@/components/shared/layer-boundary"
 import { overlayCloseLook } from "@/lib/ui/button-look"
 import { dialogScrimClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
@@ -68,6 +68,10 @@ function DialogContent({
           className
         )}
         {...props}
+        onSubmit={(event) => {
+          stopLayerSubmit(event)
+          props.onSubmit?.(event)
+        }}
       >
         <LayerBoundary>{children}</LayerBoundary>
         <DialogPrimitive.Close className={`${overlayCloseLook} top-2 right-2`} aria-label="Close">

@@ -345,8 +345,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
   },
   "/clients/[client_id]/edit": {
     route: "/clients/[client_id]/edit",
-    type: "form",
-    formMode: "edit",
+    type: "details:section",
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)

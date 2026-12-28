@@ -54,6 +54,7 @@ import { SageSrDiagnosticReportContentView } from "@/components/report/sage-sr-d
 import { AsqStatusBadge } from "@/components/session-notes/asq-status-badge"
 import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { SAVE_FORM_INTENT, SaveForm } from "@/components/shared/save-form"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import type { getReportTypes } from "@/lib/actions/report-types"
 import type { getClientFundingApprovalsForReport } from "@/lib/actions/funding"
@@ -1039,7 +1040,7 @@ export function ReportForm({
       </div>
 
       {isSageDiagnostic ? (
-        <form action={sageSaveFormAction} className="space-y-4">
+        <SaveForm action={sageSaveFormAction} className="space-y-4">
           <input
             type="hidden"
             name="sage_core_instance_id"
@@ -1101,9 +1102,9 @@ export function ReportForm({
           </>
         }
       />
-        </form>
+        </SaveForm>
       ) : isReferralAck ? (
-        <form action={boundSaveAction} className="space-y-4">
+        <SaveForm action={boundSaveAction} actions={{ preview: previewFormAction }} className="space-y-4">
           {hiddenFormInputs}
 
           {previewSnapshot ? (
@@ -1130,7 +1131,7 @@ export function ReportForm({
           pending={savePending || previewPending}
           error={draftError}
         main={
-          <Button kind="main" type="submit" formAction={previewFormAction} onClick={() => setPreviewDismissed(false)}
+          <Button kind="main" type="submit" name={SAVE_FORM_INTENT} value="preview" onClick={() => setPreviewDismissed(false)}
               disabled={!reportTypeId || !fundingApprovalId} pending={previewPending} pendingWords={GENERATING_PREVIEW}
             >
               Review and finalise
@@ -1145,9 +1146,9 @@ export function ReportForm({
           </>
         }
       />
-        </form>
+        </SaveForm>
       ) : (
-        <form action={boundSaveAction} className="space-y-4">
+        <SaveForm action={boundSaveAction} actions={{ preview: previewFormAction }} className="space-y-4">
           {hiddenFormInputs}
 
           <SectionCards>
@@ -1193,7 +1194,7 @@ export function ReportForm({
           pending={savePending || previewPending}
           error={draftError}
         main={
-          <Button kind="main" type="submit" formAction={previewFormAction} onClick={() => setPreviewDismissed(false)}
+          <Button kind="main" type="submit" name={SAVE_FORM_INTENT} value="preview" onClick={() => setPreviewDismissed(false)}
               disabled={!reportTypeId || !scheduleReady} pending={previewPending} pendingWords={GENERATING_PREVIEW}
             >
               Review and finalise
@@ -1208,7 +1209,7 @@ export function ReportForm({
           </>
         }
       />
-        </form>
+        </SaveForm>
       )}
 
       {showPreviewModal ? (

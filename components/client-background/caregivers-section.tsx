@@ -331,7 +331,7 @@ export function CaregiversSection({
         dateOfBirth={dateOfBirth}
         events={events}
         cards="parents"
-        hideParentsCardChrome
+        treePlace="inside"
         caregiversV2
         attentionBlockIds={attentionBlockIds}
         attentionHint="Tap to change"

@@ -28,6 +28,7 @@ import { SAVING } from "@/lib/ui/message-words"
 import type { LivingSituationFields, RelationshipRecord } from "@/lib/client-background/types"
 import type { ReferralFundingCardFormOptions } from "@/lib/funding/referral-funding-card-props"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { SaveForm } from "@/components/shared/save-form"
 
 /**
  * Background interview editors for details and question items (sections 1–4 and 7).
@@ -147,7 +148,7 @@ export function InterviewMedicareEditor({
       onClose={onClose}
       formButtons
     >
-      <form action={formAction} className="space-y-4" {...handlers}>
+      <SaveForm action={formAction} className="space-y-4" {...handlers}>
         <MedicareFields
           medicareCardNumber={medicareCardNumber}
           medicareIrn={medicareIrn}
@@ -167,7 +168,7 @@ export function InterviewMedicareEditor({
             </Button>
           }
         />
-      </form>
+      </SaveForm>
     </InterviewEditorShell>
   )
 }

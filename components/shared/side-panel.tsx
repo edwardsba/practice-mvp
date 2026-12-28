@@ -9,13 +9,13 @@ import {
   useState,
   type ReactNode,
 } from "react"
-import { ArrowLeft, X } from "lucide-react"
 
-import { Button, ButtonRow, IconButton } from "@/components/shared/buttons"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { useOverlayLayer } from "@/components/shared/overlay-stack"
+import { OverlayHeader } from "@/components/shared/overlay-header"
 import { SidePanelDismissContext, useSidePanelDismiss } from "@/components/shared/side-panel-dismiss"
 import { SidePanelErrorContext } from "@/components/shared/side-panel-error"
-import { LayerBoundary } from "@/components/shared/layer-boundary"
+import { LayerBoundary, stopLayerSubmit } from "@/components/shared/layer-boundary"
 import {
   SidePanelFooterHostContext,
   SidePanelFooterRowContext,
@@ -159,13 +159,43 @@ export function SidePanel({
   const footerRef = useRef<HTMLDivElement>(null)
   const [fallbackError, setFallbackError] = useState(false)
   const panelError = saving ? null : (error ?? null)
+  const bodyNodeRef = useRef<HTMLDivElement | null>(null)
+  const setBodyNode = useCallback(
+    (node: HTMLDivElement | null) => {
+      bodyNodeRef.current = node
+      if (bodyRef) bodyRef.current = node
+    },
+    [bodyRef],
+  )
   useLayoutEffect(() => {
     const hasRow = Boolean(
       footerRef.current?.querySelector("[data-button-row]") ||
         footerHost?.querySelector("[data-button-row]"),
     )
     setFallbackError(Boolean(panelError) && !hasRow)
-  }, [panelError, footer, footerHost, claimed])
+    if (process.env.NODE_ENV === "production") return
+    if (footer != null) return
+    const timer = window.setTimeout(() => {
+      const body = bodyNodeRef.current
+      if (!body) return
+      for (const form of body.querySelectorAll("form")) {
+        const submitRows = [...form.querySelectorAll("[data-button-row]")].filter((row) =>
+          row.querySelector('button[type="submit"]'),
+        )
+        const footerSubmit = Boolean(
+          footerHost?.querySelector('[data-button-row] button[type="submit"]'),
+        )
+        if (submitRows.length > 0 && !footerSubmit) {
+          throw new InternalError(`The submit row of ${title} is not in the footer`)
+        }
+        const formHasSubmit = Boolean(form.querySelector('button[type="submit"]'))
+        if (formHasSubmit && !footerSubmit && submitRows.length === 0) {
+          throw new InternalError(`The submit row of ${title} is not in the footer`)
+        }
+      }
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [panelError, footer, footerHost, claimed, title])
   const errorContext = {
     error: panelError,
     pending: saving,
@@ -181,6 +211,7 @@ export function SidePanel({
           ref={rootRef}
           data-overlay-id={overlayId}
           className="fixed inset-0 z-50 mt-0! h-dvh"
+          onSubmit={stopLayerSubmit}
         >
           <button
             type="button"
@@ -198,40 +229,20 @@ export function SidePanel({
             className="absolute inset-y-0 right-0 flex h-dvh w-full animate-[side-panel-in_200ms_ease-out] flex-col bg-background shadow-xl outline-none sm:w-[560px]"
           >
             <style>{`@keyframes side-panel-in { from { transform: translateX(100%); } to { transform: translateX(0); } }`}</style>
-            <header className="flex shrink-0 items-start gap-3 border-b px-4 py-3">
-              {isSecond ? (
-                <>
-                  <IconButton name="Back" disabled={saving} onClick={() => requestDismiss()}>
-                    <ArrowLeft className="size-4" />
-                  </IconButton>
-                  {leading ? <div className="shrink-0">{leading}</div> : null}
-                  <div className="min-w-0 flex-1 pt-[calc((2.75rem-1lh)/2)]">
-                    <h2 id={titleId} className="text-lg font-semibold leading-snug break-words">
-                      {title}
-                    </h2>
-                    {summary ? <p className="mt-0.5 text-sm text-muted-foreground break-words">{summary}</p> : null}
-                  </div>
-                </>
-              ) : (
-                <>
-                  {leading ? <div className="flex h-11 shrink-0 items-center">{leading}</div> : null}
-                  <div className="min-w-0 flex-1 pt-[calc((2.75rem-1lh)/2)]">
-                    <h2 id={titleId} className="text-lg font-semibold leading-snug break-words">
-                      {title}
-                    </h2>
-                    {summary ? <p className="mt-0.5 text-sm text-muted-foreground break-words">{summary}</p> : null}
-                  </div>
-                  <IconButton name="Close" disabled={saving} onClick={() => requestDismiss()}>
-                    <X className="size-4" />
-                  </IconButton>
-                </>
-              )}
-            </header>
+            <OverlayHeader
+              title={title}
+              titleId={titleId}
+              summary={summary}
+              leading={leading}
+              isSecond={isSecond}
+              closeDisabled={saving}
+              onClose={() => requestDismiss()}
+            />
             {context ? (
               <div className="shrink-0 border-b bg-muted/60 px-4 py-3 text-sm text-muted-foreground">{context}</div>
             ) : null}
             <div
-              ref={bodyRef}
+              ref={setBodyNode}
               data-panel-body=""
               className="min-h-0 flex-1 overflow-y-auto p-4"
             >
@@ -244,10 +255,13 @@ export function SidePanel({
               data-panel-footer=""
             >
               {fallbackError ? <ButtonRow error={panelError} /> : null}
-              <SidePanelFooterRowContext.Provider value={true}>
-                <div ref={footerRef}>{footer}</div>
-              </SidePanelFooterRowContext.Provider>
-              <div ref={setFooterHost} className="flex flex-col gap-3" />
+              {footer != null ? (
+                <SidePanelFooterRowContext.Provider value={true}>
+                  <div ref={footerRef}>{footer}</div>
+                </SidePanelFooterRowContext.Provider>
+              ) : (
+                <div ref={setFooterHost} />
+              )}
             </div>
           </aside>
         </div>

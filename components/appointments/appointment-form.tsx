@@ -46,6 +46,7 @@ type ClientOption = {
   preferredName: string | null
   lastName: string
 }
+import { SaveForm } from "@/components/shared/save-form"
 
 type RelatedClientChoice = {
   id: string
@@ -316,7 +317,7 @@ export function AppointmentForm({
 
   return (
     <>
-      <form action={formAction} className="space-y-6">
+      <SaveForm action={formAction} className="space-y-6">
         <SectionCards>
           <SectionCard>
             <SelectField
@@ -453,7 +454,7 @@ export function AppointmentForm({
           </>
         }
       />
-      </form>
+      </SaveForm>
 
       {appointmentId && deleteAction ? (
         <EntityDeleteSection

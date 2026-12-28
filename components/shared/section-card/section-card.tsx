@@ -45,7 +45,7 @@ export function SectionCard({
           <CardHeader className="min-w-0 px-4 py-0">
             {title != null && title !== "" ? (
               <CardTitle className="min-w-0 text-base font-semibold">
-                <h2 className="min-w-0 text-base font-semibold break-words [overflow-wrap:anywhere]">
+                <h2 className="min-w-0 text-base font-semibold break-words [overflow-wrap:break-word]">
                   {title}
                 </h2>
               </CardTitle>

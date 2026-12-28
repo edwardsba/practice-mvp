@@ -3,8 +3,9 @@
  * Nothing is written until Save; empty drafts are refused on the server too.
  */
 
-export const EMPTY_PERSON_DRAFT_ERROR =
-  "Enter a name or choose a type before saving."
+import { nameOrTypeRequired } from "@/lib/ui/message-words"
+
+export const EMPTY_PERSON_DRAFT_ERROR = nameOrTypeRequired()
 
 export const ONE_CURRENT_RELATIONSHIP_ERROR =
   "This client already has a current relationship. Add another partner to it with +, or end it first."

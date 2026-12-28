@@ -61,7 +61,7 @@ import {
   SidePanelInfoFooter,
 } from "@/components/client-background/panel-info-view"
 import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
-import { SectionCard, SectionCards } from "@/components/shared/section-card"
+import { CardGroup, SectionCard, SectionCards } from "@/components/shared/section-card"
 import {
   eventInfoGroups,
   issueInfoGroups,
@@ -150,8 +150,8 @@ export function HistoryTreeSection({
   renderHeadingAnswer,
   /** Interview: ⊕ under a category heading was used (answers that question Yes). */
   onHeadingAdd,
-  /** The section card around this tree is already drawn. */
-  hideChrome = false,
+  /** Where the tree is drawn: its own card, inside a folding card, or grouped with another tree. */
+  treePlace = "card",
 }: {
   clientId: string
   /** First name (or display name) for context strip "About: Tom (client)". */
@@ -187,7 +187,7 @@ export function HistoryTreeSection({
   hideScreeningControls?: boolean
   renderHeadingAnswer?: (key: HistoryQuestionKey) => ReactNode
   onHeadingAdd?: (key: HistoryQuestionKey) => void
-  hideChrome?: boolean
+  treePlace?: "card" | "inside" | "grouped"
 }) {
   const [localEvents, setLocalEvents] = useState<EventRecord[] | null>(null)
   // The local copy only stands while the issues prop is the one it was made from: the
@@ -776,7 +776,12 @@ export function HistoryTreeSection({
         clientBody
       ) : groupFilter === "significant_other" ? (
         familyBody
-      ) : hideChrome || presentation === "interview" ? (
+      ) : treePlace === "grouped" ? (
+        <>
+          <CardGroup title={tree.client.title}>{clientBody}</CardGroup>
+          <CardGroup title={tree.family.title}>{familyBody}</CardGroup>
+        </>
+      ) : treePlace === "inside" || presentation === "interview" ? (
         <>
           {clientBody}
           {familyBody}

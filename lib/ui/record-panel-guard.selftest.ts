@@ -292,13 +292,7 @@ export function checkPanelSource(rel: string, source: string): string[] {
         ts.isStringLiteral(node.arguments[0]) &&
         node.arguments[0].text === "keydown"
       ) {
-        const host = node.expression.expression
-        if (
-          ts.isIdentifier(host) &&
-          (host.text === "window" || host.text === "document" || host.text === "globalThis")
-        ) {
-          hits.push(`${rel}: keydown listener outside the overlay stack`)
-        }
+        hits.push(`${rel}: keydown listener outside the overlay stack`)
       }
       if (
         ts.isBinaryExpression(node) &&
@@ -392,14 +386,14 @@ export function checkPanelSource(rel: string, source: string): string[] {
     const visitChild = (node: ts.Node, insideForm: boolean) => {
       if (ts.isJsxElement(node)) {
         const tag = node.openingElement.tagName.getText().split(".").pop() ?? ""
-        const nextInsideForm = insideForm || tag === "form"
+        const nextInsideForm = insideForm || tag === "form" || tag === "SaveForm"
         visitChild(node.openingElement, insideForm)
         node.children.forEach((child) => visitChild(child, nextInsideForm))
         return
       }
       if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) {
         const tag = node.tagName.getText().split(".").pop() ?? ""
-        const nextInsideForm = insideForm || tag === "form"
+        const nextInsideForm = insideForm || tag === "form" || tag === "SaveForm"
         if (
           !nextInsideForm &&
           (tag === "ButtonRow" || tag === "SidePanelFooter" || localButtonBodies.has(tag))
@@ -653,6 +647,12 @@ const PLANTS: Plant[] = [
     name: "onkeydown assignment",
     rel: "components/broken.tsx",
     source: `export function P() { window.onkeydown = () => {} }`,
+    reason: "keydown listener outside the overlay stack",
+  },
+  {
+    name: "document.body keydown",
+    rel: "components/broken.tsx",
+    source: `export function P() { document.body.addEventListener("keydown", () => {}) }`,
     reason: "keydown listener outside the overlay stack",
   },
   {

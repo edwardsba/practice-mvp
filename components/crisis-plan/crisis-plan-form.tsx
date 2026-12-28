@@ -39,6 +39,7 @@ import type {
   EmergencyContactInput,
   EmergencyContactRow,
 } from "@/lib/crisis-plans/types"
+import { SaveForm } from "@/components/shared/save-form"
 
 const emptyMulti = { selected: [], other: [] }
 
@@ -136,7 +137,7 @@ export function CrisisPlanForm({
 
   return (
     <>
-      <form
+      <SaveForm
         action={previewFormAction}
         onSubmit={() => setPreviewDismissed(false)}
         className="space-y-4"
@@ -264,7 +265,7 @@ export function CrisisPlanForm({
           </>
         }
       />
-      </form>
+      </SaveForm>
 
       {showPreviewModal ? (
         <DocumentPreviewModal

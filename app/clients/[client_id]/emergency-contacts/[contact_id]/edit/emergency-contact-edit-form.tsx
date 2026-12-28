@@ -14,6 +14,7 @@ import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { TextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
+import { SaveForm } from "@/components/shared/save-form"
 
 export function EmergencyContactEditForm({
   clientId,
@@ -37,7 +38,7 @@ export function EmergencyContactEditForm({
 
   return (
     <>
-      <form action={formAction} className="space-y-4">
+      <SaveForm action={formAction} className="space-y-4">
         <TextField
           id="role"
           name="role"
@@ -81,7 +82,7 @@ export function EmergencyContactEditForm({
           </>
         }
       />
-      </form>
+      </SaveForm>
 
       <EntityDeleteSection
         kind="emergency_contact"

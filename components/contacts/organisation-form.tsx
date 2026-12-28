@@ -24,6 +24,7 @@ type OrganisationInitialValues = {
   secureMessaging: string | null
   website: string | null
 }
+import { SaveForm } from "@/components/shared/save-form"
 
 export function OrganisationForm({
   action,
@@ -109,7 +110,7 @@ export function OrganisationForm({
   }, [onSaved, state.organisation])
 
   return (
-    <form action={formAction} className="space-y-6">
+    <SaveForm action={formAction} className="space-y-6">
       {onSaved ? <input type="hidden" name="stay_on_page" value="1" /> : null}
 
       <SectionCards>
@@ -226,6 +227,6 @@ export function OrganisationForm({
           ) : undefined
         }
       />
-    </form>
+    </SaveForm>
   )
 }

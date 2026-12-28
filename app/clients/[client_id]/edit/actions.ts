@@ -2,15 +2,10 @@
 
 import { and, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 
 import { auditEvents, clients } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { readContactFormData } from "@/lib/clients/contact-form-data"
-import {
-  buildEditDetailsHref,
-  type EditDetailsPanelId,
-} from "@/lib/clients/edit-details-panels"
 import { db } from "@/lib/db"
 
 export type UpdateClientFormState = {
@@ -43,8 +38,6 @@ function revalidateClientPaths(clientId: string) {
 /** Contact details, communication preferences, and optional notes in one update. */
 export async function updateClientContactDetails(
   clientId: string,
-  mode: "page" | "embedded",
-  redirectPanel: EditDetailsPanelId | null,
   includeNotes: boolean,
   _prevState: UpdateClientFormState,
   formData: FormData
@@ -114,10 +107,5 @@ export async function updateClientContactDetails(
 
   revalidateClientPaths(clientId)
 
-  if (mode === "embedded") {
-    return { success: true }
-  }
-
-  const panel = redirectPanel ?? "details"
-  redirect(buildEditDetailsHref(clientId, panel, { saved: true }))
+  return { success: true }
 }

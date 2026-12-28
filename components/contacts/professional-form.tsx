@@ -27,6 +27,7 @@ type OrganisationOption = {
   organisationId: string
   organisationName: string
 }
+import { SaveForm } from "@/components/shared/save-form"
 
 type ProfessionOption = {
   professionId: string
@@ -278,7 +279,7 @@ export function ProfessionalForm({
   }))
 
   return (
-    <form action={formAction} className="space-y-6">
+    <SaveForm action={formAction} className="space-y-6">
       <input
         type="hidden"
         name="organisation_links_json"
@@ -409,6 +410,6 @@ export function ProfessionalForm({
           ) : undefined
         }
       />
-    </form>
+    </SaveForm>
   )
 }

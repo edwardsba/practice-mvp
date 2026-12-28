@@ -7,10 +7,10 @@ import {
   useRef,
   type ReactNode,
 } from "react"
-import { X } from "lucide-react"
 
-import { ButtonRow, IconButton } from "@/components/shared/buttons"
-import { LayerBoundary } from "@/components/shared/layer-boundary"
+import { ButtonRow } from "@/components/shared/buttons"
+import { LayerBoundary, stopLayerSubmit } from "@/components/shared/layer-boundary"
+import { OverlayHeader } from "@/components/shared/overlay-header"
 import { useOverlayLayer } from "@/components/shared/overlay-stack"
 import { resolveReturnFocusTarget } from "@/lib/ui/section-form-panel"
 
@@ -99,27 +99,18 @@ export function FullSizeView({
       aria-labelledby={titleId}
       tabIndex={-1}
       className="no-print fixed inset-0 z-50 mt-0! flex h-dvh min-h-0 flex-col bg-background outline-none"
+      onSubmit={stopLayerSubmit}
     >
-      <header className="flex shrink-0 items-start gap-3 border-b px-4 py-4 sm:px-6">
-        <div className="min-w-0 flex-1">
-          <h2 id={titleId} className="text-lg font-semibold leading-snug break-words">
-            {title}
-          </h2>
-          {description ? (
-            <p className="mt-0.5 text-sm text-muted-foreground break-words">{description}</p>
-          ) : null}
-        </div>
-        <IconButton
-          name="Close"
-          disabled={closeDisabled || pending}
-          onClick={() => {
-            if (closeDisabled || pending) return
-            onClose()
-          }}
-        >
-          <X className="size-4" />
-        </IconButton>
-      </header>
+      <OverlayHeader
+        title={title}
+        titleId={titleId}
+        summary={description}
+        closeDisabled={closeDisabled || pending}
+        onClose={() => {
+          if (closeDisabled || pending) return
+          onClose()
+        }}
+      />
       <div className="min-h-0 flex-1 overflow-hidden p-4">{children}</div>
       {footer ? (
         <div className="shrink-0 border-t p-4">

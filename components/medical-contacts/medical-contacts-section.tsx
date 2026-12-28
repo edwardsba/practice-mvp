@@ -24,6 +24,7 @@ import {
 } from "@/lib/client-background/professionals"
 import type { MedicationSupervisionRecord } from "@/lib/client-background/types"
 import { formatMedicalContactLabel } from "@/lib/medical-contacts/rules"
+import { SaveForm } from "@/components/shared/save-form"
 
 export type MedicalContactListItem = {
   medicalContactId: string
@@ -176,7 +177,7 @@ function MedicalContactPanelOpen({
         error={state.error}
         onDismiss={() => onOpenChange(false)}
       >
-        <form id={formId} action={formAction} className="space-y-4">
+        <SaveForm id={formId} action={formAction} className="space-y-4">
           <input type="hidden" name="professional_id" value={professionalId} />
           {contact ? (
             <p className="text-sm font-medium">
@@ -240,7 +241,7 @@ function MedicalContactPanelOpen({
               </Button>
             }
           />
-        </form>
+        </SaveForm>
       </SidePanel>
       <ChooseProfessionalPanel
         open={chooseOpen}

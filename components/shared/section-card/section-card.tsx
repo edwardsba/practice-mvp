@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ReactNode, Ref } from "react"
 
 import { CardCorner } from "@/components/shared/card-corner/card-corner"
 import { CardCornerPlace, MessagePlace, MessageSlot } from "@/components/shared/messages/message-place"
@@ -19,6 +19,9 @@ export function SectionCard({
   problem,
   screenOnly,
   highlighted,
+  onOpen,
+  openLabel,
+  openButtonRef,
   children,
 }: {
   title?: ReactNode
@@ -27,6 +30,12 @@ export function SectionCard({
   problem?: boolean
   screenOnly?: boolean
   highlighted?: boolean
+  /** The whole card opens something. It then holds no other control. */
+  onOpen?: () => void
+  /** What a screen reader says for a card that opens. */
+  openLabel?: string
+  /** Returns focus to the card after the panel it opened closes. */
+  openButtonRef?: Ref<HTMLButtonElement>
   children?: ReactNode
 }) {
   const showHeader = (title != null && title !== "") || Boolean(corner)
@@ -35,6 +44,7 @@ export function SectionCard({
       id={id}
       className={cn(
         "scroll-mt-24 gap-4 py-4 shadow-sm transition-colors duration-300",
+        onOpen && "relative hover:bg-muted/50",
         problem && problemBorderClass,
         screenOnly && "no-print",
         sectionSaveHighlightClass(Boolean(highlighted)),
@@ -67,6 +77,15 @@ export function SectionCard({
         ) : (
           <MessageSlot />
         )}
+        {onOpen ? (
+          <button
+            ref={openButtonRef}
+            type="button"
+            aria-label={openLabel}
+            onClick={onOpen}
+            className="absolute inset-0 w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        ) : null}
       </MessagePlace>
     </Card>
   )

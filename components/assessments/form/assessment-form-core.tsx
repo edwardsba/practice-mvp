@@ -1,11 +1,10 @@
 "use client"
 
-
 import type { ReactNode } from "react"
 
 import { ElementControl } from "@/components/assessments/form/element-control"
 import type { ListEntryPresentation } from "@/components/assessments/form/list-entry-input"
-import { CardGroup } from "@/components/shared/section-card"
+import { CardGroup, FormCard } from "@/components/shared/section-card"
 import { FieldError } from "@/components/shared/messages"
 import { PrefilledTag } from "@/components/shared/prefilled-tag"
 import { Label } from "@/components/ui/label"
@@ -298,21 +297,26 @@ export function AssessmentFormCore({
           .filter((bucket) =>
             subgroupCardHasVisibleQuestion(bucket.elements, visible)
           )
-          .map((bucket) => (
-          <div
-            key={bucket.elements[0].elementKey}
-            className={
-              subgroupCardNeedsPanel(bucket.label, bucket.elements)
-                ? "space-y-5 rounded-lg border bg-card p-4"
-                : "space-y-5"
-            }
-          >
-            {bucket.label ? (
-              <h3 className="text-sm font-semibold">{bucket.label}</h3>
-            ) : null}
-            {bucket.elements.map((element) => renderElement(element, 0))}
-          </div>
-        ))}
+          .map((bucket) => {
+            const key = bucket.elements[0].elementKey
+            const body = (
+              <>
+                {bucket.label ? (
+                  <h3 className="text-sm font-semibold">{bucket.label}</h3>
+                ) : null}
+                {bucket.elements.map((element) => renderElement(element, 0))}
+              </>
+            )
+            return subgroupCardNeedsPanel(bucket.label, bucket.elements) ? (
+              <FormCard key={key} spacing="section">
+                {body}
+              </FormCard>
+            ) : (
+              <div key={key} className="space-y-5">
+                {body}
+              </div>
+            )
+          })}
       </div>
     )
   }

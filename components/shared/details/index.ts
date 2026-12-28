@@ -4,7 +4,11 @@ export { ValueLink } from "@/components/shared/details/value-link"
 export { ValueButton } from "@/components/shared/details/value-button"
 export { LongTextValue } from "@/components/shared/details/long-text-value"
 export { AnswerList } from "@/components/shared/details/answer-list"
-export { RecordCard } from "@/components/shared/details/record-card"
+export {
+  OpensArrow,
+  RecordCard,
+  RecordSummary,
+} from "@/components/shared/details/record-card"
 export { NameWithStatus } from "@/components/shared/details/name-with-status"
 export { RecordStatusLine } from "@/components/shared/details/record-status-line"
 export { RecordCardList } from "@/components/shared/details/record-card-list"

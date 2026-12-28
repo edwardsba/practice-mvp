@@ -49,6 +49,7 @@ const SHARED_EDGE = new Set([
   "SectionCards",
   "FoldingCard",
   "CardGroup",
+  "FormCard",
   "FundingFoldingCard",
   "PageBody",
   "PageHeader",
@@ -146,45 +147,6 @@ const EXCEPTIONS: Exception[] = [
     reason: "waiting for Ben",
   },
   {
-    file: "components/assessments/form/question-panel.tsx",
-    component: "QuestionPanel",
-    classes:
-      "space-y-3 rounded-xl border bg-card p-4 shadow-sm border-destructive outline outline-2 outline-destructive/70",
-    reason: "question cards (AT-7)",
-  },
-  {
-    file: "components/assessments/practitioner-assessment-form.tsx",
-    component: "PractitionerAssessmentFormInner",
-    classes: "mt-4 rounded-lg border bg-card p-4",
-    reason: "one-section form has no section card (FM-15)",
-  },
-  {
-    file: "app/q/client-assessment-form.tsx",
-    component: "ClientAssessmentForm",
-    classes:
-      "scroll-mt-20 space-y-5 scroll-mt-20 space-y-5 rounded-lg border bg-card p-4",
-    reason: "client form section cards (CP-9)",
-  },
-  {
-    file: "app/q/client-assessment-form.tsx",
-    component: "ClientAssessmentForm",
-    classes: "rounded-lg border bg-card p-4 text-sm text-muted-foreground",
-    reason: "client form section cards (CP-9)",
-  },
-  {
-    file: "components/assessments/form/list-entry-input.tsx",
-    component: "ListEntryInput",
-    classes: "space-y-3 rounded-lg border bg-card p-4 border-destructive",
-    reason: "entry cards on client forms (CP-7)",
-  },
-  {
-    file: "components/assessments/form/list-entry-input.tsx",
-    component: "ListEntryInput",
-    classes:
-      "space-y-3 rounded-lg border bg-card p-4 border-destructive space-y-3 rounded-md border p-3 border-destructive",
-    reason: "entry cards on client forms (CP-7)",
-  },
-  {
     file: "components/assessments/form/list-entry-input.tsx",
     component: "ListEntryInput",
     classes: "space-y-3 rounded-md border p-3 border-destructive",
@@ -203,12 +165,6 @@ const EXCEPTIONS: Exception[] = [
     classes:
       "space-y-2 rounded-md p-1 outline outline-2 outline-destructive/70",
     reason: "question error outline, not a section card",
-  },
-  {
-    file: "components/assessments/form/assessment-form-core.tsx",
-    component: "AssessmentFormCore",
-    classes: "space-y-5 rounded-lg border bg-card p-4 space-y-5",
-    reason: "client form subgroup cards (CP-9)",
   },
   {
     file: "components/client-background/interview-answer-buttons.tsx",

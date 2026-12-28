@@ -90,7 +90,8 @@ export function checkDetailsSource(rel: string, source: string): string[] {
   }
 
   if (inPageOrComponent && elements.some((element) => element.realName === "RecordCard")) {
-    // RecordCard inside a .map and outside RecordCardList: walk JSX parents.
+    // A small card outside a list would stand on its own as a page's panel,
+    // with less space than the panels beside it (DP-6). Walk JSX parents.
     for (const element of elements) {
       if (element.realName !== "RecordCard") continue
       let parent = element.parent
@@ -99,8 +100,8 @@ export function checkDetailsSource(rel: string, source: string): string[] {
         if (parent.realName === "RecordCardList") inList = true
         parent = parent.parent
       }
-      if (!inList && /\.map\(/.test(source)) {
-        hits.push(`${rel}: RecordCard is used in a loop outside RecordCardList`)
+      if (!inList) {
+        hits.push(`${rel}: RecordCard is used outside RecordCardList`)
         break
       }
     }

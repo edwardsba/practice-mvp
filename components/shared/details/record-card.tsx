@@ -41,10 +41,88 @@ function hasName(name: ReactNode): boolean {
   return name != null && name !== false && name !== ""
 }
 
+type RecordSummaryProps = {
+  /** What this person is to the client. Shown above the name, 12 px, muted. */
+  role?: string
+  name?: ReactNode
+  facts?: readonly ReactNode[]
+  status?: ReactNode
+  /** Extra statuses, each on its own line with its label. */
+  secondStatuses?: readonly { label: string; status: ReactNode }[]
+  /** A problem state. The words use the shared problem colour. */
+  problem?: boolean
+}
+
+/** The words of a person or contact. A small card and a full panel both use them. */
+export function RecordSummary({
+  role,
+  name,
+  facts,
+  status,
+  secondStatuses,
+  problem,
+}: RecordSummaryProps) {
+  const line = factsLine(facts)
+  const roleText = role?.trim() ?? ""
+  return (
+    <span className="block min-w-0 flex-1">
+      {roleText ? (
+        <span className="block text-xs font-normal text-muted-foreground break-words [overflow-wrap:anywhere]">
+          {roleText}
+        </span>
+      ) : null}
+      {hasName(name) ? (
+        <span className={cn(roleText && "mt-0.5", "block")}>
+          <NameWithStatus
+            name={
+              <span
+                className={cn(
+                  "block text-sm font-semibold break-words [overflow-wrap:break-word]",
+                  problem && statusColours.problem.text
+                )}
+              >
+                {name}
+              </span>
+            }
+            status={status}
+          />
+        </span>
+      ) : roleText ? (
+        <span className="mt-0.5 block">
+          <NameWithStatus name={<EmptyValue />} status={status} />
+        </span>
+      ) : status ? (
+        <NameWithStatus name={null} status={status} />
+      ) : null}
+      {line ? (
+        <span
+          className={cn(
+            "mt-0.5 block text-sm text-muted-foreground break-words [overflow-wrap:anywhere]",
+            problem && statusColours.problem.text
+          )}
+        >
+          {line}
+        </span>
+      ) : null}
+      {(secondStatuses ?? []).map((line) => (
+        <RecordStatusLine key={line.label} label={line.label} status={line.status} />
+      ))}
+    </span>
+  )
+}
+
+/** The arrow on anything that opens something. */
+export function OpensArrow() {
+  return (
+    <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+  )
+}
+
 /**
- * A person or contact (DP-6): optional role, name, key facts on one muted line,
+ * A person or contact in a list (DP-6): optional role, name, key facts on one muted line,
  * and an arrow when the card opens something. An action sits beside the card,
  * never inside it. A screen reader reads role, name, then details.
+ * Always inside a RecordCardList. One person alone on a page is a SectionCard.
  * The item's own status sits beside the name. Each extra status is its own line, with its label.
  */
 export function RecordCard({
@@ -59,16 +137,7 @@ export function RecordCard({
   action,
   ariaLabel,
   buttonRef,
-}: {
-  /** What this person is to the client. Shown above the name, 12 px, muted. */
-  role?: string
-  name?: ReactNode
-  facts?: readonly ReactNode[]
-  status?: ReactNode
-  /** Extra statuses, each on its own line with its label. */
-  secondStatuses?: readonly { label: string; status: ReactNode }[]
-  /** A problem state. The card uses the shared problem colour. */
-  problem?: boolean
+}: RecordSummaryProps & {
   href?: string
   onOpen?: () => void
   action?: ReactNode
@@ -76,57 +145,18 @@ export function RecordCard({
   /** Returns focus to the card after a panel it opened closes. */
   buttonRef?: Ref<HTMLButtonElement>
 }) {
-  const line = factsLine(facts)
   const opens = Boolean(href || onOpen)
-  const roleText = role?.trim() ?? ""
   const body = (
     <>
-      <span className="min-w-0 flex-1">
-        {roleText ? (
-          <span className="block text-xs font-normal text-muted-foreground break-words [overflow-wrap:anywhere]">
-            {roleText}
-          </span>
-        ) : null}
-        {hasName(name) ? (
-          <span className={cn(roleText && "mt-0.5", "block")}>
-            <NameWithStatus
-              name={
-                <span
-                  className={cn(
-                    "block text-sm font-semibold break-words [overflow-wrap:break-word]",
-                    problem && statusColours.problem.text
-                  )}
-                >
-                  {name}
-                </span>
-              }
-              status={status}
-            />
-          </span>
-        ) : roleText ? (
-          <span className="mt-0.5 block">
-            <NameWithStatus name={<EmptyValue />} status={status} />
-          </span>
-        ) : status ? (
-          <NameWithStatus name={null} status={status} />
-        ) : null}
-        {line ? (
-          <span
-            className={cn(
-              "mt-0.5 block text-sm text-muted-foreground break-words [overflow-wrap:anywhere]",
-              problem && statusColours.problem.text
-            )}
-          >
-            {line}
-          </span>
-        ) : null}
-        {(secondStatuses ?? []).map((line) => (
-          <RecordStatusLine key={line.label} label={line.label} status={line.status} />
-        ))}
-      </span>
-      {opens ? (
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-      ) : null}
+      <RecordSummary
+        role={role}
+        name={name}
+        facts={facts}
+        status={status}
+        secondStatuses={secondStatuses}
+        problem={problem}
+      />
+      {opens ? <OpensArrow /> : null}
     </>
   )
 

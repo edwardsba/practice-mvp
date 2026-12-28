@@ -1,10 +1,11 @@
 "use client"
 
-import { useId, useRef, useState } from "react"
+import { useRef, useState } from "react"
 
 import { DateField } from "@/components/shared/date-fields"
 import { LockedField } from "@/components/shared/fields"
-import { RecordCard } from "@/components/shared/details"
+import { OpensArrow, RecordSummary } from "@/components/shared/details"
+import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
 import {
   IMPORTED_DATE_SAVE_FAILED_MESSAGE,
@@ -14,7 +15,8 @@ import { todayDateInput } from "@/lib/dates/practice-time"
 import { formatDate } from "@/lib/dates/format"
 
 /**
- * Practitioner details card (AT-4): client name + date as text.
+ * Practitioner details card (AT-4): client name + date as text, in the one
+ * section card, so it matches every other panel on the page (PG-4).
  * On forms: tap opens Assessment details in the shared SidePanel (FM-13).
  * On results: read-only except Imported (AT-17), which saves via onSaveDateAsync.
  */
@@ -46,7 +48,6 @@ export function AssessmentDetailsCard({
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const openButtonRef = useRef<HTMLButtonElement | null>(null)
-  const titleId = useId()
 
   const dateLabel = formatDate(assessmentDate) || assessmentDate
   const editable = !readOnly
@@ -96,19 +97,18 @@ export function AssessmentDetailsCard({
 
   return (
     <>
-      <div id={titleId}>
-        <RecordCard
-          name={clientName}
-          facts={facts}
+      <SectionCards>
+        <SectionCard
           onOpen={editable ? openPanel : undefined}
-          buttonRef={editable ? openButtonRef : undefined}
-          ariaLabel={
-            editable
-              ? `Assessment details: change date. ${clientName}, ${dateLabel}`
-              : undefined
-          }
-        />
-      </div>
+          openLabel={`Assessment details: change date. ${clientName}, ${dateLabel}`}
+          openButtonRef={openButtonRef}
+        >
+          <div className="flex items-center gap-2">
+            <RecordSummary name={clientName} facts={facts} />
+            {editable ? <OpensArrow /> : null}
+          </div>
+        </SectionCard>
+      </SectionCards>
 
       {editable && open ? (
         <SidePanel

@@ -26,8 +26,12 @@ function SummaryValue({ row }: { row: ResultSummaryLine }) {
     return (
       <span className="flex flex-wrap gap-2">
         {row.alerts.map((alert, index) => (
-          <Badge key={index} variant="destructive">
-            {alert}
+          <Badge
+            key={index}
+            variant="destructive"
+            className="max-w-full shrink whitespace-normal"
+          >
+            <span className="min-w-0">{alert}</span>
           </Badge>
         ))}
       </span>

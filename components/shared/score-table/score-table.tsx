@@ -23,7 +23,7 @@ export function ScoreTable({ table }: { table: ScoreTableData }) {
                 <th
                   key={column.label}
                   scope="col"
-                  className="border-b border-border/40 px-2 py-1.5 text-left align-middle font-normal"
+                  className="border-b border-border/40 py-1.5 pr-2 text-left align-middle font-normal"
                 >
                   {column.label}
                 </th>
@@ -36,7 +36,7 @@ export function ScoreTable({ table }: { table: ScoreTableData }) {
                 {row.cells.map((cell, index) => (
                   <td
                     key={index}
-                    className="px-2 py-1.5 align-middle break-words [overflow-wrap:anywhere]"
+                    className="py-1.5 pr-2 align-middle [overflow-wrap:anywhere]"
                   >
                     {cell}
                   </td>

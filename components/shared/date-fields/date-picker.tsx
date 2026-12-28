@@ -302,7 +302,7 @@ export function DatePicker({
         left: place?.left ?? 0,
         width: place?.width,
         maxHeight: place?.maxHeight,
-        visibility: place ? "visible" : "hidden",
+        opacity: place ? 1 : 0,
       }}
     >
       <div className="flex flex-col">

@@ -283,6 +283,11 @@ async function main() {
   })
   await tap(block)
   assert.equal(followed, `/calendar?view=day&date=${DAY}`, "tapping the block with +1 opens that day in Day view")
+  assert.ok(
+    at("computer").querySelector('[aria-label="Add appointment on Mon, 15 Feb 2027 at 9:00 am"]'),
+    "an empty time is named with its date and time",
+  )
+  assert.equal(at("computer").querySelectorAll('[aria-label*="2027-02-15"]').length, 0, "no raw dates in names")
   const computerLinks = [...at("computer").querySelectorAll<HTMLAnchorElement>("[data-calendar-appointment]")]
   assert.ok(computerLinks.every((link) => /appointment/.test(link.getAttribute("href") ?? "")), "on a computer each opens its appointment")
   await close()

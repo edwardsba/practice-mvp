@@ -21,7 +21,7 @@ if (typeof HTMLElement.prototype.scrollIntoView !== "function") HTMLElement.prot
 import { act, useState } from "react"
 
 import { ElementControl } from "@/components/assessments/form/element-control"
-import { DateField, DateRangeField, DateTimeField } from "@/components/shared/date-fields"
+import { DateField, DateOfBirthField, DateRangeField, DateTimeField, FlexibleDateField } from "@/components/shared/date-fields"
 import { DATE_EMPTY_WORDS } from "@/components/shared/date-fields/date-field"
 import { pickerYears } from "@/components/shared/date-fields/date-picker"
 import {
@@ -521,6 +521,17 @@ async function main() {
   await settle()
   await act(async () => buttonIn(document, "Next question")!.focus())
   check("leaving the field runs onBlur with the current value", blurs, [TODAY])
+  await close()
+
+  // --- Day lists read 5, not 05 --------------------------------------------------------------
+  close = await mount(
+    <>
+      <DateOfBirthField id="dob" label="Date of birth" defaultValue="1990-05-04" />
+      <FlexibleDateField id="when" dateLabel="When" value="2019-03-05" onChange={() => {}} mode="date-only" />
+    </>,
+  )
+  const dayOptions = [...document.querySelectorAll("select")].flatMap((select) => [...select.options].map((option) => option.textContent ?? ""))
+  check("Day lists read 5, not 05", [dayOptions.includes("5"), dayOptions.some((text) => /^0\d$/.test(text))], [true, false])
   await close()
 
   // --- Where it opens ------------------------------------------------------------------------

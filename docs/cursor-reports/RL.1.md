@@ -64,4 +64,15 @@ A branch on a code, a branch on a template, a table, its own card, a branch in t
 ## 7. Please check
 
 - **PID-5 "elevated" isn't shown, though the design had it.** `lib/assessments/pid5-fbf.ts` compares raw sums (each facet 0 to 12) with cut-offs that look like they were published for averages (each facet 0 to 3). If so, almost everyone is marked elevated. Scoring wasn't changed. Added to Known gaps.
+- A SAGE-SR Core import with only the Response Report has one section, so its Answers card is open and long.
 - ASRS section titles are stored in small letters ("inattention"). They show as stored.
+
+## 8. After the separate review
+
+No fault in what the page shows, and no way found for a result to show another client's or practice's data. Fixed:
+
+- **The guards had holes.** The question guard passed any query that mentioned a question's id, so removing the rule from `max-score.ts` wasn't caught. It now reads the query's own conditions. The results, score and PDF guards missed a copied code, a look-up by template, a test on the name, a styled line, a score split over lines, a score joined from a list, and tables drawn with `map` or `rect`. All are now planted and caught.
+- **The assessments list** no longer changes the first letter of a severity.
+- **SAGE-SR Personality** keeps the caution about its ICD-10 codes, with or without the answers.
+- **ASSIST in the older report PDF** showed even when the report left it out (a fault on `main` too). One place now decides for the screen and both PDFs, which also removes an empty "Assessment Data" heading.
+- **Behavioural targets** never show a total, whatever the settings say.

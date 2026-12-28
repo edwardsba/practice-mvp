@@ -229,16 +229,11 @@ function drawAssessmentDataTables(
   doc: PDFKit.PDFDocument,
   snapshot: ReportSnapshot
 ) {
-  const { phq9, gad7, assist, asq, btp } = reportScoreTables(snapshot)
-  if ([phq9, gad7, assist, asq, ...btp].every((t) => t.rows.length === 0)) return
+  const { mood, asq, btp } = reportScoreTables(snapshot)
+  if ([...mood, asq, ...btp].every((table) => table.rows.length === 0)) return
 
   sectionHeading(doc, "Assessment Data")
-  drawReportTables(doc, [
-    phq9,
-    gad7,
-    ...(snapshot.assistEnabled ? [assist] : []),
-    asq,
-  ])
+  drawReportTables(doc, [...mood, asq])
   drawTargetTables(doc, btp)
 }
 
@@ -305,10 +300,9 @@ function drawProgressReportBody(doc: PDFKit.PDFDocument, snapshot: ReportSnapsho
     doc.y = doc.y + SECTION_GAP
   }
 
-  const ongoing = [tables.phq9, tables.gad7, tables.assist]
-  if (ongoing.some((table) => table.rows.length > 0)) {
+  if (tables.mood.some((table) => table.rows.length > 0)) {
     groupHeading(doc, "Ongoing objective assessments")
-    drawReportTables(doc, ongoing)
+    drawReportTables(doc, tables.mood)
   }
 
   if (tables.asq.rows.length > 0) {

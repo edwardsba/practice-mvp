@@ -188,12 +188,7 @@ function AssessmentDataSection({
   omitEmptySections?: boolean
 }) {
   const tables = reportScoreTables(snapshot)
-  const assessments = [
-    tables.phq9,
-    tables.gad7,
-    ...(snapshot.assistEnabled ? [tables.assist] : []),
-    tables.asq,
-  ].filter((table) => !omitEmptySections || table.rows.length > 0)
+  const assessments = [...tables.mood, tables.asq].filter((table) => !omitEmptySections || table.rows.length > 0)
   const showTargets = !omitEmptySections || tables.btp.length > 0
 
   if (assessments.length === 0 && !showTargets) return null

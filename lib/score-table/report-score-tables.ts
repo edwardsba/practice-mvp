@@ -52,9 +52,8 @@ const moodOutcomes = (result: ReportResultRow) => [
 ]
 
 export type ReportScoreTables = {
-  phq9: ScoreTableData
-  gad7: ScoreTableData
-  assist: ScoreTableData
+  /** PHQ-9, GAD-7, and the ASSIST when this report includes it. */
+  mood: ScoreTableData[]
   asq: ScoreTableData
   /** One for each behavioural target. */
   btp: ScoreTableData[]
@@ -79,28 +78,31 @@ export function reportScoreTables(snapshot: ReportSnapshot): ReportScoreTables {
   }
 
   const btpEmpty = "No Behavioural Targets Progress results in this period."
+  const phq9: ScoreTableData = {
+    title: "Patient Health Questionnaire 9 (PHQ-9) results",
+    columns: MOOD_COLUMNS,
+    rows: resultRows(getPhq9ResultsFromSnapshot(snapshot), moodOutcomes),
+    empty: "No PHQ-9 results in this period.",
+  }
+  const gad7: ScoreTableData = {
+    title: "Generalised Anxiety Disorder 7 (GAD-7) results",
+    columns: MOOD_COLUMNS,
+    rows: resultRows(getGad7ResultsFromSnapshot(snapshot), moodOutcomes),
+    empty: "No GAD-7 results in this period.",
+  }
+  const assist: ScoreTableData = {
+    title:
+      "Alcohol, Smoking and Substance Involvement Screening Test (ASSIST) results",
+    columns: outcomeColumns("Risk Level"),
+    rows: resultRows(getAssistResultsFromSnapshot(snapshot), (result) => [
+      result.severity,
+    ]),
+    empty: "No ASSIST results in this period.",
+  }
+
   return {
-    phq9: {
-      title: "Patient Health Questionnaire 9 (PHQ-9) results",
-      columns: MOOD_COLUMNS,
-      rows: resultRows(getPhq9ResultsFromSnapshot(snapshot), moodOutcomes),
-      empty: "No PHQ-9 results in this period.",
-    },
-    gad7: {
-      title: "Generalised Anxiety Disorder 7 (GAD-7) results",
-      columns: MOOD_COLUMNS,
-      rows: resultRows(getGad7ResultsFromSnapshot(snapshot), moodOutcomes),
-      empty: "No GAD-7 results in this period.",
-    },
-    assist: {
-      title:
-        "Alcohol, Smoking and Substance Involvement Screening Test (ASSIST) results",
-      columns: outcomeColumns("Risk Level"),
-      rows: resultRows(getAssistResultsFromSnapshot(snapshot), (result) => [
-        result.severity,
-      ]),
-      empty: "No ASSIST results in this period.",
-    },
+    // The one place that decides whether a report shows the ASSIST.
+    mood: [phq9, gad7, ...(snapshot.assistEnabled ? [assist] : [])],
     asq: {
       title: "Ask Suicide-Screening Questions (ASQ) results",
       columns: outcomeColumns("Screen outcome"),

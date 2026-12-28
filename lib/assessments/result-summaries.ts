@@ -102,6 +102,8 @@ const REGISTRY: Record<string, ResultContentEntry> = {
   },
   PHQ9: { needs: { kind: "functionalImpairment", elementKey: PHQ9_IMPAIRMENT_ELEMENT_KEY } },
   GAD7: { needs: { kind: "functionalImpairment", elementKey: GAD7_IMPAIRMENT_ELEMENT_KEY } },
+  // Each target has its own rating, so there is no total whatever the settings say.
+  BTP: { summary: () => [] },
   PSF: { summary: scored(psfSummary) },
   DASS21: { summary: scored(dass21Summary) },
   LEVEL1_XC: { summary: scored(level1Summary) },
@@ -116,7 +118,7 @@ const REGISTRY: Record<string, ResultContentEntry> = {
   },
   SAGE_SR_PERSONALITY: {
     summary: (_answers, _elements, extras) =>
-      sageSrPersonalitySummary(extras?.criteriaScores ?? []),
+      sageSrPersonalitySummary(extras?.criteriaScores ?? [], extras?.structuredScore),
     sections: sageSrPersonalitySections,
     needs: { kind: "personalityCriteria" },
   },

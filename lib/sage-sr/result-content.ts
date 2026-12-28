@@ -145,9 +145,14 @@ export function sageSrBackgroundSections(stored: unknown): AnswerSection[] {
 
 /** Needs the criteria worked out from the answers, which reads the reference table. */
 export function sageSrPersonalitySummary(
-  scores: readonly SageSrPersonalityDisorderScore[]
+  scores: readonly SageSrPersonalityDisorderScore[],
+  stored: unknown
 ): ResultSummaryLine[] {
-  if (scores.length === 0) return []
+  const traits = (stored as StoredPersonality | null)?.interpreted?.traits ?? []
+  // The codes are on the trait cards, so their caution shows even with no answers to score.
+  const codes: ResultSummaryLine[] =
+    traits.length > 0 ? [{ label: "", value: CODES_NOTE, note: true }] : []
+  if (scores.length === 0) return codes
   const line = (score: SageSrPersonalityDisorderScore): ResultSummaryLine => ({
     label: score.disorder,
     value: `${score.criteriaMet} of ${score.totalCriteria} met, needs ${score.thresholdRequired}`,
@@ -159,6 +164,7 @@ export function sageSrPersonalitySummary(
     ...scores.filter((score) => score.meetsThreshold).map(line),
     ...scores.filter((score) => !score.meetsThreshold).map(line),
     { label: "", value: CRITERIA_NOTE, note: true },
+    ...codes,
   ]
 }
 

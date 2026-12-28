@@ -11,6 +11,7 @@ import { join } from "node:path"
 import {
   collectImports,
   collectJsxElements,
+  elementHasClassName,
   parseSource,
   REPO_ROOT,
   ts,
@@ -42,21 +43,35 @@ const PROSE = new Set([
   "lib/assessments/psf.ts",
 ])
 
+/** What tells one assessment from another. */
+const IDENTITY = /\b(assessmentCode|template|nickname|formalName)\b/
+
 function testsOneAssessment(rel: string, source: string): string[] {
   const faults: string[] = []
   visit(parseSource(rel, source).sf, (node) => {
     const compares =
       ts.isBinaryExpression(node) &&
       /^[!=]==?$/.test(node.operatorToken.getText()) &&
-      /assessmentCode|template/i.test(node.getText())
+      IDENTITY.test(node.getText())
     const switches =
-      ts.isSwitchStatement(node) &&
-      /assessmentCode|template/i.test(node.expression.getText())
+      ts.isSwitchStatement(node) && IDENTITY.test(node.expression.getText())
     const lists =
       ts.isCallExpression(node) &&
-      /\.(includes|has)$/.test(node.expression.getText()) &&
-      /assessmentCode|template/i.test(node.arguments[0]?.getText() ?? "")
-    if (compares || switches || lists) {
+      /\.(includes|has|get|startsWith|endsWith|match|test)$/.test(
+        node.expression.getText()
+      ) &&
+      IDENTITY.test(node.getText())
+    const looksUp =
+      ts.isElementAccessExpression(node) &&
+      IDENTITY.test(node.argumentExpression.getText())
+    // A copy under another name would hide a test from the rules above.
+    const copies =
+      ts.isVariableDeclaration(node) &&
+      ((node.initializer !== undefined &&
+        ts.isPropertyAccessExpression(node.initializer) &&
+        IDENTITY.test(node.initializer.name.text)) ||
+        (ts.isObjectBindingPattern(node.name) && IDENTITY.test(node.name.getText())))
+    if (compares || switches || lists || looksUp || copies) {
       faults.push(`${rel}: tests one assessment (${node.getText().slice(0, 60)})`)
     }
   })
@@ -69,6 +84,9 @@ function resultsPageFaults(source: string): string[] {
   for (const element of collectJsxElements(parsed)) {
     if (!RESULTS_PARTS.has(element.localName)) {
       faults.push(`${RESULTS_PAGE}: draws <${element.localName}> itself`)
+    }
+    if (element.localName === "p" && elementHasClassName(element)) {
+      faults.push(`${RESULTS_PAGE}: gives a line a look of its own`)
     }
   }
   for (const binding of collectImports(parsed)) {
@@ -86,14 +104,20 @@ const HAND_JOINED = [
   /[`>}"']\s*\/\s*\$?\{[^{}\n]*max/i,
   // score + "/" + max
   /(?:score|feedback)\w*\s*\+\s*["'`]\s*\/\s*/i,
+  // [score, max].join(" / ")
+  /\[[^\][]*(?:score|feedback)[^\][]*\]\s*\.join\(\s*["'`]\s*\/\s*["'`]\s*\)/i,
 ]
 
 function scoreFaults(rel: string, source: string): string[] {
   if (rel === SCORE_FUNCTION || PROSE.has(rel)) return []
-  return source
-    .split("\n")
-    .filter((line) => HAND_JOINED.some((rule) => rule.test(line)))
-    .map((line) => `${rel}: a score is joined to its maximum by hand: ${line.trim()}`)
+  // {" / "} on a line of its own reads the same as a plain slash.
+  const text = source.replace(/\{\s*["'`]\s*\/\s*["'`]\s*\}/g, "/")
+  return HAND_JOINED.flatMap((rule) => {
+    const found = text.match(rule)
+    return found
+      ? [`${rel}: a score is joined to its maximum by hand: ${found[0].replace(/\s+/g, " ")}`]
+      : []
+  })
 }
 
 /** In a PDF with scores, a function that loops, writes cells of a set width and rules a line is a table. */
@@ -101,10 +125,10 @@ function pdfTableFaults(rel: string, source: string): string[] {
   if (rel === PDF_TABLE || !/pdfkit/i.test(source) || !/score/i.test(source)) return []
   const faults: string[] = []
   visit(parseSource(rel, source).sf, (node) => {
-    if (!ts.isFunctionDeclaration(node) && !ts.isArrowFunction(node)) return
+    if (!ts.isFunctionLike(node) || !("body" in node)) return
     const body = node.body?.getText() ?? ""
-    const loops = /\bfor \(|\.forEach\(/.test(body)
-    if (loops && /\bwidths?\b[^\n]*\[|\.width\b/.test(body) && /\.lineTo\(/.test(body) && /\.text\(/.test(body)) {
+    const loops = /\bfor \(|\.(forEach|map)\(/.test(body)
+    if (loops && /\bwidths?\b[^\n]*\[|\.width\b/.test(body) && /\.(lineTo|rect)\(/.test(body) && /\.text\(/.test(body)) {
       faults.push(`${rel}: draws its own table in a PDF`)
     }
   })
@@ -124,6 +148,19 @@ const caught: Array<[string, string[]]> = [
   ["a table", plant(summary, "<table />")],
   ["its own card", plant(summary, "<SectionCard />")],
   ["a branch in the loader", testsOneAssessment(RESULTS_LOADER, `if (result.assessmentCode === "PSF") load()`)],
+  ["a copied code in the loader", testsOneAssessment(RESULTS_LOADER, `const code = result.assessmentCode; if (code === "PSF") load()`)],
+  ["a look-up by template", testsOneAssessment(RESULTS_PAGE, `const View = layouts[result.template]`)],
+  ["a test on the name", testsOneAssessment(RESULTS_PAGE, `if (result.nickname === "PSF") x()`)],
+  ["a line with its own look", plant(summary, `<p className="grid border">x</p>`)],
+  ["a score joined over three lines", scoreFaults("a.tsx", `<td>\n{r.score}\n{" / "}\n{r.maxScore}\n</td>`)],
+  ["a score joined from a list", scoreFaults("a.tsx", `const x = [r.score, r.maxScore].join(" / ")`)],
+  [
+    "a PDF table in a function expression",
+    pdfTableFaults(
+      "lib/x/generate-pdf.ts",
+      `const draw = function (doc: PDFKit.PDFDocument, scores) { scores.map((c) => doc.text(c.t, x, y, { width: widths[0] })); doc.rect(0, 1, 2, 1) }`
+    ),
+  ],
   ["a joined score", scoreFaults("a.tsx", "const x = `${row.score}/${row.maxScore}`")],
   ["a joined score with a number", scoreFaults("a.tsx", "const x = `${row.score} / 5`")],
   ["a joined score in JSX", scoreFaults("a.tsx", "<td>{row.score} / {row.maxScore}</td>")],

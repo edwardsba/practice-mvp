@@ -239,6 +239,14 @@ assert.deepEqual(
   ]
 )
 
+assert.deepEqual(
+  resultSummaryLines("SAGE_SR_PERSONALITY", {}, [], {
+    structuredScore: { interpreted: { traits: [{ trait: "First", concernTier: "high", icd10Code: "F60.6", items: [] }] } },
+  }).map((line) => line.value),
+  ["Codes are ICD-10 and a starting point only. The diagnosis is yours to make."]
+)
+assert.deepEqual(resultSummaryLines("BTP", {}, [], { scoringEnabled: true, score: 3, maxScore: 0 }), [])
+
 const titles = (code: string, value: unknown) =>
   storedResultSections(code, value).map((section) => [section.title, Boolean(section.startClosed)])
 const core = SAMPLES.SAGE_SR_CORE!.extras.structuredScore as Record<string, unknown>

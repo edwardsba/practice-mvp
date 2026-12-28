@@ -359,6 +359,30 @@ const EXCEPTIONS: {
     reason: "Record picker result row (BT-11).",
   },
   {
+    path: "components/shared/date-fields/date-picker.tsx",
+    component: "DatePicker",
+    classes: 'name="Previous month"',
+    reason: "The date picker's own month arrows, beside each other (BT-11, DT-8).",
+  },
+  {
+    path: "components/shared/date-fields/date-picker.tsx",
+    component: "DatePicker",
+    classes: 'name="Next month"',
+    reason: "The date picker's own month arrows, beside each other (BT-11, DT-8).",
+  },
+  {
+    path: "components/shared/date-fields/date-picker.tsx",
+    component: "DatePicker",
+    classes: "onPick(today)",
+    reason: "The date picker's Today, at the left of its bottom row (BT-11, DT-8).",
+  },
+  {
+    path: "components/shared/date-fields/date-picker.tsx",
+    component: "DatePicker",
+    classes: 'onPick("")',
+    reason: "The date picker's Clear, at the right of its bottom row (BT-11, DT-8).",
+  },
+  {
     path: "components/calendar/calendar-timed-grid.tsx",
     component: "AppointmentBlock",
     classes: "flex h-full min-h-0 flex-col justify-center truncate rounded-md border",

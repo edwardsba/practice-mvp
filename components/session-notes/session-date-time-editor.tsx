@@ -9,9 +9,9 @@ import { DateTimeField } from "@/components/shared/date-fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { CardEditButton } from "@/components/shared/card-corner"
 import { CardGroup } from "@/components/shared/section-card"
-import { formatDateForInput } from "@/lib/appointments/format"
 import { formatTimeForInput } from "@/lib/dates/time"
 import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
+import { practiceDayOf } from "@/lib/dates/practice-time"
 
 export function SessionDateTimeEditor({
   sessionNoteId,
@@ -29,7 +29,7 @@ export function SessionDateTimeEditor({
   const [editing, setEditing] = useState(false)
   const [currentDate, setCurrentDate] = useState(sessionDate)
   const [currentTime, setCurrentTime] = useState(sessionTime)
-  const [date, setDate] = useState(formatDateForInput(sessionDate))
+  const [date, setDate] = useState(practiceDayOf(sessionDate))
   const [time, setTime] = useState(sessionTime ? formatTimeForInput(sessionTime) : "")
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -52,7 +52,7 @@ export function SessionDateTimeEditor({
         corner={
           <CardEditButton
             onClick={() => {
-              setDate(formatDateForInput(currentDate))
+              setDate(practiceDayOf(currentDate))
               setTime(currentTime ? formatTimeForInput(currentTime) : "")
               setError(null)
               setEditing(true)

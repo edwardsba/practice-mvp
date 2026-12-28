@@ -11,8 +11,8 @@ import {
   answersFromResponseRows,
   type FormAnswers,
 } from "@/lib/assessments/form-rules"
-import { formatDateForInput } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
+import { practiceDayOf } from "@/lib/dates/practice-time"
 
 export type LoadedAssessmentInstance = {
   assessmentInstanceId: string
@@ -100,7 +100,7 @@ export async function loadAssessmentInstanceForForm(params: {
     practiceId: instance.practiceId,
     sessionNoteId: instance.sessionNoteId,
     answers: answersFromResponseRows(responseRows),
-    assessmentDate: formatDateForInput(
+    assessmentDate: practiceDayOf(
       result?.assessmentDate
         ? result.assessmentDate.toISOString()
         : null

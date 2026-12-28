@@ -8,7 +8,7 @@ import {
 } from "@/db/schema"
 import { parsePsfSeverity } from "@/lib/assessments/psf"
 import { db } from "@/lib/db"
-import { formatDateForInput } from "@/lib/dates/practice-time"
+import { practiceDayOf } from "@/lib/dates/practice-time"
 
 export type PsfFeedbackSession = {
   assessmentResultId: string
@@ -107,5 +107,5 @@ export async function loadPsfFeedbackForClient(
 
 function toIsoDate(value: Date | string): string {
   const raw = typeof value === "string" ? value : value.toISOString()
-  return formatDateForInput(raw) || raw.slice(0, 10)
+  return practiceDayOf(raw) || raw.slice(0, 10)
 }

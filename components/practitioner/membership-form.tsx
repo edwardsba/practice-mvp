@@ -34,6 +34,7 @@ import {
   AVAILABILITY_MODE_LABELS,
 } from "@/lib/practitioner/format"
 import { SaveForm } from "@/components/shared/save-form"
+import { formatTimeForInput } from "@/lib/dates/time"
 
 type PracticeOption = {
   practiceId: string
@@ -56,10 +57,6 @@ function emptyBlock(): AvailabilityBlockInput {
     endTime: "17:00",
     mode: "both",
   }
-}
-
-function formatTimeInput(time: string): string {
-  return time.slice(0, 5)
 }
 
 export function MembershipForm({
@@ -87,8 +84,8 @@ export function MembershipForm({
   const [blocks, setBlocks] = useState<AvailabilityBlockInput[]>(
     initialValues?.availabilityBlocks?.map((block) => ({
       ...block,
-      startTime: formatTimeInput(block.startTime),
-      endTime: formatTimeInput(block.endTime),
+      startTime: formatTimeForInput(block.startTime),
+      endTime: formatTimeForInput(block.endTime),
     })) ?? [],
   )
 

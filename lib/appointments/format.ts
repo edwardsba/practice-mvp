@@ -5,7 +5,6 @@ export {
   SYDNEY_TIMEZONE,
   todayDateString,
   sydneyDatePlusDays,
-  formatDateForInput,
   practiceLocalToUtc,
 } from "@/lib/dates/practice-time"
 

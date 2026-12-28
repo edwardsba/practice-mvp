@@ -16,13 +16,43 @@ export type OverlayLayer = {
   root: () => HTMLElement | null
   onEscape: () => void
   trapTab: boolean
+  /** Where focus goes when this layer closes. Without it, the element that had focus before the layer was drawn. */
+  returnFocus?: () => HTMLElement | null
 }
 
+type Slot = Pick<OverlayLayer, "root" | "onEscape" | "returnFocus">
+
 const layers: OverlayLayer[] = []
-const slots = new Map<string, { root: () => HTMLElement | null; onEscape: () => void }>()
+const slots = new Map<string, Slot>()
 const focusBefore = new Map<string, HTMLElement | null>()
 const listeners = new Set<() => void>()
 let listening = false
+
+/**
+ * What has focus now, and what had it immediately before. A layer that takes
+ * focus while it is being drawn (before it registers) finds what opened it one
+ * step back, and only one: when focus had been let go first, there's nothing.
+ */
+let focusNow: HTMLElement | null = null
+let focusJustBefore: HTMLElement | null = null
+
+function focusMoved(event: FocusEvent) {
+  const target = event.target
+  if (!(target instanceof HTMLElement) || target === focusNow) return
+  focusJustBefore = focusNow
+  focusNow = target
+}
+
+function focusLetGo(event: FocusEvent) {
+  // Focus going straight to another element is a move, seen by focusin.
+  if (event.relatedTarget) return
+  if (event.target === focusNow) focusNow = null
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener("focusin", focusMoved, true)
+  document.addEventListener("focusout", focusLetGo, true)
+}
 
 function emit() {
   for (const listener of listeners) listener()
@@ -163,14 +193,25 @@ function keepFocusInOpenLayer(saved: HTMLElement | null) {
   focusTopLayer()
 }
 
+/**
+ * What had focus when this layer was drawn. If the layer took focus while it
+ * was being drawn, what had it immediately before. If nothing had focus, nothing:
+ * closing the layer never moves focus to something the person had already left.
+ */
+function focusBeforeLayer(layer: OverlayLayer) {
+  const root = layer.root()
+  const active = document.activeElement as HTMLElement | null
+  if (!usableFocus(active)) return null
+  if (!root?.contains(active)) return active
+  if (active !== focusNow) return null
+  return usableFocus(focusJustBefore) && !root.contains(focusJustBefore) ? focusJustBefore : null
+}
+
 export function registerOverlay(layer: OverlayLayer) {
   const index = layers.findIndex((item) => item.id === layer.id)
   if (index >= 0) layers[index] = layer
   else {
-    if (typeof document !== "undefined") {
-      const active = document.activeElement as HTMLElement | null
-      focusBefore.set(layer.id, usableFocus(active) ? active : null)
-    }
+    if (typeof document !== "undefined") focusBefore.set(layer.id, focusBeforeLayer(layer))
     layers.push(layer)
   }
   emit()
@@ -182,10 +223,12 @@ export function unregisterOverlay(id: string) {
   const layer = index >= 0 ? layers[index] : null
   if (index >= 0) layers.splice(index, 1)
   layer?.root()?.removeAttribute("inert")
-  const saved = focusBefore.get(id) ?? null
+  const named = layer?.returnFocus?.() ?? null
+  const saved = usableFocus(named) ? named : (focusBefore.get(id) ?? null)
   focusBefore.delete(id)
   emit()
   if (typeof document !== "undefined") {
+    // Only now are the layers under it usable (not inert), so focus can land there.
     queueMicrotask(() => keepFocusInOpenLayer(saved))
   }
 }
@@ -205,27 +248,28 @@ export function useOverlayLayer(layer: Omit<OverlayLayer, "id"> & { active?: boo
   const active = layer.active !== false
 
   useLayoutEffect(() => {
-    slots.set(id, { root: layer.root, onEscape: layer.onEscape })
+    slots.set(id, { root: layer.root, onEscape: layer.onEscape, returnFocus: layer.returnFocus })
   })
 
   useLayoutEffect(() => {
     if (!active) {
-      slots.delete(id)
       unregisterOverlay(id)
+      slots.delete(id)
       return
     }
-    slots.set(id, { root: layer.root, onEscape: layer.onEscape })
+    slots.set(id, { root: layer.root, onEscape: layer.onEscape, returnFocus: layer.returnFocus })
     registerOverlay({
       id,
       kind: layer.kind,
       root: () => slots.get(id)?.root() ?? null,
       onEscape: () => slots.get(id)?.onEscape(),
       trapTab: layer.trapTab,
+      returnFocus: () => slots.get(id)?.returnFocus?.() ?? null,
     })
     syncInert()
     return () => {
-      slots.delete(id)
       unregisterOverlay(id)
+      slots.delete(id)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- handlers stay current through slots
   }, [active, id])

@@ -32,7 +32,6 @@ import {
   APPOINTMENT_MODE_LABELS,
   APPOINTMENT_MODES,
 } from "@/lib/appointments/constants"
-import { formatDateForInput } from "@/lib/appointments/format"
 import { formatTimeForInput } from "@/lib/dates/time"
 import {
   resolveMode,
@@ -47,6 +46,7 @@ type ClientOption = {
   lastName: string
 }
 import { SaveForm } from "@/components/shared/save-form"
+import { practiceDayOf } from "@/lib/dates/practice-time"
 
 type RelatedClientChoice = {
   id: string
@@ -132,7 +132,7 @@ export function AppointmentForm({
     initialValues?.clientId ?? "",
   )
   const [selectedDate, setSelectedDate] = useState(
-    formatDateForInput(initialValues?.appointmentDate ?? null),
+    practiceDayOf(initialValues?.appointmentDate ?? null),
   )
   const [selectedTime, setSelectedTime] = useState(
     formatTimeForInput(initialValues?.appointmentTime ?? null),
@@ -284,7 +284,7 @@ export function AppointmentForm({
     const dirty =
       selectedClientId !== (initialValues?.clientId ?? "") ||
       selectedDate !==
-        formatDateForInput(initialValues?.appointmentDate ?? null) ||
+        practiceDayOf(initialValues?.appointmentDate ?? null) ||
       selectedTime !==
         formatTimeForInput(initialValues?.appointmentTime ?? null) ||
       duration !== String(initialValues?.durationMinutes ?? 50) ||

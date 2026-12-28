@@ -39,7 +39,7 @@ import {
   TREATMENT_MODEL_OPTIONS,
   TREATMENT_SUMMARY_ITEMS,
 } from "@/lib/treatment-plans/fields"
-import { formatDateForInput, todayDateInput } from "@/lib/dates/practice-time"
+import { todayDateInput, practiceDayOf } from "@/lib/dates/practice-time"
 import { formatTreatmentPlanMedicationLine } from "@/lib/client-background/medication"
 import type {
   MedicationSupervisionJson,
@@ -208,10 +208,10 @@ export function TreatmentPlanForm({
               defaultStart={
                 isNewVersion
                   ? todayDateInput()
-                  : formatDateForInput(plan?.startDate ?? null) ||
+                  : practiceDayOf(plan?.startDate ?? null) ||
                     todayDateInput()
               }
-              defaultEnd={formatDateForInput(plan?.endDate ?? null)}
+              defaultEnd={practiceDayOf(plan?.endDate ?? null)}
             />
           </SectionCard>
 
@@ -231,7 +231,7 @@ export function TreatmentPlanForm({
               id="diagnosis_report_date"
               name="diagnosis_report_date"
               label="Report date"
-              defaultValue={formatDateForInput(
+              defaultValue={practiceDayOf(
                 plan?.diagnosisReportDate ?? null,
               )}
             />

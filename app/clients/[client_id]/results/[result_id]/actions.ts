@@ -15,10 +15,7 @@ import {
   validateImportedAssessmentDate,
 } from "@/lib/assessments/imported-date"
 import { getPractitionerContext } from "@/lib/auth"
-import {
-  formatDateForInput,
-  practiceLocalToUtc,
-} from "@/lib/dates/practice-time"
+import { practiceLocalToUtc, practiceDayOf } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 
 export type UpdateImportedDateState = {
@@ -91,7 +88,7 @@ export async function updateImportedResultDate(
       return { error: IMPORTED_DATE_SAVE_FAILED_MESSAGE }
     }
 
-    const oldDate = formatDateForInput(
+    const oldDate = practiceDayOf(
       row.assessmentDate instanceof Date
         ? row.assessmentDate.toISOString()
         : String(row.assessmentDate)

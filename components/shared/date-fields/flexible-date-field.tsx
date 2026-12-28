@@ -152,7 +152,7 @@ export function FlexibleDateField({
       <option value="">Day</option>
       {days.map((day) => (
         <option key={day} value={day}>
-          {String(day).padStart(2, "0")}
+          {String(day)}
         </option>
       ))}
     </Dropdown>

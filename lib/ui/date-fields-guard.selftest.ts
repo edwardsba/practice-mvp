@@ -10,9 +10,12 @@ import { join } from "node:path"
 import {
   REPO_ROOT,
   attribute,
+  collectImports,
   collectJsxElements,
-  collectTexts,
   parseSource,
+  resolveAllStaticStrings,
+  ts,
+  visit,
   walkRepo,
 } from "@/lib/ui/guard-tools"
 
@@ -25,6 +28,40 @@ function known(element: ReturnType<typeof collectJsxElements>[number], name: str
   return value.status === "known" ? value.value : ""
 }
 
+const DATE_INPUT_TYPES = new Set(["date", "time", "datetime-local", "month", "week"])
+
+/** Only these may build a month of days. Everything else uses MonthGrid (DT-8, DT-9). */
+const GRID_OWNERS = ["lib/calendar/", "lib/dates/", "components/calendar/", "app/calendar/"]
+const MONTH_GRID_FILE = "components/shared/date-fields/month-grid.tsx"
+const GRID_SUMS = new Set([
+  "eachDayOfInterval",
+  "eachWeekOfInterval",
+  "startOfMonth",
+  "endOfMonth",
+  "startOfWeek",
+  "endOfWeek",
+  "getDaysInMonth",
+])
+const GRID_PARTS = new Set(["getMonthGridDays", "getWeekDays", "WEEKDAY_LABELS", "WEEKDAY_LETTERS"])
+
+function mayBuildGrid(rel: string): boolean {
+  return rel === MONTH_GRID_FILE || GRID_OWNERS.some((prefix) => rel.startsWith(prefix))
+}
+
+function stringsOf(expr: ts.Expression, parsed: ReturnType<typeof parseSource>): string[] {
+  const resolved = resolveAllStaticStrings(expr, parsed)
+  if (resolved.status === "known") return resolved.values
+  const found: string[] = []
+  visit(expr, (node) => {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) found.push(node.text)
+  })
+  return found
+}
+
+function propertyName(name: ts.PropertyName): string {
+  return ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : ""
+}
+
 export function checkDateFieldsSource(rel: string, source: string): string[] {
   const hits: string[] = []
   if (rel.startsWith("docs/cursor-reports/")) return hits
@@ -35,87 +72,152 @@ export function checkDateFieldsSource(rel: string, source: string): string[] {
 
   if (!/\.(ts|tsx|js|jsx|md|css)$/.test(rel)) return hits
 
-  if (/\.(?:ts|tsx|js|jsx)$/.test(rel)) {
-    const parsed = parseSource(rel.endsWith(".tsx") || rel.endsWith(".jsx") ? rel : `${rel}.tsx`, source)
-    // Re-parse with the real name so TS files stay TS.
-    const real = parseSource(rel, source)
-    const elements = rel.endsWith(".tsx") || rel.endsWith(".jsx") ? collectJsxElements(real) : []
-    void parsed
-
-    if (collectTexts(real).some((text) => /buildAppointmentTimeOptions\(\s*\)/.test(text))) {
-      hits.push(`${rel}: buildAppointmentTimeOptions() with no argument`)
+  if (rel.endsWith(".css")) {
+    if (/input\[type=["']?(?:date|time|datetime-local|month|week)["']?\]/.test(source)) {
+      hits.push(`${rel}: styles for the device's own date box`)
     }
-    // Call expressions for the no-arg builder.
-    const visitCalls = (nodeText: string) => nodeText
-    void visitCalls
-    if (/buildAppointmentTimeOptions\(\s*\)/.test(source) && !rel.endsWith(".md")) {
-      // Keep the existing call check; the parser sees the same call.
-      hits.push(`${rel}: buildAppointmentTimeOptions() with no argument`)
-    }
+    return hits
+  }
 
-    if (rel.startsWith("components/shared/date-fields/")) {
-      // Shared date fields are checked below as a folder.
-    } else if (rel.endsWith(".tsx") && rel !== "components/ui/input.tsx") {
-      for (const element of elements) {
-        const type = attribute(element, "type")
-        if (
-          (element.realName === "input" || element.realName === "Input") &&
-          type.status === "known" &&
-          /^(date|time|datetime-local)$/.test(type.value)
-        ) {
-          hits.push(`${rel}: raw date or time input`)
+  if (!/\.(?:ts|tsx|js|jsx)$/.test(rel)) return hits
+  const real = parseSource(rel, source)
+  const isTest = /\.selftest\.tsx?$/.test(rel)
+
+  if (/buildAppointmentTimeOptions\(\s*\)/.test(source)) {
+    hits.push(`${rel}: buildAppointmentTimeOptions() with no argument`)
+  }
+
+  // The device's own date, time, month and week boxes fail everywhere: on any element, chosen in code, or spread in.
+  if (!isTest) {
+    for (const element of collectJsxElements(real)) {
+      const type = attribute(element, "type")
+      if (type.status === "known" && DATE_INPUT_TYPES.has(type.value)) {
+        hits.push(`${rel}: type="${type.value}" on ${element.realName}`)
+      }
+    }
+    visit(real.sf, (node) => {
+      if (ts.isJsxAttribute(node) && node.name.getText() === "type" && node.initializer && ts.isJsxExpression(node.initializer) && node.initializer.expression) {
+        const values = stringsOf(node.initializer.expression, real)
+        for (const value of values) if (DATE_INPUT_TYPES.has(value)) hits.push(`${rel}: type="${value}" chosen in code`)
+      }
+      if (ts.isPropertyAssignment(node) && propertyName(node.name) === "type") {
+        for (const value of stringsOf(node.initializer, real)) {
+          if (DATE_INPUT_TYPES.has(value)) hits.push(`${rel}: type "${value}" set in an object or spread`)
         }
-        if (
-          (element.realName === "input" || element.realName === "Input") &&
-          type.status === "unknown" &&
-          attribute(element, "type").status === "unknown"
-        ) {
-          // An unread type on an input is a fields-guard concern; dates stay with known types.
+      }
+      if (
+        ts.isBinaryExpression(node) &&
+        node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        ts.isPropertyAccessExpression(node.left) &&
+        node.left.name.text === "type"
+      ) {
+        for (const value of stringsOf(node.right, real)) {
+          if (DATE_INPUT_TYPES.has(value)) hits.push(`${rel}: .type = "${value}"`)
         }
-        const placeholder = known(element, "placeholder")
-        if (/^(YYYY|DD)/.test(placeholder) || placeholder === "YYYY" || placeholder === "DD") {
-          hits.push(`${rel}: YYYY or DD placeholder`)
-        }
-        if (element.realName === "input" || element.realName === "Input") {
-          if (known(element, "type") === "number") {
-            const name = `${known(element, "name")} ${known(element, "id")} ${known(element, "aria-label")}`
-            if (hasDatePart(name)) hits.push(`${rel}: number input used as a date part`)
+      }
+      if (
+        ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        node.expression.name.text === "setAttribute" &&
+        node.arguments.length >= 2
+      ) {
+        const [name, value] = node.arguments
+        if (stringsOf(name!, real).includes("type")) {
+          for (const item of stringsOf(value!, real)) {
+            if (DATE_INPUT_TYPES.has(item)) hits.push(`${rel}: setAttribute("type", "${item}")`)
           }
         }
-        if (element.realName === "select") {
-          const name = `${known(element, "name")} ${known(element, "aria-label")}`
-          if (hasDatePart(name)) hits.push(`${rel}: select used as a date part`)
-        }
-        if (placeholder && /MM\/YYYY|DD\/MM|YYYY/.test(placeholder)) {
-          hits.push(`${rel}: date format in a placeholder or question`)
+      }
+    })
+  }
+
+  // One month grid: the shared MonthGrid. Nobody else builds a month of days.
+  if (!isTest && !mayBuildGrid(rel)) {
+    for (const binding of collectImports(real)) {
+      if (/^date-fns(\/|$)/.test(binding.specifier) && GRID_SUMS.has(binding.imported)) {
+        hits.push(`${rel}: ${binding.imported} builds a day grid outside the calendar and MonthGrid`)
+      }
+      if (GRID_PARTS.has(binding.imported)) {
+        hits.push(`${rel}: ${binding.imported} used for a second month grid`)
+      }
+    }
+    for (const element of collectJsxElements(real)) {
+      const role = attribute(element, "role")
+      if (role.status === "known" && role.value === "grid") hits.push(`${rel}: a hand-built day grid (role="grid")`)
+    }
+  }
+
+  if (/\bdayLabel\b/.test(source) && !isTest) hits.push(`${rel}: dayLabel setting (days read 5, not 05)`)
+
+  if (rel.endsWith(".tsx") && !isTest) {
+    for (const element of collectJsxElements(real)) {
+      const placeholder = known(element, "placeholder")
+      if (/^(YYYY|DD)/.test(placeholder) || placeholder === "YYYY" || placeholder === "DD") {
+        hits.push(`${rel}: YYYY or DD placeholder`)
+      }
+      if (element.realName === "input" || element.realName === "Input") {
+        if (known(element, "type") === "number") {
+          const name = `${known(element, "name")} ${known(element, "id")} ${known(element, "aria-label")}`
+          if (hasDatePart(name)) hits.push(`${rel}: number input used as a date part`)
         }
       }
-      for (const text of collectTexts(real)) {
-        if (/questionText:\s*/.test(text)) {
-          // question strings are collected as their own text nodes below
-        }
+      if (element.realName === "select") {
+        const name = `${known(element, "name")} ${known(element, "aria-label")}`
+        if (hasDatePart(name)) hits.push(`${rel}: select used as a date part`)
       }
-      const questionTexts = [...source.matchAll(/questionText:\s*["']([^"']*)["']/g)].map((m) => m[1] ?? "")
-      for (const text of questionTexts) {
-        if (/MM\/YYYY|DD\/MM|YYYY/.test(text)) hits.push(`${rel}: date format in a placeholder or question`)
+      if (placeholder && /MM\/YYYY|DD\/MM|YYYY/.test(placeholder)) {
+        hits.push(`${rel}: date format in a placeholder or question`)
       }
+    }
+    const questionTexts = [...source.matchAll(/questionText:\s*["']([^"']*)["']/g)].map((m) => m[1] ?? "")
+    for (const text of questionTexts) {
+      if (/MM\/YYYY|DD\/MM|YYYY/.test(text)) hits.push(`${rel}: date format in a placeholder or question`)
     }
   }
 
   return [...new Set(hits)]
 }
 
-const brokenBrace = `export function F() { return <input type={"date"} /> }`
-const brokenTime = `export function F() { return <input type="time" /> }`
-const correct = `export function F() { return <input type="hidden" /> }`
+// Broken examples, each planted in an in-memory copy of a real file. Nothing is written to disk.
+const plants: Array<{ name: string; host: string; code: string; expect: string }> = [
+  { name: "type=\"date\" on input", host: "components/shared/date-fields/date-field.tsx", code: `export function P() { return <input type="date" /> }`, expect: 'type="date" on input' },
+  { name: "type=\"time\" in Input", host: "components/ui/input.tsx", code: `export function P() { return <Input type="time" /> }`, expect: 'type="time" on Input' },
+  { name: "datetime-local in braces", host: "components/appointments/appointment-form.tsx", code: `export function P() { return <input type={"datetime-local"} /> }`, expect: 'type="datetime-local"' },
+  { name: "type=\"month\"", host: "components/funding/claim-form.tsx", code: `export function P() { return <input type="month" /> }`, expect: 'type="month" on input' },
+  { name: "type=\"week\"", host: "components/funding/claim-form.tsx", code: `export function P() { return <input type="week" /> }`, expect: 'type="week" on input' },
+  { name: "type chosen in code", host: "components/funding/claim-form.tsx", code: `export function P({ wide }: { wide: boolean }) { const kind = wide ? "text" : "date"; return <input type={kind} /> }`, expect: 'type="date" chosen in code' },
+  { name: "type spread in", host: "components/ui/input.tsx", code: `const dateProps = { type: "date" }\nexport function P() { return <input {...dateProps} /> }`, expect: 'type "date" set in an object or spread' },
+  { name: "type set on the element", host: "components/shared/date-fields/date-picker.tsx", code: `export function p(el: HTMLInputElement) { el.type = "date" }`, expect: '.type = "date"' },
+  { name: "type set with setAttribute", host: "components/shared/date-fields/date-picker.tsx", code: `export function p(el: HTMLInputElement) { el.setAttribute("type", "time") }`, expect: 'setAttribute("type", "time")' },
+  { name: "type passed to a shared field", host: "components/funding/claim-form.tsx", code: `export function P() { return <TextField type="date" /> }`, expect: 'type="date" on TextField' },
+  { name: "device date styles", host: "app/globals.css", code: `input[type="date"] { color: red; }`, expect: "styles for the device's own date box" },
+  { name: "second month grid from getMonthGridDays", host: "components/funding/claim-form.tsx", code: `import { getMonthGridDays } from "@/lib/calendar/dates"\nexport const p = getMonthGridDays`, expect: "getMonthGridDays used for a second month grid" },
+  { name: "weekday headings for a grid", host: "components/shared/date-fields/date-field.tsx", code: `import { WEEKDAY_LABELS } from "@/lib/dates/format"\nexport const p = WEEKDAY_LABELS`, expect: "WEEKDAY_LABELS used for a second month grid" },
+  { name: "day grid from date-fns", host: "components/session-notes/session-date-time-editor.tsx", code: `import { eachDayOfInterval, startOfMonth } from "date-fns"\nexport const p = [eachDayOfInterval, startOfMonth]`, expect: "eachDayOfInterval builds a day grid" },
+  { name: "hand-built grid role", host: "components/shared/date-fields/date-picker.tsx", code: `export function P() { return <table role="grid" /> }`, expect: 'a hand-built day grid (role="grid")' },
+  { name: "padded day setting", host: "components/shared/date-fields/year-month-day-selects.tsx", code: `export const p = { dayLabel: "padded" }`, expect: "dayLabel setting" },
+]
+const missed: string[] = []
+for (const plant of plants) {
+  const hostSource = readFileSync(join(REPO_ROOT, plant.host), "utf8")
+  const hits = checkDateFieldsSource(plant.host, `${hostSource}\n${plant.code}\n`)
+  const hit = hits.find((row) => row.includes(plant.expect))
+  console.log(`broken ${plant.name}: ${hit ? `caught (${hit})` : "MISSED"}`)
+  if (!hit) missed.push(plant.name)
+}
+assert.deepEqual(missed, [], `Plants the date fields guard missed: ${missed.join(", ")}`)
 
-assert.ok(checkDateFieldsSource("components/broken.tsx", brokenBrace).some((h) => h.includes("raw date")))
-assert.ok(checkDateFieldsSource("components/broken.tsx", brokenTime).some((h) => h.includes("raw date")))
-assert.deepEqual(
-  checkDateFieldsSource("components/ok.tsx", correct).filter((h) => h.includes("raw date")),
-  []
-)
-console.log("broken date type in braces:", checkDateFieldsSource("components/broken.tsx", brokenBrace).join(" | "))
+const allowed: Array<[string, string]> = [
+  ["components/shared/fields/text-field.tsx", `export function P() { return <input type="hidden" /> }`],
+  ["components/shared/fields/text-field.tsx", `export function P({ t }: { t: "text" | "email" }) { return <input type={t} /> }`],
+  ["components/shared/date-fields/month-grid.tsx", `import { getMonthGridDays } from "@/lib/calendar/dates"\nexport const p = getMonthGridDays`],
+  ["components/calendar/calendar-month-view.tsx", `import { WEEKDAY_LABELS } from "@/lib/dates/format"\nexport const p = WEEKDAY_LABELS`],
+  ["lib/calendar/dates.ts", `import { startOfMonth } from "date-fns"\nexport const p = startOfMonth`],
+]
+for (const [host, code] of allowed) {
+  const hostSource = readFileSync(join(REPO_ROOT, host), "utf8")
+  assert.deepEqual(checkDateFieldsSource(host, `${hostSource}\n${code}\n`), [], `allowed in ${host}: ${code}`)
+}
 
 const offenders: string[] = []
 

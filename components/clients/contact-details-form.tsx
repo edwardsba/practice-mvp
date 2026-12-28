@@ -17,10 +17,10 @@ import {
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { CardGroup } from "@/components/shared/section-card"
 import { SidePanel } from "@/components/shared/side-panel"
-import { formatDateForInput } from "@/lib/dates/practice-time"
 import { isSectionFormDirty } from "@/lib/ui/section-form-panel"
 import { namesRequired, SAVING } from "@/lib/ui/message-words"
 import { SaveForm } from "@/components/shared/save-form"
+import { practiceDayOf } from "@/lib/dates/practice-time"
 
 const initialState: UpdateClientFormState = {}
 
@@ -145,7 +145,7 @@ export function ControlledContactDetailsFields({
           id={`${idPrefix}-date_of_birth`}
           name="date_of_birth"
           label="Date of birth"
-          value={formatDateForInput(value.dateOfBirth)}
+          value={practiceDayOf(value.dateOfBirth)}
           error={dateOfBirthError}
           onPartialChange={onDateOfBirthPartialChange}
           onChange={(next) => onChange({ ...value, dateOfBirth: next || null })}

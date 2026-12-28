@@ -23,7 +23,6 @@ import {
   listMaxItems,
   listFieldLabel,
   listFieldHelp,
-  currentCalendarYear,
   parseHistoryListEntry,
   parsePersonListEntry,
   personListConfiguredFields,
@@ -46,7 +45,7 @@ import {
   yearNumberToFlexibleDate,
 } from "@/lib/assessments/person-list-dates"
 import { isPartialDate, parsePartialDate } from "@/lib/dates/partial-date"
-import { todayDateString } from "@/lib/dates/practice-time"
+import { todayDateString, currentPracticeYear } from "@/lib/dates/practice-time"
 import { cn } from "@/lib/utils"
 
 function HistoryWhenField({
@@ -551,7 +550,7 @@ export function ListEntryInput({
           disabled={disabled}
           help="A rough guess is fine."
           onYearChange={(year) => {
-            if (year != null && (year < 1900 || year > currentCalendarYear())) return
+            if (year != null && (year < 1900 || year > currentPracticeYear())) return
             setPerson(applyPersonYear(person, "deathYear", year))
           }}
         />

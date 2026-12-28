@@ -42,8 +42,52 @@ export const fieldLockedLook = "bg-muted text-foreground"
 /** Error border. Replaces the ordinary border colour. */
 export const fieldErrorLook = fieldErrorBorderLook
 
-/** Date box keeps the look it already had. */
-export const fieldDateLook = "box-border max-w-full appearance-none text-left"
+/** Date box (DT-8): the same box as every field, a button-like box with the date and an icon. */
+export const fieldDateLook =
+  "cursor-pointer items-center justify-between gap-2 text-left aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+
+/** Date box words: the date, or "Select a date" in the empty dropdown grey. */
+export const fieldDateValueLook = "min-w-0 truncate text-foreground"
+export const fieldDateEmptyLook = "min-w-0 truncate text-muted-foreground"
+
+export const fieldDateIconLook = "pointer-events-none size-4 shrink-0 text-muted-foreground"
+
+/** The open picker: white, thin border, the shared popover corners and shadow. */
+export const datePickerLook =
+  "fixed z-[60] flex flex-col overflow-y-auto overscroll-contain rounded-lg border bg-popover p-2 text-popover-foreground shadow-md"
+
+/**
+ * The days, the years and the months all take this height: the weekday row
+ * (32 px) and six weeks of 44 px. The picker's top row never moves.
+ */
+export const datePickerBodyLook = "h-74 shrink-0 overflow-y-auto"
+
+/** Weekday names over the month grid. */
+export const monthGridHeadLook = "flex h-8 items-center justify-center text-xs font-medium text-muted-foreground"
+
+/** One week: seven equal columns. */
+export const monthGridWeekLook = "grid grid-cols-7"
+
+/** One day: 44 px high, an equal share of the width. */
+export const monthGridCellLook =
+  "flex h-11 min-w-0 cursor-pointer items-center justify-center outline-none aria-disabled:cursor-not-allowed [&:focus-visible>span]:ring-3 [&:focus-visible>span]:ring-ring/50"
+
+/** The number in its circle. Chosen is filled, today has a thin outline, a day that is both is filled. */
+export const monthGridDayLook = "mx-auto flex size-9 items-center justify-center rounded-full text-base lg:text-sm"
+export const monthGridDayChosenLook = "bg-primary text-primary-foreground"
+export const monthGridDayTodayLook = "border border-foreground"
+export const monthGridDayPlainLook = "hover:bg-muted"
+/** A day of the months either side, or one that can't be picked. */
+export const monthGridDayMutedLook = "text-muted-foreground"
+export const monthGridDayBlockedLook = "line-through opacity-60 hover:bg-transparent"
+
+/** A year or a month in the picker's lists. */
+export const datePickerChoiceLook =
+  "flex h-11 cursor-pointer items-center justify-center rounded-lg text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:text-sm"
+export const datePickerChoiceChosenLook = "bg-primary text-primary-foreground"
+export const datePickerChoicePlainLook = "hover:bg-muted"
+export const datePickerChoiceBlockedLook =
+  "cursor-not-allowed text-muted-foreground line-through opacity-60 hover:bg-transparent"
 
 /** File box. */
 export const fieldFileLook =

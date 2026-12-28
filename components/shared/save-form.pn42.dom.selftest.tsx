@@ -87,6 +87,27 @@ async function typeInto(field: HTMLInputElement | HTMLTextAreaElement, value: st
   })
 }
 
+/** A date field's saved value, read from the value it sends with the form. */
+function dateOf(id: string) {
+  return {
+    get value() {
+      const box = document.getElementById(id)!
+      return box.parentElement!.querySelector<HTMLInputElement>("[data-date-value]")!.value
+    },
+  }
+}
+
+/** Pick a date through the real picker (DT-8): open it, move on `months`, tap the day. */
+async function pickDate(id: string, date: string, months = 0) {
+  await tap(document.getElementById(id)!)
+  await wait(20)
+  for (let step = 0; step < months; step += 1) {
+    await tap(document.querySelector<HTMLElement>('[data-date-picker] [aria-label="Next month"]')!)
+  }
+  await tap(document.querySelector<HTMLElement>(`[data-date-picker] [data-date="${date}"]`)!)
+  await wait(20)
+}
+
 function buttonNamed(words: string): HTMLButtonElement {
   const button = [...document.querySelectorAll("button")].find(
     (item) => item.textContent?.trim() === words,
@@ -249,10 +270,10 @@ async function main() {
     />,
   )
   await wait(120)
-  const reportDate = document.getElementById("report_date") as HTMLInputElement
-  const rangeStart = document.getElementById("report_range-start") as HTMLInputElement
-  await typeInto(reportDate, "2026-04-15")
-  await typeInto(rangeStart, "2026-02-01")
+  const reportDate = dateOf("report_date")
+  const rangeStart = dateOf("report_range-start")
+  await pickDate("report_date", "2026-04-15")
+  await pickDate("report_range-start", "2026-02-01", 1)
   const noRecipient = [...document.querySelectorAll("label, button, [role=radio]")].find(
     (node) => node.textContent?.trim() === "No recipient",
   ) as HTMLElement | undefined

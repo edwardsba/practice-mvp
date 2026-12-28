@@ -63,22 +63,6 @@ export function appointmentEndTimeUtc(
   return practiceLocalToUtc(localEnd)
 }
 
-/**
- * Safely formats a stored date value for a `<input type="date">` field.
- * Plain "yyyy-MM-dd" values pass through unchanged. Values with a time
- * component are converted through the practice's local timezone (not
- * UTC) so the calendar date shown always matches what a person in the
- * practice's timezone would call "that day."
- */
-export function formatDateForInput(value: string | null): string {
-  if (!value) return ""
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
-  const raw = value.includes("T") ? value : `${value}T00:00:00`
-  const date = new Date(raw)
-  if (Number.isNaN(date.getTime())) return ""
-  return format(toZonedTime(date, PRACTICE_TIMEZONE), "yyyy-MM-dd")
-}
-
 /** Today's date in the practice's local timezone, for defaulting a date input. */
 export function todayDateInput(): string {
   return todayDateString()

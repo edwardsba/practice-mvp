@@ -5,11 +5,7 @@ import { clientNameToGreet } from "@/lib/clients/client-name"
 import { batteryCodesFromTreatmentPlan } from "@/lib/assessments/battery-defaults"
 import { createAssessmentLink } from "@/lib/assessments/create-assessment-link"
 import { createBatteryInstance } from "@/lib/assessments/create-battery-instance"
-import {
-  formatAppointmentDate,
-  formatAppointmentTime,
-  sydneyDatePlusDays,
-} from "@/lib/appointments/format"
+import { sydneyDatePlusDays } from "@/lib/appointments/format"
 import {
   resolveAppointmentLocationPhrase,
   resolveAppointmentLocationText,
@@ -28,6 +24,7 @@ import {
 import { prepareBatteryEmailDraftFromRow } from "@/lib/appointments/prepare-battery-email"
 import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
 import { messageForUser } from "@/lib/ui/user-message"
+import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 
 const ACTIVE_STATUSES = ["scheduled", "confirmed"] as const
 const COMPLETED_STATUS = "completed"
@@ -219,8 +216,8 @@ async function processReminders(
           }),
           practice_name: emailContext.practiceName,
           practitioner_name: emailContext.practitionerName,
-          appointment_date: formatAppointmentDate(row.appointmentDate),
-          appointment_time: formatAppointmentTime(row.appointmentTime),
+          appointment_date: formatDateWithWeekday(row.appointmentDate),
+          appointment_time: formatTime(row.appointmentTime),
           location: resolveAppointmentLocationText(
             row.location,
             emailContext.locationNickname,

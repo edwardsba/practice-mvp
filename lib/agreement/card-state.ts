@@ -1,4 +1,4 @@
-import { formatAgreementAcceptedAt } from "@/lib/agreement/format"
+import { formatAcceptedTime } from "@/lib/dates/format"
 
 export type AgreementCardStatus = "needed" | "accepted"
 
@@ -39,7 +39,7 @@ export function agreementCardModel(
   if (input.currentAccepted && input.latestAcceptance) {
     return {
       status: "accepted",
-      primaryLine: `Version ${input.latestAcceptance.versionNumber}, ${formatAgreementAcceptedAt(input.latestAcceptance.acceptedAt)}${draftSuffix}`,
+      primaryLine: `Version ${input.latestAcceptance.versionNumber}, ${formatAcceptedTime(input.latestAcceptance.acceptedAt)}${draftSuffix}`,
       secondaryLine: null,
       showSend: false,
       showDownload: true,
@@ -54,7 +54,7 @@ export function agreementCardModel(
     return {
       status: "needed",
       primaryLine: `Version ${input.currentVersionNumber} not accepted yet${draftSuffix}`,
-      secondaryLine: `Version ${input.latestAcceptance.versionNumber} accepted ${formatAgreementAcceptedAt(input.latestAcceptance.acceptedAt)}`,
+      secondaryLine: `Version ${input.latestAcceptance.versionNumber} accepted ${formatAcceptedTime(input.latestAcceptance.acceptedAt)}`,
       showSend: true,
       showDownload: true,
       downloadAcceptanceId: input.latestAcceptance.agreementAcceptanceId,

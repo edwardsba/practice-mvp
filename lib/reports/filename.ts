@@ -1,4 +1,5 @@
 import type { ReportSnapshot } from "@/lib/reports/snapshot"
+import { todayDateString } from "@/lib/dates/practice-time"
 
 export function buildReportFilename(
   snapshot: ReportSnapshot,
@@ -10,7 +11,7 @@ export function buildReportFilename(
     snapshot.reportDate?.slice(0, 10) ||
     (reportDateColumn ? reportDateColumn.slice(0, 10) : "") ||
     (snapshot.dateRangeEnd ? snapshot.dateRangeEnd.slice(0, 10) : "") ||
-    new Date().toISOString().slice(0, 10)
+    todayDateString()
   const titleSlug = (snapshot.reportTitle || "Report")
     .replace(/[^a-zA-Z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "")

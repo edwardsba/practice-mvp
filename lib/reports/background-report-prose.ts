@@ -85,23 +85,6 @@ type DatedEvent = Pick<
   | "relationshipRecordId"
 >
 
-export function proseDate(value: string): string {
-  const trimmed = value.trim()
-  if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
-    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(trimmed)
-    if (!match) return trimmed
-    const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
-    return date.toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" })
-  }
-  if (/^\d{4}-\d{2}$/.test(trimmed)) {
-    const match = /^(\d{4})-(\d{2})/.exec(trimmed)
-    if (!match) return trimmed
-    const date = new Date(Number(match[1]), Number(match[2]) - 1, 1)
-    return date.toLocaleDateString("en-AU", { month: "long", year: "numeric" })
-  }
-  return trimmed
-}
-
 export function yearOf(precision: string, value: string): string {
   if (precision === "age" || !precision) return ""
   return /^(\d{4})/.exec(value.trim())?.[1] ?? ""

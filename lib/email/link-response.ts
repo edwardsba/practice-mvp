@@ -1,12 +1,6 @@
-import {
-  formatAppointmentDate,
-  formatAppointmentTime,
-} from "@/lib/appointments/format"
 import { clientNameToGreet } from "@/lib/clients/client-name"
-import {
-  formatQuestionnaireExpiryDate,
-  type QuestionnaireEmailTemplateVariables,
-} from "@/lib/email/templates"
+import { type QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
+import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
 
 export type QuestionnaireLinkApiResponse = {
   link: string
@@ -35,12 +29,12 @@ export function buildTemplateVariablesFromLinkResponse(
     }),
     practice_name: data.practiceName,
     practitioner_name: data.practitionerName,
-    expiry_date: formatQuestionnaireExpiryDate(data.expiresAt),
+    expiry_date: formatDate(data.expiresAt),
     ...(data.appointmentDate
-      ? { appointment_date: formatAppointmentDate(data.appointmentDate) }
+      ? { appointment_date: formatDateWithWeekday(data.appointmentDate) }
       : {}),
     ...(data.appointmentTime
-      ? { appointment_time: formatAppointmentTime(data.appointmentTime) }
+      ? { appointment_time: formatTime(data.appointmentTime) }
       : {}),
     ...(data.appointmentLocation
       ? { appointment_location: data.appointmentLocation }

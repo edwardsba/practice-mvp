@@ -8,7 +8,6 @@ import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { psqListStatus } from "@/lib/session-notes/format"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
-import { formatAppointmentTime } from "@/lib/appointments/format"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import { requirePractitionerContext } from "@/lib/auth"
 import { formatCalendarPeriodLabel } from "@/lib/calendar/dates"
@@ -21,6 +20,7 @@ import {
 } from "@/lib/dashboard/load"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { formatTime } from "@/lib/dates/format"
 
 export default async function DashboardPage() {
   const context = await requirePractitionerContext()
@@ -67,7 +67,7 @@ export default async function DashboardPage() {
                 key: appt.appointmentId,
                 href: `/appointments/${appt.appointmentId}`,
                 cells: {
-                  time: formatAppointmentTime(appt.appointmentTime),
+                  time: formatTime(appt.appointmentTime),
                   client: clientNameOnScreen({
                     firstName: appt.clientFirstName,
                     preferredName: appt.clientPreferredName,

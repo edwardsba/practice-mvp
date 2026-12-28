@@ -3,11 +3,11 @@ import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { requirePractitionerContext } from "@/lib/auth"
-import { formatDisplayDate } from "@/lib/funding/format"
 import { loadReportsForPractice } from "@/lib/reports/load"
 import { REPORT_STATUS_CONFIG } from "@/lib/status"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { emptyList } from "@/lib/ui/message-words"
+import { formatDate } from "@/lib/dates/format"
 
 export default async function AllReportsPage() {
   const context = await requirePractitionerContext()
@@ -43,7 +43,7 @@ export default async function AllReportsPage() {
                   lastName: report.clientLastName,
                 }),
                 date: report.reportDate
-                  ? formatDisplayDate(report.reportDate)
+                  ? formatDate(report.reportDate)
                   : "—",
                 type: report.reportTypeLabel,
                 status: {

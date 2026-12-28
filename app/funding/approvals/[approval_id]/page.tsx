@@ -23,7 +23,6 @@ import {
 } from "@/lib/funding/reporting-requirements"
 import {
   formatApprovalProgress,
-  formatDisplayDate,
   formatMedicareCardDisplay,
   isInsurerClaim,
   isMedicareClaim,
@@ -38,11 +37,8 @@ import {
   REPORT_STATUS_CONFIG,
   SESSION_NOTE_STATUS_CONFIG,
 } from "@/lib/status"
-import {
-  formatAppointmentDate,
-  formatAppointmentTime,
-} from "@/lib/appointments/format"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
 
 function shown(value: string | null | undefined) {
   const trimmed = value?.trim()
@@ -51,7 +47,7 @@ function shown(value: string | null | undefined) {
 
 function shownDate(value: string | null | undefined) {
   if (!value?.trim()) return <EmptyValue />
-  return formatDisplayDate(value)
+  return formatDate(value)
 }
 
 function computeExpiryPercent(
@@ -161,7 +157,7 @@ export default async function FundingApprovalDetailPage({
             <DetailLine
               label={
                 approval.startDate && approval.endDate
-                  ? `Expiry (${formatDisplayDate(approval.startDate)} – ${formatDisplayDate(approval.endDate)})`
+                  ? `Expiry (${formatDate(approval.startDate)} – ${formatDate(approval.endDate)})`
                   : "Expiry"
               }
               value={
@@ -286,8 +282,8 @@ export default async function FundingApprovalDetailPage({
               href: `/appointments/${appointment.appointmentId}`,
               cells: {
                 no: String(index + 1),
-                date: formatAppointmentDate(appointment.appointmentDate),
-                time: formatAppointmentTime(appointment.appointmentTime),
+                date: formatDateWithWeekday(appointment.appointmentDate),
+                time: formatTime(appointment.appointmentTime),
                 status: {
                   status: appointment.status,
                   statusMap: APPOINTMENT_STATUS_CONFIG,

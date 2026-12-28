@@ -23,7 +23,7 @@ import {
 } from "@/lib/client-background/load"
 import { ensureFamilyOfOrigin } from "@/lib/client-background/mutations"
 import { loadEmergencyContacts } from "@/lib/crisis-plans/load"
-import { todayDateString } from "@/lib/dates/practice-time"
+import { todayDateString, currentPracticeYear } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 import { loadClaimsPageForClient } from "@/lib/funding/load-claims-page"
 import {
@@ -124,7 +124,7 @@ export default async function BackgroundInterviewRoute({
     referralsWithoutClaim: [],
     activeClaims: [],
     inactiveClaims: [],
-    calendarYear: new Date().getFullYear(),
+    calendarYear: currentPracticeYear(),
   }
   const interviewClaims = interviewClaimsFromModel(claimsModel)
 

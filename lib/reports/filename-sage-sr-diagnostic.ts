@@ -1,4 +1,5 @@
 import type { SageSrDiagnosticReportPdfMeta } from "@/lib/reports/generate-sage-sr-diagnostic-pdf"
+import { todayDateString } from "@/lib/dates/practice-time"
 
 export function buildSageSrDiagnosticReportFilename(
   meta: SageSrDiagnosticReportPdfMeta,
@@ -7,7 +8,7 @@ export function buildSageSrDiagnosticReportFilename(
 ): string {
   const datePrefix =
     (meta.reportDate ? meta.reportDate.slice(0, 10) : "") ||
-    new Date().toISOString().slice(0, 10)
+    todayDateString()
   const titleSlug = (meta.title || "Report")
     .replace(/[^a-zA-Z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "")

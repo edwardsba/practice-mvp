@@ -7,12 +7,7 @@ import { rangeError } from "@/lib/dates/range"
 import { formValuesToDbColumns } from "@/lib/treatment-plans/parse-form"
 import { loadTreatmentPlanForPractice } from "@/lib/treatment-plans/load"
 import type { TreatmentPlanFormValues } from "@/lib/treatment-plans/types"
-
-function dayBeforeDateString(dateString: string): string {
-  const date = new Date(`${dateString}T00:00:00`)
-  date.setDate(date.getDate() - 1)
-  return date.toISOString().slice(0, 10)
-}
+import { addDaysToDate } from "@/lib/dates/practice-time"
 
 export async function commitTreatmentPlan({
   clientId,
@@ -95,7 +90,7 @@ export async function commitTreatmentPlan({
       await tx
         .update(treatmentPlans)
         .set({
-          endDate: dayBeforeDateString(columns.startDate),
+          endDate: addDaysToDate(columns.startDate, -1),
           updatedAt: now,
         })
         .where(eq(treatmentPlans.treatmentPlanId, sourcePlanId))

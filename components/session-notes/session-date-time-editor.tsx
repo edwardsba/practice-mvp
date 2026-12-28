@@ -11,10 +11,7 @@ import { CardEditButton } from "@/components/shared/card-corner"
 import { CardGroup } from "@/components/shared/section-card"
 import { formatDateForInput } from "@/lib/appointments/format"
 import { formatTimeForInput } from "@/lib/dates/time"
-import {
-  formatSessionNoteDate,
-  formatSessionNoteTime,
-} from "@/lib/session-notes/format"
+import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 
 export function SessionDateTimeEditor({
   sessionNoteId,
@@ -39,8 +36,8 @@ export function SessionDateTimeEditor({
 
   const display = (
     <>
-      {formatSessionNoteDate(currentDate)}
-      {currentTime ? `, ${formatSessionNoteTime(currentTime)}` : ""}
+      {formatDateWithWeekday(currentDate)}
+      {currentTime ? `, ${formatTime(currentTime)}` : ""}
     </>
   )
 

@@ -5,6 +5,7 @@
 import type { HistoryListEntry } from "@/lib/assessments/form-lists"
 import type { ClientAnswerState } from "@/lib/client-background/client-answer-colour"
 import type { HistoryIssue } from "@/lib/client-background/types"
+import { currentPracticeYear } from "@/lib/dates/practice-time"
 
 export type HistoryEntryDecisionChoice = "used" | "kept"
 
@@ -65,7 +66,7 @@ export function historyEntryLabel(entry: HistoryListEntry): string {
  * First four-digit year 1900…current year in the when text.
  * "2019" → 2019; "about 2005-ish" → 2005; "since childhood" → null.
  */
-export function episodeYearFromWhen(when: string, currentYear: number = new Date().getFullYear()): number | null {
+export function episodeYearFromWhen(when: string, currentYear: number = currentPracticeYear()): number | null {
   const matches = when.match(/\b(19|20)\d{2}\b/g)
   if (!matches) return null
   for (const raw of matches) {

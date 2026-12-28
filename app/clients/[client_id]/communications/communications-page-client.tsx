@@ -25,6 +25,7 @@ import { SidePanel } from "@/components/shared/side-panel"
 import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
 import { formatCommunicationTemplateType } from "@/lib/communications/format"
 import type { QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
+import { formatDate, formatDateTime } from "@/lib/dates/format"
 
 type CommunicationRow = {
   communicationId: string
@@ -37,42 +38,6 @@ type CommunicationRow = {
   messageText: string | null
   status: string
   errorMessage: string | null
-}
-
-function formatTableDate(value: string) {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  })
-}
-
-function formatTitleDate(value: string) {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
-}
-
-function formatSentAt(value: string) {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  })
 }
 
 export function CommunicationsPageClient({
@@ -154,7 +119,7 @@ export function CommunicationsPageClient({
           key: communication.communicationId,
           onOpen: () => setSelectedCommunication(communication),
           cells: {
-            date: formatTableDate(communication.sentAt),
+            date: formatDateTime(communication.sentAt),
             type: formatCommunicationTemplateType(communication.templateType),
             to: communication.toEmail,
             subject: communication.subject,
@@ -169,7 +134,7 @@ export function CommunicationsPageClient({
       {selectedCommunication && typeof document !== "undefined"
         ? createPortal(
             <SidePanel
-              title={`Communication — ${formatTitleDate(selectedCommunication.sentAt)}`}
+              title={`Communication — ${formatDate(selectedCommunication.sentAt)}`}
               onDismiss={() => setSelectedCommunication(null)}
               footer={
                 <ButtonRow
@@ -191,7 +156,7 @@ export function CommunicationsPageClient({
                   />
                   <DetailLine
                     label="Sent at"
-                    value={formatSentAt(selectedCommunication.sentAt)}
+                    value={formatDateTime(selectedCommunication.sentAt)}
                   />
                   <DetailLine
                     label="Status"

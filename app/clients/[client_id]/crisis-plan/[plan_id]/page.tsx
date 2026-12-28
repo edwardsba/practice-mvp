@@ -23,14 +23,6 @@ import {
   clientNameToGreet,
 } from "@/lib/clients/client-name"
 
-function formatVersionDate(value: Date) {
-  return value.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
-}
-
 export default async function CrisisPlanViewPage({
   params,
   searchParams,
@@ -127,7 +119,7 @@ export default async function CrisisPlanViewPage({
                   }`}
                 >
                   Version {version.versionNumber} —{" "}
-                  {formatVersionDate(version.createdAt)}
+                  {formatDate(version.createdAt)}
                   {version.isActive ? (
                     <span className="ml-2 font-medium text-foreground">
                       (Active)

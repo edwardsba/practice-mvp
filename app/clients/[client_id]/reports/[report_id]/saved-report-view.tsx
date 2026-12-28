@@ -12,17 +12,9 @@ import {
   EmptyValue,
   ValueLink,
 } from "@/components/shared/details"
-import { formatDisplayDate } from "@/lib/funding/format"
 import type { ReportSnapshot } from "@/lib/reports/snapshot"
 import type { ReportVersionSummary } from "@/lib/reports/version-history"
-
-function formatVersionDate(value: Date) {
-  return value.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
-}
+import { formatDate } from "@/lib/dates/format"
 
 export function SavedReportView({
   clientId,
@@ -137,7 +129,7 @@ export function SavedReportView({
                 <>
                   {fundingApproval.approvalTypeName}
                   {fundingApproval.startDate
-                    ? ` — Started ${formatDisplayDate(fundingApproval.startDate)}`
+                    ? ` — Started ${formatDate(fundingApproval.startDate)}`
                     : ""}
                 </>
               ) : (
@@ -199,7 +191,7 @@ export function SavedReportView({
                   }`}
                 >
                   Version {version.versionNumber} —{" "}
-                  {formatVersionDate(version.createdAt)}
+                  {formatDate(version.createdAt)}
                   {version.reportStatus !== "finalised" ? " (draft)" : ""}
                   {version.isCurrentVersion ? (
                     <span className="ml-2 font-medium text-foreground">

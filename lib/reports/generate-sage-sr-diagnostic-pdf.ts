@@ -1,6 +1,7 @@
 import PDFDocument from "pdfkit"
 
 import type { SageSrDiagnosticReportContent } from "@/lib/assessment-summary/load-sage-sr-diagnostic-report"
+import { formatDate } from "@/lib/dates/format"
 
 const PAGE_MARGIN = 50
 const PAGE_WIDTH = 595.28
@@ -34,17 +35,6 @@ export function resolveSageSrDiagnosticReportContent(
   const content = candidate as SageSrDiagnosticReportContent
   if (typeof content.exclusionClause !== "string" || !content.core) return null
   return content
-}
-
-function formatDisplayDate(value: string | null | undefined): string {
-  if (!value?.trim()) return "—"
-  const date = new Date(value.includes("T") ? value : `${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
 }
 
 function pageBottom(doc: PDFKit.PDFDocument) {
@@ -163,10 +153,10 @@ export function generateSageSrDiagnosticReportPdf(
 
     doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
     doc.text(`Client name: ${meta.clientName}`, { lineGap: LINE_GAP })
-    doc.text(`Date of birth: ${formatDisplayDate(meta.dateOfBirth)}`, {
+    doc.text(`Date of birth: ${formatDate(meta.dateOfBirth) || "—"}`, {
       lineGap: LINE_GAP,
     })
-    doc.text(`Report date: ${formatDisplayDate(meta.reportDate)}`, {
+    doc.text(`Report date: ${formatDate(meta.reportDate) || "—"}`, {
       lineGap: LINE_GAP,
     })
     doc.text(`Practice: ${meta.practiceName}`, { lineGap: LINE_GAP })

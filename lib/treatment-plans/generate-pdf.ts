@@ -9,10 +9,7 @@ import {
   optionLabel,
 } from "@/lib/treatment-plans/fields"
 import type { TreatmentPlanRow } from "@/lib/treatment-plans/types"
-import {
-  formatAttemptDate,
-  sortAttemptsChronologically,
-} from "@/lib/treatment-plans/format-attempt-date"
+import { sortAttemptsChronologically } from "@/lib/treatment-plans/format-attempt-date"
 import { loadActiveCrisisPlanSummary } from "@/lib/crisis-plans/load"
 import {
   formatTreatmentPlanMedicationLine,
@@ -23,6 +20,7 @@ import {
   loadProfessionalsByIds,
 } from "@/lib/medical-contacts/load"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
+import { formatDate, formatFlexibleDateParts } from "@/lib/dates/format"
 
 const PAGE_MARGIN = 50
 const PAGE_WIDTH = 595.28
@@ -37,20 +35,6 @@ export type TreatmentPlanPdfClient = {
   firstName: string
   lastName: string
   dateOfBirth: string | null
-}
-
-function formatDisplayDate(value: string | Date | null): string {
-  if (!value) return "—"
-  const date =
-    value instanceof Date
-      ? value
-      : new Date(value.includes("T") ? value : `${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return String(value)
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
 }
 
 function heading(doc: PDFKit.PDFDocument, text: string) {
@@ -141,19 +125,19 @@ export async function generateTreatmentPlanPdf(
     doc.text(`Client name: ${clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName  })}`, {
       lineGap: LINE_GAP,
     })
-    doc.text(`Date of birth: ${formatDisplayDate(client.dateOfBirth)}`, {
+    doc.text(`Date of birth: ${formatDate(client.dateOfBirth) || "—"}`, {
       lineGap: LINE_GAP,
     })
     doc.text(`Version: ${plan.versionNumber}`, { lineGap: LINE_GAP })
-    doc.text(`Start date: ${formatDisplayDate(plan.startDate)}`, {
+    doc.text(`Start date: ${formatDate(plan.startDate) || "—"}`, {
       lineGap: LINE_GAP,
     })
     if (plan.endDate) {
-      doc.text(`End date: ${formatDisplayDate(plan.endDate)}`, {
+      doc.text(`End date: ${formatDate(plan.endDate) || "—"}`, {
         lineGap: LINE_GAP,
       })
     }
-    doc.text(`Created: ${formatDisplayDate(plan.createdAt)}`, {
+    doc.text(`Created: ${formatDate(plan.createdAt) || "—"}`, {
       lineGap: LINE_GAP,
     })
 
@@ -166,7 +150,7 @@ export async function generateTreatmentPlanPdf(
       .font("Helvetica")
       .fontSize(BASE_FONT_SIZE)
       .fillColor(MUTED_COLOR)
-      .text(`Report date: ${formatDisplayDate(plan.diagnosisReportDate)}`, {
+      .text(`Report date: ${formatDate(plan.diagnosisReportDate) || "—"}`, {
         lineGap: LINE_GAP,
       })
 
@@ -224,8 +208,8 @@ export async function generateTreatmentPlanPdf(
       doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
       for (const attempt of suicideAttempts) {
         const line = attempt.notes
-          ? `${formatAttemptDate(attempt)} — ${attempt.notes}`
-          : formatAttemptDate(attempt)
+          ? `${formatFlexibleDateParts(attempt)} — ${attempt.notes}`
+          : formatFlexibleDateParts(attempt)
         doc.text(`•  ${line}`, { lineGap: LINE_GAP, width: CONTENT_WIDTH, indent: 4 })
       }
     }
@@ -256,7 +240,7 @@ export async function generateTreatmentPlanPdf(
       .fillColor(crisisPlanSummary ? TEXT_COLOR : MUTED_COLOR)
       .text(
         crisisPlanSummary
-          ? `Version ${crisisPlanSummary.versionNumber} — ${formatDisplayDate(crisisPlanSummary.dateOfPlan)}`
+          ? `Version ${crisisPlanSummary.versionNumber} — ${formatDate(crisisPlanSummary.dateOfPlan) || "—"}`
           : "No current crisis plan",
         { lineGap: LINE_GAP }
       )

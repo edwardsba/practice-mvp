@@ -110,12 +110,12 @@ async function main() {
         {
           key: "appt",
           href: "/appointments/sample",
-          cells: { date: "Wed, 23 September 2026", time: "11:00 am" },
+          cells: { date: "Wed, 23 Sep 2026", time: "11:00 am" },
         },
       ]}
     />
   )
-  assert.match(listView("slim").textContent ?? "", /Wed, 23 September 2026, 11:00 am/)
+  assert.match(listView("slim").textContent ?? "", /Wed, 23 Sep 2026, 11:00 am/)
   assert.doesNotMatch(listView("slim").textContent ?? "", /2026 11:00 am/)
   await close()
 

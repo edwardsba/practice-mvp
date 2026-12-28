@@ -17,11 +17,11 @@ import {
 } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { formatDisplayDate } from "@/lib/funding/format"
 import { formatReportType } from "@/lib/reports/snapshot"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
 import { REPORT_STATUS_CONFIG } from "@/lib/status"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { formatDate } from "@/lib/dates/format"
 
 /**
  * One row of the merged reports list, regardless of which table it actually comes
@@ -125,7 +125,7 @@ export default async function ClientReportsPage({
       const fundingApprovalLabel = row.fundingApprovalTypeName
         ? `${row.fundingApprovalTypeName} - ${
             row.fundingApprovalStartDate
-              ? formatDisplayDate(row.fundingApprovalStartDate)
+              ? formatDate(row.fundingApprovalStartDate)
               : "—"
           }`
         : "—"
@@ -197,7 +197,7 @@ export default async function ClientReportsPage({
               href: reportPath,
               cells: {
                 date: report.reportDate
-                  ? formatDisplayDate(report.reportDate)
+                  ? formatDate(report.reportDate)
                   : "—",
                 type: report.reportTypeLabel,
                 status: {

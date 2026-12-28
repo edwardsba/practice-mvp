@@ -7,7 +7,6 @@ import { formatCommunicationPreferenceLines } from "@/lib/clients/communication-
 import type { CommunicationPreferencesInput } from "@/lib/clients/communication-summary"
 import { formatAustralianPhone } from "@/lib/format/phone"
 import {
-  formatDisplayDate,
   formatMedicareCardDisplay,
   formatMedicareExpiry,
   isInsurerClaim,
@@ -15,12 +14,14 @@ import {
   isNdisClaim,
 } from "@/lib/funding/format"
 import type { ClaimsPageClaimModel, ClaimsPageModel } from "@/lib/funding/claims-page"
+import { formatDate } from "@/lib/dates/format"
 
 export function formatDobWithAge(dateOfBirth: string | null | undefined, ageLabel: string): string {
   const dob = dateOfBirth?.trim()
   if (!dob) return "Not recorded"
-  if (ageLabel.trim()) return `${dob} (age ${ageLabel.trim()})`
-  return dob
+  const shown = formatDate(dob) || dob
+  if (ageLabel.trim()) return `${shown} (age ${ageLabel.trim()})`
+  return shown
 }
 
 export function section1FactLines(input: {
@@ -76,8 +77,8 @@ export function medicareFactLines(claim: InterviewClaimFactInput | null): string
   const lines: string[] = ["Medicare"]
   if (card) lines.push(card)
   if (expiry) lines.push(`Expiry: ${expiry}`)
-  const dates = [formatDisplayDate(claim.startDate), formatDisplayDate(claim.endDate)]
-    .filter((part) => part !== "—")
+  const dates = [formatDate(claim.startDate), formatDate(claim.endDate)]
+    .filter(Boolean)
     .join(" – ")
   if (dates) lines.push(dates)
   return lines
@@ -111,8 +112,8 @@ export function claimGroupFactLines(
       if (claim.insuranceOrganisationName?.trim()) bits.push(claim.insuranceOrganisationName.trim())
       if (claim.insuranceReferenceNumber?.trim()) bits.push(`Ref ${claim.insuranceReferenceNumber.trim()}`)
     }
-    const dates = [formatDisplayDate(claim.startDate), formatDisplayDate(claim.endDate)]
-      .filter((part) => part !== "—")
+    const dates = [formatDate(claim.startDate), formatDate(claim.endDate)]
+      .filter(Boolean)
       .join(" – ")
     lines.push(dates ? `${bits.join(" · ")} (${dates})` : bits.join(" · "))
   }

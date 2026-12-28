@@ -5,13 +5,14 @@ import {
   eachDayOfInterval,
   endOfMonth,
   endOfWeek,
-  format,
   parseISO,
   startOfMonth,
   startOfWeek,
 } from "date-fns"
 
 import { todayDateString } from "@/lib/appointments/format"
+import { formatDateWithWeekday, formatMonth, formatRange } from "@/lib/dates/format"
+import { plainDateOf } from "@/lib/dates/practice-time"
 import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
 
 export type CalendarView = "day" | "week" | "month"
@@ -48,8 +49,8 @@ export function getCalendarLoadRange(
     const start = startOfWeek(anchor, { weekStartsOn: 1 })
     const end = endOfWeek(anchor, { weekStartsOn: 1 })
     return {
-      start: format(start, "yyyy-MM-dd"),
-      end: format(end, "yyyy-MM-dd"),
+      start: plainDateOf(start),
+      end: plainDateOf(end),
     }
   }
 
@@ -57,8 +58,8 @@ export function getCalendarLoadRange(
   const rangeStart = startOfMonth(addMonths(monthStart, -1))
   const rangeEnd = endOfMonth(addMonths(monthStart, 1))
   return {
-    start: format(rangeStart, "yyyy-MM-dd"),
-    end: format(rangeEnd, "yyyy-MM-dd"),
+    start: plainDateOf(rangeStart),
+    end: plainDateOf(rangeEnd),
   }
 }
 
@@ -70,14 +71,14 @@ export function shiftAnchorDate(
   const anchor = parseDateString(anchorDate)
 
   if (view === "day") {
-    return format(addDays(anchor, direction), "yyyy-MM-dd")
+    return plainDateOf(addDays(anchor, direction))
   }
 
   if (view === "week") {
-    return format(addWeeks(anchor, direction), "yyyy-MM-dd")
+    return plainDateOf(addWeeks(anchor, direction))
   }
 
-  return format(addMonths(anchor, direction), "yyyy-MM-dd")
+  return plainDateOf(addMonths(anchor, direction))
 }
 
 export function getWeekDays(anchorDate: string): string[] {
@@ -85,7 +86,7 @@ export function getWeekDays(anchorDate: string): string[] {
   const start = startOfWeek(anchor, { weekStartsOn: 1 })
   const end = endOfWeek(anchor, { weekStartsOn: 1 })
   return eachDayOfInterval({ start, end }).map((day) =>
-    format(day, "yyyy-MM-dd")
+    plainDateOf(day)
   )
 }
 
@@ -102,7 +103,7 @@ export function getMonthGridDays(anchorDate: string): MonthGridDay[] {
   const gridEnd = endOfWeek(monthEnd, { weekStartsOn: 1 })
 
   return eachDayOfInterval({ start: gridStart, end: gridEnd }).map((day) => ({
-    date: format(day, "yyyy-MM-dd"),
+    date: plainDateOf(day),
     inMonth: day >= monthStart && day <= monthEnd,
   }))
 }
@@ -111,61 +112,17 @@ export function formatCalendarPeriodLabel(
   view: CalendarView,
   anchorDate: string
 ): string {
-  const anchor = parseDateString(anchorDate)
-
-  if (view === "day") {
-    return anchor.toLocaleDateString("en-AU", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    })
-  }
+  if (view === "day") return formatDateWithWeekday(anchorDate)
 
   if (view === "week") {
-    const start = startOfWeek(anchor, { weekStartsOn: 1 })
-    const end = endOfWeek(anchor, { weekStartsOn: 1 })
-    const startLabel = start.toLocaleDateString("en-AU", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-    })
-    const endLabel = end.toLocaleDateString("en-AU", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    })
-    return `${startLabel} – ${endLabel}`
+    const anchor = parseDateString(anchorDate)
+    return formatRange(
+      plainDateOf(startOfWeek(anchor, { weekStartsOn: 1 })),
+      plainDateOf(endOfWeek(anchor, { weekStartsOn: 1 }))
+    )
   }
 
-  return anchor.toLocaleDateString("en-AU", {
-    month: "long",
-    year: "numeric",
-  })
-}
-
-export function formatDayColumnHeader(dateStr: string): string {
-  const date = parseDateString(dateStr)
-  return date.toLocaleDateString("en-AU", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  })
-}
-
-const WEEKDAY_SHORT_LABELS = ["M", "Tu", "W", "Th", "F", "Sa", "Su"]
-
-export function formatDayShortLabel(dateStr: string): string {
-  const date = parseDateString(dateStr)
-  const jsDay = date.getDay()
-  const index = jsDay === 0 ? 6 : jsDay - 1
-  return WEEKDAY_SHORT_LABELS[index]
-}
-
-export function formatDayFullLabel(dateStr: string): string {
-  const date = parseDateString(dateStr)
-  return date.toLocaleDateString("en-AU", { weekday: "long" })
+  return formatMonth(anchorDate)
 }
 
 export function buildCalendarUrl(

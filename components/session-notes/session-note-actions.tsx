@@ -12,10 +12,7 @@ import {
 import { CardEditButton } from "@/components/shared/card-corner"
 import { DocumentMenu } from "@/components/shared/document-menu"
 import { SectionCard } from "@/components/shared/section-card"
-import {
-  formatSessionNoteDate,
-  formatSessionNoteTime,
-} from "@/lib/session-notes/format"
+import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 
 export function SessionNoteActions({
   sessionNoteId,
@@ -50,8 +47,8 @@ export function SessionNoteActions({
 }) {
   const sessionDateTime = (
     <>
-      {formatSessionNoteDate(sessionDate)}
-      {sessionTime ? `, ${formatSessionNoteTime(sessionTime)}` : ""}
+      {formatDateWithWeekday(sessionDate)}
+      {sessionTime ? `, ${formatTime(sessionTime)}` : ""}
     </>
   )
 

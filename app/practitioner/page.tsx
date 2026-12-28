@@ -21,8 +21,8 @@ import {
   formatDayOfWeek,
   formatPractitionerRegistration,
   formatPractitionerViewName,
-  formatTimeForDisplay,
 } from "@/lib/practitioner/format"
+import { formatTime } from "@/lib/dates/format"
 
 function shown(value: string | null | undefined) {
   const trimmed = value?.trim()
@@ -91,7 +91,7 @@ export default async function PractitionerPage() {
           <DetailList>
             <DetailLine
               label="Calendar hours"
-              value={`${formatTimeForDisplay(profile.calendarStartTime)} – ${formatTimeForDisplay(profile.calendarEndTime)}`}
+              value={`${formatTime(profile.calendarStartTime)} – ${formatTime(profile.calendarEndTime)}`}
             />
             <DetailLine
               label="Desktop interval"
@@ -151,8 +151,8 @@ export default async function PractitionerPage() {
                     key: block.blockId,
                     cells: {
                       day: formatDayOfWeek(block.dayOfWeek),
-                      start: formatTimeForDisplay(block.startTime),
-                      end: formatTimeForDisplay(block.endTime),
+                      start: formatTime(block.startTime),
+                      end: formatTime(block.endTime),
                       mode: formatAvailabilityMode(block.mode),
                     },
                   }))}

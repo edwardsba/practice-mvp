@@ -2,18 +2,7 @@
 
 import { Button } from "@/components/shared/buttons"
 import { copied as copiedWords } from "@/lib/ui/message-words"
-
-function formatExpiry(iso: string) {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return date.toLocaleString("en-AU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  })
-}
+import { formatDateTime } from "@/lib/dates/format"
 
 export function QuestionnaireLinkPanel({
   linkHeading,
@@ -50,7 +39,7 @@ export function QuestionnaireLinkPanel({
       <p
         className={`mb-3 text-sm text-muted-foreground ${alignEnd ? "text-right" : ""}`}
       >
-        Expires: {formatExpiry(expiresAt)}
+        Expires: {formatDateTime(expiresAt)}
       </p>
       <Button kind="secondary" type="button" onClick={onCopy}>
         {copied ? copiedWords() : "Copy link"}

@@ -8,29 +8,7 @@ import { buildAnswerSections } from "@/lib/assessments/answer-rows"
 import type { FormAnswers, FormElement } from "@/lib/assessments/form-rules"
 import { buildPractitionerEditHref } from "@/lib/assessments/practitioner-routes"
 import type { ResultSummaryLine } from "@/lib/assessments/result-summaries"
-import { PRACTICE_TIMEZONE } from "@/lib/dates/practice-time"
-
-function formatSessionDate(value: string | null): string {
-  if (!value) return "—"
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const [year, month, day] = value.split("-").map(Number)
-    const date = new Date(Date.UTC(year, month - 1, day, 12))
-    return date.toLocaleDateString("en-AU", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: PRACTICE_TIMEZONE,
-    })
-  }
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return String(value)
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: PRACTICE_TIMEZONE,
-  })
-}
+import { formatDate } from "@/lib/dates/format"
 
 export function SharedPractitionerResultView({
   clientId,
@@ -93,7 +71,7 @@ export function SharedPractitionerResultView({
                   href={`/session-notes/${sessionNoteId}`}
                   className="font-medium text-primary hover:underline"
                 >
-                  {formatSessionDate(sessionDate)}
+                  {formatDate(sessionDate) || "—"}
                 </Link>
               </p>
             ) : (

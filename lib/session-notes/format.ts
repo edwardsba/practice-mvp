@@ -1,22 +1,10 @@
-import {
-  formatAppointmentDate,
-  formatAppointmentTime,
-} from "@/lib/appointments/format"
+import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import {
   SESSION_NOTE_STATUS_LABELS,
   type SessionNoteStatus,
 } from "@/lib/session-notes/constants"
 import { ASQ_STATUS_CONFIG, PSQ_STATUS_CONFIG, type StatusConfig } from "@/lib/status"
-
-export function formatSessionNoteDate(value: string | Date | null): string {
-  return formatAppointmentDate(value)
-}
-
-export function formatSessionNoteTime(value: string | null): string {
-  if (!value) return "—"
-  return formatAppointmentTime(value)
-}
 
 export function formatSessionNoteStatus(status: string): string {
   if (status in SESSION_NOTE_STATUS_LABELS) {
@@ -34,8 +22,8 @@ export function formatNextAppointmentLine(
   practiceAddress: string | null,
   practiceName: string
 ): string {
-  const datePart = formatAppointmentDate(appointmentDate)
-  const timePart = formatAppointmentTime(appointmentTime)
+  const datePart = formatDateWithWeekday(appointmentDate) || "—"
+  const timePart = formatTime(appointmentTime) || "—"
   const locationPart =
     mode === "online"
       ? "Online"

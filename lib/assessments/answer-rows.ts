@@ -21,7 +21,7 @@ import {
   type PersonListEntry,
   type PersonListFieldKey,
 } from "@/lib/assessments/form-lists"
-import { formatFlexibleDate, formatMonth } from "@/lib/dates/format"
+import { formatFlexibleDate, formatMonth, formatDate } from "@/lib/dates/format"
 import { isPartialDate } from "@/lib/dates/partial-date"
 import {
   IN_PERSON_LABEL,
@@ -35,7 +35,6 @@ import {
   type QuestionNumberElement,
 } from "@/lib/assessments/question-numbers"
 import { monthYearStored } from "@/lib/dates/month-year"
-import { PRACTICE_TIMEZONE } from "@/lib/dates/practice-time"
 import { practitionerSectionLabels } from "@/lib/assessments/practitioner-section-letters"
 import { hasLetterSectionPrefix } from "@/lib/assessments/section-presentation"
 import {
@@ -103,27 +102,6 @@ function nonBlank(values: string[] | undefined): string[] {
 function hasStoredAnswer(element: FormElement, answers: FormAnswers): boolean {
   if (element.elementType === "note") return false
   return nonBlank(answers[element.elementKey]).length > 0
-}
-
-function formatDateAnswer(raw: string): string {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    const [year, month, day] = raw.split("-").map(Number)
-    const date = new Date(Date.UTC(year, month - 1, day, 12))
-    return date.toLocaleDateString("en-AU", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: PRACTICE_TIMEZONE,
-    })
-  }
-  const date = new Date(raw)
-  if (Number.isNaN(date.getTime())) return raw
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: PRACTICE_TIMEZONE,
-  })
 }
 
 function isListElement(element: FormElement): boolean {
@@ -342,7 +320,7 @@ function displayAnswer(
           : values[0]!,
       }
     case "date":
-      return { kind: "text", value: formatDateAnswer(values[0]) }
+      return { kind: "text", value: formatDate(values[0]) || values[0] }
     case "month_year": {
       const raw = values[0]!
       if ((INTAKE_ON_FILE_KEYS as readonly string[]).includes(element.elementKey)) {

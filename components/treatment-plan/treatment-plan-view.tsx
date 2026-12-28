@@ -19,24 +19,11 @@ import {
   optionLabel,
 } from "@/lib/treatment-plans/fields"
 import type { TreatmentPlanRow } from "@/lib/treatment-plans/types"
-import {
-  formatAttemptDate,
-  sortAttemptsChronologically,
-} from "@/lib/treatment-plans/format-attempt-date"
-
-function formatDisplayDate(value: string | null) {
-  if (!value) return ""
-  const date = new Date(value.includes("T") ? value : `${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
-}
+import { sortAttemptsChronologically } from "@/lib/treatment-plans/format-attempt-date"
+import { formatDate, formatFlexibleDateParts } from "@/lib/dates/format"
 
 function shownDate(value: string | null) {
-  const text = formatDisplayDate(value)
+  const text = formatDate(value)
   return text ? text : <EmptyValue />
 }
 
@@ -191,8 +178,8 @@ export function TreatmentPlanView({
                 <AnswerList
                   items={suicideAttempts.map((attempt) =>
                     attempt.notes
-                      ? `${formatAttemptDate(attempt)} — ${attempt.notes}`
-                      : formatAttemptDate(attempt),
+                      ? `${formatFlexibleDateParts(attempt)} — ${attempt.notes}`
+                      : formatFlexibleDateParts(attempt),
                   )}
                 />
               )
@@ -210,7 +197,7 @@ export function TreatmentPlanView({
                   href={`/clients/${clientId}/crisis-plan/${crisisPlanSummary.crisisPlanId}`}
                 >
                   Version {crisisPlanSummary.versionNumber} —{" "}
-                  {formatDisplayDate(crisisPlanSummary.dateOfPlan)}
+                  {formatDate(crisisPlanSummary.dateOfPlan)}
                 </ValueLink>
               ) : (
                 <EmptyValue />

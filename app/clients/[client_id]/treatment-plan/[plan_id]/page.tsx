@@ -30,14 +30,6 @@ import {
 } from "@/lib/medical-contacts/load"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 
-function formatVersionDate(value: Date) {
-  return value.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
-}
-
 export default async function TreatmentPlanViewPage({
   params,
   searchParams,
@@ -149,7 +141,7 @@ export default async function TreatmentPlanViewPage({
                     }`}
                   >
                     Version {version.versionNumber} —{" "}
-                    {formatVersionDate(version.createdAt)}
+                    {formatDate(version.createdAt)}
                     {version.isActive ? (
                       <span className="ml-2 font-medium text-foreground">
                         (Active)

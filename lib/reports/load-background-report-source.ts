@@ -14,6 +14,7 @@ import {
 import { loadLatestPractitionerStressorsResult } from "@/lib/assessments/load-stressors"
 import { sanitizeScreening } from "@/lib/client-background/interview-history"
 import { loadClientBackground, loadLatestBackgroundSelfReport, loadReasonSupport } from "@/lib/client-background/load"
+import { practiceDayOf } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 import { pickApprovalForReportDate } from "@/lib/funding/referral"
 import {
@@ -21,10 +22,6 @@ import {
   type BackgroundReportReferralInfo,
   type BackgroundReportSource,
 } from "@/lib/reports/generate-background-report"
-
-function isoDate(value: Date): string {
-  return value.toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" })
-}
 
 function referralSourceValue(
   value: string | null | undefined
@@ -96,7 +93,7 @@ export async function loadBackgroundReportSource({
         status: row.status,
         startedAt: row.startedAt.toISOString(),
         completedAt: row.completedAt ? row.completedAt.toISOString() : null,
-        date: isoDate(at),
+        date: practiceDayOf(at),
         screeningJson: row.screeningJson,
       },
     ]
@@ -192,12 +189,12 @@ export async function loadBackgroundReportSource({
     screening,
     screeningFromIncomplete: chosen.writtenFromIncomplete,
     interviews,
-    selfReportDate: selfReport ? isoDate(new Date(selfReport.assessmentDate)) : null,
+    selfReportDate: selfReport ? practiceDayOf(selfReport.assessmentDate) : null,
     numberOfChildren: selfReport?.answers.familyHome.numberOfChildren ?? null,
     referral,
     latestStressors: latestStressors
       ? {
-          assessmentDate: isoDate(latestStressors.assessmentDate),
+          assessmentDate: practiceDayOf(latestStressors.assessmentDate),
           answers: latestStressors.answers,
         }
       : null,

@@ -1,19 +1,32 @@
 import Link from "next/link"
 
-import { buildCalendarUrl, getMonthGridDays, parseDateString } from "@/lib/calendar/dates"
+import { buildCalendarUrl, getMonthGridDays } from "@/lib/calendar/dates"
 import {
   formatAppointmentClientName,
   groupAppointmentsByDate,
 } from "@/lib/calendar/time-slots"
 import type { CalendarAppointment } from "@/lib/appointments/load"
 import { todayDateString } from "@/lib/appointments/format"
+import { formatDayOfMonth, WEEKDAY_LABELS, WEEKDAY_LETTERS } from "@/lib/dates/format"
 import { cn } from "@/lib/utils"
 
-const WEEKDAY_LABELS_FULL = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-const WEEKDAY_LABELS_SHORT = ["M", "Tu", "W", "Th", "F", "Sa", "Su"]
 const MOBILE_VISIBLE_APPOINTMENTS = 2
 const DESKTOP_VISIBLE_APPOINTMENTS = 4
 const MIN_ROW_HEIGHT_REM = 3.5
+
+/** Pixel heights of a day cell's parts, from the classes below: padding, day number, one name, the gap, "+N more". */
+const PHONE_CELL = { frame: 8 + 24 + 4, item: 17, gap: 2, more: 15 }
+const WIDE_CELL = { frame: 16 + 28 + 4, item: 18, gap: 2, more: 16 }
+
+/** A week row is tall enough for its busiest day's names and its "+N more" on a phone and a computer, so nothing is cut off unseen. */
+function weekRowRem(counts: number[], visible: number, cell: typeof PHONE_CELL): number {
+  const busiest = Math.max(0, ...counts)
+  if (busiest === 0) return MIN_ROW_HEIGHT_REM
+  const shown = Math.min(busiest, visible)
+  const px =
+    cell.frame + shown * cell.item + (shown - 1) * cell.gap + (busiest > visible ? cell.gap + cell.more : 0) + 2
+  return Math.max(MIN_ROW_HEIGHT_REM, px / 16)
+}
 
 export function CalendarMonthView({
   anchorDate,
@@ -28,12 +41,20 @@ export function CalendarMonthView({
   const appointmentsByDate = groupAppointmentsByDate(appointments)
   const today = todayDateString()
   const weekRowCount = gridDays.length / 7
-  const gridMinHeightRem = weekRowCount * MIN_ROW_HEIGHT_REM
+  const weekCounts = Array.from({ length: weekRowCount }, (_, week) =>
+    gridDays.slice(week * 7, week * 7 + 7).map(({ date }) => appointmentsByDate.get(date)?.length ?? 0)
+  )
+  const rowRems = weekCounts.map((counts) =>
+    Math.max(
+      weekRowRem(counts, MOBILE_VISIBLE_APPOINTMENTS, PHONE_CELL),
+      weekRowRem(counts, DESKTOP_VISIBLE_APPOINTMENTS, WIDE_CELL)
+    )
+  )
 
   return (
     <div className="flex h-[calc(100dvh-200px)] flex-col overflow-hidden rounded-lg border bg-background sm:h-[calc(100dvh-280px)]">
       <div className="grid shrink-0 grid-cols-7 border-b bg-muted/40 text-xs font-medium text-muted-foreground">
-        {WEEKDAY_LABELS_FULL.map((label, index) => (
+        {WEEKDAY_LABELS.map((label, index) => (
           <div
             key={label}
             className={cn(
@@ -41,7 +62,7 @@ export function CalendarMonthView({
               index === 0 && "border-l-0"
             )}
           >
-            <span className="sm:hidden">{WEEKDAY_LABELS_SHORT[index]}</span>
+            <span className="sm:hidden">{WEEKDAY_LETTERS[index]}</span>
             <span className="hidden sm:inline">{label}</span>
           </div>
         ))}
@@ -50,14 +71,14 @@ export function CalendarMonthView({
         <div
           className="grid h-full min-h-0 grid-cols-7"
           style={{
-            gridTemplateRows: `repeat(${weekRowCount}, minmax(${MIN_ROW_HEIGHT_REM}rem, 1fr))`,
-            minHeight: `${gridMinHeightRem}rem`,
+            gridTemplateRows: rowRems.map((rem) => `minmax(${rem}rem, 1fr)`).join(" "),
+            minHeight: `${rowRems.reduce((total, rem) => total + rem, 0)}rem`,
           }}
         >
           {gridDays.map(({ date, inMonth }, index) => {
             const dayAppointments = appointmentsByDate.get(date) ?? []
             const isToday = date === today
-            const dayNumber = parseDateString(date).getDate()
+            const dayNumber = formatDayOfMonth(date)
             const mobileVisible = dayAppointments.slice(
               0,
               MOBILE_VISIBLE_APPOINTMENTS

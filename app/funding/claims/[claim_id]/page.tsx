@@ -14,12 +14,7 @@ import {
 import { SectionCard } from "@/components/shared/section-card"
 import { getClaimById } from "@/lib/actions/funding"
 import {
-  formatAppointmentDate,
-  formatAppointmentTime,
-} from "@/lib/appointments/format"
-import {
   formatApprovalProgress,
-  formatDisplayDate,
   formatMedicareExpiry,
   formatMedicareCardDisplay,
   isInsurerClaim,
@@ -34,6 +29,7 @@ import {
   ValueLink,
 } from "@/components/shared/details"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
 
 function shown(value: string | null | undefined) {
   const trimmed = value?.trim()
@@ -42,7 +38,7 @@ function shown(value: string | null | undefined) {
 
 function shownDate(value: string | null | undefined) {
   if (!value?.trim()) return <EmptyValue />
-  return formatDisplayDate(value)
+  return formatDate(value)
 }
 
 export default async function ClaimDetailPage({
@@ -174,7 +170,7 @@ export default async function ClaimDetailPage({
               key: approval.fundingApprovalId,
               href: `/funding/approvals/${approval.fundingApprovalId}`,
               cells: {
-                start: formatDisplayDate(approval.startDate),
+                start: formatDate(approval.startDate) || "—",
                 type: approval.approvalTypeName ?? "—",
                 sessions: formatApprovalProgress(
                   approval.appointmentsAttended,
@@ -204,8 +200,8 @@ export default async function ClaimDetailPage({
               key: appointment.appointmentId,
               href: `/appointments/${appointment.appointmentId}`,
               cells: {
-                date: formatAppointmentDate(appointment.appointmentDate),
-                time: formatAppointmentTime(appointment.appointmentTime),
+                date: formatDateWithWeekday(appointment.appointmentDate),
+                time: formatTime(appointment.appointmentTime),
                 location: appointment.location?.trim() || "—",
                 status: {
                   status: appointment.status,
@@ -232,9 +228,7 @@ export default async function ClaimDetailPage({
               key: report.simpleReportId,
               href: `/clients/${claim.clientId}/reports/${report.simpleReportId}`,
               cells: {
-                date: formatDisplayDate(
-                  report.createdAt.toISOString().slice(0, 10),
-                ),
+                date: formatDate(report.createdAt),
                 report: formatReportType(report.reportTypeName),
                 status: {
                   status:

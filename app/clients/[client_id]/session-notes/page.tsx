@@ -12,15 +12,11 @@ import { clients } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { emptyList } from "@/lib/ui/message-words"
-import {
-  asqListStatus,
-  formatSessionNoteDate,
-  formatSessionNoteTime,
-  psqListStatus,
-} from "@/lib/session-notes/format"
+import { asqListStatus, psqListStatus } from "@/lib/session-notes/format"
 import { loadSessionNotesForPractice } from "@/lib/session-notes/load"
 import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 
 export default async function ClientSessionNotesPage({
   params,
@@ -88,8 +84,8 @@ export default async function ClientSessionNotesPage({
             key: note.sessionNoteId,
             href: `/session-notes/${note.sessionNoteId}`,
             cells: {
-              date: formatSessionNoteDate(note.sessionDate),
-              time: formatSessionNoteTime(note.sessionTime),
+              date: formatDateWithWeekday(note.sessionDate),
+              time: formatTime(note.sessionTime) || "—",
               status: {
                 status: note.status,
                 statusMap: SESSION_NOTE_STATUS_CONFIG,

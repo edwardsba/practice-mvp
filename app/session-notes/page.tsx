@@ -10,14 +10,10 @@ import {
   SESSION_NOTE_FILTER_VALUES,
   type SessionNoteFilter,
 } from "@/lib/session-notes/constants"
-import {
-  asqListStatus,
-  formatSessionNoteDate,
-  formatSessionNoteTime,
-  psqListStatus,
-} from "@/lib/session-notes/format"
+import { asqListStatus, psqListStatus } from "@/lib/session-notes/format"
 import { loadSessionNotesForPractice } from "@/lib/session-notes/load"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 
 function parseFilter(value: string | undefined): SessionNoteFilter {
   if (
@@ -73,8 +69,8 @@ export default async function SessionNotesPage({
                 preferredName: note.clientPreferredName,
                 lastName: note.clientLastName,
               }),
-              date: formatSessionNoteDate(note.sessionDate),
-              time: formatSessionNoteTime(note.sessionTime),
+              date: formatDateWithWeekday(note.sessionDate),
+              time: formatTime(note.sessionTime) || "—",
               status: {
                 status: note.status,
                 statusMap: SESSION_NOTE_STATUS_CONFIG,

@@ -9,6 +9,7 @@ import {
   WORK_STATUS_LABELS,
   type WorkStatus,
 } from "@/lib/client-background/types"
+import { formatDate } from "@/lib/dates/format"
 
 export type BackgroundPanelSummary = {
   relationship: string
@@ -413,13 +414,8 @@ function formatHistoryRow(data: ClientBackgroundData): string {
 
 function formatIntakeRow(data: ClientBackgroundData): string {
   if (!data.backgroundCapturedAt) return "Not yet completed"
-  const date = new Date(data.backgroundCapturedAt)
-  if (Number.isNaN(date.getTime())) return "Completed"
-  const label = date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
+  const label = formatDate(data.backgroundCapturedAt)
+  if (!label) return "Completed"
   return `Completed ${label}`
 }
 

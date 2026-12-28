@@ -17,10 +17,10 @@ import {
   formatOrganisationAddress,
   formatProfessionalName,
 } from "@/lib/contacts/format"
-import { formatDisplayDate } from "@/lib/funding/format"
 import { formatAustralianPhone } from "@/lib/format/phone"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { formatDate } from "@/lib/dates/format"
 
 function shown(value: string | null | undefined) {
   const trimmed = value?.trim()
@@ -163,7 +163,7 @@ export function ProfessionalDetails({
               href: `/clients/${referral.clientId}`,
               cells: {
                 date: referral.dateStart
-                  ? formatDisplayDate(referral.dateStart)
+                  ? formatDate(referral.dateStart)
                   : "—",
                 client: `${clientNameOnScreen({ firstName: referral.clientFirstName, preferredName: referral.clientPreferredName, lastName: referral.clientLastName })}`,
                 approval: referral.approvalTypeName ?? "—",

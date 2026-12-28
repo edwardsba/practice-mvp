@@ -9,7 +9,7 @@ import {
   type ExportSessionNotesState,
 } from "@/app/session-notes/actions"
 import { Button } from "@/components/shared/buttons"
-import { formatSessionNoteDate } from "@/lib/session-notes/format"
+import { formatDateWithWeekday } from "@/lib/dates/format"
 
 const initialState: ExportSessionNotesState = {}
 
@@ -47,7 +47,7 @@ export function ExportSessionNotesButton({ clientId }: { clientId: string }) {
                   rel="noopener noreferrer"
                   className="text-sm text-primary hover:underline"
                 >
-                  {formatSessionNoteDate(link.sessionDate)}
+                  {formatDateWithWeekday(link.sessionDate)}
                 </a>
               </li>
             ))}

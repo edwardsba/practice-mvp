@@ -13,6 +13,7 @@ import type {
   EmergencyContactRow,
   MultiSelectSectionJson,
 } from "@/lib/crisis-plans/types"
+import { formatDate } from "@/lib/dates/format"
 
 export type CrisisPlanPdfData = {
   clientName: string
@@ -30,16 +31,6 @@ export type CrisisPlanPdfData = {
   getBetter: string[]
   unwell: string[]
   crisisResponse: string[]
-}
-
-function formatPdfDate(value: string) {
-  const date = new Date(value.includes("T") ? value : `${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
 }
 
 function sectionItems(
@@ -61,7 +52,7 @@ export function buildCrisisPlanPdfData(
 
   return {
     clientName,
-    dateOfPlan: formatPdfDate(plan.dateOfPlan),
+    dateOfPlan: formatDate(plan.dateOfPlan),
     contacts: contacts.map((contact) => ({
       role: contact.role ?? "",
       name: contact.name,

@@ -9,6 +9,7 @@ import {
   relationshipPanelTitle,
   yearOf,
 } from "@/lib/client-background/relationship-panel-display"
+import { todayDateString } from "@/lib/dates/practice-time"
 import { personAge } from "@/lib/reports/background-report-prose"
 import {
   ARRANGEMENT_TYPE_LABELS,
@@ -74,7 +75,7 @@ export function personInfoGroups(
   person: RelationshipRecord,
   options?: { asOf?: string }
 ): InfoGroup[] {
-  const asOf = options?.asOf ?? new Date().toISOString().slice(0, 10)
+  const asOf = options?.asOf ?? todayDateString()
   const age = person.dateOfBirth.trim() ? personAge(person.dateOfBirth, asOf) : null
   const born = yearOf(person.dateOfBirth)
   const dob =

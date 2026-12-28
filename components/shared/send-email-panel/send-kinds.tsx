@@ -42,7 +42,6 @@ import {
   DEFAULT_BACKGROUND_QUESTIONNAIRE_BUTTON_LABEL,
   DEFAULT_WELCOME_BUTTON_LABEL,
   EMAIL_TEMPLATE_VARIABLE_CHIPS,
-  formatQuestionnaireExpiryDate,
   QUESTIONNAIRE_LINK_VARIABLE,
   resolveTemplate,
   unfilledTemplatePlaceholders,
@@ -57,6 +56,7 @@ import {
   type TreatmentPlanEmailVariables,
 } from "@/lib/email/treatment-plan-templates"
 import { UserMessage, messageForUser } from "@/lib/ui/user-message"
+import { formatDate } from "@/lib/dates/format"
 export type SendKindId =
   | "communication"
   | "treatment_plan"
@@ -600,7 +600,7 @@ async function sendWithQuestionnaireLink(
   const resolvedVariables: QuestionnaireEmailTemplateVariables = {
     ...appointmentVariables,
     ...linkData.templateVariables,
-    expiry_date: formatQuestionnaireExpiryDate(new Date(linkData.expires_at)),
+    expiry_date: formatDate(linkData.expires_at),
   }
 
   const buttonLabel =

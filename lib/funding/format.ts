@@ -1,3 +1,4 @@
+import { addMonthsToDate } from "@/lib/dates/practice-time"
 import { formatMonth } from "@/lib/dates/format"
 
 export const APPROVAL_STATUSES = [
@@ -152,19 +153,5 @@ export function addMonthsToDateString(
   months: number | null | undefined
 ): string | null {
   if (!startDate || !months) return null
-  const date = new Date(`${startDate}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return null
-  date.setMonth(date.getMonth() + months)
-  return date.toISOString().slice(0, 10)
-}
-
-export function formatDisplayDate(value: string | null | undefined) {
-  if (!value?.trim()) return "—"
-  const date = new Date(`${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
+  return addMonthsToDate(startDate, months) || null
 }

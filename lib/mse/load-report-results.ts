@@ -11,6 +11,7 @@ import {
 import { db } from "@/lib/db"
 import { MSE_ELEMENT_KEY_TO_FIELD } from "@/lib/mse/session-note-sentence"
 import type { MseReportResultRow } from "@/lib/reports/snapshot"
+import { plainDateOf } from "@/lib/dates/practice-time"
 
 async function buildMseRowsFromInstances(
   instances: {
@@ -26,7 +27,7 @@ async function buildMseRowsFromInstances(
       row.assessmentInstanceId,
       typeof row.sessionDate === "string"
         ? row.sessionDate
-        : row.sessionDate.toISOString().slice(0, 10),
+        : plainDateOf(row.sessionDate),
     ])
   )
 
@@ -80,7 +81,7 @@ async function buildMseRowsFromInstances(
         dateByInstance.get(instance.assessmentInstanceId) ??
         (typeof instance.sessionDate === "string"
           ? instance.sessionDate
-          : instance.sessionDate.toISOString().slice(0, 10))
+          : plainDateOf(instance.sessionDate))
       return {
         date,
         fields: fieldsByInstance.get(instance.assessmentInstanceId) ?? {},
@@ -97,8 +98,8 @@ export async function loadMseResultsForDateRange(
   rangeStart: Date,
   rangeEnd: Date
 ): Promise<MseReportResultRow[]> {
-  const startDate = rangeStart.toISOString().slice(0, 10)
-  const endDate = rangeEnd.toISOString().slice(0, 10)
+  const startDate = plainDateOf(rangeStart)
+  const endDate = plainDateOf(rangeEnd)
 
   const instances = await db
     .select({

@@ -28,29 +28,16 @@ import {
   APPOINTMENT_MODE_LABELS,
   type AppointmentMode,
 } from "@/lib/appointments/constants"
-import {
-  formatAppointmentTime,
-  formatAutomationTimestamp,
-} from "@/lib/appointments/format"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import { getAppointmentDetails } from "@/lib/actions/appointments"
-import { PRACTICE_TIMEZONE } from "@/lib/dates/practice-time"
 import { WELCOME_TEMPLATE_KEY } from "@/lib/email/templates"
-import { formatApprovalProgress, formatDisplayDate } from "@/lib/funding/format"
+import { formatApprovalProgress } from "@/lib/funding/format"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { formatDate, formatDateTime, formatTime } from "@/lib/dates/format"
 
 export type AppointmentDetailsData = NonNullable<
   Awaited<ReturnType<typeof getAppointmentDetails>>
 >
-
-function formatWelcomeSentDate(value: Date | string): string {
-  const date = value instanceof Date ? value : new Date(value)
-  if (Number.isNaN(date.getTime())) return String(value)
-  const datePart = date.toLocaleDateString("en-CA", {
-    timeZone: PRACTICE_TIMEZONE,
-  })
-  return formatDisplayDate(datePart)
-}
 
 function welcomeSendBlockedReason(
   details: AppointmentDetailsData,
@@ -64,7 +51,7 @@ function welcomeSendBlockedReason(
 }
 
 function formatAppointmentDateTime(date: string, time: string): string {
-  return `${formatDisplayDate(date)} at ${formatAppointmentTime(time)}`
+  return `${formatDate(date)} at ${formatTime(time)}`
 }
 
 export function AppointmentDetails({
@@ -283,9 +270,7 @@ export function AppointmentDetails({
                       appointment.appointmentsAttended ?? 0,
                       appointment.appointmentsApproved,
                     ),
-                    start: formatDisplayDate(
-                      appointment.fundingApprovalStartDate,
-                    ),
+                    start: formatDate(appointment.fundingApprovalStartDate) || "—",
                   },
                 },
               ]}
@@ -307,7 +292,7 @@ export function AppointmentDetails({
             {appointment.cancelledAt ? (
               <DetailLine
                 label="Cancelled"
-                value={`${formatAutomationTimestamp(appointment.cancelledAt)}${
+                value={`${formatDateTime(appointment.cancelledAt)}${
                   appointment.cancellationSource
                     ? ` (${appointment.cancellationSource})`
                     : ""
@@ -321,7 +306,7 @@ export function AppointmentDetails({
               label="Reminder"
               value={
                 appointment.reminderSentAt
-                  ? `Reminder sent: ${formatAutomationTimestamp(appointment.reminderSentAt)}`
+                  ? `Reminder sent: ${formatDateTime(appointment.reminderSentAt)}`
                   : "Reminder not yet sent"
               }
             />
@@ -329,7 +314,7 @@ export function AppointmentDetails({
               label="Pre-session battery"
               value={
                 appointment.preSessionBatterySentAt
-                  ? `Pre-session battery sent: ${formatAutomationTimestamp(appointment.preSessionBatterySentAt)}`
+                  ? `Pre-session battery sent: ${formatDateTime(appointment.preSessionBatterySentAt)}`
                   : "Pre-session battery not yet sent"
               }
               action={
@@ -346,7 +331,7 @@ export function AppointmentDetails({
               label="Post-session feedback"
               value={
                 appointment.postSessionSentAt
-                  ? `Post-session feedback sent: ${formatAutomationTimestamp(appointment.postSessionSentAt)}`
+                  ? `Post-session feedback sent: ${formatDateTime(appointment.postSessionSentAt)}`
                   : "Post-session feedback not yet sent"
               }
             />
@@ -355,7 +340,7 @@ export function AppointmentDetails({
                 label="Welcome email"
                 value={
                   current.welcomeEmailSentAt
-                    ? `Sent ${formatWelcomeSentDate(current.welcomeEmailSentAt)}`
+                    ? `Sent ${formatDate(current.welcomeEmailSentAt)}`
                     : "Not sent"
                 }
                 action={

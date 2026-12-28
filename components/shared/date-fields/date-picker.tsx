@@ -175,6 +175,7 @@ export function DatePicker({
   id,
   anchor,
   labelledBy,
+  labelShown,
   value,
   min,
   max,
@@ -187,6 +188,8 @@ export function DatePicker({
   anchor: HTMLElement
   /** The field's label, which names the picker too. */
   labelledBy: string
+  /** The label is shown above the box, so a picker opened above goes above it too. */
+  labelShown: boolean
   value: string
   min?: string
   max?: string
@@ -247,11 +250,13 @@ export function DatePicker({
       const viewport = window.visualViewport
       const screen = { width: viewport?.width ?? window.innerWidth, height: viewport?.height ?? window.innerHeight }
       const height = panel.scrollHeight
-      let next = placePicker(anchor.getBoundingClientRect(), height, screen)
+      const label = labelShown ? document.getElementById(labelledBy) : null
+      const placeNow = () => placePicker(anchor.getBoundingClientRect(), height, screen, label?.getBoundingClientRect().top)
+      let next = placeNow()
       if (next.side === "neither" && !scrolledFor.current) {
         scrolledFor.current = true
         ;(anchor.closest<HTMLElement>("[data-date-field]") ?? anchor).scrollIntoView({ block: "start" })
-        next = placePicker(anchor.getBoundingClientRect(), height, screen)
+        next = placeNow()
       }
       setPlace((current) =>
         current &&
@@ -272,7 +277,7 @@ export function DatePicker({
       window.removeEventListener("scroll", measure, true)
       window.visualViewport?.removeEventListener("resize", measure)
     }
-  }, [anchor, view, month])
+  }, [anchor, labelShown, labelledBy, view, month])
 
   function showMonth(date: string) {
     setMonth(monthStart(date))

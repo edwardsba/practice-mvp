@@ -216,6 +216,7 @@ export function DateField({
           id={pickerId}
           anchor={anchor}
           labelledBy={labelId}
+          labelShown={!hideLabel}
           value={current}
           min={effectiveMin}
           max={max}

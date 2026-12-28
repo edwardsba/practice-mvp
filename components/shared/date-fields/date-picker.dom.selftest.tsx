@@ -713,6 +713,36 @@ async function main() {
   check("at least 288 px, never past the edge", placePicker({ top: 0, bottom: 44, left: 300, width: 60 }, 300, screen), { top: 48, left: 375 - 8 - 288, right: 8, width: 288, maxHeight: 667 - 44 - 12, side: "below" })
   check("at most 360 px", placePicker({ top: 0, bottom: 44, left: 20, width: 900 }, 300, { width: 1200, height: 900 }).width, PICKER_MAX_WIDTH_PX)
   check("on a 320 px screen it fits", placePicker({ top: 0, bottom: 44, left: 16, width: 400 }, 300, { width: 320, height: 568 }).width, 320 - PICKER_EDGE_PX * 2)
+  const nearBottom = { top: 500, bottom: 544, left: 16, width: 343 }
+  check("above: over the whole field, 4 px above the label", placePicker(nearBottom, 400, screen, 476), { top: 476 - 4 - 400, left: 16, right: 16, width: 343, maxHeight: 476 - 4 - 8, side: "above" })
+  check("above with a hidden label: 4 px above the box", placePicker(nearBottom, 400, screen), { top: 500 - 4 - 400, left: 16, right: 16, width: 343, maxHeight: 500 - 4 - 8, side: "above" })
+  const roomOverBoxOnly = { top: 420, bottom: 464, left: 16, width: 343 }
+  check("room above the box but not above the label is neither", placePicker(roomOverBoxOnly, 400, screen, 396).side, "neither")
+  check("the same with a hidden label fits above the box", placePicker(roomOverBoxOnly, 400, screen).side, "above")
+
+  // In the page: opened above, the picker ends 4 px above the label, or above the box when the label is hidden.
+  const rect = HTMLElement.prototype.getBoundingClientRect
+  const restoreHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight")
+  const at = (top: number, bottom: number) => ({ top, bottom, left: 16, right: 359, width: 343, height: bottom - top, x: 16, y: top, toJSON() {} }) as DOMRect
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+    if (this.hasAttribute("data-date-box")) return at(nearBottom.top, nearBottom.bottom)
+    if (this.id.endsWith("-label")) return at(476, 496)
+    return rect.call(this)
+  }
+  Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => 400 })
+  Object.defineProperty(window, "innerHeight", { configurable: true, value: 667 })
+  for (const [kind, labelHidden, bottomEdge] of [["a shown label", false, 476], ["a hidden label", true, 500]] as const) {
+    close = await mount(<DateField id="near_bottom" label="Review date" defaultValue="2027-02-15" hideLabel={labelHidden} />)
+    await open()
+    const pickerBottom = parseFloat(picker()!.style.top) + 400
+    check(`opened above with ${kind}, it ends 4 px above it`, [pickerBottom, bottomEdge - pickerBottom], [bottomEdge - 4, 4])
+    await press(document.activeElement!, "Escape")
+    await close()
+  }
+  HTMLElement.prototype.getBoundingClientRect = rect
+  if (innerHeight) Object.defineProperty(window, "innerHeight", innerHeight)
+  if (restoreHeight) Object.defineProperty(HTMLElement.prototype, "scrollHeight", restoreHeight)
+  else delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight
 
   // --- 2,000 random runs across the three zones ----------------------------------------------
   await randomRuns()

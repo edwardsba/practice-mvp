@@ -582,13 +582,13 @@ async function main() {
 
   // A confirm pop-up and a second panel still give focus back where they did.
   function Others() {
-    const [confirm, setConfirm] = useState(false)
+    const [confirmOpen, setConfirm] = useState(false)
     const [second, setSecond] = useState(false)
     return (
       <SidePanel title="First panel" onDismiss={() => {}}>
         <button type="button" onClick={() => setConfirm(true)}>Remove line</button>
         <button type="button" onClick={() => setSecond(true)}>Open more</button>
-        <ConfirmDialog open={confirm} onOpenChange={setConfirm} title="Remove this line?" confirmLabel="Remove" onConfirm={() => setConfirm(false)} />
+        <ConfirmDialog open={confirmOpen} onOpenChange={setConfirm} title="Remove this line?" confirmLabel="Remove" onConfirm={() => setConfirm(false)} />
         {second ? (
           <SidePanel title="Second panel" onDismiss={() => setSecond(false)}>
             <p>More</p>

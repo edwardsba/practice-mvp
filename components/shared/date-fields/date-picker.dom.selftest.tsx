@@ -5,11 +5,12 @@
  * TZ=America/Los_Angeles, and checks all three give the same answers.
  */
 
-import { show, tap } from "@/lib/testing/real-dom"
+import { drag, settle, show, tap } from "@/lib/testing/real-dom"
 
 import assert from "node:assert/strict"
-import { execFileSync } from "node:child_process"
+import { execFile } from "node:child_process"
 import { join } from "node:path"
+import { promisify } from "node:util"
 
 if (typeof globalThis.requestAnimationFrame !== "function") {
   globalThis.requestAnimationFrame = (callback: FrameRequestCallback) =>
@@ -18,7 +19,7 @@ if (typeof globalThis.requestAnimationFrame !== "function") {
 if (typeof window.scrollTo !== "function") window.scrollTo = () => {}
 if (typeof HTMLElement.prototype.scrollIntoView !== "function") HTMLElement.prototype.scrollIntoView = () => {}
 
-import { act, useState } from "react"
+import { act, useLayoutEffect, useState } from "react"
 
 import { ElementControl } from "@/components/assessments/form/element-control"
 import { DateField, DateOfBirthField, DateRangeField, DateTimeField, FlexibleDateField } from "@/components/shared/date-fields"
@@ -32,12 +33,13 @@ import {
 } from "@/components/shared/date-fields/picker-place"
 import { SaveForm } from "@/components/shared/save-form"
 import { SidePanel } from "@/components/shared/side-panel"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import type { FormElement } from "@/lib/assessments/form-rules"
 import { formatDateWithWeekday, formatMonth, WEEKDAY_LABELS } from "@/lib/dates/format"
 import { daysInMonth } from "@/lib/dates/partial-date"
 import { addDaysToDate, currentPracticeYear, readDateValue, todayDateString } from "@/lib/dates/practice-time"
 import { RANGE_END_BEFORE_START } from "@/lib/dates/range"
-import { fieldDateEmptyLook } from "@/lib/ui/field-look"
+import { datePickerBodyLook, fieldDateEmptyLook } from "@/lib/ui/field-look"
 
 const ZONES = ["UTC", "Australia/Sydney", "America/Los_Angeles"]
 const answers: string[] = []
@@ -78,12 +80,10 @@ function shownMonth() {
 }
 async function press(target: Element, key: string) {
   await act(async () => {
-    target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
-  })
-}
-async function settle() {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+    target.dispatchEvent(event)
+    // A browser presses a focused button on Enter or Space.
+    if (!event.defaultPrevented && (key === "Enter" || key === " ") && target instanceof HTMLButtonElement) target.click()
   })
 }
 function nameOf(element: HTMLElement) {
@@ -141,6 +141,15 @@ async function main() {
   check("nothing can be typed", document.querySelectorAll('input:not([type="hidden"]), textarea').length, 0)
   check("box name is the label and the date", nameOf(box()), "Date of plan Mon, 15 Feb 2027")
   check("box acts as a button that opens a picker", [box().getAttribute("role"), box().getAttribute("aria-expanded")], ["combobox", "false"])
+  await open()
+  const controlled = document.getElementById(box().getAttribute("aria-controls") ?? "")
+  check("the box says what it opens, and it is that", [box().getAttribute("aria-haspopup"), controlled?.getAttribute("role"), picker()!.contains(controlled)], ["listbox", "listbox", true])
+  check("the picker's name is the field's label", nameOf(picker()!), "Date of plan")
+  await tap(heading())
+  const yearList = document.getElementById(box().getAttribute("aria-controls") ?? "")
+  check("in the years the box controls the year list", [yearList?.getAttribute("role"), yearList?.getAttribute("aria-label")], ["listbox", "Years"])
+  await press(document.activeElement!, "Escape")
+  await settle()
   check("hint stays", document.body.textContent!.includes("When the plan was made."), true)
   await close()
 
@@ -264,16 +273,38 @@ async function main() {
   await close()
 
   // Weeks: a four-, five- and six-week month, both daylight saving changes, 31 Dec to 1 Jan.
-  for (const [month, weeks] of [["2027-02-10", 4], ["2027-03-10", 5], ["2027-08-10", 6], ["2027-04-04", 5], ["2027-10-03", 5], ["2026-12-31", 5]] as const) {
+  // Always six weeks, so the picker's height never changes; the extra days are the next month's.
+  for (const [month, ownWeeks] of [["2027-02-10", 4], ["2027-03-10", 5], ["2027-08-10", 6], ["2027-04-04", 5], ["2027-10-03", 5], ["2026-12-31", 5]] as const) {
     close = await mount(<Single initial={month} />)
     await open()
-    check(`${formatMonth(month)} shows ${weeks} weeks`, weeksShown(), weeks)
+    check(`${formatMonth(month)} (${ownWeeks} weeks of its own) shows six weeks`, weeksShown(), 6)
+    check(`${formatMonth(month)} sits in the fixed-height body`, picker()!.querySelector("[data-picker-body]")?.className, datePickerBodyLook)
+    const nextMonth = addDaysToDate(`${month.slice(0, 7)}-01`, 32).slice(0, 7)
+    const after = [...picker()!.querySelectorAll<HTMLElement>("[data-date]")].map((day) => day.getAttribute("data-date")!).filter((date) => date.slice(0, 7) > month.slice(0, 7))
+    check(`${formatMonth(month)} fills with next month's days`, [after.length > 0, after.every((date) => date.slice(0, 7) === nextMonth)], [true, true])
     const inMonth = [...picker()!.querySelectorAll<HTMLElement>("[data-in-month]")].map((td) => td.getAttribute("data-date"))
     const parts = readDateValue(month)!
     check(`${formatMonth(month)} shows each of its days once`, [inMonth.length, new Set(inMonth).size], [daysInMonth(parts.year, parts.month), daysInMonth(parts.year, parts.month)])
     await press(document.activeElement!, "Escape")
     await close()
   }
+
+  // The same height in the days, the years and the months, and next month's grey days can be picked.
+  changes = []
+  close = await mount(<Single initial="2027-02-10" onChange={(value) => changes.push(value)} />)
+  await open()
+  const bodyIn = () => picker()!.querySelector("[data-picker-body]")?.className
+  const daysBody = bodyIn()
+  await tap(heading())
+  const yearsBody = bodyIn()
+  await tap([...picker()!.querySelectorAll<HTMLElement>("[role=option]")].find((option) => option.textContent === "2027")!)
+  const monthsBody = bodyIn()
+  check("the days, years and months lists are the same height", [daysBody, yearsBody, monthsBody], [datePickerBodyLook, datePickerBodyLook, datePickerBodyLook])
+  await tap([...picker()!.querySelectorAll<HTMLElement>("[role=option]")].find((option) => option.textContent === "Feb")!)
+  check("a grey day of next month in the sixth week", [cell("2027-03-14")?.hasAttribute("data-in-month"), weeksShown()], [false, 6])
+  await tap(cell("2027-03-14")!)
+  check("and it can be picked", [changes, pickers()], [["2027-03-14"], 0])
+  await close()
 
   // Keyboard.
   changes = []
@@ -330,6 +361,16 @@ async function main() {
   check("a tap outside closes the picker and does nothing else", [pickers(), outsideTaps, box().textContent], [0, 0, "Mon, 15 Feb 2027"])
   await tap(buttonIn(document, "Elsewhere")!)
   check("the next tap works as normal", outsideTaps, 1)
+  await open()
+  await tap(buttonIn(document, "Elsewhere")!, { hold: 1000 })
+  check("a tap outside held for a second does nothing else either", [pickers(), outsideTaps], [0, 1])
+  await tap(buttonIn(document, "Elsewhere")!)
+  check("and the next tap works", outsideTaps, 2)
+  await open()
+  await drag(buttonIn(document, "Elsewhere")!)
+  check("dragging the page closes the picker", pickers(), 0)
+  await tap(buttonIn(document, "Elsewhere")!)
+  check("a tap straight after a drag works", outsideTaps, 3)
   await open()
   await tap(box())
   await settle()
@@ -480,11 +521,95 @@ async function main() {
   check("a tap outside in a side panel closes only the picker", [pickers(), document.querySelectorAll('[role="dialog"]').length], [0, 1])
   check("closing the picker without choosing isn't a change", document.body.textContent!.includes("Discard"), false)
   await open()
+  await tap(buttonIn(document, "Close")!, { hold: 1000 })
+  check("a tap on × held for a second closes only the picker", [pickers(), document.querySelectorAll('[role="dialog"]').length, document.body.textContent!.includes("Panel closed")], [0, 1, false])
+  await open()
   await tap(cell("2027-02-16")!)
   await settle()
   await press(box(), "Escape")
   await settle()
   check("a changed date counts as a change", [document.querySelectorAll('[role="dialog"]').length >= 1, document.body.textContent!.includes("Discard")], [true, true])
+  await close()
+
+  // --- Focus comes back to the box, in a first and a second side panel ---------------------
+  for (const depth of ["first", "second"] as const) {
+    function Panels() {
+      const [value, setValue] = useState("2027-02-15")
+      const [open, setOpen] = useState(true)
+      const field = (
+        <>
+          <p data-outside="">Somewhere else in the panel</p>
+          <DateField id="panel_date" label="Date completed" value={value} onChange={setValue} />
+        </>
+      )
+      if (!open) return <p>Panel closed</p>
+      return (
+        <>
+          <SidePanel title="First panel" dirty={depth === "first" && value !== "2027-02-15"} onDismiss={() => setOpen(false)}>
+            {depth === "first" ? field : <p>Under the second panel</p>}
+          </SidePanel>
+          {depth === "second" ? (
+            <SidePanel title="Second panel" dirty={value !== "2027-02-15"} onDismiss={() => setOpen(false)}>
+              {field}
+            </SidePanel>
+          ) : null}
+        </>
+      )
+    }
+    close = await mount(<Panels />)
+    const ways: Array<[string, () => Promise<void>]> = [
+      ["a pick", () => tap(cell("2027-02-16")!)],
+      ["Today", () => tap(buttonIn(picker()!, "Today")!)],
+      ["Clear", () => tap(buttonIn(picker()!, "Clear")!)],
+      ["Escape", () => press(document.activeElement!, "Escape")],
+      ["a tap outside", () => tap(document.querySelector<HTMLElement>("[data-outside]")!)],
+    ]
+    for (const [way, run] of ways) {
+      await open()
+      await run()
+      await settle()
+      check(`in a ${depth} side panel, focus is on the box after ${way}`, [pickers(), document.activeElement === box()], [0, true])
+    }
+    await open()
+    await tap(cell(TODAY)!)
+    await press(document.activeElement!, "Enter")
+    await settle()
+    check(`in a ${depth} side panel, Enter straight after picking reopens the picker`, [pickers(), document.querySelectorAll('[role="dialog"]').length, document.body.textContent!.includes("Discard"), document.body.textContent!.includes("Panel closed")], [1, depth === "first" ? 1 : 2, false, false])
+    await press(document.activeElement!, "Escape")
+    await settle()
+    await close()
+  }
+
+  // A confirm pop-up and a second panel still give focus back where they did.
+  function Others() {
+    const [confirm, setConfirm] = useState(false)
+    const [second, setSecond] = useState(false)
+    return (
+      <SidePanel title="First panel" onDismiss={() => {}}>
+        <button type="button" onClick={() => setConfirm(true)}>Remove line</button>
+        <button type="button" onClick={() => setSecond(true)}>Open more</button>
+        <ConfirmDialog open={confirm} onOpenChange={setConfirm} title="Remove this line?" confirmLabel="Remove" onConfirm={() => setConfirm(false)} />
+        {second ? (
+          <SidePanel title="Second panel" onDismiss={() => setSecond(false)}>
+            <p>More</p>
+          </SidePanel>
+        ) : null}
+      </SidePanel>
+    )
+  }
+  close = await mount(<Others />)
+  buttonIn(document, "Remove line")!.focus()
+  await tap(buttonIn(document, "Remove line")!)
+  await settle()
+  await press(document.activeElement!, "Escape")
+  await settle()
+  check("a confirm pop-up in a side panel gives focus back to what opened it", [document.body.textContent!.includes("Remove this line?"), document.activeElement === buttonIn(document, "Remove line")], [false, true])
+  buttonIn(document, "Open more")!.focus()
+  await tap(buttonIn(document, "Open more")!)
+  await settle()
+  await tap(buttonIn(document, "Back")!)
+  await settle()
+  check("a second panel gives focus back to what opened it", [document.querySelectorAll('[role="dialog"]').length, document.activeElement === buttonIn(document, "Open more")], [1, true])
   await close()
 
   // --- In an assessment form: onBlur runs when the person leaves the field. ------------------
@@ -523,6 +648,32 @@ async function main() {
   check("leaving the field runs onBlur with the current value", blurs, [TODAY])
   await close()
 
+  // onBlur runs once, when the person really leaves the field, also in a side panel.
+  const panelBlurs: string[] = []
+  function BlurInPanel() {
+    const [values, setValues] = useState<string[]>([])
+    return (
+      <SidePanel title="Assessment details" onDismiss={() => {}}>
+        <ElementControl element={{ ...element, elementKey: "panel_event" }} values={values} onChange={setValues} onDateBlur={(value) => panelBlurs.push(value)} />
+        <button type="button">Next question</button>
+      </SidePanel>
+    )
+  }
+  close = await mount(<BlurInPanel />)
+  box().focus()
+  await open()
+  await tap(cell(TODAY)!)
+  await open()
+  await press(document.activeElement!, "Escape")
+  await settle()
+  await open()
+  await tap(document.querySelector<HTMLElement>("[data-panel-body]")!)
+  await settle()
+  check("in a side panel, picking and closing aren't leaving the field", [panelBlurs, document.activeElement === box()], [[], true])
+  await act(async () => buttonIn(document, "Next question")!.focus())
+  check("in a side panel, leaving the field runs onBlur once", panelBlurs, [TODAY])
+  await close()
+
   // --- Day lists read 5, not 05 --------------------------------------------------------------
   close = await mount(
     <>
@@ -533,6 +684,26 @@ async function main() {
   const dayOptions = [...document.querySelectorAll("select")].flatMap((select) => [...select.options].map((option) => option.textContent ?? ""))
   check("Day lists read 5, not 05", [dayOptions.includes("5"), dayOptions.some((text) => /^0\d$/.test(text))], [true, false])
   await close()
+
+  // --- With no room above or below, the whole field scrolls into view, label included --------
+  const scrolled: HTMLElement[] = []
+  const scrollIntoView = HTMLElement.prototype.scrollIntoView
+  const innerHeight = Object.getOwnPropertyDescriptor(window, "innerHeight")
+  const scrollHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight")
+  HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+    scrolled.push(this)
+  }
+  Object.defineProperty(window, "innerHeight", { configurable: true, value: 300 })
+  Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => 400 })
+  close = await mount(<Single initial="2027-02-15" />)
+  await open()
+  check("with no room, the scrolled element holds the label and the box", scrolled.map((el) => [el.contains(document.querySelector("label")), el.contains(box())]), [[true, true]])
+  await press(document.activeElement!, "Escape")
+  await close()
+  HTMLElement.prototype.scrollIntoView = scrollIntoView
+  if (innerHeight) Object.defineProperty(window, "innerHeight", innerHeight)
+  if (scrollHeight) Object.defineProperty(HTMLElement.prototype, "scrollHeight", scrollHeight)
+  else delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight
 
   // --- Where it opens ------------------------------------------------------------------------
   const screen = { width: 375, height: 667 }
@@ -558,6 +729,31 @@ function seeded(seed: number) {
   }
 }
 
+type RunProps = { run: number; value: string; min?: string; max?: string }
+let setRunProps: (props: RunProps) => void = () => {}
+let runValue = ""
+
+/** One field, drawn once and given new limits and a new value for every run. */
+function RandomField() {
+  const [props, setProps] = useState<RunProps>({ run: -1, value: "" })
+  useLayoutEffect(() => {
+    setRunProps = setProps
+  }, [])
+  return (
+    <DateField
+      id="random_date"
+      label="Random date"
+      value={props.value}
+      min={props.min}
+      max={props.max}
+      onChange={(next) => {
+        runValue = next
+        setProps((current) => ({ ...current, value: next }))
+      }}
+    />
+  )
+}
+
 /** Random months, chosen dates and limits: every day once under its weekday, limits held, the tapped day kept. */
 async function randomRuns() {
   const zoneIndex = Math.max(0, ZONES.indexOf(process.env.TZ ?? "UTC"))
@@ -566,6 +762,7 @@ async function randomRuns() {
   const runs = Number(process.env.DATE_PICKER_RUNS ?? 700)
   const failures: string[] = []
   let picked = 0
+  const close = await show(<RandomField />)
   for (let run = 0; run < runs; run += 1) {
     const pickedByDay = random() < 0.7
     const thisYear = currentPracticeYear()
@@ -576,8 +773,8 @@ async function randomRuns() {
     const min = random() < 0.4 ? addDaysToDate(first, between(-40, 20)) : undefined
     const max = random() < 0.4 ? addDaysToDate(first, between(5, 60)) : undefined
     const limits = min && max && max < min ? { min: max, max: min } : { min, max }
-    let value = ""
-    const close = await show(<DateField id={`run_${run}`} label="Random date" defaultValue={chosen || undefined} min={limits.min} max={limits.max} onChange={(next) => (value = next)} />)
+    runValue = ""
+    await act(async () => setRunProps({ run, value: chosen, min: limits.min, max: limits.max }))
     try {
       await tap(box())
       if (!chosen) {
@@ -592,6 +789,7 @@ async function randomRuns() {
       const length = daysInMonth(Number(monthKey.slice(0, 4)), Number(monthKey.slice(5, 7)))
       if (picker()!.querySelector("[data-weekdays]") && shownMonthOf() === formatMonth(`${monthKey}-01`)) {
         if (own.length !== length || days.size !== length) failures.push(`run ${run}: ${monthKey} shows ${own.length} of ${length} days`)
+        if (shown.length !== 42) failures.push(`run ${run}: ${monthKey} shows ${shown.length / 7} weeks`)
         shown.forEach((td, index) => {
           const weekday = WEEKDAY_LABELS[index % 7]
           if (!td.getAttribute("aria-label")!.startsWith(`${weekday},`)) failures.push(`run ${run}: ${td.getAttribute("data-date")} under ${weekday}`)
@@ -606,16 +804,20 @@ async function randomRuns() {
       await tap(target)
       if (allowed) {
         picked += 1
-        if (value !== date) failures.push(`run ${run}: tapped ${date}, value ${value}`)
+        if (runValue !== date) failures.push(`run ${run}: tapped ${date}, value ${runValue}`)
         if (pickers() !== 0) failures.push(`run ${run}: still open after a pick`)
-      } else if (value !== "" || pickers() !== 1) {
+      } else if (runValue !== "" || pickers() !== 1) {
         failures.push(`run ${run}: ${date} outside ${limits.min ?? "…"}–${limits.max ?? "…"} was picked`)
       }
     } catch (error) {
       failures.push(`run ${run}: ${(error as Error).message}`)
     }
-    await close()
+    if (pickers() > 0) {
+      await press(document.activeElement!, "Escape")
+      await settle()
+    }
   }
+  await close()
   assert.deepEqual(failures.slice(0, 10), [], `${failures.length} random runs failed (TZ=${process.env.TZ})`)
   assert.ok(picked > runs / 3, "most random runs picked a day")
   answers.push(`random runs: ${runs}, picked ${picked}`)
@@ -631,17 +833,25 @@ if (process.env.DATE_PICKER_CHILD) {
     console.log(answers.find((line) => line.startsWith("random runs")))
   })
 } else {
-  const outputs = ZONES.map((zone) => {
-    const output = execFileSync(join(process.cwd(), "node_modules/.bin/tsx"), [__filename], {
-      env: { ...process.env, TZ: zone, DATE_PICKER_CHILD: "1" },
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
+  const run = promisify(execFile)
+  const started = Date.now()
+  // The three zones run at the same time; each is its own process with its own TZ.
+  Promise.all(
+    ZONES.map((zone) =>
+      run(join(process.cwd(), "node_modules/.bin/tsx"), [__filename], {
+        env: { ...process.env, TZ: zone, DATE_PICKER_CHILD: "1" },
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+      }),
+    ),
+  ).then((results) => {
+    const outputs = results.map(({ stdout }, index) => {
+      const lines = stdout.trim().split("\n")
+      console.log(`TZ=${ZONES[index]}: ${JSON.parse(lines.at(-2)!).length} checks ok; ${lines.at(-1)}`)
+      return lines.at(-2)!
     })
-    const lines = output.trim().split("\n")
-    console.log(`TZ=${zone}: ${JSON.parse(lines.at(-2)!).length} checks ok; ${lines.at(-1)}`)
-    return lines.at(-2)!
+    assert.equal(outputs[1], outputs[0], "Sydney and UTC give the same answers")
+    assert.equal(outputs[2], outputs[0], "Los Angeles and UTC give the same answers")
+    console.log(`date-picker.dom.selftest.tsx: ok (${((Date.now() - started) / 1000).toFixed(1)} s)`)
   })
-  assert.equal(outputs[1], outputs[0], "Sydney and UTC give the same answers")
-  assert.equal(outputs[2], outputs[0], "Los Angeles and UTC give the same answers")
-  console.log("date-picker.dom.selftest.tsx: ok")
 }

@@ -38,6 +38,11 @@ for (const name of ["window", "self", "document", "Event", "CustomEvent", "Mouse
 }
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
+// Next returns the same objects on every render; hooks list them as effect dependencies.
+const router = { push() {}, refresh() {}, replace() {}, prefetch() {} }
+const searchParams = new URLSearchParams()
+const params = {}
+
 type Load = (request: string, ...rest: unknown[]) => unknown
 const loader = Module as unknown as { _load: Load }
 const load = loader._load
@@ -45,10 +50,10 @@ loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
   if (request === "server-only") return {}
   if (request === "next/navigation") {
     return {
-      useRouter: () => ({ push() {}, refresh() {}, replace() {}, prefetch() {} }),
+      useRouter: () => router,
       usePathname: () => "/",
-      useSearchParams: () => new URLSearchParams(),
-      useParams: () => ({}),
+      useSearchParams: () => searchParams,
+      useParams: () => params,
     }
   }
   return load.call(this, request, ...rest)

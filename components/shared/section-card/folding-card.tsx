@@ -78,6 +78,8 @@ export function FoldingCard({
     onOpenChange?.(next)
   }
 
+  const showSummary = !notAsked && !open && Boolean(summary)
+
   return (
     <Card
       id={id}
@@ -103,7 +105,13 @@ export function FoldingCard({
               )}
             />
           ) : null}
-          <span className="min-w-0 flex-1 basis-0 text-base font-semibold break-words [overflow-wrap:break-word]">
+          <span
+            data-fold-title=""
+            className={cn(
+              "min-w-0 text-base font-semibold break-words [overflow-wrap:break-word]",
+              showSummary ? "flex-[0_1_auto]" : "flex-[1_1_auto]",
+            )}
+          >
             {title}
           </span>
           {notAsked ? (
@@ -113,9 +121,11 @@ export function FoldingCard({
               {progress ? (
                 <SectionStatusPill section={progress} className="shrink-0" />
               ) : null}
-              {!open && summary ? (
-                <span className="min-w-0 shrink-[999] basis-0 truncate text-xs font-normal text-muted-foreground">
-                  {summary}
+              {showSummary ? (
+                <span data-fold-summary="" className="@container min-w-0 flex-[1_1_0%]">
+                  <span className="block min-w-0 truncate text-right text-xs font-normal text-muted-foreground @max-[4rem]:hidden">
+                    {summary}
+                  </span>
                 </span>
               ) : null}
             </>

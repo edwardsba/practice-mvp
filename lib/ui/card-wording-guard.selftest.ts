@@ -52,6 +52,19 @@ export function checkCardWordingSource(rel: string, source: string): string[] {
     if (element.realName === "span" && readable.includes("truncate") && !readable.includes("min-w-0")) {
       hits.push(`${rel}: a summary may shrink`)
     }
+    const grows = /(^|\s)(flex-1|grow|flex-\[1_)/.test(readable)
+    if (element.realName === "span" && readable.includes("basis-0") && !grows) {
+      hits.push(`${rel}: a summary can't grow`)
+    }
+    if (
+      rel.endsWith("folding-card.tsx") &&
+      !rel.endsWith("funding-folding-card.tsx") &&
+      element.realName === "span" &&
+      element.attributes.has("data-fold-summary") &&
+      !grows
+    ) {
+      hits.push(`${rel}: a summary can't grow`)
+    }
     if (
       element.realName === "span" &&
       readable.includes("font-semibold") &&
@@ -98,6 +111,18 @@ caught(
   "may shrink",
 )
 caught(`export function Fold() { return <ChevronDown className="size-4" /> }`, "stays visible")
+caught(
+  `export function Fold() { return <span className="min-w-0 shrink-[999] basis-0 truncate">Summary</span> }`,
+  "can't grow",
+)
+{
+  const hits = checkCardWordingSource(
+    "components/shared/section-card/folding-card.tsx",
+    `export function Fold() { return <span data-fold-summary="" className="@container min-w-0 shrink">Summary</span> }`,
+  )
+  assert.ok(hits.some((hit) => hit.includes("can't grow")), `summary without grow: ${hits.join(" | ")}`)
+  console.log("broken summary without grow:", hits.join(" | "))
+}
 {
   const hits = checkCardWordingSource(
     "components/shared/section-card/card-group.tsx",

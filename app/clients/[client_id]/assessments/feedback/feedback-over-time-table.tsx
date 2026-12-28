@@ -12,6 +12,8 @@ import type {
   PsfFeedbackSession,
 } from "@/lib/assessments/load-psf-feedback"
 import { calculatePsfFeedbackTrend } from "@/lib/assessments/psf"
+import { formatScore } from "@/lib/assessments/format-score"
+import { PSF_MAX_SCORE } from "@/lib/assessments/score-maximums"
 import { formatDate } from "@/lib/dates/format"
 
 function inRange(date: string, start: string, end: string) {
@@ -127,8 +129,8 @@ export function FeedbackOverTimeTable({
           problem: session.negativeFeedback > 0,
           cells: {
             date: formatDate(session.date),
-            positive: `${session.positiveFeedback}/10`,
-            negative: `${session.negativeFeedback}/10`,
+            positive: formatScore(session.positiveFeedback, PSF_MAX_SCORE),
+            negative: formatScore(session.negativeFeedback, PSF_MAX_SCORE),
           },
         }))}
       />

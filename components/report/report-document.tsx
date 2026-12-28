@@ -1,4 +1,3 @@
-import { ReportBtpResultsTable } from "@/components/report/btp-results-table"
 import { DocumentTextField } from "@/components/shared/fields"
 import { LetterBodyEditor } from "@/components/report/letter-body-editor"
 import type { ReactNode } from "react"
@@ -22,10 +21,8 @@ import { buildSelfHarmHistorySentence } from "@/lib/assessment-summary/self-harm
 import { buildBtpSummaryParagraphs } from "@/lib/assessment-summary/btp-template"
 import { buildTreatmentPlanSummaryLines } from "@/lib/reports/treatment-plan-summary"
 import type { LetterBodyDoc } from "@/lib/reports/letter-body-types"
-import {
-  ReportAsqResultsTable,
-  ReportResultsTable,
-} from "@/components/report/results-table"
+import { ScoreTable } from "@/components/shared/score-table"
+import { reportScoreTables } from "@/lib/score-table/report-score-tables"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
 import { formatDate } from "@/lib/dates/format"
 
@@ -190,73 +187,34 @@ function AssessmentDataSection({
   snapshot: ReportSnapshot
   omitEmptySections?: boolean
 }) {
-  const phq9Results = getPhq9ResultsFromSnapshot(snapshot)
-  const gad7Results = getGad7ResultsFromSnapshot(snapshot)
-  const assistResults = getAssistResultsFromSnapshot(snapshot)
-  const asqResults = getAsqResultsFromSnapshot(snapshot)
-  const btpResults = getBtpResultsFromSnapshot(snapshot)
+  const tables = reportScoreTables(snapshot)
+  const assessments = [
+    tables.phq9,
+    tables.gad7,
+    ...(snapshot.assistEnabled ? [tables.assist] : []),
+    tables.asq,
+  ].filter((table) => !omitEmptySections || table.rows.length > 0)
+  const showTargets = !omitEmptySections || tables.btp.length > 0
 
-  if (
-    omitEmptySections &&
-    phq9Results.length === 0 &&
-    gad7Results.length === 0 &&
-    assistResults.length === 0 &&
-    asqResults.length === 0 &&
-    btpResults.length === 0
-  ) {
-    return null
-  }
+  if (assessments.length === 0 && !showTargets) return null
 
   return (
     <section className="report-assessment-data space-y-4">
       <h3 className="text-lg font-semibold">Assessment Data</h3>
-
-      {!omitEmptySections || phq9Results.length > 0 ? (
-        <ReportResultsTable
-          title="Patient Health Questionnaire 9 (PHQ-9) results"
-          results={phq9Results}
-          emptyMessage="No PHQ-9 results in this period."
-          className="report-results-phq9"
-          showImpairment
-        />
-      ) : null}
-
-      {!omitEmptySections || gad7Results.length > 0 ? (
-        <ReportResultsTable
-          title="Generalised Anxiety Disorder 7 (GAD-7) results"
-          results={gad7Results}
-          emptyMessage="No GAD-7 results in this period."
-          className="report-results-gad7"
-          showImpairment
-        />
-      ) : null}
-
-      {snapshot.assistEnabled &&
-      (!omitEmptySections || assistResults.length > 0) ? (
-        <ReportResultsTable
-          title="Alcohol, Smoking and Substance Involvement Screening Test (ASSIST) results"
-          results={assistResults}
-          emptyMessage="No ASSIST results in this period."
-          className="report-results-assist"
-          severityColumnLabel="Risk Level"
-          capitalizeSeverity={false}
-        />
-      ) : null}
-
-      {!omitEmptySections || asqResults.length > 0 ? (
-        <ReportAsqResultsTable
-          results={asqResults}
-          emptyMessage="No ASQ results in this period."
-          className="report-results-asq"
-        />
-      ) : null}
-
-      {!omitEmptySections || btpResults.length > 0 ? (
-        <ReportBtpResultsTable
-          results={btpResults}
-          emptyMessage="No Behavioural Targets Progress results in this period."
-          className="report-results-btp"
-        />
+      {assessments.map((table) => (
+        <ScoreTable key={table.title} table={table} />
+      ))}
+      {showTargets ? (
+        <section className="report-results-btp space-y-3 pt-4">
+          <h3 className="mb-1 text-sm font-semibold">Treatment plan progress</h3>
+          {tables.btp.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{tables.btpEmpty}</p>
+          ) : (
+            tables.btp.map((table) => (
+              <ScoreTable key={table.title} table={table} />
+            ))
+          )}
+        </section>
       ) : null}
     </section>
   )

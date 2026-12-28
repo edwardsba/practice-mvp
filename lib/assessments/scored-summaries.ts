@@ -10,6 +10,7 @@ import type { ResultSummaryLine } from "@/lib/assessments/lramp-summary"
 import type { Pcl5StructuredScore } from "@/lib/assessments/pcl5"
 import { PD_COMPOSITE_FACETS, type Pid5FbfScores } from "@/lib/assessments/pid5-fbf"
 import { parsePsfSeverity } from "@/lib/assessments/psf"
+import { PSF_MAX_SCORE } from "@/lib/assessments/score-maximums"
 
 export const NOT_SCORED = "Not scored"
 
@@ -62,8 +63,8 @@ export function psfSummary(extras?: ScoredResultExtras): ResultSummaryLine[] {
   const parsed = parsePsfSeverity(extras?.severity)
   if (!parsed) return []
   return [
-    part("Positive feedback", parsed.positiveFeedback, 10),
-    part("Negative feedback", parsed.negativeFeedback, 10),
+    part("Positive feedback", parsed.positiveFeedback, PSF_MAX_SCORE),
+    part("Negative feedback", parsed.negativeFeedback, PSF_MAX_SCORE),
   ]
 }
 

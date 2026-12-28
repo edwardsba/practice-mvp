@@ -1,0 +1,120 @@
+/** The score tables in a report, for its preview and its PDF alike (DP-8). */
+
+import { formatScore } from "@/lib/assessments/format-score"
+import { formatDate } from "@/lib/dates/format"
+import {
+  getAsqResultsFromSnapshot,
+  getAssistResultsFromSnapshot,
+  getBtpResultsFromSnapshot,
+  getGad7ResultsFromSnapshot,
+  getPhq9ResultsFromSnapshot,
+  type ReportResultRow,
+  type ReportSnapshot,
+} from "@/lib/reports/snapshot"
+import {
+  scoreTableText,
+  type ScoreTableColumn,
+  type ScoreTableData,
+  type ScoreTableRow,
+} from "@/lib/score-table/score-table"
+
+const DATE_AND_SCORE: readonly ScoreTableColumn[] = [
+  { label: "Date", share: 95 },
+  { label: "Score", share: 65 },
+]
+const MOOD_COLUMNS: readonly ScoreTableColumn[] = [
+  ...DATE_AND_SCORE,
+  { label: "Severity", share: 200 },
+  { label: "Functional Impairment", share: 135 },
+]
+
+function outcomeColumns(label: string): readonly ScoreTableColumn[] {
+  return [...DATE_AND_SCORE, { label, share: 335 }]
+}
+
+function resultRows(
+  results: ReportResultRow[],
+  outcomes: (result: ReportResultRow) => Array<string | null | undefined>
+): ScoreTableRow[] {
+  return results.map((result) => ({
+    key: result.assessmentResultId,
+    cells: [
+      formatDate(result.date),
+      formatScore(result.score, result.maxScore),
+      ...outcomes(result).map(scoreTableText),
+    ],
+  }))
+}
+
+const moodOutcomes = (result: ReportResultRow) => [
+  result.severity,
+  result.functionalImpairmentLabel,
+]
+
+export type ReportScoreTables = {
+  phq9: ScoreTableData
+  gad7: ScoreTableData
+  assist: ScoreTableData
+  asq: ScoreTableData
+  /** One for each behavioural target. */
+  btp: ScoreTableData[]
+  btpEmpty: string
+}
+
+export function reportScoreTables(snapshot: ReportSnapshot): ReportScoreTables {
+  const byTarget = new Map<string, ScoreTableRow[]>()
+  for (const result of getBtpResultsFromSnapshot(snapshot)) {
+    for (const target of result.targets) {
+      const rows = byTarget.get(target.target) ?? []
+      rows.push({
+        key: `${result.assessmentResultId}-${rows.length}`,
+        cells: [
+          formatDate(result.date),
+          formatScore(target.score, target.maxScore),
+          scoreTableText(target.ratingLabel),
+        ],
+      })
+      byTarget.set(target.target, rows)
+    }
+  }
+
+  const btpEmpty = "No Behavioural Targets Progress results in this period."
+  return {
+    phq9: {
+      title: "Patient Health Questionnaire 9 (PHQ-9) results",
+      columns: MOOD_COLUMNS,
+      rows: resultRows(getPhq9ResultsFromSnapshot(snapshot), moodOutcomes),
+      empty: "No PHQ-9 results in this period.",
+    },
+    gad7: {
+      title: "Generalised Anxiety Disorder 7 (GAD-7) results",
+      columns: MOOD_COLUMNS,
+      rows: resultRows(getGad7ResultsFromSnapshot(snapshot), moodOutcomes),
+      empty: "No GAD-7 results in this period.",
+    },
+    assist: {
+      title:
+        "Alcohol, Smoking and Substance Involvement Screening Test (ASSIST) results",
+      columns: outcomeColumns("Risk Level"),
+      rows: resultRows(getAssistResultsFromSnapshot(snapshot), (result) => [
+        result.severity,
+      ]),
+      empty: "No ASSIST results in this period.",
+    },
+    asq: {
+      title: "Ask Suicide-Screening Questions (ASQ) results",
+      columns: outcomeColumns("Screen outcome"),
+      rows: resultRows(getAsqResultsFromSnapshot(snapshot), (result) => [
+        result.acuteRiskRating,
+      ]),
+      empty: "No ASQ results in this period.",
+    },
+    btp: [...byTarget].map(([title, rows]) => ({
+      title,
+      columns: outcomeColumns("Rating"),
+      rows,
+      empty: btpEmpty,
+    })),
+    btpEmpty,
+  }
+}

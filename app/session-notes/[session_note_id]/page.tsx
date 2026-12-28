@@ -3,14 +3,8 @@ import { EmptyLine } from "@/components/shared/messages"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
-import { BtpTargetsTable } from "@/components/session-notes/btp-targets-table"
-import { OngoingAssessmentsTable } from "@/components/session-notes/ongoing-assessments-table"
 import { ResendBatteryButton } from "@/components/session-notes/resend-battery-button"
 import { deleteSessionNote } from "@/app/session-notes/actions"
-import {
-  RiskAssessmentTable,
-  type RiskAssessmentRow,
-} from "@/components/session-notes/risk-assessment-table"
 import { MseStatusBadge } from "@/components/session-notes/mse-status-badge"
 import { SessionNoteActions } from "@/components/session-notes/session-note-actions"
 import { SessionNoteDocument } from "@/components/session-notes/session-note-document"
@@ -21,6 +15,9 @@ import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { CardEditLink } from "@/components/shared/card-corner"
+import { RecordList } from "@/components/shared/record-list"
+import { formatScore } from "@/lib/assessments/format-score"
+import { ASQ_MAX_SCORE, BTP_MAX_SCORE } from "@/lib/assessments/score-maximums"
 import { SectionCard } from "@/components/shared/section-card"
 import {
   buildPractitionerEditHref,
@@ -71,6 +68,8 @@ export default async function SessionNoteViewPage({
     lastName: note.clientLastName,
   })
   const isFinalised = note.status === "finalised"
+  const resultHref = (resultId: string | null | undefined) =>
+    resultId ? `/clients/${note.clientId}/results/${resultId}` : undefined
   const cancelHref = `/clients/${note.clientId}/session-notes`
 
   return (
@@ -218,38 +217,69 @@ export default async function SessionNoteViewPage({
                 )}
               </SectionCard>
 
-              <SectionCard title="Mood Assessment">
+              <SectionCard title="Mood assessment">
                 {!isFinalised &&
                 note.appointmentId &&
                 viewContext.assessments.some((a) => !a.assessmentResultId) ? (
                   <ResendBatteryButton appointmentId={note.appointmentId} />
                 ) : null}
-                <OngoingAssessmentsTable
-                  assessments={viewContext.assessments}
-                  clientId={note.clientId}
+                <RecordList
+                  page="/session-notes/[session_note_id]"
+                  empty={emptyList("mood assessments", { yet: false })}
+                  columns={[
+                    { id: "name", label: "Assessment", part: "name" },
+                    { id: "score", label: "Score", part: "fact" },
+                    { id: "severity", label: "Severity", part: "fact" },
+                    {
+                      id: "impairment",
+                      label: "Functional impairment",
+                      part: "fact",
+                      labelled: true,
+                    },
+                  ]}
+                  items={viewContext.assessments.map((result) => ({
+                    key: result.code,
+                    href: resultHref(result.assessmentResultId),
+                    cells: {
+                      name: result.name,
+                      score: result.assessmentResultId
+                        ? formatScore(result.score, result.maxScore)
+                        : "Not completed this session",
+                      severity: result.severity,
+                      impairment: result.functionalImpairmentLabel,
+                    },
+                  }))}
                 />
               </SectionCard>
 
               <SectionCard title="Risk assessment">
-                <RiskAssessmentTable
-                  rows={[
-                    {
-                      code: "ASQ",
-                      name: "ASQ",
-                      assessmentResultId:
-                        viewContext.asqResult?.assessmentResultId ?? null,
-                      score: viewContext.asqResult?.score ?? null,
-                      maxScore: viewContext.asqResult?.maxScore ?? null,
-                      acuteRiskRating:
-                        viewContext.asqResult?.acuteRiskRating ?? null,
-                      administerHref: buildPractitionerStartHref({
-                        clientId: note.clientId,
-                        assessmentCode: "ASQ",
-                        sessionNoteId,
-                      }),
-                    } satisfies RiskAssessmentRow,
+                <RecordList
+                  page="/session-notes/[session_note_id]"
+                  empty={emptyList("risk assessments", { yet: false })}
+                  columns={[
+                    { id: "name", label: "Assessment", part: "name" },
+                    { id: "score", label: "Score", part: "fact" },
+                    { id: "outcome", label: "Screen outcome", part: "fact" },
                   ]}
-                  clientId={note.clientId}
+                  items={[
+                    {
+                      key: "ASQ",
+                      href:
+                        resultHref(viewContext.asqResult?.assessmentResultId) ??
+                        buildPractitionerStartHref({
+                          clientId: note.clientId,
+                          assessmentCode: "ASQ",
+                          sessionNoteId,
+                        }),
+                      cells: {
+                        name: "ASQ",
+                        score: viewContext.asqResult
+                          ? formatScore(viewContext.asqResult.score, ASQ_MAX_SCORE)
+                          : "Not completed, tap to start",
+                        outcome: viewContext.asqResult?.acuteRiskRating,
+                      },
+                    },
+                  ]}
                 />
                 <div>
                   <p className="mb-1 text-sm font-medium">Crisis plan</p>
@@ -268,7 +298,7 @@ export default async function SessionNoteViewPage({
                 </div>
               </SectionCard>
 
-              <SectionCard title="Treatment Plan Progress">
+              <SectionCard title="Treatment plan progress">
                 {viewContext.treatmentPlan ? (
                   <Link
                     href={`/clients/${note.clientId}/treatment-plan/${viewContext.treatmentPlan.treatmentPlanId}`}
@@ -289,24 +319,49 @@ export default async function SessionNoteViewPage({
                 {viewContext.btpTargets.length === 0 ? (
                   <EmptyLine>{emptyList("BTP results for this session", { yet: false })}</EmptyLine>
                 ) : (
-                  <BtpTargetsTable rows={viewContext.btpTargets} />
+                  <RecordList
+                    page="/session-notes/[session_note_id]"
+                    empty={emptyList("BTP results for this session", { yet: false })}
+                    columns={[
+                      { id: "target", label: "Target", part: "name" },
+                      { id: "score", label: "Score", part: "fact" },
+                      { id: "rating", label: "Rating", part: "fact" },
+                    ]}
+                    items={viewContext.btpTargets.map((row, index) => ({
+                      key: String(index),
+                      cells: {
+                        target: row.target,
+                        score: formatScore(row.score, BTP_MAX_SCORE),
+                        rating: row.ratingLabel,
+                      },
+                    }))}
+                  />
                 )}
                 {viewContext.assistResult ? (
-                  <RiskAssessmentTable
-                    rows={[
-                      {
-                        code: "ASSIST",
-                        name: "ASSIST",
-                        assessmentResultId:
-                          viewContext.assistResult.assessmentResultId,
-                        score: viewContext.assistResult.score,
-                        maxScore: viewContext.assistResult.maxScore,
-                        acuteRiskRating: viewContext.assistResult.severity,
-                        administerHref: null,
-                      } satisfies RiskAssessmentRow,
+                  <RecordList
+                    page="/session-notes/[session_note_id]"
+                    empty={emptyList("ASSIST results for this session", { yet: false })}
+                    columns={[
+                      { id: "name", label: "Assessment", part: "name" },
+                      { id: "score", label: "Score", part: "fact" },
+                      { id: "risk", label: "Risk level", part: "fact" },
                     ]}
-                    clientId={note.clientId}
-                    outcomeColumnLabel="Risk Level"
+                    items={[
+                      {
+                        key: "ASSIST",
+                        href: resultHref(viewContext.assistResult.assessmentResultId),
+                        cells: {
+                          name: "ASSIST",
+                          score: viewContext.assistResult.assessmentResultId
+                            ? formatScore(
+                                viewContext.assistResult.score,
+                                viewContext.assistResult.maxScore,
+                              )
+                            : "Not completed this session",
+                          risk: viewContext.assistResult.severity,
+                        },
+                      },
+                    ]}
                   />
                 ) : null}
               </SectionCard>

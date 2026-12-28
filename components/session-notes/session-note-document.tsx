@@ -1,3 +1,5 @@
+import { ScoreTable } from "@/components/shared/score-table"
+import { sessionNoteScoreTables } from "@/lib/score-table/session-note-score-tables"
 import type {
   SessionNoteAssessmentResult,
   SessionNoteAsqResult,
@@ -7,152 +9,6 @@ import type {
 } from "@/lib/session-notes/load-context"
 import { documentPaperClass } from "@/lib/ui/status-colours"
 import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
-
-function ObjectiveMeasuresTable({
-  assessments,
-}: {
-  assessments: SessionNoteAssessmentResult[]
-}) {
-  const completed = assessments.filter((result) => result.assessmentResultId)
-
-  if (completed.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        No objective measures completed this session.
-      </p>
-    )
-  }
-
-  return (
-    <table className="report-results-table w-full text-sm">
-      <thead>
-        <tr>
-          <th>Assessment</th>
-          <th>Score</th>
-          <th>Rating</th>
-          <th>Functional Impairment</th>
-        </tr>
-      </thead>
-      <tbody>
-        {completed.map((result) => (
-          <tr key={result.code}>
-            <td>{result.name}</td>
-            <td>
-              {result.score}
-              {result.maxScore != null ? `/${result.maxScore}` : ""}
-            </td>
-            <td className="capitalize">{result.severity ?? "—"}</td>
-            <td>{result.functionalImpairmentLabel ?? "—"}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )
-}
-
-function RiskAssessmentTable({
-  asqResult,
-  crisisPlan,
-}: {
-  asqResult: SessionNoteAsqResult
-  crisisPlan: SessionNoteCrisisPlanInfo
-}) {
-  return (
-    <>
-      {asqResult ? (
-        <table className="report-results-table w-full text-sm">
-          <thead>
-            <tr>
-              <th>Assessment</th>
-              <th>Score</th>
-              <th>Rating</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>ASQ</td>
-              <td>{asqResult.score}/5</td>
-              <td>{asqResult.acuteRiskRating ?? "—"}</td>
-            </tr>
-          </tbody>
-        </table>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          No ASQ administered this session.
-        </p>
-      )}
-      <p className="text-sm">
-        Current crisis plan:{" "}
-        {crisisPlan
-          ? `v${crisisPlan.versionNumber}, ${formatDateWithWeekday(crisisPlan.dateOfPlan)}`
-          : "—"}
-      </p>
-    </>
-  )
-}
-
-function TreatmentPlanProgress({
-  therapeuticTarget,
-  btpTargets,
-  assistResult,
-}: {
-  therapeuticTarget: string | null
-  btpTargets: SessionNoteBtpTarget[]
-  assistResult: SessionNoteAssessmentResult | null
-}) {
-  return (
-    <>
-      <p className="text-sm">
-        Therapeutic target: {therapeuticTarget || "No treatment plan"}
-      </p>
-      {btpTargets.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No behavioural target results for this session.
-        </p>
-      ) : (
-        <table className="report-results-table w-full text-sm">
-          <thead>
-            <tr>
-              <th>Behavioural Target</th>
-              <th>Score</th>
-              <th>Rating</th>
-            </tr>
-          </thead>
-          <tbody>
-            {btpTargets.map((row) => (
-              <tr key={row.target}>
-                <td>{row.target}</td>
-                <td>{row.score}/5</td>
-                <td>{row.ratingLabel}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {assistResult ? (
-        <table className="report-results-table w-full text-sm">
-          <thead>
-            <tr>
-              <th>Assessment</th>
-              <th>Score</th>
-              <th>Risk Level</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>ASSIST</td>
-              <td>
-                {assistResult.score}
-                {assistResult.maxScore != null ? `/${assistResult.maxScore}` : ""}
-              </td>
-              <td>{assistResult.severity ?? "—"}</td>
-            </tr>
-          </tbody>
-        </table>
-      ) : null}
-    </>
-  )
-}
 
 export function SessionNoteDocument({
   clientName,
@@ -190,6 +46,12 @@ export function SessionNoteDocument({
   const practitionerLine = [practitionerTitle, practitionerName]
     .filter(Boolean)
     .join(" ")
+  const tables = sessionNoteScoreTables({
+    assessments,
+    assistResult,
+    asqResult,
+    btpTargets,
+  })
 
   return (
     <article className={`session-note-document mx-auto max-w-3xl ${documentPaperClass} text-foreground`}>
@@ -214,17 +76,23 @@ export function SessionNoteDocument({
       ) : null}
 
       <h3 className="session-note-label">Mood Assessment</h3>
-      <ObjectiveMeasuresTable assessments={assessments} />
+      <ScoreTable table={tables.mood} />
 
       <h3 className="session-note-label">Risk Assessment</h3>
-      <RiskAssessmentTable asqResult={asqResult} crisisPlan={crisisPlan} />
+      <ScoreTable table={tables.asq} />
+      <p className="text-sm">
+        Current crisis plan:{" "}
+        {crisisPlan
+          ? `v${crisisPlan.versionNumber}, ${formatDateWithWeekday(crisisPlan.dateOfPlan)}`
+          : "—"}
+      </p>
 
       <h3 className="session-note-label">Treatment Plan Progress</h3>
-      <TreatmentPlanProgress
-        therapeuticTarget={therapeuticTarget}
-        btpTargets={btpTargets}
-        assistResult={assistResult}
-      />
+      <p className="text-sm">
+        Therapeutic target: {therapeuticTarget || "No treatment plan"}
+      </p>
+      <ScoreTable table={tables.btp} />
+      {tables.assist ? <ScoreTable table={tables.assist} /> : null}
 
       <h3 className="session-note-label">Notes</h3>
       <p className="whitespace-pre-wrap text-sm">

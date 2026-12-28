@@ -15,7 +15,6 @@ import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
-import { formatDisplayDate } from "@/lib/funding/format"
 import { resolveSageSrDiagnosticReportContent } from "@/lib/reports/generate-sage-sr-diagnostic-pdf"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
 import { REPORT_STATUS_CONFIG } from "@/lib/status"
@@ -23,6 +22,7 @@ import { documentPaperClass } from "@/lib/ui/status-colours"
 
 import "@/components/report/report-print.css"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { formatDate } from "@/lib/dates/format"
 
 /**
  * Saved-report view for a SAGE-SR Diagnostic Report. Drafts render the editable
@@ -157,7 +157,7 @@ export default async function SavedSageSrDiagnosticReportPage({
               label="Report date"
               value={
                 report.reportDate?.trim() ? (
-                  formatDisplayDate(report.reportDate)
+                  formatDate(report.reportDate)
                 ) : (
                   <EmptyValue />
                 )

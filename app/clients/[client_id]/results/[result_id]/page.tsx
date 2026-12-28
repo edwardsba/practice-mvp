@@ -54,7 +54,6 @@ import { calculatePsfScore } from "@/lib/assessments/psf"
 import { canShowResultEdit } from "@/lib/assessments/result-edit"
 import { getResultSummaryBuilder } from "@/lib/assessments/result-summaries"
 import { requirePractitionerContext } from "@/lib/auth"
-import { formatNavDate } from "@/lib/navigation/labels"
 import { db } from "@/lib/db"
 import type { SageSrCoreResponseParsedResult } from "@/lib/sage-sr/parse-core-response"
 import type {
@@ -66,6 +65,7 @@ import type { SageSrBackgroundResponseParsedResult } from "@/lib/sage-sr/parse-b
 import type { SageSrPersonalityResponseParsedResult } from "@/lib/sage-sr/parse-personality-response"
 import { scoreSageSrPersonalityCriteria } from "@/lib/sage-sr/score-personality-criteria"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { formatDate } from "@/lib/dates/format"
 
 /** Shape of assessmentResults.structuredScoreJson for a SAGE_SR_CORE instance, as
  *  written by lib/sage-sr/import-sage-sr-report.ts. Either key may be absent if only
@@ -766,7 +766,7 @@ export default async function AssessmentResultDetailPage({
             <div className="space-y-1">
               <p className="text-xl font-medium">Completed</p>
               <p className="text-sm text-muted-foreground">
-                {formatNavDate(result.assessmentDate)}
+                {formatDate(result.assessmentDate)}
               </p>
             </div>
           )}

@@ -9,9 +9,9 @@ import {
   simpleReports,
 } from "@/db/schema"
 import { db } from "@/lib/db"
-import { formatDisplayDate } from "@/lib/funding/format"
 import { formatReportType } from "@/lib/reports/snapshot"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
+import { formatDate } from "@/lib/dates/format"
 
 /**
  * One row of the practice-wide reports list, regardless of which table it comes
@@ -101,7 +101,7 @@ export async function loadReportsForPractice(
       const fundingApprovalLabel = row.fundingApprovalTypeName
         ? `${row.fundingApprovalTypeName} - ${
             row.fundingApprovalStartDate
-              ? formatDisplayDate(row.fundingApprovalStartDate)
+              ? formatDate(row.fundingApprovalStartDate)
               : "—"
           }`
         : "—"

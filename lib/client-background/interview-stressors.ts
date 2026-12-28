@@ -24,10 +24,7 @@ import {
   yesNoRowClientState,
   type InterviewSectionRow,
 } from "@/lib/client-background/interview-section-rows"
-import {
-  PRACTICE_TIMEZONE,
-  practiceLocalToUtc,
-} from "@/lib/dates/practice-time"
+import { practiceDayOf, practiceLocalToUtc } from "@/lib/dates/practice-time"
 
 export const INTERVIEW_STRESSORS_SECTION_NUMBER = 15 as const
 export const INTERVIEW_STRESSORS_SECTION_ID = "current-stressors" as const
@@ -248,10 +245,7 @@ export function buildInterviewStressorsSectionModel(input: {
  * used by saved practitioner assessments on that calendar day.
  */
 export function interviewDateToAssessmentTimestamp(startedAt: Date): Date {
-  const dateStr = startedAt.toLocaleDateString("en-CA", {
-    timeZone: PRACTICE_TIMEZONE,
-  })
-  const [year, month, day] = dateStr.split("-").map(Number)
+  const [year, month, day] = practiceDayOf(startedAt).split("-").map(Number)
   return practiceLocalToUtc(new Date(year, month - 1, day, 12, 0, 0, 0))
 }
 

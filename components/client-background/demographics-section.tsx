@@ -67,10 +67,10 @@ import {
   type RelationshipRecord,
   type WorkStatus,
 } from "@/lib/client-background/types"
-import { formatPartialDateLabel } from "@/lib/client-background/age"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import { interviewSectionById } from "@/lib/client-background/interview-answers"
 import { useSectionHighlight } from "@/lib/ui/use-section-highlight"
+import { formatFlexibleDate } from "@/lib/dates/format"
 
 type DemographicsEditor =
   | "ethnicity"
@@ -580,8 +580,8 @@ function DemographicsReadOnly({
 }
 
 function jobDateRange(job: PreviousJob) {
-  const start = formatPartialDateLabel(job.started)
-  const end = formatPartialDateLabel(job.ended)
+  const start = formatFlexibleDate(job.started)
+  const end = formatFlexibleDate(job.ended)
   if (start && end) return `${start} – ${end}`
   return start || end
 }

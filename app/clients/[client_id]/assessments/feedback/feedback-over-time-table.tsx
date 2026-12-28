@@ -12,16 +12,7 @@ import type {
   PsfFeedbackSession,
 } from "@/lib/assessments/load-psf-feedback"
 import { calculatePsfFeedbackTrend } from "@/lib/assessments/psf"
-
-function formatDate(value: string) {
-  const date = new Date(`${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
-}
+import { formatDate } from "@/lib/dates/format"
 
 function inRange(date: string, start: string, end: string) {
   if (start && date < start) return false

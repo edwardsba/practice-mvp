@@ -1,6 +1,7 @@
 import { clientNameOnRecord } from "@/lib/clients/client-name"
 import { compareEventsChronologically } from "@/lib/client-background/age"
 import { assessAge } from "@/lib/dates/age"
+import { formatFlexibleDate } from "@/lib/dates/format"
 import { backgroundChecks, type BackgroundCheckTarget } from "@/lib/client-background/checks"
 import type { ProfessionalOption } from "@/lib/client-background/professionals"
 import {
@@ -277,26 +278,6 @@ function withArticle(value: string): string {
   return `${/^[aeiou]/i.test(text) ? "an" : "a"} ${text}`
 }
 
-function longDate(value: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim())
-  if (!match) return value.trim()
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
-  return date.toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" })
-}
-
-function monthYear(value: string): string {
-  const match = /^(\d{4})-(\d{2})/.exec(value.trim())
-  if (!match) return value.trim()
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, 1)
-  return date.toLocaleDateString("en-AU", { month: "long", year: "numeric" })
-}
-
-function displayDate(value: string): string {
-  if (/^\d{4}-\d{2}-\d{2}/.test(value)) return longDate(value)
-  if (/^\d{4}-\d{2}$/.test(value)) return monthYear(value)
-  return value.trim()
-}
-
 function ageYears(dateOfBirth: string, asOf: string): number | null {
   const reading = assessAge(parsePartialDate(dateOfBirth), parsePartialDate(asOf), "person")
   if (reading.kind === "exact" || reading.kind === "approximate") return reading.years
@@ -471,7 +452,7 @@ function sourceLines(source: BackgroundReportSource): string[] {
     seenDates.add(date)
     rows.push({
       sort: date,
-      text: `Clinical interview, ${displayDate(date)}.`,
+      text: `Clinical interview, ${formatFlexibleDate(date) || date.trim()}.`,
     })
   }
   const referral = source.referral
@@ -479,7 +460,7 @@ function sourceLines(source: BackgroundReportSource): string[] {
     const name = referralName(referral.referrer)
     const profession = reportProfession(referral.referrer.profession)
     const date = referral.referralDate?.trim() ?? ""
-    const parts = [name, profession, date ? displayDate(date) : ""].filter(Boolean)
+    const parts = [name, profession, date ? formatFlexibleDate(date) || date.trim() : ""].filter(Boolean)
     rows.push({ sort: date || "9999-99-99", text: `Referral from ${parts.join(", ")}.` })
   }
   rows.sort((a, b) => a.sort.localeCompare(b.sort))
@@ -499,7 +480,7 @@ function presentingItems(
     const name = referralName(referral.referrer)
     const by = profession ? `${voice.possessive} ${profession}, ${name}` : name
     let line = `${first} was referred by ${by}`
-    if (referral.referralDate?.trim()) line += `, on ${displayDate(referral.referralDate)}`
+    if (referral.referralDate?.trim()) line += `, on ${formatFlexibleDate(referral.referralDate) || referral.referralDate.trim()}`
     if (referral.referrerComments.trim()) line += `, with concerns about ${referral.referrerComments.trim()}`
     else {
       omitted.push({ id: "referrer-concerns", message: "Referrer's concerns not recorded", target: "reason" })

@@ -14,7 +14,7 @@ import {
   type FormAnswers,
   type FormElement,
 } from "@/lib/assessments/form-rules"
-import { PRACTICE_TIMEZONE } from "@/lib/dates/practice-time"
+import { formatDate } from "@/lib/dates/format"
 
 export const STRESSORS_COMPARISON_MAX_COLUMNS = 6
 
@@ -71,41 +71,6 @@ export function completedByFromAccessLink(
 }
 
 /** Format a result date in DT-1 format ("4 Dec 2026") in practice time. */
-export function formatStressorsDate(
-  value: Date | string | null | undefined
-): string {
-  if (!value) return "—"
-  if (typeof value === "string") {
-    const trimmed = value.trim()
-    if (!trimmed) return "—"
-    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-      const [year, month, day] = trimmed.split("-").map(Number)
-      const date = new Date(Date.UTC(year, month - 1, day, 12))
-      return date.toLocaleDateString("en-AU", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        timeZone: PRACTICE_TIMEZONE,
-      })
-    }
-    const parsed = new Date(trimmed)
-    if (Number.isNaN(parsed.getTime())) return trimmed
-    return parsed.toLocaleDateString("en-AU", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: PRACTICE_TIMEZONE,
-    })
-  }
-  if (Number.isNaN(value.getTime())) return "—"
-  return value.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: PRACTICE_TIMEZONE,
-  })
-}
-
 function sortableTimestamp(value: Date | string): number | null {
   if (value instanceof Date) {
     const ms = value.getTime()
@@ -184,7 +149,7 @@ export function buildStressorsComparisonTable(
     .map((entry) => entry.item)
 
   const dates = ordered.map((entry) => {
-    const base = formatStressorsDate(entry.assessmentDate)
+    const base = formatDate(entry.assessmentDate) || "—"
     return entry.completedBy === "client" ? `${base} · client` : base
   })
 

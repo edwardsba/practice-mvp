@@ -27,7 +27,7 @@ import {
 import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
 import type { QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
 import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
-import { formatSessionNoteDate } from "@/lib/session-notes/format"
+import { formatDateWithWeekday } from "@/lib/dates/format"
 
 const exportInitial: ExportSessionNotesState = {}
 
@@ -201,7 +201,7 @@ export function ClientSummaryPanel({
                 rel="noopener noreferrer"
                 className="text-sm text-primary hover:underline"
               >
-                {formatSessionNoteDate(link.sessionDate)}
+                {formatDateWithWeekday(link.sessionDate)}
               </a>
             </li>
           ))}

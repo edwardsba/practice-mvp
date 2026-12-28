@@ -13,11 +13,7 @@ import {
   APPOINTMENT_FILTER_VALUES,
   type AppointmentFilter,
 } from "@/lib/appointments/constants"
-import {
-  formatAppointmentDate,
-  formatAppointmentDuration,
-  formatAppointmentTime,
-} from "@/lib/appointments/format"
+import { formatAppointmentDuration } from "@/lib/appointments/format"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import { loadAppointmentsForPractice } from "@/lib/appointments/load"
 import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
@@ -27,6 +23,7 @@ import {
   SESSION_NOTE_STATUS_CONFIG,
 } from "@/lib/status"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 
 function parseFilter(value: string | undefined): AppointmentFilter {
   if (value && APPOINTMENT_FILTER_VALUES.includes(value as AppointmentFilter)) {
@@ -89,8 +86,8 @@ export default async function AppointmentsPage({
                 preferredName: appointment.clientPreferredName,
                 lastName: appointment.clientLastName,
               }),
-              date: formatAppointmentDate(appointment.appointmentDate),
-              time: formatAppointmentTime(appointment.appointmentTime),
+              date: formatDateWithWeekday(appointment.appointmentDate),
+              time: formatTime(appointment.appointmentTime),
               status: {
                 status: appointment.status,
                 statusMap: APPOINTMENT_STATUS_CONFIG,

@@ -4,10 +4,8 @@
 
 import assert from "node:assert/strict"
 
-import { addDays, format, parseISO } from "date-fns"
-
 import { validateImportedAssessmentDate } from "@/lib/assessments/imported-date"
-import { todayDateInput } from "@/lib/dates/practice-time"
+import { addDaysToDate, todayDateInput } from "@/lib/dates/practice-time"
 
 function check(label: string, actual: unknown, expected: unknown) {
   assert.deepEqual(actual, expected, label)
@@ -15,8 +13,8 @@ function check(label: string, actual: unknown, expected: unknown) {
 }
 
 const today = todayDateInput()
-const yesterday = format(addDays(parseISO(today), -1), "yyyy-MM-dd")
-const tomorrow = format(addDays(parseISO(today), 1), "yyyy-MM-dd")
+const yesterday = addDaysToDate(today, -1)
+const tomorrow = addDaysToDate(today, 1)
 
 check("today ok", validateImportedAssessmentDate(today), null)
 check("yesterday ok", validateImportedAssessmentDate(yesterday), null)

@@ -48,7 +48,6 @@ import { Button, ButtonRow } from "@/components/shared/buttons"
 import { ConfirmDialog, discardChangesCopy } from "@/components/ui/confirm-dialog"
 import { UserMessage } from "@/lib/ui/user-message"
 import type { StressorsCategoryKey } from "@/lib/assessments/definitions/stressors"
-import { formatStressorsDate } from "@/lib/assessments/stressors-summary"
 import { backgroundSelfReportToClientBackground } from "@/lib/background-questionnaire/to-client-background"
 import type { BackgroundSelfReport } from "@/lib/background-questionnaire/types"
 import { assessAge, displayedAge } from "@/lib/dates/age"
@@ -155,6 +154,7 @@ import { isInsurerClaim, isNdisClaim } from "@/lib/funding/format"
 import type { ReferralFundingCardFormOptions } from "@/lib/funding/referral-funding-card-props"
 import type { SectionStatus } from "@/lib/section-status"
 import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
+import { formatDate } from "@/lib/dates/format"
 
 const DISCARD_HELD_DESCRIPTION =
   "Your unconfirmed choices in this interview won't be saved."
@@ -312,7 +312,7 @@ export function InterviewPage({
         : null,
     [selfReport],
   )
-  const received = selfReport ? formatReceived(selfReport.assessmentDate) : ""
+  const received = selfReport ? formatDate(selfReport.assessmentDate) : ""
   const clientFirstName = liveClientName.split(/\s+/)[0] || liveClientName
 
   // Effective on-screen state with held taps previewed (nothing saved until Confirm, FM-8).
@@ -334,7 +334,7 @@ export function InterviewPage({
     [latestClientStressors],
   )
   const clientStressorsDateLabel = latestClientStressors
-    ? formatStressorsDate(latestClientStressors.assessmentDate)
+    ? formatDate(latestClientStressors.assessmentDate)
     : null
   const section15Model = useMemo(
     () =>
@@ -1469,13 +1469,3 @@ export function InterviewPage({
   )
 }
 
-function formatReceived(iso: string) {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "Australia/Sydney",
-  })
-}

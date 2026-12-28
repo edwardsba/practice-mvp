@@ -4,10 +4,6 @@ import { appointments, auditEvents, clients } from "@/db/schema"
 import { clientNameToGreet } from "@/lib/clients/client-name"
 import { batteryCodesFromTreatmentPlan } from "@/lib/assessments/battery-defaults"
 import { createBatteryInstance } from "@/lib/assessments/create-battery-instance"
-import {
-  formatAppointmentDate,
-  formatAppointmentTime,
-} from "@/lib/appointments/format"
 import type { PreSessionBatteryAppointmentRow } from "@/lib/appointments/run-automations"
 import {
   resolveAppointmentLocationPhrase,
@@ -19,12 +15,12 @@ import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { sendQuestionnaireEmail } from "@/lib/email/send-questionnaire-link"
 import {
   buildHtmlEmailBody,
-  formatQuestionnaireExpiryDate,
   QUESTIONNAIRE_LINK_VARIABLE,
   resolveTemplate,
 } from "@/lib/email/templates"
 import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
 import { messageForUser } from "@/lib/ui/user-message"
+import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
 
 export type PrepareBatteryEmailDraftResult =
   | {
@@ -136,7 +132,7 @@ export async function prepareBatteryEmailDraftFromRow(
     }
 
     const clientFirstName = await loadClientFirstName(row.clientId, row.practiceId)
-    const previewExpiryDate = formatQuestionnaireExpiryDate(
+    const previewExpiryDate = formatDate(
       new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
     )
 
@@ -145,8 +141,8 @@ export async function prepareBatteryEmailDraftFromRow(
       practice_name: emailContext.practiceName,
       practitioner_name: emailContext.practitionerName,
       expiry_date: previewExpiryDate,
-      appointment_date: formatAppointmentDate(row.appointmentDate),
-      appointment_time: formatAppointmentTime(row.appointmentTime),
+      appointment_date: formatDateWithWeekday(row.appointmentDate),
+      appointment_time: formatTime(row.appointmentTime),
       location: resolveAppointmentLocationText(
         row.location,
         emailContext.locationNickname,

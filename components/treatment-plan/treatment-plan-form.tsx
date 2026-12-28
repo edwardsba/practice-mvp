@@ -46,6 +46,7 @@ import type {
   TreatmentPlanRow,
 } from "@/lib/treatment-plans/types"
 import { SaveForm } from "@/components/shared/save-form"
+import { formatDate } from "@/lib/dates/format"
 
 function downloadBase64Pdf(pdfBase64: string, filename: string) {
   const byteCharacters = atob(pdfBase64)
@@ -82,18 +83,7 @@ function CrisisPlanSummaryLine({
       <EmptyLine>{emptyList("current crisis plan", { yet: false })}</EmptyLine>
     )
   }
-  const date = new Date(
-    crisisPlanSummary.dateOfPlan.includes("T")
-      ? crisisPlanSummary.dateOfPlan
-      : `${crisisPlanSummary.dateOfPlan}T00:00:00`,
-  )
-  const dateLabel = Number.isNaN(date.getTime())
-    ? crisisPlanSummary.dateOfPlan
-    : date.toLocaleDateString("en-AU", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
+  const dateLabel = formatDate(crisisPlanSummary.dateOfPlan) || crisisPlanSummary.dateOfPlan
   return (
     <Link
       href={`/clients/${clientId}/crisis-plan/${crisisPlanSummary.crisisPlanId}`}

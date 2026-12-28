@@ -36,10 +36,6 @@ import { loadLatestAssessmentResultForClient } from "@/lib/assessments/load"
 import { loadLatestPractitionerStressorsResult } from "@/lib/assessments/load-stressors"
 import { loadSendableAssessments } from "@/lib/assessments/load-sendable-assessments"
 import {
-  formatAppointmentDate,
-  formatAppointmentTime,
-} from "@/lib/appointments/format"
-import {
   loadNextAppointmentForClient,
   loadAttendanceRiskForClient,
 } from "@/lib/appointments/load"
@@ -71,17 +67,7 @@ import {
 import { loadMedicalContactsForClient } from "@/lib/medical-contacts/load"
 import { formatMedicalContactLabel } from "@/lib/medical-contacts/rules"
 import { ATTENDANCE_RISK_CONFIG, CLIENT_STATUS_CONFIG } from "@/lib/status"
-
-function formatDate(value: Date | string | null) {
-  if (!value) return "—"
-  const date = value instanceof Date ? value : new Date(value)
-  if (Number.isNaN(date.getTime())) return String(value)
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
-}
+import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
 
 function estimatedLinkExpiry(): Date {
   return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
@@ -232,7 +218,7 @@ export default async function ClientDetailPage({
           data={{ clientId, clientName }}
           kicker="Client details"
           title={clientName}
-          summary={`Date of birth: ${formatDate(client.dateOfBirth)}`}
+          summary={`Date of birth: ${formatDate(client.dateOfBirth) || "—"}`}
           badge={
             <StatusBadge
               status={client.clientStatus}
@@ -267,9 +253,9 @@ export default async function ClientDetailPage({
                     <ValueLink
                       href={`/appointments/${nextAppointment.appointmentId}`}
                     >
-                      {formatAppointmentDate(nextAppointment.appointmentDate)}{" "}
+                      {formatDateWithWeekday(nextAppointment.appointmentDate)}{" "}
                       at{" "}
-                      {formatAppointmentTime(nextAppointment.appointmentTime)}
+                      {formatTime(nextAppointment.appointmentTime)}
                       {nextAppointment.location?.trim()
                         ? ` — ${nextAppointment.location.trim()}`
                         : ""}

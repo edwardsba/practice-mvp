@@ -1,9 +1,6 @@
 import { assessAge, type AgeReading } from "@/lib/dates/age"
-import {
-  formatPartialDate,
-  parsePartialDate,
-  precisionForPartialDate,
-} from "@/lib/dates/partial-date"
+import { formatDate, formatMonth } from "@/lib/dates/format"
+import { parsePartialDate } from "@/lib/dates/partial-date"
 import type { EventRecord, StartPrecision } from "@/lib/client-background/types"
 
 export type LifeStage = "childhood" | "adulthood"
@@ -187,30 +184,15 @@ export function formatPartialWhen(
   if (precision === "year_month") {
     const match = /^(\d{4})-(\d{2})$/.exec(trimmed)
     if (match) {
-      const date = new Date(Number(match[1]), Number(match[2]) - 1, 1)
-      const label = date.toLocaleDateString("en-AU", { month: "short", year: "numeric" })
+      const label = formatMonth(match[0])
       return ongoing ? `${label} – ongoing` : label
     }
   }
   if (precision === "date") {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(trimmed)
-    if (match) {
-      const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
-      const label = date.toLocaleDateString("en-AU", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-      return ongoing ? `${label} – ongoing` : label
-    }
+    const label = match ? formatDate(match[0]) : ""
+    if (label) return ongoing ? `${label} – ongoing` : label
   }
   return ongoing ? `${trimmed} – ongoing` : trimmed
 }
 
-/** Display label for a stored YYYY / YYYY-MM / YYYY-MM-DD value. */
-export function formatPartialDateLabel(value: string): string {
-  const parsed = parsePartialDate(value)
-  const precision = precisionForPartialDate(parsed)
-  if (!precision) return ""
-  return formatPartialWhen(precision, formatPartialDate(parsed))
-}

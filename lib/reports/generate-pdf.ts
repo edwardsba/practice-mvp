@@ -12,6 +12,7 @@ import { resolveTemplateKey } from "@/lib/reports/templates"
 import { renderLetterBodyPdf } from "@/lib/reports/render-letter-body-pdf"
 import { isLetterBodyDoc } from "@/lib/reports/letter-body-types"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
+import { formatDate } from "@/lib/dates/format"
 
 const PAGE_MARGIN = 50
 const PAGE_WIDTH = 595.28
@@ -25,27 +26,6 @@ const MUTED_COLOR = "#555555"
 const SECTION_GAP = 12
 const ROW_PADDING = 5
 const INSTRUMENT_GAP = 8
-
-function formatDisplayDate(value: string | null): string {
-  if (!value) return "—"
-  const date = new Date(value.includes("T") ? value : `${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return String(value)
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
-}
-
-function formatShortDate(value: string): string {
-  const date = new Date(value.includes("T") ? value : `${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
-}
 
 type TableColumn = { header: string; width: number }
 
@@ -258,7 +238,7 @@ function drawLetterHeader(doc: PDFKit.PDFDocument, snapshot: ReportSnapshot) {
   const addrBottomY = Math.max(doc.y, addrStartY + 40)
   doc.y = addrBottomY + SECTION_GAP
   doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(MUTED_COLOR)
-  doc.text(formatDisplayDate(snapshot.reportDate), PAGE_MARGIN, doc.y)
+  doc.text(formatDate(snapshot.reportDate) || "—", PAGE_MARGIN, doc.y)
   doc.fillColor(TEXT_COLOR)
   doc.y = doc.y + SECTION_GAP
 
@@ -284,7 +264,7 @@ function drawProgressReportFixedHeader(
     { lineGap: LINE_GAP }
   )
   if (snapshot.client.dateOfBirth) {
-    doc.text(`Date of birth: ${formatDisplayDate(snapshot.client.dateOfBirth)}`, {
+    doc.text(`Date of birth: ${formatDate(snapshot.client.dateOfBirth) || "—"}`, {
       lineGap: LINE_GAP,
     })
   }
@@ -296,7 +276,7 @@ function drawProgressReportFixedHeader(
     doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
     doc.text(`Approval type: ${fa.approvalTypeName}`, { lineGap: LINE_GAP })
     if (fa.startDate) {
-      doc.text(`Approval date: ${formatDisplayDate(fa.startDate)}`, {
+      doc.text(`Approval date: ${formatDate(fa.startDate) || "—"}`, {
         lineGap: LINE_GAP,
       })
     }
@@ -317,7 +297,7 @@ function drawProgressReportFixedHeader(
     doc
       .font("Helvetica")
       .text(
-        `${formatShortDate(snapshot.dateRangeStart)} – ${formatShortDate(snapshot.dateRangeEnd)}`,
+        `${formatDate(snapshot.dateRangeStart)} – ${formatDate(snapshot.dateRangeEnd)}`,
         { lineGap: LINE_GAP }
       )
     doc.y = doc.y + SECTION_GAP
@@ -362,7 +342,7 @@ function drawAssessmentDataTables(
         { header: "Functional Impairment", width: 135 },
       ],
       phq9Results.map((r) => [
-        formatShortDate(r.date),
+        formatDate(r.date),
         scoreCell(r.score, r.maxScore),
         r.severity ?? "—",
         r.functionalImpairmentLabel ?? "—",
@@ -381,7 +361,7 @@ function drawAssessmentDataTables(
         { header: "Functional Impairment", width: 135 },
       ],
       gad7Results.map((r) => [
-        formatShortDate(r.date),
+        formatDate(r.date),
         scoreCell(r.score, r.maxScore),
         r.severity ?? "—",
         r.functionalImpairmentLabel ?? "—",
@@ -402,7 +382,7 @@ function drawAssessmentDataTables(
         { header: "Risk Level", width: 335 },
       ],
       assistResults.map((r) => [
-        formatShortDate(r.date),
+        formatDate(r.date),
         scoreCell(r.score, r.maxScore),
         r.severity ?? "—",
       ])
@@ -419,7 +399,7 @@ function drawAssessmentDataTables(
         { header: "Screen outcome", width: 335 },
       ],
       asqResults.map((r) => [
-        formatShortDate(r.date),
+        formatDate(r.date),
         scoreCell(r.score, r.maxScore),
         r.acuteRiskRating ?? "—",
       ])
@@ -460,7 +440,7 @@ function drawAssessmentDataTables(
           { header: "Rating", width: 335 },
         ],
         rows.map((r) => [
-          formatShortDate(r.date),
+          formatDate(r.date),
           scoreCell(r.score, r.maxScore),
           r.ratingLabel,
         ])
@@ -478,7 +458,7 @@ function drawBackgroundReportBody(doc: PDFKit.PDFDocument, snapshot: ReportSnaps
     { lineGap: LINE_GAP }
   )
   if (snapshot.client.dateOfBirth) {
-    doc.text(`Date of birth: ${formatDisplayDate(snapshot.client.dateOfBirth)}`, {
+    doc.text(`Date of birth: ${formatDate(snapshot.client.dateOfBirth) || "—"}`, {
       lineGap: LINE_GAP,
     })
   }
@@ -554,7 +534,7 @@ function drawProgressReportBody(doc: PDFKit.PDFDocument, snapshot: ReportSnapsho
           { header: "Functional Impairment", width: 135 },
         ],
         phq9Results.map((r) => [
-          formatShortDate(r.date),
+          formatDate(r.date),
           scoreCell(r.score, r.maxScore),
           r.severity ?? "—",
           r.functionalImpairmentLabel ?? "—",
@@ -573,7 +553,7 @@ function drawProgressReportBody(doc: PDFKit.PDFDocument, snapshot: ReportSnapsho
           { header: "Functional Impairment", width: 135 },
         ],
         gad7Results.map((r) => [
-          formatShortDate(r.date),
+          formatDate(r.date),
           scoreCell(r.score, r.maxScore),
           r.severity ?? "—",
           r.functionalImpairmentLabel ?? "—",
@@ -594,7 +574,7 @@ function drawProgressReportBody(doc: PDFKit.PDFDocument, snapshot: ReportSnapsho
           { header: "Risk Level", width: 335 },
         ],
         assistResults.map((r) => [
-          formatShortDate(r.date),
+          formatDate(r.date),
           scoreCell(r.score, r.maxScore),
           r.severity ?? "—",
         ])
@@ -613,7 +593,7 @@ function drawProgressReportBody(doc: PDFKit.PDFDocument, snapshot: ReportSnapsho
         { header: "Screen outcome", width: 335 },
       ],
       asqResults.map((r) => [
-        formatShortDate(r.date),
+        formatDate(r.date),
         scoreCell(r.score, r.maxScore),
         r.acuteRiskRating ?? "—",
       ])
@@ -676,7 +656,7 @@ function drawProgressReportBody(doc: PDFKit.PDFDocument, snapshot: ReportSnapsho
           { header: "Rating", width: 335 },
         ],
         rows.map((r) => [
-          formatShortDate(r.date),
+          formatDate(r.date),
           scoreCell(r.score, r.maxScore),
           r.ratingLabel,
         ])
@@ -732,7 +712,7 @@ function drawLegacyReferralAcknowledgementBody(
     { lineGap: LINE_GAP }
   )
   if (snapshot.client.dateOfBirth) {
-    doc.text(`Date of birth: ${formatDisplayDate(snapshot.client.dateOfBirth)}`, {
+    doc.text(`Date of birth: ${formatDate(snapshot.client.dateOfBirth) || "—"}`, {
       lineGap: LINE_GAP,
     })
   }
@@ -744,7 +724,7 @@ function drawLegacyReferralAcknowledgementBody(
       doc.text(`Approval type: ${fa.approvalTypeName}`, { lineGap: LINE_GAP })
     }
     if (fa.startDate) {
-      doc.text(`Approval date: ${formatDisplayDate(fa.startDate)}`, {
+      doc.text(`Approval date: ${formatDate(fa.startDate) || "—"}`, {
         lineGap: LINE_GAP,
       })
     }

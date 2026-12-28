@@ -53,6 +53,7 @@ import {
   emptyStressors,
   type ClientBackgroundData,
 } from "@/lib/client-background/types"
+import { formatDate } from "@/lib/dates/format"
 
 async function clientInPractice(clientId: string, practiceId: string) {
   const [client] = await db
@@ -209,15 +210,6 @@ export type BackgroundInterviewCardData = {
   latest: BackgroundInterviewAnswerSource | null
 }
 
-function interviewDate(value: Date) {
-  return value.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "Australia/Sydney",
-  })
-}
-
 function practitionerName(row: { preferredName: string | null; firstName: string; lastName: string }) {
   const given = row.preferredName?.trim() || row.firstName.trim()
   return [given, row.lastName.trim()].filter(Boolean).join(" ")
@@ -283,7 +275,7 @@ export async function loadBackgroundInterviewCard(
   return {
     inProgress: inProgress
       ? {
-          startedAt: interviewDate(inProgress.startedAt),
+          startedAt: formatDate(inProgress.startedAt),
           answered: answeredInterviewCount(
             sanitizeScreening(inProgress.screeningJson),
             events,
@@ -297,19 +289,19 @@ export async function loadBackgroundInterviewCard(
     latest: latestRow
       ? {
           status: latestRow.status === "in_progress" ? "in_progress" : "completed",
-          dateLabel: interviewDate(
+          dateLabel: formatDate(
             latestRow.status === "completed" && latestRow.completedAt ? latestRow.completedAt : latestRow.startedAt
           ),
           screening: sanitizeScreening(latestRow.screeningJson),
         }
       : null,
-    lastCompletedAt: completed[0]?.completedAt ? interviewDate(completed[0].completedAt) : null,
+    lastCompletedAt: completed[0]?.completedAt ? formatDate(completed[0].completedAt) : null,
     completed: completed.flatMap((row) =>
       row.completedAt
         ? [
             {
               interviewId: row.interviewId,
-              completedAt: interviewDate(row.completedAt),
+              completedAt: formatDate(row.completedAt),
               practitionerName: practitionerName(row),
             },
           ]

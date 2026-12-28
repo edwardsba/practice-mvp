@@ -16,7 +16,6 @@ import {
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { todayDateString } from "@/lib/dates/practice-time"
-import { formatDisplayDate } from "@/lib/funding/format"
 import {
   buildClaimsPageModel,
   type ClaimsPageAppointmentInput,
@@ -27,6 +26,7 @@ import {
 import { getReportingRequirementsForApproval } from "@/lib/funding/reporting-requirements"
 import type { ReportingRequirementStatus } from "@/lib/funding/reporting-status"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { formatDate } from "@/lib/dates/format"
 
 async function countAppointmentsAttended(fundingApprovalId: string) {
   const rows = await db
@@ -240,7 +240,7 @@ export async function loadClaimsPageForClient(
     approvals,
     appointmentRows,
     todayDateString(),
-    formatDisplayDate
+    formatDate
   )
 
   return {

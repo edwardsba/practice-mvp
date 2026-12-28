@@ -24,17 +24,6 @@ export function formatCurrency(value: string | number | null | undefined) {
   })
 }
 
-export function formatDisplayDate(value: string | null | undefined) {
-  if (!value?.trim()) return "—"
-  const date = new Date(`${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
-}
-
 export function pickCurrentFee<
   T extends { startDate: string; endDate: string | null; status: string }
 >(fees: T[], today: string): T | null {

@@ -6,10 +6,6 @@ import { withAgreementStep } from "@/lib/agreement/chain"
 import { answerThis } from "@/lib/ui/message-words"
 import { agreementCardModel } from "@/lib/agreement/card-state"
 import {
-  agreementAcceptedFilenameDate,
-  formatAgreementAcceptedAt,
-} from "@/lib/agreement/format"
-import {
   AGREEMENT_PDF_DRAFT_BANNER,
   generateAgreementPdf,
 } from "@/lib/agreement/generate-agreement-pdf"
@@ -26,6 +22,8 @@ import {
   validateAnswers,
   type FormElement,
 } from "@/lib/assessments/form-rules"
+import { formatAcceptedTime } from "@/lib/dates/format"
+import { practiceDayOf } from "@/lib/dates/practice-time"
 
 function check(label: string, actual: unknown, expected: unknown) {
   assert.deepEqual(actual, expected, label)
@@ -246,12 +244,12 @@ check(
 // 8 + 9. PDF + accepted datetime
 check(
   "accepted datetime",
-  formatAgreementAcceptedAt(acceptedAt),
+  formatAcceptedTime(acceptedAt),
   "18 Dec 2026, 8:21 am AEDT"
 )
 check(
   "filename date",
-  agreementAcceptedFilenameDate(acceptedAt),
+  practiceDayOf(acceptedAt),
   "2026-12-18"
 )
 

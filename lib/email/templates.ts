@@ -174,14 +174,6 @@ export const EMAIL_TEMPLATE_VARIABLE_CHIPS: EmailTemplateVariableChip[] = [
   },
 ]
 
-export function formatQuestionnaireExpiryDate(expiresAt: Date): string {
-  return expiresAt.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
-}
-
 export function resolveTemplate(
   template: string,
   variables: Record<string, string>

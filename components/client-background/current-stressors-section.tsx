@@ -9,11 +9,9 @@ import Link from "next/link"
 import { FoldingCard, SectionCard } from "@/components/shared/section-card"
 import { STRESSORS_ASSESSMENT_CODE } from "@/lib/assessments/definitions/stressors"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
-import {
-  formatStressorsDate,
-  stressorsYesItems,
-} from "@/lib/assessments/stressors-summary"
+import { stressorsYesItems } from "@/lib/assessments/stressors-summary"
 import type { BackgroundViewMode } from "@/lib/client-background/background-page-model"
+import { formatDate } from "@/lib/dates/format"
 
 export type LatestStressorsSummary = {
   assessmentResultId: string
@@ -45,7 +43,7 @@ export function CurrentStressorsSection({
     ? stressorsYesItems(latestStressors.answers)
     : []
   const dateLabel = latestStressors
-    ? formatStressorsDate(latestStressors.assessmentDate)
+    ? formatDate(latestStressors.assessmentDate)
     : null
 
   const foldedSummary = latestStressors

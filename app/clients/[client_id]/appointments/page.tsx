@@ -14,10 +14,6 @@ import {
   APPOINTMENT_MODE_LABELS,
   type AppointmentMode,
 } from "@/lib/appointments/constants"
-import {
-  formatAppointmentDate,
-  formatAppointmentTime,
-} from "@/lib/appointments/format"
 import { loadAppointmentsForClient } from "@/lib/appointments/load"
 import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -27,6 +23,7 @@ import {
   SESSION_NOTE_STATUS_CONFIG,
 } from "@/lib/status"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 
 export default async function ClientAppointmentsPage({
   params,
@@ -96,8 +93,8 @@ export default async function ClientAppointmentsPage({
             key: appointment.appointmentId,
             href: `/appointments/${appointment.appointmentId}`,
             cells: {
-              date: formatAppointmentDate(appointment.appointmentDate),
-              time: formatAppointmentTime(appointment.appointmentTime),
+              date: formatDateWithWeekday(appointment.appointmentDate),
+              time: formatTime(appointment.appointmentTime),
               status: {
                 status: appointment.status,
                 statusMap: APPOINTMENT_STATUS_CONFIG,

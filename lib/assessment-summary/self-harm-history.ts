@@ -1,5 +1,6 @@
-import { formatAttemptDate, sortAttemptsChronologically } from "@/lib/treatment-plans/format-attempt-date"
+import { sortAttemptsChronologically } from "@/lib/treatment-plans/format-attempt-date"
 import type { SuicideAttemptRecord } from "@/lib/treatment-plans/types"
+import { formatFlexibleDateParts } from "@/lib/dates/format"
 
 export function buildSelfHarmHistorySentence(
   attempts: SuicideAttemptRecord[]
@@ -9,7 +10,7 @@ export function buildSelfHarmHistorySentence(
   }
 
   const sorted = sortAttemptsChronologically(attempts)
-  const dates = sorted.map(formatAttemptDate)
+  const dates = sorted.map((attempt) => formatFlexibleDateParts(attempt))
   const dateList = formatDateList(dates)
   const noun = attempts.length === 1 ? "attempt" : "attempts"
 

@@ -24,17 +24,7 @@ import type {
   EmergencyContactRow,
   MultiSelectSectionJson,
 } from "@/lib/crisis-plans/types"
-
-function formatDisplayDate(value: string | null) {
-  if (!value) return ""
-  const date = new Date(value.includes("T") ? value : `${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
-}
+import { formatDate } from "@/lib/dates/format"
 
 function ViewList({ items }: { items: string[] }) {
   if (items.length === 0) {
@@ -103,7 +93,7 @@ export function CrisisPlanView({
           <DetailLine label="Client" value={clientName} />
           <DetailLine
             label="Date of plan"
-            value={formatDisplayDate(plan.dateOfPlan) || <EmptyValue />}
+            value={formatDate(plan.dateOfPlan) || <EmptyValue />}
           />
         </DetailList>
       </SectionCard>

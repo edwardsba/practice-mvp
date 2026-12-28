@@ -1,4 +1,4 @@
-import { formatShortDate } from "@/lib/reports/format-date"
+import { formatDate } from "@/lib/dates/format"
 
 export function buildCrisisPlanSummarySentence(
   clientFirstName: string,
@@ -8,5 +8,5 @@ export function buildCrisisPlanSummarySentence(
     return `${clientFirstName} does not have a crisis plan in place.`
   }
 
-  return `${clientFirstName} has a crisis plan in place, dated ${formatShortDate(crisisPlanDate)}.`
+  return `${clientFirstName} has a crisis plan in place, dated ${formatDate(crisisPlanDate)}.`
 }

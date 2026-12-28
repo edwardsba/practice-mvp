@@ -5,10 +5,10 @@ import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { getClaims } from "@/lib/actions/funding"
-import { formatDisplayDate } from "@/lib/funding/format"
 import { requirePractitionerContext } from "@/lib/auth"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { emptyList } from "@/lib/ui/message-words"
+import { formatDate } from "@/lib/dates/format"
 
 export default async function ClaimsPage() {
   const context = await requirePractitionerContext()
@@ -40,8 +40,8 @@ export default async function ClaimsPage() {
             cells: {
               client: `${clientNameOnScreen({ firstName: claim.clientFirstName, preferredName: claim.clientPreferredName, lastName: claim.clientLastName })}`,
               type: claim.claimTypeName,
-              start: formatDisplayDate(claim.startDate),
-              end: formatDisplayDate(claim.endDate),
+              start: formatDate(claim.startDate) || "—",
+              end: formatDate(claim.endDate) || "—",
             },
           }))}
         />

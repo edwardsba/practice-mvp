@@ -7,10 +7,7 @@ import type {
   SessionNoteCrisisPlanInfo,
   SessionNoteNextAppointment,
 } from "@/lib/session-notes/load-context"
-import {
-  formatSessionNoteDate,
-  formatSessionNoteTime,
-} from "@/lib/session-notes/format"
+import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
 
 const PAGE_MARGIN = 50
 const PAGE_WIDTH = 595.28 // A4 width in points
@@ -21,17 +18,6 @@ const HEADER_RULE_COLOR = "#999999"
 const BOTTOM_RULE_COLOR = "#999999"
 const TEXT_COLOR = "#111111"
 const MUTED_COLOR = "#555555"
-
-function formatDob(value: string | null): string {
-  if (!value) return "—"
-  const date = new Date(value.includes("T") ? value : `${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
-}
 
 export type SessionNotePdfData = {
   clientId: string
@@ -148,10 +134,10 @@ export function generateSessionNotePdf(data: SessionNotePdfData): Promise<Buffer
     doc.moveDown(0.75)
 
     // Client / session meta
-    bodyText(doc, `Client: ${data.clientName} (DOB: ${formatDob(data.dateOfBirth)})`)
+    bodyText(doc, `Client: ${data.clientName} (DOB: ${formatDate(data.dateOfBirth) || "—"})`)
     bodyText(
       doc,
-      `Session: ${formatSessionNoteDate(data.sessionDate)}, ${formatSessionNoteTime(data.sessionTime)}`
+      `Session: ${formatDateWithWeekday(data.sessionDate)}, ${formatTime(data.sessionTime) || "—"}`
     )
 
     // Mental Status Examination — above Objective Measures / Risk, matching page order
@@ -209,7 +195,7 @@ export function generateSessionNotePdf(data: SessionNotePdfData): Promise<Buffer
       doc,
       `Current crisis plan: ${
         data.crisisPlan
-          ? `v${data.crisisPlan.versionNumber}, ${formatSessionNoteDate(data.crisisPlan.dateOfPlan)}`
+          ? `v${data.crisisPlan.versionNumber}, ${formatDateWithWeekday(data.crisisPlan.dateOfPlan)}`
           : "—"
       }`
     )

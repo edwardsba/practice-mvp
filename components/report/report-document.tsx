@@ -27,27 +27,7 @@ import {
   ReportResultsTable,
 } from "@/components/report/results-table"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
-
-function formatDisplayDate(value: string | null) {
-  if (!value) return "—"
-  const date = new Date(value.includes("T") ? value : `${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return String(value)
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
-}
-
-function formatShortDate(value: string) {
-  const date = new Date(value.includes("T") ? value : `${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
-}
+import { formatDate } from "@/lib/dates/format"
 
 function LetterHeader({ snapshot }: { snapshot: ReportSnapshot }) {
   const recipientDisplayName =
@@ -115,7 +95,7 @@ function LetterHeader({ snapshot }: { snapshot: ReportSnapshot }) {
       </div>
 
       <p className="text-sm text-muted-foreground">
-        {formatDisplayDate(snapshot.reportDate)}
+        {formatDate(snapshot.reportDate) || "—"}
       </p>
     </>
   )
@@ -166,7 +146,7 @@ function ProgressReportFixedHeader({ snapshot }: { snapshot: ReportSnapshot }) {
         </p>
         <p>
           <span>Date of birth: </span>
-          {formatDisplayDate(snapshot.client.dateOfBirth)}
+          {formatDate(snapshot.client.dateOfBirth) || "—"}
         </p>
       </section>
 
@@ -176,7 +156,7 @@ function ProgressReportFixedHeader({ snapshot }: { snapshot: ReportSnapshot }) {
           {snapshot.fundingApproval.startDate ? (
             <p>
               Approval date:{" "}
-              {formatDisplayDate(snapshot.fundingApproval.startDate)}
+              {formatDate(snapshot.fundingApproval.startDate) || "—"}
             </p>
           ) : null}
           <p>
@@ -194,8 +174,8 @@ function ProgressReportFixedHeader({ snapshot }: { snapshot: ReportSnapshot }) {
         <section className="report-period text-sm">
           <p>
             <span className="font-medium">Reporting period: </span>
-            {formatShortDate(snapshot.dateRangeStart)} –{" "}
-            {formatShortDate(snapshot.dateRangeEnd)}
+            {formatDate(snapshot.dateRangeStart)} –{" "}
+            {formatDate(snapshot.dateRangeEnd)}
           </p>
         </section>
       ) : null}
@@ -591,7 +571,7 @@ function LegacyReferralAcknowledgementBody({
       <section className="report-client-details space-y-0.5">
         <p>Client name: {clientNameOnRecord({ firstName: snapshot.client.firstName, lastName: snapshot.client.lastName  })}</p>
         {snapshot.client.dateOfBirth ? (
-          <p>Date of birth: {formatDisplayDate(snapshot.client.dateOfBirth)}</p>
+          <p>Date of birth: {formatDate(snapshot.client.dateOfBirth) || "—"}</p>
         ) : null}
       </section>
 
@@ -599,7 +579,7 @@ function LegacyReferralAcknowledgementBody({
         <section className="report-funding-approval space-y-0.5">
           <p>Approval type: {fa.approvalTypeName}</p>
           {fa.startDate ? (
-            <p>Approval date: {formatDisplayDate(fa.startDate)}</p>
+            <p>Approval date: {formatDate(fa.startDate) || "—"}</p>
           ) : null}
           <p>
             Progress: {fa.appointmentsAttended} of{" "}

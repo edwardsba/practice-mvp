@@ -1,15 +1,6 @@
 import type { BtpReportResultRow } from "@/lib/reports/snapshot"
 import { cn } from "@/lib/utils"
-
-function formatShortDate(value: string) {
-  const date = new Date(value.includes("T") ? value : `${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
-}
+import { formatDate } from "@/lib/dates/format"
 
 const thClassName =
   "py-1.5 px-2 text-left align-middle font-normal border-b border-border/40"
@@ -77,7 +68,7 @@ export function ReportBtpResultsTable({
             <tbody className="[&_tr:last-child_td]:border-b [&_tr:last-child_td]:border-border/40">
               {rows.map((row, i) => (
                 <tr key={i}>
-                  <td className={tdClassName}>{formatShortDate(row.date)}</td>
+                  <td className={tdClassName}>{formatDate(row.date)}</td>
                   <td className={cn(tdClassName, "tabular-nums")}>
                     {row.maxScore != null
                       ? `${row.score} / ${row.maxScore}`

@@ -58,11 +58,7 @@ import { SAVE_FORM_INTENT, SaveForm } from "@/components/shared/save-form"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import type { getReportTypes } from "@/lib/actions/report-types"
 import type { getClientFundingApprovalsForReport } from "@/lib/actions/funding"
-import {
-  formatAppointmentDate,
-  formatAppointmentTime,
-  todayDateString,
-} from "@/lib/appointments/format"
+import { todayDateString } from "@/lib/appointments/format"
 import type { SageSrDiagnosticReportContent } from "@/lib/assessment-summary/load-sage-sr-diagnostic-report"
 import {
   backgroundChecks,
@@ -77,6 +73,7 @@ import type { LetterBodyDoc } from "@/lib/reports/letter-body-types"
 import { parseLetterBodyJson } from "@/lib/reports/letter-body-types"
 import { resolveTemplateKey } from "@/lib/reports/templates"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
+import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 const initialSaveState: SaveReportDraftState = {}
 
 export function ReportForm({
@@ -980,15 +977,15 @@ export function ReportForm({
                                       ),
                                 )
                               }}
-                              aria-label={formatAppointmentDate(
+                              aria-label={formatDateWithWeekday(
                                 appt.appointmentDate,
                               )}
                             />
                             <span className="w-32 shrink-0">
-                              {formatAppointmentDate(appt.appointmentDate)}
+                              {formatDateWithWeekday(appt.appointmentDate)}
                             </span>
                             <span className="w-16 shrink-0 text-muted-foreground">
-                              {formatAppointmentTime(appt.appointmentTime)}
+                              {formatTime(appt.appointmentTime)}
                             </span>
                             <span className="w-20 shrink-0 capitalize text-muted-foreground">
                               {appt.status.replace("_", " ")}
@@ -1306,8 +1303,8 @@ function SageSrModuleInstancePicker({
     ...options.map((option) => ({
       value: option.assessmentInstanceId,
       label: !option.hasRequiredData
-        ? `${formatAppointmentDate(option.evaluationDate)} (incomplete import — missing required data)`
-        : formatAppointmentDate(option.evaluationDate),
+        ? `${formatDateWithWeekday(option.evaluationDate)} (incomplete import — missing required data)`
+        : formatDateWithWeekday(option.evaluationDate),
       disabled: !option.hasRequiredData,
     })),
   ]

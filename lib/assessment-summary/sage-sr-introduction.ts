@@ -1,4 +1,4 @@
-import { PRACTICE_TIMEZONE } from "@/lib/dates/practice-time"
+import { formatDate } from "@/lib/dates/format"
 
 export type SageSrModuleType = "core" | "background" | "personality"
 
@@ -39,15 +39,6 @@ export interface SageSrIntroductionInput {
   imports: SageSrModuleImport[]
   reportGeneratedAt: Date
   coreMetrics?: SageSrCoreCompletionMetrics
-}
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: PRACTICE_TIMEZONE,
-  })
 }
 
 function joinList(items: string[]): string {

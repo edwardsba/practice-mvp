@@ -5,11 +5,12 @@ import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { getFundingApprovals } from "@/lib/actions/funding"
-import { formatApprovalProgress, formatDisplayDate } from "@/lib/funding/format"
+import { formatApprovalProgress } from "@/lib/funding/format"
 import { REPORTING_OVERALL_STATUS_CONFIG } from "@/lib/funding/reporting-status"
 import { requirePractitionerContext } from "@/lib/auth"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { emptyList } from "@/lib/ui/message-words"
+import { formatDate } from "@/lib/dates/format"
 
 export default async function FundingApprovalsPage() {
   const context = await requirePractitionerContext()
@@ -43,8 +44,8 @@ export default async function FundingApprovalsPage() {
             cells: {
               client: `${clientNameOnScreen({ firstName: approval.clientFirstName, preferredName: approval.clientPreferredName, lastName: approval.clientLastName })}`,
               type: approval.approvalTypeName ?? "—",
-              start: formatDisplayDate(approval.startDate),
-              end: formatDisplayDate(approval.endDate),
+              start: formatDate(approval.startDate) || "—",
+              end: formatDate(approval.endDate) || "—",
               reporting: approval.reportingOverallStatus
                 ? {
                     status: approval.reportingOverallStatus,

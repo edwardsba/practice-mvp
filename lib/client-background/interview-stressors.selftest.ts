@@ -50,6 +50,7 @@ import {
 } from "@/lib/client-background/interview-stressors"
 import { interviewSectionWarnings } from "@/lib/client-background/interview-warnings"
 import { statusPillLabel } from "@/lib/section-status"
+import { practiceDayOf } from "@/lib/dates/practice-time"
 
 function check(label: string, actual: unknown, expected: unknown) {
   assert.deepEqual(actual, expected, label)
@@ -220,7 +221,7 @@ check("sectionsNotConfirmed includes 15 when fresh", sectionsNotConfirmed(emptyI
   const assessmentDate = interviewDateToAssessmentTimestamp(startedAt)
   check(
     "interview assessment date matches interview's Sydney date",
-    assessmentDate.toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" }),
+    practiceDayOf(assessmentDate),
     "2026-12-04"
   )
 

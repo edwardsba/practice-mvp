@@ -95,15 +95,3 @@ export function formatAvailabilityMode(mode: string): string {
   }
   return mode
 }
-
-export function formatTimeForDisplay(time: string): string {
-  const normalized = time.length === 5 ? `${time}:00` : time
-  const [hours, minutes] = normalized.split(":").map((part) => Number(part))
-  const date = new Date()
-  date.setHours(hours, minutes, 0, 0)
-  return date.toLocaleTimeString("en-AU", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  })
-}

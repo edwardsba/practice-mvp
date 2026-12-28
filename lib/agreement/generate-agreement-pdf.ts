@@ -1,7 +1,7 @@
 import PDFDocument from "pdfkit"
 
-import { formatAgreementAcceptedAt } from "@/lib/agreement/format"
 import type { AgreementBlock, AgreementRun } from "@/lib/agreement/types"
+import { formatAcceptedTime } from "@/lib/dates/format"
 
 const PAGE_MARGIN = 50
 const CONTENT_WIDTH = 595.28 - PAGE_MARGIN * 2
@@ -176,7 +176,7 @@ export function drawAgreementPdf(
   }
 
   const tickWording = acceptance.tickWording?.trim() || ACCEPT_TICK
-  const acceptedOn = formatAgreementAcceptedAt(acceptance.acceptedAt)
+  const acceptedOn = formatAcceptedTime(acceptance.acceptedAt)
   const acceptanceLines = [
     tickWording,
     `Accepted by ${acceptance.acceptedName}`,

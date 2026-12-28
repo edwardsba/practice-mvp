@@ -10,8 +10,8 @@ import {
   IMPORTED_DATE_SAVE_FAILED_MESSAGE,
   validateImportedAssessmentDate,
 } from "@/lib/assessments/imported-date"
-import { formatNavDate } from "@/lib/navigation/labels"
 import { todayDateInput } from "@/lib/dates/practice-time"
+import { formatDate } from "@/lib/dates/format"
 
 /**
  * Practitioner details card (AT-4): client name + date as text.
@@ -48,7 +48,7 @@ export function AssessmentDetailsCard({
   const openButtonRef = useRef<HTMLButtonElement | null>(null)
   const titleId = useId()
 
-  const dateLabel = formatNavDate(assessmentDate) || assessmentDate
+  const dateLabel = formatDate(assessmentDate) || assessmentDate
   const editable = !readOnly
 
   function openPanel() {

@@ -5,22 +5,8 @@ import type {
   SessionNoteCrisisPlanInfo,
   SessionNoteNextAppointment,
 } from "@/lib/session-notes/load-context"
-import {
-  formatSessionNoteDate,
-  formatSessionNoteTime,
-} from "@/lib/session-notes/format"
 import { documentPaperClass } from "@/lib/ui/status-colours"
-
-function formatDob(value: string | null) {
-  if (!value) return "—"
-  const date = new Date(value.includes("T") ? value : `${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
-}
+import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
 
 function ObjectiveMeasuresTable({
   assessments,
@@ -98,7 +84,7 @@ function RiskAssessmentTable({
       <p className="text-sm">
         Current crisis plan:{" "}
         {crisisPlan
-          ? `v${crisisPlan.versionNumber}, ${formatSessionNoteDate(crisisPlan.dateOfPlan)}`
+          ? `v${crisisPlan.versionNumber}, ${formatDateWithWeekday(crisisPlan.dateOfPlan)}`
           : "—"}
       </p>
     </>
@@ -212,11 +198,11 @@ export function SessionNoteDocument({
       <div className="session-note-meta text-sm">
         <p>
           <span className="font-medium">Client:</span> {clientName} (DOB:{" "}
-          {formatDob(dateOfBirth)})
+          {formatDate(dateOfBirth) || "—"})
         </p>
         <p>
           <span className="font-medium">Session:</span>{" "}
-          {formatSessionNoteDate(sessionDate)}, {formatSessionNoteTime(sessionTime)}
+          {formatDateWithWeekday(sessionDate)}, {formatTime(sessionTime) || "—"}
         </p>
       </div>
 

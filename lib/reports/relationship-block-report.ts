@@ -1,4 +1,5 @@
 import { precisionForPartialDate, parsePartialDate } from "@/lib/dates/partial-date"
+import { formatFlexibleDate } from "@/lib/dates/format"
 import {
   CHILD_TYPES,
   type ChildType,
@@ -13,7 +14,6 @@ import {
   joinProse,
   lowerKeepingTypedCase,
   personAge,
-  proseDate,
   yearOf,
   type ReportVoice,
 } from "@/lib/reports/background-report-prose"
@@ -116,8 +116,8 @@ export function relationshipDuration(start: string, end: string, asOf: string): 
 }
 
 function rangeBit(block: RelationshipBlock, current: boolean, asOf: string): string {
-  const start = block.startedOn.trim() ? proseDate(block.startedOn) : ""
-  const end = block.endedOn.trim() ? proseDate(block.endedOn) : ""
+  const start = formatFlexibleDate(block.startedOn) || block.startedOn.trim()
+  const end = formatFlexibleDate(block.endedOn) || block.endedOn.trim()
   const duration = relationshipDuration(block.startedOn, current ? "" : block.endedOn, asOf)
   const span = start && end ? ` from ${start} to ${end}` : start ? (current ? ` since ${start}` : ` from ${start}`) : end ? ` until ${end}` : ""
   return duration ? `${span} (${duration})` : span

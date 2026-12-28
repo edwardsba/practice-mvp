@@ -12,12 +12,12 @@ import {
   formatAppointmentTypeMode,
   formatAppointmentTypeStatus,
   formatCurrency,
-  formatDisplayDate,
 } from "@/lib/appointment-types/format"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { getAppointmentTypeById } from "@/lib/actions/appointment-types"
 import { formatAppointmentDuration } from "@/lib/appointments/format"
 import { requirePractitionerContext } from "@/lib/auth"
+import { formatDate } from "@/lib/dates/format"
 
 export default async function AppointmentTypeDetailPage({
   params,
@@ -104,11 +104,11 @@ export default async function AppointmentTypeDetailPage({
             items={type.fees.map((fee) => ({
               key: fee.feeId,
               cells: {
-                start: formatDisplayDate(fee.startDate),
+                start: formatDate(fee.startDate),
                 fee: formatCurrency(fee.fee),
                 tax: formatCurrency(fee.tax),
                 total: formatCurrency(fee.total),
-                end: fee.endDate ? formatDisplayDate(fee.endDate) : "Current",
+                end: fee.endDate ? formatDate(fee.endDate) : "Current",
                 status: {
                   status: fee.status === "inactive" ? "inactive" : "active",
                   statusMap: ACTIVE_STATUS_CONFIG,

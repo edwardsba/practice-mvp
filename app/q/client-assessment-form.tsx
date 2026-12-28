@@ -19,7 +19,6 @@ import {
   DATE_OF_BIRTH_FUTURE_ERROR,
   dateOfBirthIsFuture,
   dateOfBirthNeedsCheck,
-  formatDobLong,
   markUnchangedOnFileAnswers,
 } from "@/lib/assessments/intake-prefill"
 import { todayDateString } from "@/lib/dates/practice-time"
@@ -59,6 +58,7 @@ import { practitionerSectionLabels } from "@/lib/assessments/practitioner-sectio
 import { UNGROUPED_SECTION_KEY } from "@/lib/assessments/section-presentation"
 import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
 import { useScrollToTopOnMount } from "@/lib/ui/use-scroll-to-top-on-mount"
+import { formatDate } from "@/lib/dates/format"
 
 type SubmitResponse = {
   success?: boolean
@@ -701,7 +701,7 @@ export function ClientAssessmentForm({
           }
         }}
         title="Change your date of birth?"
-        description={`We have ${formatDobLong(intakeOnFile?.dateOfBirth ?? "")} on file. You've entered ${formatDobLong(dobPrompt?.value ?? "")}.`}
+        description={`We have ${formatDate(intakeOnFile?.dateOfBirth) || intakeOnFile?.dateOfBirth || ""} on file. You've entered ${formatDate(dobPrompt?.value) || dobPrompt?.value || ""}.`}
         confirmLabel="Change date"
         cancelLabel="Don't change date"
         tone="default"

@@ -1,8 +1,6 @@
 import type { FormAnswers } from "@/lib/assessments/form-rules"
-import {
-  formatStressorsDate,
-  stressorsYesItems,
-} from "@/lib/assessments/stressors-summary"
+import { stressorsYesItems } from "@/lib/assessments/stressors-summary"
+import { formatDate } from "@/lib/dates/format"
 
 export type StressorsSummaryInput = {
   assessmentDate: Date | string
@@ -23,7 +21,7 @@ export function formatStressorsSummary(
   latest: StressorsSummaryInput | null | undefined
 ): string {
   if (!latest) return "None recorded"
-  const dateLabel = formatStressorsDate(latest.assessmentDate)
+  const dateLabel = formatDate(latest.assessmentDate)
   const yesCount = stressorsYesItems(latest.answers).length
   if (yesCount === 0) return `${dateLabel} · None`
   return `${dateLabel} · ${yesCount} stressor${yesCount === 1 ? "" : "s"}`

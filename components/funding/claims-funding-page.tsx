@@ -25,7 +25,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { formatDisplayDate } from "@/lib/funding/format"
 import type { ClaimsPageModel } from "@/lib/funding/claims-page"
 import {
   referralCardBodyLines,
@@ -44,6 +43,7 @@ import {
   doneStatusBadgeClass,
   fundingProgressClass,
 } from "@/lib/ui/status-colours"
+import { formatDate } from "@/lib/dates/format"
 
 type RelationshipOption = {
   relationshipRecordId: string
@@ -156,12 +156,12 @@ function ApprovalCardBody({
     referrerOther: approval.referrerOther,
     referralDate: approval.referralDate,
     referrerComments: approval.referrerComments,
-    formatDate: formatDisplayDate,
+    formatDate,
   })
 
   const datesValue = [
-    approval.startDate ? formatDisplayDate(approval.startDate) : null,
-    approval.endDate ? formatDisplayDate(approval.endDate) : "open",
+    approval.startDate ? formatDate(approval.startDate) : null,
+    approval.endDate ? formatDate(approval.endDate) : "open",
   ]
     .filter(Boolean)
     .join(" – ")

@@ -27,8 +27,6 @@ import {
   buildPractitionerStartHref,
 } from "@/lib/assessments/practitioner-routes"
 import { requirePractitionerContext } from "@/lib/auth"
-import { formatSessionNoteDate } from "@/lib/session-notes/format"
-import { PRACTICE_TIMEZONE } from "@/lib/dates/practice-time"
 import { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
 import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
 import { loadSessionNoteVersionHistory } from "@/lib/session-notes/version-history"
@@ -39,6 +37,7 @@ import {
   clientNameOnRecord,
   clientNameOnScreen,
 } from "@/lib/clients/client-name"
+import { formatDateWithWeekday, formatDateTime } from "@/lib/dates/format"
 
 export default async function SessionNoteViewPage({
   params,
@@ -86,7 +85,7 @@ export default async function SessionNoteViewPage({
           }}
           kicker="Session note"
           title={clientName}
-          summary={formatSessionNoteDate(note.sessionDate)}
+          summary={formatDateWithWeekday(note.sessionDate)}
           badge={
             <StatusBadge
               status={isFinalised ? "finalised" : note.status}
@@ -184,17 +183,10 @@ export default async function SessionNoteViewPage({
                     <div className="flex flex-wrap items-center gap-3">
                       <p className="text-sm text-muted-foreground">
                         Completed{" "}
-                        {(
+                        {formatDateTime(
                           viewContext.lrampInstance.submittedAt ??
-                          viewContext.lrampInstance.assessmentDate
-                        )?.toLocaleString("en-AU", {
-                          timeZone: PRACTICE_TIMEZONE,
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                          hour: "numeric",
-                          minute: "2-digit",
-                        }) ?? "—"}
+                            viewContext.lrampInstance.assessmentDate,
+                        ) || "—"}
                       </p>
                       {viewContext.lrampInstance.assessmentResultId ? (
                         <Link
@@ -267,7 +259,7 @@ export default async function SessionNoteViewPage({
                       className="text-sm text-primary hover:underline"
                     >
                       v{viewContext.crisisPlan.versionNumber} (
-                      {formatSessionNoteDate(viewContext.crisisPlan.dateOfPlan)}
+                      {formatDateWithWeekday(viewContext.crisisPlan.dateOfPlan)}
                       )
                     </Link>
                   ) : (
@@ -283,7 +275,7 @@ export default async function SessionNoteViewPage({
                     className="mb-3 block text-sm font-medium text-primary hover:underline"
                   >
                     v.{viewContext.treatmentPlan.versionNumber} created:{" "}
-                    {formatSessionNoteDate(viewContext.treatmentPlan.startDate)}
+                    {formatDateWithWeekday(viewContext.treatmentPlan.startDate) || "—"}
                   </Link>
                 ) : (
                   <EmptyLine>{emptyList("treatment plan", { yet: false })}</EmptyLine>

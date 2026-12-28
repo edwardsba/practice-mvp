@@ -5,10 +5,10 @@ import { useMemo, useState } from "react"
 import { RecordList } from "@/components/shared/record-list"
 import { SearchField } from "@/components/shared/fields"
 import { CLIENT_STATUS_CONFIG } from "@/lib/status"
-import { formatAppointmentDate, formatAppointmentTime } from "@/lib/appointments/format"
 import { clientFirstNameOnScreen, clientNameMatchesSearch } from "@/lib/clients/client-name"
 import { emptyList } from "@/lib/ui/message-words"
 import { formatAustralianPhone } from "@/lib/format/phone"
+import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
 
 export type ClientRow = {
   clientId: string
@@ -21,17 +21,6 @@ export type ClientRow = {
   clientStatus: string
   nextAppointmentDate: string | null
   nextAppointmentTime: string | null
-}
-
-function formatDate(value: string | null) {
-  if (!value) return "—"
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
 }
 
 const COLUMNS = [
@@ -80,14 +69,14 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
             last: client.lastName,
             status: { status: client.clientStatus, statusMap: CLIENT_STATUS_CONFIG },
             next: client.nextAppointmentDate
-              ? formatAppointmentDate(client.nextAppointmentDate)
+              ? formatDateWithWeekday(client.nextAppointmentDate)
               : "—",
             time: client.nextAppointmentDate
-              ? formatAppointmentTime(client.nextAppointmentTime)
+              ? formatTime(client.nextAppointmentTime) || "—"
               : "—",
             email: client.email ?? "—",
             phone: client.phone?.trim() ? formatAustralianPhone(client.phone) : "—",
-            dob: formatDate(client.dateOfBirth),
+            dob: formatDate(client.dateOfBirth) || "—",
           },
         }))}
       />

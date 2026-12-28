@@ -5,6 +5,7 @@ import { useMemo, useState } from "react"
 import { SelectField } from "@/components/shared/fields"
 import { RecordList } from "@/components/shared/record-list"
 import { emptyList } from "@/lib/ui/message-words"
+import { formatDate } from "@/lib/dates/format"
 
 const FILTER_OPTIONS = [
   { value: "all", label: "All" },
@@ -27,16 +28,6 @@ type AssessmentResultRow = {
   /** Nickname (AT-2). */
   assessmentName: string
   scoreLabel?: string | null
-}
-
-function formatDate(value: Date | string) {
-  const date = value instanceof Date ? value : new Date(value)
-  if (Number.isNaN(date.getTime())) return String(value)
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
 }
 
 function formatScore(result: AssessmentResultRow) {

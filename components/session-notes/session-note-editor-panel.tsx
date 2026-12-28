@@ -19,6 +19,7 @@ import { DocumentPreviewModal } from "@/components/documents/document-preview-mo
 import { SessionNotesEditor } from "@/components/session-notes/session-notes-editor"
 import { SectionCards } from "@/components/shared/section-card"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { formatTime } from "@/lib/dates/format"
 
 const initialFinaliseState: FinaliseSessionNoteState = {}
 const initialFinaliseAndDownloadState: FinaliseSessionNoteAndDownloadState = {}
@@ -182,13 +183,7 @@ export function SessionNoteEditorPanel({
           />
           {savedAt && !saveError ? (
             <StatusLine>
-              {notesSavedAt(
-                savedAt.toLocaleTimeString("en-AU", {
-                  hour: "numeric",
-                  minute: "2-digit",
-                  hour12: true,
-                }),
-              )}
+              {notesSavedAt(formatTime(savedAt))}
             </StatusLine>
           ) : null}
         </div>

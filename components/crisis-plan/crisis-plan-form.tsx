@@ -33,7 +33,7 @@ import {
   STAY_WELL_OPTIONS,
   UNWELL_OPTIONS,
 } from "@/lib/crisis-plans/fields"
-import { formatDateForInput, todayDateInput } from "@/lib/dates/practice-time"
+import { todayDateInput, practiceDayOf } from "@/lib/dates/practice-time"
 import type {
   CrisisPlanRow,
   EmergencyContactInput,
@@ -156,7 +156,7 @@ export function CrisisPlanForm({
               label="Date of plan"
               required
               defaultValue={
-                formatDateForInput(plan?.dateOfPlan ?? null) || todayDateInput()
+                practiceDayOf(plan?.dateOfPlan ?? null) || todayDateInput()
               }
             />
           </SectionCard>

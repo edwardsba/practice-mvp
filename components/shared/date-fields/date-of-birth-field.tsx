@@ -193,7 +193,6 @@ export function DateOfBirthField({
         days={dateOfBirthDays(year, month, today)}
         disabled={disabled}
         invalid={showInvalid}
-        dayLabel="plain"
         onYearChange={(nextYear) => {
           if (nextYear == null) {
             emit(null, null, null)

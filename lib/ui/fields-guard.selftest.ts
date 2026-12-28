@@ -120,6 +120,9 @@ const LABEL_OWNERS = new Set([
 const LOOK_OWNERS = new Set([
   ...CONTROL_OWNERS,
   "components/shared/fields/answer-row.tsx",
+  "components/shared/date-fields/date-field.tsx",
+  "components/shared/date-fields/date-picker.tsx",
+  "components/shared/date-fields/month-grid.tsx",
   LOOK_FILE,
 ])
 
@@ -188,11 +191,6 @@ const CSS_EXCEPTIONS: { path: string; selector: string; reason: string }[] = [
     path: "app/globals.css",
     selector: "button:not(:disabled)",
     reason: "Sets the pointer cursor only. It does not set height, fill or border.",
-  },
-  {
-    path: "app/globals.css",
-    selector: "input[type=\"date\"]::-webkit-date-and-time-value",
-    reason: "Lets the browser date value shrink and sit on the left.",
   },
   {
     path: "components/report/report-print.css",

@@ -302,7 +302,7 @@ function TimedGridTable({
                             : "bg-muted/30 hover:bg-muted/40"
                         )}
                         style={{ height: row.heightPx }}
-                        aria-label={`Add appointment on ${day} at ${row.time}`}
+                        aria-label={`Add appointment on ${formatDateWithWeekday(day)} at ${formatTime(row.time)}`}
                       />
                     )
                   })}

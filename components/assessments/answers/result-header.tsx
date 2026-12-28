@@ -4,7 +4,7 @@ import { AssessmentDetailsCard } from "@/components/assessments/form/assessment-
 import { ImportedResultDetailsCard } from "@/components/assessments/answers/imported-result-details-card"
 import { BackButton } from "@/components/ui/back-button"
 import { completedByLabel } from "@/lib/assessments/completed-by-label"
-import { formatDateForInput } from "@/lib/dates/practice-time"
+import { practiceDayOf } from "@/lib/dates/practice-time"
 
 /**
  * Shared results page header (AT-23): back, nickname, formal name, details card.
@@ -38,7 +38,7 @@ export function ResultHeader({
   const dateInput =
     assessmentDate == null
       ? ""
-      : formatDateForInput(
+      : practiceDayOf(
           assessmentDate instanceof Date
             ? assessmentDate.toISOString()
             : String(assessmentDate)

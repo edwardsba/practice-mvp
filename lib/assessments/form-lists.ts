@@ -5,6 +5,7 @@
 
 import { formatFlexibleDate } from "@/lib/dates/format"
 import { isPartialDate } from "@/lib/dates/partial-date"
+import { currentPracticeYear } from "@/lib/dates/practice-time"
 
 export const IN_PERSON_VALUE = "in_person"
 export const IN_PERSON_LABEL = "I'd rather talk about it in person"
@@ -342,11 +343,6 @@ const LABEL_KEYS = new Set<string>([
   ...(HISTORY_LIST_FIELD_KEYS as readonly string[]),
 ])
 
-/** Current calendar year (for deathYear upper bound). */
-export function currentCalendarYear(now: Date = new Date()): number {
-  return now.getFullYear()
-}
-
 /** Label for a list field: definition override, else the shared default. */
 export function listFieldLabel(
   config: FormListConfig | null | undefined,
@@ -506,7 +502,7 @@ export function parsePersonListEntry(
     if (age !== undefined) entry.age = age
   }
   if (fields.has("deathYear") && entry.passedAway === true) {
-    const deathYear = asIntInRange(parsed.deathYear, 1900, currentCalendarYear())
+    const deathYear = asIntInRange(parsed.deathYear, 1900, currentPracticeYear())
     if (deathYear !== undefined) entry.deathYear = deathYear
   }
   if (fields.has("relationship")) {

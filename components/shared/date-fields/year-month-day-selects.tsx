@@ -37,7 +37,6 @@ export function YearMonthDaySelects({
   days = [],
   disabled,
   invalid,
-  dayLabel = "padded",
   showDay = true,
   order = "year-month-day",
   monthRequiresYear = true,
@@ -58,7 +57,6 @@ export function YearMonthDaySelects({
   days?: number[]
   disabled?: boolean
   invalid?: boolean
-  dayLabel?: "padded" | "plain"
   /** Month-and-year fields leave the Day select out. */
   showDay?: boolean
   order?: "year-month-day" | "month-year"
@@ -123,7 +121,7 @@ export function YearMonthDaySelects({
         <option value="">Day</option>
         {days.map((choice) => (
           <option key={choice} value={choice}>
-            {dayLabel === "padded" ? String(choice).padStart(2, "0") : String(choice)}
+            {String(choice)}
           </option>
         ))}
       </Dropdown>

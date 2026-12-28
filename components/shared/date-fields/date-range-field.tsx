@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 
 import { DateField } from "@/components/shared/date-fields/date-field"
 import { isRangeValid, RANGE_END_BEFORE_START } from "@/lib/dates/range"
@@ -45,7 +45,6 @@ export function DateRangeField({
 }) {
   const [startValue, setStartValue] = useState(defaultStart ?? "")
   const [endValue, setEndValue] = useState(defaultEnd ?? "")
-  const endInputRef = useRef<HTMLDivElement>(null)
 
   const currentStart = start ?? startValue
   const currentEnd = end ?? endValue
@@ -53,12 +52,6 @@ export function DateRangeField({
   const showOngoingHint = endOptional && !endRequired
   const hint =
     endHint ?? (showOngoingHint ? "Leave blank if it's ongoing." : undefined)
-
-  useEffect(() => {
-    const input = endInputRef.current?.querySelector("input")
-    if (!input) return
-    input.setCustomValidity(rangeError ?? "")
-  }, [rangeError])
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
@@ -78,7 +71,7 @@ export function DateRangeField({
           }}
         />
       </div>
-      <div className="min-w-0" ref={endInputRef}>
+      <div className="min-w-0">
         <DateField
           id={`${id}-end`}
           name={endName}
@@ -89,6 +82,8 @@ export function DateRangeField({
           disabled={disabled}
           hint={hint}
           error={rangeError}
+          refuseSave={rangeError}
+          rangeStart={currentStart || undefined}
           onChange={(next) => {
             setEndValue(next)
             onEndChange?.(next)

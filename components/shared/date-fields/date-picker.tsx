@@ -249,7 +249,8 @@ export function DatePicker({
       if (!panel) return
       const viewport = window.visualViewport
       const screen = { width: viewport?.width ?? window.innerWidth, height: viewport?.height ?? window.innerHeight }
-      const height = panel.scrollHeight
+      // Its whole height, borders too, even while held to a smaller maxHeight.
+      const height = panel.scrollHeight + panel.offsetHeight - panel.clientHeight
       const label = labelShown ? document.getElementById(labelledBy) : null
       const placeNow = () => placePicker(anchor.getBoundingClientRect(), height, screen, label?.getBoundingClientRect().top)
       let next = placeNow()

@@ -721,8 +721,11 @@ async function main() {
   check("the same with a hidden label fits above the box", placePicker(roomOverBoxOnly, 400, screen).side, "above")
 
   // In the page: opened above, the picker ends 4 px above the label, or above the box when the label is hidden.
+  // Its 1 px borders count: 400 px inside, 402 px in all.
   const rect = HTMLElement.prototype.getBoundingClientRect
   const restoreHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight")
+  const restoreOffset = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight")
+  const restoreClient = Object.getOwnPropertyDescriptor(Element.prototype, "clientHeight")
   const at = (top: number, bottom: number) => ({ top, bottom, left: 16, right: 359, width: 343, height: bottom - top, x: 16, y: top, toJSON() {} }) as DOMRect
   HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
     if (this.hasAttribute("data-date-box")) return at(nearBottom.top, nearBottom.bottom)
@@ -730,11 +733,13 @@ async function main() {
     return rect.call(this)
   }
   Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => 400 })
+  Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get: () => 402 })
+  Object.defineProperty(Element.prototype, "clientHeight", { configurable: true, get: () => 400 })
   Object.defineProperty(window, "innerHeight", { configurable: true, value: 667 })
   for (const [kind, labelHidden, bottomEdge] of [["a shown label", false, 476], ["a hidden label", true, 500]] as const) {
     close = await mount(<DateField id="near_bottom" label="Review date" defaultValue="2027-02-15" hideLabel={labelHidden} />)
     await open()
-    const pickerBottom = parseFloat(picker()!.style.top) + 400
+    const pickerBottom = parseFloat(picker()!.style.top) + 402
     check(`opened above with ${kind}, it ends 4 px above it`, [pickerBottom, bottomEdge - pickerBottom], [bottomEdge - 4, 4])
     await press(document.activeElement!, "Escape")
     await close()
@@ -743,6 +748,8 @@ async function main() {
   if (innerHeight) Object.defineProperty(window, "innerHeight", innerHeight)
   if (restoreHeight) Object.defineProperty(HTMLElement.prototype, "scrollHeight", restoreHeight)
   else delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight
+  if (restoreOffset) Object.defineProperty(HTMLElement.prototype, "offsetHeight", restoreOffset)
+  if (restoreClient) Object.defineProperty(Element.prototype, "clientHeight", restoreClient)
 
   // --- 2,000 random runs across the three zones ----------------------------------------------
   await randomRuns()

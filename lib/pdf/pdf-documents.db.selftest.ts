@@ -97,6 +97,12 @@ async function main() {
         body.some((item) => item.y === lowest && (item.font !== "Bold" || item.text === "Dr Pat Test")),
         `${where}: a heading is left alone at the foot`
       )
+      const last = body.filter((item) => item.y === lowest).map((item) => item.text).join(" ")
+      assert.doesNotMatch(
+        last,
+        /^(Signs that|Things |Suicide attempt history|Medication supervision$|Crisis plan$|.* results$|A sentence that leads)/,
+        `${where}: a subheading is left alone at the foot`
+      )
     })
   }
 
@@ -137,6 +143,32 @@ async function main() {
     )
   )
   assert.equal(spelt.flat().map((item) => item.text).join(" ").split(letters).length - 1, 6)
+
+  // What the typeface doesn't have is marked as missing, and moves nothing after it.
+  const drawnAt = async (words: string) => {
+    const [page] = await readPages(
+      await makePdf(
+        { title: words, clientName: words, top: { kind: "record", practiceName: "Example" } },
+        (pdf) => {
+          pdf.text(`${words} end`)
+          pdf.list([`${words} end`])
+          pdf.table({ title: null, columns: [{ label: "A", share: 1 }], rows: [{ key: "1", cells: [`${words} end`] }], empty: "" })
+        }
+      )
+    )
+    return page!.map((item) => [item.text, Math.round(item.right)])
+  }
+  for (const [typed, printed] of [
+    ["Sent 😀👍🏽 twice", "Sent [?] twice"],
+    ["Wrote 我最近睡不好", "Wrote [?]"],
+    ["م and 我", "[?] and [?]"],
+    // A tick must never look like an empty box.
+    ["✓ Done ✔ Done ✅ Done ☑ Done", "√ Done √ Done √ Done [√] Done"],
+    ["☐ To do ✗ No ☒ No", "[\u00a0] To do × No [×] No"],
+  ] as const) {
+    assert.deepEqual(await drawnAt(typed), await drawnAt(printed), typed)
+    assert.ok((await drawnAt(typed)).some(([text]) => String(text).replace(/\s/g, " ") === `${printed} end`.replace(/\s/g, " ")), typed)
+  }
 
   // A short table stays on one page, wherever it falls. A long one keeps its headings with a row.
   for (let lines = 25; lines < 50; lines += 1) {

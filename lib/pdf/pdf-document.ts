@@ -90,11 +90,7 @@ function clean(text: string): string {
     .replace(/[\u0000-\u0009\u000b-\u001f\u007f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff]/g, "")
 }
 
-const runsOf = (words: PdfWords): PdfRun[] =>
-  (typeof words === "string" ? [{ text: words }] : words).map((run) => ({
-    ...run,
-    text: clean(run.text),
-  }))
+const runsOf = (words: PdfWords): PdfRun[] => (typeof words === "string" ? [{ text: words }] : words)
 const plain = (words: PdfWords): string => runsOf(words).map((run) => run.text).join("")
 
 class PdfWriter {
@@ -102,29 +98,30 @@ class PdfWriter {
   /** Headings wait for what comes under them, so none is left alone at the foot of a page. */
   #waiting: Waiting[] = []
 
+  readonly #printable: (text: string) => string
+
   private constructor(doc: PDFKit.PDFDocument) {
     this.#doc = doc
+    this.#printable = registerFonts(doc)
   }
 
   /** Draws a document in the frame. The top and foot are the frame's, not the document's. */
   static make(about: PdfAbout, write: (pdf: PdfWriter) => void): Promise<Buffer> {
-    const cleaned = { ...about, title: clean(about.title), clientName: clean(about.clientName) }
     return new Promise((resolve, reject) => {
       const doc = new PDFDocument({
         size: "A4",
         margins: { top: TOP, bottom: BOTTOM, left: SIDE, right: SIDE },
         bufferPages: true,
-        info: { Title: cleaned.title },
+        info: { Title: clean(about.title) },
       })
       const chunks: Buffer[] = []
       doc.on("data", (chunk: Buffer) => chunks.push(chunk))
       doc.on("end", () => resolve(Buffer.concat(chunks)))
       doc.on("error", reject)
-      registerFonts(doc)
       const writer = new PdfWriter(doc)
-      writer.#open(cleaned)
+      writer.#open(about)
       write(writer)
-      writer.#close(cleaned)
+      writer.#close(about)
       doc.end()
     })
   }
@@ -238,7 +235,7 @@ class PdfWriter {
     }
     const cleaned = {
       ...table,
-      rows: table.rows.map((row) => ({ ...row, cells: row.cells.map(clean) })),
+      rows: table.rows.map((row) => ({ ...row, cells: row.cells.map((cell) => this.#clean(cell)) })),
     }
     // A short table stays whole. A long one starts with its headings and first row.
     const { whole, start } = scoreTableHeight(this.#doc, cleaned)
@@ -252,7 +249,7 @@ class PdfWriter {
     const { fill, border, ink, padding } = NOTICE
     const style = { ...TEXT, colour: ink }
     const inner = WIDTH - padding * 2
-    let left = clean(text).trim()
+    let left = this.#clean(text).trim()
     while (left) {
       this.#start(this.#height("Ag\nAg", style, inner) + padding * 2)
       const room = this.#bottom() - this.#doc.y - padding * 2
@@ -368,6 +365,11 @@ class PdfWriter {
 
   // ---- how it's drawn; private, so no document can reach it ----
 
+  /** Words as they will print. Everything is measured and drawn through this. */
+  #clean(text: string): string {
+    return this.#printable(clean(text))
+  }
+
   #use(style: Style) {
     this.#doc.font(style.font).fontSize(style.size).fillColor(style.colour)
   }
@@ -382,12 +384,14 @@ class PdfWriter {
 
   #height(text: string, style: Style, width: number): number {
     this.#use(style)
-    return this.#doc.heightOfString(clean(text) || " ", { width, lineGap: LINE_GAP })
+    return this.#doc.heightOfString(this.#clean(text) || " ", { width, lineGap: LINE_GAP })
   }
 
   #write(words: PdfWords, style: Style, x: number, width: number, align: "left" | "right" = "left") {
     const doc = this.#doc
-    const runs = runsOf(words).filter((run) => run.text)
+    const runs = runsOf(words)
+      .map((run) => ({ ...run, text: this.#clean(run.text) }))
+      .filter((run) => run.text)
     doc.x = x
     runs.forEach((run, index) => {
       this.#use(run.bold ? { ...style, font: BOLD } : style)
@@ -518,9 +522,9 @@ class PdfWriter {
   /** The title is cut short before the client's name, which is what a loose page needs. */
   #footWords({ title, clientName }: PdfAbout, width: number): string {
     this.#use(SMALL)
-    const client = this.#cut(clientName, width - 60)
+    const client = this.#cut(this.#clean(clientName), width - 60)
     const rest = ` · ${client}`
-    return `${this.#cut(title, width - this.#doc.widthOfString(rest))}${rest}`
+    return `${this.#cut(this.#clean(title), width - this.#doc.widthOfString(rest))}${rest}`
   }
 
   #cut(text: string, width: number): string {

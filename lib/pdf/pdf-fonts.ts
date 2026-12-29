@@ -18,7 +18,38 @@ const files = () => ({
 })
 let loaded: ReturnType<typeof files> | null = null
 
-export function registerFonts(doc: PDFKit.PDFDocument) {
+/** Ticks and crosses keep their meaning, in signs the typeface has. */
+const SIGNS: Record<string, string> = {
+  "✓": "√",
+  "✔": "√",
+  "✅": "√",
+  "☑": "[√]",
+  "☐": "[\u00a0]",
+  "✗": "×",
+  "✘": "×",
+  "❌": "×",
+  "☒": "[×]",
+}
+/** Stands for a character that can't print, until a run of them becomes one mark. */
+const MISSING = "\ufffc"
+
+/** What PDFKit keeps about the typeface in use. Its types leave this out. */
+type FontInUse = { _font: { font: { hasGlyphForCodePoint(codePoint: number): boolean } } }
+
+/**
+ * Puts the typeface in a PDF, and gives back a way to make words printable. What
+ * the typeface doesn't have becomes "[?]". Left to PDFKit, it would be an empty
+ * box, which reads as a box nobody ticked, and would push the words after it off
+ * the page.
+ */
+export function registerFonts(doc: PDFKit.PDFDocument): (text: string) => string {
   loaded ??= files()
   for (const [name, file] of Object.entries(loaded)) doc.registerFont(name, file)
+  doc.font(REGULAR)
+  const { font } = (doc as unknown as FontInUse)._font
+  const has = (letter: string) => letter === "\n" || font.hasGlyphForCodePoint(letter.codePointAt(0)!)
+  return (text) =>
+    Array.from(text, (letter) => (has(letter) ? letter : (SIGNS[letter] ?? MISSING)))
+      .join("")
+      .replaceAll(new RegExp(`${MISSING}+`, "g"), "[?]")
 }

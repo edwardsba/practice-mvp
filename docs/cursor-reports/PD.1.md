@@ -55,3 +55,8 @@ Ben found the headings too large. He chose look B from two lighter looks.
 - **Typeface:** Arimo (Open Font License) in place of the built-in one. Same widths, so the pages keep their look. Names and signs such as Ł, ễ, ≥ and → now print correctly.
 - **A short table** (up to a third of a page) is never split. A longer one still starts with its headings and first row.
 - Every word compared with PD.1.2 on the 15 made-up documents: only page numbers and repeated headings differ, because there are fewer pages.
+
+## PD.1.4: after the recheck of PD.1.3
+
+- A character Arimo doesn't have, such as an emoji or a Chinese letter, took more room in the PDF than was measured, and could push the words after it off the page. The frame now prints "[?]" for a run of them, before it measures. An empty box could be read as a box nobody ticked. Ticks and crosses keep their meaning: ✓ prints as √, ☐ as [ ], ✗ as ×. Tested in text, lists, tables, the title and the footer.
+- The test also catches a subheading left alone.

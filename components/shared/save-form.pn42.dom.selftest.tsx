@@ -46,7 +46,7 @@ const load = loader._load
 loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
   if (request.endsWith("/reports/report-form-actions")) {
     return {
-      saveReportDraftAction: async (_c: string, _d: unknown, _p: unknown, _s: unknown, data: FormData) =>
+      saveReportDraftAction: async (_c: string, _d: unknown, _p: unknown, _o: unknown, _s: unknown, data: FormData) =>
         record("save", data),
     }
   }

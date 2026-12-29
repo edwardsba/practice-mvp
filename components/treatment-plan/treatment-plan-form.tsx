@@ -1,15 +1,14 @@
 "use client"
 
-import { emptyList, GENERATING_PREVIEW } from "@/lib/ui/message-words"
+import { emptyList, SAVING } from "@/lib/ui/message-words"
 import { useActionState, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 
 import { EmptyLine } from "@/components/shared/messages"
 import {
-  previewTreatmentPlan,
   saveTreatmentPlan,
-  type PreviewTreatmentPlanState,
+  type SaveTreatmentPlanState,
 } from "@/app/clients/[client_id]/treatment-plan/actions"
 import {
   MultiSelectSectionFields,
@@ -19,8 +18,6 @@ import {
   SuicideAttemptsFields,
   SupportServicesFields,
 } from "@/components/treatment-plan/form-fields"
-import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
-import { useSaveDocument } from "@/components/documents/use-save-document"
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import { LongTextField, TextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
@@ -72,7 +69,6 @@ function CrisisPlanSummaryLine({
 
 export function TreatmentPlanForm({
   clientId,
-  sourcePlanId,
   initialPlan,
   isNewVersion = false,
   cancelHref,
@@ -82,7 +78,6 @@ export function TreatmentPlanForm({
   clientDateOfBirth = null,
 }: {
   clientId: string
-  sourcePlanId: string | null
   initialPlan?: TreatmentPlanRow
   isNewVersion?: boolean
   cancelHref: string
@@ -97,14 +92,14 @@ export function TreatmentPlanForm({
 }) {
   const router = useRouter()
 
-  const [previewState, previewFormAction, previewPending] = useActionState(
-    previewTreatmentPlan.bind(null, clientId, sourcePlanId),
-    {} as PreviewTreatmentPlanState,
+  const [state, save, saving] = useActionState(
+    saveTreatmentPlan.bind(
+      null,
+      clientId,
+      initialPlan?.status === "draft" ? initialPlan.treatmentPlanId : null,
+    ),
+    {} as SaveTreatmentPlanState,
   )
-  const save = useSaveDocument(saveTreatmentPlan.bind(null, clientId, sourcePlanId))
-  const [previewDismissed, setPreviewDismissed] = useState(false)
-
-  const showPreviewModal = Boolean(previewState.pdfBase64) && !previewDismissed
 
   const plan = initialPlan
   const isFreshPlan = isNewVersion || !plan
@@ -135,8 +130,7 @@ export function TreatmentPlanForm({
   return (
     <>
       <SaveForm
-        action={previewFormAction}
-        onSubmit={() => setPreviewDismissed(false)}
+        action={save}
         className="space-y-6"
       >
         <SectionCards>
@@ -272,10 +266,10 @@ export function TreatmentPlanForm({
         
 
         <ButtonRow
-          error={previewState.error}
+          error={state.error}
         main={
-          <Button kind="main" type="submit" pending={previewPending} pendingWords={GENERATING_PREVIEW}>
-            Finalise
+          <Button kind="main" type="submit" pending={saving} pendingWords={SAVING}>
+            Save
           </Button>
         }
         secondary={
@@ -288,18 +282,6 @@ export function TreatmentPlanForm({
         }
       />
       </SaveForm>
-
-      {showPreviewModal ? (
-        <DocumentPreviewModal
-          title="Review treatment plan"
-          pdfBase64={previewState.pdfBase64!}
-          onCancel={() => setPreviewDismissed(true)}
-          hiddenFields={{ values_json: previewState.valuesJson ?? "" }}
-          verb="Save"
-          save={save}
-          canSend
-        />
-      ) : null}
     </>
   )
 }

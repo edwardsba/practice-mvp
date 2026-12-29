@@ -3,10 +3,9 @@ import { and, eq } from "drizzle-orm"
 import { treatmentPlans } from "@/db/schema"
 import { clientNameToGreet } from "@/lib/clients/client-name"
 import { db } from "@/lib/db"
+import { documentPdf } from "@/lib/documents/documents"
 import { sendDocumentEmail } from "@/lib/email/send-document-email"
 import type { TreatmentPlanEmailVariables } from "@/lib/email/treatment-plan-templates"
-import { buildTreatmentPlanFilename } from "@/lib/treatment-plans/filename"
-import { getOrGenerateTreatmentPlanPdfBuffer } from "@/lib/treatment-plans/get-pdf-buffer"
 import { verifyClientInPractice } from "@/lib/treatment-plans/load"
 import { rowToTreatmentPlan } from "@/lib/treatment-plans/serialize"
 
@@ -40,7 +39,6 @@ export async function POST(
     }
 
     return {
-      clientId: plan.clientId,
       type: "treatment_plan",
       about: {
         eventType: "treatment_plan.emailed",
@@ -48,9 +46,7 @@ export async function POST(
         entityId: planId,
       },
       variables,
-      filename: buildTreatmentPlanFilename(plan.versionNumber, client.lastName, client.firstName),
-      pdf: () =>
-        getOrGenerateTreatmentPlanPdfBuffer(row.pdfStoragePath, plan, client, sender.practiceId),
+      ...(await documentPdf("treatment_plan", planId, sender.practiceId)),
     }
   })
 }

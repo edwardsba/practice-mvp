@@ -13,6 +13,9 @@ import {
 } from "@/lib/treatment-plans/load"
 import { loadActiveCrisisPlanSummary } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
+import { loadDocumentPage } from "@/lib/documents/documents"
+import { documentHref } from "@/lib/documents/kinds"
+import { savesAsDraft } from "@/lib/ui/message-words"
 import {
   formatTreatmentPlanMedicationLine,
   medicationSupervisionForTreatmentPlan,
@@ -45,26 +48,30 @@ export default async function EditTreatmentPlanPage({
     notFound()
   }
 
-  // An older version can't be edited, but it can be read.
-  if (!plan.isActive) {
-    redirect(`/clients/${clientId}/treatment-plan/${planId}`)
+  // Edit always works on the one draft (DP-11). A replaced version is only read.
+  const page = await loadDocumentPage("treatment_plan", planId, context.practiceId)
+  if (!page || page.status === "replaced") {
+    redirect(documentHref("treatment_plan", clientId, planId))
+  }
+  if (page.draftId) {
+    redirect(`${documentHref("treatment_plan", clientId, page.draftId)}/edit`)
   }
 
   const [crisisPlanSummary, medication] = await Promise.all([
     loadActiveCrisisPlanSummary(clientId, context.practiceId),
     loadMedicationSupervisionForClient(clientId, context.practiceId),
   ])
-  const supervisingProfessionals = plan.medicationSupervisionJson
-    ? []
-    : await loadProfessionalsByIds(
-        context.practiceId,
-        medication.supervisingProfessionalId
-          ? [medication.supervisingProfessionalId]
-          : [],
-      )
-  const initialMedicationSupervision =
-    plan.medicationSupervisionJson ??
-    medicationSupervisionForTreatmentPlan(medication, supervisingProfessionals)
+  const supervisingProfessionals = await loadProfessionalsByIds(
+    context.practiceId,
+    medication.supervisingProfessionalId
+      ? [medication.supervisingProfessionalId]
+      : [],
+  )
+  // As it is now, so an update starts with it filled in.
+  const initialMedicationSupervision = medicationSupervisionForTreatmentPlan(
+    medication,
+    supervisingProfessionals,
+  )
   const medicationSupervisedLine = formatTreatmentPlanMedicationLine(
     initialMedicationSupervision,
   )
@@ -86,12 +93,11 @@ export default async function EditTreatmentPlanPage({
           data={{ clientId, clientName, planId }}
           kicker="Edit treatment plan"
           title={clientName}
-          summary={`Version ${plan.versionNumber} · Saving creates version ${plan.versionNumber + 1} and archives prior versions.`}
+          summary={page.status === "draft" ? page.summary : savesAsDraft(page.versionNumber)}
         />
 
         <TreatmentPlanForm
           clientId={clientId}
-          sourcePlanId={planId}
           initialPlan={plan}
           isNewVersion
           cancelHref={`/clients/${clientId}/treatment-plan/${planId}`}
@@ -101,15 +107,17 @@ export default async function EditTreatmentPlanPage({
           clientDateOfBirth={client.dateOfBirth}
         />
 
-        <EntityDeleteSection
-          kind="treatment_plan"
-          id={planId}
-          deleteAction={deleteTreatmentPlan.bind(
-            null,
-            planId,
-            context.practiceId,
-          )}
-        />
+        {page.status === "draft" ? (
+          <EntityDeleteSection
+            kind="treatment_plan"
+            id={planId}
+            deleteAction={deleteTreatmentPlan.bind(
+              null,
+              planId,
+              context.practiceId,
+            )}
+          />
+        ) : null}
       </PageBody>
     </AppShell>
   )

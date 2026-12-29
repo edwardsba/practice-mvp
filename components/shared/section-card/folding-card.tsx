@@ -17,12 +17,19 @@ import { assertFoldingCardPage } from "@/lib/ui/section-folding"
 import { interviewSectionNumberClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
+type FrameProps = Parameters<typeof FoldingCardFrame>[0]
+
 /**
  * One folding card (PG-9). Same look as SectionCard. The whole heading is
  * the button. The body stays in the page when closed, and is only hidden.
  */
-export function FoldingCard({
-  page,
+export function FoldingCard({ page, ...props }: FrameProps & { page: string }) {
+  assertFoldingCardPage(page)
+  return <FoldingCardFrame {...props} />
+}
+
+/** How a folding card is drawn. Only FoldingCard and PreviousVersions (DP-11) use it. */
+export function FoldingCardFrame({
   title,
   id,
   letter,
@@ -36,7 +43,6 @@ export function FoldingCard({
   highlighted,
   children,
 }: {
-  page: string
   title: ReactNode
   id?: string
   letter?: Pick<SectionStatus, "letter" | "status"> & { isCurrent?: boolean }
@@ -60,7 +66,6 @@ export function FoldingCard({
   highlighted?: boolean
   children?: ReactNode
 }) {
-  assertFoldingCardPage(page)
   const generatedId = useId()
   const bodyId = `${id ?? generatedId}-body`
   const headingId = `${id ?? generatedId}-heading`

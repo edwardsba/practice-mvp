@@ -147,13 +147,18 @@ export const DELETE_RULES: Record<DeleteKind, DeleteRule> = {
       { id: "active_appointments", links: ["appointments.client_id"], wording: (n) => `Cannot delete: client has ${counted(n, "active appointment", "active appointments")}.`, count: (tx, record) => total(tx.select({ total: count() }).from(appointments).where(and(eq(appointments.clientId, record.id), eq(appointments.practiceId, record.practiceId), sql`${appointments.status} != 'cancelled'`))) },
       { id: "draft_session_notes", links: ["session_notes.client_id"], wording: (n) => `Cannot delete: client has ${counted(n, "non-finalised session note", "non-finalised session notes")}.`, count: (tx, record) => total(tx.select({ total: count() }).from(sessionNotes).where(and(eq(sessionNotes.clientId, record.id), eq(sessionNotes.practiceId, record.practiceId), eq(sessionNotes.status, DRAFT_NOTE), eq(sessionNotes.isActive, true)))) },
       { id: "active_approvals", links: ["funding_approvals.client_id"], wording: (n) => `Cannot delete: client has ${counted(n, "active funding approval", "active funding approvals")}.`, count: (tx, record) => total(tx.select({ total: count() }).from(fundingApprovals).where(and(eq(fundingApprovals.clientId, record.id), eq(fundingApprovals.practiceId, record.practiceId), eq(fundingApprovals.isActive, true), eq(fundingApprovals.approvalStatus, ACTIVE_APPROVAL_STATUS)))) },
-      { id: "crisis_plans", links: ["crisis_plans.client_id"], wording: (n) => `Cannot delete: client has ${counted(n, "active crisis plan", "active crisis plans")}.`, count: (tx, record) => total(tx.select({ total: count() }).from(crisisPlans).where(and(eq(crisisPlans.clientId, record.id), eq(crisisPlans.practiceId, record.practiceId), eq(crisisPlans.isActive, true)))) },
-      { id: "treatment_plans", links: ["treatment_plans.client_id"], wording: (n) => `Cannot delete: client has ${counted(n, "active treatment plan", "active treatment plans")}.`, count: (tx, record) => total(tx.select({ total: count() }).from(treatmentPlans).where(and(eq(treatmentPlans.clientId, record.id), eq(treatmentPlans.practiceId, record.practiceId), eq(treatmentPlans.isActive, true)))) },
+      { id: "crisis_plans", links: ["crisis_plans.client_id"], wording: (n) => `Cannot delete: client has ${counted(n, "draft crisis plan", "draft crisis plans")}.`, count: (tx, record) => total(tx.select({ total: count() }).from(crisisPlans).where(and(eq(crisisPlans.clientId, record.id), eq(crisisPlans.practiceId, record.practiceId), eq(crisisPlans.status, "draft")))) },
+      { id: "treatment_plans", links: ["treatment_plans.client_id"], wording: (n) => `Cannot delete: client has ${counted(n, "draft treatment plan", "draft treatment plans")}.`, count: (tx, record) => total(tx.select({ total: count() }).from(treatmentPlans).where(and(eq(treatmentPlans.clientId, record.id), eq(treatmentPlans.practiceId, record.practiceId), eq(treatmentPlans.status, "draft")))) },
       { id: "claims", links: ["claims.client_id"], wording: (n) => `Cannot delete: client has ${counted(n, "active claim", "active claims")}.`, count: (tx, record) => total(tx.select({ total: count() }).from(claims).where(and(eq(claims.clientId, record.id), eq(claims.practiceId, record.practiceId), eq(claims.isActive, true)))) },
     ],
     asksAgain: {
-      needed: async (tx, record) => (await total(tx.select({ total: count() }).from(simpleReports).where(and(eq(simpleReports.clientId, record.id), eq(simpleReports.practiceId, record.practiceId), ne(simpleReports.reportStatus, "deleted"))))) > 0,
-      wording: async () => 'This client has reports on file. You must type the word "DELETE" below to confirm you understand this action cannot be undone.',
+      needed: async (tx, record) => {
+        const reports = await total(tx.select({ total: count() }).from(simpleReports).where(and(eq(simpleReports.clientId, record.id), eq(simpleReports.practiceId, record.practiceId), ne(simpleReports.reportStatus, "deleted"))))
+        const crisis = await total(tx.select({ total: count() }).from(crisisPlans).where(and(eq(crisisPlans.clientId, record.id), eq(crisisPlans.practiceId, record.practiceId), eq(crisisPlans.status, "finalised"))))
+        const treatment = await total(tx.select({ total: count() }).from(treatmentPlans).where(and(eq(treatmentPlans.clientId, record.id), eq(treatmentPlans.practiceId, record.practiceId), eq(treatmentPlans.status, "finalised"))))
+        return reports + crisis + treatment > 0
+      },
+      wording: async () => 'This client has reports or plans on file. They are kept, but hidden with the client. You must type the word "DELETE" below to confirm you understand this action cannot be undone.',
       refusal: CLIENT_REPORTS_CONFIRM,
       hasReports: true,
     },
@@ -171,20 +176,17 @@ export const DELETE_RULES: Record<DeleteKind, DeleteRule> = {
       const [row] = await tx.select({ id: appointments.appointmentId, clientId: appointments.clientId }).from(appointments).where(and(eq(appointments.appointmentId, input.id), eq(appointments.practiceId, input.practiceId), clientClause(input.clientId, appointments.clientId))).for("update").limit(1)
       return row ? { id: row.id, practiceId: input.practiceId, clientId: row.clientId } : null
     },
-    usedBy: "nothing",
-    nothingReason: "An appointment is not blocked by what is attached. Delete asks again first, then erases the appointment and everything that goes with it.",
+    usedBy: [
+      { id: "session_notes", links: ["session_notes.appointment_id"], wording: (n) => `Cannot delete: this appointment has ${counted(n, "session note", "session notes")}. Notes are kept as part of the clinical record. Change its status to Cancelled instead.`, count: (tx, record) => total(tx.select({ total: count() }).from(sessionNotes).where(and(eq(sessionNotes.appointmentId, record.id), eq(sessionNotes.isActive, true)))) },
+    ],
     asksAgain: {
       needed: async (tx, record) => {
         const summary = await getAppointmentCascadeSummary(record.id, record.practiceId, tx)
-        return summary.totalSessionNoteCount > 0 || summary.assessmentInstanceCount > 0
+        return summary.assessmentInstanceCount > 0
       },
       wording: async (tx, record) => {
         const summary = await getAppointmentCascadeSummary(record.id, record.practiceId, tx)
         const parts: string[] = []
-        if (summary.totalSessionNoteCount > 0) {
-          const finalisedNote = summary.finalisedSessionNoteCount > 0 ? ` (${summary.finalisedSessionNoteCount} finalised)` : ""
-          parts.push(`${summary.totalSessionNoteCount} session note${summary.totalSessionNoteCount === 1 ? "" : "s"}${finalisedNote}`)
-        }
         if (summary.assessmentInstanceCount > 0) {
           parts.push(`${summary.assessmentInstanceCount} assessment${summary.assessmentInstanceCount === 1 ? "" : "s"}`)
         }
@@ -193,11 +195,10 @@ export const DELETE_RULES: Record<DeleteKind, DeleteRule> = {
       refusal: APPOINTMENT_ATTACHED_CONFIRM,
     },
     notBlocking: [
-      { link: "session_notes.appointment_id", reason: "Session notes go with the appointment after the extra confirmation. They do not block." },
       { link: "assessment_instances.appointment_id", reason: "Assessments go with the appointment after the extra confirmation. They do not block." },
     ],
     remove: "erased",
-    goesWith: ["session notes", "assessments", "batteries", "access links"],
+    goesWith: ["assessments", "batteries", "access links"],
     takeAway: async (tx, record) => {
       await cascadeDeleteAppointment(tx, record.id, record.practiceId)
       return {}
@@ -524,15 +525,22 @@ export const DELETE_RULES: Record<DeleteKind, DeleteRule> = {
     table: "treatment_plans",
     notFound: "Treatment plan not found.",
     find: async (tx, input) => {
-      const [row] = await tx.select({ id: treatmentPlans.treatmentPlanId, clientId: treatmentPlans.clientId }).from(treatmentPlans).where(and(eq(treatmentPlans.treatmentPlanId, input.id), eq(treatmentPlans.practiceId, input.practiceId), eq(treatmentPlans.isActive, true), clientClause(input.clientId, treatmentPlans.clientId))).for("update").limit(1)
-      return row ? { id: row.id, practiceId: input.practiceId, clientId: row.clientId } : null
+      const [row] = await tx.select({ id: treatmentPlans.treatmentPlanId, clientId: treatmentPlans.clientId, status: treatmentPlans.status }).from(treatmentPlans).where(and(eq(treatmentPlans.treatmentPlanId, input.id), eq(treatmentPlans.practiceId, input.practiceId), ne(treatmentPlans.status, "discarded"), clientClause(input.clientId, treatmentPlans.clientId))).for("update").limit(1)
+      return row ? { id: row.id, practiceId: input.practiceId, clientId: row.clientId, status: row.status } : null
     },
     usedBy: "nothing",
-    nothingReason: "A treatment plan is a living document. Emailing one blocks nothing. Ben, 24 Dec.",
+    nothingReason: "A draft treatment plan is not used by another record. A finalised one is blocked by its finished state.",
+    finished: {
+      wording: "Cannot delete: this treatment plan has been finalised. Finalised plans are kept as part of the clinical record.",
+      isFinished: (record) => record.status === "finalised",
+    },
     notBlocking: [],
     remove: "hidden",
     goesWith: [],
-    takeAway: (tx, record) => hide(tx, treatmentPlans, treatmentPlans.treatmentPlanId, treatmentPlans.practiceId, record),
+    takeAway: async (tx, record) => {
+      await tx.update(treatmentPlans).set({ status: "discarded", isActive: false, updatedAt: new Date() }).where(and(eq(treatmentPlans.treatmentPlanId, record.id), eq(treatmentPlans.practiceId, record.practiceId)))
+      return {}
+    },
     audit: { eventType: "treatment_plan.deleted", entityType: "treatment_plan" },
   },
   crisis_plan: {
@@ -540,15 +548,22 @@ export const DELETE_RULES: Record<DeleteKind, DeleteRule> = {
     table: "crisis_plans",
     notFound: "Crisis plan not found.",
     find: async (tx, input) => {
-      const [row] = await tx.select({ id: crisisPlans.crisisPlanId, clientId: crisisPlans.clientId }).from(crisisPlans).where(and(eq(crisisPlans.crisisPlanId, input.id), eq(crisisPlans.practiceId, input.practiceId), eq(crisisPlans.isActive, true), clientClause(input.clientId, crisisPlans.clientId))).for("update").limit(1)
-      return row ? { id: row.id, practiceId: input.practiceId, clientId: row.clientId } : null
+      const [row] = await tx.select({ id: crisisPlans.crisisPlanId, clientId: crisisPlans.clientId, status: crisisPlans.status }).from(crisisPlans).where(and(eq(crisisPlans.crisisPlanId, input.id), eq(crisisPlans.practiceId, input.practiceId), ne(crisisPlans.status, "discarded"), clientClause(input.clientId, crisisPlans.clientId))).for("update").limit(1)
+      return row ? { id: row.id, practiceId: input.practiceId, clientId: row.clientId, status: row.status } : null
     },
     usedBy: "nothing",
-    nothingReason: "A crisis plan is a living document. Emailing one blocks nothing. Ben, 24 Dec.",
+    nothingReason: "A draft crisis plan is not used by another record. A finalised one is blocked by its finished state.",
+    finished: {
+      wording: "Cannot delete: this crisis plan has been finalised. Finalised plans are kept as part of the clinical record.",
+      isFinished: (record) => record.status === "finalised",
+    },
     notBlocking: [],
     remove: "hidden",
     goesWith: [],
-    takeAway: (tx, record) => hide(tx, crisisPlans, crisisPlans.crisisPlanId, crisisPlans.practiceId, record),
+    takeAway: async (tx, record) => {
+      await tx.update(crisisPlans).set({ status: "discarded", isActive: false, updatedAt: new Date() }).where(and(eq(crisisPlans.crisisPlanId, record.id), eq(crisisPlans.practiceId, record.practiceId)))
+      return {}
+    },
     audit: { eventType: "crisis_plan.deleted", entityType: "crisis_plan" },
   },
 }

@@ -1,6 +1,8 @@
 "use server"
 
-import { recordAudit } from "@/lib/audit/record"
+import { recordAudit, recordAuditOnce } from "@/lib/audit/record"
+import { logError } from "@/lib/log-error"
+import { saveTogether } from "@/lib/save-together"
 import { UserMessage } from "@/lib/ui/user-message"
 import { and, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
@@ -181,83 +183,43 @@ export async function saveSageDiagnosticReportDraftAction(
   )
 }
 
-export interface FinaliseSageDiagnosticReportState {
-  error?: string
-}
-
-export async function finaliseSageDiagnosticReportAction(
-  clientId: string,
+/** Saves the words of a draft while it's being written. Finalising is on its preview. */
+export async function saveSageDiagnosticReportWords(
   reportId: string,
-  _prevState: FinaliseSageDiagnosticReportState,
-  formData: FormData
-): Promise<FinaliseSageDiagnosticReportState> {
+  editedContentJson: string
+): Promise<{ error?: string }> {
   const context = await requirePractitionerContext()
-
-  const client = await verifyClient(clientId, context.practiceId)
-  if (!client) {
-    return { error: "Client not found." }
-  }
-
-  const [report] = await db
-    .select({
-      sageSrDiagnosticReportId: sageSrDiagnosticReports.sageSrDiagnosticReportId,
-      reportStatus: sageSrDiagnosticReports.reportStatus,
-    })
-    .from(sageSrDiagnosticReports)
-    .where(
-      and(
-        eq(sageSrDiagnosticReports.sageSrDiagnosticReportId, reportId),
-        eq(sageSrDiagnosticReports.clientId, clientId),
-        eq(sageSrDiagnosticReports.practiceId, context.practiceId)
-      )
-    )
-    .limit(1)
-
-  if (!report) {
-    return { error: "Report not found." }
-  }
-
-  if (report.reportStatus === "finalised") {
-    return { error: "This report has already been finalised." }
-  }
-
-  const edited = parseEditedContent(
-    String(formData.get("edited_content_json") ?? "")
-  )
+  const edited = parseEditedContent(editedContentJson)
   if (!edited) {
     return { error: couldNot("read", "the edited report") }
   }
 
-  const now = new Date()
-
-  await db.transaction(async (tx) => {
-    await tx
-      .update(sageSrDiagnosticReports)
-      .set({
-        editedContentJson: edited,
-        reportStatus: "finalised",
-        finalisedAt: now,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(sageSrDiagnosticReports.sageSrDiagnosticReportId, reportId),
-          eq(sageSrDiagnosticReports.practiceId, context.practiceId)
+  try {
+    return await saveTogether(async (tx) => {
+      const [saved] = await tx
+        .update(sageSrDiagnosticReports)
+        .set({ editedContentJson: edited, updatedAt: new Date() })
+        .where(
+          and(
+            eq(sageSrDiagnosticReports.sageSrDiagnosticReportId, reportId),
+            eq(sageSrDiagnosticReports.practiceId, context.practiceId),
+            eq(sageSrDiagnosticReports.reportStatus, "draft")
+          )
         )
-      )
-
-    await recordAudit(tx, {
-      practiceId: context.practiceId,
-      userId: context.userId,
-      clientId,
-      eventType: "report.finalised",
-      entityType: "sage_sr_diagnostic_report",
-      entityId: reportId,
+        .returning({ clientId: sageSrDiagnosticReports.clientId })
+      if (!saved) return { error: "This report has been finalised." }
+      await recordAuditOnce(tx, {
+        practiceId: context.practiceId,
+        userId: context.userId,
+        clientId: saved.clientId,
+        eventType: "report.updated",
+        entityType: "sage_sr_diagnostic_report",
+        entityId: reportId,
+      })
+      return {}
     })
-  })
-
-  revalidatePath(`/clients/${clientId}`)
-  revalidatePath(`/clients/${clientId}/reports`)
-  revalidatePath(`/clients/${clientId}/reports/sage-sr/${reportId}`)
-  redirect(`/clients/${clientId}/reports/sage-sr/${reportId}`)
+  } catch (error) {
+    logError("Failed to save a SAGE-SR report draft", error)
+    return { error: couldNot("save", "the report") }
+  }
 }

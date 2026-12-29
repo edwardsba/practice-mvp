@@ -7,29 +7,32 @@ import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { SageSrDiagnosticReportContentView } from "@/components/report/sage-sr-diagnostic-report-content-view"
 
-import { DocumentMenu } from "@/components/shared/document-menu"
+import {
+  DocumentBadge,
+  DocumentCorner,
+  DocumentNotices,
+  DocumentSentLine,
+  PreviousVersions,
+} from "@/components/shared/document"
 import { SectionCard } from "@/components/shared/section-card"
-import { StatusBadge } from "@/components/ui/status-badge"
 import { clients, sageSrDiagnosticReports } from "@/db/schema"
 import { recordView } from "@/lib/audit/record-opened"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { loadDocumentPage } from "@/lib/documents/documents"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { resolveSageSrDiagnosticReportContent } from "@/lib/reports/generate-sage-sr-diagnostic-pdf"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
-import { REPORT_STATUS_CONFIG } from "@/lib/status"
 import { documentPaperClass } from "@/lib/ui/status-colours"
 
 import "@/components/report/report-print.css"
-import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { clientNameOnRecord, clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDate } from "@/lib/dates/format"
 
 /**
- * Saved-report view for a SAGE-SR Diagnostic Report. Drafts render the editable
- * working copy (editedContentJson seeded from generatedContentJson at save time);
- * finalised reports are read-only and expose Download PDF / Send Report. There is
- * still no edit-after-finalise / new-version flow for this report type.
+ * A SAGE-SR report. A draft is written on the page it's read on. A finalised one
+ * is only read; Edit starts the next version (DP-11).
  */
 export default async function SavedSageSrDiagnosticReportPage({
   params,
@@ -63,10 +66,7 @@ export default async function SavedSageSrDiagnosticReportPage({
     .select({
       sageSrDiagnosticReportId:
         sageSrDiagnosticReports.sageSrDiagnosticReportId,
-      reportStatus: sageSrDiagnosticReports.reportStatus,
       reportDate: sageSrDiagnosticReports.reportDate,
-      versionNumber: sageSrDiagnosticReports.versionNumber,
-      isCurrentVersion: sageSrDiagnosticReports.isCurrentVersion,
       generatedContentJson: sageSrDiagnosticReports.generatedContentJson,
       editedContentJson: sageSrDiagnosticReports.editedContentJson,
     })
@@ -84,6 +84,11 @@ export default async function SavedSageSrDiagnosticReportPage({
     notFound()
   }
 
+  const page = await loadDocumentPage("sage_sr_report", reportId, context.practiceId)
+  if (!page) {
+    notFound()
+  }
+
   const content = resolveSageSrDiagnosticReportContent(
     report.editedContentJson,
     report.generatedContentJson,
@@ -94,7 +99,7 @@ export default async function SavedSageSrDiagnosticReportPage({
 
   const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const reportTitle = REPORT_TEMPLATE_LABELS.sage_sr_diagnostic
-  const isFinalised = report.reportStatus === "finalised"
+  const isFinalised = page.status !== "draft"
   const reportsListUrl = `/clients/${clientId}/reports`
 
   const emailContext = isFinalised
@@ -121,24 +126,19 @@ export default async function SavedSageSrDiagnosticReportPage({
             kicker="Report"
             title={clientName}
             summary={reportTitle}
-            badge={
-              <StatusBadge
-                status={report.reportStatus}
-                statusMap={REPORT_STATUS_CONFIG}
-              />
-            }
+            badge={<DocumentBadge page={page} />}
           />
         </div>
+
+        <DocumentNotices page={page} />
 
         <SectionCard
           title="Status"
           screenOnly
           corner={
             isFinalised ? (
-              <DocumentMenu
-                label="Report menu"
-                downloadHref={`/api/sage-sr-diagnostic-reports/${reportId}/pdf`}
-                sendLabel="Send report"
+              <DocumentCorner
+                page={page}
                 send={{
                   kind: "report",
                   reportId,
@@ -147,7 +147,7 @@ export default async function SavedSageSrDiagnosticReportPage({
                   sendEndpoint: `/api/sage-sr-diagnostic-reports/${reportId}/send-email`,
                   templateVariables: {
                     recipient_name: "Colleague",
-                    client_name: clientName,
+                    client_name: clientNameOnRecord(client),
                     report_title: reportTitle,
                     report_title_lower: reportTitle.toLowerCase(),
                     practice_name:
@@ -171,10 +171,8 @@ export default async function SavedSageSrDiagnosticReportPage({
                 )
               }
             />
-            <DetailLine
-              label="Report status"
-              value={`Version ${report.versionNumber}${report.isCurrentVersion ? " · Current" : " · Superseded"}`}
-            />
+            <DetailLine label="Report" value={page.summary} />
+            <DocumentSentLine page={page} />
           </DetailList>
         </SectionCard>
 
@@ -192,13 +190,19 @@ export default async function SavedSageSrDiagnosticReportPage({
           </div>
         ) : (
           <SageSrDiagnosticReportEditor
-            clientId={clientId}
-            reportId={reportId}
+            page={page}
             title={reportTitle}
             initialContent={content}
             cancelHref={reportsListUrl}
           />
         )}
+
+        <PreviousVersions
+          page="/clients/[client_id]/reports/sage-sr/[report_id]"
+          kind="sage_sr_report"
+          clientId={clientId}
+          versions={page.otherVersions}
+        />
       </PageBody>
     </AppShell>
   )

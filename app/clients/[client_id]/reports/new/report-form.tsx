@@ -23,10 +23,7 @@ import {
   type ReportPreviewRow,
 } from "@/app/clients/[client_id]/reports/actions"
 import {
-  finaliseReportAction,
-  previewReport,
   saveReportDraftAction,
-  type PreviewReportState,
   type SaveReportDraftState,
 } from "@/app/clients/[client_id]/reports/report-form-actions"
 import {
@@ -34,8 +31,6 @@ import {
   saveSageDiagnosticReportDraftAction,
   type SaveSageDiagnosticReportDraftState,
 } from "@/app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions"
-import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
-import { useSaveDocument } from "@/components/documents/use-save-document"
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import {
   SelectField,
@@ -227,27 +222,6 @@ export function ReportForm({
     ),
     initialSaveState,
   )
-  const [previewState, previewFormAction, previewPending] = useActionState(
-    previewReport.bind(
-      null,
-      clientId,
-      existingDraftReportId,
-      previousVersionId,
-    ),
-    {} as PreviewReportState,
-  )
-  const finalise = useSaveDocument(
-    finaliseReportAction.bind(
-      null,
-      clientId,
-      existingDraftReportId,
-      previousVersionId,
-    ),
-  )
-  const [previewDismissed, setPreviewDismissed] = useState(false)
-  const draftError = useLatestError([saveState.error, previewState.error])
-  const showPreviewModal = Boolean(previewState.pdfBase64) && !previewDismissed
-
   const selectedApproval =
     fundingApprovals.find((fa) => fa.fundingApprovalId === fundingApprovalId) ??
     null
@@ -1028,7 +1002,7 @@ export function ReportForm({
           error={sageSaveState.error}
         main={
           <Button kind="main" type="submit" disabled={sageSavePending || !reportTypeId || !sageCoreInstanceId}>
-              Save draft
+              Save
             </Button>
         }
         secondary={
@@ -1039,7 +1013,7 @@ export function ReportForm({
       />
         </SaveForm>
       ) : isReferralAck ? (
-        <SaveForm action={boundSaveAction} actions={{ preview: previewFormAction }} className="space-y-4">
+        <SaveForm action={boundSaveAction} className="space-y-4">
           {hiddenFormInputs}
 
           {previewSnapshot ? (
@@ -1063,27 +1037,22 @@ export function ReportForm({
           )}
 
           <ButtonRow
-          pending={savePending || previewPending}
-          error={draftError}
+          pending={savePending}
+          error={saveState.error}
         main={
-          <Button kind="main" type="submit" name={SAVE_FORM_INTENT} value="preview" onClick={() => setPreviewDismissed(false)}
-              disabled={!reportTypeId || !fundingApprovalId} pending={previewPending} pendingWords={GENERATING_PREVIEW}
-            >
-              Review and finalise
+          <Button kind="main" type="submit" disabled={!reportTypeId || !fundingApprovalId} pending={savePending} pendingWords={SAVING}>
+              Save
             </Button>
         }
         secondary={
           <>
           <Button kind="secondary" href={resolvedCancelHref}>Cancel</Button>
-<Button kind="secondary" type="submit" pending={savePending} pendingWords={SAVING}>
-              Save draft
-            </Button>
           </>
         }
       />
         </SaveForm>
       ) : (
-        <SaveForm action={boundSaveAction} actions={{ preview: previewFormAction }} className="space-y-4">
+        <SaveForm action={boundSaveAction} className="space-y-4">
           {hiddenFormInputs}
 
           <SectionCards>
@@ -1126,66 +1095,21 @@ export function ReportForm({
           </SectionCards>
 
           <ButtonRow
-          pending={savePending || previewPending}
-          error={draftError}
+          pending={savePending}
+          error={saveState.error}
         main={
-          <Button kind="main" type="submit" name={SAVE_FORM_INTENT} value="preview" onClick={() => setPreviewDismissed(false)}
-              disabled={!reportTypeId || !scheduleReady} pending={previewPending} pendingWords={GENERATING_PREVIEW}
-            >
-              Review and finalise
+          <Button kind="main" type="submit" disabled={!reportTypeId || !scheduleReady} pending={savePending} pendingWords={SAVING}>
+              Save
             </Button>
         }
         secondary={
           <>
           <Button kind="secondary" href={resolvedCancelHref}>Cancel</Button>
-<Button kind="secondary" type="submit" pending={savePending} pendingWords={SAVING}>
-              Save draft
-            </Button>
           </>
         }
       />
         </SaveForm>
       )}
-
-      {showPreviewModal ? (
-        <DocumentPreviewModal
-          title="Review report"
-          pdfBase64={previewState.pdfBase64!}
-          onCancel={() => setPreviewDismissed(true)}
-          hiddenFields={{
-            date_range_start: isBackground
-              ? reportDate
-              : selectedApproval
-                ? derivedDateRangeStart
-                : dateRangeStart,
-            date_range_end: isBackground
-              ? reportDate
-              : selectedApproval
-                ? derivedDateRangeEnd
-                : dateRangeEnd,
-            appointment_ids:
-              isReferralAck || isBackground
-                ? ""
-                : selectedAppointmentIds.join(","),
-            recipient_type:
-              recipientType === "referrer" ? "referrer" : recipientType,
-            funding_approval_id: fundingApprovalId,
-            report_requirement_id: requirementId,
-            report_type_id: reportTypeId,
-            template_key: templateKey,
-            report_title: reportTitle,
-            report_date: reportDate,
-            letter_body_json: letterBodyJson
-              ? JSON.stringify(letterBodyJson)
-              : "",
-            clinical_summary_text: clinicalSummary,
-            recommendations_text: recommendations,
-          }}
-          verb="Finalise"
-          save={finalise}
-          canSend
-        />
-      ) : null}
     </>
   )
 }

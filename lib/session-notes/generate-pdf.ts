@@ -30,13 +30,17 @@ export type SessionNotePdfData = {
   practitionerDisplayName: string
 }
 
-export function generateSessionNotePdf(data: SessionNotePdfData): Promise<Buffer> {
+export function generateSessionNotePdf(
+  data: SessionNotePdfData,
+  draft = false
+): Promise<Buffer> {
   const tables = sessionNoteScoreTables(data)
   const session = `${formatDateWithWeekday(data.sessionDate)}, ${formatTime(data.sessionTime) || "time not recorded"}`
 
   return makePdf(
     {
       title: "Confidential Session Note",
+      draft,
       clientName: data.clientName,
       dateOfBirth: data.dateOfBirth,
       details: [{ label: "Session", value: session }],

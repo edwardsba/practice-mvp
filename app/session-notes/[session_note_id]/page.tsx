@@ -11,10 +11,14 @@ import { SessionNoteActions } from "@/components/session-notes/session-note-acti
 import { SessionNoteDocument } from "@/components/session-notes/session-note-document"
 import { SessionNoteEditorPanel } from "@/components/session-notes/session-note-editor-panel"
 import { AppShell } from "@/components/app-shell"
+import {
+  DocumentBadge,
+  DocumentNotices,
+  PreviousVersions,
+} from "@/components/shared/document"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
-import { StatusBadge } from "@/components/ui/status-badge"
 import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import { formatScore } from "@/lib/assessments/format-score"
@@ -25,10 +29,10 @@ import {
   buildPractitionerStartHref,
 } from "@/lib/assessments/practitioner-routes"
 import { requirePractitionerContext } from "@/lib/auth"
+import { loadDocumentPage } from "@/lib/documents/documents"
+import { frozenSessionNote } from "@/lib/documents/rules"
 import { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
 import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
-import { loadSessionNoteVersionHistory } from "@/lib/session-notes/version-history"
-import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
 
 import "@/components/session-notes/session-note-print.css"
 import {
@@ -54,11 +58,14 @@ export default async function SessionNoteViewPage({
     notFound()
   }
 
-  const viewContext = await loadSessionNoteViewContext(note)
-  const versions = await loadSessionNoteVersionHistory(
-    sessionNoteId,
-    context.practiceId,
-  )
+  const page = await loadDocumentPage("session_note", sessionNoteId, context.practiceId)
+  if (!page) {
+    notFound()
+  }
+
+  // A finalised note shows the results it was finalised with.
+  const viewContext =
+    frozenSessionNote(note.frozenJson) ?? (await loadSessionNoteViewContext(note))
   const clientName = clientNameOnScreen({
     firstName: note.clientFirstName,
     preferredName: note.clientPreferredName,
@@ -68,7 +75,7 @@ export default async function SessionNoteViewPage({
     firstName: note.clientFirstName,
     lastName: note.clientLastName,
   })
-  const isFinalised = note.status === "finalised"
+  const isFinalised = page.status !== "draft"
   const resultHref = (resultId: string | null | undefined) =>
     resultId ? `/clients/${note.clientId}/results/${resultId}` : undefined
   const cancelHref = `/clients/${note.clientId}/session-notes`
@@ -93,28 +100,21 @@ export default async function SessionNoteViewPage({
           kicker="Session note"
           title={clientName}
           summary={formatDateWithWeekday(note.sessionDate)}
-          badge={
-            <StatusBadge
-              status={isFinalised ? "finalised" : note.status}
-              statusMap={SESSION_NOTE_STATUS_CONFIG}
-            />
-          }
+          badge={<DocumentBadge page={page} />}
         />
 
+        <DocumentNotices page={page} />
+
         <SessionNoteEditorPanel
-          sessionNoteId={sessionNoteId}
+          page={page}
           initialNotes={note.practitionerNotes ?? ""}
-          isFinalised={isFinalised}
           cancelHref={cancelHref}
           rightColumn={
             <>
               <SessionNoteActions
-                sessionNoteId={sessionNoteId}
+                page={page}
                 clientId={note.clientId}
                 clientName={clientName}
-                status={note.status}
-                isFinalised={isFinalised}
-                pdfStoragePath={note.pdfStoragePath ?? null}
                 appointmentId={note.appointmentId ?? null}
                 sessionDate={note.sessionDate}
                 sessionTime={note.sessionTime}
@@ -122,8 +122,6 @@ export default async function SessionNoteViewPage({
                 preSessionBatterySentAt={note.preSessionBatterySentAt}
                 psqBatteryStatus={note.psqBatteryStatus}
                 asqCompleted={Boolean(viewContext.asqResult)}
-                versionNumber={note.versionNumber}
-                previousVersionId={note.previousVersionId ?? null}
               />
 
               <SectionCard
@@ -386,34 +384,12 @@ export default async function SessionNoteViewPage({
                 ) : null}
               </SectionCard>
 
-              {versions.length > 1 ? (
-                <SectionCard title="Version history">
-                  <ul className="space-y-2">
-                    {versions.map((version) => (
-                      <li key={version.sessionNoteId}>
-                        <Link
-                          href={`/session-notes/${version.sessionNoteId}`}
-                          className={`text-sm hover:underline ${
-                            version.isCurrentVersion
-                              ? "font-semibold text-primary"
-                              : "text-primary"
-                          }`}
-                        >
-                          Version {version.versionNumber} —{" "}
-                          {version.status === "finalised"
-                            ? "Finalised"
-                            : "Draft"}
-                          {version.isCurrentVersion ? (
-                            <span className="ml-2 font-medium text-foreground">
-                              (Current)
-                            </span>
-                          ) : null}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </SectionCard>
-              ) : null}
+              <PreviousVersions
+                page="/session-notes/[session_note_id]"
+                kind="session_note"
+                clientId={note.clientId}
+                versions={page.otherVersions}
+              />
             </>
           }
           deleteSection={

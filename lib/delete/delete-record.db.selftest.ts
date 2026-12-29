@@ -495,8 +495,9 @@ async function main() {
   const [finalised] = await db.insert(s.sessionNotes).values({ practiceId, clientId: verClient!.clientId, practitionerProfileId: profile!.practitionerProfileId, sessionDate: "2026-12-26", status: "finalised", isCurrentVersion: true }).returning()
   const [definition] = await db.insert(s.assessmentDefinitions).values({ assessmentCode: "MSE", template: "practitioner_assessment", formalName: "MSE", nickname: "MSE-test" }).returning()
   const [assessment] = await db.insert(s.assessmentInstances).values({ assessmentDefinitionId: definition!.assessmentDefinitionId, clientId: verClient!.clientId, practiceId, practitionerProfileId: profile!.practitionerProfileId, sessionNoteId: finalised!.sessionNoteId }).returning()
-  const { createSessionNoteVersion } = await import("@/lib/session-notes/commit")
-  const created = await createSessionNoteVersion({ previousVersionId: finalised!.sessionNoteId, practiceId, userId })
+  const { startNewVersion } = await import("@/lib/documents/start-version")
+  const { id: draftNoteId } = await startNewVersion({ practiceId, userId }, "session_note", finalised!.sessionNoteId)
+  const created = { sessionNoteId: draftNoteId }
   const [moved] = await db.select().from(s.assessmentInstances).where(eq(s.assessmentInstances.assessmentInstanceId, assessment!.assessmentInstanceId))
   assert.equal(moved?.sessionNoteId, created.sessionNoteId)
   assert.equal((await run("session_note", created.sessionNoteId)).success, true)
@@ -532,9 +533,9 @@ async function main() {
   })
   const reportsAsk = await blocked("client", reportClientAsk!.clientId)
   assert.equal(reportsAsk.extraConfirm, true)
-  assert.equal(reportsAsk.confirmationMessage, 'This client has reports on file. You must type the word "DELETE" below to confirm you understand this action cannot be undone.')
+  assert.equal(reportsAsk.confirmationMessage, 'This client has reports or plans on file. They are kept, but hidden with the client. You must type the word "DELETE" below to confirm you understand this action cannot be undone.')
   const reportsRefused = await run("client", reportClientAsk!.clientId, false)
-  assert.equal(reportsRefused.blockedReason, "Extra confirmation required: this client has reports on file.")
+  assert.equal(reportsRefused.blockedReason, "Extra confirmation required: this client has reports or plans on file.")
   const [stillReportClient] = await db.select().from(s.clients).where(eq(s.clients.clientId, reportClientAsk!.clientId))
   assert.equal(stillReportClient?.isActive, true)
 

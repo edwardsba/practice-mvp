@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 
 import { clients, treatmentPlans } from "@/db/schema"
 import { rowToTreatmentPlan } from "@/lib/treatment-plans/serialize"
@@ -27,31 +27,6 @@ export async function loadTreatmentPlanForPractice(
 
   if (!row) return null
   return rowToTreatmentPlan(row)
-}
-
-export async function loadTreatmentPlanVersions(
-  clientId: string,
-  practiceId: string
-) {
-  const rows = await db
-    .select({
-      treatmentPlanId: treatmentPlans.treatmentPlanId,
-      versionNumber: treatmentPlans.versionNumber,
-      isActive: treatmentPlans.isActive,
-      startDate: treatmentPlans.startDate,
-      therapeuticTarget: treatmentPlans.therapeuticTarget,
-      createdAt: treatmentPlans.createdAt,
-    })
-    .from(treatmentPlans)
-    .where(
-      and(
-        eq(treatmentPlans.clientId, clientId),
-        eq(treatmentPlans.practiceId, practiceId)
-      )
-    )
-    .orderBy(desc(treatmentPlans.versionNumber))
-
-  return rows
 }
 
 function parseSmartGoalItems(value: unknown): string[] {

@@ -3,11 +3,9 @@ import { and, eq } from "drizzle-orm"
 import { clients, sageSrDiagnosticReports } from "@/db/schema"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
 import { db } from "@/lib/db"
+import { documentPdf } from "@/lib/documents/documents"
 import type { ReportEmailVariables } from "@/lib/email/report-templates"
 import { sendDocumentEmail } from "@/lib/email/send-document-email"
-import { buildSageSrDiagnosticReportFilename } from "@/lib/reports/filename-sage-sr-diagnostic"
-import { resolveSageSrDiagnosticReportContent } from "@/lib/reports/generate-sage-sr-diagnostic-pdf"
-import { getOrGenerateSageSrDiagnosticPdfBuffer } from "@/lib/reports/get-sage-sr-diagnostic-pdf-buffer"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
 
 export async function POST(
@@ -29,17 +27,10 @@ export async function POST(
       .limit(1)
     if (!row) return { error: "Report not found.", status: 404 }
 
-    const content = resolveSageSrDiagnosticReportContent(
-      row.editedContentJson,
-      row.generatedContentJson
-    )
-    if (!content) return { error: "Invalid report content.", status: 500 }
-
     const [client] = await db
       .select({
         firstName: clients.firstName,
         lastName: clients.lastName,
-        dateOfBirth: clients.dateOfBirth,
       })
       .from(clients)
       .where(eq(clients.clientId, row.clientId))
@@ -56,16 +47,7 @@ export async function POST(
       practice_name: sender.practiceName,
       practitioner_name: sender.practitionerName,
     }
-    const meta = {
-      title,
-      clientName,
-      dateOfBirth: client.dateOfBirth,
-      reportDate: row.reportDate,
-      practiceName: sender.practiceName,
-    }
-
     return {
-      clientId: row.clientId,
       type: "report",
       about: {
         eventType: "report.emailed",
@@ -73,16 +55,7 @@ export async function POST(
         entityId: reportId,
       },
       variables,
-      filename: buildSageSrDiagnosticReportFilename(meta, client.lastName, client.firstName),
-      pdf: () =>
-        getOrGenerateSageSrDiagnosticPdfBuffer(
-          row.pdfStoragePath,
-          reportId,
-          row.clientId,
-          sender.practiceId,
-          meta,
-          content
-        ),
+      ...(await documentPdf("sage_sr_report", reportId, sender.practiceId)),
     }
   })
 }

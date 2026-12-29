@@ -6,8 +6,8 @@ import {
   LongTextValue,
   ValueLink,
 } from "@/components/shared/details"
-import { CardEditLink } from "@/components/shared/card-corner"
-import { DocumentMenu } from "@/components/shared/document-menu"
+import { DocumentCorner, DocumentSentLine } from "@/components/shared/document"
+import type { DocumentPage } from "@/lib/documents/kinds"
 import type { TreatmentPlanEmailVariables } from "@/lib/email/treatment-plan-templates"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import {
@@ -49,14 +49,15 @@ function ViewMultiSection({
 }
 
 export function TreatmentPlanView({
+  page,
   plan,
   clientId,
   crisisPlanSummary = null,
   medicationSupervisedLine = "Medication supervised: No",
-  editHref,
   clientEmail,
   templateVariables,
 }: {
+  page: DocumentPage
   plan: TreatmentPlanRow
   clientId: string
   crisisPlanSummary?: {
@@ -66,7 +67,6 @@ export function TreatmentPlanView({
   } | null
   /** Live line from medical contacts / ongoing medications. */
   medicationSupervisedLine?: string
-  editHref?: string
   clientEmail?: string | null
   templateVariables?: TreatmentPlanEmailVariables
 }) {
@@ -94,30 +94,26 @@ export function TreatmentPlanView({
       <SectionCard
         title="Meta details"
         corner={
-          <>
-            {editHref ? <CardEditLink href={editHref} /> : null}
-            <DocumentMenu
-              label="Treatment plan menu"
-              downloadHref={`/api/treatment-plans/${plan.treatmentPlanId}/pdf`}
-              sendLabel="Send to client"
-              sendDisabledReason={clientEmail ? null : "No email on file"}
-              send={
-                clientEmail && templateVariables
-                  ? {
-                      kind: "treatment_plan",
-                      treatmentPlanId: plan.treatmentPlanId,
-                      to: clientEmail,
-                      templateVariables,
-                    }
-                  : undefined
-              }
-            />
-          </>
+          <DocumentCorner
+            page={page}
+            sendBlocked={clientEmail ? null : "No email on file"}
+            send={
+              clientEmail && templateVariables
+                ? {
+                    kind: "treatment_plan",
+                    treatmentPlanId: plan.treatmentPlanId,
+                    to: clientEmail,
+                    templateVariables,
+                  }
+                : undefined
+            }
+          />
         }
       >
         <DetailList>
           <DetailLine label="Start date" value={shownDate(plan.startDate)} />
           <DetailLine label="End date" value={shownDate(plan.endDate)} />
+          <DocumentSentLine page={page} />
         </DetailList>
       </SectionCard>
 

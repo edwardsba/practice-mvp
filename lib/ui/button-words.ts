@@ -21,7 +21,8 @@ export const NEXT = "Next"
 export const SUBMIT = "Submit"
 export const SEND = "Send"
 export const SIGN_IN = "Sign in"
-export const REVIEW_AND_FINALISE = "Review and finalise"
+export const PREVIEW_PDF = "Preview PDF"
+export const FINALISE = "Finalise"
 export const ADD_AND_SELECT = "Add and select"
 export const NOTHING_TO_RECORD = "Nothing to record"
 export const DISCARD = "Discard"
@@ -32,9 +33,6 @@ export const CONFIRM_SECTION = "Confirm section"
 export const SAVE_PHRASES = [
   SAVE,
   SAVE_DRAFT,
-  "Save and download",
-  "Save and send",
-  "Save as PDF",
   "Save anyway",
 ] as const
 

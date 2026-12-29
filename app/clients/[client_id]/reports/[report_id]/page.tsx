@@ -3,9 +3,9 @@ import { notFound } from "next/navigation"
 
 import { SavedReportView } from "@/app/clients/[client_id]/reports/[report_id]/saved-report-view"
 import { AppShell } from "@/components/app-shell"
+import { DocumentBadge } from "@/components/shared/document"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { StatusBadge } from "@/components/ui/status-badge"
 import {
   clients,
   fundingApprovalTypeReports,
@@ -16,12 +16,11 @@ import {
 import { recordView } from "@/lib/audit/record-opened"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { loadDocumentPage } from "@/lib/documents/documents"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { parseReportSnapshot } from "@/lib/reports/snapshot"
 import { parseLetterBodyJson } from "@/lib/reports/letter-body-types"
 import { getReferrerEmailOptions } from "@/lib/reports/referrer-contact"
-import { loadReportVersionHistory } from "@/lib/reports/version-history"
-import { REPORT_STATUS_CONFIG } from "@/lib/status"
 
 import "@/components/report/report-print.css"
 import {
@@ -62,9 +61,6 @@ export default async function SavedReportPage({
   const [report] = await db
     .select({
       simpleReportId: simpleReports.simpleReportId,
-      reportStatus: simpleReports.reportStatus,
-      versionNumber: simpleReports.versionNumber,
-      isCurrentVersion: simpleReports.isCurrentVersion,
       valuesSnapshotJson: simpleReports.valuesSnapshotJson,
       letterBodyJson: simpleReports.letterBodyJson,
       fundingApprovalId: simpleReports.fundingApprovalId,
@@ -82,6 +78,11 @@ export default async function SavedReportPage({
     .limit(1)
 
   if (!report) {
+    notFound()
+  }
+
+  const page = await loadDocumentPage("report", reportId, context.practiceId)
+  if (!page) {
     notFound()
   }
 
@@ -156,8 +157,6 @@ export default async function SavedReportPage({
     }
   }
 
-  const versions = await loadReportVersionHistory(reportId, context.practiceId)
-
   const referrerOptions =
     report.recipientType === "referrer" && report.fundingApprovalId
       ? await getReferrerEmailOptions(
@@ -199,7 +198,6 @@ export default async function SavedReportPage({
       ? client.email?.trim() || ""
       : (addressOptions[0]?.value ?? "")
   const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
-  const isFinalised = report.reportStatus === "finalised"
 
   recordView(context, {
     clientId,
@@ -218,26 +216,16 @@ export default async function SavedReportPage({
             kicker="Report"
             title={clientName}
             summary={`${snapshot.reportTitle}${fundingApproval ? ` — ${fundingApproval.approvalTypeName}` : ""}`}
-            badge={
-              <StatusBadge
-                status={isFinalised ? "finalised" : "draft"}
-                statusMap={REPORT_STATUS_CONFIG}
-              />
-            }
+            badge={<DocumentBadge page={page} />}
           />
         </div>
 
         <SavedReportView
-          clientId={clientId}
-          reportId={reportId}
-          isFinalised={isFinalised}
-          versionNumber={report.versionNumber}
-          isCurrentVersion={report.isCurrentVersion}
+          page={page}
           snapshot={displaySnapshot}
           useLegacyProgressBody={useLegacyProgressBody}
           fundingApproval={fundingApproval}
           reportingRequirement={reportingRequirement}
-          versions={versions}
           defaultSendTo={defaultSendTo}
           addressOptions={addressOptions}
           templateVariables={{

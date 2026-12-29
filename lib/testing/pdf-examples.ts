@@ -278,10 +278,11 @@ export async function pdfExamples({
           ongoingAssessmentsJson: { phq9: true, gad7: true, assist: false },
           supportServicesJson: { selected: ["twelve_step_program", "smart_recovery"], other: ["Another made-up service"] },
         }),
-        planClient
+        planClient,
+        { medicationLine: "Medication supervised: No", crisisPlan: { crisisPlanId: "crisis", versionNumber: 3, dateOfPlan: "2026-12-01" } }
       ),
     ],
-    ["treatment-plan-empty", "Treatment Plan", generateTreatmentPlanPdf(plan({}), planClient)],
+    ["treatment-plan-empty", "Treatment Plan", generateTreatmentPlanPdf(plan({}), planClient, { medicationLine: "Medication supervised: No", crisisPlan: null }, true)],
     [
       "report-letter",
       "Progress Report",

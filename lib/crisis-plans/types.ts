@@ -41,6 +41,8 @@ export type CrisisPlanRow = {
   practitionerProfileId: string
   versionNumber: number
   isActive: boolean
+  status: string
+  frozenJson: unknown
   dateOfPlan: string
   emergencyNumbersJson: MultiSelectSectionJson
   doingWellJson: MultiSelectSectionJson

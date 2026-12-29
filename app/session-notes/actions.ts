@@ -1,15 +1,13 @@
 "use server"
 
-import { pdfToPreview } from "@/lib/pdf/send-pdf"
 import { recordAudit, recordAuditOnce } from "@/lib/audit/record"
 import { UserMessage } from "@/lib/ui/user-message"
 import { and, asc, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
-import { redirect, RedirectType } from "next/navigation"
+import { redirect } from "next/navigation"
 
 import { sessionNotes } from "@/db/schema"
 import { loadAppointmentForPractice } from "@/lib/appointments/load"
-import { afterSaveHref, type AfterSave } from "@/lib/ui/after-save"
 import { couldNot, enter } from "@/lib/ui/message-words"
 import {
   todayDateString,
@@ -22,18 +20,11 @@ import {
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { runDelete } from "@/lib/delete/run-delete"
-import { buildSessionNotePdfData } from "@/lib/session-notes/build-pdf-data"
-import { createSessionNoteVersion } from "@/lib/session-notes/commit"
+import { documentPdfHref } from "@/lib/documents/kinds"
 import {
   loadSessionNoteForPractice,
 } from "@/lib/session-notes/load"
-import { generateSessionNotePdf } from "@/lib/session-notes/generate-pdf"
-import { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
 import { verifyClientInPractice } from "@/lib/treatment-plans/load"
-
-export type FinaliseSessionNoteState = {
-  error?: string
-}
 
 export async function createDraftSessionNote(
   clientId: string,
@@ -94,27 +85,6 @@ export async function createDraftSessionNote(
   revalidatePath(`/clients/${clientId}`)
   // NV-4: New → Save shows the new record.
   redirect(`/session-notes/${sessionNoteId!}`)
-}
-
-export async function createNewSessionNoteVersionAction(
-  sessionNoteId: string
-) {
-  const context = await requirePractitionerContext()
-
-  const note = await loadSessionNoteForPractice(sessionNoteId, context.practiceId)
-  if (!note) {
-    throw new UserMessage("Session note not found.")
-  }
-
-  const { sessionNoteId: newSessionNoteId } = await createSessionNoteVersion({
-    previousVersionId: sessionNoteId,
-    practiceId: context.practiceId,
-    userId: context.userId,
-  })
-
-  revalidatePath("/session-notes")
-  revalidatePath(`/clients/${note.clientId}`)
-  redirect(`/session-notes/${newSessionNoteId}`)
 }
 
 export type UpdateSessionNoteNotesState = {
@@ -221,83 +191,6 @@ export async function updateSessionNoteDateTime(
   return {}
 }
 
-export type GenerateSessionNotePdfPreviewState = {
-  error?: string
-  pdfBase64?: string
-}
-
-export async function generateSessionNotePdfPreview(
-  sessionNoteId: string,
-  _prevState: GenerateSessionNotePdfPreviewState
-): Promise<GenerateSessionNotePdfPreviewState> {
-  const context = await requirePractitionerContext()
-
-  const note = await loadSessionNoteForPractice(sessionNoteId, context.practiceId)
-  if (!note) {
-    return { error: "Session note not found." }
-  }
-
-  const viewContext = await loadSessionNoteViewContext(note)
-  const pdfData = await buildSessionNotePdfData(note, viewContext)
-  const buffer = await generateSessionNotePdf(pdfData)
-
-  return { pdfBase64: pdfToPreview(buffer) }
-}
-
-export async function finaliseSessionNote(
-  sessionNoteId: string,
-  next: AfterSave,
-  _prevState: FinaliseSessionNoteState
-): Promise<FinaliseSessionNoteState> {
-  const context = await requirePractitionerContext()
-
-  const note = await loadSessionNoteForPractice(sessionNoteId, context.practiceId)
-  if (!note) {
-    return { error: "Session note not found." }
-  }
-
-  const page = afterSaveHref(`/session-notes/${sessionNoteId}`, next)
-  if (note.status === "finalised") {
-    redirect(page, RedirectType.replace)
-  }
-
-  const now = new Date()
-
-  try {
-    await db.transaction(async (tx) => {
-      await tx
-        .update(sessionNotes)
-        .set({
-          status: "finalised",
-          finalisedAt: now,
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(sessionNotes.sessionNoteId, sessionNoteId),
-            eq(sessionNotes.practiceId, context.practiceId)
-          )
-        )
-
-      await recordAudit(tx, {
-        practiceId: context.practiceId,
-        userId: context.userId,
-        clientId: note.clientId,
-        eventType: "session_note.finalised",
-        entityType: "session_note",
-        entityId: sessionNoteId,
-      })
-    })
-  } catch {
-    return { error: couldNot("finalise", "the session note") }
-  }
-
-  revalidatePath("/session-notes")
-  revalidatePath(`/session-notes/${sessionNoteId}`)
-  revalidatePath(`/clients/${note.clientId}`)
-  redirect(page, RedirectType.replace)
-}
-
 export type ExportSessionNotesState = {
   error?: string
   links?: { sessionNoteId: string; sessionDate: string; url: string }[]
@@ -313,7 +206,6 @@ export async function exportSessionNotePdfs(
     .select({
       sessionNoteId: sessionNotes.sessionNoteId,
       sessionDate: sessionNotes.sessionDate,
-      pdfStoragePath: sessionNotes.pdfStoragePath,
     })
     .from(sessionNotes)
     .where(
@@ -327,17 +219,14 @@ export async function exportSessionNotePdfs(
     )
     .orderBy(asc(sessionNotes.sessionDate))
 
-  const notesWithPdfs = notes.filter((n) => n.pdfStoragePath)
-
-  if (notesWithPdfs.length === 0) {
-    return { error: "No finalised session note PDFs found for this client." }
+  if (notes.length === 0) {
+    return { error: "No finalised session notes found for this client." }
   }
 
-  // Each link is the note's own PDF route, so every download is recorded.
-  const links = notesWithPdfs.map((note) => ({
-    sessionNoteId: note.sessionNoteId,
-    sessionDate: note.sessionDate,
-    url: `/api/session-notes/${note.sessionNoteId}/pdf`,
+  // Each link is the note's own download, so every one is recorded.
+  const links = notes.map((note) => ({
+    ...note,
+    url: documentPdfHref("session_note", note.sessionNoteId),
   }))
 
   return { links }

@@ -1,21 +1,18 @@
 "use client"
 
-import { GENERATING_PREVIEW } from "@/lib/ui/message-words"
+import { SAVING } from "@/lib/ui/message-words"
 
 import { useActionState, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import {
-  previewCrisisPlan,
   saveCrisisPlan,
-  type PreviewCrisisPlanState,
+  type SaveCrisisPlanState,
 } from "@/app/clients/[client_id]/crisis-plan/actions"
 import {
   EmergencyContactsFormFields,
   MultiSelectSectionFields,
 } from "@/components/crisis-plan/form-fields"
-import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
-import { useSaveDocument } from "@/components/documents/use-save-document"
 import { DateField } from "@/components/shared/date-fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
@@ -40,26 +37,25 @@ const emptyMulti = { selected: [], other: [] }
 
 export function CrisisPlanForm({
   clientId,
-  sourcePlanId,
   initialPlan,
   initialContacts,
   cancelHref,
 }: {
   clientId: string
-  sourcePlanId: string | null
   initialPlan?: CrisisPlanRow
   initialContacts: EmergencyContactRow[]
   cancelHref: string
 }) {
   const router = useRouter()
 
-  const [previewState, previewFormAction, previewPending] = useActionState(
-    previewCrisisPlan.bind(null, clientId, sourcePlanId),
-    {} as PreviewCrisisPlanState,
+  const [state, save, saving] = useActionState(
+    saveCrisisPlan.bind(
+      null,
+      clientId,
+      initialPlan?.status === "draft" ? initialPlan.crisisPlanId : null,
+    ),
+    {} as SaveCrisisPlanState,
   )
-  const save = useSaveDocument(saveCrisisPlan.bind(null, clientId, sourcePlanId))
-  const [previewDismissed, setPreviewDismissed] = useState(false)
-  const showPreviewModal = Boolean(previewState.pdfBase64) && !previewDismissed
 
   const [emergencyContacts, setEmergencyContacts] = useState<
     EmergencyContactInput[]
@@ -78,8 +74,7 @@ export function CrisisPlanForm({
   return (
     <>
       <SaveForm
-        action={previewFormAction}
-        onSubmit={() => setPreviewDismissed(false)}
+        action={save}
         className="space-y-4"
       >
         <input
@@ -190,10 +185,10 @@ export function CrisisPlanForm({
         
 
         <ButtonRow
-          error={previewState.error}
+          error={state.error}
         main={
-          <Button kind="main" type="submit" pending={previewPending} pendingWords={GENERATING_PREVIEW}>
-            Finalise
+          <Button kind="main" type="submit" pending={saving} pendingWords={SAVING}>
+            Save
           </Button>
         }
         secondary={
@@ -206,18 +201,6 @@ export function CrisisPlanForm({
         }
       />
       </SaveForm>
-
-      {showPreviewModal ? (
-        <DocumentPreviewModal
-          title="Review crisis plan"
-          pdfBase64={previewState.pdfBase64!}
-          onCancel={() => setPreviewDismissed(true)}
-          hiddenFields={{ values_json: previewState.valuesJson ?? "" }}
-          verb="Save"
-          save={save}
-          canSend
-        />
-      ) : null}
     </>
   )
 }

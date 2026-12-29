@@ -26,6 +26,8 @@ export function rowToCrisisPlan(row: {
   practitionerProfileId: string
   versionNumber: number
   isActive: boolean
+  status: string
+  frozenJson: unknown
   dateOfPlan: string
   emergencyNumbersJson: unknown
   doingWellJson: unknown
@@ -45,6 +47,8 @@ export function rowToCrisisPlan(row: {
     practitionerProfileId: row.practitionerProfileId,
     versionNumber: row.versionNumber,
     isActive: row.isActive,
+    status: row.status,
+    frozenJson: row.frozenJson,
     dateOfPlan: row.dateOfPlan,
     emergencyNumbersJson: parseMultiSection(row.emergencyNumbersJson),
     doingWellJson: parseMultiSection(row.doingWellJson),

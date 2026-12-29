@@ -108,6 +108,8 @@ export function rowToTreatmentPlan(row: {
   practitionerProfileId: string
   versionNumber: number
   isActive: boolean
+  status: string
+  frozenJson: unknown
   startDate: string | null
   endDate: string | null
   diagnosis: string | null
@@ -130,6 +132,8 @@ export function rowToTreatmentPlan(row: {
     practitionerProfileId: row.practitionerProfileId,
     versionNumber: row.versionNumber,
     isActive: row.isActive,
+    status: row.status,
+    frozenJson: row.frozenJson,
     startDate: row.startDate,
     endDate: row.endDate,
     diagnosis: row.diagnosis,

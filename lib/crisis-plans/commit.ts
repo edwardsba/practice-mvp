@@ -1,128 +1,40 @@
-import { and, eq } from "drizzle-orm"
-
-import { crisisPlans } from "@/db/schema"
 import { recordAudit } from "@/lib/audit/record"
-import { db } from "@/lib/db"
 import { formValuesToDbColumns } from "@/lib/crisis-plans/parse-form"
-import { loadCrisisPlanForPractice } from "@/lib/crisis-plans/load"
 import { syncEmergencyContacts } from "@/lib/crisis-plans/sync-emergency-contacts"
 import type { CrisisPlanFormValues } from "@/lib/crisis-plans/types"
-import { UserMessage } from "@/lib/ui/user-message"
+import { db } from "@/lib/db"
+import { savePlanDraft } from "@/lib/documents/plan-draft"
 
-export async function commitCrisisPlan({
-  clientId,
-  practiceId,
-  practitionerProfileId,
+/** Saves the crisis plan as a draft. The client's contacts are shared, so they save as they are. */
+export async function commitCrisisPlanDraft({
   userId,
-  sourcePlanId,
   values,
+  openedDraftId,
+  ...about
 }: {
   clientId: string
   practiceId: string
   practitionerProfileId: string
   userId: string
-  sourcePlanId: string | null
   values: CrisisPlanFormValues
+  openedDraftId: string | null
 }): Promise<{ crisisPlanId: string }> {
-  const columns = formValuesToDbColumns(values)
-  const now = new Date()
-
-  if (!sourcePlanId) {
-    let newPlanId!: string
-
-    await db.transaction(async (tx) => {
-      await syncEmergencyContacts(tx, {
-        clientId,
-        practiceId,
-        userId,
-        contacts: values.emergencyContacts,
-      })
-
-      const [plan] = await tx
-        .insert(crisisPlans)
-        .values({
-          clientId,
-          practiceId,
-          practitionerProfileId,
-          versionNumber: 1,
-          isActive: true,
-          ...columns,
-          updatedAt: now,
-        })
-        .returning({ crisisPlanId: crisisPlans.crisisPlanId })
-
-      newPlanId = plan.crisisPlanId
-
-      await recordAudit(tx, {
-        practiceId,
-        userId,
-        clientId,
-        eventType: "crisis_plan.created",
-        entityType: "crisis_plan",
-        entityId: plan.crisisPlanId,
-      })
-    })
-
-    return { crisisPlanId: newPlanId }
-  }
-
-  const sourcePlan = await loadCrisisPlanForPractice(
-    sourcePlanId,
-    clientId,
-    practiceId
-  )
-  if (!sourcePlan) {
-    throw new UserMessage("Crisis plan not found.")
-  }
-  if (!sourcePlan.isActive) {
-    throw new UserMessage("Only the active crisis plan can be edited.")
-  }
-
-  const nextVersion = sourcePlan.versionNumber + 1
-  let newPlanId!: string
-
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     await syncEmergencyContacts(tx, {
-      clientId,
-      practiceId,
+      clientId: about.clientId,
+      practiceId: about.practiceId,
       userId,
       contacts: values.emergencyContacts,
     })
-
-    await tx
-      .update(crisisPlans)
-      .set({ isActive: false, updatedAt: now })
-      .where(
-        and(
-          eq(crisisPlans.clientId, clientId),
-          eq(crisisPlans.practiceId, practiceId)
-        )
-      )
-
-    const [plan] = await tx
-      .insert(crisisPlans)
-      .values({
-        clientId,
-        practiceId,
-        practitionerProfileId,
-        versionNumber: nextVersion,
-        isActive: true,
-        ...columns,
-        updatedAt: now,
-      })
-      .returning({ crisisPlanId: crisisPlans.crisisPlanId })
-
-    newPlanId = plan.crisisPlanId
-
+    const { id, created } = await savePlanDraft(tx, "crisis_plan", about, formValuesToDbColumns(values), openedDraftId)
     await recordAudit(tx, {
-      practiceId,
+      practiceId: about.practiceId,
       userId,
-      clientId,
-      eventType: "crisis_plan.updated",
+      clientId: about.clientId,
+      eventType: created ? "crisis_plan.created" : "crisis_plan.updated",
       entityType: "crisis_plan",
-      entityId: plan.crisisPlanId,
+      entityId: id,
     })
+    return { crisisPlanId: id }
   })
-
-  return { crisisPlanId: newPlanId }
 }

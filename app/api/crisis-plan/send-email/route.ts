@@ -1,12 +1,11 @@
 import { and, eq } from "drizzle-orm"
 
 import { crisisPlans } from "@/db/schema"
-import { clientNameOnRecord, clientNameToGreet } from "@/lib/clients/client-name"
-import { buildCrisisPlanFilename } from "@/lib/crisis-plan/filename"
-import { getOrGenerateCrisisPlanPdfBuffer } from "@/lib/crisis-plan/get-pdf-buffer"
-import { loadEmergencyContacts, verifyClientInPractice } from "@/lib/crisis-plans/load"
+import { clientNameToGreet } from "@/lib/clients/client-name"
+import { verifyClientInPractice } from "@/lib/crisis-plans/load"
 import { rowToCrisisPlan } from "@/lib/crisis-plans/serialize"
 import { db } from "@/lib/db"
+import { documentPdf } from "@/lib/documents/documents"
 import type { CrisisPlanEmailVariables } from "@/lib/email/crisis-plan-templates"
 import { sendDocumentEmail } from "@/lib/email/send-document-email"
 
@@ -38,7 +37,6 @@ export async function POST(request: Request) {
     }
 
     return {
-      clientId: plan.clientId,
       type: "crisis_plan",
       about: {
         eventType: "crisis_plan.emailed",
@@ -46,14 +44,7 @@ export async function POST(request: Request) {
         entityId: crisisPlanId,
       },
       variables,
-      filename: buildCrisisPlanFilename(plan.versionNumber, client.lastName, client.firstName),
-      pdf: async () =>
-        getOrGenerateCrisisPlanPdfBuffer(
-          row.pdfStoragePath,
-          plan,
-          await loadEmergencyContacts(plan.clientId, sender.practiceId),
-          clientNameOnRecord(client)
-        ),
+      ...(await documentPdf("crisis_plan", crisisPlanId, sender.practiceId)),
     }
   })
 }

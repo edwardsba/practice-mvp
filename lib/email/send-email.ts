@@ -97,6 +97,8 @@ async function keep(
         subject: withoutClientLinks(email.subject),
         messageText: withoutClientLinks(email.textBody),
         assessmentAccessLinkId: email.assessmentAccessLinkId ?? null,
+        documentType: email.about?.entityType ?? null,
+        documentId: email.about?.entityId ?? null,
         sentAt: now,
         status: result.sent ? "sent" : "failed",
         errorMessage: result.sent ? null : result.error,

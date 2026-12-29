@@ -39,6 +39,11 @@ export const treatmentPlans = pgTable('treatment_plans', {
   // Psychoeducation / Alternate Responses / Quality of Life removed (2026-09 layout
   // update) — replaced by the static "Treatment Summary" block, which has no
   // per-client selectable state and so needs no column.
+  // draft, finalised or discarded (DP-11). isActive is true for the current finalised plan only.
+  status: text('status').notNull().default('finalised'),
+  finalisedAt: timestamp('finalised_at', { withTimezone: true }),
+  // Details that live elsewhere, as they were when it was finalised.
+  frozenJson: jsonb('frozen_json'),
   pdfStoragePath: text('pdf_storage_path'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

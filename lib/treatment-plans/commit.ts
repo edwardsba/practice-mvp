@@ -1,126 +1,38 @@
 import { recordAudit } from "@/lib/audit/record"
-import { UserMessage } from "@/lib/ui/user-message"
-import { and, eq } from "drizzle-orm"
-
-import { treatmentPlans } from "@/db/schema"
-import { db } from "@/lib/db"
 import { rangeError } from "@/lib/dates/range"
+import { db } from "@/lib/db"
+import { savePlanDraft } from "@/lib/documents/plan-draft"
 import { formValuesToDbColumns } from "@/lib/treatment-plans/parse-form"
-import { loadTreatmentPlanForPractice } from "@/lib/treatment-plans/load"
 import type { TreatmentPlanFormValues } from "@/lib/treatment-plans/types"
-import { addDaysToDate } from "@/lib/dates/practice-time"
+import { UserMessage } from "@/lib/ui/user-message"
 
-export async function commitTreatmentPlan({
-  clientId,
-  practiceId,
-  practitionerProfileId,
+/** Saves the treatment plan as a draft. */
+export async function commitTreatmentPlanDraft({
   userId,
-  sourcePlanId,
   values,
+  openedDraftId,
+  ...about
 }: {
   clientId: string
   practiceId: string
   practitionerProfileId: string
   userId: string
-  sourcePlanId: string | null
   values: TreatmentPlanFormValues
+  openedDraftId: string | null
 }): Promise<{ treatmentPlanId: string }> {
   const invalidRange = rangeError(values.startDate, values.endDate)
-  if (invalidRange) {
-    throw new UserMessage(invalidRange)
-  }
-  const columns = formValuesToDbColumns(values)
-  const now = new Date()
+  if (invalidRange) throw new UserMessage(invalidRange)
 
-  if (!sourcePlanId) {
-    let newPlanId!: string
-
-    await db.transaction(async (tx) => {
-      const [plan] = await tx
-        .insert(treatmentPlans)
-        .values({
-          clientId,
-          practiceId,
-          practitionerProfileId,
-          versionNumber: 1,
-          isActive: true,
-          ...columns,
-          updatedAt: now,
-        })
-        .returning({ treatmentPlanId: treatmentPlans.treatmentPlanId })
-
-      newPlanId = plan.treatmentPlanId
-
-      await recordAudit(tx, {
-        practiceId,
-        userId,
-        clientId,
-        eventType: "treatment_plan.created",
-        entityType: "treatment_plan",
-        entityId: plan.treatmentPlanId,
-      })
-    })
-
-    return { treatmentPlanId: newPlanId }
-  }
-
-  const sourcePlan = await loadTreatmentPlanForPractice(
-    sourcePlanId,
-    clientId,
-    practiceId
-  )
-  if (!sourcePlan) {
-    throw new UserMessage("Treatment plan not found.")
-  }
-
-  const nextVersion = sourcePlan.versionNumber + 1
-  let newPlanId!: string
-
-  await db.transaction(async (tx) => {
-    await tx
-      .update(treatmentPlans)
-      .set({ isActive: false, updatedAt: now })
-      .where(
-        and(
-          eq(treatmentPlans.clientId, clientId),
-          eq(treatmentPlans.practiceId, practiceId)
-        )
-      )
-
-    if (columns.startDate) {
-      await tx
-        .update(treatmentPlans)
-        .set({
-          endDate: addDaysToDate(columns.startDate, -1),
-          updatedAt: now,
-        })
-        .where(eq(treatmentPlans.treatmentPlanId, sourcePlanId))
-    }
-
-    const [plan] = await tx
-      .insert(treatmentPlans)
-      .values({
-        clientId,
-        practiceId,
-        practitionerProfileId,
-        versionNumber: nextVersion,
-        isActive: true,
-        ...columns,
-        updatedAt: now,
-      })
-      .returning({ treatmentPlanId: treatmentPlans.treatmentPlanId })
-
-    newPlanId = plan.treatmentPlanId
-
+  return db.transaction(async (tx) => {
+    const { id, created } = await savePlanDraft(tx, "treatment_plan", about, formValuesToDbColumns(values), openedDraftId)
     await recordAudit(tx, {
-      practiceId,
+      practiceId: about.practiceId,
       userId,
-      clientId,
-      eventType: "treatment_plan.updated",
+      clientId: about.clientId,
+      eventType: created ? "treatment_plan.created" : "treatment_plan.updated",
       entityType: "treatment_plan",
-      entityId: plan.treatmentPlanId,
+      entityId: id,
     })
+    return { treatmentPlanId: id }
   })
-
-  return { treatmentPlanId: newPlanId }
 }

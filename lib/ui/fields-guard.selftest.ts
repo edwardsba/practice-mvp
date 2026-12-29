@@ -617,6 +617,14 @@ for (const row of CSS_EXCEPTIONS) {
   if (!source.includes(row.selector)) offenders.push(`CSS exception matches nothing: ${row.path} ${row.selector}`)
 }
 
+/** A box you type in fills its card. A browser draws one without a width narrow. */
+const notFullWidth = (parts: string[]) => !parts.some((part) => /(^|\s)w-full(\s|$)/.test(part))
+assert.equal(notFullWidth(["h-full min-h-[280px] border-0"]), true, "broken example missed: no width")
+for (const { name, parts } of fieldLookCombinations()) {
+  if (/^(answer|file)/.test(name)) continue
+  if (notFullWidth(parts)) offenders.push(`field look "${name}" doesn't fill the width`)
+}
+
 const unused: string[] = []
 for (const row of EXCEPTIONS) {
   assert.ok(row.reason.trim().length > 0, `Exception needs a reason: ${row.path}`)

@@ -67,3 +67,4 @@ Ben, 30 Dec, in the phone test: he cancelled out of editing a SAGE-SR report, an
 - A SAGE-SR draft can be deleted, like every other draft. It is hidden, and the finalised version stays.
 - Plans and reports already saved only on Save.
 - Still open: a new session note is created as soon as "+ Add session note" is tapped.
+- The Practitioner notes box filled only two thirds of its card. It fills the card now, and a guard checks every field look (FD-15).

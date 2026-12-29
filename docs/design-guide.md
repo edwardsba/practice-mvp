@@ -901,6 +901,7 @@ Every field is built from one shared component per kind in `components/shared/fi
 - **FD-11 Errors.** A red outline on the control (the question card on assessment forms) and one red line under it. Save or Submit scrolls to the first one.
 - **FD-12 Placeholders** are examples, never labels.
 - **FD-13 Not fields:** the calendar view switch, status menus and the interview's Yes / No confirm buttons (FM-9) follow their own rules.
+- **FD-15 A box you type in fills its card.** Every field look has the full width, so words never wrap early.
 - **FD-14 Typing in a document.** When a report letter is edited, the practitioner types straight into the letter, with no box around the paragraph. The shared part is `DocumentTextField` in `components/shared/fields/`. It takes no look, style or size from the page. The kind of paragraph is ordinary, alert, note or attention, and each keeps the look it already had. It has an accessible name from the heading of the part being edited; that name is not shown. It is used only inside a report document.
 
 ## 17. Details (DP)

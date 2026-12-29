@@ -76,7 +76,6 @@ const MESSAGE_WORDS = new Set([
   "answersChangedReload",
   "selfReportChangedReload",
   "pdfCouldNotBeMade",
-  "savedButPdfFailed",
   "cannotMarkCancelledNoShow",
   "dateCannotBeFuture",
   "downloadPdfInstead",

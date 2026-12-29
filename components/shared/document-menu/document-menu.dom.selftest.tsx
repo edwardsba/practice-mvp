@@ -88,20 +88,62 @@ async function main() {
   assert.match(find("menu").textContent ?? "", /No email on file/)
   await close()
 
-  // After a save, the panel opens by itself with the menu closed.
+  // After "Save and send", the panel opens by itself with the menu closed, once.
+  window.history.replaceState(null, "", "/sample?tab=1&next=send")
   close = await show(
     inCard(
       <DocumentMenu
         label="Crisis plan menu"
         sendLabel="Send to client"
         send={send}
-        autoOpenSend
+        downloadHref="/api/sample"
       />,
     ),
   )
   assert.equal(count("menu"), 0)
   assert.equal(count("dialog"), 1, "the send panel opens by itself")
+  assert.equal(window.location.search, "?tab=1", "a reload doesn't ask again")
   await close()
+
+  // After "Save and download", the menu's own download starts, once.
+  const downloads: string[] = []
+  const onClick = (event: Event) => {
+    const link = (event.target as HTMLElement).closest("a[download]")
+    if (!link) return
+    event.preventDefault()
+    downloads.push(link.getAttribute("href") ?? "")
+  }
+  window.addEventListener("click", onClick, true)
+  const saved = () =>
+    show(
+      inCard(
+        <DocumentMenu
+          label="Crisis plan menu"
+          sendLabel="Send to client"
+          send={send}
+          downloadHref="/api/sample"
+        />,
+      ),
+    )
+  window.history.replaceState(null, "", "/sample?next=download")
+  close = await saved()
+  assert.deepEqual(downloads, ["/api/sample"], "the download starts by itself")
+  assert.equal(count("dialog"), 0)
+  assert.equal(window.location.search, "")
+  await close()
+  close = await saved()
+  assert.equal(downloads.length, 1, "opening the page again doesn't download again")
+  await close()
+
+  // Anything else in the address does nothing, and is left alone.
+  window.history.replaceState(null, "", "/sample?next=other")
+  close = await saved()
+  assert.equal(downloads.length, 1)
+  assert.equal(count("dialog"), 0)
+  assert.equal(window.location.search, "?next=other")
+  await close()
+  window.removeEventListener("click", onClick, true)
+  window.history.replaceState(null, "", "/")
 
   // Nothing to show, no menu.
   close = await show(inCard(<DocumentMenu label="Crisis plan menu" />))

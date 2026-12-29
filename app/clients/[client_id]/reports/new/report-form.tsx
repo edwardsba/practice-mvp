@@ -24,13 +24,8 @@ import {
 } from "@/app/clients/[client_id]/reports/actions"
 import {
   finaliseReportAction,
-  finaliseReportAndDownloadAction,
-  finaliseReportAndSendAction,
   previewReport,
   saveReportDraftAction,
-  type FinaliseReportAndDownloadState,
-  type FinaliseReportAndSendState,
-  type FinaliseReportState,
   type PreviewReportState,
   type SaveReportDraftState,
 } from "@/app/clients/[client_id]/reports/report-form-actions"
@@ -40,6 +35,7 @@ import {
   type SaveSageDiagnosticReportDraftState,
 } from "@/app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions"
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
+import { useSaveDocument } from "@/components/documents/use-save-document"
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import {
   SelectField,
@@ -240,48 +236,16 @@ export function ReportForm({
     ),
     {} as PreviewReportState,
   )
-  const [finaliseState, finaliseFormAction, finalisePending] = useActionState(
+  const finalise = useSaveDocument(
     finaliseReportAction.bind(
       null,
       clientId,
       existingDraftReportId,
       previousVersionId,
     ),
-    {} as FinaliseReportState,
-  )
-  const [
-    finaliseAndDownloadState,
-    finaliseAndDownloadFormAction,
-    finaliseAndDownloadPending,
-  ] = useActionState(
-    finaliseReportAndDownloadAction.bind(
-      null,
-      clientId,
-      existingDraftReportId,
-      previousVersionId,
-    ),
-    {} as FinaliseReportAndDownloadState,
-  )
-  const [
-    finaliseAndSendState,
-    finaliseAndSendFormAction,
-    finaliseAndSendPending,
-  ] = useActionState(
-    finaliseReportAndSendAction.bind(
-      null,
-      clientId,
-      existingDraftReportId,
-      previousVersionId,
-    ),
-    {} as FinaliseReportAndSendState,
   )
   const [previewDismissed, setPreviewDismissed] = useState(false)
   const draftError = useLatestError([saveState.error, previewState.error])
-  const finaliseError = useLatestError([
-    finaliseState.error,
-    finaliseAndDownloadState.error,
-    finaliseAndSendState.error,
-  ])
   const showPreviewModal = Boolean(previewState.pdfBase64) && !previewDismissed
 
   const selectedApproval =
@@ -548,32 +512,6 @@ export function ReportForm({
     dateRangeEnd,
     loadPreview,
   ])
-
-  useEffect(() => {
-    if (
-      finaliseAndDownloadState.success &&
-      finaliseAndDownloadState.pdfBase64 &&
-      finaliseAndDownloadState.newReportId
-    ) {
-      const byteCharacters = atob(finaliseAndDownloadState.pdfBase64)
-      const byteNumbers = new Array(byteCharacters.length)
-      for (let i = 0; i < byteCharacters.length; i++) {
-        byteNumbers[i] = byteCharacters.charCodeAt(i)
-      }
-      const blob = new Blob([new Uint8Array(byteNumbers)], {
-        type: "application/pdf",
-      })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = finaliseAndDownloadState.filename ?? "report.pdf"
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
-      window.location.href = `/clients/${clientId}/reports/${finaliseAndDownloadState.newReportId}`
-    }
-  }, [finaliseAndDownloadState, clientId])
 
   const recipient: ReportRecipient =
     recipientType === "referrer" && selectedApproval
@@ -1243,16 +1181,9 @@ export function ReportForm({
             clinical_summary_text: clinicalSummary,
             recommendations_text: recommendations,
           }}
-          saveLabel="Finalise"
-          savePending={finalisePending}
-          saveFormAction={finaliseFormAction}
-          saveAndDownloadLabel="Finalise and download"
-          saveAndDownloadPending={finaliseAndDownloadPending}
-          saveAndDownloadFormAction={finaliseAndDownloadFormAction}
-          saveAndSendLabel="Finalise and send"
-          saveAndSendPending={finaliseAndSendPending}
-          saveAndSendFormAction={finaliseAndSendFormAction}
-          error={finaliseError}
+          verb="Finalise"
+          save={finalise}
+          canSend
         />
       ) : null}
     </>

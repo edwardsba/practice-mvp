@@ -50,7 +50,6 @@ export function CrisisPlanView({
   editHref,
   clientEmail,
   templateVariables,
-  autoOpenSend = false,
 }: {
   plan: CrisisPlanRow
   contacts: EmergencyContactRow[]
@@ -58,7 +57,6 @@ export function CrisisPlanView({
   editHref?: string
   clientEmail?: string | null
   templateVariables?: CrisisPlanEmailVariables
-  autoOpenSend?: boolean
 }) {
   const emptyMulti = { selected: [], other: [] }
 
@@ -84,7 +82,6 @@ export function CrisisPlanView({
                     }
                   : undefined
               }
-              autoOpenSend={autoOpenSend}
             />
           </>
         }

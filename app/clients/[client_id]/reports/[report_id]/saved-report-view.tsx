@@ -30,7 +30,6 @@ export function SavedReportView({
   defaultSendTo,
   addressOptions,
   templateVariables,
-  autoOpenSend = false,
 }: {
   clientId: string
   reportId: string
@@ -45,7 +44,6 @@ export function SavedReportView({
   defaultSendTo?: string
   addressOptions?: { label: string; value: string }[]
   templateVariables?: ReportEmailVariables
-  autoOpenSend?: boolean
 }) {
   const currentVersion = versions.find((v) => v.isCurrentVersion)
 
@@ -92,7 +90,6 @@ export function SavedReportView({
                       }
                     : undefined
                 }
-                autoOpenSend={autoOpenSend}
               />
             </>
           ) : (
@@ -116,7 +113,6 @@ export function SavedReportView({
                     }
                   : undefined
               }
-              autoOpenSend={autoOpenSend}
             />
           )
         }

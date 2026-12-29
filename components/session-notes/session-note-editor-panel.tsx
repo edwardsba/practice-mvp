@@ -1,28 +1,23 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { startTransition, useActionState, useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
+import { startTransition, useActionState, useState } from "react"
 
 import { StatusLine, useLatestError } from "@/components/shared/messages"
 import { notesSavedAt, SAVING, GENERATING_PREVIEW } from "@/lib/ui/message-words"
 import {
   finaliseSessionNote,
-  finaliseSessionNoteAndDownload,
   generateSessionNotePdfPreview,
   updateSessionNoteNotes,
-  type FinaliseSessionNoteAndDownloadState,
-  type FinaliseSessionNoteState,
   type GenerateSessionNotePdfPreviewState,
 } from "@/app/session-notes/actions"
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
+import { useSaveDocument } from "@/components/documents/use-save-document"
 import { SessionNotesEditor } from "@/components/session-notes/session-notes-editor"
 import { SectionCards } from "@/components/shared/section-card"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { formatTime } from "@/lib/dates/format"
 
-const initialFinaliseState: FinaliseSessionNoteState = {}
-const initialFinaliseAndDownloadState: FinaliseSessionNoteAndDownloadState = {}
 const initialPreviewState: GenerateSessionNotePdfPreviewState = {}
 
 export function SessionNoteEditorPanel({
@@ -40,24 +35,12 @@ export function SessionNoteEditorPanel({
   rightColumn: ReactNode
   deleteSection: ReactNode
 }) {
-  const router = useRouter()
   const [notes, setNotes] = useState(initialNotes)
   const [savingNotes, setSavingNotes] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [savedAt, setSavedAt] = useState<Date | null>(null)
 
-  const [finaliseState, finaliseFormAction, finalisePending] = useActionState(
-    finaliseSessionNote.bind(null, sessionNoteId),
-    initialFinaliseState,
-  )
-  const [
-    finaliseAndDownloadState,
-    finaliseAndDownloadFormAction,
-    finaliseAndDownloadPending,
-  ] = useActionState(
-    finaliseSessionNoteAndDownload.bind(null, sessionNoteId),
-    initialFinaliseAndDownloadState,
-  )
+  const finalise = useSaveDocument(finaliseSessionNote.bind(null, sessionNoteId))
   const [previewState, previewFormAction, previewPending] = useActionState(
     generateSessionNotePdfPreview.bind(null, sessionNoteId),
     initialPreviewState,
@@ -65,46 +48,6 @@ export function SessionNoteEditorPanel({
 
   const showPreviewModal = Boolean(previewState.pdfBase64) && !isFinalised
   const pageError = useLatestError([saveError, previewState.error])
-  const finaliseError = useLatestError([
-    finaliseState.error,
-    finaliseAndDownloadState.error,
-  ])
-
-  useEffect(() => {
-    if (finaliseState.success) {
-      router.refresh()
-    }
-  }, [finaliseState.success, router])
-
-  useEffect(() => {
-    if (
-      finaliseAndDownloadState.success &&
-      finaliseAndDownloadState.pdfBase64
-    ) {
-      const byteCharacters = atob(finaliseAndDownloadState.pdfBase64)
-      const byteNumbers = new Array(byteCharacters.length)
-      for (let i = 0; i < byteCharacters.length; i++) {
-        byteNumbers[i] = byteCharacters.charCodeAt(i)
-      }
-      const blob = new Blob([new Uint8Array(byteNumbers)], {
-        type: "application/pdf",
-      })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = finaliseAndDownloadState.filename ?? "session-note.pdf"
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
-      router.refresh()
-    }
-  }, [
-    finaliseAndDownloadState.success,
-    finaliseAndDownloadState.pdfBase64,
-    finaliseAndDownloadState.filename,
-    router,
-  ])
 
   async function handleSaveDraft() {
     setSavingNotes(true)
@@ -196,13 +139,9 @@ export function SessionNoteEditorPanel({
           title="Review session note"
           pdfBase64={previewState.pdfBase64!}
           onCancel={() => window.location.reload()}
-          saveLabel="Finalise"
-          savePending={finalisePending}
-          saveFormAction={finaliseFormAction}
-          saveAndDownloadLabel="Finalise and download"
-          saveAndDownloadPending={finaliseAndDownloadPending}
-          saveAndDownloadFormAction={finaliseAndDownloadFormAction}
-          error={finaliseError}
+          verb="Finalise"
+          save={finalise}
+          canSend={false}
         />
       ) : null}
     </>

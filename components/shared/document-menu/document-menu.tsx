@@ -7,6 +7,7 @@ import { Menu } from "lucide-react"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { cardCornerIconLook } from "@/lib/ui/button-look"
 import { ActionWithMessage } from "@/components/shared/messages"
+import { readAfterSave } from "@/lib/ui/after-save"
 import { emailFailedDownloadManually, emailSent, emailSentTo } from "@/lib/ui/message-words"
 import {
   DropdownMenu,
@@ -57,6 +58,16 @@ type SendConfig =
       sendEndpoint?: string
     }
 
+/** Presses a download link, the same one as Download PDF in the menu. */
+function downloadFile(href: string) {
+  const link = document.createElement("a")
+  link.href = href
+  link.download = ""
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+}
+
 export function DocumentMenu({
   label,
   downloadHref,
@@ -64,7 +75,6 @@ export function DocumentMenu({
   sendLabel,
   sendDisabledReason,
   send,
-  autoOpenSend = false,
   sentMessage,
   failedMessage,
 }: {
@@ -74,13 +84,12 @@ export function DocumentMenu({
   sendLabel?: string
   sendDisabledReason?: string | null
   send?: SendConfig
-  autoOpenSend?: boolean
   sentMessage?: (email: string) => string
   failedMessage?: string
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [panelOpen, setPanelOpen] = useState(Boolean(autoOpenSend && send && !sendDisabledReason))
+  const [panelOpen, setPanelOpen] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const [statusIsError, setStatusIsError] = useState(false)
 
@@ -95,6 +104,16 @@ export function DocumentMenu({
     return () => window.clearTimeout(timer)
   }, [status])
 
+  // A save that asked for more than showing the document finishes here (DP-10).
+  const canSend = Boolean(send) && !sendDisabledReason
+  useEffect(() => {
+    const asked = readAfterSave(window.location.href)
+    if (!asked) return
+    // Not the old state: Next reads that as its own change and would put the address back.
+    window.history.replaceState(null, "", asked.clean)
+    if (asked.next === "download" && downloadHref) downloadFile(downloadHref)
+    if (asked.next === "send" && canSend) queueMicrotask(() => setPanelOpen(true))
+  }, [downloadHref, canSend])
 
   if (!hasItems) return null
 

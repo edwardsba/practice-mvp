@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { pdfToDownload, pdfToPreview } from "@/lib/pdf/send-pdf"
+import { pdfToPreview } from "@/lib/pdf/send-pdf"
+import { afterSaveHref, type AfterSave } from "@/lib/ui/after-save"
 import { couldNot } from "@/lib/ui/message-words"
 import {
   buildReferrerRecipient,
@@ -14,7 +15,6 @@ import {
 } from "@/app/clients/[client_id]/reports/actions"
 import { requirePractitionerContext } from "@/lib/auth"
 import { commitReportDraft, commitReportFinalise } from "@/lib/reports/commit"
-import { buildReportFilename } from "@/lib/reports/filename"
 import { generateReportPdf } from "@/lib/reports/generate-pdf"
 import { attachBackgroundReport } from "@/lib/reports/prepare-background-report"
 import {
@@ -429,6 +429,7 @@ export async function finaliseReportAction(
   clientId: string,
   existingDraftReportId: string | null,
   previousVersionId: string | null,
+  next: AfterSave,
   _prevState: FinaliseReportState,
   formData: FormData
 ): Promise<FinaliseReportState> {
@@ -457,112 +458,5 @@ export async function finaliseReportAction(
   })
 
   revalidatePath(`/clients/${clientId}`)
-  redirect(`/clients/${clientId}/reports/${simpleReportId}`)
-}
-
-export type FinaliseReportAndDownloadState = {
-  error?: string
-  success?: boolean
-  newReportId?: string
-  pdfBase64?: string
-  filename?: string
-}
-
-export async function finaliseReportAndDownloadAction(
-  clientId: string,
-  existingDraftReportId: string | null,
-  previousVersionId: string | null,
-  _prevState: FinaliseReportAndDownloadState,
-  formData: FormData
-): Promise<FinaliseReportAndDownloadState> {
-  const context = await requirePractitionerContext()
-
-  const result = await buildReportValues(
-    clientId,
-    context.practiceId,
-    context.practitionerProfileId,
-    formData,
-    existingDraftReportId,
-    previousVersionId
-  )
-  if (result.error || !result.values) {
-    return { error: result.error ?? couldNot("finalise", "the report") }
-  }
-
-  const { simpleReportId } = await commitReportFinalise({
-    clientId,
-    practiceId: context.practiceId,
-    practitionerProfileId: context.practitionerProfileId,
-    userId: context.userId,
-    existingDraftReportId,
-    previousVersionId,
-    values: result.values,
-  })
-
-  const buffer = await generateReportPdf(result.values.snapshot)
-  const filename = buildReportFilename(
-    result.values.snapshot,
-    result.values.reportDate,
-    result.values.snapshot.client.lastName,
-    result.values.snapshot.client.firstName
-  )
-
-  const download = await pdfToDownload(
-    context,
-    {
-      clientId,
-      eventType: "report.pdf_downloaded",
-      entityType: "simple_report",
-      entityId: simpleReportId,
-    },
-    buffer,
-    filename,
-    { thing: "Report", place: "report" }
-  )
-  if ("error" in download) return download
-
-  return {
-    success: true,
-    newReportId: simpleReportId,
-    ...download,
-  }
-}
-
-export type FinaliseReportAndSendState = {
-  error?: string
-}
-
-export async function finaliseReportAndSendAction(
-  clientId: string,
-  existingDraftReportId: string | null,
-  previousVersionId: string | null,
-  _prevState: FinaliseReportAndSendState,
-  formData: FormData
-): Promise<FinaliseReportAndSendState> {
-  const context = await requirePractitionerContext()
-
-  const result = await buildReportValues(
-    clientId,
-    context.practiceId,
-    context.practitionerProfileId,
-    formData,
-    existingDraftReportId,
-    previousVersionId
-  )
-  if (result.error || !result.values) {
-    return { error: result.error ?? couldNot("finalise", "the report") }
-  }
-
-  const { simpleReportId } = await commitReportFinalise({
-    clientId,
-    practiceId: context.practiceId,
-    practitionerProfileId: context.practitionerProfileId,
-    userId: context.userId,
-    existingDraftReportId,
-    previousVersionId,
-    values: result.values,
-  })
-
-  revalidatePath(`/clients/${clientId}`)
-  redirect(`/clients/${clientId}/reports/${simpleReportId}?openSend=1`)
+  redirect(afterSaveHref(`/clients/${clientId}/reports/${simpleReportId}`, next))
 }

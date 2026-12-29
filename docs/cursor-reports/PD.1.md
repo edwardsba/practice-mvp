@@ -82,3 +82,12 @@ Asked for by Ben in the phone test. All in shared parts: `FullSizeView`, `Button
 - Tab order on a phone matches the screen. Ticks and boxes that Word inserts print as √, [√] and [ ].
 - The button guard judges the words in the ☰ menu by the same rules as other buttons.
 - Not changed: a phone held sideways is wider than 640 px, so it gets the computer's layout, with little height for the PDF.
+
+## PD.1.8: "Save and download" showed 404 (Ben's phone test, 29 Dec)
+
+- **The fault:** the plan was saved once, with its PDF, but Ben got "404 This page could not be found". The save refreshed the edit page he was on. That page was for the version he had just replaced, so it became a 404, and the form went away before it could download the PDF and open the new plan. Old fault, also on the live site. "Save" and "Save and send" weren't affected, because the server moves them on.
+- **The cause behind it:** four hand-written copies of the same download, in the treatment plan, crisis plan, report and session note forms, all depending on the form still being there.
+- **The fix, in one shared part (DP-10):** one save action for each document and one hook, `useSaveDocument`. The server saves and opens the document's own page. The page's menu starts the download or opens the send panel, once. The four copies, five extra server actions and the `openSend` setting on six pages are gone.
+- An older version's edit page opens that version instead of a 404 (treatment and crisis plans).
+- **Guard:** no file may make its own download, hand a PDF back to a form, write the address itself, or show a 404 for an old version. Proven on planted faults.
+- If the PDF can't be made after a save, the document is still saved and its page is open, with Download PDF in the menu to try again.

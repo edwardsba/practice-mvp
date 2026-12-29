@@ -37,16 +37,16 @@ async function checkPreviewFoot() {
     done.push(`${form.textContent}: ${form.querySelector("input")?.value}`)
   }
   window.addEventListener("submit", onSubmit, true)
+  const idle = { action: () => {}, pending: false }
   const preview = (send: boolean) => (
     <DocumentPreviewModal
       title="Review sample"
       pdfBase64="bm90LWEtcGRm"
       onCancel={() => done.push("cancel")}
       hiddenFields={{ sample: "kept" }}
-      savePending={false}
-      saveFormAction={() => {}}
-      saveAndDownloadFormAction={() => {}}
-      saveAndSendFormAction={send ? () => {} : undefined}
+      verb="Save"
+      save={{ open: idle, download: idle, send: idle, error: null }}
+      canSend={send}
     />
   )
   let close = await show(preview(true))

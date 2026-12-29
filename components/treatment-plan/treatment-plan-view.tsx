@@ -56,7 +56,6 @@ export function TreatmentPlanView({
   editHref,
   clientEmail,
   templateVariables,
-  autoOpenSend = false,
 }: {
   plan: TreatmentPlanRow
   clientId: string
@@ -70,7 +69,6 @@ export function TreatmentPlanView({
   editHref?: string
   clientEmail?: string | null
   templateVariables?: TreatmentPlanEmailVariables
-  autoOpenSend?: boolean
 }) {
   const ongoing = plan.ongoingAssessmentsJson ?? {
     phq9: false,
@@ -113,7 +111,6 @@ export function TreatmentPlanView({
                     }
                   : undefined
               }
-              autoOpenSend={autoOpenSend}
             />
           </>
         }

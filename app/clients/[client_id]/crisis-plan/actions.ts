@@ -3,14 +3,13 @@
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 
-import { pdfToDownload, pdfToPreview } from "@/lib/pdf/send-pdf"
+import { pdfToPreview } from "@/lib/pdf/send-pdf"
 import { requirePractitionerContext } from "@/lib/auth"
 import { buildCrisisPlanPdfData } from "@/lib/crisis-plan/build-pdf-data"
-import { generateAndStoreCrisisPlanPdf } from "@/lib/crisis-plan/generate-pdf"
-import { buildCrisisPlanFilename } from "@/lib/crisis-plan/filename"
 import { generateCrisisPlanPdf } from "@/lib/crisis-plan/pdf-document"
 import { commitCrisisPlan } from "@/lib/crisis-plans/commit"
-import { couldNot, savedButPdfFailed } from "@/lib/ui/message-words"
+import { afterSaveHref, type AfterSave } from "@/lib/ui/after-save"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   loadCrisisPlanForPractice,
   loadEmergencyContacts,
@@ -124,6 +123,7 @@ export type SaveCrisisPlanState = {
 export async function saveCrisisPlan(
   clientId: string,
   sourcePlanId: string | null,
+  next: AfterSave,
   _prevState: SaveCrisisPlanState,
   formData: FormData
 ): Promise<SaveCrisisPlanState> {
@@ -162,152 +162,7 @@ export async function saveCrisisPlan(
   if (sourcePlanId) {
     revalidatePath(`/clients/${clientId}/crisis-plan/${sourcePlanId}`)
   }
-  redirect(`/clients/${clientId}/crisis-plan/${crisisPlanId}`)
-}
-
-export type SaveCrisisPlanAndDownloadState = {
-  error?: string
-  success?: boolean
-  newPlanId?: string
-  pdfBase64?: string
-  filename?: string
-}
-
-export async function saveCrisisPlanAndDownload(
-  clientId: string,
-  sourcePlanId: string | null,
-  _prevState: SaveCrisisPlanAndDownloadState,
-  formData: FormData
-): Promise<SaveCrisisPlanAndDownloadState> {
-  const context = await requirePractitionerContext()
-  const client = await verifyClientInPractice(clientId, context.practiceId)
-  if (!client) {
-    return { error: "Client not found." }
-  }
-
-  let values: CrisisPlanFormValues
-  try {
-    values = parseValuesJson(formData)
-  } catch {
-    return { error: couldNot("save", "the crisis plan") }
-  }
-
-  let crisisPlanId: string
-  try {
-    const result = await commitCrisisPlan({
-      clientId,
-      practiceId: context.practiceId,
-      practitionerProfileId: context.practitionerProfileId,
-      userId: context.userId,
-      sourcePlanId,
-      values,
-    })
-    crisisPlanId = result.crisisPlanId
-  } catch (error) {
-    return {
-      error:
-        messageForUser(error, couldNot("save", "the crisis plan")),
-    }
-  }
-
-  const plan = await loadCrisisPlanForPractice(crisisPlanId, clientId, context.practiceId)
-  if (!plan) {
-    return { error: "Crisis plan was saved, but could not be loaded for download." }
-  }
-
-  const contacts = await loadEmergencyContacts(clientId, context.practiceId)
-  const clientName = `${clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName  })}`
-
-  let pdfBuffer: Buffer
-  try {
-    const result = await generateAndStoreCrisisPlanPdf({
-      plan,
-      contacts,
-      clientName,
-    })
-    pdfBuffer = result.pdfBuffer
-  } catch {
-    return {
-      error:
-        savedButPdfFailed("Crisis plan", "plan"),
-    }
-  }
-
-  const filename = buildCrisisPlanFilename(
-    plan.versionNumber,
-    client.lastName,
-    client.firstName
-  )
-
-  const download = await pdfToDownload(
-    context,
-    {
-      clientId,
-      eventType: "crisis_plan.pdf_downloaded",
-      entityType: "crisis_plan",
-      entityId: crisisPlanId,
-    },
-    pdfBuffer,
-    filename,
-    { thing: "Crisis plan", place: "plan" }
-  )
-  if ("error" in download) return download
-
-  return {
-    success: true,
-    newPlanId: crisisPlanId,
-    ...download,
-  }
-}
-
-export type SaveCrisisPlanAndSendState = {
-  error?: string
-  success?: boolean
-  newPlanId?: string
-}
-
-export async function saveCrisisPlanAndSend(
-  clientId: string,
-  sourcePlanId: string | null,
-  _prevState: SaveCrisisPlanAndSendState,
-  formData: FormData
-): Promise<SaveCrisisPlanAndSendState> {
-  const context = await requirePractitionerContext()
-  const client = await verifyClientInPractice(clientId, context.practiceId)
-  if (!client) {
-    return { error: "Client not found." }
-  }
-
-  let values: CrisisPlanFormValues
-  try {
-    values = parseValuesJson(formData)
-  } catch {
-    return { error: couldNot("save", "the crisis plan") }
-  }
-
-  let crisisPlanId: string
-  try {
-    const result = await commitCrisisPlan({
-      clientId,
-      practiceId: context.practiceId,
-      practitionerProfileId: context.practitionerProfileId,
-      userId: context.userId,
-      sourcePlanId,
-      values,
-    })
-    crisisPlanId = result.crisisPlanId
-  } catch (error) {
-    return {
-      error:
-        messageForUser(error, couldNot("save", "the crisis plan")),
-    }
-  }
-
-  revalidatePath(`/clients/${clientId}`)
-  if (sourcePlanId) {
-    revalidatePath(`/clients/${clientId}/crisis-plan/${sourcePlanId}`)
-  }
-  redirect(`/clients/${clientId}/crisis-plan/${crisisPlanId}?openSend=1`)
+  redirect(afterSaveHref(`/clients/${clientId}/crisis-plan/${crisisPlanId}`, next))
 }
 
 export async function deleteCrisisPlan(

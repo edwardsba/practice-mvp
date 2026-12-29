@@ -1,6 +1,6 @@
 "use server"
 
-import { pdfToDownload, pdfToPreview } from "@/lib/pdf/send-pdf"
+import { pdfToPreview } from "@/lib/pdf/send-pdf"
 import { recordAudit, recordAuditOnce } from "@/lib/audit/record"
 import { UserMessage } from "@/lib/ui/user-message"
 import { and, asc, eq } from "drizzle-orm"
@@ -9,7 +9,8 @@ import { redirect } from "next/navigation"
 
 import { sessionNotes } from "@/db/schema"
 import { loadAppointmentForPractice } from "@/lib/appointments/load"
-import { couldNot, enter, savedButPdfFailed } from "@/lib/ui/message-words"
+import { afterSaveHref, type AfterSave } from "@/lib/ui/after-save"
+import { couldNot, enter } from "@/lib/ui/message-words"
 import {
   todayDateString,
 } from "@/lib/appointments/format"
@@ -33,7 +34,6 @@ import { verifyClientInPractice } from "@/lib/treatment-plans/load"
 
 export type FinaliseSessionNoteState = {
   error?: string
-  success?: boolean
 }
 
 export async function createDraftSessionNote(
@@ -247,6 +247,7 @@ export async function generateSessionNotePdfPreview(
 
 export async function finaliseSessionNote(
   sessionNoteId: string,
+  next: AfterSave,
   _prevState: FinaliseSessionNoteState
 ): Promise<FinaliseSessionNoteState> {
   const context = await requirePractitionerContext()
@@ -256,8 +257,9 @@ export async function finaliseSessionNote(
     return { error: "Session note not found." }
   }
 
+  const page = afterSaveHref(`/session-notes/${sessionNoteId}`, next)
   if (note.status === "finalised") {
-    return { success: true }
+    redirect(page)
   }
 
   const now = new Date()
@@ -294,96 +296,7 @@ export async function finaliseSessionNote(
   revalidatePath("/session-notes")
   revalidatePath(`/session-notes/${sessionNoteId}`)
   revalidatePath(`/clients/${note.clientId}`)
-  return { success: true }
-}
-
-export type FinaliseSessionNoteAndDownloadState = {
-  error?: string
-  success?: boolean
-  pdfBase64?: string
-  filename?: string
-}
-
-export async function finaliseSessionNoteAndDownload(
-  sessionNoteId: string,
-  _prevState: FinaliseSessionNoteAndDownloadState
-): Promise<FinaliseSessionNoteAndDownloadState> {
-  const context = await requirePractitionerContext()
-
-  const note = await loadSessionNoteForPractice(sessionNoteId, context.practiceId)
-  if (!note) {
-    return { error: "Session note not found." }
-  }
-
-  if (note.status !== "finalised") {
-    const now = new Date()
-    try {
-      await db.transaction(async (tx) => {
-        await tx
-          .update(sessionNotes)
-          .set({
-            status: "finalised",
-            finalisedAt: now,
-            updatedAt: now,
-          })
-          .where(
-            and(
-              eq(sessionNotes.sessionNoteId, sessionNoteId),
-              eq(sessionNotes.practiceId, context.practiceId)
-            )
-          )
-
-        await recordAudit(tx, {
-          practiceId: context.practiceId,
-          userId: context.userId,
-          clientId: note.clientId,
-          eventType: "session_note.finalised",
-          entityType: "session_note",
-          entityId: sessionNoteId,
-        })
-      })
-    } catch {
-      return { error: couldNot("finalise", "the session note") }
-    }
-  }
-
-  const viewContext = await loadSessionNoteViewContext(note)
-  const pdfData = await buildSessionNotePdfData(note, viewContext)
-
-  const uploadResult = await uploadSessionNotePdf(
-    sessionNoteId,
-    context.practiceId,
-    pdfData
-  )
-
-  if (!uploadResult.ok) {
-    return {
-      error:
-        savedButPdfFailed("Session note", "note"),
-    }
-  }
-
-  const buffer = await generateSessionNotePdf(pdfData)
-  const filename = `${note.sessionDate}_Confidential_Session_Note_${note.clientLastName}_${note.clientFirstName?.[0] ?? ""}.pdf`
-
-  revalidatePath("/session-notes")
-  revalidatePath(`/session-notes/${sessionNoteId}`)
-  revalidatePath(`/clients/${note.clientId}`)
-
-  const download = await pdfToDownload(
-    context,
-    {
-      clientId: note.clientId,
-      eventType: "session_note.pdf_downloaded",
-      entityType: "session_note",
-      entityId: sessionNoteId,
-    },
-    buffer,
-    filename,
-    { thing: "Session note", place: "note" }
-  )
-  if ("error" in download) return download
-  return { success: true, ...download }
+  redirect(page)
 }
 
 export type ExportSessionNotesState = {

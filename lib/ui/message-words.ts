@@ -250,6 +250,10 @@ export function finaliseFirst(name: string): string {
   return `Finalise this ${name} first. A draft can be previewed, but not sent or downloaded.`
 }
 
+export function alreadyFinalised(name: string): string {
+  return `This ${name} has been finalised.`
+}
+
 export function savesAsDraft(versionNumber: number): string {
   return `Saves as a draft. Version ${versionNumber} stays in use until you finalise it.`
 }

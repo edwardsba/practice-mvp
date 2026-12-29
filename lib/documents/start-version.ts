@@ -5,43 +5,64 @@ import { eq } from "drizzle-orm"
 import { sageSrDiagnosticReports, sessionNotes } from "@/db/schema"
 import type { SignedIn } from "@/lib/audit/record-opened"
 import { recordAudit } from "@/lib/audit/record"
-import { currentOf, draftOf, findVersion, loadVersions, type DocumentTx } from "@/lib/documents/versions"
+import { DOCUMENT_NAMES } from "@/lib/documents/kinds"
+import {
+  currentOf,
+  draftOf,
+  findVersion,
+  isDraft,
+  loadVersions,
+  type DocumentTx,
+} from "@/lib/documents/versions"
 import { saveTogether } from "@/lib/save-together"
 import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
 import { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
+import { alreadyFinalised } from "@/lib/ui/message-words"
 import { InternalError, UserMessage } from "@/lib/ui/user-message"
 
 type Kind = "session_note" | "sage_sr_report"
 
+/** The version the words were typed on. `starts`: it was finalised, so saving starts the next one. */
+export type WrittenOn = { id: string; starts: boolean }
+
 /**
- * The draft of the next version (DP-11), for a document that is written on the
- * page it is read on. There is one at a time, so this opens it if it's there.
- * The finalised version stays the one in use until the draft is finalised.
+ * Saves into the draft of a document that is written on the page it is read on
+ * (DP-11). Saving is the only thing that starts a draft: opening Edit, looking at
+ * the preview and Cancel never do. There is one draft at a time, so a second save
+ * goes into the first one's. The finalised version stays the one in use until the
+ * draft is finalised.
  */
-export async function startNewVersion(
+export async function saveIntoDraft(
   context: SignedIn,
   kind: Kind,
-  id: string
+  { id, starts }: WrittenOn,
+  save: (tx: DocumentTx, draft: { id: string; clientId: string }) => Promise<void>
 ): Promise<{ id: string; clientId: string }> {
   const { practiceId, userId } = context
   const version = await findVersion(kind, id, practiceId)
   if (!version) throw new UserMessage("Document not found.")
   const { clientId } = version
+  if (!starts && !isDraft(version)) throw new UserMessage(alreadyFinalised(DOCUMENT_NAMES[kind]))
   // What a note finalised by the older app showed is frozen before its results can change.
-  const frozen = kind === "session_note" ? await viewToFreeze(id, practiceId) : null
+  const frozen = starts && kind === "session_note" ? await viewToFreeze(id, practiceId) : null
 
   return saveTogether(async (tx) => {
+    const draftId = starts ? await startDraft(tx) : id
+    await save(tx, { id: draftId, clientId })
+    return { id: draftId, clientId }
+  })
+
+  async function startDraft(tx: DocumentTx): Promise<string> {
     await lock(tx, kind, id)
-    const versions = await loadVersions(kind, version, practiceId, tx)
+    const versions = await loadVersions(kind, { id, clientId }, practiceId, tx)
     const draft = draftOf(versions)
-    if (draft) return { id: draft.id, clientId }
-    if (currentOf(kind, versions)?.id !== id) {
-      throw new UserMessage("Only the current version can be edited.")
-    }
+    if (draft) return draft.id
+    const current = currentOf(kind, versions)
+    if (current?.id !== id) throw new UserMessage("Only the current version can be edited.")
     const newId =
       kind === "session_note"
-        ? await copySessionNote(tx, id, version.versionNumber + 1, frozen)
-        : await copySageReport(tx, id, version.versionNumber + 1)
+        ? await copySessionNote(tx, id, current.versionNumber + 1, frozen)
+        : await copySageReport(tx, id, current.versionNumber + 1)
     await recordAudit(tx, {
       ...(kind === "session_note"
         ? ({ eventType: "session_note.version_created", entityType: "session_note" } as const)
@@ -51,8 +72,8 @@ export async function startNewVersion(
       clientId,
       entityId: newId,
     })
-    return { id: newId, clientId }
-  })
+    return newId
+  }
 }
 
 /** Two presses at once wait for each other here, so they open the same draft. */

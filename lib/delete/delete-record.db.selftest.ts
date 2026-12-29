@@ -512,8 +512,11 @@ async function main() {
   const [finalised] = await db.insert(s.sessionNotes).values({ practiceId, clientId: verClient!.clientId, practitionerProfileId: profile!.practitionerProfileId, sessionDate: "2026-12-26", status: "finalised", isCurrentVersion: true }).returning()
   const [definition] = await db.insert(s.assessmentDefinitions).values({ assessmentCode: "MSE", template: "practitioner_assessment", formalName: "MSE", nickname: "MSE-test" }).returning()
   const [assessment] = await db.insert(s.assessmentInstances).values({ assessmentDefinitionId: definition!.assessmentDefinitionId, clientId: verClient!.clientId, practiceId, practitionerProfileId: profile!.practitionerProfileId, sessionNoteId: finalised!.sessionNoteId }).returning()
-  const { startNewVersion } = await import("@/lib/documents/start-version")
-  const { id: draftNoteId } = await startNewVersion({ practiceId, userId }, "session_note", finalised!.sessionNoteId)
+  const { saveIntoDraft } = await import("@/lib/documents/start-version")
+  /** The first save after Edit, with the words as they were. */
+  const firstSave = (kind: "session_note" | "sage_sr_report", id: string) =>
+    saveIntoDraft({ practiceId, userId }, kind, { id, starts: true }, async () => {})
+  const { id: draftNoteId } = await firstSave("session_note", finalised!.sessionNoteId)
   const created = { sessionNoteId: draftNoteId }
   const [moved] = await db.select().from(s.assessmentInstances).where(eq(s.assessmentInstances.assessmentInstanceId, assessment!.assessmentInstanceId))
   assert.equal(moved?.sessionNoteId, finalised!.sessionNoteId, "results stay with the finalised note until its correction is finalised")
@@ -591,6 +594,19 @@ async function main() {
   const [hiddenNote] = await notesLeft()
   assert.equal(hiddenNote?.isActive, false)
   assert.equal(hiddenNote?.appointmentId, null)
+
+  // A SAGE-SR draft is hidden too, and the finalised version stays.
+  const [sage] = await db.insert(s.sageSrDiagnosticReports).values({ practiceId, clientId: planClient!.clientId, practitionerProfileId: profile!.practitionerProfileId, selectedInstancesJson: {}, reportStatus: "finalised", finalisedAt: new Date() }).returning()
+  const sageId = sage!.sageSrDiagnosticReportId
+  const sageDraft = await firstSave("sage_sr_report", sageId)
+  assert.equal((await run("sage_sr_report", sageDraft.id)).success, true)
+  assert.equal((await run("sage_sr_report", sageDraft.id)).error, "Report not found.")
+  const sageRows = await db.select().from(s.sageSrDiagnosticReports).where(eq(s.sageSrDiagnosticReports.clientId, planClient!.clientId))
+  assert.deepEqual(sageRows.map((row) => [row.versionNumber, row.reportStatus, row.isCurrentVersion]).sort(), [[1, "finalised", true], [2, "deleted", false]])
+  const { loadDocumentPage } = await import("@/lib/documents/documents")
+  assert.equal((await loadDocumentPage("sage_sr_report", sageId, practiceId))!.draftId, null)
+  assert.match((await run("sage_sr_report", sageId)).blockedReason ?? "", /has been finalised/)
+  mark("sage_sr_report", "finished")
 
   const { DELETE_RULES } = await import("@/lib/delete/delete-rules")
   const { DELETE_KINDS } = await import("@/lib/delete/delete-kinds")

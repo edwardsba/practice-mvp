@@ -92,7 +92,8 @@ export async function loadReportsForPractice(
     .where(
       and(
         eq(sageSrDiagnosticReports.practiceId, practiceId),
-        eq(sageSrDiagnosticReports.isCurrentVersion, true)
+        eq(sageSrDiagnosticReports.isCurrentVersion, true),
+        ne(sageSrDiagnosticReports.reportStatus, "deleted")
       )
     )
 

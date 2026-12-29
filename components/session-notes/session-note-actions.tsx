@@ -15,6 +15,7 @@ import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 
 export function SessionNoteActions({
   page,
+  writing,
   clientId,
   clientName,
   appointmentId,
@@ -26,6 +27,7 @@ export function SessionNoteActions({
   asqCompleted,
 }: {
   page: DocumentPage
+  writing: boolean
   clientId: string
   clientName: string
   appointmentId: string | null
@@ -47,7 +49,7 @@ export function SessionNoteActions({
     <SectionCard
       title="Status"
       screenOnly
-      corner={page.status === "draft" ? undefined : <DocumentCorner page={page} />}
+      corner={writing ? undefined : <DocumentCorner page={page} />}
     >
       <DetailList>
         <DetailLine

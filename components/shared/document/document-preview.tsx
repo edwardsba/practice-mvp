@@ -214,20 +214,16 @@ export function DocumentPreviewView({
 
 /**
  * Preview PDF, and the preview it opens. Finalising leads back to the document's
- * page, which opens the finalised PDF here.
+ * page, which opens the finalised PDF here. Opening it never saves anything.
  */
 export function DocumentPreview({
   place,
-  before,
   ...view
 }: ViewProps & {
   /** In a card's corner, or as the main button of the page's row. */
   place: "corner" | "row"
-  /** Saves what is being written first. False keeps the preview closed. */
-  before?: () => Promise<boolean>
 }) {
   const [open, setOpen] = useState(false)
-  const [preparing, setPreparing] = useState(false)
   const asked = useSearchParams().get("next")
 
   useEffect(() => {
@@ -241,24 +237,12 @@ export function DocumentPreview({
     })
   }, [asked])
 
-  async function openPreview() {
-    if (before) {
-      setPreparing(true)
-      const ready = await before()
-      setPreparing(false)
-      if (!ready) return
-    }
-    setOpen(true)
-  }
-
   return (
     <>
       {place === "corner" ? (
-        <CardCornerButton onClick={openPreview} disabled={preparing}>
-          {PREVIEW_PDF}
-        </CardCornerButton>
+        <CardCornerButton onClick={() => setOpen(true)}>{PREVIEW_PDF}</CardCornerButton>
       ) : (
-        <Button kind="main" type="button" pending={preparing} onClick={openPreview}>
+        <Button kind="main" type="button" onClick={() => setOpen(true)}>
           {PREVIEW_PDF}
         </Button>
       )}

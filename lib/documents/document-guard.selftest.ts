@@ -62,6 +62,15 @@ const OWNED: { name: RegExp; owners: string[]; why: string }[] = [
     why: "reaches the documents' tables through VERSIONED",
   },
   {
+    name: /^saveIntoDraft$/,
+    owners: [
+      "lib/documents/start-version.ts",
+      "app/session-notes/actions.ts",
+      "app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions.ts",
+    ],
+    why: "starts a draft outside a save",
+  },
+  {
     name: /^documentPdf$/,
     owners: [
       DOCUMENTS,
@@ -257,6 +266,10 @@ function documentFaults(rel: string, source: string): string[] {
         (prop) => ts.isJsxAttribute(prop) && prop.name.getText(sf) === "kind"
       )
       const said = kind && ts.isJsxAttribute(kind) ? (kind.initializer?.getText(sf).replace(/[{}]/g, "") ?? "") : ""
+      if (/^(DocumentPreview|DocumentCorner)$/.test(tag)) {
+        const saves = node.attributes.properties.some((prop) => /save|write|before|action/i.test(prop.name?.getText(sf) ?? ""))
+        if (saves) fault("saves from Edit or Preview PDF; only Save saves")
+      }
       if (tag === "SendEmailPanel" && rel !== PREVIEW) {
         if (!said) fault("a send panel that doesn't say what it sends")
         if (SENT_KINDS.test(said)) fault("sends a document outside the preview")
@@ -323,6 +336,8 @@ const broken: [string, string, string][] = [
   ["the schema imported by hand", ACTION, `const { sessionNotes } = await import("@/db/schema")`],
   ["words changed while hiding", "lib/delete/delete-rules.ts", `${from("sessionNotes")}await tx.update(sessionNotes).set({ practitionerNotes: null, isActive: false }).where(mine)`],
   ["a draft check in another step", COMMIT, `${from("simpleReports")}async function save() { await tx.select().from(simpleReports).where(eq(simpleReports.reportStatus, "draft")); await tx.update(simpleReports).set({ x }).where(mine) }`],
+  ["Edit that starts a draft", FORM, `const x = <form action={saveIntoDraft.bind(null, context, kind, on)} />`],
+  ["a preview that saves first", FORM, `const x = <DocumentPreview place="row" page={page} before={save} />`],
   ["a table handed on", ACTION, `${from("sessionNotes")}tidy(sessionNotes)`],
   ["finalising with SQL", CRON, "await db.execute(sql`update simple_reports set report_status = 'finalised'`)"],
   ["a PDF shown on a page", FORM, `const x = <PdfViewer pdfBase64={pdf} />`],

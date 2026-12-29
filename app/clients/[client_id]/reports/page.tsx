@@ -117,6 +117,7 @@ export default async function ClientReportsPage({
         eq(sageSrDiagnosticReports.clientId, clientId),
         eq(sageSrDiagnosticReports.practiceId, context.practiceId),
         eq(sageSrDiagnosticReports.isCurrentVersion, true),
+        ne(sageSrDiagnosticReports.reportStatus, "deleted"),
       ),
     )
 

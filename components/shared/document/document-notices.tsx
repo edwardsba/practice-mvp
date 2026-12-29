@@ -6,10 +6,18 @@ import {
   documentReplaced,
   documentStillCurrent,
   documentUpdateNeeded,
+  savesAsDraft,
 } from "@/lib/ui/message-words"
 
 /** Says where this version stands, above a document's cards (DP-11). At most one line. */
-export function DocumentNotices({ page }: { page: DocumentPage }) {
+export function DocumentNotices({
+  page,
+  writing = false,
+}: {
+  page: DocumentPage
+  /** Being edited where it's read. */
+  writing?: boolean
+}) {
   const { kind, clientId, status, current, draftId, changes, replacedOn } = page
   const open = (id: string, words: string) => (
     <ValueLink href={documentHref(kind, clientId, id)}>{words}</ValueLink>
@@ -23,6 +31,7 @@ export function DocumentNotices({ page }: { page: DocumentPage }) {
       </Notice>
     ) : null
   }
+  if (writing) return <Notice tone="attention">{savesAsDraft(page.versionNumber)}</Notice>
   if (status === "replaced") {
     return (
       <Notice tone="attention">

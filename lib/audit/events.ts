@@ -88,7 +88,7 @@ export const AUDIT_EVENTS = {
   "report.version_created": ["sage_sr_diagnostic_report"],
   "report.finalised": ["simple_report", "sage_sr_diagnostic_report"],
   "report.emailed": ["simple_report", "sage_sr_diagnostic_report"],
-  "report.deleted": ["simple_report"],
+  "report.deleted": ["simple_report", "sage_sr_diagnostic_report"],
   "report.pdf_downloaded": ["simple_report", "sage_sr_diagnostic_report"],
   "treatment_plan.viewed": ["treatment_plan"],
   "treatment_plan.created": ["treatment_plan"],

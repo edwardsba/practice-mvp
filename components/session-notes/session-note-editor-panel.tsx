@@ -11,22 +11,22 @@ import type { DocumentPage } from "@/lib/documents/kinds"
 
 export function SessionNoteEditorPanel({
   page,
+  writing,
   initialNotes,
   cancelHref,
   rightColumn,
   deleteSection,
 }: {
   page: DocumentPage
+  /** Open to write: a draft, or a finalised note after Edit. */
+  writing: boolean
   initialNotes: string
   cancelHref: string
   rightColumn: ReactNode
   deleteSection: ReactNode
 }) {
-  const isDraft = page.status === "draft"
   const [notes, setNotes] = useState(initialNotes)
-  const { save, saving, error, savedLine } = useDraftWords(notes, (now, known) =>
-    updateSessionNoteNotes(page.id, now, known),
-  )
+  const draft = useDraftWords(page, notes, updateSessionNoteNotes)
 
   return (
     <>
@@ -36,7 +36,7 @@ export function SessionNoteEditorPanel({
             <SessionNotesEditor
               notes={notes}
               onNotesChange={setNotes}
-              readOnly={!isDraft}
+              readOnly={!writing}
             />
           </SectionCards>
         </div>
@@ -46,16 +46,9 @@ export function SessionNoteEditorPanel({
         </div>
       </div>
 
-      {isDraft ? (
+      {writing ? (
         <div className="mt-6">
-          <DraftWordsRow
-            page={page}
-            save={save}
-            saving={saving}
-            error={error}
-            savedLine={savedLine}
-            cancelHref={cancelHref}
-          />
+          <DraftWordsRow {...draft} page={page} cancelHref={cancelHref} />
         </div>
       ) : null}
 

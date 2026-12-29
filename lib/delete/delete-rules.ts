@@ -28,6 +28,7 @@ import {
   professionalOrganisations,
   professionals,
   reportTypes,
+  sageSrDiagnosticReports,
   sessionNotes,
   simpleReports,
   treatmentPlans,
@@ -519,6 +520,31 @@ export const DELETE_RULES: Record<DeleteKind, DeleteRule> = {
       return {}
     },
     audit: { eventType: "report.deleted", entityType: "simple_report" },
+  },
+  sage_sr_report: {
+    nameOnScreen: DELETE_KIND_LABELS.sage_sr_report,
+    table: "sage_sr_diagnostic_reports",
+    notFound: "Report not found.",
+    find: async (tx, input) => {
+      const [row] = await tx.select({ id: sageSrDiagnosticReports.sageSrDiagnosticReportId, clientId: sageSrDiagnosticReports.clientId, status: sageSrDiagnosticReports.reportStatus }).from(sageSrDiagnosticReports).where(and(eq(sageSrDiagnosticReports.sageSrDiagnosticReportId, input.id), eq(sageSrDiagnosticReports.practiceId, input.practiceId), ne(sageSrDiagnosticReports.reportStatus, "deleted"), clientClause(input.clientId, sageSrDiagnosticReports.clientId))).for("update").limit(1)
+      return row ? { id: row.id, practiceId: input.practiceId, clientId: row.clientId, status: row.status } : null
+    },
+    usedBy: "nothing",
+    nothingReason: "A draft SAGE-SR report is not used by another record. A finalised one is blocked by its finished state.",
+    finished: {
+      wording: "Cannot delete: this report has been finalised. Finalised reports are retained as part of the clinical record.",
+      isFinished: (record) => record.status === "finalised",
+    },
+    notBlocking: [
+      { link: "sage_sr_diagnostic_reports.previous_version_id", reason: "The finalised version before a draft stays the one in use. It does not block." },
+    ],
+    remove: "hidden",
+    goesWith: [],
+    takeAway: async (tx, record) => {
+      await tx.update(sageSrDiagnosticReports).set({ reportStatus: "deleted", isCurrentVersion: false, updatedAt: new Date() }).where(eq(sageSrDiagnosticReports.sageSrDiagnosticReportId, record.id))
+      return {}
+    },
+    audit: { eventType: "report.deleted", entityType: "sage_sr_diagnostic_report" },
   },
   treatment_plan: {
     nameOnScreen: DELETE_KIND_LABELS.treatment_plan,

@@ -71,7 +71,7 @@ const pageText = () => document.body.textContent ?? ""
 
 async function main() {
   const { DocumentCorner, DocumentNotices, PreviousVersions } = await import("@/components/shared/document")
-  const { DraftWordsRow } = await import("@/components/shared/document/draft-words")
+  const { DraftWordsRow, useDraftWords } = await import("@/components/shared/document/draft-words")
   const { SectionCard } = await import("@/components/shared/section-card")
   const send = {
     kind: "crisis_plan" as const,
@@ -146,67 +146,73 @@ async function main() {
   assert.deepEqual(words(), ["Open version 3", "Preview PDF"])
   await close()
 
-  // --- a note is written where it's read, so Edit starts a draft instead of opening a page ---
-  close = await show(card(page("finalised", { kind: "session_note", sent: null }), {}))
-  assert.equal(find("button", "Edit").getAttribute("type"), "submit")
+  // --- a note is written where it's read: Edit opens it to write, and starts nothing ---
+  const note = { kind: "session_note" as const, sent: null }
+  close = await show(card(page("finalised", note), {}))
+  assert.equal(find("link", "Edit").getAttribute("href"), "/session-notes/plan?edit=1")
   await close()
-  close = await show(card(page("draft", { kind: "session_note", sent: null }), {}))
+  close = await show(card(page("finalised", { ...note, draftId: "draft" }), {}))
+  assert.equal(find("link", "Edit").getAttribute("href"), "/session-notes/draft?edit=1", "Edit opens the one draft")
+  await close()
+  close = await show(card(page("draft", note), {}))
   assert.deepEqual(words(), ["Preview PDF"])
   await close()
-
-  // --- a draft written on its own page: Preview PDF saves first, and stays closed if that fails ---
-  const saves: string[] = []
-  let saveWorks = false
-  const row = (
-    <DraftWordsRow
-      page={page("draft", { kind: "session_note", sent: null })}
-      save={async () => {
-        saves.push("saved")
-        return saveWorks
-      }}
-      saving={false}
-      error={null}
-      savedLine={null}
-      cancelHref="/session-notes"
-    />
-  )
-  close = await show(row)
-  await tap(find("button", "Preview PDF"))
-  assert.deepEqual([saves.length, document.querySelector("[data-pdf]")], [1, null])
-  saveWorks = true
-  await tap(find("button", "Preview PDF"))
-  assert.equal(saves.length, 2)
-  assert.ok(document.querySelector("[data-pdf]"))
+  close = await show(<DocumentNotices page={page("finalised", note)} writing />)
+  assert.match(pageText(), /Saves as a draft. Version 2 stays in use/)
   await close()
 
-  // --- a save with no answer may have been kept, so the next one names those words too ---
-  const { useDraftWords } = await import("@/components/shared/document/draft-words")
+  // --- only Save draft saves; Edit, Preview PDF and Cancel never do ---
   const known: string[][] = []
-  let answer: () => Promise<{ error?: string }> = async () => {
-    throw new InternalError("offline")
-  }
-  function Words() {
-    const [words, setWords] = useState("first")
-    const { save, error } = useDraftWords(words, (now, held) => {
+  const savedOn: { id: string; starts: boolean }[] = []
+  let answer: () => Promise<{ error?: string; id?: string }> = async () => ({ id: "plan" })
+  function Words({ on }: { on: DocumentPage }) {
+    const [text, setText] = useState("first")
+    const draft = useDraftWords(on, text, (where, _now, held) => {
+      savedOn.push(where)
       known.push(held)
       return answer()
     })
     return (
       <>
-        <button onClick={() => setWords(`${words}+`)}>Type</button>
-        <button onClick={() => void save()}>Keep</button>
-        <p>{error}</p>
+        <button onClick={() => setText(`${text}+`)}>Type</button>
+        <DraftWordsRow {...draft} page={on} cancelHref="/list" />
       </>
     )
   }
-  close = await show(<Words />)
+  // A finalised version after Edit: nothing to preview yet, and Cancel goes back to reading it.
+  close = await show(<Words on={page("finalised", note)} />)
+  assert.deepEqual(words(), ["Type", "Save draft", "Cancel"])
+  assert.equal(find("link", "Cancel").getAttribute("href"), "/session-notes/plan")
+  assert.equal(known.length, 0)
+  await tap(find("button", "Save draft"))
+  assert.deepEqual(savedOn.pop(), { id: "plan", starts: true })
+  known.length = 0
+  await close()
+  // A draft: Preview PDF while everything is saved, Save draft while it isn't.
+  close = await show(<Words on={page("draft", note)} />)
+  assert.deepEqual(words(), ["Type", "Preview PDF", "Cancel"])
+  assert.equal(find("link", "Cancel").getAttribute("href"), "/list")
+  await tap(find("button", "Preview PDF"))
+  assert.ok(document.querySelector("[data-pdf]"))
+  assert.equal(known.length, 0, "looking saves nothing")
+  await tap(find("button", "Close"))
   await tap(find("button", "Type"))
-  await tap(find("button", "Keep"))
+  assert.deepEqual(words(), ["Type", "Save draft", "Cancel"])
+  // A save with no answer may have been kept, so the next one names those words too.
+  answer = async () => {
+    throw new InternalError("offline")
+  }
+  await tap(find("button", "Save draft"))
+  assert.deepEqual(words(), ["Type", "Save draft", "Cancel"], "it isn't saved yet")
   await tap(find("button", "Type"))
-  answer = async () => ({})
-  await tap(find("button", "Keep"))
-  await tap(find("button", "Keep"))
+  answer = async () => ({ id: "plan" })
+  await tap(find("button", "Save draft"))
+  assert.deepEqual(words(), ["Type", "Preview PDF", "Cancel"])
+  assert.match(pageText(), /Draft saved at/)
+  await tap(find("button", "Type"))
+  await tap(find("button", "Save draft"))
   assert.deepEqual(known, [["first"], ["first", "first+"], ["first++"]])
+  assert.deepEqual(savedOn.pop(), { id: "plan", starts: false })
   await close()
 
   // --- a preview that can't be drawn can't be finalised ---

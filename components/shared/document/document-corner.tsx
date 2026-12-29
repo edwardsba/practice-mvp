@@ -1,11 +1,15 @@
-import { CardEditButton, CardEditLink } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import {
   DocumentPreview,
   type DocumentSend,
 } from "@/components/shared/document/document-preview"
 import { DetailLine } from "@/components/shared/details"
-import { editAsNewVersion } from "@/lib/documents/actions"
-import { DOCUMENT_STATUS_CONFIG, documentHref, type DocumentPage } from "@/lib/documents/kinds"
+import {
+  DOCUMENT_STATUS_CONFIG,
+  documentEditHref,
+  isWrittenWhereRead,
+  type DocumentPage,
+} from "@/lib/documents/kinds"
 import { StatusBadge } from "@/components/ui/status-badge"
 
 /** Edit and Preview PDF, side by side in the corner of a document's first card (DP-11). */
@@ -26,18 +30,12 @@ export function DocumentCorner({
   )
 }
 
-/** A replaced version is only read. A note and a SAGE-SR report are written where they're read. */
+/** A replaced version is only read. A draft written where it's read is already open to write. */
 function EditDocument({ page }: { page: DocumentPage }) {
   const { kind, id, clientId, status } = page
-  if (status === "replaced") return null
-  if (kind === "session_note" || kind === "sage_sr_report") {
-    return status === "draft" ? null : (
-      <form action={editAsNewVersion.bind(null, kind, id)}>
-        <CardEditButton type="submit" />
-      </form>
-    )
-  }
-  return <CardEditLink href={`${documentHref(kind, clientId, id)}/edit`} />
+  if (status === "replaced" || (status === "draft" && isWrittenWhereRead(kind))) return null
+  // One draft at a time: Edit opens it when there is one.
+  return <CardEditLink href={documentEditHref(kind, clientId, page.draftId ?? id)} />
 }
 
 /** The chip beside the title. */

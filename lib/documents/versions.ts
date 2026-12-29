@@ -102,6 +102,7 @@ export const VERSIONED = {
     createdAt: sageSrDiagnosticReports.createdAt,
     updatedAt: sageSrDiagnosticReports.updatedAt,
     pdfPath: sageSrDiagnosticReports.pdfStoragePath,
+    shown: ne(sageSrDiagnosticReports.reportStatus, "deleted"),
   },
   session_note: {
     table: sessionNotes,

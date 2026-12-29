@@ -2,6 +2,8 @@ import { and, eq } from "drizzle-orm"
 import { notFound } from "next/navigation"
 
 import { SageSrDiagnosticReportEditor } from "@/app/clients/[client_id]/reports/sage-sr/[report_id]/sage-sr-diagnostic-report-editor"
+import { deleteSageDiagnosticReport } from "@/app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions"
+import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
@@ -20,6 +22,7 @@ import { recordView } from "@/lib/audit/record-opened"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { loadDocumentPage } from "@/lib/documents/documents"
+import { isWriting } from "@/lib/documents/kinds"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { resolveSageSrDiagnosticReportContent } from "@/lib/reports/generate-sage-sr-diagnostic-pdf"
@@ -31,13 +34,15 @@ import { clientNameOnRecord, clientNameOnScreen } from "@/lib/clients/client-nam
 import { formatDate } from "@/lib/dates/format"
 
 /**
- * A SAGE-SR report. A draft is written on the page it's read on. A finalised one
- * is only read; Edit starts the next version (DP-11).
+ * A SAGE-SR report, written on the page it's read on. Edit opens a finalised one to
+ * write, and saving starts its next version (DP-11).
  */
 export default async function SavedSageSrDiagnosticReportPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ client_id: string; report_id: string }>
+  searchParams: Promise<{ edit?: string }>
 }) {
   const { client_id: clientId, report_id: reportId } = await params
   const context = await requirePractitionerContext()
@@ -99,10 +104,10 @@ export default async function SavedSageSrDiagnosticReportPage({
 
   const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const reportTitle = REPORT_TEMPLATE_LABELS.sage_sr_diagnostic
-  const isFinalised = page.status !== "draft"
+  const writing = isWriting(page, (await searchParams).edit)
   const reportsListUrl = `/clients/${clientId}/reports`
 
-  const emailContext = isFinalised
+  const emailContext = !writing
     ? await getQuestionnaireEmailContext(
         context.practiceId,
         context.practitionerProfileId,
@@ -130,13 +135,13 @@ export default async function SavedSageSrDiagnosticReportPage({
           />
         </div>
 
-        <DocumentNotices page={page} />
+        <DocumentNotices page={page} writing={writing} />
 
         <SectionCard
           title="Status"
           screenOnly
           corner={
-            isFinalised ? (
+            !writing ? (
               <DocumentCorner
                 page={page}
                 send={{
@@ -176,7 +181,7 @@ export default async function SavedSageSrDiagnosticReportPage({
           </DetailList>
         </SectionCard>
 
-        {isFinalised ? (
+        {!writing ? (
           <div id="report-print-area" className="report-print-area">
             <div
               className={`rounded-xl border ${documentPaperClass} p-8 shadow-sm`}
@@ -203,6 +208,14 @@ export default async function SavedSageSrDiagnosticReportPage({
           clientId={clientId}
           versions={page.otherVersions}
         />
+
+        {page.status === "draft" ? (
+          <EntityDeleteSection
+            kind="sage_sr_report"
+            id={reportId}
+            deleteAction={deleteSageDiagnosticReport.bind(null, reportId, context.practiceId)}
+          />
+        ) : null}
       </PageBody>
     </AppShell>
   )

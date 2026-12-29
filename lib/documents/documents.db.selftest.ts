@@ -61,7 +61,6 @@ async function main() {
   const s = await import("@/db/schema")
   const { db } = await import("@/lib/db")
   const { documentPdf, finaliseVersion, loadDocumentPage, previewPdf } = await import("@/lib/documents/documents")
-  const { startNewVersion } = await import("@/lib/documents/start-version")
   type VersionedKind = import("@/lib/documents/versions").VersionedKind
   const { findClientPlan, versionToWorkOn } = await import("@/lib/documents/versions")
   const { commitCrisisPlanDraft } = await import("@/lib/crisis-plans/commit")
@@ -79,6 +78,10 @@ async function main() {
   const practitionerProfileId = profile!.practitionerProfileId
   Object.assign(testContext, { practiceId, userId, practitionerProfileId })
   const context = { practiceId, userId }
+  const { saveIntoDraft } = await import("@/lib/documents/start-version")
+  /** The first save after Edit, with the words as they were. */
+  const firstSave = (kind: "session_note" | "sage_sr_report", id: string) =>
+    saveIntoDraft(context, kind, { id, starts: true }, async () => {})
   const [client] = await db
     .insert(s.clients)
     .values({ practiceId, firstName: "Alex", lastName: "Example", email: "alex@example.com" })
@@ -379,14 +382,14 @@ async function main() {
     .returning()
   const sageId = sage!.sageSrDiagnosticReportId
   await finalise("sage_sr_report", sageId)
-  const sageDraft = await startNewVersion(context, "sage_sr_report", sageId)
-  assert.equal((await startNewVersion(context, "sage_sr_report", sageId)).id, sageDraft.id, "one draft at a time")
+  const sageDraft = await firstSave("sage_sr_report", sageId)
+  assert.equal((await firstSave("sage_sr_report", sageId)).id, sageDraft.id, "one draft at a time")
   page = (await loadDocumentPage("sage_sr_report", sageDraft.id, practiceId))!
   assert.deepEqual([page.status, page.versionNumber, page.current?.id], ["draft", 2, sageId])
   await Promise.all([finalise("sage_sr_report", sageDraft.id), finalise("sage_sr_report", sageDraft.id)])
   assert.equal((await events(sageDraft.id)).filter((event) => event === "report.finalised").length, 1)
   assert.equal((await loadDocumentPage("sage_sr_report", sageId, practiceId))!.status, "replaced")
-  await assert.rejects(startNewVersion(context, "sage_sr_report", sageId), /Only the current version/)
+  await assert.rejects(firstSave("sage_sr_report", sageId), /Only the current version/)
 
   // --- a session note keeps its own results ---
   const [note] = await db
@@ -417,7 +420,7 @@ async function main() {
   assert.deepEqual([page.status, page.changes], ["update_needed", ["ASQ: a result has arrived."]])
   assert.match(await wordsIn((await documentPdf("session_note", noteId, practiceId)).pdf), /No ASQ administered/)
 
-  const draft = await startNewVersion(context, "session_note", noteId)
+  const draft = await firstSave("session_note", noteId)
   const [kept] = await db.select().from(s.sessionNotes).where(eq(s.sessionNotes.sessionNoteId, noteId))
   assert.equal(kept!.isCurrentVersion, true, "the finalised note stays the one in use")
   const where = async () =>
@@ -426,12 +429,33 @@ async function main() {
   assert.match(await wordsIn((await previewPdf("session_note", draft.id, practiceId)).pdf), /ASQ .*2 \/ /, "and the draft shows them")
   page = (await loadDocumentPage("session_note", noteId, practiceId))!
   assert.deepEqual([page.status, page.draftId], ["finalised", draft.id])
-  // Its words: only over what this page could know, trimmed or not, and only while it's a draft.
   const { updateSessionNoteNotes } = await import("@/app/session-notes/actions")
+  // Edit alone starts nothing: the draft arrives with the first save, and only if that save works.
+  const notes = async () => (await db.select().from(s.sessionNotes)).length
+  const count = await notes()
+  const [quiet] = await db
+    .insert(s.sessionNotes)
+    .values({ clientId, practiceId, practitionerProfileId, sessionDate: "2026-10-01", practitionerNotes: "Quiet", status: "finalised" })
+    .returning()
+  const quietId = quiet!.sessionNoteId
+  const { isWriting } = await import("@/lib/documents/kinds")
+  const quietPage = (await loadDocumentPage("session_note", quietId, practiceId))!
+  assert.deepEqual([isWriting(quietPage, undefined), isWriting(quietPage, "1")], [false, true])
+  const on = { id: quietId, starts: true }
+  assert.match((await updateSessionNoteNotes(on, "Mine", ["Other"])).error ?? "", /saved somewhere else/)
+  assert.equal(await notes(), count + 1, "a refused save leaves no draft behind")
+  const started = await updateSessionNoteNotes(on, "Mine", ["Quiet"])
+  assert.notEqual(started.id, quietId)
+  const second = await updateSessionNoteNotes(on, "Mine again", ["Quiet", "Mine"])
+  assert.equal(second.id, started.id, "a second save goes into the same draft")
+  assert.equal(isWriting((await loadDocumentPage("session_note", quietId, practiceId))!, "1"), false)
+  assert.equal((await db.select().from(s.sessionNotes).where(eq(s.sessionNotes.sessionNoteId, quietId)))[0]!.practitionerNotes, "Quiet")
+
+  // Its words: only over what this page could know, trimmed or not, and only while it's a draft.
   await db.update(s.sessionNotes).set({ practitionerNotes: "Held \n" }).where(eq(s.sessionNotes.sessionNoteId, draft.id))
-  assert.match((await updateSessionNoteNotes(draft.id, "Mine", ["Other"])).error ?? "", /saved somewhere else/)
-  assert.deepEqual(await updateSessionNoteNotes(draft.id, "Mine", ["Other", "Held"]), {})
-  assert.match((await updateSessionNoteNotes(noteId, "Mine", ["Note words"])).error ?? "", /finalised/)
+  assert.match((await updateSessionNoteNotes({ id: draft.id, starts: false }, "Mine", ["Other"])).error ?? "", /saved somewhere else/)
+  assert.deepEqual(await updateSessionNoteNotes({ id: draft.id, starts: false }, "Mine", ["Other", "Held"]), { id: draft.id })
+  assert.match((await updateSessionNoteNotes({ id: noteId, starts: false }, "Mine", ["Note words"])).error ?? "", /finalised/)
   const late = () => versionToWorkOn("session_note", { id: noteId, clientId }, practiceId)
   assert.equal(await late(), draft.id, "a late result goes to the draft")
   await finalise("session_note", draft.id)
@@ -451,7 +475,7 @@ async function main() {
     .values({ clientId, practiceId, practitionerProfileId, sessionDate: "2026-11-01", status: "finalised" })
     .returning()
   await result(old!.sessionNoteId, 1)
-  await startNewVersion(context, "session_note", old!.sessionNoteId)
+  await firstSave("session_note", old!.sessionNoteId)
   const [frozenOld] = await db.select().from(s.sessionNotes).where(eq(s.sessionNotes.sessionNoteId, old!.sessionNoteId))
   assert.equal(frozenSessionNote(frozenOld!.frozenJson)!.asqResult!.score, 1)
 

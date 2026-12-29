@@ -1,9 +1,7 @@
 "use server"
 
 import { recordAudit, recordAuditOnce } from "@/lib/audit/record"
-import { logError } from "@/lib/log-error"
-import { saveTogether } from "@/lib/save-together"
-import { UserMessage } from "@/lib/ui/user-message"
+import { messageForUser, UserMessage } from "@/lib/ui/user-message"
 import { isDeepStrictEqual } from "node:util"
 
 import { and, eq } from "drizzle-orm"
@@ -12,9 +10,11 @@ import { redirect } from "next/navigation"
 
 import { clients, sageSrDiagnosticReports } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
+import { runDelete } from "@/lib/delete/run-delete"
+import { saveIntoDraft, type WrittenOn } from "@/lib/documents/start-version"
 import { db } from "@/lib/db"
 import { todayDateString } from "@/lib/appointments/format"
-import { changedSinceOpened, couldNot } from "@/lib/ui/message-words"
+import { alreadyFinalised, changedSinceOpened, couldNot } from "@/lib/ui/message-words"
 import {
   loadSageSrDiagnosticReportContentForClient,
   type SageSrDiagnosticReportContent,
@@ -185,11 +185,11 @@ export async function saveSageDiagnosticReportDraftAction(
 
 /** Saves the words of a draft while it's being written. Finalising is on its preview. */
 export async function saveSageDiagnosticReportWords(
-  reportId: string,
+  on: WrittenOn,
   editedContentJson: string,
   /** The words the server may hold from this page. Anything else was saved somewhere else. */
   knownJson: string[]
-): Promise<{ error?: string }> {
+): Promise<{ error?: string; id?: string }> {
   const context = await requirePractitionerContext()
   const edited = parseEditedContent(editedContentJson)
   if (!edited) {
@@ -197,39 +197,56 @@ export async function saveSageDiagnosticReportWords(
   }
 
   try {
-    return await saveTogether(async (tx) => {
+    const draft = await saveIntoDraft(context, "sage_sr_report", on, async (tx, { id, clientId }) => {
       const mine = and(
-        eq(sageSrDiagnosticReports.sageSrDiagnosticReportId, reportId),
+        eq(sageSrDiagnosticReports.sageSrDiagnosticReportId, id),
         eq(sageSrDiagnosticReports.practiceId, context.practiceId)
       )
       const [stored] = await tx.select().from(sageSrDiagnosticReports).where(mine).for("update")
-      if (!stored) return { error: "Report not found." }
       const now = resolveSageSrDiagnosticReportContent(
-        stored.editedContentJson,
-        stored.generatedContentJson
+        stored?.editedContentJson,
+        stored?.generatedContentJson
       )
       if (!knownJson.some((words) => isDeepStrictEqual(now, parseEditedContent(words)))) {
-        return { error: changedSinceOpened("report") }
+        throw new UserMessage(changedSinceOpened("report"))
       }
       const [saved] = await tx
         .update(sageSrDiagnosticReports)
         .set({ editedContentJson: edited, updatedAt: new Date() })
         .where(and(mine, eq(sageSrDiagnosticReports.reportStatus, "draft")))
-        .returning({ clientId: sageSrDiagnosticReports.clientId })
-      if (!saved) return { error: "This report has been finalised." }
+        .returning({ id: sageSrDiagnosticReports.sageSrDiagnosticReportId })
+      if (!saved) throw new UserMessage(alreadyFinalised("report"))
       await recordAuditOnce(tx, {
         practiceId: context.practiceId,
         userId: context.userId,
-        clientId: saved.clientId,
+        clientId,
         eventType: "report.updated",
         entityType: "sage_sr_diagnostic_report",
-        entityId: reportId,
+        entityId: id,
       })
-      revalidatePath(`/clients/${saved.clientId}/reports/sage-sr/${reportId}`)
-      return {}
     })
+    revalidatePath(`/clients/${draft.clientId}`, "layout")
+    return { id: draft.id }
   } catch (error) {
-    logError("Failed to save a SAGE-SR report draft", error)
-    return { error: couldNot("save", "the report") }
+    return { error: messageForUser(error, couldNot("save", "the report")) }
   }
+}
+
+/** Only a draft. It is hidden, and the finalised version stays as it is. */
+export async function deleteSageDiagnosticReport(
+  reportId: string,
+  practiceId: string
+): Promise<{ success?: boolean; error?: string; blockedReason?: string }> {
+  const result = await runDelete({
+    kind: "sage_sr_report",
+    id: reportId,
+    practiceId,
+    unable: couldNot("delete", "the report"),
+  })
+  if (result.blockedReason) return { blockedReason: result.blockedReason }
+  if (!result.success || !result.clientId) {
+    return { error: result.error ?? couldNot("delete", "the report") }
+  }
+  revalidatePath(`/clients/${result.clientId}`, "layout")
+  redirect(`/clients/${result.clientId}/reports`)
 }

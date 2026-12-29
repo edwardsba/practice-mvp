@@ -30,6 +30,7 @@ import {
 } from "@/lib/assessments/practitioner-routes"
 import { requirePractitionerContext } from "@/lib/auth"
 import { loadDocumentPage } from "@/lib/documents/documents"
+import { isWriting } from "@/lib/documents/kinds"
 import { frozenSessionNote } from "@/lib/documents/rules"
 import { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
 import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
@@ -43,8 +44,10 @@ import { formatDateWithWeekday, formatDateTime } from "@/lib/dates/format"
 
 export default async function SessionNoteViewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ session_note_id: string }>
+  searchParams: Promise<{ edit?: string }>
 }) {
   const { session_note_id: sessionNoteId } = await params
   const context = await requirePractitionerContext()
@@ -76,6 +79,7 @@ export default async function SessionNoteViewPage({
     lastName: note.clientLastName,
   })
   const isFinalised = page.status !== "draft"
+  const writing = isWriting(page, (await searchParams).edit)
   // A new or changed result belongs to the version being worked on, never an older one.
   const takesResults = page.status !== "replaced" && !page.draftId
   const resultHref = (resultId: string | null | undefined) =>
@@ -105,16 +109,20 @@ export default async function SessionNoteViewPage({
           badge={<DocumentBadge page={page} />}
         />
 
-        <DocumentNotices page={page} />
+        <DocumentNotices page={page} writing={writing} />
 
         <SessionNoteEditorPanel
+          // Cancel drops the words that weren't saved.
+          key={`${sessionNoteId} ${writing}`}
           page={page}
+          writing={writing}
           initialNotes={note.practitionerNotes ?? ""}
           cancelHref={cancelHref}
           rightColumn={
             <>
               <SessionNoteActions
                 page={page}
+                writing={writing}
                 clientId={note.clientId}
                 clientName={clientName}
                 appointmentId={note.appointmentId ?? null}

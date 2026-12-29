@@ -61,6 +61,28 @@ export function documentHref(kind: DocumentKind, clientId: string, id: string): 
   }
 }
 
+/** Written on the page they're read on. The others have an edit page. */
+export const isWrittenWhereRead = (kind: DocumentKind) =>
+  kind === "session_note" || kind === "sage_sr_report"
+
+/** Where Edit goes. Opening it changes nothing: only Save starts a draft (DP-11). */
+export function documentEditHref(kind: DocumentKind, clientId: string, id: string): string {
+  const href = documentHref(kind, clientId, id)
+  return isWrittenWhereRead(kind) ? `${href}?edit=1` : `${href}/edit`
+}
+
+/**
+ * On a page that is written where it's read: a draft is always open to write. A
+ * finalised one is after Edit, and still nothing is saved.
+ */
+export function isWriting(
+  page: Pick<DocumentPage, "status" | "draftId">,
+  edit: string | string[] | undefined
+): boolean {
+  if (page.status === "draft") return true
+  return edit === "1" && page.status !== "replaced" && !page.draftId
+}
+
 export function documentPdfHref(kind: DocumentKind, id: string): string {
   return `/api/documents/${kind}/${id}/pdf`
 }

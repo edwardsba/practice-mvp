@@ -47,8 +47,8 @@ export function SageSrDiagnosticReportEditor({
   cancelHref: string
 }) {
   const [content, setContent] = useState<SageSrDiagnosticReportContent>(initialContent)
-  const { save, saving, error, savedLine } = useDraftWords(content, (now, known) =>
-    saveSageDiagnosticReportWords(page.id, JSON.stringify(now), known.map((words) => JSON.stringify(words)))
+  const draft = useDraftWords(page, content, (on, now, known) =>
+    saveSageDiagnosticReportWords(on, JSON.stringify(now), known.map((words) => JSON.stringify(words)))
   )
 
   return (
@@ -236,14 +236,7 @@ export function SageSrDiagnosticReportEditor({
         </article>
       </div>
 
-      <DraftWordsRow
-        page={page}
-        save={save}
-        saving={saving}
-        error={error}
-        savedLine={savedLine}
-        cancelHref={cancelHref}
-      />
+      <DraftWordsRow {...draft} page={page} cancelHref={cancelHref} />
     </div>
   )
 }

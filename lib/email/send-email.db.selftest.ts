@@ -120,7 +120,7 @@ async function main() {
   assert.ok((await stamps(inTwoDays)).reminderSentAt)
   assert.ok((await stamps(tomorrow)).preSessionBatterySentAt)
   assert.ok((await stamps(yesterday)).postSessionSentAt)
-  let kept = await copies()
+  const kept = await copies()
   assert.deepEqual(kept.map((row) => row.templateType).sort(), [
     "appointment_reminder",
     "post_session",

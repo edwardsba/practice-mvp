@@ -13,7 +13,7 @@ import { sendDocumentEmail } from "@/lib/email/send-document-email"
 export async function POST(request: Request) {
   return sendDocumentEmail(request, async (sender, body) => {
     const crisisPlanId = typeof body.crisisPlanId === "string" ? body.crisisPlanId.trim() : ""
-    if (!crisisPlanId) return { error: "crisisPlanId is required.", status: 400 }
+    if (!crisisPlanId) return { error: "Crisis plan not found.", status: 404 }
 
     const [row] = await db
       .select()

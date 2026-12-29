@@ -1,7 +1,7 @@
 "use client"
 
-import { SAVING, couldNot, working, emptyList, GENERATING_PREVIEW } from "@/lib/ui/message-words"
-import { ActionWithMessage, StatusLine, EmptyLine, useLatestError } from "@/components/shared/messages"
+import { SAVING, couldNot, working, emptyList } from "@/lib/ui/message-words"
+import { ActionWithMessage, StatusLine, EmptyLine } from "@/components/shared/messages"
 import {
   useActionState,
   useCallback,
@@ -45,7 +45,7 @@ import { SageSrDiagnosticReportContentView } from "@/components/report/sage-sr-d
 import { AsqStatusBadge } from "@/components/session-notes/asq-status-badge"
 import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import { SAVE_FORM_INTENT, SaveForm } from "@/components/shared/save-form"
+import { SaveForm } from "@/components/shared/save-form"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import type { getReportTypes } from "@/lib/actions/report-types"
 import type { getClientFundingApprovalsForReport } from "@/lib/actions/funding"
@@ -1037,19 +1037,19 @@ export function ReportForm({
           )}
 
           <ButtonRow
-          pending={savePending}
-          error={saveState.error}
-        main={
-          <Button kind="main" type="submit" disabled={!reportTypeId || !fundingApprovalId} pending={savePending} pendingWords={SAVING}>
-              Save
-            </Button>
-        }
-        secondary={
-          <>
-          <Button kind="secondary" href={resolvedCancelHref}>Cancel</Button>
-          </>
-        }
-      />
+            pending={savePending}
+            error={saveState.error}
+            main={
+              <Button kind="main" type="submit" disabled={!reportTypeId || !fundingApprovalId} pending={savePending} pendingWords={SAVING}>
+                Save
+              </Button>
+            }
+            secondary={
+              <Button kind="secondary" href={resolvedCancelHref}>
+                Cancel
+              </Button>
+            }
+          />
         </SaveForm>
       ) : (
         <SaveForm action={boundSaveAction} className="space-y-4">
@@ -1095,19 +1095,19 @@ export function ReportForm({
           </SectionCards>
 
           <ButtonRow
-          pending={savePending}
-          error={saveState.error}
-        main={
-          <Button kind="main" type="submit" disabled={!reportTypeId || !scheduleReady} pending={savePending} pendingWords={SAVING}>
-              Save
-            </Button>
-        }
-        secondary={
-          <>
-          <Button kind="secondary" href={resolvedCancelHref}>Cancel</Button>
-          </>
-        }
-      />
+            pending={savePending}
+            error={saveState.error}
+            main={
+              <Button kind="main" type="submit" disabled={!reportTypeId || !scheduleReady} pending={savePending} pendingWords={SAVING}>
+                Save
+              </Button>
+            }
+            secondary={
+              <Button kind="secondary" href={resolvedCancelHref}>
+                Cancel
+              </Button>
+            }
+          />
         </SaveForm>
       )}
     </>

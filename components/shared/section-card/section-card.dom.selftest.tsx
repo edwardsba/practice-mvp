@@ -6,7 +6,6 @@ import { find, show, tap } from "@/lib/testing/real-dom"
 
 import assert from "node:assert/strict"
 
-import { DocumentMenu } from "@/components/shared/document-menu"
 import { TextField } from "@/components/shared/fields"
 import {
   FoldingCard,
@@ -334,31 +333,6 @@ async function main() {
   assert.match(document.body.textContent ?? "", /Closed summary/)
   await tap(claim)
   assert.equal(claim.getAttribute("aria-expanded"), "true")
-  await close()
-
-  close = await show(
-    <SectionCard
-      title="Status"
-      corner={
-        <DocumentMenu
-          label="Crisis plan menu"
-          sendLabel="Send to client"
-          sendDisabledReason="No email on file"
-          downloadHref="/api/sample"
-        />
-      }
-    >
-      Body
-    </SectionCard>,
-  )
-  await tap(find("button", "Crisis plan menu"))
-  const card = document.querySelector("[data-slot='card']")
-  assert.ok(card, "the document menu still finds its card")
-  assert.match(document.body.textContent ?? "", /No email on file/)
-  const message = [...document.querySelectorAll("[role=menu] *")].find((el) =>
-    (el.textContent ?? "").includes("No email on file"),
-  )
-  assert.ok(message, "the reason shows")
   await close()
 
   close = await show(

@@ -18,10 +18,8 @@ import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import { loadAppointmentsForPractice } from "@/lib/appointments/load"
 import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
 import { requirePractitionerContext } from "@/lib/auth"
-import {
-  APPOINTMENT_STATUS_CONFIG,
-  SESSION_NOTE_STATUS_CONFIG,
-} from "@/lib/status"
+import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
+import { APPOINTMENT_STATUS_CONFIG } from "@/lib/status"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 
@@ -95,7 +93,7 @@ export default async function AppointmentsPage({
               note: appointment.sessionNoteStatus
                 ? {
                     status: appointment.sessionNoteStatus,
-                    statusMap: SESSION_NOTE_STATUS_CONFIG,
+                    statusMap: DOCUMENT_STATUS_CONFIG,
                   }
                 : null,
               duration: formatAppointmentDuration(appointment.durationMinutes),

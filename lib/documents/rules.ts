@@ -320,10 +320,3 @@ export const DOCUMENT_RULES: Record<VersionedKind, DocumentRule> = {
     },
   },
 }
-
-/** Where each kind keeps its frozen details. Reports keep theirs in their own content. */
-export const FROZEN_TABLES = {
-  crisis_plan: crisisPlans,
-  treatment_plan: treatmentPlans,
-  session_note: sessionNotes,
-} as const

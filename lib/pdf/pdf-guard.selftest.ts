@@ -111,7 +111,7 @@ function frameFaults(source: string): string[] {
   })
   // The top of a document and a run of words are words too.
   const FIELDS: Record<string, Set<string>> = {
-    PdfAbout: new Set(["title", "clientName", "dateOfBirth", "details", "banner", "top", "kind", "practiceName", "practice", "recipient", "date"]),
+    PdfAbout: new Set(["title", "clientName", "dateOfBirth", "details", "banner", "top", "kind", "practiceName", "practice", "recipient", "date", "draft"]),
     PdfRun: new Set(["text", "bold"]),
     PdfDetail: new Set(["label", "value"]),
     PdfListItem: new Set(["text", "under"]),

@@ -510,12 +510,12 @@ export const DELETE_RULES: Record<DeleteKind, DeleteRule> = {
       { link: "funding_approval_report_links.simple_report_id", reason: "The approval link is cleared in the same transaction. It does not block." },
       { link: "simple_reports.previous_version_id", reason: "An earlier version of the same report is not a block today." },
     ],
-    remove: "erased",
+    remove: "hidden",
     goesWith: ["funding approval report link"],
     takeAway: async (tx, record) => {
       const now = new Date()
       await tx.update(fundingApprovalReportLinks).set({ simpleReportId: null, updatedAt: now }).where(eq(fundingApprovalReportLinks.simpleReportId, record.id))
-      await tx.delete(simpleReports).where(eq(simpleReports.simpleReportId, record.id))
+      await tx.update(simpleReports).set({ reportStatus: "deleted", isCurrentVersion: false, updatedAt: now }).where(eq(simpleReports.simpleReportId, record.id))
       return {}
     },
     audit: { eventType: "report.deleted", entityType: "simple_report" },

@@ -4,7 +4,7 @@ import { createHash } from "node:crypto"
 
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm"
 
-import { agreementAcceptances, agreementVersions, auditEvents, clients, communications } from "@/db/schema"
+import { agreementAcceptances, agreementVersions, clients, communications } from "@/db/schema"
 import { agreementPdfFilename } from "@/lib/agreement/format"
 import {
   AgreementAcceptanceNotFoundError,
@@ -13,7 +13,7 @@ import {
 import { ensureAgreementPdfStored } from "@/lib/agreement/store-agreement-pdf"
 import type { AuditDownloadKind } from "@/lib/audit/events"
 import type { SignedIn } from "@/lib/audit/record-opened"
-import { recordAudit } from "@/lib/audit/record"
+import { emailedTimes, recordAudit } from "@/lib/audit/record"
 import { formatDate } from "@/lib/dates/format"
 import { db } from "@/lib/db"
 import {
@@ -235,17 +235,7 @@ async function loadSends(ids: string[], practiceId: string): Promise<Send[]> {
       )
       .orderBy(desc(communications.sentAt)),
     // Emails sent before a copy named its document: known to have gone, not to whom.
-    db
-      .select({ documentId: auditEvents.entityId, at: auditEvents.createdAt })
-      .from(auditEvents)
-      .where(
-        and(
-          eq(auditEvents.practiceId, practiceId),
-          inArray(auditEvents.entityId, ids),
-          sql`${auditEvents.eventType} like '%.emailed'`
-        )
-      )
-      .orderBy(desc(auditEvents.createdAt)),
+    emailedTimes(db, practiceId, ids),
   ])
   const named = new Set(kept.map((send) => send.documentId))
   return [
@@ -255,8 +245,8 @@ async function loadSends(ids: string[], practiceId: string): Promise<Send[]> {
       at: send.at,
     })),
     ...logged
-      .filter((send) => !named.has(send.documentId))
-      .map((send) => ({ ...send, to: null })),
+      .filter((send) => !named.has(send.entityId))
+      .map((send) => ({ documentId: send.entityId, to: null, at: send.at })),
   ]
 }
 

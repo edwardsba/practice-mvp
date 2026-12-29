@@ -13,7 +13,7 @@ import { db } from "@/lib/db"
 import { emptyList } from "@/lib/ui/message-words"
 import { asqListStatus, psqListStatus } from "@/lib/session-notes/format"
 import { loadSessionNotesForPractice } from "@/lib/session-notes/load"
-import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
+import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 
@@ -86,7 +86,7 @@ export default async function ClientSessionNotesPage({
               time: formatTime(note.sessionTime) || "—",
               status: {
                 status: note.status,
-                statusMap: SESSION_NOTE_STATUS_CONFIG,
+                statusMap: DOCUMENT_STATUS_CONFIG,
               },
               psq: psqListStatus(
                 note.preSessionBatterySentAt,

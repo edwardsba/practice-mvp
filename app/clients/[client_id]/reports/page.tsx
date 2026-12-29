@@ -19,7 +19,7 @@ import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { formatReportType } from "@/lib/reports/snapshot"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
-import { REPORT_STATUS_CONFIG } from "@/lib/status"
+import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDate } from "@/lib/dates/format"
 
@@ -203,7 +203,7 @@ export default async function ClientReportsPage({
                 status: {
                   status:
                     report.reportStatus === "finalised" ? "finalised" : "draft",
-                  statusMap: REPORT_STATUS_CONFIG,
+                  statusMap: DOCUMENT_STATUS_CONFIG,
                 },
                 funding: report.fundingApprovalLabel,
               },

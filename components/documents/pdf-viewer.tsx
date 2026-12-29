@@ -1,10 +1,10 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
 import type * as PdfJsLib from "pdfjs-dist"
 
 import { ActionWithMessage, StatusLine } from "@/components/shared/messages"
-import { downloadPdfInstead, previewDidNotLoad, working } from "@/lib/ui/message-words"
+import { previewDidNotLoad, working } from "@/lib/ui/message-words"
 import { pdfViewerPageClass } from "@/lib/ui/status-colours"
 import { logError } from "@/lib/log-error"
 import { InternalError } from "@/lib/ui/user-message"
@@ -75,10 +75,11 @@ async function waitForCanvasesAndWidth(
  */
 export function PdfViewer({
   pdfBase64,
-  title,
+  onFail,
 }: {
   pdfBase64: string
-  title?: string
+  /** The pages couldn't be drawn, so nobody has seen them. */
+  onFail?: () => void
 }) {
   /** As wide as a page may be: inside the margins. */
   const pagesRef = useRef<HTMLDivElement>(null)
@@ -87,24 +88,7 @@ export function PdfViewer({
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading"
   )
-  const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (typeof URL.createObjectURL !== "function") {
-      return
-    }
-    const bytes = base64ToUint8Array(pdfBase64)
-    const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" })
-    const url = URL.createObjectURL(blob)
-    const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0) as unknown as number
-    const frame = raf(() => setDownloadUrl(url))
-    return () => {
-      if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(frame)
-      else clearTimeout(frame)
-      URL.revokeObjectURL(url)
-      setDownloadUrl(null)
-    }
-  }, [pdfBase64])
+  const failed = useEffectEvent(() => onFail?.())
 
   useEffect(() => {
     let cancelled = false
@@ -181,6 +165,7 @@ export function PdfViewer({
         if (cancelled) return
         logError("Failed to render PDF preview", error)
         setStatus("error")
+        failed()
       }
     }
 
@@ -198,16 +183,7 @@ export function PdfViewer({
     <div className="h-full min-h-0 w-full overflow-y-auto bg-muted/30 sm:rounded-lg sm:border">
       {status === "error" ? (
         <div className="flex h-full flex-col items-center justify-center p-6">
-          <ActionWithMessage
-            error={previewDidNotLoad()}
-            next={
-              downloadUrl ? (
-                <a href={downloadUrl} download={title ? `${title}.pdf` : "document.pdf"}>
-                  {downloadPdfInstead()}
-                </a>
-              ) : undefined
-            }
-          />
+          <ActionWithMessage error={previewDidNotLoad()} />
         </div>
       ) : (
         <div className="sm:p-4">

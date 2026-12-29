@@ -324,7 +324,8 @@ async function main() {
   })
   assert.equal((await run("report", draftReport!.simpleReportId)).success, true)
   const leftReport = await db.select().from(s.simpleReports).where(eq(s.simpleReports.simpleReportId, draftReport!.simpleReportId))
-  assert.equal(leftReport.length, 0)
+  assert.equal(leftReport[0]?.reportStatus, "deleted", "a draft report is hidden, never erased")
+  assert.equal((await run("report", draftReport!.simpleReportId)).error, "Report not found.")
   const [cleared] = await db.select().from(s.fundingApprovalReportLinks).where(eq(s.fundingApprovalReportLinks.fundingApprovalId, freeApproval!.fundingApprovalId))
   assert.equal(cleared?.simpleReportId, null)
 
@@ -348,18 +349,34 @@ async function main() {
     practiceId,
     clientId: planClient!.clientId,
     practitionerProfileId: profile!.practitionerProfileId,
+    status: "draft",
+    isActive: false,
   }).returning()
   assert.equal((await blocked("treatment_plan", treatment!.treatmentPlanId)).blockedReason, undefined)
   assert.equal((await run("treatment_plan", treatment!.treatmentPlanId)).success, true)
+  // A discarded draft is hidden, never erased.
+  const [kepttreatment] = await db.select().from(s.treatmentPlans).where(eq(s.treatmentPlans.treatmentPlanId, treatment!.treatmentPlanId))
+  assert.equal(kepttreatment?.status, "discarded")
+  const [finaltreatment] = await db.insert(s.treatmentPlans).values({ practiceId, clientId: planClient!.clientId, practitionerProfileId: profile!.practitionerProfileId }).returning()
+  assert.equal((await run("treatment_plan", finaltreatment!.treatmentPlanId)).blockedReason, "Cannot delete: this treatment plan has been finalised. Finalised plans are kept as part of the clinical record.")
+  mark("treatment_plan", "finished")
 
   const [crisis] = await db.insert(s.crisisPlans).values({
     practiceId,
     clientId: planClient!.clientId,
     practitionerProfileId: profile!.practitionerProfileId,
     dateOfPlan: "2026-12-26",
+    status: "draft",
+    isActive: false,
   }).returning()
   assert.equal((await blocked("crisis_plan", crisis!.crisisPlanId)).blockedReason, undefined)
   assert.equal((await run("crisis_plan", crisis!.crisisPlanId)).success, true)
+  // A discarded draft is hidden, never erased.
+  const [keptcrisis] = await db.select().from(s.crisisPlans).where(eq(s.crisisPlans.crisisPlanId, crisis!.crisisPlanId))
+  assert.equal(keptcrisis?.status, "discarded")
+  const [finalcrisis] = await db.insert(s.crisisPlans).values({ practiceId, clientId: planClient!.clientId, practitionerProfileId: profile!.practitionerProfileId, dateOfPlan: "2026-12-26" }).returning()
+  assert.equal((await run("crisis_plan", finalcrisis!.crisisPlanId)).blockedReason, "Cannot delete: this crisis plan has been finalised. Finalised plans are kept as part of the clinical record.")
+  mark("crisis_plan", "finished")
 
   const [freeApproval2] = await db.insert(s.fundingApprovals).values({
     practiceId,
@@ -404,13 +421,13 @@ async function main() {
   mark("client", "active_approvals")
 
   const [crisisClient] = await db.insert(s.clients).values({ practiceId, firstName: "Test", lastName: "Test" }).returning()
-  await db.insert(s.crisisPlans).values({ practiceId, clientId: crisisClient!.clientId, practitionerProfileId: profile!.practitionerProfileId, dateOfPlan: "2026-12-26" })
-  assert.equal((await blocked("client", crisisClient!.clientId)).blockedReason, "Cannot delete: client has 1 active crisis plan.")
+  await db.insert(s.crisisPlans).values({ practiceId, clientId: crisisClient!.clientId, practitionerProfileId: profile!.practitionerProfileId, dateOfPlan: "2026-12-26", status: "draft", isActive: false })
+  assert.equal((await blocked("client", crisisClient!.clientId)).blockedReason, "Cannot delete: client has 1 draft crisis plan.")
   mark("client", "crisis_plans")
 
   const [treatClient] = await db.insert(s.clients).values({ practiceId, firstName: "Test", lastName: "Test" }).returning()
-  await db.insert(s.treatmentPlans).values({ practiceId, clientId: treatClient!.clientId, practitionerProfileId: profile!.practitionerProfileId })
-  assert.equal((await blocked("client", treatClient!.clientId)).blockedReason, "Cannot delete: client has 1 active treatment plan.")
+  await db.insert(s.treatmentPlans).values({ practiceId, clientId: treatClient!.clientId, practitionerProfileId: profile!.practitionerProfileId, status: "draft", isActive: false })
+  assert.equal((await blocked("client", treatClient!.clientId)).blockedReason, "Cannot delete: client has 1 draft treatment plan.")
   mark("client", "treatment_plans")
 
   const [claimClient2] = await db.insert(s.clients).values({ practiceId, firstName: "Test", lastName: "Test" }).returning()
@@ -557,8 +574,21 @@ async function main() {
     status: "draft",
   })
   const apptAsk = await blocked("appointment", askAppt!.appointmentId)
-  assert.equal(apptAsk.extraConfirm, true)
-  assert.equal(apptAsk.confirmationMessage, 'This appointment has 1 session note attached. Deleting it will permanently remove all of it as well. You must type the word "DELETE" below to confirm you understand this action cannot be undone.')
+  // No session note is ever lost with its appointment, even after the extra confirmation.
+  const apptNoteBlock = "Cannot delete: this appointment has 1 session note. Notes are kept as part of the clinical record. Change its status to Cancelled instead."
+  assert.equal(apptAsk.blockedReason, apptNoteBlock)
+  mark("appointment", "session_notes")
+  assert.equal((await run("appointment", askAppt!.appointmentId, true)).blockedReason, apptNoteBlock)
+  const notesLeft = () => db.select().from(s.sessionNotes).where(eq(s.sessionNotes.clientId, askApptClient!.clientId))
+  assert.equal((await notesLeft()).length, 1)
+  const { cascadeDeleteAppointment } = await import("@/lib/appointments/cascade-delete")
+  await assert.rejects(db.transaction((tx) => cascadeDeleteAppointment(tx, askAppt!.appointmentId, practiceId)))
+  // A draft the person already deleted doesn't block, and stays hidden rather than erased.
+  assert.equal((await run("session_note", (await notesLeft())[0]!.sessionNoteId)).success, true)
+  assert.equal((await run("appointment", askAppt!.appointmentId, true)).success, true)
+  const [hiddenNote] = await notesLeft()
+  assert.equal(hiddenNote?.isActive, false)
+  assert.equal(hiddenNote?.appointmentId, null)
 
   const { DELETE_RULES } = await import("@/lib/delete/delete-rules")
   const { DELETE_KINDS } = await import("@/lib/delete/delete-kinds")

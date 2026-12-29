@@ -177,6 +177,7 @@ async function main() {
   assert.equal(mails.at(-1)!.to, "gp@example.com")
   assert.equal(mails.at(-1)!.attachments![0]!.filename, "Report.pdf")
   assert.equal((await copies()).at(-1)!.templateType, "report")
+  assert.deepEqual([(await copies()).at(-1)!.documentType, (await copies()).at(-1)!.documentId], ["simple_report", clientId])
   assert.equal((await events()).filter((event) => event === "report.emailed").length, 1)
 
   // --- the request behind Send on a report or plan ---
@@ -195,7 +196,7 @@ async function main() {
         practitioner_name: sender.practitionerName,
       },
       filename: "Plan.pdf",
-      pdf: async () => Buffer.from("x"),
+      pdf: Buffer.from("x"),
     })
   )
   assert.deepEqual(await answer.json(), { sent: true })

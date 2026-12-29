@@ -85,6 +85,8 @@ export function DocumentPreviewView({
   const isDraft = status === "draft"
   const key = `${kind}:${id}:${isDraft}`
   const [shown, setShown] = useState<{ key: string; pdf?: string; error?: string } | null>(null)
+  /** A draft nobody could see can't be finalised. */
+  const [notDrawn, setNotDrawn] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [sentLine, setSentLine] = useState<string | null>(null)
   const [state, finalise, finalising] = useActionState(
@@ -113,11 +115,6 @@ export function DocumentPreviewView({
   const pdf = shown?.key === key ? shown.pdf : undefined
   const loadError = shown?.key === key ? shown.error : undefined
   const title = isDraft ? `${nameOf(page)} preview` : `${nameOf(page)}, version ${page.versionNumber}`
-  const download = (kindOfButton: "main" | "secondary") => (
-    <Button kind={kindOfButton} href={documentPdfHref(kind, id)} download>
-      Download
-    </Button>
-  )
 
   return createPortal(
     <>
@@ -127,7 +124,7 @@ export function DocumentPreviewView({
         pending={finalising}
         error={error}
         footer={
-          !pdf ? (
+          !pdf || (isDraft && notDrawn === key) ? (
             <ButtonRow
               secondary={
                 <Button kind="secondary" type="button" onClick={onClose}>
@@ -159,10 +156,20 @@ export function DocumentPreviewView({
                   Send
                 </Button>
               }
-              secondary={download("secondary")}
+              secondary={
+                <Button kind="secondary" href={documentPdfHref(kind, id)} download>
+                  Download
+                </Button>
+              }
             />
           ) : (
-            <ButtonRow main={download("main")} />
+            <ButtonRow
+              main={
+                <Button kind="main" href={documentPdfHref(kind, id)} download>
+                  Download
+                </Button>
+              }
+            />
           )
         }
       >
@@ -178,7 +185,7 @@ export function DocumentPreviewView({
         </div>
         {pdf ? (
           <div className="min-h-0 flex-1">
-            <PdfViewer pdfBase64={pdf} title={title} />
+            <PdfViewer pdfBase64={pdf} onFail={() => setNotDrawn(key)} />
           </div>
         ) : loadError ? (
           <ActionWithMessage error={loadError} />

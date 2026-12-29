@@ -31,12 +31,8 @@ import {
   REPORTING_REQUIREMENT_STATUS_CONFIG,
   REPORTING_OVERALL_STATUS_CONFIG,
 } from "@/lib/funding/reporting-status"
-import {
-  FUNDING_APPROVAL_STATUS_CONFIG,
-  APPOINTMENT_STATUS_CONFIG,
-  REPORT_STATUS_CONFIG,
-  SESSION_NOTE_STATUS_CONFIG,
-} from "@/lib/status"
+import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
+import { FUNDING_APPROVAL_STATUS_CONFIG, APPOINTMENT_STATUS_CONFIG } from "@/lib/status"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
 
@@ -295,7 +291,7 @@ export default async function FundingApprovalDetailPage({
                 note: appointment.sessionNoteStatus
                   ? {
                       status: appointment.sessionNoteStatus,
-                      statusMap: SESSION_NOTE_STATUS_CONFIG,
+                      statusMap: DOCUMENT_STATUS_CONFIG,
                     }
                   : null,
               },
@@ -345,7 +341,7 @@ export default async function FundingApprovalDetailPage({
                   report: linked?.reportStatus
                     ? {
                         status: linked.reportStatus,
-                        statusMap: REPORT_STATUS_CONFIG,
+                        statusMap: DOCUMENT_STATUS_CONFIG,
                       }
                     : null,
                   action: linked?.simpleReportId ? null : (

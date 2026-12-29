@@ -45,9 +45,8 @@ export function PreviousVersions({
           ]}
           items={versions.map((version) => ({
             key: version.id,
-            ...(isAgreement
-              ? { onOpen: () => setOpened(version) }
-              : { href: documentHref(kind, clientId, version.id) }),
+            href: isAgreement ? undefined : documentHref(kind, clientId, version.id),
+            onOpen: isAgreement ? () => setOpened(version) : undefined,
             cells: {
               version: `Version ${version.versionNumber}`,
               date: version.date,

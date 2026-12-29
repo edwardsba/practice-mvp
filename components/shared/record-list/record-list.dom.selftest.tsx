@@ -8,7 +8,8 @@ import assert from "node:assert/strict"
 
 import { RecordList, type RecordListColumn, type RecordListItem } from "@/components/shared/record-list"
 import { recordListDesign } from "@/lib/ui/record-list"
-import { CLIENT_STATUS_CONFIG, PSQ_STATUS_CONFIG, SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
+import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
+import { CLIENT_STATUS_CONFIG, PSQ_STATUS_CONFIG } from "@/lib/status"
 import { emptyList } from "@/lib/ui/message-words"
 
 const longName = "Samplelongnamethatmustwrapratherthanrunoffthesideofthephone"
@@ -398,7 +399,7 @@ async function main() {
             time: "9:00 am",
             status: status("active"),
             psq: { status: "completed", statusMap: PSQ_STATUS_CONFIG },
-            note: { status: "finalised", statusMap: SESSION_NOTE_STATUS_CONFIG },
+            note: { status: "finalised", statusMap: DOCUMENT_STATUS_CONFIG },
           },
         },
         {

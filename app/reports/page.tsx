@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
 import { requirePractitionerContext } from "@/lib/auth"
 import { loadReportsForPractice } from "@/lib/reports/load"
-import { REPORT_STATUS_CONFIG } from "@/lib/status"
+import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { emptyList } from "@/lib/ui/message-words"
 import { formatDate } from "@/lib/dates/format"
@@ -49,7 +49,7 @@ export default async function AllReportsPage() {
                 status: {
                   status:
                     report.reportStatus === "finalised" ? "finalised" : "draft",
-                  statusMap: REPORT_STATUS_CONFIG,
+                  statusMap: DOCUMENT_STATUS_CONFIG,
                 },
                 funding: report.fundingApprovalLabel,
               },

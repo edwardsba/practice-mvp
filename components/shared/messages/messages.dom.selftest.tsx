@@ -11,10 +11,12 @@ if (typeof globalThis.requestAnimationFrame !== "function") {
 
 import assert from "node:assert/strict"
 import { useState } from "react"
+import { createPortal } from "react-dom"
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SidePanelFooter } from "@/components/shared/side-panel"
-import { DocumentMenu } from "@/components/shared/document-menu"
+import { CardCornerButton } from "@/components/shared/card-corner"
+import { FullSizeView } from "@/components/shared/full-size"
 import { TextField } from "@/components/shared/fields"
 import { ActionWithMessage } from "@/components/shared/messages"
 import { PageHeader } from "@/components/shared/page-header"
@@ -22,7 +24,7 @@ import { SectionCard } from "@/components/shared/section-card"
 import { SidePanel } from "@/components/shared/side-panel"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { PdfViewer } from "@/components/documents/pdf-viewer"
-import { couldNot, downloadPdfInstead, emailSentTo, previewDidNotLoad } from "@/lib/ui/message-words"
+import { couldNot, emailSentTo, previewDidNotLoad } from "@/lib/ui/message-words"
 import { UserMessage } from "@/lib/ui/user-message"
 
 const LONG_EMAIL = "averylongaddress.for.messages@exampleclinic.com.au"
@@ -169,34 +171,45 @@ async function main() {
     return new Response(JSON.stringify({}), { status: 404 })
   }) as typeof fetch
 
-  close = await show(
-    <SectionCard
-      title="Crisis plan"
-      corner={
-        <DocumentMenu
-          label="Crisis plan menu"
-          sendLabel="Send to client"
-          send={{
-            kind: "crisis_plan",
-            crisisPlanId: "sample",
-            to: LONG_EMAIL,
-            templateVariables: {
-              client_first_name: "Sample",
-              practice_name: "Sample",
-              practitioner_name: "Sample",
-            },
-          }}
-        />
-      }
-    >
-      Body
-    </SectionCard>,
+  // A message from a control in a card's corner is the first line of the card, not in the corner.
+  function CornerHarness() {
+    const [sent, setSent] = useState<string | null>(null)
+    const [open, setOpen] = useState(false)
+    return (
+      <SectionCard
+        title="Crisis plan"
+        corner={
+          <>
+            <ActionWithMessage
+              status={sent}
+              control={<CardCornerButton onClick={() => setSent(emailSentTo(LONG_EMAIL))}>Send it</CardCornerButton>}
+            />
+            <CardCornerButton onClick={() => setOpen(true)}>Look</CardCornerButton>
+            {open
+              ? createPortal(
+                  <FullSizeView title="Sample" onClose={() => setOpen(false)}>
+                    <ActionWithMessage error={couldNot("open")} />
+                  </FullSizeView>,
+                  document.body
+                )
+              : null}
+          </>
+        }
+      >
+        Body
+      </SectionCard>
+    )
+  }
+  close = await show(<CornerHarness />)
+  await tap(find("button", "Look"))
+  assert.equal(
+    document.querySelector('[role="dialog"] [role="alert"]')?.textContent,
+    couldNot("open"),
+    "a message in a view opened from a corner shows in that view",
   )
-  await tap(find("button", "Crisis plan menu"))
-  await tap(find("menuitem", "Send to client"))
-  await new Promise((resolve) => setTimeout(resolve, 40))
-  await tap(find("button", "Send"))
-  await new Promise((resolve) => setTimeout(resolve, 40))
+  assert.equal(document.querySelector('[data-message-slot="card"]'), null)
+  await tap(find("button", "Close"))
+  await tap(find("button", "Send it"))
   const cardStatus = document.querySelector('[data-message-slot="card"] [role="status"]')
   assert.ok(cardStatus, "card message is in the body")
   assert.equal(cardStatus?.textContent, emailSentTo(LONG_EMAIL))
@@ -260,22 +273,14 @@ async function main() {
   assert.ok(footerAlert && footerSave.compareDocumentPosition(footerAlert) & Node.DOCUMENT_POSITION_PRECEDING)
   await close()
 
-  if (typeof URL.createObjectURL !== "function") {
-    URL.createObjectURL = () => "blob:preview"
-    URL.revokeObjectURL = () => {}
-  }
-  close = await show(<PdfViewer pdfBase64="bm90LWEtcGRm" title="Session note" />)
+  let failures = 0
+  close = await show(<PdfViewer pdfBase64="bm90LWEtcGRm" onFail={() => (failures += 1)} />)
   const started = Date.now()
   while (Date.now() - started < 4000 && alertText() !== previewDidNotLoad()) {
     await new Promise((resolve) => setTimeout(resolve, 40))
   }
   assert.equal(alertText(), previewDidNotLoad())
-  const download = find("link", downloadPdfInstead())
-  assert.equal(download.getAttribute("download"), "Session note.pdf")
-  assert.ok(download.getAttribute("href"))
-  await tap(download)
-  assert.ok(download.getAttribute("href"), "download still works after the click")
-  assert.ok(download.compareDocumentPosition(document.querySelector('[role="alert"]')!) & Node.DOCUMENT_POSITION_PRECEDING)
+  assert.deepEqual(failures, 1, "the preview is told")
   await close()
 
   globalThis.fetch = originalFetch

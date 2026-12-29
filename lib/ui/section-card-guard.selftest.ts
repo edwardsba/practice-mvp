@@ -127,7 +127,8 @@ const NOT_A_FOLD_PART = new Set([
   "FundingFoldingCard",
   "FoldHeading",
   "CardCornerButton",
-  "DocumentMenu",
+  "DocumentCorner",
+  "DocumentPreview",
   "AppNav",
 ])
 
@@ -853,7 +854,7 @@ const PANEL_LOOK_FILES = new Set([
   "components/ui/card.tsx",
 ])
 const CONTROLS =
-  /^(a|button|input|select|textarea|Link|Button|ValueLink|ValueButton|RecordList|DocumentMenu|Card(Edit|Corner)(Link|Button)|\w+Field|TickBox)$/
+  /^(a|button|input|select|textarea|Link|Button|ValueLink|ValueButton|RecordList|DocumentCorner|DocumentPreview|Card(Edit|Corner)(Link|Button)|\w+Field|TickBox)$/
 
 /** The shared panel look can't be borrowed to draw a box the rules forbid. */
 function panelHits(rel: string, parsed: ParsedSource): string[] {
@@ -1285,7 +1286,8 @@ function cornerControlsOutOfPlace(rel: string, parsed: ParsedSource): string[] {
     "CardEditButton",
     "CardCornerLink",
     "CardCornerButton",
-    "DocumentMenu",
+    "DocumentCorner",
+    "DocumentPreview",
     "ClientMenu",
   ])
   const hits: string[] = []

@@ -25,6 +25,7 @@ import {
   persistEditPractitionerAssessmentInTx,
   persistNewPractitionerAssessmentInTx,
 } from "@/lib/assessments/persist-practitioner-assessment"
+import { versionToWorkOn } from "@/lib/documents/versions"
 import { canCompleteInSharedForm } from "@/lib/assessments/practitioner-routes"
 import {
   scoreAssessment,
@@ -142,7 +143,7 @@ export async function saveNewPractitionerAssessment(
   }
 
   const sessionNoteIdRaw = String(formData.get("session_note_id") ?? "").trim()
-  const sessionNoteId = sessionNoteIdRaw || null
+  let sessionNoteId = sessionNoteIdRaw || null
   if (sessionNoteId) {
     const note = await loadSessionNoteForPractice(
       sessionNoteId,
@@ -151,6 +152,12 @@ export async function saveNewPractitionerAssessment(
     if (!note || note.clientId !== clientId) {
       return { error: "Session note not found for this client." }
     }
+    // The note may have a newer version by the time this is saved.
+    sessionNoteId = await versionToWorkOn(
+      "session_note",
+      { id: note.sessionNoteId, clientId },
+      context.practiceId
+    )
   }
 
   const definition = await loadFormDefinitionByCode(assessmentCode)

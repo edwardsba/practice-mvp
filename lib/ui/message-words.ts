@@ -193,6 +193,10 @@ export function couldNotConfirm(confirmLabel: string): string {
   return couldNot(verb)
 }
 
+export function notCompletedThisSession(): string {
+  return "Not completed this session"
+}
+
 export function previewDidNotLoad(): string {
   return "Couldn\u2019t load the preview."
 }

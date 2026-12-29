@@ -1,5 +1,5 @@
 import { recordView } from "@/lib/audit/record-opened"
-import { emptyList } from "@/lib/ui/message-words"
+import { emptyList, notCompletedThisSession } from "@/lib/ui/message-words"
 import { EmptyLine } from "@/components/shared/messages"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -76,6 +76,8 @@ export default async function SessionNoteViewPage({
     lastName: note.clientLastName,
   })
   const isFinalised = page.status !== "draft"
+  // A new or changed result belongs to the version being worked on, never an older one.
+  const takesResults = page.status !== "replaced" && !page.draftId
   const resultHref = (resultId: string | null | undefined) =>
     resultId ? `/clients/${note.clientId}/results/${resultId}` : undefined
   const cancelHref = `/clients/${note.clientId}/session-notes`
@@ -127,7 +129,7 @@ export default async function SessionNoteViewPage({
               <SectionCard
                 title="Mental status examination"
                 corner={
-                  viewContext.mseInstance ? (
+                  viewContext.mseInstance && takesResults ? (
                     <CardEditLink
                       href={buildPractitionerEditHref({
                         clientId: note.clientId,
@@ -156,6 +158,8 @@ export default async function SessionNoteViewPage({
                       </p>
                     ) : null}
                   </div>
+                ) : !takesResults ? (
+                  <EmptyLine>{notCompletedThisSession()}</EmptyLine>
                 ) : (
                   <Link
                     href={buildPractitionerStartHref({
@@ -173,7 +177,7 @@ export default async function SessionNoteViewPage({
               <SectionCard
                 title="LRAMP"
                 corner={
-                  viewContext.lrampInstance ? (
+                  viewContext.lrampInstance && takesResults ? (
                     <CardEditLink
                       href={buildPractitionerEditHref({
                         clientId: note.clientId,
@@ -210,15 +214,15 @@ export default async function SessionNoteViewPage({
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground">
-                      Not completed for this session
-                    </p>
-                    <Link
-                      href={`/clients/${note.clientId}/assessments/new/LRAMP?session_note_id=${sessionNoteId}`}
-                      className="text-sm font-medium text-primary hover:underline"
-                    >
-                      Start LRAMP
-                    </Link>
+                    <EmptyLine>{notCompletedThisSession()}</EmptyLine>
+                    {takesResults ? (
+                      <Link
+                        href={`/clients/${note.clientId}/assessments/new/LRAMP?session_note_id=${sessionNoteId}`}
+                        className="text-sm font-medium text-primary hover:underline"
+                      >
+                        Start LRAMP
+                      </Link>
+                    ) : null}
                   </div>
                 )}
               </SectionCard>
@@ -250,7 +254,7 @@ export default async function SessionNoteViewPage({
                       name: result.name,
                       score: result.assessmentResultId
                         ? formatScore(result.score, result.maxScore)
-                        : "Not completed this session",
+                        : notCompletedThisSession(),
                       severity: result.severity,
                       impairment: result.functionalImpairmentLabel,
                     },
@@ -272,16 +276,20 @@ export default async function SessionNoteViewPage({
                       key: "ASQ",
                       href:
                         resultHref(viewContext.asqResult?.assessmentResultId) ??
-                        buildPractitionerStartHref({
-                          clientId: note.clientId,
-                          assessmentCode: "ASQ",
-                          sessionNoteId,
-                        }),
+                        (takesResults
+                          ? buildPractitionerStartHref({
+                              clientId: note.clientId,
+                              assessmentCode: "ASQ",
+                              sessionNoteId,
+                            })
+                          : undefined),
                       cells: {
                         name: "ASQ",
                         score: viewContext.asqResult
                           ? formatScore(viewContext.asqResult.score, ASQ_MAX_SCORE)
-                          : "Not completed, tap to start",
+                          : takesResults
+                            ? "Not completed, tap to start"
+                            : notCompletedThisSession(),
                         details: viewContext.asqResult?.acuteRiskRating,
                       },
                     },
@@ -375,7 +383,7 @@ export default async function SessionNoteViewPage({
                                 viewContext.assistResult.score,
                                 viewContext.assistResult.maxScore,
                               )
-                            : "Not completed this session",
+                            : notCompletedThisSession(),
                           risk: viewContext.assistResult.severity,
                         },
                       },

@@ -62,7 +62,7 @@ async function main() {
   const { db } = await import("@/lib/db")
   const { documentPdf, finaliseVersion, loadDocumentPage, previewPdf } = await import("@/lib/documents/documents")
   const { startNewVersion } = await import("@/lib/documents/start-version")
-  const { findClientPlan } = await import("@/lib/documents/versions")
+  const { findClientPlan, versionToWorkOn } = await import("@/lib/documents/versions")
   const { commitCrisisPlanDraft } = await import("@/lib/crisis-plans/commit")
   const { commitTreatmentPlanDraft } = await import("@/lib/treatment-plans/commit")
   const { commitReportDraft } = await import("@/lib/reports/commit")
@@ -372,7 +372,10 @@ async function main() {
   assert.equal(kept!.isCurrentVersion, true, "the finalised note stays the one in use")
   page = (await loadDocumentPage("session_note", noteId, practiceId))!
   assert.deepEqual([page.status, page.draftId], ["finalised", draft.id])
+  const late = () => versionToWorkOn("session_note", { id: noteId, clientId }, practiceId)
+  assert.equal(await late(), draft.id, "a late result goes to the draft")
   await finaliseVersion(context, "session_note", draft.id)
+  assert.equal(await late(), draft.id, "and never back to a replaced version")
   assert.match(await wordsIn((await documentPdf("session_note", draft.id, practiceId)).pdf), /ASQ .*2 \/ /)
   page = (await loadDocumentPage("session_note", noteId, practiceId))!
   assert.deepEqual([page.status, page.changes], ["replaced", []])

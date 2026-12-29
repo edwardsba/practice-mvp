@@ -203,6 +203,16 @@ export function draftOf(versions: VersionRow[]): VersionRow | null {
   return versions.find(isDraft) ?? null
 }
 
+/** The version a late result belongs to: the draft, or the one in use. Never an older one. */
+export async function versionToWorkOn(
+  kind: VersionedKind,
+  version: Pick<VersionRow, "id" | "clientId">,
+  practiceId: string
+): Promise<string> {
+  const versions = await loadVersions(kind, version, practiceId)
+  return (draftOf(versions) ?? currentOf(versions))?.id ?? version.id
+}
+
 /** The number a new draft of a client's plan gets. A discarded draft's number is used again. */
 export async function nextPlanVersion(
   tx: DocumentTx,

@@ -1212,7 +1212,6 @@ export function ReportForm({
       {showPreviewModal ? (
         <DocumentPreviewModal
           title="Review report"
-          description="Review the PDF below before finalising."
           pdfBase64={previewState.pdfBase64!}
           onCancel={() => setPreviewDismissed(true)}
           hiddenFields={{

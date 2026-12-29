@@ -39,6 +39,13 @@ assert.ok(
   "an asChild child that ignores its properties must be reported"
 )
 assert.deepEqual(checkAsChildSource("components/broken.tsx", correct), [])
+const wrapped = (inside: string) => `
+  import { forwardRef } from "react"
+  const Trigger = forwardRef(function Trigger({ label, ...rest }, ref) { return <button ref={ref} ${inside}>{label}</button> })
+  export function Page() { return <DropdownMenuTrigger asChild><Trigger label="A" /></DropdownMenuTrigger> }
+`
+assert.deepEqual(checkAsChildSource("components/broken.tsx", wrapped("{...rest}")), [])
+assert.ok(checkAsChildSource("components/broken.tsx", wrapped("")).length > 0, "a wrapped child that drops its properties must be reported")
 console.log("broken asChild child:", checkAsChildSource("components/broken.tsx", broken).join(" | "))
 
 const offenders: string[] = []

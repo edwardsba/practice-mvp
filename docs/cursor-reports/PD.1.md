@@ -22,7 +22,7 @@ Built by Claude on `test/pd-1`, from `main` at `de627732`. Agreed by Ben, 29 Dec
 
 ## Not changed
 
-- The words inside each document, and how they look on screen.
+- The words inside each document.
 - PDFs already saved. One is made again only if its file is missing, as before.
 - Storing the finished file is still five similar functions, one for each kind of document.
 
@@ -60,3 +60,18 @@ Ben found the headings too large. He chose look B from two lighter looks.
 
 - A character Arimo doesn't have, such as an emoji or a Chinese letter, took more room in the PDF than was measured, and could push the words after it off the page. The frame now prints "[not shown]" for a run of them, before it measures. An empty box could be read as a box nobody ticked, and "[?]" as the clinician's own doubt. Ticks and crosses keep their meaning: ✓ prints as √, ☐ as [ ], ✗ as ×. Other arrows, warning signs and bullets pasted from Word print as the nearest sign. Tested in text, lists, tables, the title and the footer.
 - The test also catches a subheading left alone.
+
+## PD.1.5: signs
+
+- Signs keep their meaning, and what can't print says "[not shown]" (see PD.1.4).
+
+## PD.1.6: more room in the preview (Ben, 29 Dec)
+
+Asked for by Ben in the phone test. All in shared parts: `FullSizeView`, `ButtonRow`, the new `MoreActions`, and `PdfViewer`.
+
+- **On a phone** the foot is one line: Save, Cancel and ☰, which holds Save and download, and Save and send. It was four stacked buttons. The PDF gets 592 px of height on Ben's phone size, up from about 330, and a whole page fits.
+- The sentence under the title is gone, and so is the setting for it. The box and margins around the PDF are gone on a phone.
+- **From 640 px** the row is as it was.
+- **A button inside a small form of its own** was narrow on a phone, beside full-width ones. The shared row now stretches it.
+- **Full-screen notes:** the text box was only two lines tall, also on the live site, because the view didn't pass its height on. It fills the screen now.
+- Every button pressed in a real browser at 320, 395, 700 and 1200 px. The menu presses the same buttons that a computer shows.

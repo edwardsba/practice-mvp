@@ -194,7 +194,6 @@ export function SessionNoteEditorPanel({
       {showPreviewModal ? (
         <DocumentPreviewModal
           title="Review session note"
-          description="Review the PDF below before confirming finalisation."
           pdfBase64={previewState.pdfBase64!}
           onCancel={() => window.location.reload()}
           saveLabel="Finalise"

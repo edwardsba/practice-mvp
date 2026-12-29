@@ -914,6 +914,27 @@ function resolveWordValues(
   return { status: "unknown" }
 }
 
+const MORE_ACTIONS = "components/shared/buttons/more-actions.tsx"
+
+/** The words of a row's other ways to save (BT-12). Null when one can't be read. */
+function moreWords(parsed: ParsedSource, expr: ts.Expression): string[] | null {
+  const words: string[] = []
+  let unread = false
+  const read = (node: ts.Node) => {
+    const value = ts.isPropertyAssignment(node) && node.name.getText() === "label" ? node.initializer : null
+    const short = ts.isShorthandPropertyAssignment(node) && node.name.text === "label" ? node.name : null
+    if (value ?? short) {
+      const resolved = resolveWordValues((value ?? short)!, parsed)
+      const found = resolved.status === "known" ? resolved.values : wordLiterals((value ?? short)!, parsed, new Set())
+      if (found.length === 0) unread = true
+      words.push(...found)
+    }
+    ts.forEachChild(node, read)
+  }
+  read(expr)
+  return unread || words.length === 0 ? null : words
+}
+
 function wordsOf(
   parsed: ParsedSource,
   opening: ts.JsxOpeningLikeElement,
@@ -1307,8 +1328,9 @@ export function checkButtonSource(rel: string, source: string): string[] {
         hits.push(`${rel}: kind the guard can't read`)
       } else {
         const words = wordsOf(parsed, element.opening)
-        if (words.status === "unknown") hits.push(`${rel}: words the guard can't read`)
-        else {
+        // MoreActions draws the words its row was given; they are read there.
+        if (words.status === "unknown" && rel !== MORE_ACTIONS) hits.push(`${rel}: words the guard can't read`)
+        if (words.status === "known") {
           const kind = element.realName === "AddButton" ? "add" : attribute(element, "kind").status === "known"
             ? (attribute(element, "kind") as { status: "known"; value: string }).value
             : ""
@@ -1372,6 +1394,8 @@ export function checkButtonSource(rel: string, source: string): string[] {
       mains += mainsIn(parsed, expr, functions, new Set(), elements)
     }
     if (mains >= 2) hits.push(`${rel}: two main buttons in one area`)
+    const more = attrExpression(element.opening, "more")
+    if (more && !isShared(rel) && moreWords(parsed, more) == null) hits.push(`${rel}: words the guard can't read`)
     const secondary = attrExpression(element.opening, "secondary")
     if (secondary) {
       const groups = secondaryWordGroups(parsed, secondary, functions, new Set())
@@ -1669,6 +1693,7 @@ caught(`export function Page() { return <input type="submit" className="rounded 
 caught(`export function Page() { return <div className="max-w-40"><Button kind="main">Save</Button></div> }`, "wrapper")
 caught(`export function Page() { return <div className="[&>button]:h-8"><Button kind="main">Save</Button></div> }`, "wrapper")
 caught(`export function Page() { const L = "Save person"; return <Button kind="main">{L}</Button> }`, "Save with other")
+caught(`export function Page({ x }) { return <ButtonRow main={<Button kind="main">Save</Button>} more={[{ label: x.words, action: x.go }]} /> }`, "can't read")
 caught(`export function Page() { return <Button kind="secondary">+ Add client</Button> }`, "Add")
 caught(`export const look = "inline-flex min-h-11 rounded-lg border bg-primary px-3"`, "look written", "lib/ui/other-look.ts")
 caught(`export function Page() { return <button type="button">Go</button> }`, "hand-made", "components/shared/broken.tsx")

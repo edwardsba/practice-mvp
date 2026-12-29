@@ -18,7 +18,6 @@ function HiddenFields({ fields }: { fields?: Record<string, string> }) {
 
 export function DocumentPreviewModal({
   title,
-  description,
   pdfBase64,
   onCancel,
   cancelDisabled,
@@ -35,7 +34,6 @@ export function DocumentPreviewModal({
   error,
 }: {
   title: string
-  description: string
   pdfBase64: string
   onCancel: () => void
   cancelDisabled?: boolean
@@ -57,7 +55,6 @@ export function DocumentPreviewModal({
   return (
     <FullSizeView
       title={title}
-      description={description}
       onClose={onCancel}
       closeDisabled={Boolean(cancelDisabled) || anyPending}
       pending={anyPending}
@@ -79,43 +76,17 @@ export function DocumentPreviewModal({
               </Button>
             </form>
           }
-          secondary={[
-            saveAndDownloadFormAction ? (
-              <form key="download" action={saveAndDownloadFormAction}>
-                <HiddenFields fields={hiddenFields} />
-                <Button
-                  kind="secondary"
-                  type="submit"
-                  pending={Boolean(saveAndDownloadPending)}
-                  pendingWords={SAVING}
-                >
-                  {saveAndDownloadLabel}
-                </Button>
-              </form>
-            ) : null,
-            saveAndSendFormAction ? (
-              <form key="send" action={saveAndSendFormAction}>
-                <HiddenFields fields={hiddenFields} />
-                <Button
-                  kind="secondary"
-                  type="submit"
-                  pending={Boolean(saveAndSendPending)}
-                  pendingWords={SAVING}
-                >
-                  {saveAndSendLabel}
-                </Button>
-              </form>
-            ) : null,
-            <Button
-              key="cancel"
-              kind="secondary"
-              type="button"
-              disabled={cancelDisabled}
-              onClick={onCancel}
-            >
+          secondary={
+            <Button kind="secondary" type="button" disabled={cancelDisabled} onClick={onCancel}>
               Cancel
-            </Button>,
-          ]}
+            </Button>
+          }
+          more={[
+            { label: saveAndDownloadLabel, action: saveAndDownloadFormAction, pending: saveAndDownloadPending },
+            { label: saveAndSendLabel, action: saveAndSendFormAction, pending: saveAndSendPending },
+          ].flatMap(({ action, ...item }) =>
+            action ? [{ ...item, action, fields: hiddenFields, pendingWords: SAVING }] : []
+          )}
         />
       }
     >

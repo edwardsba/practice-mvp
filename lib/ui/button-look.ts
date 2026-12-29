@@ -62,13 +62,33 @@ export const overlayCloseLook =
 export const buttonRowLook =
   "flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end"
 
-export const buttonRowMainSlotLook = "order-1 w-full min-w-0 sm:order-3 sm:w-auto [&>*]:w-full sm:[&>*]:w-auto"
+/** A button fills its slot on a phone, also when it has a small form of its own. */
+const fillSlotLook =
+  "[&>*]:w-full sm:[&>*]:w-auto [&>form>[data-shared-button]]:w-full sm:[&>form>[data-shared-button]]:w-auto"
+
+export const buttonRowMainSlotLook = `order-1 w-full min-w-0 sm:order-3 sm:w-auto ${fillSlotLook}`
 
 export const buttonRowSecondarySlotLook =
-  "order-2 flex w-full min-w-0 flex-col gap-2 sm:order-2 sm:w-auto sm:flex-row sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto"
+  `order-2 flex w-full min-w-0 flex-col gap-2 sm:order-2 sm:w-auto sm:flex-row sm:flex-wrap ${fillSlotLook}`
 
 export const buttonRowRemoveSlotLook =
-  "order-3 mt-4 w-full min-w-0 sm:order-1 sm:mt-0 sm:mr-auto sm:w-auto [&>*]:w-full sm:[&>*]:w-auto"
+  `order-3 mt-4 w-full min-w-0 sm:order-1 sm:mt-0 sm:mr-auto sm:w-auto ${fillSlotLook}`
+
+/**
+ * The same row at the foot of a full-size view (BT-12): one line on a phone, so
+ * what is being looked at keeps the height. From 640 px it is the ordinary row.
+ */
+export const oneLineRowLook = "flex min-w-0 flex-row items-center gap-2 sm:flex-wrap sm:justify-end"
+
+export const oneLineMainSlotLook = `order-1 min-w-0 flex-1 sm:order-3 sm:flex-none ${fillSlotLook}`
+
+export const oneLineSecondarySlotLook = `order-2 flex min-w-0 flex-1 gap-2 sm:order-2 sm:flex-none ${fillSlotLook}`
+
+export const moreActionsLook = {
+  stacked: `order-2 flex w-full min-w-0 flex-col gap-2 sm:order-2 sm:w-auto sm:flex-row sm:flex-wrap ${fillSlotLook}`,
+  oneLine: "hidden min-w-0 gap-2 sm:order-1 sm:flex sm:flex-wrap",
+  menu: "order-3 shrink-0 sm:hidden",
+}
 
 export const addButtonWrapLook = "w-full min-w-0"
 

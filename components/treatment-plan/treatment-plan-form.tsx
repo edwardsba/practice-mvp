@@ -352,7 +352,6 @@ export function TreatmentPlanForm({
       {showPreviewModal ? (
         <DocumentPreviewModal
           title="Review treatment plan"
-          description="Review the PDF below before saving."
           pdfBase64={previewState.pdfBase64!}
           onCancel={() => setPreviewDismissed(true)}
           hiddenFields={{ values_json: previewState.valuesJson ?? "" }}

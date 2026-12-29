@@ -221,8 +221,6 @@ async function main() {
   assert.deepEqual(await events(), [
     "client_relationship.created",
     "client_relationship.created",
-    "client_relationship.moved",
-    "client_relationship.moved",
     "client_relationship_block.created",
   ])
   const made = await blocks.createRelationshipBlock({ ...scope, kind: "client_previous" })

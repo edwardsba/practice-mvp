@@ -35,5 +35,5 @@ The log gains entries about clients: ids, times and event names only. No new cli
 - **Wrong records.** A kept history answer named the client as an interview. An approval or approval type that isn't in the practice said it saved; for a type it also removed the other practice's report requirements. Both now say it wasn't found and change nothing.
 - **Missing entries:** changing a relationship while adding a person, and placing existing parents.
 - **Report requirement.** Ticking off an approval's report is now part of finalising it.
-- **The guard** follows each write to its entry by table, not by variable name, and covers raw SQL, Supabase, PDFs, links and views. 35 planted faults.
+- **The guard** follows each write to its entry by table, not by variable name, and covers raw SQL, Supabase, PDFs, links and views. 40 planted faults.
 - **For Ben:** the intake keeps replaced values in the log (Known gaps).

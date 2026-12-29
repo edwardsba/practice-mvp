@@ -378,8 +378,10 @@ export async function finaliseSessionNoteAndDownload(
       entityId: sessionNoteId,
     },
     buffer,
-    filename
+    filename,
+    { thing: "Session note", place: "note" }
   )
+  if ("error" in download) return download
   return { success: true, ...download }
 }
 

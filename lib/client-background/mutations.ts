@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto"
 
 import { and, desc, eq, inArray, isNull } from "drizzle-orm"
 
+import { saveTogether } from "@/lib/save-together"
 import { recordAudit } from "@/lib/audit/record"
 import { answersChangedReload, couldNot } from "@/lib/ui/message-words"
 import {
@@ -289,7 +290,7 @@ export async function ensureFamilyOfOrigin(input: {
   if (!client) return { error: "Client was not found." }
 
   try {
-    await db.transaction(async (tx) => {
+    await saveTogether(async (tx) => {
       const parents = await tx
         .select()
         .from(clientRelationshipRecords)
@@ -379,6 +380,8 @@ export async function ensureFamilyOfOrigin(input: {
             updatedAt: new Date(),
           })
           .where(eq(clientRelationshipRecords.relationshipRecordId, person.relationshipRecordId))
+        // A parent made just now is already recorded as created.
+        if (!parents.includes(person)) continue
         await recordAudit(tx, {
           practiceId: input.practiceId,
           userId: input.userId,
@@ -558,7 +561,7 @@ export async function savePersonalDetails(input: {
   }
 
   try {
-    const identity = await db.transaction(async (tx) => {
+    const identity = await saveTogether(async (tx) => {
       const now = new Date()
       await tx
         .update(clients)
@@ -934,7 +937,7 @@ export async function createEvent(input: {
   const parsed = sanitizeEvent(input.event)
 
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const linkError = await conditionLinkError(tx, input.clientId, input.practiceId, parsed)
       if (linkError) return { error: linkError }
       const grouped = await withConditionGroup(tx, input.clientId, input.practiceId, parsed)
@@ -978,7 +981,7 @@ export async function updateEvent(input: {
   if (!draft.eventRecordId) return { error: "That entry was not found." }
 
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const [existing] = await tx
         .select()
         .from(clientEventRecords)
@@ -1037,7 +1040,7 @@ export async function deleteEvent(input: {
   if (!client) return { error: "Client was not found." }
 
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const [existing] = await tx
         .select()
         .from(clientEventRecords)
@@ -1303,7 +1306,7 @@ export async function updateHistoryIssue(input: {
   const parsed = sanitizeHistoryIssue(input.issue)
   if (!parsed.issueId) return { error: "That issue was not found." }
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const [existing] = await tx
         .select()
         .from(clientHistoryIssues)
@@ -1428,7 +1431,7 @@ export async function startBackgroundInterview(input: {
   if (existing) return { interviewId: existing.clientBackgroundInterviewId }
 
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const answersJson = await latestCompletedAnswers(tx, input.clientId, input.practiceId)
       const [created] = await tx
         .insert(clientBackgroundInterviews)
@@ -1561,7 +1564,7 @@ export async function saveInterviewItemAnswer(input: {
   })
   if (!ownership.ok) return { error: ownership.error }
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const [existing] = await tx
         .select({
           clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId,
@@ -1618,7 +1621,7 @@ export async function saveInterviewAnswersBulk(input: {
   if (!client) return { error: "Client was not found." }
   const supplied = sanitizeInterviewAnswers(input.answers)
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const [existing] = await tx
         .select({
           clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId,
@@ -1684,7 +1687,7 @@ export async function saveInterviewScreening(input: {
   if (!client) return { error: "Client was not found." }
   const screening = sanitizeScreening(input.screening)
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const [existing] = await tx
         .select({ clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId })
         .from(clientBackgroundInterviews)
@@ -1787,7 +1790,7 @@ export async function confirmInterviewSection(input: {
       ])
     : [null, null, null]
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const [existing] = await tx
         .select({
           clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId,
@@ -1838,7 +1841,8 @@ export async function confirmInterviewSection(input: {
           ? await loadStressorsResultById(
               existingInterviewResultId,
               input.clientId,
-              input.practiceId
+              input.practiceId,
+              tx
             )
           : null
         const baseAnswers =
@@ -2248,7 +2252,7 @@ export async function decideInterviewClientAnswer(input: {
   const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
   if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const interview = await inProgressInterviewInTx(tx, input.clientId, input.practiceId)
       if (!interview) return { error: "There is no background interview in progress." }
       const decided = decideClientField({
@@ -2310,8 +2314,7 @@ export async function acceptInterviewClientChangesAndConfirm(input: {
   const confirmFile = await loadInterviewConfirmFile(input.clientId, input.practiceId)
   if (!confirmFile) return { error: "Client was not found." }
   try {
-    return await db
-      .transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
         const interview = await inProgressInterviewInTx(tx, input.clientId, input.practiceId)
         if (!interview) return { error: "There is no background interview in progress." }
         const family = await loadFamily(tx, input.clientId, input.practiceId)
@@ -2442,7 +2445,7 @@ export async function acceptSection5ClientChangesAndConfirm(input: {
     }
 
     const screening = mergeScreeningMirror(sanitizeScreening(interview.screeningJson), prepared.answers)
-    await db.transaction(async (tx) => {
+    await saveTogether(async (tx) => {
       await tx
         .update(clientBackgroundInterviews)
         .set({ answersJson: prepared.answers, screeningJson: screening, updatedAt: new Date() })
@@ -2482,7 +2485,7 @@ export async function markInterviewRelationshipStatusDecision(input: {
   const client = await assertClient(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const interview = await inProgressInterviewInTx(tx, input.clientId, input.practiceId)
       if (!interview) return { error: "There is no background interview in progress." }
       const choice = input.choice ?? "used"
@@ -2681,7 +2684,7 @@ export async function acceptHistoryYnSectionClientChangesAndConfirm(input: {
     if (!finished.ok) return { error: finished.error }
 
     const screening = mergeScreeningMirror(sanitizeScreening(interview.screeningJson), finished.answers)
-    await db.transaction(async (tx) => {
+    await saveTogether(async (tx) => {
       await tx
         .update(clientBackgroundInterviews)
         .set({ answersJson: finished.answers, screeningJson: screening, updatedAt: new Date() })
@@ -2867,7 +2870,7 @@ export async function completeBackgroundInterview(input: {
   if (!client) return { error: "Client was not found." }
 
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const [interview] = await tx
         .select()
         .from(clientBackgroundInterviews)

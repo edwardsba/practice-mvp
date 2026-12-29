@@ -229,20 +229,24 @@ export async function saveTreatmentPlanAndDownload(
     client.firstName
   )
 
+  const download = await pdfToDownload(
+    context,
+    {
+      clientId,
+      eventType: "treatment_plan.pdf_downloaded",
+      entityType: "treatment_plan",
+      entityId: treatmentPlanId,
+    },
+    buffer,
+    filename,
+    { thing: "Treatment plan", place: "plan" }
+  )
+  if ("error" in download) return download
+
   return {
     success: true,
     newPlanId: treatmentPlanId,
-    ...(await pdfToDownload(
-      context,
-      {
-        clientId,
-        eventType: "treatment_plan.pdf_downloaded",
-        entityType: "treatment_plan",
-        entityId: treatmentPlanId,
-      },
-      buffer,
-      filename
-    )),
+    ...download,
   }
 }
 

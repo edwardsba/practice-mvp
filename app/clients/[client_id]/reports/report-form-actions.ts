@@ -507,20 +507,24 @@ export async function finaliseReportAndDownloadAction(
     result.values.snapshot.client.firstName
   )
 
+  const download = await pdfToDownload(
+    context,
+    {
+      clientId,
+      eventType: "report.pdf_downloaded",
+      entityType: "simple_report",
+      entityId: simpleReportId,
+    },
+    buffer,
+    filename,
+    { thing: "Report", place: "report" }
+  )
+  if ("error" in download) return download
+
   return {
     success: true,
     newReportId: simpleReportId,
-    ...(await pdfToDownload(
-      context,
-      {
-        clientId,
-        eventType: "report.pdf_downloaded",
-        entityType: "simple_report",
-        entityId: simpleReportId,
-      },
-      buffer,
-      filename
-    )),
+    ...download,
   }
 }
 

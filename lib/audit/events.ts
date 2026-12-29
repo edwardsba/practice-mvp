@@ -205,7 +205,7 @@ export const AUDIT_ONCE_MINUTES = 30
 
 const EMAIL_ADDRESS = /[^\s@<>()"',;:]+@[^\s@<>()"',;:]+/g
 
-/** A mail service can repeat the address in its error. The log never keeps it. */
+/** A mail service can repeat the address in its error. It is taken out here. */
 export function auditDetailsToStore(details: AuditDetails | undefined): AuditDetails | null {
   if (!details || Object.keys(details).length === 0) return null
   return details.error

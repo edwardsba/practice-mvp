@@ -79,7 +79,7 @@ const RECORDED_ELSEWHERE: Record<string, string> = {
 }
 
 const WRITES = new Set(["insert", "update", "delete"])
-const RAW_WRITE = /\b(insert\s+into|delete\s+from|update\s+["\w.]+\s+set)\b/i
+const RAW_WRITE = /\b(insert\s+into|delete\s+from|update\s+(["\w.]+|\$\{[^}]*\})\s+set)\b/i
 
 /** Names a file gives to the tables: imported, renamed, or behind a namespace. */
 function tableNames(parsed: ParsedSource): { names: Set<string>; spaces: Set<string> } {
@@ -128,12 +128,21 @@ function findWrites(parsed: ParsedSource): Write[] {
   return found
 }
 
+/** forEach doesn't wait, so an entry made in it may come after the save. */
+function inForEach(node: ts.Node, within: ts.Node): boolean {
+  for (let at = node.parent; at && at !== within.parent; at = at.parent) {
+    if (ts.isCallExpression(at) && /\.forEach$/.test(at.expression.getText())) return true
+  }
+  return false
+}
+
 function awaitedRecord(node: ts.Node): boolean {
   let found = false
   visit(node, (child) => {
     if (
       ts.isCallExpression(child) &&
       RECORDERS.has(child.expression.getText()) &&
+      !inForEach(child, node) &&
       (ts.isAwaitExpression(child.parent) || ts.isReturnStatement(child.parent))
     ) {
       found = true
@@ -250,7 +259,7 @@ function downloadFaults(rel: string, source: string, used: Set<string>): string[
     for (const statement of parsed.sf.statements) {
       if (!ts.isFunctionDeclaration(statement) || statement.name?.text === "pdfToPreview") continue
       const first = statement.body?.statements[0]?.getText() ?? ""
-      if (!first.startsWith("await recordDownload(")) {
+      if (!/^(try \{\s*)?await recordDownload\(/.test(first)) {
         faults.push(`${rel}: ${statement.name?.text} hands over a PDF before recording it`)
       }
     }
@@ -258,6 +267,9 @@ function downloadFaults(rel: string, source: string, used: Set<string>): string[
   }
   if (/\brecordDownload\b/.test(source) && rel !== OPENED) {
     faults.push(`${rel}: records a download itself; use lib/pdf/send-pdf.ts`)
+  }
+  if (/^app\/api\//.test(rel) && /new (Next)?Response\(/.test(source)) {
+    faults.push(`${rel}: answers with its own file; use lib/pdf/send-pdf.ts`)
   }
   if (/createSignedUrls?\b|getPublicUrl\b/.test(source)) {
     faults.push(`${rel}: links to a stored file, so its download can't be recorded`)
@@ -314,6 +326,13 @@ function viewFaults(rel: string, source: string, view: (typeof PAGE_VIEWS)[keyof
   if (!ts.isExpressionStatement(holder) || !ts.isBlock(holder.parent) || !ts.isFunctionDeclaration(holder.parent.parent)) {
     faults.push(`${rel}: records the view only sometimes`)
   }
+  const page = holder.parent?.parent
+  visit(parsed.sf, (node) => {
+    if (!ts.isReturnStatement(node) || node.getStart() > call!.getStart()) return
+    let at: ts.Node = node.parent
+    while (at.parent && !ts.isFunctionLike(at)) at = at.parent
+    if (at === page) faults.push(`${rel}: can show the page before recording it`)
+  })
   const aboutClient = field("entityType") === `"client"`
   if (!/(^|\.)clientId$/.test(field("clientId")) || /(^|\.)clientId$/.test(field("entityId")) !== aboutClient) {
     faults.push(`${rel}: the client and the record are mixed up`)
@@ -347,6 +366,8 @@ const broken: Array<[string, string]> = [
   ["a renamed table", `import { claims as c } from "@/db/schema"\nexport async function save(q) { await q.delete(c) }`],
   ["a namespace", `import * as s from "@/db/schema"\nexport async function save(q) { await q.delete(s.claims) }`],
   ["raw SQL", FN("await db.execute(sql`update claims set x = 1`)")],
+  ["raw SQL on a table", FN("await db.execute(sql`update ${claims} set x = 1`)")],
+  ["entries in a forEach", SAVE(`await tx.update(claims).set({}); rows.forEach(async (r) => { await recordAudit(tx, r) })`)],
   ["raw SQL insert", FN("await db.execute(sql`insert into claims values (1)`)")],
   ["Supabase", FN(`await supabase.from("clients").update({})`)],
   ["a stored file", FN(`await supabase.storage.from("b").remove(["p"])`)],
@@ -392,6 +413,7 @@ const brokenViews: Array<[string, string, Parameters<typeof viewFaults>[2]]> = [
   ["the wrong event", PAGE(VIEW), "session_note.viewed"],
   ["a view that isn't listed", PAGE(VIEW), { notRecorded: "list" }],
   ["before a way out", PAGE(`${VIEW}\nif (!x) notFound()`), "report.viewed"],
+  ["a page shown first", PAGE(`if (draft) return 1\n${VIEW}`), "report.viewed"],
   ["on one branch", PAGE(`if (x) { ${VIEW} }`), "report.viewed"],
   ["swapped ids", PAGE(VIEW.replace("clientId,", "clientId: reportId,").replace("entityId: reportId", "entityId: clientId")), "report.viewed"],
 ]

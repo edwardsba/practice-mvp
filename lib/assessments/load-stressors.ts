@@ -38,12 +38,13 @@ export type LoadedStressorsResult = {
  * of assessment instances by checking assessment_access_links.submitted_at.
  */
 export async function loadCompletedByForInstances(
-  instanceIds: string[]
+  instanceIds: string[],
+  tx: Pick<typeof db, "select"> = db
 ): Promise<Map<string, StressorsCompletedBy>> {
   const map = new Map<string, StressorsCompletedBy>()
   if (instanceIds.length === 0) return map
 
-  const links = await db
+  const links = await tx
     .select({
       assessmentInstanceId: assessmentAccessLinks.assessmentInstanceId,
       submittedAt: assessmentAccessLinks.submittedAt,
@@ -80,12 +81,13 @@ export async function loadCompletedByForInstance(
 async function loadAnswersByInstanceId(
   clientId: string,
   practiceId: string,
-  instanceIds: string[]
+  instanceIds: string[],
+  tx: Pick<typeof db, "select"> = db
 ): Promise<Map<string, FormAnswers>> {
   const map = new Map<string, FormAnswers>()
   if (instanceIds.length === 0) return map
 
-  const responseRows = await db
+  const responseRows = await tx
     .select({
       assessmentInstanceId: assessmentResponses.assessmentInstanceId,
       elementKey: assessmentElements.elementKey,
@@ -234,9 +236,10 @@ export async function loadLatestClientStressorsResult(
 export async function loadStressorsResultById(
   assessmentResultId: string,
   clientId: string,
-  practiceId: string
+  practiceId: string,
+  tx: Pick<typeof db, "select"> = db
 ): Promise<LoadedStressorsResult | null> {
-  const [row] = await db
+  const [row] = await tx
     .select({
       assessmentResultId: assessmentResults.assessmentResultId,
       assessmentInstanceId: assessmentResults.assessmentInstanceId,
@@ -270,8 +273,8 @@ export async function loadStressorsResultById(
   if (!row) return null
 
   const [answersByInstance, completedByMap] = await Promise.all([
-    loadAnswersByInstanceId(clientId, practiceId, [row.assessmentInstanceId]),
-    loadCompletedByForInstances([row.assessmentInstanceId]),
+    loadAnswersByInstanceId(clientId, practiceId, [row.assessmentInstanceId], tx),
+    loadCompletedByForInstances([row.assessmentInstanceId], tx),
   ])
 
   return {

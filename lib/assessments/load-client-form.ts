@@ -4,7 +4,6 @@ import {
   assessmentAccessLinks,
   assessmentDefinitions,
   assessmentInstances,
-  auditEvents,
   claimTypes,
   claims,
   clientBackgrounds,
@@ -12,6 +11,7 @@ import {
   clients,
   practices,
 } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { loadCurrentAgreementVersion } from "@/lib/agreement/load"
 import type { AgreementBlock } from "@/lib/agreement/types"
 import { buildIntakePrefill } from "@/lib/assessments/intake-prefill"
@@ -121,8 +121,9 @@ export async function loadClientFormForToken(
           )
         )
 
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId: accessLink.practiceId,
+        userId: null,
         clientId: accessLink.clientId,
         eventType: "assessment_link.opened",
         entityType: "assessment_access_link",

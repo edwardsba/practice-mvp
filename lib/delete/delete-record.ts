@@ -5,7 +5,7 @@
  * After a record is removed, this returns success or throws so the transaction is undone.
  */
 
-import { auditEvents } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { db } from "@/lib/db"
 import { DELETE_RULES } from "@/lib/delete/delete-rules"
 import type { DeleteKind } from "@/lib/delete/delete-kinds"
@@ -106,16 +106,15 @@ export async function deleteRecord(
           ...(input.deletionReason ? { deletionReason: input.deletionReason } : {}),
           ...(removed.restoredVersionId ? { restoredVersionId: removed.restoredVersionId } : {}),
         }
-      : null
+      : undefined
 
-  await tx.insert(auditEvents).values({
+  await recordAudit(tx, {
     practiceId: input.practiceId,
     userId: input.userId,
     clientId: walked.found.clientId,
-    eventType: rule.audit.eventType,
-    entityType: rule.audit.entityType,
+    ...rule.audit,
     entityId: walked.found.id,
-    actorMetadataJson: metadata,
+    details: metadata,
   })
 
   return { success: true, clientId: walked.found.clientId }

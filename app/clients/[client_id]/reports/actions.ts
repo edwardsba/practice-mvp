@@ -9,7 +9,6 @@ import {
   assessmentInstances,
   assessmentResults,
   appointments,
-  auditEvents,
   clients,
   fundingApprovalReportLinks,
   fundingApprovalTypeReports,

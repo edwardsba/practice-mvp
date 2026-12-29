@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { ClientBackgroundPage } from "@/components/client-background/client-background-page"
 import { StartBackgroundInterviewButton } from "@/components/client-background/start-background-interview-button"
 import { clients } from "@/db/schema"
+import { recordView } from "@/lib/audit/record-opened"
 import { getReferralFundingCardData } from "@/lib/actions/funding"
 import {
   loadLatestClientStressorsResult,
@@ -191,6 +192,13 @@ export default async function ClientBackgroundRoute({
       latestClientStressorsAnswers: latestClientStressors?.answers ?? null,
     })
   }
+
+  recordView(context, {
+    clientId,
+    eventType: "client_background.viewed",
+    entityType: "client",
+    entityId: clientId,
+  })
 
   return (
     <AppShell>

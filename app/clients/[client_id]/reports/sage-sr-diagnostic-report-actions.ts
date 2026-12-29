@@ -1,11 +1,12 @@
 "use server"
 
+import { recordAudit } from "@/lib/audit/record"
 import { UserMessage } from "@/lib/ui/user-message"
 import { and, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { auditEvents, clients, sageSrDiagnosticReports } from "@/db/schema"
+import { clients, sageSrDiagnosticReports } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { todayDateString } from "@/lib/appointments/format"
@@ -161,7 +162,7 @@ export async function saveSageDiagnosticReportDraftAction(
       throw new UserMessage(couldNot("create", "the diagnostic report"))
     }
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId: context.practiceId,
       userId: context.userId,
       clientId,
@@ -245,7 +246,7 @@ export async function finaliseSageDiagnosticReportAction(
         )
       )
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId: context.practiceId,
       userId: context.userId,
       clientId,

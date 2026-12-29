@@ -1,3 +1,4 @@
+import { recordAudit } from "@/lib/audit/record"
 import { InternalError } from "@/lib/ui/user-message"
 import "server-only"
 
@@ -7,7 +8,6 @@ import {
   assessmentInstances,
   assessmentResponses,
   assessmentResults,
-  auditEvents,
 } from "@/db/schema"
 import type { FormResponseRow } from "@/lib/assessments/form-rules"
 import type { LoadedFormDefinition } from "@/lib/assessments/load-form-definition"
@@ -103,7 +103,7 @@ export async function persistNewPractitionerAssessmentInTx(
         assessmentResultId: assessmentResults.assessmentResultId,
       })
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId: input.practiceId,
       userId: input.userId,
       clientId: input.clientId,
@@ -112,7 +112,7 @@ export async function persistNewPractitionerAssessmentInTx(
       entityId: instance.assessmentInstanceId,
     })
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId: input.practiceId,
       userId: input.userId,
       clientId: input.clientId,
@@ -142,7 +142,7 @@ export async function persistNewPractitionerAssessmentInTx(
       assessmentResultId: assessmentResults.assessmentResultId,
     })
 
-  await tx.insert(auditEvents).values({
+  await recordAudit(tx, {
     practiceId: input.practiceId,
     userId: input.userId,
     clientId: input.clientId,
@@ -222,7 +222,7 @@ export async function persistEditPractitionerAssessmentInTx(
     .set({ updatedAt: now })
     .where(eq(assessmentInstances.assessmentInstanceId, input.instanceId))
 
-  await tx.insert(auditEvents).values({
+  await recordAudit(tx, {
     practiceId: input.practiceId,
     userId: input.userId,
     clientId: input.clientId,

@@ -1,11 +1,12 @@
 "use server"
 
+import { recordAudit, recordAuditOnce } from "@/lib/audit/record"
 import { UserMessage } from "@/lib/ui/user-message"
 import { and, asc, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { appointments, auditEvents, clients, sessionNotes } from "@/db/schema"
+import { appointments, clients, sessionNotes } from "@/db/schema"
 import { loadAppointmentForPractice } from "@/lib/appointments/load"
 import { couldNot, enter, savedButPdfFailed } from "@/lib/ui/message-words"
 import {
@@ -79,7 +80,7 @@ export async function createDraftSessionNote(
 
     sessionNoteId = note.sessionNoteId
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId: context.practiceId,
       userId: context.userId,
       clientId,
@@ -135,18 +136,29 @@ export async function updateSessionNoteNotes(
   }
 
   try {
-    await db
-      .update(sessionNotes)
-      .set({
-        practitionerNotes: notes.trim() || null,
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(sessionNotes.sessionNoteId, sessionNoteId),
-          eq(sessionNotes.practiceId, context.practiceId)
+    await db.transaction(async (tx) => {
+      await tx
+        .update(sessionNotes)
+        .set({
+          practitionerNotes: notes.trim() || null,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(sessionNotes.sessionNoteId, sessionNoteId),
+            eq(sessionNotes.practiceId, context.practiceId)
+          )
         )
-      )
+      // The notes save as they are typed, so one sitting counts once.
+      await recordAuditOnce(tx, {
+        practiceId: context.practiceId,
+        userId: context.userId,
+        clientId: note.clientId,
+        eventType: "session_note.updated",
+        entityType: "session_note",
+        entityId: sessionNoteId,
+      })
+    })
   } catch {
     return { error: couldNot("save", "the notes") }
   }
@@ -192,7 +204,7 @@ export async function updateSessionNoteDateTime(
           )
         )
 
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId: context.practiceId,
         userId: context.userId,
         clientId: note.clientId,
@@ -265,7 +277,7 @@ export async function finaliseSessionNote(
           )
         )
 
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId: context.practiceId,
         userId: context.userId,
         clientId: note.clientId,
@@ -320,7 +332,7 @@ export async function finaliseSessionNoteAndDownload(
             )
           )
 
-        await tx.insert(auditEvents).values({
+        await recordAudit(tx, {
           practiceId: context.practiceId,
           userId: context.userId,
           clientId: note.clientId,

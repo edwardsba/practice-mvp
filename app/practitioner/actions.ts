@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { practitionerProfiles } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { getMemberships } from "@/lib/actions/practitioner-practice"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
@@ -93,27 +94,37 @@ export async function updatePractitionerProfile(
     return { error: "Calendar start time must be before end time." }
   }
 
-  await db
-    .update(practitionerProfiles)
-    .set({
-      title,
-      firstName,
-      preferredName,
-      lastName,
-      registrationNumber,
-      registrationBody,
-      phone,
-      email,
-      reportSignature,
-      reportIntroduction,
-      calendarStartTime,
-      calendarEndTime,
-      calendarIntervalMinutes,
-      updatedAt: new Date(),
+  await db.transaction(async (tx) => {
+    await tx
+      .update(practitionerProfiles)
+      .set({
+        title,
+        firstName,
+        preferredName,
+        lastName,
+        registrationNumber,
+        registrationBody,
+        phone,
+        email,
+        reportSignature,
+        reportIntroduction,
+        calendarStartTime,
+        calendarEndTime,
+        calendarIntervalMinutes,
+        updatedAt: new Date(),
+      })
+      .where(
+        eq(practitionerProfiles.practitionerProfileId, context.practitionerProfileId)
+      )
+    await recordAudit(tx, {
+      practiceId: context.practiceId,
+      userId: context.userId,
+      clientId: null,
+      eventType: "practitioner.updated",
+      entityType: "practitioner",
+      entityId: context.practitionerProfileId,
     })
-    .where(
-      eq(practitionerProfiles.practitionerProfileId, context.practitionerProfileId)
-    )
+  })
 
   revalidatePath("/practitioner")
   revalidatePath("/practitioner/edit")

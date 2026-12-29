@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm"
 
-import { auditEvents, clientEmergencyContacts } from "@/db/schema"
+import { clientEmergencyContacts } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import type { EmergencyContactInput } from "@/lib/crisis-plans/types"
 import { db } from "@/lib/db"
 
@@ -50,7 +51,7 @@ export async function syncEmergencyContacts(
       )
 
     for (const contactId of removeIds) {
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId,
         userId,
         clientId,
@@ -86,7 +87,7 @@ export async function syncEmergencyContacts(
         .returning({ contactId: clientEmergencyContacts.contactId })
 
       if (updated) {
-        await tx.insert(auditEvents).values({
+        await recordAudit(tx, {
           practiceId,
           userId,
           clientId,
@@ -107,7 +108,7 @@ export async function syncEmergencyContacts(
       })
       .returning({ contactId: clientEmergencyContacts.contactId })
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId,
       userId,
       clientId,

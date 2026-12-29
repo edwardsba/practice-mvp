@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm"
 
-import { auditEvents, crisisPlans } from "@/db/schema"
+import { crisisPlans } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { db } from "@/lib/db"
 import { formValuesToDbColumns } from "@/lib/crisis-plans/parse-form"
 import { loadCrisisPlanForPractice } from "@/lib/crisis-plans/load"
@@ -52,7 +53,7 @@ export async function commitCrisisPlan({
 
       newPlanId = plan.crisisPlanId
 
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId,
         userId,
         clientId,
@@ -113,7 +114,7 @@ export async function commitCrisisPlan({
 
     newPlanId = plan.crisisPlanId
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId,
       userId,
       clientId,

@@ -1,3 +1,4 @@
+import { recordView } from "@/lib/audit/record-opened"
 import { emptyList } from "@/lib/ui/message-words"
 import { EmptyLine } from "@/components/shared/messages"
 import Link from "next/link"
@@ -84,6 +85,13 @@ export default async function TreatmentPlanViewPage({
   )
 
   const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
+
+  recordView(context, {
+    clientId,
+    eventType: "treatment_plan.viewed",
+    entityType: "treatment_plan",
+    entityId: planId,
+  })
 
   return (
     <AppShell>

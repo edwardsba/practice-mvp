@@ -7,7 +7,9 @@
 import { and, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 
-import { auditEvents, clientBackgroundInterviews } from "@/db/schema"
+import { clientBackgroundInterviews } from "@/db/schema"
+import type { AuditEventKind } from "@/lib/audit/events"
+import { recordAudit } from "@/lib/audit/record"
 import {
   sanitizeInterviewAnswers,
   setClientDecision,
@@ -24,8 +26,19 @@ export type SavedChange = {
   recordId: string
   restore: ClientDecisionRestore
   entityId?: string
-  entityType?: string
 }
+
+/** What a decision on a client's answer is recorded as. */
+type DecisionAudit = Extract<
+  AuditEventKind,
+  {
+    eventType:
+      | "intake_item.linked"
+      | "intake_item.dismissed"
+      | "client_background_interview.client_answer_used"
+      | "client_background_interview.client_answer_kept"
+  }
+>
 
 export async function saveClientDecision(input: {
   clientId: string
@@ -33,12 +46,10 @@ export async function saveClientDecision(input: {
   userId: string
   fieldKey: string
   choice: "used" | "kept"
-  eventType: string
-  entityType: string
   entityId: string
   fallback: string
   change?: (tx: SaveTx, answers: InterviewAnswersJson) => Promise<SavedChange>
-}): Promise<{ error?: string; answers?: InterviewAnswersJson; alreadyDecided?: boolean }> {
+} & DecisionAudit): Promise<{ error?: string; answers?: InterviewAnswersJson; alreadyDecided?: boolean }> {
   try {
     const saved = await db.transaction(async (tx) => {
       const [interview] = await tx
@@ -66,7 +77,6 @@ export async function saveClientDecision(input: {
       const at = new Date().toISOString()
       let answers: InterviewAnswersJson
       let entityId = input.entityId
-      let entityType = input.entityType
       if (input.choice === "kept") {
         answers = setClientDecision(current, input.fieldKey, "kept", at)
       } else {
@@ -80,7 +90,6 @@ export async function saveClientDecision(input: {
           changed.restore
         )
         entityId = changed.entityId ?? changed.recordId
-        entityType = changed.entityType ?? input.entityType
       }
 
       await tx
@@ -92,12 +101,8 @@ export async function saveClientDecision(input: {
             interview.clientBackgroundInterviewId
           )
         )
-      await tx.insert(auditEvents).values({
-        practiceId: input.practiceId,
-        clientId: input.clientId,
-        userId: input.userId,
-        eventType: input.eventType,
-        entityType,
+      await recordAudit(tx, {
+        ...input,
         entityId,
       })
       return { answers }

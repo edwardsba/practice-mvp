@@ -32,6 +32,7 @@ import {
   simpleReports,
   treatmentPlans,
 } from "@/db/schema"
+import type { AuditEventKind } from "@/lib/audit/events"
 import { cascadeDeleteAppointment, getAppointmentCascadeSummary } from "@/lib/appointments/cascade-delete"
 import { toEvent } from "@/lib/client-background/map"
 import { sanitizeMedicationSupervision } from "@/lib/client-background/medication"
@@ -78,7 +79,7 @@ export type DeleteRule = {
   remove: "hidden" | "erased"
   goesWith: string[]
   takeAway: (tx: DeleteTx, record: FoundRecord) => Promise<{ restoredVersionId?: string }>
-  audit: { eventType: string; entityType: string }
+  audit: Extract<AuditEventKind, { eventType: `${string}.deleted` }>
 }
 
 const ACTIVE_APPROVAL_STATUS = APPROVAL_STATUSES[0]

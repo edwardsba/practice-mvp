@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
 import { crisisPlans } from "@/db/schema"
+import { recordDownload } from "@/lib/audit/record-opened"
 import { getPractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { buildCrisisPlanFilename } from "@/lib/crisis-plan/filename"
@@ -68,6 +69,13 @@ export async function GET(
       { status: 500 }
     )
   }
+
+  await recordDownload(context, {
+    clientId: plan.clientId,
+    eventType: "crisis_plan.pdf_downloaded",
+    entityType: "crisis_plan",
+    entityId: planId,
+  })
 
   return new NextResponse(new Uint8Array(pdfBuffer), {
     headers: {

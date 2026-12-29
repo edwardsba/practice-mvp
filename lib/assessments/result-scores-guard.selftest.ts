@@ -30,6 +30,7 @@ const RESULTS_PARTS = new Set([
   "PageBody",
   "ResultHeader",
   "ResultSummaryBox",
+  "ResultInstructions",
   "AnswerSections",
   "CardEditLink",
   "Link",
@@ -78,9 +79,18 @@ function testsOneAssessment(rel: string, source: string): string[] {
   return faults
 }
 
+/** The cards of a result, in the order every result shows them (AT-23, AT-28). */
+const RESULT_CARDS = ["ResultHeader", "ResultSummaryBox", "ResultInstructions", "AnswerSections"]
+
 function resultsPageFaults(source: string): string[] {
   const parsed = parseSource(RESULTS_PAGE, source)
   const faults = testsOneAssessment(RESULTS_PAGE, source)
+  const cards = collectJsxElements(parsed)
+    .map((element) => element.localName)
+    .filter((name) => RESULT_CARDS.includes(name))
+  if (cards.join() !== RESULT_CARDS.join()) {
+    faults.push(`${RESULTS_PAGE}: cards must be ${RESULT_CARDS.join(", ")}, in that order`)
+  }
   for (const element of collectJsxElements(parsed)) {
     if (!RESULTS_PARTS.has(element.localName)) {
       faults.push(`${RESULTS_PAGE}: draws <${element.localName}> itself`)
@@ -147,6 +157,8 @@ const caught: Array<[string, string[]]> = [
   ["a branch on a template", plant(summary, `{result.template !== "imported" ? ${summary} : null}`)],
   ["a table", plant(summary, "<table />")],
   ["its own card", plant(summary, "<SectionCard />")],
+  ["no Instructions card", plant("<ResultInstructions instructions={result.instructions} />", "")],
+  ["cards out of order", plant(summary, `<ResultInstructions instructions={result.instructions} />${summary}`)],
   ["a branch in the loader", testsOneAssessment(RESULTS_LOADER, `if (result.assessmentCode === "PSF") load()`)],
   ["a copied code in the loader", testsOneAssessment(RESULTS_LOADER, `const code = result.assessmentCode; if (code === "PSF") load()`)],
   ["a look-up by template", testsOneAssessment(RESULTS_PAGE, `const View = layouts[result.template]`)],

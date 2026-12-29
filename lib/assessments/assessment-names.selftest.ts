@@ -8,8 +8,10 @@ import {
   clientFacingNameOf,
   formalNameOf,
   nicknameOf,
+  resultInstructionsOf,
   templateLabelOf,
 } from "@/lib/assessments/assessment-names"
+import { TB1_NAMES_BY_CODE } from "@/db/tb1-assessment-names"
 
 function check(label: string, actual: unknown, expected: unknown) {
   assert.deepEqual(actual, expected, label)
@@ -98,3 +100,34 @@ check(
 )
 
 console.log("assessment-names.selftest.ts: ok")
+
+// AT-28: the type decides whether a result shows the instructions.
+const words = "Over the last 2 weeks"
+check(
+  "a questionnaire's result shows its instructions",
+  resultInstructionsOf({ template: "questionnaire", instructions: ` ${words} ` }),
+  words
+)
+for (const template of ["practitioner_assessment", "client_form", "imported", "unknown"]) {
+  check(
+    `a ${template} result never shows instructions`,
+    resultInstructionsOf({ template, instructions: words }),
+    null
+  )
+}
+check(
+  "blank instructions show nothing",
+  [null, undefined, "  "].map((instructions) =>
+    resultInstructionsOf({ template: "questionnaire", instructions })
+  ),
+  [null, null, null]
+)
+// Every questionnaire has instructions. ASQ is a known gap until Ben settles
+// its wording (29 Dec 2026); take it out of this list when it has some.
+check(
+  "the only questionnaire with no instructions is ASQ",
+  Object.entries(TB1_NAMES_BY_CODE)
+    .filter(([, row]) => row.template === "questionnaire" && !row.instructions?.trim())
+    .map(([code]) => code),
+  ["ASQ"]
+)

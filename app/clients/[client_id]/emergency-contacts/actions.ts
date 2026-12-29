@@ -3,7 +3,8 @@
 import { and, eq, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 
-import { auditEvents, clientEmergencyContacts } from "@/db/schema"
+import { clientEmergencyContacts } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { verifyClientInPractice } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
@@ -76,7 +77,7 @@ export async function createEmergencyContact(
       })
       .returning({ contactId: clientEmergencyContacts.contactId })
 
-    await db.insert(auditEvents).values({
+    await recordAudit(db, {
       practiceId: context.practiceId,
       userId: context.userId,
       clientId,
@@ -133,7 +134,7 @@ export async function updateEmergencyContact(
     return { error: "Emergency contact not found." }
   }
 
-  await db.insert(auditEvents).values({
+  await recordAudit(db, {
     practiceId: context.practiceId,
     userId: context.userId,
     clientId,

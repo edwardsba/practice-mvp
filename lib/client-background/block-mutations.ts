@@ -2,7 +2,8 @@ import "server-only"
 
 import { and, asc, eq } from "drizzle-orm"
 
-import { auditEvents, clientBackgrounds, clientRelationshipBlocks, clientRelationshipRecords, clients } from "@/db/schema"
+import { clientBackgrounds, clientRelationshipBlocks, clientRelationshipRecords, clients } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { db } from "@/lib/db"
 import { flexibleRangeError } from "@/lib/dates/range"
 import { toBlockAnswers, toClientRelationshipStatus, toRelationship, toRelationshipBlock } from "@/lib/client-background/map"
@@ -89,17 +90,6 @@ export async function loadBlockEditorState(clientId: string, practiceId: string)
   }
 }
 
-async function writeAudit(scope: Scope, eventType: string, entityType: string, entityId: string) {
-  await db.insert(auditEvents).values({
-    practiceId: scope.practiceId,
-    userId: scope.userId,
-    clientId: scope.clientId,
-    eventType,
-    entityType,
-    entityId,
-  })
-}
-
 async function writeAnswers(scope: Scope, answers: RelationshipBlockAnswers) {
   const values = {
     previousRelationships: answers.previousRelationships || null,
@@ -115,15 +105,27 @@ async function writeAnswers(scope: Scope, answers: RelationshipBlockAnswers) {
     .where(eq(clientBackgrounds.clientId, scope.clientId))
     .limit(1)
   if (existing && existing.practiceId !== scope.practiceId) return
-  if (!existing) {
-    const [created] = await db
-      .insert(clientBackgrounds)
-      .values({ clientId: scope.clientId, practiceId: scope.practiceId, ...values })
-      .returning({ id: clientBackgrounds.clientBackgroundId })
-    await writeAudit(scope, "client_background.created", "client_background", created.id)
-    return
-  }
-  await db.update(clientBackgrounds).set(values).where(eq(clientBackgrounds.clientBackgroundId, existing.id))
+  await db.transaction(async (tx) => {
+    const [saved] = existing
+      ? await tx
+          .update(clientBackgrounds)
+          .set(values)
+          .where(eq(clientBackgrounds.clientBackgroundId, existing.id))
+          .returning({ id: clientBackgrounds.clientBackgroundId })
+      : await tx
+          .insert(clientBackgrounds)
+          .values({ clientId: scope.clientId, practiceId: scope.practiceId, ...values })
+          .returning({ id: clientBackgrounds.clientBackgroundId })
+    if (!saved) return
+    await recordAudit(tx, {
+      practiceId: scope.practiceId,
+      userId: scope.userId,
+      clientId: scope.clientId,
+      eventType: existing ? "client_background.updated" : "client_background.created",
+      entityType: "client_background",
+      entityId: saved.id,
+    })
+  })
 }
 
 async function setAnswerFor(scope: Scope, key: keyof RelationshipBlockAnswers, value: BlockAnswer | "") {
@@ -343,7 +345,7 @@ export async function saveRelationshipPersonDraft(input: SaveRelationshipPersonD
           .returning()
         blockId = created.relationshipBlockId
         createdBlockId = created.relationshipBlockId
-        await tx.insert(auditEvents).values({
+        await recordAudit(tx, {
           practiceId: input.practiceId,
           userId: input.userId,
           clientId: input.clientId,
@@ -455,7 +457,7 @@ export async function saveRelationshipPersonDraft(input: SaveRelationshipPersonD
       })
       .returning()
     createdMemberId = createdPerson.relationshipRecordId
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId: input.practiceId,
       userId: input.userId,
       clientId: input.clientId,
@@ -558,7 +560,14 @@ export async function createUnplacedPerson(input: CreateUnplacedPersonInput) {
       placementReview: "unplaced",
     })
     .returning()
-  await writeAudit(input, "client_relationship.created", "client_relationship", created.relationshipRecordId)
+  await recordAudit(db, {
+    practiceId: input.practiceId,
+    userId: input.userId,
+    clientId: input.clientId,
+    eventType: "client_relationship.created",
+    entityType: "client_relationship",
+    entityId: created.relationshipRecordId,
+  })
   return {
     ...(await loadBlockEditorState(input.clientId, input.practiceId)),
     createdMemberId: created.relationshipRecordId,
@@ -601,7 +610,14 @@ export async function createRelationshipBlock(input: Scope & {
       displayOrder: siblings.reduce((max, block) => Math.max(max, block.displayOrder), -1) + 1,
     })
     .returning()
-  await writeAudit(input, "client_relationship_block.created", "client_relationship_block", created.relationshipBlockId)
+  await recordAudit(db, {
+    practiceId: input.practiceId,
+    userId: input.userId,
+    clientId: input.clientId,
+    eventType: "client_relationship_block.created",
+    entityType: "client_relationship_block",
+    entityId: created.relationshipBlockId,
+  })
   const key = answerKeyForBlock(toRelationshipBlock(created))
   if (key) await setAnswerFor(input, key, "yes")
   return loadBlockEditorState(input.clientId, input.practiceId)
@@ -674,6 +690,14 @@ export async function updateRelationshipBlock(input: Scope & { block: unknown })
         })
       }
     }
+    await recordAudit(tx, {
+      practiceId: input.practiceId,
+      userId: input.userId,
+      clientId: input.clientId,
+      eventType: "client_relationship_block.updated",
+      entityType: "client_relationship_block",
+      entityId: existing.relationshipBlockId,
+    })
   })
   return loadBlockEditorState(input.clientId, input.practiceId)
 }
@@ -706,7 +730,14 @@ async function unplaceMembersOfBlock(scope: Scope, relationshipBlockId: string) 
       )
     )
   for (const member of members) {
-    await writeAudit(scope, "client_relationship.unplaced", "client_relationship", member.relationshipRecordId)
+    await recordAudit(db, {
+      practiceId: scope.practiceId,
+      userId: scope.userId,
+      clientId: scope.clientId,
+      eventType: "client_relationship.unplaced",
+      entityType: "client_relationship",
+      entityId: member.relationshipRecordId,
+    })
   }
 }
 
@@ -719,7 +750,14 @@ export async function deleteRelationshipBlock(input: Scope & { relationshipBlock
   await db
     .delete(clientRelationshipBlocks)
     .where(eq(clientRelationshipBlocks.relationshipBlockId, existing.relationshipBlockId))
-  await writeAudit(input, "client_relationship_block.deleted", "client_relationship_block", existing.relationshipBlockId)
+  await recordAudit(db, {
+    practiceId: input.practiceId,
+    userId: input.userId,
+    clientId: input.clientId,
+    eventType: "client_relationship_block.deleted",
+    entityType: "client_relationship_block",
+    entityId: existing.relationshipBlockId,
+  })
   const key = answerKeyForBlock(block)
   if (key) await refreshAnswer(input, key)
   return loadBlockEditorState(input.clientId, input.practiceId)
@@ -782,7 +820,14 @@ export async function addBlockMember(input: Scope & { relationshipBlockId: strin
       caregiverRelationship: input.role === "caregiver" ? siblingType || null : null,
     })
     .returning()
-  await writeAudit(input, "client_relationship.created", "client_relationship", created.relationshipRecordId)
+  await recordAudit(db, {
+    practiceId: input.practiceId,
+    userId: input.userId,
+    clientId: input.clientId,
+    eventType: "client_relationship.created",
+    entityType: "client_relationship",
+    entityId: created.relationshipRecordId,
+  })
   if (input.role === "child") {
     await db
       .update(clientRelationshipBlocks)
@@ -811,31 +856,41 @@ export async function updateBlockMember(input: Scope & { relationship: unknown }
   }
   const kind = block ? toRelationshipBlock(block).kind : "biological_parents"
   const legacy = role ? legacyRoleForMember(kind, role, roleType ?? "") : existing.relationshipToClient
-  await db
-    .update(clientRelationshipRecords)
-    .set({
-      relationshipToClient: legacy,
-      sex: draft.sex || null,
-      givenName: draft.givenName || null,
-      dateOfBirth: draft.dateOfBirth || null,
-      deceased: draft.deceased,
-      healthStatus: draft.healthStatus || null,
-      dateOfDeath: draft.dateOfDeath || null,
-      healthOrCauseOfDeath: draft.healthOrCauseOfDeath || null,
-      supportive: draft.supportive || null,
-      conflict: draft.conflict || null,
-      qualityOfRelationship: draft.qualityOfRelationship || null,
-      dependency: draft.dependency || null,
-      livingSituation: draft.livingSituation || null,
-      notKnown: draft.notKnown,
-      blockRole: role || null,
-      blockRoleType: roleType || null,
-      childTypeDetail: role === "child" ? draft.childTypeDetail || null : existing.childTypeDetail,
-      caregiverRelationship: role === "caregiver" ? roleType || null : existing.caregiverRelationship,
-      caregiverRelationshipDetail: role === "caregiver" ? draft.caregiverRelationshipDetail || null : existing.caregiverRelationshipDetail,
-      updatedAt: new Date(),
+  await db.transaction(async (tx) => {
+    await tx
+      .update(clientRelationshipRecords)
+      .set({
+        relationshipToClient: legacy,
+        sex: draft.sex || null,
+        givenName: draft.givenName || null,
+        dateOfBirth: draft.dateOfBirth || null,
+        deceased: draft.deceased,
+        healthStatus: draft.healthStatus || null,
+        dateOfDeath: draft.dateOfDeath || null,
+        healthOrCauseOfDeath: draft.healthOrCauseOfDeath || null,
+        supportive: draft.supportive || null,
+        conflict: draft.conflict || null,
+        qualityOfRelationship: draft.qualityOfRelationship || null,
+        dependency: draft.dependency || null,
+        livingSituation: draft.livingSituation || null,
+        notKnown: draft.notKnown,
+        blockRole: role || null,
+        blockRoleType: roleType || null,
+        childTypeDetail: role === "child" ? draft.childTypeDetail || null : existing.childTypeDetail,
+        caregiverRelationship: role === "caregiver" ? roleType || null : existing.caregiverRelationship,
+        caregiverRelationshipDetail: role === "caregiver" ? draft.caregiverRelationshipDetail || null : existing.caregiverRelationshipDetail,
+        updatedAt: new Date(),
+      })
+      .where(eq(clientRelationshipRecords.relationshipRecordId, existing.relationshipRecordId))
+    await recordAudit(tx, {
+      practiceId: input.practiceId,
+      userId: input.userId,
+      clientId: input.clientId,
+      eventType: "client_relationship.updated",
+      entityType: "client_relationship",
+      entityId: existing.relationshipRecordId,
     })
-    .where(eq(clientRelationshipRecords.relationshipRecordId, existing.relationshipRecordId))
+  })
   return loadBlockEditorState(input.clientId, input.practiceId)
 }
 
@@ -855,7 +910,14 @@ export async function removeBlockMember(input: Scope & { relationshipRecordId: s
         eq(clientRelationshipRecords.practiceId, input.practiceId)
       )
     )
-  await writeAudit(input, "client_relationship.deleted", "client_relationship", existing.relationshipRecordId)
+  await recordAudit(db, {
+    practiceId: input.practiceId,
+    userId: input.userId,
+    clientId: input.clientId,
+    eventType: "client_relationship.deleted",
+    entityType: "client_relationship",
+    entityId: existing.relationshipRecordId,
+  })
   if (blockId && (role === "child" || role === "sibling")) {
     await refreshMemberAnswer(input, blockId, role)
   }
@@ -941,7 +1003,14 @@ export async function moveBlockMember(input: Scope & {
       updatedAt: new Date(),
     })
     .where(eq(clientRelationshipRecords.relationshipRecordId, person.relationshipRecordId))
-  await writeAudit(input, "client_relationship.moved", "client_relationship", person.relationshipRecordId)
+  await recordAudit(db, {
+    practiceId: input.practiceId,
+    userId: input.userId,
+    clientId: input.clientId,
+    eventType: "client_relationship.moved",
+    entityType: "client_relationship",
+    entityId: person.relationshipRecordId,
+  })
   if (input.role === "child") {
     await db
       .update(clientRelationshipBlocks)
@@ -989,12 +1058,27 @@ export async function saveRelationshipStatusWithCurrentBlock(input: Scope & { re
           displayOrder: 0,
         })
         .returning()
-      await writeAudit(input, "client_relationship_block.created", "client_relationship_block", created.relationshipBlockId)
+      await recordAudit(db, {
+        practiceId: input.practiceId,
+        userId: input.userId,
+        clientId: input.clientId,
+        eventType: "client_relationship_block.created",
+        entityType: "client_relationship_block",
+        entityId: created.relationshipBlockId,
+      })
     } else if (current[0].status !== status) {
       await db
         .update(clientRelationshipBlocks)
         .set({ status, updatedAt: new Date() })
         .where(eq(clientRelationshipBlocks.relationshipBlockId, current[0].relationshipBlockId))
+      await recordAudit(db, {
+        practiceId: input.practiceId,
+        userId: input.userId,
+        clientId: input.clientId,
+        eventType: "client_relationship_block.updated",
+        entityType: "client_relationship_block",
+        entityId: current[0].relationshipBlockId,
+      })
     }
   } else {
     // Non-partnered: dissolve current blocks. People go to Not placed — never silent-delete.
@@ -1003,7 +1087,14 @@ export async function saveRelationshipStatusWithCurrentBlock(input: Scope & { re
       await db
         .delete(clientRelationshipBlocks)
         .where(eq(clientRelationshipBlocks.relationshipBlockId, block.relationshipBlockId))
-      await writeAudit(input, "client_relationship_block.deleted", "client_relationship_block", block.relationshipBlockId)
+      await recordAudit(db, {
+        practiceId: input.practiceId,
+        userId: input.userId,
+        clientId: input.clientId,
+        eventType: "client_relationship_block.deleted",
+        entityType: "client_relationship_block",
+        entityId: block.relationshipBlockId,
+      })
     }
   }
   return loadBlockEditorState(input.clientId, input.practiceId)
@@ -1074,12 +1165,14 @@ export async function saveWhoRaisedYou(
         updatedAt: now,
       })
       .where(eq(clientRelationshipBlocks.relationshipBlockId, plan.bioUpdate.relationshipBlockId))
-    await writeAudit(
-      input,
-      "client_relationship_block.updated",
-      "client_relationship_block",
-      plan.bioUpdate.relationshipBlockId
-    )
+    await recordAudit(db, {
+      practiceId: input.practiceId,
+      userId: input.userId,
+      clientId: input.clientId,
+      eventType: "client_relationship_block.updated",
+      entityType: "client_relationship_block",
+      entityId: plan.bioUpdate.relationshipBlockId,
+    })
   }
 
   for (const update of plan.arrangementUpdates) {
@@ -1093,12 +1186,14 @@ export async function saveWhoRaisedYou(
         updatedAt: now,
       })
       .where(eq(clientRelationshipBlocks.relationshipBlockId, update.relationshipBlockId))
-    await writeAudit(
-      input,
-      "client_relationship_block.updated",
-      "client_relationship_block",
-      update.relationshipBlockId
-    )
+    await recordAudit(db, {
+      practiceId: input.practiceId,
+      userId: input.userId,
+      clientId: input.clientId,
+      eventType: "client_relationship_block.updated",
+      entityType: "client_relationship_block",
+      entityId: update.relationshipBlockId,
+    })
   }
 
   for (const insert of plan.arrangementInserts) {
@@ -1116,24 +1211,28 @@ export async function saveWhoRaisedYou(
         updatedAt: now,
       })
       .returning()
-    await writeAudit(
-      input,
-      "client_relationship_block.created",
-      "client_relationship_block",
-      created.relationshipBlockId
-    )
+    await recordAudit(db, {
+      practiceId: input.practiceId,
+      userId: input.userId,
+      clientId: input.clientId,
+      eventType: "client_relationship_block.created",
+      entityType: "client_relationship_block",
+      entityId: created.relationshipBlockId,
+    })
   }
 
   for (const blockId of plan.arrangementDeleteIds) {
     await db
       .delete(clientRelationshipBlocks)
       .where(eq(clientRelationshipBlocks.relationshipBlockId, blockId))
-    await writeAudit(
-      input,
-      "client_relationship_block.deleted",
-      "client_relationship_block",
-      blockId
-    )
+    await recordAudit(db, {
+      practiceId: input.practiceId,
+      userId: input.userId,
+      clientId: input.clientId,
+      eventType: "client_relationship_block.deleted",
+      entityType: "client_relationship_block",
+      entityId: blockId,
+    })
   }
 
   return loadBlockEditorState(input.clientId, input.practiceId)

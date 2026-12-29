@@ -5,6 +5,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { InterviewPage } from "@/components/client-background/interview-page"
 import { clients, sessionNotes } from "@/db/schema"
+import { recordView } from "@/lib/audit/record-opened"
 import { getReferralFundingCardData } from "@/lib/actions/funding"
 import {
   loadLatestClientStressorsResult,
@@ -147,6 +148,13 @@ export default async function BackgroundInterviewRoute({
     clientId,
     assessmentCode: "LRAMP",
     sessionNoteId: todaysNote?.sessionNoteId ?? null,
+  })
+
+  recordView(context, {
+    clientId,
+    eventType: "client_background.viewed",
+    entityType: "client",
+    entityId: clientId,
   })
 
   return (

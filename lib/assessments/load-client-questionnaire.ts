@@ -6,9 +6,9 @@ import {
   assessmentElements,
   assessmentInstances,
   assessmentOptions,
-  auditEvents,
   practices,
 } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { sharedElementsOnly } from "@/lib/assessments/element-scope"
 import { clientFacingNameOf } from "@/lib/assessments/assessment-names"
 import type { BatteryNavContext } from "@/lib/assessments/battery-nav"
@@ -195,8 +195,9 @@ export async function loadClientQuestionnaireForToken(
             accessLink.assessmentAccessLinkId
           )
         )
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId: accessLink.practiceId,
+        userId: null,
         clientId: accessLink.clientId,
         eventType: "assessment_link.opened",
         entityType: "assessment_access_link",

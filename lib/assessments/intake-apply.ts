@@ -6,13 +6,13 @@
 import { and, asc, eq } from "drizzle-orm"
 
 import {
-  auditEvents,
   claims,
   claimTypes,
   clientBackgrounds,
   clientEmergencyContacts,
   clients,
 } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { parsePersonListEntry } from "@/lib/assessments/form-lists"
 import type { FormAnswers } from "@/lib/assessments/form-rules"
 import { INTAKE_ON_FILE_VALUE } from "@/lib/assessments/intake-prefill"
@@ -691,14 +691,14 @@ export async function applyIntakeChanges(
   }
 
   for (const audit of plan.audits) {
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId: input.practiceId,
       clientId: input.clientId,
       userId: null,
       eventType: "client_record.updated_from_intake",
       entityType: "client",
       entityId: input.clientId,
-      actorMetadataJson:
+      details:
         audit.field === "emergencyContactRemovedByClient"
           ? { field: audit.field, contactId: audit.previous }
           : { field: audit.field, previous: audit.previous },

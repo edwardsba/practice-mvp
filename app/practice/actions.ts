@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { practices } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { requirePractitionerContext, getPracticeForContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { couldNot, enter } from "@/lib/ui/message-words"
@@ -42,7 +43,7 @@ export async function createPracticeInline(
   _prevState: CreatePracticeState,
   formData: FormData
 ): Promise<CreatePracticeState> {
-  await requirePractitionerContext()
+  const context = await requirePractitionerContext()
 
   const practiceName = String(formData.get("practice_name") ?? "").trim()
   const timezone =
@@ -54,17 +55,28 @@ export async function createPracticeInline(
   }
 
   try {
-    const [practice] = await db
-      .insert(practices)
-      .values({
-        practiceName,
-        timezone,
-        updatedAt: new Date(),
+    const practice = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(practices)
+        .values({
+          practiceName,
+          timezone,
+          updatedAt: new Date(),
+        })
+        .returning({
+          practiceId: practices.practiceId,
+          practiceName: practices.practiceName,
+        })
+      await recordAudit(tx, {
+        practiceId: context.practiceId,
+        userId: context.userId,
+        clientId: null,
+        eventType: "practice.created",
+        entityType: "practice",
+        entityId: row.practiceId,
       })
-      .returning({
-        practiceId: practices.practiceId,
-        practiceName: practices.practiceName,
-      })
+      return row
+    })
 
     revalidatePath("/practice")
     return {
@@ -99,21 +111,31 @@ export async function updatePractice(
     return { error: enter("a practice name") }
   }
 
-  await db
-    .update(practices)
-    .set({
-      practiceName,
-      locationNickname,
-      timezone,
-      address,
-      phone,
-      fax,
-      email,
-      website,
-      abn,
-      updatedAt: new Date(),
+  await db.transaction(async (tx) => {
+    await tx
+      .update(practices)
+      .set({
+        practiceName,
+        locationNickname,
+        timezone,
+        address,
+        phone,
+        fax,
+        email,
+        website,
+        abn,
+        updatedAt: new Date(),
+      })
+      .where(eq(practices.practiceId, context.practiceId))
+    await recordAudit(tx, {
+      practiceId: context.practiceId,
+      userId: context.userId,
+      clientId: null,
+      eventType: "practice.updated",
+      entityType: "practice",
+      entityId: context.practiceId,
     })
-    .where(eq(practices.practiceId, context.practiceId))
+  })
 
   revalidatePath("/practice")
   revalidatePath("/practice/edit")

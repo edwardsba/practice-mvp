@@ -5,9 +5,10 @@
 
 import { and, eq } from "drizzle-orm"
 
+import type { AuditDetails } from "@/lib/audit/events"
+import { recordAudit } from "@/lib/audit/record"
 import { couldNot } from "@/lib/ui/message-words"
 import {
-  auditEvents,
   claims,
   clientBackgroundInterviews,
   clientBackgrounds,
@@ -131,13 +132,14 @@ export async function undoClientDecision(input: {
             .set({ medicationJson, updatedAt: new Date() })
             .where(eq(clientBackgrounds.clientBackgroundId, background.clientBackgroundId))
         }
-        await tx.insert(auditEvents).values({
+        await recordAudit(tx, {
           practiceId: input.practiceId,
           clientId: input.clientId,
           userId: input.userId,
           eventType: "client_background.updated",
-          entityType: "client_background",
-          entityId: background?.clientBackgroundId ?? input.clientId,
+          ...(background
+            ? { entityType: "client_background", entityId: background.clientBackgroundId }
+            : { entityType: "client", entityId: input.clientId }),
         })
       }
 
@@ -164,12 +166,12 @@ export async function undoClientDecision(input: {
               )
             )
         }
-        await tx.insert(auditEvents).values({
+        await recordAudit(tx, {
           practiceId: input.practiceId,
           clientId: input.clientId,
           userId: input.userId,
           eventType: "client_medical_contact.updated",
-          entityType: "client_medical_contact",
+          entityType: "client",
           entityId: input.clientId,
         })
       }
@@ -187,7 +189,7 @@ export async function undoClientDecision(input: {
               eq(claims.practiceId, input.practiceId)
             )
           )
-        await tx.insert(auditEvents).values({
+        await recordAudit(tx, {
           practiceId: input.practiceId,
           clientId: input.clientId,
           userId: input.userId,
@@ -218,14 +220,14 @@ export async function undoClientDecision(input: {
             interview.clientBackgroundInterviewId
           )
         )
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         clientId: input.clientId,
         userId: input.userId,
         eventType: plan.audit,
         entityType: "client_background_interview",
         entityId: interview.clientBackgroundInterviewId,
-        actorMetadataJson: undoAuditIds(plan),
+        details: undoAuditIds(plan),
       })
 
       const [saved] = await tx
@@ -250,7 +252,7 @@ export async function undoClientDecision(input: {
 
 /** Ids only. A history field key can include the condition. */
 function undoAuditIds(plan: Extract<ReturnType<typeof planClientDecisionUndo>, { status: "undo" }>) {
-  const ids: Record<string, string> = {}
+  const ids: Pick<AuditDetails, "claimId" | "medicalContactId" | "issueId"> = {}
   if (plan.deleteClaimId) ids.claimId = plan.deleteClaimId
   if (plan.removeMedicalContactId) ids.medicalContactId = plan.removeMedicalContactId
   if (plan.deleteHistoryIssueId) ids.issueId = plan.deleteHistoryIssueId

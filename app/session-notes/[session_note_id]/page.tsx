@@ -1,3 +1,4 @@
+import { recordView } from "@/lib/audit/record-opened"
 import { emptyList } from "@/lib/ui/message-words"
 import { EmptyLine } from "@/components/shared/messages"
 import Link from "next/link"
@@ -71,6 +72,13 @@ export default async function SessionNoteViewPage({
   const resultHref = (resultId: string | null | undefined) =>
     resultId ? `/clients/${note.clientId}/results/${resultId}` : undefined
   const cancelHref = `/clients/${note.clientId}/session-notes`
+
+  recordView(context, {
+    clientId: note.clientId,
+    eventType: "session_note.viewed",
+    entityType: "session_note",
+    entityId: sessionNoteId,
+  })
 
   return (
     <AppShell>

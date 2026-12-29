@@ -1,6 +1,8 @@
 import { and, eq, inArray, isNull, lte } from "drizzle-orm"
 
-import { appointments, auditEvents, clients } from "@/db/schema"
+import { appointments, clients } from "@/db/schema"
+import type { AuditDetails, AuditEventType } from "@/lib/audit/events"
+import { recordAudit } from "@/lib/audit/record"
 import { clientNameToGreet } from "@/lib/clients/client-name"
 import { batteryCodesFromTreatmentPlan } from "@/lib/assessments/battery-defaults"
 import { createAssessmentLink } from "@/lib/assessments/create-assessment-link"
@@ -60,20 +62,23 @@ export type SendPreSessionBatteryResult =
   | { status: "skipped"; reason: "opted_out" | "no_email" }
   | { status: "failed"; error: string }
 
+type AppointmentEvent = Extract<AuditEventType, `appointment.${string}`>
+
 async function logAppointmentAuditEvent(
   practiceId: string,
   clientId: string,
   appointmentId: string,
-  eventType: string,
-  metadata?: Record<string, unknown>
+  eventType: AppointmentEvent,
+  details?: AuditDetails
 ) {
-  await db.insert(auditEvents).values({
+  await recordAudit(db, {
     practiceId,
+    userId: null,
     clientId,
     eventType,
     entityType: "appointment",
     entityId: appointmentId,
-    actorMetadataJson: metadata ?? null,
+    details,
   })
 }
 
@@ -264,8 +269,9 @@ async function processReminders(
           .set({ reminderSentAt: now, updatedAt: now })
           .where(eq(appointments.appointmentId, row.appointmentId))
 
-        await tx.insert(auditEvents).values({
+        await recordAudit(tx, {
           practiceId: row.practiceId,
+          userId: null,
           clientId: row.clientId,
           eventType: "appointment.reminder_sent",
           entityType: "appointment",
@@ -407,7 +413,7 @@ export async function sendPreSessionBatteryForAppointment(
         .set({ preSessionBatterySentAt: now, updatedAt: now })
         .where(eq(appointments.appointmentId, row.appointmentId))
 
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId: row.practiceId,
         userId,
         clientId: row.clientId,
@@ -526,7 +532,7 @@ async function processElapsedAppointments(
         )
       )
 
-    await tx.insert(auditEvents).values(
+    await recordAudit(tx, 
       elapsed.map((row) => ({
         practiceId: row.practiceId,
         userId: null,
@@ -648,8 +654,9 @@ async function processElapsedAppointments(
           .set({ postSessionSentAt: sentAt, updatedAt: sentAt })
           .where(eq(appointments.appointmentId, row.appointmentId))
 
-        await tx.insert(auditEvents).values({
+        await recordAudit(tx, {
           practiceId: row.practiceId,
+          userId: null,
           clientId: row.clientId,
           eventType: "appointment.post_session_sent",
           entityType: "appointment",

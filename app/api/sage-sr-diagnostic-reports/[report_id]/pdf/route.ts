@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
 import { clients, practices, sageSrDiagnosticReports } from "@/db/schema"
+import { recordDownload } from "@/lib/audit/record-opened"
 import { getPractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { buildSageSrDiagnosticReportFilename } from "@/lib/reports/filename-sage-sr-diagnostic"
@@ -94,6 +95,13 @@ export async function GET(
       meta,
       content
     )
+
+    await recordDownload(context, {
+      clientId: report.clientId,
+      eventType: "report.pdf_downloaded",
+      entityType: "sage_sr_diagnostic_report",
+      entityId: reportId,
+    })
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {

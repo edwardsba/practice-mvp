@@ -4,15 +4,17 @@ import { notFound } from "next/navigation"
 import { AppShell } from "@/components/app-shell"
 import { AnswerSections } from "@/components/assessments/answers/answer-sections"
 import { ResultHeader } from "@/components/assessments/answers/result-header"
+import { ResultInstructions } from "@/components/assessments/answers/result-instructions"
 import { ResultSummaryBox } from "@/components/assessments/answers/result-summary-box"
 import { CardEditLink } from "@/components/shared/card-corner"
 import { PageBody } from "@/components/shared/page-body"
+import { recordView } from "@/lib/audit/record-opened"
 import { loadResultPage } from "@/lib/assessments/load-result-page"
 import { requirePractitionerContext } from "@/lib/auth"
 import { formatDate } from "@/lib/dates/format"
 
 /**
- * One layout for every result (AT-23): details, Summary, answers. What each
+ * One layout for every result (AT-23): details, Summary, Instructions, answers. What each
  * assessment shows comes from the registry in lib/assessments/result-summaries.
  */
 export default async function AssessmentResultDetailPage({
@@ -28,6 +30,13 @@ export default async function AssessmentResultDetailPage({
     practiceId: context.practiceId,
   })
   if (!result) notFound()
+
+  recordView(context, {
+    clientId,
+    eventType: "assessment_result.viewed",
+    entityType: "assessment_result",
+    entityId: resultId,
+  })
 
   return (
     <AppShell>
@@ -57,6 +66,7 @@ export default async function AssessmentResultDetailPage({
           }
         />
         <ResultSummaryBox rows={result.summary} />
+        <ResultInstructions instructions={result.instructions} />
         <AnswerSections sections={result.sections} />
       </PageBody>
     </AppShell>

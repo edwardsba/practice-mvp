@@ -4,9 +4,9 @@ import { randomUUID } from "node:crypto"
 
 import { and, desc, eq, inArray, isNull } from "drizzle-orm"
 
+import { recordAudit } from "@/lib/audit/record"
 import { answersChangedReload, couldNot } from "@/lib/ui/message-words"
 import {
-  auditEvents,
   assessmentDefinitions,
   assessmentInstances,
   assessmentResults,
@@ -180,20 +180,6 @@ async function assertClient(clientId: string, practiceId: string) {
   return client ?? null
 }
 
-async function writeAudit(
-  tx: Tx,
-  input: {
-    practiceId: string
-    userId: string
-    clientId: string
-    eventType: string
-    entityType: string
-    entityId: string
-  }
-) {
-  await tx.insert(auditEvents).values(input)
-}
-
 async function nextRelationshipOrder(tx: Tx, clientId: string, practiceId: string) {
   const rows = await tx
     .select({ displayOrder: clientRelationshipRecords.displayOrder })
@@ -265,7 +251,7 @@ async function writeClientRelationshipStatus(
       .where(eq(clientBackgrounds.clientBackgroundId, existing.clientBackgroundId))
   }
 
-  await writeAudit(tx, {
+  await recordAudit(tx, {
     practiceId: input.practiceId,
     userId: input.userId,
     clientId: input.clientId,
@@ -338,7 +324,7 @@ export async function ensureFamilyOfOrigin(input: {
             displayOrder,
           })
           .returning()
-        await writeAudit(tx, {
+        await recordAudit(tx, {
           practiceId: input.practiceId,
           userId: input.userId,
           clientId: input.clientId,
@@ -374,7 +360,7 @@ export async function ensureFamilyOfOrigin(input: {
           })
           .returning()
         biologicalId = createdBlock.relationshipBlockId
-        await writeAudit(tx, {
+        await recordAudit(tx, {
           practiceId: input.practiceId,
           userId: input.userId,
           clientId: input.clientId,
@@ -451,7 +437,7 @@ async function upsertBackgroundColumnInTx(
       .where(eq(clientBackgrounds.clientBackgroundId, existing.clientBackgroundId))
   }
 
-  await writeAudit(tx, {
+  await recordAudit(tx, {
     practiceId,
     userId,
     clientId,
@@ -592,7 +578,7 @@ export async function savePersonalDetails(input: {
           )
         )
 
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -982,7 +968,7 @@ export async function createEvent(input: {
       if (isTreatmentEvent(draft.eventType)) {
         await syncIssueTreatmentAnswer(tx, input.clientId, input.practiceId, draft.conditionGroupId)
       }
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1043,7 +1029,7 @@ export async function updateEvent(input: {
         await syncIssueTreatmentAnswer(tx, input.clientId, input.practiceId, grouped.conditionGroupId)
       }
 
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1082,7 +1068,7 @@ export async function deleteEvent(input: {
         .limit(1)
       if (!existing) return { error: "That entry was not found." }
 
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1167,7 +1153,7 @@ export async function createHistoryIssue(input: {
           displayOrder: parsed.displayOrder,
         })
         .returning()
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1214,7 +1200,7 @@ export async function createHistoryIssue(input: {
           })
           .returning()
         event = toEvent(createdEvent)
-        await writeAudit(tx, {
+        await recordAudit(tx, {
           practiceId: input.practiceId,
           userId: input.userId,
           clientId: input.clientId,
@@ -1291,7 +1277,7 @@ export async function deleteHistoryIssue(input: {
           .set({ parentEventId: null, updatedAt: new Date() })
           .where(inArray(clientEventRecords.parentEventId, eventIds))
         for (const eventRecordId of eventIds) {
-          await writeAudit(tx, {
+          await recordAudit(tx, {
             practiceId: input.practiceId,
             userId: input.userId,
             clientId: input.clientId,
@@ -1305,7 +1291,7 @@ export async function deleteHistoryIssue(input: {
           .where(inArray(clientEventRecords.eventRecordId, eventIds))
       }
 
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1365,7 +1351,7 @@ export async function updateHistoryIssue(input: {
         })
         .where(eq(clientHistoryIssues.issueId, existing.issueId))
         .returning()
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1472,7 +1458,7 @@ export async function startBackgroundInterview(input: {
           answersJson,
         })
         .returning({ clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId })
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1622,7 +1608,7 @@ export async function saveInterviewItemAnswer(input: {
           updatedAt: new Date(),
         })
         .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, existing.clientBackgroundInterviewId))
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1692,7 +1678,7 @@ export async function saveInterviewAnswersBulk(input: {
           updatedAt: new Date(),
         })
         .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, existing.clientBackgroundInterviewId))
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1739,7 +1725,7 @@ export async function saveInterviewScreening(input: {
         .update(clientBackgroundInterviews)
         .set({ screeningJson: screening, updatedAt: new Date() })
         .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, existing.clientBackgroundInterviewId))
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -2188,7 +2174,7 @@ export async function confirmInterviewSection(input: {
           updatedAt: new Date(),
         })
         .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, existing.clientBackgroundInterviewId))
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -2310,7 +2296,7 @@ export async function decideInterviewClientAnswer(input: {
         .update(clientBackgroundInterviews)
         .set({ answersJson: decided.answers, updatedAt: new Date() })
         .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, interview.clientBackgroundInterviewId))
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -2394,13 +2380,13 @@ export async function acceptInterviewClientChangesAndConfirm(input: {
           practiceId: input.practiceId,
           userId: input.userId,
           clientId: input.clientId,
-          entityType: "client_background_interview",
+          entityType: "client_background_interview" as const,
           entityId: interview.clientBackgroundInterviewId,
         }
         if (accepted.appliedFieldKeys.length > 0) {
-          await writeAudit(tx, { ...audit, eventType: "client_background_interview.client_changes_accepted" })
+          await recordAudit(tx, { ...audit, eventType: "client_background_interview.client_changes_accepted" })
         }
-        await writeAudit(tx, { ...audit, eventType: "client_background_interview.section_confirmed" })
+        await recordAudit(tx, { ...audit, eventType: "client_background_interview.section_confirmed" })
         return { answers: accepted.answers, screening, demographics: changed }
       })
       .then(async (result) => {
@@ -2500,14 +2486,14 @@ export async function acceptSection5ClientChangesAndConfirm(input: {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
-        entityType: "client_background_interview",
+        entityType: "client_background_interview" as const,
         entityId: interview.clientBackgroundInterviewId,
       }
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         ...audit,
         eventType: "client_background_interview.client_changes_accepted",
       })
-      await writeAudit(tx, { ...audit, eventType: "client_background_interview.section_confirmed" })
+      await recordAudit(tx, { ...audit, eventType: "client_background_interview.section_confirmed" })
     })
     await writeBlockAnswerMirrors(input.clientId, input.practiceId, prepared.answers)
     return { answers: prepared.answers, screening, relationshipStatus }
@@ -2551,7 +2537,7 @@ export async function markInterviewRelationshipStatusDecision(input: {
         .update(clientBackgroundInterviews)
         .set({ answersJson: answers, updatedAt: new Date() })
         .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, interview.clientBackgroundInterviewId))
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -2739,14 +2725,14 @@ export async function acceptHistoryYnSectionClientChangesAndConfirm(input: {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
-        entityType: "client_background_interview",
+        entityType: "client_background_interview" as const,
         entityId: interview.clientBackgroundInterviewId,
       }
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         ...audit,
         eventType: "client_background_interview.client_changes_accepted",
       })
-      await writeAudit(tx, { ...audit, eventType: "client_background_interview.section_confirmed" })
+      await recordAudit(tx, { ...audit, eventType: "client_background_interview.section_confirmed" })
     })
     return {
       answers: finished.answers,
@@ -2998,7 +2984,7 @@ export async function completeBackgroundInterview(input: {
         .set({ backgroundCapturedAt: completedAt, updatedAt: completedAt })
         .where(and(eq(clients.clientId, input.clientId), eq(clients.practiceId, input.practiceId)))
 
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,

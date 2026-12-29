@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 
 import { NextResponse } from "next/server"
 
+import { recordDownload } from "@/lib/audit/record-opened"
 import { agreementPdfFilename } from "@/lib/agreement/format"
 import {
   AgreementAcceptanceNotFoundError,
@@ -10,8 +11,6 @@ import {
 } from "@/lib/agreement/pdf-download-error"
 import { ensureAgreementPdfStored } from "@/lib/agreement/store-agreement-pdf"
 import { requirePractitionerContext } from "@/lib/auth"
-import { auditEvents } from "@/db/schema"
-import { db } from "@/lib/db"
 
 type RouteParams = {
   params: Promise<{ agreement_acceptance_id: string }>
@@ -56,9 +55,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     )
   }
 
-  await db.insert(auditEvents).values({
-    practiceId: context.practiceId,
-    userId: context.userId,
+  await recordDownload(context, {
     clientId: stored.clientId,
     eventType: "agreement.pdf_downloaded",
     entityType: "agreement_acceptance",

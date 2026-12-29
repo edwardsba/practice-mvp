@@ -1,7 +1,8 @@
+import { recordAudit } from "@/lib/audit/record"
 import { UserMessage } from "@/lib/ui/user-message"
 import { and, eq } from "drizzle-orm"
 
-import { auditEvents, treatmentPlans } from "@/db/schema"
+import { treatmentPlans } from "@/db/schema"
 import { db } from "@/lib/db"
 import { rangeError } from "@/lib/dates/range"
 import { formValuesToDbColumns } from "@/lib/treatment-plans/parse-form"
@@ -50,7 +51,7 @@ export async function commitTreatmentPlan({
 
       newPlanId = plan.treatmentPlanId
 
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId,
         userId,
         clientId,
@@ -111,7 +112,7 @@ export async function commitTreatmentPlan({
 
     newPlanId = plan.treatmentPlanId
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId,
       userId,
       clientId,

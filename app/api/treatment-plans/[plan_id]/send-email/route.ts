@@ -1,7 +1,8 @@
 import { and, eq } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
-import { auditEvents, treatmentPlans } from "@/db/schema"
+import { treatmentPlans } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { getPractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
@@ -124,7 +125,7 @@ export async function POST(
       return NextResponse.json({ sent: false, error: result.error })
     }
 
-    await db.insert(auditEvents).values({
+    await recordAudit(db, {
       practiceId: context.practiceId,
       userId: context.userId,
       clientId: plan.clientId,

@@ -1,0 +1,73 @@
+import { and, eq, gt, isNull, sql } from "drizzle-orm"
+
+import { auditEvents } from "@/db/schema"
+import {
+  AUDIT_ONCE_MINUTES,
+  auditDetailsToStore,
+  type AuditDetails,
+  type AuditEventKind,
+} from "@/lib/audit/events"
+import type { db } from "@/lib/db"
+
+/** The database, or the transaction that makes the change. */
+export type AuditExecutor = Pick<typeof db, "insert" | "select">
+
+export type AuditRecord = AuditEventKind & {
+  practiceId: string
+  /** Who did it. Null when a client or the app did it, not someone signed in. */
+  userId: string | null
+  /** The client it is about. Null for settings and shared contacts. */
+  clientId: string | null
+  entityId: string
+  details?: AuditDetails
+}
+
+/**
+ * The only way anything is written to the audit log (PV-12). Pass the
+ * transaction that makes the change, so the two are saved together or not at all.
+ */
+export async function recordAudit(
+  executor: AuditExecutor,
+  record: AuditRecord | AuditRecord[]
+): Promise<void> {
+  const records = Array.isArray(record) ? record : [record]
+  if (records.length === 0) return
+  await executor.insert(auditEvents).values(
+    records.map((item) => ({
+      practiceId: item.practiceId,
+      userId: item.userId,
+      clientId: item.clientId,
+      eventType: item.eventType,
+      entityType: item.entityType,
+      entityId: item.entityId,
+      actorMetadataJson: auditDetailsToStore(item.details),
+    }))
+  )
+}
+
+/** For views and autosaves: the same person, record and event count once in 30 minutes. */
+export async function recordAuditOnce(
+  executor: AuditExecutor,
+  record: AuditRecord
+): Promise<void> {
+  const [recent] = await executor
+    .select({ auditEventId: auditEvents.auditEventId })
+    .from(auditEvents)
+    .where(
+      and(
+        eq(auditEvents.entityId, record.entityId),
+        eq(auditEvents.eventType, record.eventType),
+        eq(auditEvents.practiceId, record.practiceId),
+        record.userId
+          ? eq(auditEvents.userId, record.userId)
+          : isNull(auditEvents.userId),
+        gt(
+          auditEvents.createdAt,
+          sql`now() - make_interval(mins => ${AUDIT_ONCE_MINUTES})`
+        )
+      )
+    )
+    .limit(1)
+  if (recent) return
+  await recordAudit(executor, record)
+}

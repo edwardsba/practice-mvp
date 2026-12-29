@@ -1,11 +1,11 @@
 import { and, eq, gte, lt } from "drizzle-orm"
 
+import { recordAudit } from "@/lib/audit/record"
 import { couldNot } from "@/lib/ui/message-words"
 import {
   assessmentDefinitions,
   assessmentInstances,
   assessmentResults,
-  auditEvents,
   clients,
 } from "@/db/schema"
 import { db } from "@/lib/db"
@@ -314,7 +314,7 @@ export async function importSageSrReport(params: {
       .set({ structuredScoreJson: mergedJson })
       .where(eq(assessmentResults.assessmentResultId, existing.assessmentResultId))
 
-    await db.insert(auditEvents).values({
+    await recordAudit(db, {
       practiceId,
       userId,
       clientId,
@@ -348,7 +348,7 @@ export async function importSageSrReport(params: {
       status: "scored",
     })
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId,
       userId,
       clientId,

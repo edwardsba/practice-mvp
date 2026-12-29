@@ -1,16 +1,15 @@
 import { and, eq } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
-import { recordEvent } from "@/lib/audit/record-opened"
 import { couldNot, choose } from "@/lib/ui/message-words"
 import {
   assessmentAccessLinks,
   clients,
-  communications,
 } from "@/db/schema"
 import { getPractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { sendQuestionnaireEmail } from "@/lib/email/send-questionnaire-link"
+import { isEmailType } from "@/lib/email/email-types"
+import { sendClientEmail } from "@/lib/email/send-email"
 import {
   BACKGROUND_QUESTIONNAIRE_TEMPLATE_KEY,
   WELCOME_TEMPLATE_KEY,
@@ -34,58 +33,9 @@ type SendEmailBody = {
   subject?: string
   htmlBody?: string
   textBody?: string
-  messageText?: string
   templateType?: string
   assessmentAccessLinkId?: string
   clientId?: string
-}
-
-async function logCommunication({
-  practiceId,
-  clientId,
-  practitionerProfileId,
-  templateType,
-  toEmail,
-  ccEmail,
-  bccEmail,
-  subject,
-  messageText,
-  assessmentAccessLinkId,
-  status,
-  errorMessage,
-}: {
-  practiceId: string
-  clientId: string
-  practitionerProfileId: string
-  templateType: string
-  toEmail: string
-  ccEmail?: string | null
-  bccEmail?: string | null
-  subject: string
-  messageText?: string | null
-  assessmentAccessLinkId?: string | null
-  status: "sent" | "failed"
-  errorMessage?: string | null
-}) {
-  const [record] = await db
-    .insert(communications)
-    .values({
-      practiceId,
-      clientId,
-      practitionerProfileId,
-      templateType,
-      toEmail,
-      ccEmail: ccEmail || null,
-      bccEmail: bccEmail || null,
-      subject,
-      messageText: messageText || null,
-      assessmentAccessLinkId: assessmentAccessLinkId || null,
-      status,
-      errorMessage: errorMessage || null,
-    })
-    .returning({ communicationId: communications.communicationId })
-
-  return record?.communicationId ?? null
 }
 
 export async function POST(request: Request) {
@@ -107,7 +57,6 @@ export async function POST(request: Request) {
   const subject = body.subject?.trim()
   const htmlBody = body.htmlBody?.trim()
   const textBody = body.textBody?.trim()
-  const messageText = body.messageText?.trim()
   const assessmentAccessLinkId = body.assessmentAccessLinkId?.trim()
   const clientIdParam = body.clientId?.trim()
   const templateType =
@@ -191,71 +140,29 @@ export async function POST(request: Request) {
     resolvedClientId = clientRecord.clientId
   }
 
-  const result = await sendQuestionnaireEmail({
+  const result = await sendClientEmail({
+    practiceId: context.practiceId,
+    practitionerProfileId: context.practitionerProfileId,
+    userId: context.userId,
+    clientId: resolvedClientId,
+    type: isEmailType(templateType) ? templateType : "generic",
     to,
     cc,
     bcc,
     subject,
     htmlBody,
     textBody,
-  })
-
-  if (!result.sent) {
-    await logCommunication({
-      practiceId: context.practiceId,
-      clientId: resolvedClientId,
-      practitionerProfileId: context.practitionerProfileId,
-      templateType,
-      toEmail: to,
-      ccEmail: cc,
-      bccEmail: bcc,
-      subject,
-      messageText,
-      assessmentAccessLinkId: resolvedAssessmentAccessLinkId,
-      status: "failed",
-      errorMessage: result.error,
-    })
-
-    return NextResponse.json({
-      sent: false,
-      error: result.error,
-    })
-  }
-
-  const communicationId = await logCommunication({
-    practiceId: context.practiceId,
-    clientId: resolvedClientId,
-    practitionerProfileId: context.practitionerProfileId,
-    templateType,
-    toEmail: to,
-    ccEmail: cc,
-    bccEmail: bcc,
-    subject,
-    messageText,
     assessmentAccessLinkId: resolvedAssessmentAccessLinkId,
-    status: "sent",
+    ...(resolvedAssessmentAccessLinkId
+      ? {
+          about: {
+            eventType: "email.sent",
+            entityType: "assessment_access_link",
+            entityId: resolvedAssessmentAccessLinkId,
+          },
+        }
+      : {}),
   })
 
-  if (ASSESSMENT_LINK_TEMPLATE_TYPES.includes(templateType)) {
-    await recordEvent({
-      practiceId: context.practiceId,
-      userId: context.userId,
-      clientId: resolvedClientId,
-      eventType: "email.sent",
-      entityType: "assessment_access_link",
-      entityId: resolvedAssessmentAccessLinkId!,
-    })
-  } else {
-    await recordEvent({
-      practiceId: context.practiceId,
-      userId: context.userId,
-      clientId: resolvedClientId,
-      eventType: "email.sent",
-      ...(communicationId
-        ? { entityType: "communication", entityId: communicationId }
-        : { entityType: "client", entityId: resolvedClientId }),
-    })
-  }
-
-  return NextResponse.json({ sent: true })
+  return NextResponse.json(result)
 }

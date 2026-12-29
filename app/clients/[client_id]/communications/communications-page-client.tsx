@@ -23,7 +23,7 @@ import { statusColours } from "@/lib/ui/status-colours"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SidePanel } from "@/components/shared/side-panel"
 import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
-import { formatCommunicationTemplateType } from "@/lib/communications/format"
+import { emailTypeName, withoutClientLinks } from "@/lib/email/email-types"
 import type { QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
 import { formatDate, formatDateTime } from "@/lib/dates/format"
 
@@ -120,7 +120,7 @@ export function CommunicationsPageClient({
           onOpen: () => setSelectedCommunication(communication),
           cells: {
             date: formatDateTime(communication.sentAt),
-            type: formatCommunicationTemplateType(communication.templateType),
+            type: emailTypeName(communication.templateType),
             to: communication.toEmail,
             subject: communication.subject,
             status: {
@@ -150,7 +150,7 @@ export function CommunicationsPageClient({
                 <DetailList>
                   <DetailLine
                     label="Template type"
-                    value={formatCommunicationTemplateType(
+                    value={emailTypeName(
                       selectedCommunication.templateType
                     )}
                   />
@@ -195,7 +195,7 @@ export function CommunicationsPageClient({
                   />
                   <LongTextValue label="Message">
                     {selectedCommunication.messageText?.trim() ? (
-                      selectedCommunication.messageText
+                      withoutClientLinks(selectedCommunication.messageText)
                     ) : (
                       <EmptyValue />
                     )}

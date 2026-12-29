@@ -58,6 +58,7 @@
 | Lists | `RecordList` in `components/shared/record-list/`, with `RecordStatusLine` for each extra status | LS-1, LS-5, LS-6 | `lib/ui/record-list-guard.selftest.ts`, `components/shared/record-list/record-list.dom.selftest.tsx` |
 | Results page | `ResultHeader`, `ResultSummaryBox`, `ResultInstructions` and `AnswerSections` in `components/assessments/answers/`; the registry in `lib/assessments/result-summaries.ts` | AS-2, AT-23 | `lib/assessments/result-scores-guard.selftest.ts` (fails by default), `lib/assessments/result-summaries.selftest.ts` |
 | Scores | `formatScore` in `lib/assessments/format-score.ts`; `ScoreTable` in `components/shared/score-table/`; `drawScoreTable` in `lib/pdf/draw-score-table.ts` | AS-11, DP-8 | `lib/assessments/result-scores-guard.selftest.ts` (fails by default) |
+| Sending an email | `sendClientEmail` in `lib/email/send-email.ts`; `sendDocumentEmail` in `lib/email/send-document-email.ts` | PN-8 | `lib/email/email-guard.selftest.ts` (fails by default), `lib/email/send-email.db.selftest.ts` |
 | Audit log | `recordAudit` in `lib/audit/record.ts`; `recordView` and `recordEvent` in `lib/audit/record-opened.ts`; `saveTogether` in `lib/save-together.ts`; PDFs in `lib/pdf/send-pdf.ts`; the events in `lib/audit/events.ts`; every page in `lib/audit/page-views.ts` | PV-6, PV-12 | `lib/audit/audit-guard.selftest.ts` (fails by default), `lib/audit/record.db.selftest.ts` |
 | Whose questions | `lib/assessments/element-scope.ts` | AS-10 | `lib/assessments/element-scope-guard.selftest.ts` (fails by default) |
 | Status words | `lib/status/index.ts` | CL-7 | `lib/ui/record-list-guard.selftest.ts` |
@@ -285,6 +286,11 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
 - **PN-6** Retired 19 Dec 2026, now part of PN-2.
 - **PN-7 One send panel.** Every email or communication is sent from the shared send panel (`components/shared/send-email-panel/`), a side panel over the page you're on. Each kind of email (communication, treatment plan, report, crisis plan, pre-session questionnaire) is one entry in its registry. Send closes it and returns you to the page. Leaving follows PN-2: `SidePanel` asks "Discard changes?" when there are changes (PN-5). Opened from inside a record panel, it is the second panel. A button row belongs to the nearest layer around it. A guard stops screens building their own.
   - **Welcome email.** After a client's first appointment is saved, the details offer "Send welcome email?"; never sent automatically. Template "Welcome" (protected) with the Intake → Agreement link. On a same-day first appointment it replaces the automatic pre-session prompt.
+- **PN-8 One way to send.** `sendClientEmail` in `lib/email/send-email.ts` is the only thing that sends an email, whether someone presses Send or the app does it. A document sent as a PDF goes through `sendDocumentEmail`, which uses it.
+  - **Every email is kept** on the client's Communications page: its type, who it went to, the subject, the words and whether it was sent or failed. That includes reminders, questionnaires before and after a session, and documents sent to someone else about the client. The copy and the audit entry are saved together (PV-12).
+  - **A client's link is never kept** (PV-11). The copy says "[link]" where the link or its button was.
+  - **An email that went is never reported as failed**, even if its copy couldn't be saved, because sending again would send it twice.
+  - **Types** and their names are one list, in `lib/email/email-types.ts`. A new kind of email is added there first.
 
 ## 6. Lists, tables, trees and empty states (LS)
 
@@ -931,6 +937,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | NV-7 | Background interview | Has its own LRAMP button, but the interview is one assessment in a battery | Battery page, or the shared Start assessment process (AS-7), to decide with Ben |
 | NV-7 | Session note | "Schedule appointment" opens the Calendar | Show the next appointment on the note; book in a side panel (mockup first) |
 | PV-5 | Retention | No retention period set; no deletion of expired drafts or links | Ben to set the policy; then a clean-up job |
+| PV-2 | Report email subject | The default subject holds the client's full name | Ben to decide what a referrer needs to see |
 | PV-6 | Audit log | It is recorded, but no page shows it yet | Build a page to read it, with an index on the table |
 | PV-6 | Intake entries in the audit log | They keep the old value an intake replaced, including personal details and the medication answer | Ben to decide: keep, or record only which detail changed |
 | AT-5 | ASQ, ASSIST | ASQ has no instructions; ASSIST has the PHQ-9 wording | Ben to settle the wording; then a data change, and take ASQ out of the test's list |
@@ -950,6 +957,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 29 Dec 2026 | PN-8 | One way to send an email; every email, automatic or not, sent or failed, is on the client's Communications page, without the client's link | EM.1 |
 | 29 Dec 2026 | PV-6, PV-12, AT-5, AT-23, AT-28, AS-3 | One way to write the audit log, saved with the change; one way for a PDF to leave the server; opening a clinical record, every PDF download, and changes to clients, claims, approvals, contacts and settings are recorded; a questionnaire's result shows its instructions in their own card | AU.1 |
 | 29 Dec 2026 | PG-7, LS-1 | A card corner button's words stay on one line, 20 characters at most; "Edit / Create new version" is now "New version"; crisis and treatment plans on a session note use RecordList | RL.1.2 |
 | 29 Dec 2026 | PG-4, AT-4, DP-6 | Every panel has one look, written once; the assessment details card is a section card; a small record card is only for lists; question, section and entry cards on forms are one `FormCard` | RL.1.2 |

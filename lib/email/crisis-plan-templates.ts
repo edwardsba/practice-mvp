@@ -24,21 +24,3 @@ export function getDefaultCrisisPlanEmailDraft(
     message: resolveTemplate(DEFAULT_CRISIS_PLAN_MESSAGE, variables),
   }
 }
-
-export function resolveCrisisPlanEmail(
-  subject: string,
-  message: string,
-  variables: CrisisPlanEmailVariables
-) {
-  return {
-    subject: resolveTemplate(subject, variables),
-    textBody: resolveTemplate(message, variables),
-    htmlBody: resolveTemplate(message, variables)
-      .split("\n\n")
-      .map((paragraph) => {
-        const lines = paragraph.split("\n").join("<br />")
-        return `<p style="margin:0 0 16px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#111111;">${lines}</p>`
-      })
-      .join(""),
-  }
-}

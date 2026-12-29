@@ -7,16 +7,17 @@ import { and, asc, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { appointments, clients, sessionNotes } from "@/db/schema"
+import { sessionNotes } from "@/db/schema"
 import { loadAppointmentForPractice } from "@/lib/appointments/load"
 import { couldNot, enter, savedButPdfFailed } from "@/lib/ui/message-words"
 import {
   todayDateString,
 } from "@/lib/appointments/format"
 import {
+  loadPreSessionBatteryAppointmentRow,
   sendPreSessionBatteryForAppointment,
-  type SendPreSessionBatteryResult,
-} from "@/lib/appointments/run-automations"
+  type SendBatteryEmailResult,
+} from "@/lib/appointments/prepare-battery-email"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { runDelete } from "@/lib/delete/run-delete"
@@ -432,37 +433,12 @@ export async function exportSessionNotePdfs(
 
 export async function resendPreSessionBattery(
   appointmentId: string
-): Promise<SendPreSessionBatteryResult> {
+): Promise<SendBatteryEmailResult> {
   const context = await requirePractitionerContext()
-
-  const [row] = await db
-    .select({
-      appointmentId: appointments.appointmentId,
-      clientId: appointments.clientId,
-      practiceId: appointments.practiceId,
-      practitionerProfileId: appointments.practitionerProfileId,
-      appointmentDate: appointments.appointmentDate,
-      appointmentTime: appointments.appointmentTime,
-      location: appointments.location,
-      mode: appointments.mode,
-      clientEmail: clients.email,
-      commsOptOut: clients.commsOptOut,
-      preSessionOptOut: clients.preSessionOptOut,
-    })
-    .from(appointments)
-    .innerJoin(clients, eq(appointments.clientId, clients.clientId))
-    .where(
-      and(
-        eq(appointments.appointmentId, appointmentId),
-        eq(appointments.practiceId, context.practiceId)
-      )
-    )
-    .limit(1)
-
+  const row = await loadPreSessionBatteryAppointmentRow(appointmentId, context.practiceId)
   if (!row) {
     return { status: "failed", error: "Appointment not found." }
   }
-
   return sendPreSessionBatteryForAppointment(row, { userId: context.userId })
 }
 

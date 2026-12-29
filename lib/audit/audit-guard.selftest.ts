@@ -44,8 +44,6 @@ const NOT_A_HANDOVER: Record<string, string> = {
  * Give the function and who records it. A stale line fails too.
  */
 const RECORDED_ELSEWHERE: Record<string, string> = {
-  "app/api/email/send/route.ts logCommunication":
-    "caller: the send records email.sent; a failed send is its own row in communications",
   "app/appointments/actions.ts applyAppointmentCancellation": "caller: the status change",
   "lib/reports/commit.ts linkReportToRequirement": "caller: finalising the report",
   "lib/session-notes/commit.ts repointAssessmentInstancesToNewVersion":

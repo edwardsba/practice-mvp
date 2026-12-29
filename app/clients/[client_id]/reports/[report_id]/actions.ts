@@ -46,22 +46,24 @@ export async function finaliseReport(
 
   const now = new Date()
 
-  await db
-    .update(simpleReports)
-    .set({
-      reportStatus: "finalised",
-      finalisedAt: now,
-      updatedAt: now,
-    })
-    .where(eq(simpleReports.simpleReportId, reportId))
+  await db.transaction(async (tx) => {
+    await tx
+      .update(simpleReports)
+      .set({
+        reportStatus: "finalised",
+        finalisedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(simpleReports.simpleReportId, reportId))
 
-  await recordAudit(db, {
-    practiceId: context.practiceId,
-    userId: context.userId,
-    clientId,
-    eventType: "report.finalised",
-    entityType: "simple_report",
-    entityId: reportId,
+    await recordAudit(tx, {
+      practiceId: context.practiceId,
+      userId: context.userId,
+      clientId,
+      eventType: "report.finalised",
+      entityType: "simple_report",
+      entityId: reportId,
+    })
   })
 
   revalidatePath(`/clients/${clientId}/reports/${reportId}`)

@@ -3,17 +3,16 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
+import { pdfToDownload, pdfToPreview } from "@/lib/pdf/send-pdf"
 import { couldNot } from "@/lib/ui/message-words"
 import {
   buildReferrerRecipient,
   buildSnapshot,
   fetchReportResultsForAppointments,
   fetchReportResultsForRange,
-  linkReportToRequirement,
   type ReportRangePreview,
 } from "@/app/clients/[client_id]/reports/actions"
 import { requirePractitionerContext } from "@/lib/auth"
-import { db } from "@/lib/db"
 import { commitReportDraft, commitReportFinalise } from "@/lib/reports/commit"
 import { buildReportFilename } from "@/lib/reports/filename"
 import { generateReportPdf } from "@/lib/reports/generate-pdf"
@@ -375,7 +374,7 @@ export async function previewReport(
   }
 
   const buffer = await generateReportPdf(result.values.snapshot)
-  return { pdfBase64: buffer.toString("base64") }
+  return { pdfBase64: pdfToPreview(buffer) }
 }
 
 export type SaveReportDraftState = {
@@ -457,17 +456,6 @@ export async function finaliseReportAction(
     values: result.values,
   })
 
-  if (result.values.reportRequirementId && result.values.fundingApprovalId) {
-    await db.transaction(async (tx) => {
-      await linkReportToRequirement(
-        tx,
-        result.values!.reportRequirementId,
-        result.values!.fundingApprovalId,
-        simpleReportId
-      )
-    })
-  }
-
   revalidatePath(`/clients/${clientId}`)
   redirect(`/clients/${clientId}/reports/${simpleReportId}`)
 }
@@ -511,17 +499,6 @@ export async function finaliseReportAndDownloadAction(
     values: result.values,
   })
 
-  if (result.values.reportRequirementId && result.values.fundingApprovalId) {
-    await db.transaction(async (tx) => {
-      await linkReportToRequirement(
-        tx,
-        result.values!.reportRequirementId,
-        result.values!.fundingApprovalId,
-        simpleReportId
-      )
-    })
-  }
-
   const buffer = await generateReportPdf(result.values.snapshot)
   const filename = buildReportFilename(
     result.values.snapshot,
@@ -533,8 +510,17 @@ export async function finaliseReportAndDownloadAction(
   return {
     success: true,
     newReportId: simpleReportId,
-    pdfBase64: buffer.toString("base64"),
-    filename,
+    ...(await pdfToDownload(
+      context,
+      {
+        clientId,
+        eventType: "report.pdf_downloaded",
+        entityType: "simple_report",
+        entityId: simpleReportId,
+      },
+      buffer,
+      filename
+    )),
   }
 }
 
@@ -572,17 +558,6 @@ export async function finaliseReportAndSendAction(
     previousVersionId,
     values: result.values,
   })
-
-  if (result.values.reportRequirementId && result.values.fundingApprovalId) {
-    await db.transaction(async (tx) => {
-      await linkReportToRequirement(
-        tx,
-        result.values!.reportRequirementId,
-        result.values!.fundingApprovalId,
-        simpleReportId
-      )
-    })
-  }
 
   revalidatePath(`/clients/${clientId}`)
   redirect(`/clients/${clientId}/reports/${simpleReportId}?openSend=1`)

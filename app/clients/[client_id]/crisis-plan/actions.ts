@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 
+import { pdfToDownload, pdfToPreview } from "@/lib/pdf/send-pdf"
 import { requirePractitionerContext } from "@/lib/auth"
 import { buildCrisisPlanPdfData } from "@/lib/crisis-plan/build-pdf-data"
 import { generateAndStoreCrisisPlanPdf } from "@/lib/crisis-plan/generate-pdf"
@@ -107,7 +108,7 @@ export async function previewCrisisPlan(
   const buffer = await generateCrisisPlanPdf(pdfData)
 
   return {
-    pdfBase64: buffer.toString("base64"),
+    pdfBase64: pdfToPreview(buffer),
     valuesJson: JSON.stringify(values),
   }
 }
@@ -241,8 +242,17 @@ export async function saveCrisisPlanAndDownload(
   return {
     success: true,
     newPlanId: crisisPlanId,
-    pdfBase64: pdfBuffer.toString("base64"),
-    filename,
+    ...(await pdfToDownload(
+      context,
+      {
+        clientId,
+        eventType: "crisis_plan.pdf_downloaded",
+        entityType: "crisis_plan",
+        entityId: crisisPlanId,
+      },
+      pdfBuffer,
+      filename
+    )),
   }
 }
 

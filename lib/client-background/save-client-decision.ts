@@ -76,7 +76,10 @@ export async function saveClientDecision(input: {
 
       const at = new Date().toISOString()
       let answers: InterviewAnswersJson
-      let entityId = input.entityId
+      let entityId =
+        input.entityType === "client_background_interview"
+          ? interview.clientBackgroundInterviewId
+          : input.entityId
       if (input.choice === "kept") {
         answers = setClientDecision(current, input.fieldKey, "kept", at)
       } else {

@@ -10,6 +10,7 @@ import {
   clientLinkSessions,
 } from "@/db/schema"
 import { recordAudit } from "@/lib/audit/record"
+import { recordEvent } from "@/lib/audit/record-opened"
 import {
   currentClientLinkStepId,
   hashClientLinkSession,
@@ -34,7 +35,7 @@ export async function recordInvalidClientLink(
   },
   reason: ClientLinkInvalidReason
 ): Promise<void> {
-  await recordAudit(db, {
+  await recordEvent({
     practiceId: link.practiceId,
     clientId: link.clientId,
     userId: null,

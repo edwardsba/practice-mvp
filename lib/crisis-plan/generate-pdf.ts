@@ -10,7 +10,6 @@ import { db } from "@/lib/db"
 import { couldNot } from "@/lib/ui/message-words"
 
 const BUCKET = "crisis-plans"
-const SIGNED_URL_TTL_SECONDS = 60 * 60
 
 export async function generateAndStoreCrisisPlanPdf({
   plan,
@@ -44,17 +43,8 @@ export async function generateAndStoreCrisisPlanPdf({
     .set({ pdfStoragePath: storagePath, updatedAt: now })
     .where(eq(crisisPlans.crisisPlanId, plan.crisisPlanId))
 
-  const { data: signed, error: signedError } = await supabase.storage
-    .from(BUCKET)
-    .createSignedUrl(storagePath, SIGNED_URL_TTL_SECONDS)
-
-  if (signedError || !signed?.signedUrl) {
-    throw new UserMessage(couldNot("prepare", "the download"))
-  }
-
   return {
     storagePath,
-    signedUrl: signed.signedUrl,
     pdfBuffer: buffer,
   }
 }

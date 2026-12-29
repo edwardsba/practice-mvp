@@ -135,7 +135,6 @@ import { loadLatestBackgroundSelfReport } from "@/lib/client-background/load"
 import { sanitizeMedicationSupervision } from "@/lib/client-background/medication"
 import {
   demographicsFromStored,
-  sanitizeClientRelationshipStatus,
   sanitizeEducation,
   sanitizeEvent,
   sanitizeIdentity,
@@ -208,7 +207,7 @@ async function nextEventOrder(tx: Tx, clientId: string, practiceId: string, even
 }
 
 
-async function writeClientRelationshipStatus(
+export async function writeClientRelationshipStatus(
   tx: Tx,
   input: WriteContext & ClientRelationshipStatusValue
 ): Promise<ClientRelationshipStatusValue> {
@@ -380,6 +379,14 @@ export async function ensureFamilyOfOrigin(input: {
             updatedAt: new Date(),
           })
           .where(eq(clientRelationshipRecords.relationshipRecordId, person.relationshipRecordId))
+        await recordAudit(tx, {
+          practiceId: input.practiceId,
+          userId: input.userId,
+          clientId: input.clientId,
+          eventType: "client_relationship.moved",
+          entityType: "client_relationship",
+          entityId: person.relationshipRecordId,
+        })
       }
     })
     return {}
@@ -744,30 +751,6 @@ export async function saveOccupation(
     return { ...result, occupation }
   } catch {
     return { error: couldNot("save", "the occupation details") }
-  }
-}
-
-export async function saveClientRelationshipStatus(input: {
-  clientId: string
-  practiceId: string
-  userId: string
-  relationshipStatus: unknown
-}): Promise<{ error?: string } & Partial<ClientRelationshipStatusValue>> {
-  const client = await assertClient(input.clientId, input.practiceId)
-  if (!client) return { error: "Client was not found." }
-  const status = sanitizeClientRelationshipStatus(input.relationshipStatus)
-  try {
-    const saved = await db.transaction((tx) =>
-      writeClientRelationshipStatus(tx, {
-        clientId: input.clientId,
-        practiceId: input.practiceId,
-        userId: input.userId,
-        ...status,
-      })
-    )
-    return { error: undefined, ...saved }
-  } catch {
-    return { error: couldNot("save", "the relationship status") }
   }
 }
 
@@ -1475,14 +1458,15 @@ export async function startBackgroundInterview(input: {
   }
 }
 
+/** The interview's relationship answers, copied to the background in the same save. */
 async function writeBlockAnswerMirrors(
-  clientId: string,
-  practiceId: string,
+  tx: Tx,
+  { clientId, practiceId }: { clientId: string; practiceId: string },
   answers: InterviewAnswersJson
 ) {
   const mirrors = blockAnswersFromInterview(answers)
   if (Object.keys(mirrors).length === 0) return
-  const [existing] = await db
+  const [existing] = await tx
     .select({
       id: clientBackgrounds.clientBackgroundId,
       practiceId: clientBackgrounds.practiceId,
@@ -1508,14 +1492,14 @@ async function writeBlockAnswerMirrors(
   if (mirrors.caregiverArrangements) next.caregiverArrangements = mirrors.caregiverArrangements
 
   if (!existing) {
-    await db.insert(clientBackgrounds).values({
+    await tx.insert(clientBackgrounds).values({
       clientId,
       practiceId,
       ...next,
     })
     return
   }
-  await db.update(clientBackgrounds).set(next).where(eq(clientBackgrounds.clientBackgroundId, existing.id))
+  await tx.update(clientBackgrounds).set(next).where(eq(clientBackgrounds.clientBackgroundId, existing.id))
 }
 
 async function assertPerRecordContactBelongsToClient(input: {
@@ -1616,12 +1600,8 @@ export async function saveInterviewItemAnswer(input: {
         entityType: "client_background_interview",
         entityId: existing.clientBackgroundInterviewId,
       })
+      await writeBlockAnswerMirrors(tx, input, answers)
       return { answers, screening }
-    }).then(async (result) => {
-      if (result.answers) {
-        await writeBlockAnswerMirrors(input.clientId, input.practiceId, result.answers)
-      }
-      return result
     })
   } catch {
     return { error: couldNot("save", "the interview answer") }
@@ -1686,12 +1666,8 @@ export async function saveInterviewAnswersBulk(input: {
         entityType: "client_background_interview",
         entityId: existing.clientBackgroundInterviewId,
       })
+      await writeBlockAnswerMirrors(tx, input, answers)
       return { answers, screening }
-    }).then(async (result) => {
-      if (result.answers) {
-        await writeBlockAnswerMirrors(input.clientId, input.practiceId, result.answers)
-      }
-      return result
     })
   } catch {
     return { error: couldNot("save", "the interview answers") }
@@ -2182,6 +2158,7 @@ export async function confirmInterviewSection(input: {
         entityType: "client_background_interview",
         entityId: existing.clientBackgroundInterviewId,
       })
+      await writeBlockAnswerMirrors(tx, input, confirmed.answers)
       return {
         answers: confirmed.answers,
         screening,
@@ -2190,11 +2167,6 @@ export async function confirmInterviewSection(input: {
           ? { latestStressors: savedLatestStressors }
           : {}),
       }
-    }).then(async (result) => {
-      if ("answers" in result && result.answers) {
-        await writeBlockAnswerMirrors(input.clientId, input.practiceId, result.answers)
-      }
-      return result
     })
   } catch {
     return { error: couldNot("confirm", "the interview section") }
@@ -2387,13 +2359,8 @@ export async function acceptInterviewClientChangesAndConfirm(input: {
           await recordAudit(tx, { ...audit, eventType: "client_background_interview.client_changes_accepted" })
         }
         await recordAudit(tx, { ...audit, eventType: "client_background_interview.section_confirmed" })
+        await writeBlockAnswerMirrors(tx, input, accepted.answers)
         return { answers: accepted.answers, screening, demographics: changed }
-      })
-      .then(async (result) => {
-        if (result.answers) {
-          await writeBlockAnswerMirrors(input.clientId, input.practiceId, result.answers)
-        }
-        return result
       })
   } catch {
     return { error: couldNot("confirm", "the interview section") }
@@ -2494,8 +2461,8 @@ export async function acceptSection5ClientChangesAndConfirm(input: {
         eventType: "client_background_interview.client_changes_accepted",
       })
       await recordAudit(tx, { ...audit, eventType: "client_background_interview.section_confirmed" })
+      await writeBlockAnswerMirrors(tx, input, prepared.answers)
     })
-    await writeBlockAnswerMirrors(input.clientId, input.practiceId, prepared.answers)
     return { answers: prepared.answers, screening, relationshipStatus }
   } catch {
     return { error: couldNot("confirm", "the interview section") }

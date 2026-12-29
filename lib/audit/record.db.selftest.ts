@@ -183,8 +183,96 @@ async function main() {
     "professional.created",
   ])
 
+  // --- another practice's or a missing record: nothing changes, nothing is recorded ---
+  const [elsewhere] = await db.insert(s.practices).values({ practiceName: "Elsewhere" }).returning()
+  const [theirType] = await db
+    .insert(s.fundingApprovalTypes)
+    .values({ practiceId: elsewhere!.practiceId, name: "Theirs" })
+    .returning()
+  await db.insert(s.fundingApprovalTypeReports).values({
+    fundingApprovalTypeId: theirType!.fundingApprovalTypeId,
+    appointmentNumber: 3,
+    reportType: "progress",
+  })
+  assert.deepEqual(
+    await funding.upsertFundingApprovalType(practiceId, theirType!.fundingApprovalTypeId, null, form({ name: "Mine" })),
+    { error: "Funding approval type not found." }
+  )
+  assert.equal(
+    (
+      await db
+        .select()
+        .from(s.fundingApprovalTypeReports)
+        .where(eq(s.fundingApprovalTypeReports.fundingApprovalTypeId, theirType!.fundingApprovalTypeId))
+    ).length,
+    1,
+    "another practice's reports are untouched"
+  )
+  assert.deepEqual(await funding.upsertFundingApproval(clientId, null, approvalForm()), {
+    error: "Funding approval not found.",
+  })
+  assert.deepEqual(await events(), [])
+
+  // --- relationships: one save each, and one entry for each change ---
+  const blocks = await import("@/lib/client-background/block-mutations")
+  const { ensureFamilyOfOrigin } = await import("@/lib/client-background/mutations")
+  const scope = { clientId, practiceId, userId }
+  assert.deepEqual(await ensureFamilyOfOrigin(scope), {})
+  assert.deepEqual(await events(), [
+    "client_relationship.created",
+    "client_relationship.created",
+    "client_relationship.moved",
+    "client_relationship.moved",
+    "client_relationship_block.created",
+  ])
+  const made = await blocks.createRelationshipBlock({ ...scope, kind: "client_previous" })
+  assert.ok(made && "blocks" in made, JSON.stringify(made))
+  const blockId = made.blocks!.find((block) => block.kind === "client_previous")!.relationshipBlockId
+  assert.deepEqual(await events(), ["client_background.created", "client_relationship_block.created"])
+  const draft = await blocks.saveRelationshipPersonDraft({
+    ...scope,
+    relationshipBlockId: blockId,
+    block: { status: "separated" },
+    person: { givenName: "Sam", blockRole: "partner" },
+  })
+  assert.ok(draft && "createdMemberId" in draft && draft.createdMemberId, JSON.stringify(draft))
+  const personId = draft.createdMemberId!
+  assert.deepEqual(await events(), ["client_relationship.created", "client_relationship_block.updated"])
+  await blocks.updateRelationshipBlock({ ...scope, block: { relationshipBlockId: blockId, status: "separated" } })
+  assert.deepEqual(await events(), ["client_relationship_block.updated"])
+  await blocks.updateBlockMember({ ...scope, relationship: { relationshipRecordId: personId, givenName: "Sam" } })
+  assert.deepEqual(await events(), ["client_relationship.updated"])
+  await blocks.addBlockMember({ ...scope, relationshipBlockId: blockId, role: "child" })
+  assert.deepEqual(await events(), ["client_relationship.created"])
+  await blocks.createUnplacedPerson({ ...scope, givenName: "Lee" })
+  assert.deepEqual(await events(), ["client_relationship.created"])
+  const status = await blocks.saveRelationshipStatusWithCurrentBlock({ ...scope, relationshipStatus: { relationshipStatus: "married" } })
+  assert.ok(status && !("error" in status && status.error), JSON.stringify(status))
+  assert.deepEqual(await events(), ["client_background.updated", "client_relationship_block.created"])
+
+  // A move refused after its new relationship was made keeps neither.
+  const blockRows = async () => (await db.select().from(s.clientRelationshipBlocks)).length
+  const people = async () => (await db.select().from(s.clientRelationshipRecords)).length
+  const blocksBefore = await blockRows()
+  const refused = await blocks.moveBlockMember({
+    ...scope,
+    relationshipRecordId: personId,
+    relationshipBlockId: "new-previous-relationship",
+    role: "child",
+    roleType: "not a type",
+  })
+  assert.ok(refused && "error" in refused && refused.error)
+  assert.equal(await blockRows(), blocksBefore)
+  assert.deepEqual(await events(), [])
+
   // --- saved together or not at all ---
+  const peopleBefore = await people()
+  const { createEmergencyContact } = await import("@/app/clients/[client_id]/emergency-contacts/actions")
   await db.execute(sql`alter table audit_events rename to audit_events_away`)
+  await assert.rejects(blocks.removeBlockMember({ ...scope, relationshipRecordId: personId }))
+  await assert.rejects(blocks.deleteRelationshipBlock({ ...scope, relationshipBlockId: blockId }))
+  const contact = await createEmergencyContact(clientId, {}, form({ name: "Pat", phone: "0400000000", email: "" }))
+  assert.ok(contact.error)
   const before = await db.select().from(s.claims)
   const failed = await funding.upsertClaim(
     undefined,
@@ -194,9 +282,17 @@ async function main() {
   assert.ok("error" in failed && failed.error)
   await assert.rejects(contacts.upsertProfession(practiceId, { professionName: "Dentist" }))
   await db.execute(sql`alter table audit_events_away rename to audit_events`)
+  assert.equal(await people(), peopleBefore, "nobody was removed")
+  assert.equal(await blockRows(), blocksBefore, "no relationship was removed")
+  assert.equal((await db.select().from(s.clientEmergencyContacts)).length, 0, "the contact wasn't kept")
   assert.equal((await db.select().from(s.claims)).length, before.length, "the claim wasn't kept")
   assert.equal((await db.select().from(s.professions)).length, 1, "the profession wasn't kept")
   assert.deepEqual(await events(), [])
+  await blocks.removeBlockMember({ ...scope, relationshipRecordId: personId })
+  await blocks.deleteRelationshipBlock({ ...scope, relationshipBlockId: blockId })
+  assert.ok((await events()).includes("client_relationship_block.deleted"))
+  assert.equal((await createEmergencyContact(clientId, {}, form({ name: "Pat", phone: "0400000000", email: "" }))).error, undefined)
+  assert.deepEqual(await events(), ["emergency_contact.created"])
 
   // --- a view counts once in 30 minutes, for each person and record ---
   const view = {
@@ -207,26 +303,28 @@ async function main() {
     entityType: "client",
     entityId: clientId,
   } as const
+  const once = (record: Parameters<typeof recordAuditOnce>[1]) =>
+    db.transaction((tx) => recordAuditOnce(tx, record))
   const views = async () =>
     (await db.select().from(s.auditEvents).where(eq(s.auditEvents.eventType, "client_background.viewed"))).length
-  await recordAuditOnce(db, view)
-  await recordAuditOnce(db, view)
+  await once(view)
+  await once(view)
   assert.equal(await views(), 1, "the same person and record count once")
-  await recordAuditOnce(db, { ...view, userId: other!.userId })
+  await once({ ...view, userId: other!.userId })
   assert.equal(await views(), 2, "another person counts")
-  await recordAuditOnce(db, { ...view, entityId: approvalId })
+  await once({ ...view, entityId: approvalId })
   assert.equal(await views(), 3, "another record counts")
   await db.execute(
     sql`update audit_events set created_at = now() - interval '29 minutes' where event_type = 'client_background.viewed'`
   )
-  await recordAuditOnce(db, view)
+  await once(view)
   assert.equal(await views(), 3, "29 minutes later is still the same view")
   await db.execute(
     sql`update audit_events set created_at = now() - interval '31 minutes' where event_type = 'client_background.viewed'`
   )
-  await recordAuditOnce(db, view)
+  await once(view)
   assert.equal(await views(), 4, "31 minutes later is a new view")
-  await recordAudit(db, [])
+  await db.transaction((tx) => recordAudit(tx, []))
   assert.equal(await views(), 4, "an empty list writes nothing")
 
   console.log("record.db.selftest.ts: ok")

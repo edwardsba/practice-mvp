@@ -3,6 +3,7 @@ import { and, eq, inArray, isNull, lte } from "drizzle-orm"
 import { appointments, clients } from "@/db/schema"
 import type { AuditDetails, AuditEventType } from "@/lib/audit/events"
 import { recordAudit } from "@/lib/audit/record"
+import { recordEvent } from "@/lib/audit/record-opened"
 import { clientNameToGreet } from "@/lib/clients/client-name"
 import { batteryCodesFromTreatmentPlan } from "@/lib/assessments/battery-defaults"
 import { createAssessmentLink } from "@/lib/assessments/create-assessment-link"
@@ -71,7 +72,7 @@ async function logAppointmentAuditEvent(
   eventType: AppointmentEvent,
   details?: AuditDetails
 ) {
-  await recordAudit(db, {
+  await recordEvent({
     practiceId,
     userId: null,
     clientId,

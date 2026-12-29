@@ -58,7 +58,7 @@
 | Lists | `RecordList` in `components/shared/record-list/`, with `RecordStatusLine` for each extra status | LS-1, LS-5, LS-6 | `lib/ui/record-list-guard.selftest.ts`, `components/shared/record-list/record-list.dom.selftest.tsx` |
 | Results page | `ResultHeader`, `ResultSummaryBox`, `ResultInstructions` and `AnswerSections` in `components/assessments/answers/`; the registry in `lib/assessments/result-summaries.ts` | AS-2, AT-23 | `lib/assessments/result-scores-guard.selftest.ts` (fails by default), `lib/assessments/result-summaries.selftest.ts` |
 | Scores | `formatScore` in `lib/assessments/format-score.ts`; `ScoreTable` in `components/shared/score-table/`; `drawScoreTable` in `lib/pdf/draw-score-table.ts` | AS-11, DP-8 | `lib/assessments/result-scores-guard.selftest.ts` (fails by default) |
-| Audit log | `recordAudit` in `lib/audit/record.ts`; `recordView` and `recordDownload` in `lib/audit/record-opened.ts`; the events in `lib/audit/events.ts`; every page in `lib/audit/page-views.ts` | PV-6, PV-12 | `lib/audit/audit-guard.selftest.ts` (fails by default), `lib/audit/record.db.selftest.ts` |
+| Audit log | `recordAudit` in `lib/audit/record.ts`; `recordView` and `recordEvent` in `lib/audit/record-opened.ts`; `saveTogether` in `lib/save-together.ts`; PDFs in `lib/pdf/send-pdf.ts`; the events in `lib/audit/events.ts`; every page in `lib/audit/page-views.ts` | PV-6, PV-12 | `lib/audit/audit-guard.selftest.ts` (fails by default), `lib/audit/record.db.selftest.ts` |
 | Whose questions | `lib/assessments/element-scope.ts` | AS-10 | `lib/assessments/element-scope-guard.selftest.ts` (fails by default) |
 | Status words | `lib/status/index.ts` | CL-7 | `lib/ui/record-list-guard.selftest.ts` |
 | Treating professionals | `components/medical-contacts/treating-professionals.tsx` | DT-6 | `lib/ui/details-guard.selftest.ts` |
@@ -689,10 +689,11 @@ The app holds health information, the most sensitive kind of personal informatio
   - **Protected requests.** Client pages are sent with `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and `noindex`. Submits identify the step from the session cookie, must name the step the page showed (a mismatch reloads the page, and nothing is saved), and must come from the app's own origin.
   - **Rate limited.** The Vercel firewall limits all requests to `/q` and the client submit routes to 30 a minute per IP address, then blocks that address for 10 minutes. On Hobby this is one rule; on Pro, pages and submits get separate rules. Throttling, never lockout, following NIST SP 800-63B-4.
 - **PV-12 One way to record it.** `recordAudit` in `lib/audit/record.ts` is the only thing that writes to the audit log. Every event is in the list in `lib/audit/events.ts`, with the kind of record it may name; a new event is added there first.
-  - **Saved together.** The entry is written in the same transaction as the change. If it can't be recorded, the change isn't kept. Bookkeeping that changes nothing a person entered (where a PDF is stored, how far a battery has got) isn't recorded; each such function is listed in the guard with its reason.
+  - **Saved together.** `recordAudit` takes only the transaction that makes the change, so an entry can't be saved apart from it. If it can't be recorded, the change isn't kept. `saveTogether` in `lib/save-together.ts` makes several changes one save, and keeps none of them if it ends in an error. Something that changes no record, such as an email sent, uses `recordEvent`. Bookkeeping that changes nothing a person entered (where a PDF is stored, how far a battery has got) isn't recorded; each such function is listed in the guard with its reason.
   - **Opening a record.** Opening Background, the interview, a result, a session note, a report, a treatment plan or a crisis plan is recorded, to read or to edit. The same person opening the same record within 30 minutes counts once. Lists, the calendar, Home, the client page, bookings, funding and settings aren't recorded. `lib/audit/page-views.ts` lists every page, so a new page can't be built until it says which it is.
-  - **Downloads and sends.** Every PDF download and every email sent counts. A PDF that can't be recorded isn't sent.
-  - **Extra facts** are only those named in `AuditDetails`: ids, dates, a reason, and the contact or claim detail an intake replaced (AT-16). An email address in a mail error is taken out.
+  - **PDFs.** A client's PDF leaves the server only through `lib/pdf/send-pdf.ts`, which records the download first. One that can't be recorded isn't sent. No link points at the stored file. A preview drawn on the page isn't a download.
+  - **Links to a route.** The shared `Button` opens any `/api/` address as a plain link. A Next link loads its address early, which would run the route, and record it, without a tap.
+  - **Extra facts** are only those named in `AuditDetails`: ids, dates and a reason. An email address in a mail error is taken out. One exception: when a client's intake replaces something on their record, the entry keeps the old value (AT-16). That can be a name, date of birth, contact detail, Medicare or NDIS number, emergency contact, or whether they take medication (Known gaps).
 
 ## 15. Assessment templates (AT)
 
@@ -931,6 +932,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | NV-7 | Session note | "Schedule appointment" opens the Calendar | Show the next appointment on the note; book in a side panel (mockup first) |
 | PV-5 | Retention | No retention period set; no deletion of expired drafts or links | Ben to set the policy; then a clean-up job |
 | PV-6 | Audit log | It is recorded, but no page shows it yet | Build a page to read it, with an index on the table |
+| PV-6 | Intake entries in the audit log | They keep the old value an intake replaced, including personal details and the medication answer | Ben to decide: keep, or record only which detail changed |
 | AT-5 | ASQ, ASSIST | ASQ has no instructions; ASSIST has the PHQ-9 wording | Ben to settle the wording; then a data change, and take ASQ out of the test's list |
 | PV-7 | Third-party services | Where Vercel and Resend store and process data, and their agreements, not yet checked | Check before real client data |
 | PV-8 | Repo | The repo is public | Make it private before real client data (with the other pre-real-data steps) |
@@ -948,7 +950,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
-| 29 Dec 2026 | PV-6, PV-12, AT-5, AT-23, AT-28, AS-3 | One way to write the audit log; opening a clinical record, every PDF download, and changes to clients, claims, approvals, contacts and settings are recorded; a questionnaire's result shows its instructions in their own card | AU.1 |
+| 29 Dec 2026 | PV-6, PV-12, AT-5, AT-23, AT-28, AS-3 | One way to write the audit log, saved with the change; one way for a PDF to leave the server; opening a clinical record, every PDF download, and changes to clients, claims, approvals, contacts and settings are recorded; a questionnaire's result shows its instructions in their own card | AU.1 |
 | 29 Dec 2026 | PG-7, LS-1 | A card corner button's words stay on one line, 20 characters at most; "Edit / Create new version" is now "New version"; crisis and treatment plans on a session note use RecordList | RL.1.2 |
 | 29 Dec 2026 | PG-4, AT-4, DP-6 | Every panel has one look, written once; the assessment details card is a section card; a small record card is only for lists; question, section and entry cards on forms are one `FormCard` | RL.1.2 |
 | 28 Dec 2026 | AS-2, AS-3, AS-10, AS-11, AT-23, DP-8, PG-4, LS-1, GU-9 | One results page for every assessment, fed by one registry; one way to write a score; subheadings are group titles; session note scores use RecordList; documents and PDFs share one score table; a question query says whose questions it wants | RL.1 |

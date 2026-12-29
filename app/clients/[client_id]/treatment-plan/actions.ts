@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 
+import { pdfToDownload, pdfToPreview } from "@/lib/pdf/send-pdf"
 import { requirePractitionerContext } from "@/lib/auth"
 import { rangeError } from "@/lib/dates/range"
 import { commitTreatmentPlan } from "@/lib/treatment-plans/commit"
@@ -85,7 +86,7 @@ export async function previewTreatmentPlan(
   const buffer = await generateTreatmentPlanPdf(previewRow, client)
 
   return {
-    pdfBase64: buffer.toString("base64"),
+    pdfBase64: pdfToPreview(buffer),
     valuesJson: JSON.stringify(values),
   }
 }
@@ -231,8 +232,17 @@ export async function saveTreatmentPlanAndDownload(
   return {
     success: true,
     newPlanId: treatmentPlanId,
-    pdfBase64: buffer.toString("base64"),
-    filename,
+    ...(await pdfToDownload(
+      context,
+      {
+        clientId,
+        eventType: "treatment_plan.pdf_downloaded",
+        entityType: "treatment_plan",
+        entityId: treatmentPlanId,
+      },
+      buffer,
+      filename
+    )),
   }
 }
 

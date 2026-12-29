@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
-import { recordAudit } from "@/lib/audit/record"
+import { recordEvent } from "@/lib/audit/record-opened"
 import { couldNot, choose } from "@/lib/ui/message-words"
 import {
   assessmentAccessLinks,
@@ -237,7 +237,7 @@ export async function POST(request: Request) {
   })
 
   if (ASSESSMENT_LINK_TEMPLATE_TYPES.includes(templateType)) {
-    await recordAudit(db, {
+    await recordEvent({
       practiceId: context.practiceId,
       userId: context.userId,
       clientId: resolvedClientId,
@@ -246,7 +246,7 @@ export async function POST(request: Request) {
       entityId: resolvedAssessmentAccessLinkId!,
     })
   } else {
-    await recordAudit(db, {
+    await recordEvent({
       practiceId: context.practiceId,
       userId: context.userId,
       clientId: resolvedClientId,

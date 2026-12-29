@@ -18,6 +18,7 @@ import { PAGE_VIEWS } from "@/lib/audit/page-views"
 import {
   collectImports,
   parseSource,
+  type ParsedSource,
   REPO_ROOT,
   ts,
   visit,
@@ -25,10 +26,19 @@ import {
 } from "@/lib/ui/guard-tools"
 
 const RECORD = "lib/audit/record.ts"
+const OPENED = "lib/audit/record-opened.ts"
+const SEND_PDF = "lib/pdf/send-pdf.ts"
 const RECORDERS = new Set(["recordAudit", "recordAuditOnce"])
 
+/** Files that name a PDF or make base64 without handing a client's PDF to the browser. */
+const NOT_A_HANDOVER: Record<string, string> = {
+  "app/api/sage-sr/import/route.ts": "checks that an uploaded file is a PDF",
+  "lib/practitioner/signature.ts": "the practitioner's own signature picture",
+  "lib/reports/generate-pdf.ts": "reads the signature picture to draw it",
+}
+
 /**
- * Functions that write to the database and don't record it themselves.
+ * Functions whose writes aren't recorded where they're made.
  * "caller": the function that calls it records the change in the same save.
  * "upkeep": the app's own bookkeeping, which changes nothing a person entered.
  * Give the function and who records it. A stale line fails too.
@@ -37,8 +47,9 @@ const RECORDED_ELSEWHERE: Record<string, string> = {
   "app/api/email/send/route.ts logCommunication":
     "caller: the send records email.sent; a failed send is its own row in communications",
   "app/appointments/actions.ts applyAppointmentCancellation": "caller: the status change",
-  "app/clients/[client_id]/reports/actions.ts linkReportToRequirement":
-    "caller: saving or finalising the report",
+  "lib/reports/commit.ts linkReportToRequirement": "caller: finalising the report",
+  "lib/session-notes/commit.ts repointAssessmentInstancesToNewVersion":
+    "caller: making or deleting a session note version",
   "lib/actions/contacts.ts syncOrganisationLinks": "caller: saving the professional",
   "lib/actions/intake-link.ts ensureMedicalContact": "caller: saveClientDecision",
   "lib/actions/intake-link.ts linkIntakeItemAction": "caller: saveClientDecision",
@@ -68,32 +79,125 @@ const RECORDED_ELSEWHERE: Record<string, string> = {
 }
 
 const WRITES = new Set(["insert", "update", "delete"])
+const RAW_WRITE = /\b(insert\s+into|delete\s+from|update\s+["\w.]+\s+set)\b/i
 
-/** `db.insert(x)`, `tx.update(x)`, `input.executor.delete(x)`: never a Set, a Map or a hash. */
-function isDatabaseWrite(node: ts.Node): boolean {
-  if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return false
-  if (!WRITES.has(node.expression.name.text) || node.arguments.length !== 1) return false
-  const base = node.expression.expression.getText().replace(/\s+/g, "")
-  return /(^|\W)(db|\w*[tT]x|\w*[eE]xecutor)\)*$/.test(base)
+/** Names a file gives to the tables: imported, renamed, or behind a namespace. */
+function tableNames(parsed: ParsedSource): { names: Set<string>; spaces: Set<string> } {
+  const names = new Set<string>()
+  const spaces = new Set<string>()
+  for (const binding of collectImports(parsed)) {
+    if (!/\/db\/schema/.test(binding.specifier)) continue
+    if (binding.kind === "namespace") spaces.add(binding.local)
+    else names.add(binding.local)
+  }
+  return { names, spaces }
 }
 
-function calls(root: ts.Node): string[] {
-  const names: string[] = []
-  visit(root, (node) => {
-    if (ts.isCallExpression(node)) names.push(node.expression.getText())
+type Write = { node: ts.Node; how: string; receiver: ts.Expression | null }
+
+/** Every change to stored data, whatever the database is called where it's made. */
+function findWrites(parsed: ParsedSource): Write[] {
+  const { names, spaces } = tableNames(parsed)
+  const found: Write[] = []
+  visit(parsed.sf, (node) => {
+    if (ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateExpression(node) || ts.isStringLiteral(node)) {
+      if (RAW_WRITE.test(node.getText())) found.push({ node, how: "SQL", receiver: null })
+      return
+    }
+    if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return
+    const method = node.expression.name.text
+    const receiver = node.expression.expression
+    const text = receiver.getText().replace(/\s+/g, "")
+    if (WRITES.has(method) && node.arguments.length === 1) {
+      const table = node.arguments[0]!
+      const isTable =
+        (ts.isIdentifier(table) && names.has(table.text)) ||
+        (ts.isPropertyAccessExpression(table) && spaces.has(table.expression.getText()))
+      if (isTable || /(^|\W)(db|\w*[tT]x|\w*[eE]xecutor)\)*$/.test(text)) {
+        found.push({ node, how: method, receiver })
+        return
+      }
+    }
+    if (/\.from\(["'`][^"'`]+["'`]\)$|\.from\([A-Z_]+\)$/.test(text)) {
+      const stored = /storage/i.test(text)
+      if (stored ? method === "remove" : /^(insert|update|upsert|delete)$/.test(method)) {
+        found.push({ node, how: `Supabase ${method}`, receiver: null })
+      }
+    }
   })
-  return names
+  return found
 }
 
-function topLevelParts(sf: ts.SourceFile): Array<{ name: string; node: ts.Node }> {
-  return sf.statements.map((node) => ({
-    node,
-    name: ts.isFunctionDeclaration(node)
-      ? (node.name?.text ?? "default")
-      : ts.isVariableStatement(node)
-        ? node.declarationList.declarations[0]!.name.getText()
-        : "the file itself",
-  }))
+function awaitedRecord(node: ts.Node): boolean {
+  let found = false
+  visit(node, (child) => {
+    if (
+      ts.isCallExpression(child) &&
+      RECORDERS.has(child.expression.getText()) &&
+      (ts.isAwaitExpression(child.parent) || ts.isReturnStatement(child.parent))
+    ) {
+      found = true
+    }
+  })
+  return found
+}
+
+/** The function a write is saved by. Callbacks to map and the like belong to the code around them. */
+function savingFunction(node: ts.Node): ts.Node | null {
+  let at: ts.Node | undefined = node.parent
+  while (at) {
+    if (ts.isFunctionLike(at)) {
+      const call = at.parent
+      const callback = ts.isCallExpression(call) && call.arguments.includes(at as ts.Expression)
+      if (!callback || /(\.transaction|saveTogether)$/.test(call.expression.getText())) return at
+    }
+    at = at.parent
+  }
+  return null
+}
+
+/** Follows the code on from a write: is it recorded before that path returns? */
+function isRecorded(write: ts.Node, within: ts.Node): boolean {
+  let at: ts.Node = write
+  while (at !== within) {
+    const parent: ts.Node = at.parent
+    if (ts.isBlock(parent) || ts.isSourceFile(parent) || ts.isCaseOrDefaultClause(parent)) {
+      const statements = [...parent.statements] as ts.Node[]
+      const index = statements.indexOf(at)
+      if (statements.slice(0, index).some(awaitedRecord)) return true
+      for (const next of statements.slice(index)) {
+        if (awaitedRecord(next)) return true
+        if (ts.isReturnStatement(next)) return false
+      }
+    }
+    at = parent
+  }
+  return false
+}
+
+/** `tx` is handed to the function that saves. `db`, or another name for it, never is. */
+function usesTransaction(receiver: ts.Expression, from: ts.Node): boolean {
+  let root: ts.Expression = receiver
+  while (ts.isPropertyAccessExpression(root)) root = root.expression
+  if (!ts.isIdentifier(root)) return false
+  const name = root.text
+  let at: ts.Node | undefined = from.parent
+  while (at) {
+    if (ts.isFunctionLike(at)) {
+      const declared = at.parameters.some((parameter) => new RegExp(`\\b${name}\\b`).test(parameter.name.getText()))
+      if (declared) return true
+    }
+    at = at.parent
+  }
+  return false
+}
+
+function topLevelName(node: ts.Node): string {
+  let at: ts.Node = node
+  while (at.parent && !ts.isSourceFile(at.parent)) at = at.parent
+  if (ts.isFunctionDeclaration(at)) return at.name?.text ?? "default"
+  if (ts.isVariableStatement(at)) return at.declarationList.declarations[0]!.name.getText()
+  return "the file itself"
 }
 
 function auditFaults(rel: string, source: string, used: Set<string>): string[] {
@@ -102,95 +206,119 @@ function auditFaults(rel: string, source: string, used: Set<string>): string[] {
   const faults: string[] = []
 
   // One way to write it.
-  for (const binding of collectImports(parsed)) {
-    if (binding.imported === "auditEvents") {
-      faults.push(`${rel}: uses the audit table itself; call recordAudit`)
-    }
-  }
-  if (/\bauditEvents\b/.test(source) && !faults.length) {
+  if (/\bauditEvents\b/.test(source)) {
     faults.push(`${rel}: uses the audit table itself; call recordAudit`)
   }
   if (/(into|update|from)\s+["']?audit_events\b/i.test(source)) {
     faults.push(`${rel}: uses the audit table in SQL; call recordAudit`)
   }
+  const imported = new Map(collectImports(parsed).map((binding) => [binding.local, binding]))
+  visit(parsed.sf, (node) => {
+    if (!ts.isCallExpression(node)) return
+    const name = node.expression.getText()
+    if (!RECORDERS.has(name)) return
+    const from = imported.get(name)
+    if (from?.specifier !== "@/lib/audit/record" || from.imported !== name) {
+      faults.push(`${rel}: ${name} isn't the shared one`)
+    }
+    if (!ts.isAwaitExpression(node.parent) && !ts.isReturnStatement(node.parent) && !ts.isArrowFunction(node.parent)) {
+      faults.push(`${rel}: ${name} isn't awaited`)
+    }
+  })
 
-  for (const { name, node } of topLevelParts(parsed.sf)) {
-    let writes = false
-    visit(node, (child) => {
-      if (isDatabaseWrite(child)) writes = true
-
-      // Saved together: inside a transaction, the log uses the transaction.
-      if (
-        ts.isCallExpression(child) &&
-        /\.transaction$/.test(child.expression.getText())
-      ) {
-        const callback = child.arguments[0]
-        if (!callback || !ts.isFunctionLike(callback)) return
-        visit(callback, (inner) => {
-          if (
-            ts.isCallExpression(inner) &&
-            RECORDERS.has(inner.expression.getText()) &&
-            inner.arguments[0]?.getText() === "db"
-          ) {
-            faults.push(`${rel}: ${name} records outside the transaction that makes the change`)
-          }
-        })
-      }
-    })
-    if (!writes) continue
-    if (calls(node).some((call) => RECORDERS.has(call))) continue
+  for (const write of findWrites(parsed)) {
+    const name = topLevelName(write.node)
+    const within = savingFunction(write.node)
+    const fault = !within || !isRecorded(write.node, within)
+      ? "changes the database and doesn't record it"
+      : write.receiver && !usesTransaction(write.receiver, write.node)
+        ? "isn't saved together with its entry; use the transaction"
+        : null
+    if (!fault) continue
     const key = `${rel} ${name}`
     if (RECORDED_ELSEWHERE[key]) used.add(key)
-    else faults.push(`${rel}: ${name} changes the database and doesn't record it`)
+    else faults.push(`${rel}: ${name} (${write.how}) ${fault}`)
   }
   return faults
 }
 
-/** Every route that sends a PDF records the download before it sends it. */
-function downloadFaults(rel: string, source: string): string[] {
-  if (!/^app\/.*\/route\.ts$/.test(rel) || !/"Content-Type":\s*"application\/pdf"/i.test(source)) return []
+/** A client's PDF reaches the browser only through lib/pdf/send-pdf.ts, which records it first. */
+function downloadFaults(rel: string, source: string, used: Set<string>): string[] {
   const parsed = parseSource(rel, source)
-  let recordedAt = -1
-  let sentAt = Number.POSITIVE_INFINITY
-  visit(parsed.sf, (node) => {
-    if (
-      ts.isAwaitExpression(node) &&
-      ts.isCallExpression(node.expression) &&
-      node.expression.expression.getText() === "recordDownload"
-    ) {
-      recordedAt = node.getStart()
+  const faults: string[] = []
+  if (rel === SEND_PDF) {
+    for (const statement of parsed.sf.statements) {
+      if (!ts.isFunctionDeclaration(statement) || statement.name?.text === "pdfToPreview") continue
+      const first = statement.body?.statements[0]?.getText() ?? ""
+      if (!first.startsWith("await recordDownload(")) {
+        faults.push(`${rel}: ${statement.name?.text} hands over a PDF before recording it`)
+      }
     }
-    if (ts.isNewExpression(node) && /Response$/.test(node.expression.getText())) {
-      sentAt = Math.min(sentAt, node.getStart())
+    return faults
+  }
+  if (/\brecordDownload\b/.test(source) && rel !== OPENED) {
+    faults.push(`${rel}: records a download itself; use lib/pdf/send-pdf.ts`)
+  }
+  if (/createSignedUrls?\b|getPublicUrl\b/.test(source)) {
+    faults.push(`${rel}: links to a stored file, so its download can't be recorded`)
+  }
+  // The browser can only have a PDF it was handed. Storing one names its type.
+  const onServer = !/^\s*["']use client["']/.test(source)
+  const said = source.replace(/contentType:\s*"application\/pdf"/g, "")
+  if (onServer && /["'`](application\/pdf|base64|base64url)["'`]/.test(said)) {
+    if (NOT_A_HANDOVER[rel]) used.add(rel)
+    else faults.push(`${rel}: hands over a PDF itself; use lib/pdf/send-pdf.ts`)
+  }
+  visit(parsed.sf, (node) => {
+    if (ts.isCallExpression(node) && node.expression.getText() === "pdfToPreview" && !/preview/i.test(topLevelName(node))) {
+      faults.push(`${rel}: calls a download a preview`)
     }
   })
-  if (recordedAt < 0) return [`${rel}: sends a PDF and doesn't record the download`]
-  return recordedAt < sentAt ? [] : [`${rel}: sends the PDF before recording it`]
+  // A Link loads its address early, so a route would run without a tap.
+  if (/<Link\b[^>]*?href=\{?["'`]\/api\//.test(source)) {
+    faults.push(`${rel}: a Link to a route; use the shared Button`)
+  }
+  return faults
 }
 
 const pageFile = (route: string) => `app${route}/page.tsx`
 
-/** A page records exactly the view it is listed for, after its last way out. */
+/** A page records exactly the view it is listed for, always, after its last way out. */
 function viewFaults(rel: string, source: string, view: (typeof PAGE_VIEWS)[keyof typeof PAGE_VIEWS]): string[] {
   const parsed = parseSource(rel, source)
-  const events: string[] = []
-  let recordedAt = -1
+  const calls: ts.CallExpression[] = []
   let lastWayOut = -1
   visit(parsed.sf, (node) => {
     if (!ts.isCallExpression(node)) return
     const name = node.expression.getText()
     if (name === "notFound" || name === "redirect") lastWayOut = Math.max(lastWayOut, node.getStart())
-    if (name !== "recordView") return
-    recordedAt = node.getStart()
-    events.push(node.getText().match(/eventType:\s*"([^"]+)"/)?.[1] ?? "unknown")
+    if (name === "recordView") calls.push(node)
   })
   if (typeof view !== "string") {
-    return events.length ? [`${rel}: records a view, but PAGE_VIEWS says it doesn't`] : []
+    return calls.length ? [`${rel}: records a view, but PAGE_VIEWS says it doesn't`] : []
   }
-  if (events.length !== 1 || events[0] !== view) {
-    return [`${rel}: must record ${view} once, and records ${events.join(", ") || "nothing"}`]
+  const call = calls[0]
+  const details = call?.arguments[1]
+  const field = (name: string) => {
+    if (!details || !ts.isObjectLiteralExpression(details)) return ""
+    const found = details.properties.find((property) => property.name?.getText() === name)
+    if (!found) return ""
+    return ts.isPropertyAssignment(found) ? found.initializer.getText() : name
   }
-  return recordedAt > lastWayOut ? [] : [`${rel}: records a view the page may not show`]
+  if (calls.length !== 1 || field("eventType") !== `"${view}"`) {
+    return [`${rel}: must record ${view} once, and records ${calls.length ? field("eventType") : "nothing"}`]
+  }
+  const faults: string[] = []
+  if (call!.getStart() < lastWayOut) faults.push(`${rel}: records a view the page may not show`)
+  const holder = call!.parent
+  if (!ts.isExpressionStatement(holder) || !ts.isBlock(holder.parent) || !ts.isFunctionDeclaration(holder.parent.parent)) {
+    faults.push(`${rel}: records the view only sometimes`)
+  }
+  const aboutClient = field("entityType") === `"client"`
+  if (!/(^|\.)clientId$/.test(field("clientId")) || /(^|\.)clientId$/.test(field("entityId")) !== aboutClient) {
+    faults.push(`${rel}: the client and the record are mixed up`)
+  }
+  return faults
 }
 
 /** An event nobody records is a gap or a leftover. */
@@ -200,67 +328,77 @@ function unusedEvents(source: string, events: string[]): string[] {
 
 // Broken examples, planted: each must be caught.
 const none = new Set<string>()
-const FN = (body: string) => `import { db } from "@/lib/db"\nexport async function save(input: X) {\n${body}\n}`
-assert.equal(auditFaults("lib/a.ts", FN(`await db.insert(claims).values({})`), none).length, 1)
-assert.equal(auditFaults("lib/a.ts", FN(`await db\n  .update(claims).set({})`), none).length, 1)
-assert.equal(auditFaults("lib/a.ts", FN(`await input.executor.delete(claims)`), none).length, 1)
-assert.equal(
-  auditFaults("lib/a.ts", FN(`await (input.executor ?? db).delete(claims)`), none).length,
-  1
-)
-assert.equal(
-  auditFaults("lib/a.ts", `const save = async () => { await db.update(claims).set({}) }`, none).length,
-  1
-)
-assert.equal(
-  auditFaults(
-    "lib/a.ts",
-    FN(`await db.transaction(async (tx) => { await tx.update(claims).set({}); await recordAudit(db, {}) })`),
-    none
-  ).length,
-  1
-)
-assert.deepEqual(
-  auditFaults(
-    "lib/a.ts",
-    FN(`await db.transaction(async (tx) => { await tx.update(claims).set({}); await recordAudit(tx, {}) })`),
-    none
-  ),
-  []
-)
-assert.ok(
-  auditFaults(
-    "lib/a.ts",
-    `import { auditEvents as log } from "@/db/schema"\n${FN(`await db.insert(log).values({}); await recordAudit(db, {})`)}`,
-    none
-  ).length > 0
-)
-assert.ok(
-  auditFaults(
-    "lib/a.ts",
-    `import * as s from "@/db/schema"\n${FN(`await db.insert(s.auditEvents).values({}); await recordAudit(db, {})`)}`,
-    none
-  ).length > 0
-)
-assert.ok(auditFaults("lib/a.ts", FN("await db.execute(sql`insert into audit_events values (1)`)"), none).length > 0)
-assert.deepEqual(auditFaults("lib/a.ts", FN(`chosen.delete(id); hash.update(text)`), none), [])
+const HEAD = `import { claims } from "@/db/schema"\nimport { recordAudit } from "@/lib/audit/record"\n`
+const FN = (body: string, params = "input: X") => `${HEAD}export async function save(${params}) {\n${body}\n}`
+const SAVE = (body: string) => FN(`await db.transaction(async (tx) => {\n${body}\n})`)
+const broken: Array<[string, string]> = [
+  ["an insert", FN(`await db.insert(claims).values({})`)],
+  ["an update over two lines", FN(`await db\n  .update(claims).set({})`)],
+  ["an executor", FN(`await input.executor.delete(claims)`)],
+  ["an executor or the database", FN(`await (input.executor ?? db).delete(claims)`)],
+  ["another name for the transaction", FN(`await input.client.delete(claims)`)],
+  ["any other variable", FN(`await trx.update(claims).set({})`)],
+  ["an arrow function", `${HEAD}const save = async () => { await db.update(claims).set({}) }`],
+  ["two separate saves", FN(`await db.delete(claims); await recordAudit(tx, {})`)],
+  ["another name for the database", FN(`const d = db; await d.update(claims).set({}); await recordAudit(tx, {})`)],
+  ["the entry after the transaction", FN(`await db.transaction(async (tx) => { await tx.update(claims).set({}) }); await recordAudit(tx, {})`)],
+  ["a branch that returns first", SAVE(`if (a) { await tx.update(claims).set({}); return }\nawait tx.delete(claims); await recordAudit(tx, {})`)],
+  ["an entry that isn't awaited", SAVE(`await tx.update(claims).set({}); recordAudit(tx, {})`)],
+  ["a renamed table", `import { claims as c } from "@/db/schema"\nexport async function save(q) { await q.delete(c) }`],
+  ["a namespace", `import * as s from "@/db/schema"\nexport async function save(q) { await q.delete(s.claims) }`],
+  ["raw SQL", FN("await db.execute(sql`update claims set x = 1`)")],
+  ["raw SQL insert", FN("await db.execute(sql`insert into claims values (1)`)")],
+  ["Supabase", FN(`await supabase.from("clients").update({})`)],
+  ["a stored file", FN(`await supabase.storage.from("b").remove(["p"])`)],
+  ["one of two actions", `${HEAD}export const actions = { a: async (tx) => { await tx.update(claims) }, b: async (tx) => { await tx.update(claims); await recordAudit(tx, {}) } }`],
+  ["a copy of recordAudit", `import { claims } from "@/db/schema"\nfunction recordAudit() {}\nexport async function save(tx) { await tx.update(claims); await recordAudit(tx, {}) }`],
+  ["the audit table", `import { auditEvents as log } from "@/db/schema"\nexport async function save(tx) { await tx.insert(log) }`],
+  ["the audit table in SQL", FN("await db.execute(sql`insert into audit_events values (1)`)")],
+]
+for (const [name, source] of broken) {
+  assert.ok(auditFaults("lib/a.ts", source, none).length > 0, `${name} must be caught`)
+}
+for (const source of [
+  SAVE(`await tx.update(claims).set({}); await recordAudit(tx, {})`),
+  SAVE(`const [row] = await tx.update(claims).returning(); if (!row) return; await recordAudit(tx, {})`),
+  FN(`await saveTogether(async (tx) => { for (const x of y) { await tx.delete(claims) }\nawait recordAudit(tx, {}) })`),
+  FN(`await tx.delete(claims); await recordAudit(tx, {})`, "tx: SaveTx"),
+  FN(`chosen.delete(id); hash.update(text)`),
+]) {
+  assert.deepEqual(auditFaults("lib/a.ts", source, none), [])
+}
 
-const PDF = "app/api/x/pdf/route.ts"
-const SEND = `return new NextResponse(b, { headers: { "Content-Type": "application/pdf" } })`
-assert.equal(downloadFaults(PDF, `export async function GET() { ${SEND} }`).length, 1)
-assert.equal(downloadFaults(PDF, `export async function GET() { recordDownload(c, {}); ${SEND} }`).length, 1)
-assert.deepEqual(downloadFaults(PDF, `export async function GET() { await recordDownload(c, {}); ${SEND} }`), [])
-assert.equal(
-  downloadFaults(PDF, `export async function GET() { if (x) { ${SEND} } await recordDownload(c, {}); ${SEND} }`).length,
-  1
+const brokenDownloads: Array<[string, string]> = [
+  ["its own answer", `return new NextResponse(b, { headers: { "Content-Type": "application/pdf" } })`],
+  ["a header set later", `const T = "application/pdf"; h.set("Content-Type", T)`],
+  ["base64", `return { pdfBase64: buffer.toString("base64") }`],
+  ["a signed link", `const { data } = await supabase.storage.from("b").createSignedUrl(p, 300)`],
+  ["recording it itself", `await recordDownload(c, {})`],
+  ["a download called a preview", `export async function saveAndDownload() { return pdfToPreview(b) }`],
+  ["a Link to a route", "const a = <Link className=\"x\" href={`/api/agreements/${id}/pdf`}>PDF</Link>"],
+]
+for (const [name, source] of brokenDownloads) {
+  assert.ok(downloadFaults("app/a.tsx", source, none).length > 0, `${name} must be caught`)
+}
+assert.ok(
+  downloadFaults(SEND_PDF, `export async function sendPdf() { const r = new Response(); await recordDownload(); return r }`, none).length > 0
 )
+assert.deepEqual(downloadFaults("app/a.ts", `export async function GET() { return sendPdf(c, {}, b, f) }`, none), [])
 
-const VIEW = `recordView(context, { clientId, eventType: "report.viewed", entityType: "simple_report", entityId })`
-assert.equal(viewFaults("p", `function P() { return 1 }`, "report.viewed").length, 1)
-assert.equal(viewFaults("p", `function P() { ${VIEW} }`, "session_note.viewed").length, 1)
-assert.equal(viewFaults("p", `function P() { ${VIEW} }`, { notRecorded: "list" }).length, 1)
-assert.equal(viewFaults("p", `function P() { ${VIEW}\nif (!x) notFound() }`, "report.viewed").length, 1)
-assert.deepEqual(viewFaults("p", `function P() { if (!x) notFound()\n${VIEW} }`, "report.viewed"), [])
+const VIEW = `recordView(context, { clientId, eventType: "report.viewed", entityType: "simple_report", entityId: reportId })`
+const PAGE = (body: string) => `export default async function P() {\n${body}\n}`
+const brokenViews: Array<[string, string, Parameters<typeof viewFaults>[2]]> = [
+  ["no view", PAGE(`return 1`), "report.viewed"],
+  ["the wrong event", PAGE(VIEW), "session_note.viewed"],
+  ["a view that isn't listed", PAGE(VIEW), { notRecorded: "list" }],
+  ["before a way out", PAGE(`${VIEW}\nif (!x) notFound()`), "report.viewed"],
+  ["on one branch", PAGE(`if (x) { ${VIEW} }`), "report.viewed"],
+  ["swapped ids", PAGE(VIEW.replace("clientId,", "clientId: reportId,").replace("entityId: reportId", "entityId: clientId")), "report.viewed"],
+]
+for (const [name, source, view] of brokenViews) {
+  assert.ok(viewFaults("p", source, view).length > 0, `${name} must be caught`)
+}
+assert.deepEqual(viewFaults("p", PAGE(`if (!x) notFound()\n${VIEW}`), "report.viewed"), [])
 assert.deepEqual(unusedEvents(`"client.created"`, ["client.created", "client.updated"]), ["client.updated"])
 
 // A mail error never leaves an address in the log.
@@ -273,16 +411,20 @@ assert.deepEqual(auditDetailsToStore({ reason: "no_email" }), { reason: "no_emai
 
 // The app.
 const used = new Set<string>()
+const handovers = new Set<string>()
 const faults: string[] = []
 let everything = ""
 for (const rel of walkRepoFiles(["app", "lib", "components"])) {
   if (/\.selftest\.tsx?$/.test(rel)) continue
   const source = readFileSync(join(REPO_ROOT, rel), "utf8")
   if (rel !== "lib/audit/events.ts" && rel !== "lib/audit/page-views.ts") everything += source
-  faults.push(...auditFaults(rel, source, used), ...downloadFaults(rel, source))
+  faults.push(...auditFaults(rel, source, used), ...downloadFaults(rel, source, handovers))
 }
 for (const key of Object.keys(RECORDED_ELSEWHERE)) {
   if (!used.has(key)) faults.push(`RECORDED_ELSEWHERE: "${key}" is no longer needed`)
+}
+for (const rel of Object.keys(NOT_A_HANDOVER)) {
+  if (!handovers.has(rel)) faults.push(`NOT_A_HANDOVER: "${rel}" is no longer needed`)
 }
 for (const [route, view] of Object.entries(PAGE_VIEWS)) {
   const rel = pageFile(route)
@@ -291,6 +433,10 @@ for (const [route, view] of Object.entries(PAGE_VIEWS)) {
 }
 for (const event of unusedEvents(everything, Object.keys(AUDIT_EVENTS) as AuditEventType[])) {
   faults.push(`AUDIT_EVENTS: nothing records ${event}`)
+}
+// The shared Button opens a route as a plain link, so nothing runs before the tap.
+if (!/href\.startsWith\("\/api\/"\)/.test(readFileSync(join(REPO_ROOT, "components/shared/buttons/button.tsx"), "utf8"))) {
+  faults.push("The shared Button must not load /api/ addresses early")
 }
 assert.deepEqual(faults, [])
 

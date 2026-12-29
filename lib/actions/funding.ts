@@ -1,7 +1,7 @@
 "use server"
 
 import { recordAudit } from "@/lib/audit/record"
-import { UserMessage } from "@/lib/ui/user-message"
+import { UserMessage, messageForUser } from "@/lib/ui/user-message"
 import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
@@ -267,7 +267,7 @@ export async function upsertFundingApprovalType(
   try {
     await db.transaction(async (tx) => {
       if (fundingApprovalTypeId) {
-        await tx
+        const [updated] = await tx
           .update(fundingApprovalTypes)
           .set({
             name,
@@ -285,6 +285,8 @@ export async function upsertFundingApprovalType(
               eq(fundingApprovalTypes.practiceId, practiceId)
             )
           )
+          .returning({ fundingApprovalTypeId: fundingApprovalTypes.fundingApprovalTypeId })
+        if (!updated) throw new UserMessage("Funding approval type not found.")
       } else {
         const [created] = await tx
           .insert(fundingApprovalTypes)
@@ -361,8 +363,8 @@ export async function upsertFundingApprovalType(
         entityId: savedTypeId,
       })
     })
-  } catch {
-    return { error: couldNot("save", "the funding approval type") }
+  } catch (error) {
+    return { error: messageForUser(error, couldNot("save", "the funding approval type")) }
   }
 
   revalidatePath("/funding/approval-types")
@@ -1716,6 +1718,7 @@ export async function upsertFundingApproval(
 
   const now = new Date()
   let savedApprovalId = fundingApprovalId
+  let approvalClientId = clientId
 
   const referralFields = {
     referralDate,
@@ -1728,7 +1731,7 @@ export async function upsertFundingApproval(
   try {
     await db.transaction(async (tx) => {
       if (fundingApprovalId) {
-        await tx
+        const [updated] = await tx
           .update(fundingApprovals)
           .set({
             fundingApprovalTypeId,
@@ -1747,6 +1750,9 @@ export async function upsertFundingApproval(
               eq(fundingApprovals.practiceId, context.practiceId)
             )
           )
+          .returning({ clientId: fundingApprovals.clientId })
+        if (!updated) throw new UserMessage("Funding approval not found.")
+        approvalClientId = updated.clientId
       } else {
         const [created] = await tx
           .insert(fundingApprovals)
@@ -1842,14 +1848,14 @@ export async function upsertFundingApproval(
       await recordAudit(tx, {
         practiceId: context.practiceId,
         userId: context.userId,
-        clientId,
+        clientId: approvalClientId,
         eventType: fundingApprovalId ? "funding_approval.updated" : "funding_approval.created",
         entityType: "funding_approval",
         entityId: savedApprovalId,
       })
     })
-  } catch {
-    return { error: couldNot("save", "the funding approval") }
+  } catch (error) {
+    return { error: messageForUser(error, couldNot("save", "the funding approval")) }
   }
 
   revalidatePath("/funding/approvals")

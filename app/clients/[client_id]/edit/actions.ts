@@ -76,34 +76,36 @@ export async function updateClientContactDetails(
     ? String(formData.get("notes") ?? "").trim() || null
     : undefined
 
-  await db
-    .update(clients)
-    .set({
-      firstName,
-      lastName,
-      preferredName,
-      email,
-      phone,
-      address,
-      dateOfBirth,
-      commsOptOut,
-      reminderOptOut,
-      preSessionOptOut,
-      postSessionOptOut,
-      adminCommsOptOut,
-      onlineBookingPermitted,
-      updatedAt: now,
-      ...(notes !== undefined ? { notes } : {}),
-    })
-    .where(eq(clients.clientId, clientId))
+  await db.transaction(async (tx) => {
+    await tx
+      .update(clients)
+      .set({
+        firstName,
+        lastName,
+        preferredName,
+        email,
+        phone,
+        address,
+        dateOfBirth,
+        commsOptOut,
+        reminderOptOut,
+        preSessionOptOut,
+        postSessionOptOut,
+        adminCommsOptOut,
+        onlineBookingPermitted,
+        updatedAt: now,
+        ...(notes !== undefined ? { notes } : {}),
+      })
+      .where(eq(clients.clientId, clientId))
 
-  await recordAudit(db, {
-    practiceId: context.practiceId,
-    userId: context.userId,
-    clientId,
-    eventType: "client.updated",
-    entityType: "client",
-    entityId: clientId,
+    await recordAudit(tx, {
+      practiceId: context.practiceId,
+      userId: context.userId,
+      clientId,
+      eventType: "client.updated",
+      entityType: "client",
+      entityId: clientId,
+    })
   })
 
   revalidateClientPaths(clientId)

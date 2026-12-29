@@ -1,7 +1,7 @@
 "use server"
 
 import { recordAudit } from "@/lib/audit/record"
-import { UserMessage } from "@/lib/ui/user-message"
+import { UserMessage, messageForUser } from "@/lib/ui/user-message"
 import { and, asc, desc, eq, notInArray } from "drizzle-orm"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
@@ -604,8 +604,8 @@ export async function saveProfessionalOrganisationAction(
     }
 
     savedOrganisationId = result.organisationId
-  } catch {
-    return { error: couldNot("save", "the organisation") }
+  } catch (error) {
+    return { error: messageForUser(error, couldNot("save", "the organisation")) }
   }
 
   if (formData.get("stay_on_page") === "1") {
@@ -678,8 +678,8 @@ export async function saveProfessionalAction(
     }
 
     savedProfessionalId = result.professionalId
-  } catch {
-    return { error: couldNot("save", "the professional") }
+  } catch (error) {
+    return { error: messageForUser(error, couldNot("save", "the professional")) }
   }
 
   if (formData.get("stay_on_page") === "1") {

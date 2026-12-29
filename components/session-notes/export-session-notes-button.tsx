@@ -35,8 +35,7 @@ export function ExportSessionNotesButton({ clientId }: { clientId: string }) {
       {state.links && state.links.length > 0 ? (
         <div className="space-y-1">
           <p className="text-sm text-muted-foreground">
-            {state.links.length} PDF{state.links.length !== 1 ? "s" : ""} ready
-            — links expire in 5 minutes:
+            {state.links.length} PDF{state.links.length !== 1 ? "s" : ""} ready:
           </p>
           <ul className="space-y-1">
             {state.links.map((link) => (

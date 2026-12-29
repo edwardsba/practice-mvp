@@ -9,8 +9,15 @@ import {
 } from "@/lib/audit/events"
 import type { db } from "@/lib/db"
 
-/** The database, or the transaction that makes the change. */
-export type AuditExecutor = Pick<typeof db, "insert" | "select">
+/**
+ * The transaction that makes the change. The database itself has no
+ * `rollback`, so passing it is a type error: an entry can't be saved apart
+ * from its change. Something that changes nothing uses `recordEvent`.
+ */
+export type AuditTx = Pick<
+  Parameters<Parameters<typeof db.transaction>[0]>[0],
+  "insert" | "select" | "rollback"
+>
 
 export type AuditRecord = AuditEventKind & {
   practiceId: string
@@ -27,12 +34,12 @@ export type AuditRecord = AuditEventKind & {
  * transaction that makes the change, so the two are saved together or not at all.
  */
 export async function recordAudit(
-  executor: AuditExecutor,
+  tx: AuditTx,
   record: AuditRecord | AuditRecord[]
 ): Promise<void> {
   const records = Array.isArray(record) ? record : [record]
   if (records.length === 0) return
-  await executor.insert(auditEvents).values(
+  await tx.insert(auditEvents).values(
     records.map((item) => ({
       practiceId: item.practiceId,
       userId: item.userId,
@@ -47,10 +54,10 @@ export async function recordAudit(
 
 /** For views and autosaves: the same person, record and event count once in 30 minutes. */
 export async function recordAuditOnce(
-  executor: AuditExecutor,
+  tx: AuditTx,
   record: AuditRecord
 ): Promise<void> {
-  const [recent] = await executor
+  const [recent] = await tx
     .select({ auditEventId: auditEvents.auditEventId })
     .from(auditEvents)
     .where(
@@ -69,5 +76,5 @@ export async function recordAuditOnce(
     )
     .limit(1)
   if (recent) return
-  await recordAudit(executor, record)
+  await recordAudit(tx, record)
 }

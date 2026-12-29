@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
 import { treatmentPlans } from "@/db/schema"
-import { recordDownload } from "@/lib/audit/record-opened"
+import { sendPdf } from "@/lib/pdf/send-pdf"
 import { getPractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { buildTreatmentPlanFilename } from "@/lib/treatment-plans/filename"
@@ -64,17 +64,10 @@ export async function GET(
     )
   }
 
-  await recordDownload(context, {
+  return sendPdf(context, {
     clientId: plan.clientId,
     eventType: "treatment_plan.pdf_downloaded",
     entityType: "treatment_plan",
     entityId: planId,
-  })
-
-  return new NextResponse(new Uint8Array(pdfBuffer), {
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${filename}"`,
-    },
-  })
+  }, pdfBuffer, filename)
 }

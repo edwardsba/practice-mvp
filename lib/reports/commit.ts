@@ -1,9 +1,11 @@
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 
 import {
   fundingApprovalReportLinks,
+  fundingApprovalTypeReports,
   simpleReports,
 } from "@/db/schema"
+import type { SaveTx } from "@/lib/save-together"
 import { recordAudit } from "@/lib/audit/record"
 import { db } from "@/lib/db"
 import type { ReportSnapshot } from "@/lib/reports/snapshot"
@@ -253,7 +255,44 @@ export async function commitReportFinalise({
         .set({ simpleReportId: reportId, updatedAt: now })
         .where(eq(fundingApprovalReportLinks.simpleReportId, previousVersionId))
     }
+
+    await linkReportToRequirement(tx, values.reportRequirementId, values.fundingApprovalId, reportId)
   })
 
   return { simpleReportId: reportId! }
+}
+
+/** Ticks off the report an approval asked for, in the same save as finalising it. */
+async function linkReportToRequirement(
+  tx: SaveTx,
+  reportRequirementId: string | null,
+  fundingApprovalId: string | null,
+  simpleReportId: string
+) {
+  if (!reportRequirementId || !fundingApprovalId) return
+
+  const [req] = await tx
+    .select({
+      appointmentNumber: fundingApprovalTypeReports.appointmentNumber,
+    })
+    .from(fundingApprovalTypeReports)
+    .where(
+      eq(fundingApprovalTypeReports.reportRequirementId, reportRequirementId)
+    )
+    .limit(1)
+
+  if (!req) return
+
+  await tx
+    .update(fundingApprovalReportLinks)
+    .set({ simpleReportId, updatedAt: new Date() })
+    .where(
+      and(
+        eq(fundingApprovalReportLinks.fundingApprovalId, fundingApprovalId),
+        eq(
+          fundingApprovalReportLinks.appointmentNumber,
+          req.appointmentNumber
+        )
+      )
+    )
 }

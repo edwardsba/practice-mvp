@@ -1,5 +1,6 @@
 "use server"
 
+import { pdfToDownload, pdfToPreview } from "@/lib/pdf/send-pdf"
 import { recordAudit, recordAuditOnce } from "@/lib/audit/record"
 import { UserMessage } from "@/lib/ui/user-message"
 import { and, asc, eq } from "drizzle-orm"
@@ -27,7 +28,6 @@ import {
 import { generateSessionNotePdf } from "@/lib/session-notes/generate-pdf"
 import { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
 import { uploadSessionNotePdf } from "@/lib/session-notes/upload-pdf"
-import { createAdminClient } from "@/lib/supabase/admin"
 import { verifyClientInPractice } from "@/lib/treatment-plans/load"
 
 export type FinaliseSessionNoteState = {
@@ -241,7 +241,7 @@ export async function generateSessionNotePdfPreview(
   const pdfData = await buildSessionNotePdfData(note, viewContext)
   const buffer = await generateSessionNotePdf(pdfData)
 
-  return { pdfBase64: buffer.toString("base64") }
+  return { pdfBase64: pdfToPreview(buffer) }
 }
 
 export async function finaliseSessionNote(
@@ -369,7 +369,18 @@ export async function finaliseSessionNoteAndDownload(
   revalidatePath(`/session-notes/${sessionNoteId}`)
   revalidatePath(`/clients/${note.clientId}`)
 
-  return { success: true, pdfBase64: buffer.toString("base64"), filename }
+  const download = await pdfToDownload(
+    context,
+    {
+      clientId: note.clientId,
+      eventType: "session_note.pdf_downloaded",
+      entityType: "session_note",
+      entityId: sessionNoteId,
+    },
+    buffer,
+    filename
+  )
+  return { success: true, ...download }
 }
 
 export type ExportSessionNotesState = {
@@ -407,26 +418,12 @@ export async function exportSessionNotePdfs(
     return { error: "No finalised session note PDFs found for this client." }
   }
 
-  const supabase = createAdminClient()
-  const links: { sessionNoteId: string; sessionDate: string; url: string }[] = []
-
-  for (const note of notesWithPdfs) {
-    const { data, error } = await supabase.storage
-      .from("session-note-pdfs")
-      .createSignedUrl(note.pdfStoragePath!, 300)
-
-    if (!error && data?.signedUrl) {
-      links.push({
-        sessionNoteId: note.sessionNoteId,
-        sessionDate: note.sessionDate,
-        url: data.signedUrl,
-      })
-    }
-  }
-
-  if (links.length === 0) {
-    return { error: couldNot("prepare", "the download") }
-  }
+  // Each link is the note's own PDF route, so every download is recorded.
+  const links = notesWithPdfs.map((note) => ({
+    sessionNoteId: note.sessionNoteId,
+    sessionDate: note.sessionDate,
+    url: `/api/session-notes/${note.sessionNoteId}/pdf`,
+  }))
 
   return { links }
 }

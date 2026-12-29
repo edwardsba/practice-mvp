@@ -2,7 +2,7 @@
 
 Branch `test/au-1` from `main` at `48613c144780767b9eedece0a33a50b2af8fa436`. Pushed only. No pull request. Not merged. No migration. No shared-database writes. Made-up names and answers only.
 
-- **Built by:** Claude (Cursor was at its usage limit). To be reviewed by a separate agent that didn't see the build.
+- **Built by:** Claude (Cursor was at its usage limit). Reviewed by a separate agent that didn't see the build; section 5 is what changed after it.
 - **Agreed by Ben:** Tue 29 Dec 2026.
 
 ## 1. Activity log (PV-6, PV-12)
@@ -26,3 +26,14 @@ Branch `test/au-1` from `main` at `48613c144780767b9eedece0a33a50b2af8fa436`. Pu
 ## 4. Privacy
 
 The log gains entries about clients: ids, times and event names only. No new client details, no clinical content.
+
+## 5. AU.1.1: after the separate review
+
+- **PDFs.** Five actions handed over PDFs without recording them, including the export of every session note. All PDFs now go through `lib/pdf/send-pdf.ts`. The export links to each note's own PDF route instead of a stored file.
+- **Saved together, everywhere.** About 20 older saves wrote the entry separately, and a failure could lose a person or save a contact twice. `recordAudit` now accepts only a transaction, so this can't compile. Every relationship save is one transaction through `saveTogether`.
+- **A download nobody made.** The agreement's Download button loaded the PDF early. The shared `Button` now treats `/api/` addresses as plain links.
+- **Wrong records.** A kept history answer named the client as an interview. An approval or approval type that isn't in the practice said it saved; for a type it also removed the other practice's report requirements. Both now say it wasn't found and change nothing.
+- **Missing entries:** changing a relationship while adding a person, and placing existing parents.
+- **Report requirement.** Ticking off an approval's report is now part of finalising it.
+- **The guard** follows each write to its entry by table, not by variable name, and covers raw SQL, Supabase, PDFs, links and views. 35 planted faults.
+- **For Ben:** the intake keeps replaced values in the log (Known gaps).

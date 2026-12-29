@@ -309,18 +309,20 @@ export async function importSageSrReport(params: {
       [dataKey]: parsedData,
       footerVersion: detection.footerVersion,
     }
-    await db
-      .update(assessmentResults)
-      .set({ structuredScoreJson: mergedJson })
-      .where(eq(assessmentResults.assessmentResultId, existing.assessmentResultId))
+    await db.transaction(async (tx) => {
+      await tx
+        .update(assessmentResults)
+        .set({ structuredScoreJson: mergedJson })
+        .where(eq(assessmentResults.assessmentResultId, existing.assessmentResultId))
 
-    await recordAudit(db, {
-      practiceId,
-      userId,
-      clientId,
-      eventType: "sage_sr.report_merged",
-      entityType: "assessment_instance",
-      entityId: existing.assessmentInstanceId,
+      await recordAudit(tx, {
+        practiceId,
+        userId,
+        clientId,
+        eventType: "sage_sr.report_merged",
+        entityType: "assessment_instance",
+        entityId: existing.assessmentInstanceId,
+      })
     })
 
     return { ok: true, module: sageSrModule, kind: detection.kind, assessmentInstanceId: existing.assessmentInstanceId, mergedIntoExisting: true }

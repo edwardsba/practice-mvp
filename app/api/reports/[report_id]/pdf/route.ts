@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
 import { clients, simpleReports } from "@/db/schema"
-import { recordDownload } from "@/lib/audit/record-opened"
+import { sendPdf } from "@/lib/pdf/send-pdf"
 import { getPractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { parseReportSnapshot } from "@/lib/reports/snapshot"
@@ -115,17 +115,10 @@ export async function GET(
     pdfBuffer = Buffer.from(await data.arrayBuffer())
   }
 
-  await recordDownload(context, {
+  return sendPdf(context, {
     clientId: report.clientId,
     eventType: "report.pdf_downloaded",
     entityType: "simple_report",
     entityId: reportId,
-  })
-
-  return new NextResponse(new Uint8Array(pdfBuffer), {
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${filename}"`,
-    },
-  })
+  }, pdfBuffer, filename)
 }

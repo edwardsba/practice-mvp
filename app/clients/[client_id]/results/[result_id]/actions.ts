@@ -94,30 +94,32 @@ export async function updateImportedResultDate(
         : String(row.assessmentDate)
     )
 
-    await db
-      .update(assessmentResults)
-      .set({
-        assessmentDate: nextAssessmentDate,
-      })
-      .where(
-        and(
-          eq(assessmentResults.assessmentResultId, resultId),
-          eq(assessmentResults.practiceId, context.practiceId)
+    await db.transaction(async (tx) => {
+      await tx
+        .update(assessmentResults)
+        .set({
+          assessmentDate: nextAssessmentDate,
+        })
+        .where(
+          and(
+            eq(assessmentResults.assessmentResultId, resultId),
+            eq(assessmentResults.practiceId, context.practiceId)
+          )
         )
-      )
 
-    await recordAudit(db, {
-      practiceId: context.practiceId,
-      userId: context.userId,
-      clientId,
-      eventType: "assessment_result.date_corrected",
-      entityType: "assessment_result",
-      entityId: resultId,
-      details: {
-        assessmentResultId: resultId,
-        oldDate,
-        newDate: nextDate,
-      },
+      await recordAudit(tx, {
+        practiceId: context.practiceId,
+        userId: context.userId,
+        clientId,
+        eventType: "assessment_result.date_corrected",
+        entityType: "assessment_result",
+        entityId: resultId,
+        details: {
+          assessmentResultId: resultId,
+          oldDate,
+          newDate: nextDate,
+        },
+      })
     })
 
     revalidatePath(`/clients/${clientId}/results/${resultId}`)

@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm"
 
 import { appointments, clients } from "@/db/schema"
-import { recordAudit } from "@/lib/audit/record"
+import type { AuditDetails } from "@/lib/audit/events"
+import { recordEvent } from "@/lib/audit/record-opened"
 import { clientNameToGreet } from "@/lib/clients/client-name"
 import { batteryCodesFromTreatmentPlan } from "@/lib/assessments/battery-defaults"
 import { createBatteryInstance } from "@/lib/assessments/create-battery-instance"
-import type { PreSessionBatteryAppointmentRow } from "@/lib/appointments/run-automations"
 import {
   resolveAppointmentLocationPhrase,
   resolveAppointmentLocationText,
@@ -13,15 +13,29 @@ import {
 import { db } from "@/lib/db"
 import { getEmailTemplateByKey } from "@/lib/email/template-loader"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
-import { sendQuestionnaireEmail } from "@/lib/email/send-questionnaire-link"
+import { sendClientEmail } from "@/lib/email/send-email"
 import {
-  buildHtmlEmailBody,
+  buildResolvedEmailBodies,
   QUESTIONNAIRE_LINK_VARIABLE,
   resolveTemplate,
 } from "@/lib/email/templates"
 import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
 import { messageForUser } from "@/lib/ui/user-message"
 import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
+
+export type PreSessionBatteryAppointmentRow = {
+  appointmentId: string
+  clientId: string
+  practiceId: string
+  practitionerProfileId: string
+  appointmentDate: string
+  appointmentTime: string
+  location: string | null
+  mode: string
+  clientEmail: string | null
+  commsOptOut: boolean
+  preSessionOptOut: boolean
+}
 
 export type PrepareBatteryEmailDraftResult =
   | {
@@ -39,7 +53,7 @@ export type SendBatteryEmailResult =
   | { status: "skipped"; reason: "opted_out" | "no_email" }
   | { status: "failed"; error: string }
 
-async function loadPreSessionBatteryAppointmentRow(
+export async function loadPreSessionBatteryAppointmentRow(
   appointmentId: string,
   practiceId: string
 ): Promise<PreSessionBatteryAppointmentRow | null> {
@@ -183,6 +197,107 @@ export async function prepareBatteryEmailDraftFromRow(
   }
 }
 
+type Failed = { status: "failed"; error: string }
+
+/**
+ * Makes the questionnaires and sends their link. Every pre-session email goes
+ * through here, whether the app sends it or someone presses Send.
+ */
+async function sendBatteryEmail(
+  row: PreSessionBatteryAppointmentRow,
+  userId: string | null,
+  draft: Extract<PrepareBatteryEmailDraftResult, { status: "ready" }>
+): Promise<{ status: "sent" } | Failed> {
+  try {
+    const template = await getEmailTemplateByKey(row.practiceId, "pre_session_questionnaire")
+    const treatmentPlan = await loadActiveTreatmentPlanSummary(row.clientId, row.practiceId)
+    const battery = await createBatteryInstance({
+      clientId: row.clientId,
+      practiceId: row.practiceId,
+      practitionerProfileId: row.practitionerProfileId,
+      assessmentCodes: batteryCodesFromTreatmentPlan(
+        treatmentPlan?.ongoingAssessmentsJson,
+        treatmentPlan?.smartGoalItems ?? []
+      ),
+      userId,
+      appointmentId: row.appointmentId,
+    })
+    if (!battery.ok) return { status: "failed", error: battery.error }
+
+    const result = await sendClientEmail({
+      practiceId: row.practiceId,
+      clientId: row.clientId,
+      practitionerProfileId: row.practitionerProfileId,
+      userId,
+      type: "pre_session_questionnaire",
+      to: draft.to,
+      cc: template?.defaultCc,
+      bcc: template?.defaultBcc,
+      ...buildResolvedEmailBodies(
+        draft.message,
+        draft.subject,
+        battery.link,
+        {},
+        draft.actionButtonLabel
+      ),
+      assessmentAccessLinkId: battery.assessmentAccessLinkId,
+      about: {
+        eventType: "appointment.pre_session_battery_sent",
+        entityType: "appointment",
+        entityId: row.appointmentId,
+      },
+      appointment: {
+        appointmentId: row.appointmentId,
+        sentColumn: "preSessionBatterySentAt",
+      },
+    })
+    return result.sent ? { status: "sent" } : { status: "failed", error: result.error }
+  } catch (error) {
+    return { status: "failed", error: messageForUser(error, "Unknown error") }
+  }
+}
+
+/** The app's own words, or the ones edited in the send panel. */
+export async function sendPreSessionBatteryForAppointment(
+  row: PreSessionBatteryAppointmentRow,
+  options: { userId: string | null; subject?: string; message?: string } = { userId: null }
+): Promise<SendBatteryEmailResult> {
+  const { userId } = options
+  const record = (
+    eventType:
+      | "appointment.pre_session_battery_skipped"
+      | "appointment.pre_session_battery_failed",
+    details: AuditDetails
+  ) =>
+    recordEvent({
+      practiceId: row.practiceId,
+      userId,
+      clientId: row.clientId,
+      eventType,
+      entityType: "appointment",
+      entityId: row.appointmentId,
+      details,
+    })
+
+  const draft = await prepareBatteryEmailDraftFromRow(row)
+  if (draft.status === "skipped") {
+    await record("appointment.pre_session_battery_skipped", { reason: draft.reason })
+    return draft
+  }
+  const result =
+    draft.status === "failed"
+      ? draft
+      : await sendBatteryEmail(row, userId, {
+          ...draft,
+          subject: options.subject ?? draft.subject,
+          message: options.message ?? draft.message,
+        })
+  if (result.status === "failed") {
+    await record("appointment.pre_session_battery_failed", { error: result.error })
+  }
+  return result
+}
+
 export async function sendBatteryEmailWithDraft(
   appointmentId: string,
   practiceId: string,
@@ -191,94 +306,6 @@ export async function sendBatteryEmailWithDraft(
   message: string
 ): Promise<SendBatteryEmailResult> {
   const row = await loadPreSessionBatteryAppointmentRow(appointmentId, practiceId)
-  if (!row) {
-    return { status: "failed", error: "Appointment not found." }
-  }
-
-  if (row.commsOptOut || row.preSessionOptOut) {
-    return { status: "skipped", reason: "opted_out" }
-  }
-
-  const clientEmail = row.clientEmail?.trim()
-  if (!clientEmail) {
-    return { status: "skipped", reason: "no_email" }
-  }
-
-  try {
-    const template = await getEmailTemplateByKey(
-      row.practiceId,
-      "pre_session_questionnaire"
-    )
-    if (!template) {
-      return {
-        status: "failed",
-        error: "pre_session_questionnaire template not found.",
-      }
-    }
-
-    const treatmentPlan = await loadActiveTreatmentPlanSummary(
-      row.clientId,
-      row.practiceId
-    )
-    const assessmentCodes = batteryCodesFromTreatmentPlan(
-      treatmentPlan?.ongoingAssessmentsJson,
-      treatmentPlan?.smartGoalItems ?? []
-    )
-
-    const batteryResult = await createBatteryInstance({
-      clientId: row.clientId,
-      practiceId: row.practiceId,
-      practitionerProfileId: row.practitionerProfileId,
-      assessmentCodes,
-      userId,
-      appointmentId: row.appointmentId,
-    })
-
-    if (!batteryResult.ok) {
-      return { status: "failed", error: batteryResult.error }
-    }
-
-    const buttonLabel = template.actionButtonLabel ?? "Complete Questionnaire"
-    const htmlBody = buildHtmlEmailBody(message, batteryResult.link, buttonLabel)
-    const textBody = resolveTemplate(message, {
-      questionnaire_link: batteryResult.link,
-    }).replace(/\n{3,}/g, "\n\n")
-
-    const sendResult = await sendQuestionnaireEmail({
-      to: clientEmail,
-      cc: template.defaultCc ?? undefined,
-      bcc: template.defaultBcc ?? undefined,
-      subject,
-      htmlBody,
-      textBody,
-    })
-
-    if (!sendResult.sent) {
-      return { status: "failed", error: sendResult.error }
-    }
-
-    const now = new Date()
-    await db.transaction(async (tx) => {
-      await tx
-        .update(appointments)
-        .set({ preSessionBatterySentAt: now, updatedAt: now })
-        .where(eq(appointments.appointmentId, row.appointmentId))
-
-      await recordAudit(tx, {
-        practiceId: row.practiceId,
-        userId,
-        clientId: row.clientId,
-        eventType: "appointment.pre_session_battery_sent",
-        entityType: "appointment",
-        entityId: row.appointmentId,
-      })
-    })
-
-    return { status: "sent" }
-  } catch (error) {
-    return {
-      status: "failed",
-      error: messageForUser(error, "Unknown error"),
-    }
-  }
+  if (!row) return { status: "failed", error: "Appointment not found." }
+  return sendPreSessionBatteryForAppointment(row, { userId, subject, message })
 }

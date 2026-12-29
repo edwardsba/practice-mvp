@@ -33,7 +33,12 @@ function stubServerModules() {
   loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
     if (request === "server-only") return {}
     if (request === "next/cache") return { revalidatePath() {}, revalidateTag() {} }
-    if (request === "@/lib/auth") return { requirePractitionerContext: async () => testContext }
+    if (request === "@/lib/auth") {
+      return {
+        requirePractitionerContext: async () => testContext,
+        getPractitionerContext: async () => testContext,
+      }
+    }
     return load.call(this, request, ...rest)
   }
 }

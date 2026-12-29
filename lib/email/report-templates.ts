@@ -26,24 +26,3 @@ export function getDefaultReportEmailDraft(variables: ReportEmailVariables) {
     message: resolveTemplate(DEFAULT_REPORT_MESSAGE, variables),
   }
 }
-
-export function resolveReportEmail(
-  subject: string,
-  message: string,
-  variables: ReportEmailVariables
-) {
-  const resolvedMessage = resolveTemplate(message, variables)
-  return {
-    subject: resolveTemplate(subject, variables),
-    textBody: resolvedMessage,
-    htmlBody: resolvedMessage
-      .split("\n\n")
-      .map(
-        (paragraph) =>
-          `<p style="margin:0 0 16px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#111111;">${paragraph
-            .split("\n")
-            .join("<br />")}</p>`
-      )
-      .join(""),
-  }
-}

@@ -44,8 +44,6 @@ const NOT_A_HANDOVER: Record<string, string> = {
  * Give the function and who records it. A stale line fails too.
  */
 const RECORDED_ELSEWHERE: Record<string, string> = {
-  "app/api/email/send/route.ts logCommunication":
-    "caller: the send records email.sent; a failed send is its own row in communications",
   "app/appointments/actions.ts applyAppointmentCancellation": "caller: the status change",
   "lib/reports/commit.ts linkReportToRequirement": "caller: finalising the report",
   "lib/session-notes/commit.ts repointAssessmentInstancesToNewVersion":
@@ -61,6 +59,8 @@ const RECORDED_ELSEWHERE: Record<string, string> = {
   "lib/client-background/mutations.ts ensureHistoryIssue": "caller: saving the event",
   "lib/client-background/mutations.ts withConditionGroup": "caller: saving the event",
   "lib/client-background/mutations.ts writeBlockAnswerMirrors": "caller: saving the interview",
+  "lib/email/send-email.ts stampAppointment":
+    "caller: keeping the email; alone only when its entry couldn't be saved",
   "lib/assessments/btp.ts createBtpInstanceElements": "caller: creating the battery",
   "lib/agreement/store-agreement-pdf.ts ensureAgreementPdfStored": "upkeep: where the PDF is stored",
   "lib/crisis-plan/generate-pdf.ts generateAndStoreCrisisPlanPdf": "upkeep: where the PDF is stored",

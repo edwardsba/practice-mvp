@@ -55,7 +55,7 @@ export default async function ClientCommunicationsPage({
   }
 
   const [
-    communications,
+    emails,
     activeTreatmentPlan,
     emailContext,
     sendableAssessments,
@@ -95,7 +95,7 @@ export default async function ClientCommunicationsPage({
     onlineBookingPermitted: client.onlineBookingPermitted,
   }
 
-  const serializedCommunications = communications.map((communication) => ({
+  const serializedCommunications = emails.map((communication) => ({
     communicationId: communication.communicationId,
     sentAt: communication.sentAt.toISOString(),
     templateType: communication.templateType,
@@ -119,7 +119,7 @@ export default async function ClientCommunicationsPage({
           practitionerProfileId={context.practitionerProfileId}
           templateVariables={questionnaireTemplateVariables}
           defaultAssessments={defaultBatteryAssessments}
-          communications={serializedCommunications}
+          emails={serializedCommunications}
           preferences={preferences}
         />
       </PageBody>

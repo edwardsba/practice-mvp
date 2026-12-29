@@ -24,21 +24,3 @@ export function getDefaultTreatmentPlanEmailDraft(
     message: resolveTemplate(DEFAULT_TREATMENT_PLAN_MESSAGE, variables),
   }
 }
-
-export function resolveTreatmentPlanEmail(
-  subject: string,
-  message: string,
-  variables: TreatmentPlanEmailVariables
-) {
-  return {
-    subject: resolveTemplate(subject, variables),
-    textBody: resolveTemplate(message, variables),
-    htmlBody: resolveTemplate(message, variables)
-      .split("\n\n")
-      .map((paragraph) => {
-        const lines = paragraph.split("\n").join("<br />")
-        return `<p style="margin:0 0 16px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#111111;">${lines}</p>`
-      })
-      .join(""),
-  }
-}

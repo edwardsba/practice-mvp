@@ -23,7 +23,7 @@ import { statusColours } from "@/lib/ui/status-colours"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SidePanel } from "@/components/shared/side-panel"
 import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
-import { formatCommunicationTemplateType } from "@/lib/communications/format"
+import { emailTypeName, emailWordsForScreen } from "@/lib/email/email-types"
 import type { QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
 import { formatDate, formatDateTime } from "@/lib/dates/format"
 
@@ -48,7 +48,7 @@ export function CommunicationsPageClient({
   practitionerProfileId,
   templateVariables,
   defaultAssessments,
-  communications,
+  emails,
   preferences,
 }: {
   clientId: string
@@ -58,7 +58,7 @@ export function CommunicationsPageClient({
   practitionerProfileId: string
   templateVariables: QuestionnaireEmailTemplateVariables | null
   defaultAssessments: BatteryAssessmentChip[]
-  communications: CommunicationRow[]
+  emails: CommunicationRow[]
   preferences: {
     commsOptOut: boolean
     reminderOptOut: boolean
@@ -86,7 +86,7 @@ export function CommunicationsPageClient({
         data={{ clientId, clientName }}
         kicker="Communications"
         title={clientName}
-        summary={`${communications.length} communication${communications.length === 1 ? "" : "s"}`}
+        summary={`${emails.length} communication${emails.length === 1 ? "" : "s"}`}
         action={
           <ActionWithMessage
             status={statusMessage}
@@ -115,12 +115,12 @@ export function CommunicationsPageClient({
           { id: "subject", label: "Subject", part: "hidden" },
           { id: "status", label: "Status", part: "status" },
         ]}
-        items={communications.map((communication) => ({
+        items={emails.map((communication) => ({
           key: communication.communicationId,
           onOpen: () => setSelectedCommunication(communication),
           cells: {
             date: formatDateTime(communication.sentAt),
-            type: formatCommunicationTemplateType(communication.templateType),
+            type: emailTypeName(communication.templateType),
             to: communication.toEmail,
             subject: communication.subject,
             status: {
@@ -149,13 +149,13 @@ export function CommunicationsPageClient({
               <div>
                 <DetailList>
                   <DetailLine
-                    label="Template type"
-                    value={formatCommunicationTemplateType(
+                    label="Type"
+                    value={emailTypeName(
                       selectedCommunication.templateType
                     )}
                   />
                   <DetailLine
-                    label="Sent at"
+                    label="Date"
                     value={formatDateTime(selectedCommunication.sentAt)}
                   />
                   <DetailLine
@@ -195,7 +195,10 @@ export function CommunicationsPageClient({
                   />
                   <LongTextValue label="Message">
                     {selectedCommunication.messageText?.trim() ? (
-                      selectedCommunication.messageText
+                      emailWordsForScreen(
+                        selectedCommunication.templateType,
+                        selectedCommunication.messageText
+                      )
                     ) : (
                       <EmptyValue />
                     )}

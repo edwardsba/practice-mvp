@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react"
 
 import { DocumentTextField } from "@/components/shared/fields"
-import { DraftWordsRow, useDraftWords } from "@/components/shared/document/draft-words"
+import { DraftWordsBody, DraftWordsRow, useDraftWords } from "@/components/shared/document/draft-words"
 import { saveSageDiagnosticReportWords } from "@/app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions"
 import type { SageSrDiagnosticReportContent } from "@/lib/assessment-summary/load-sage-sr-diagnostic-report"
 import type { DocumentPage } from "@/lib/documents/kinds"
@@ -47,13 +47,14 @@ export function SageSrDiagnosticReportEditor({
   cancelHref: string
 }) {
   const [content, setContent] = useState<SageSrDiagnosticReportContent>(initialContent)
-  const draft = useDraftWords(page, content, (on, now, known) =>
+  const { locked, ...draft } = useDraftWords(page, content, (on, now, known) =>
     saveSageDiagnosticReportWords(on, JSON.stringify(now), known.map((words) => JSON.stringify(words)))
   )
 
   return (
     <div className="space-y-6">
 
+      <DraftWordsBody locked={locked}>
       <div className={`rounded-xl border ${documentPaperClass} p-8 shadow-sm`}>
         <article className={`report-document mx-auto max-w-3xl space-y-6 ${documentPaperClass} text-foreground`}>
           <h2 className="text-lg font-semibold">{title}</h2>
@@ -235,6 +236,7 @@ export function SageSrDiagnosticReportEditor({
           ) : null}
         </article>
       </div>
+      </DraftWordsBody>
 
       <DraftWordsRow {...draft} page={page} cancelHref={cancelHref} />
     </div>

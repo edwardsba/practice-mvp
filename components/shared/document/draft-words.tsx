@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
@@ -30,7 +30,10 @@ export function useDraftWords<Words>(
   const starts = page.status !== "draft"
   const known = useRef([words])
   const [saved, setSaved] = useState(words)
+  /** A save got no answer, so what the server holds isn't known until one works. */
+  const [unsure, setUnsure] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [moving, setMoving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [savedAt, setSavedAt] = useState<Date | null>(null)
 
@@ -39,6 +42,7 @@ export function useDraftWords<Words>(
     setError(null)
     const result = await write({ id: page.id, starts }, words, known.current).catch((): { error?: string; id?: string } => {
       known.current = [...known.current, words]
+      setUnsure(true)
       return { error: couldNot("save") }
     })
     setSaving(false)
@@ -48,8 +52,12 @@ export function useDraftWords<Words>(
     }
     known.current = [words]
     setSaved(words)
+    setUnsure(false)
     setSavedAt(new Date())
-    if (starts && result.id) router.replace(documentHref(page.kind, page.clientId, result.id))
+    if (starts && result.id) {
+      setMoving(true)
+      router.replace(documentHref(page.kind, page.clientId, result.id))
+    }
   }
 
   return {
@@ -57,9 +65,20 @@ export function useDraftWords<Words>(
     saving,
     error,
     /** Something on the page isn't saved, or there is no draft yet. */
-    unsaved: starts || JSON.stringify(words) !== JSON.stringify(saved),
+    unsaved: starts || unsure || JSON.stringify(words) !== JSON.stringify(saved),
+    /** The first save moves the page to the draft, so nothing typed meanwhile could be kept. */
+    locked: starts && (saving || moving),
     savedLine: savedAt && !error ? draftSavedAt(formatTime(savedAt)) : null,
   }
+}
+
+/** What is being written. It can't be typed in while the first save moves the page. */
+export function DraftWordsBody({ locked, children }: { locked: boolean; children: ReactNode }) {
+  return (
+    <fieldset disabled={locked} className="contents">
+      {children}
+    </fieldset>
+  )
 }
 
 /**
@@ -74,7 +93,7 @@ export function DraftWordsRow({
   unsaved,
   savedLine,
   cancelHref,
-}: ReturnType<typeof useDraftWords> & {
+}: Omit<ReturnType<typeof useDraftWords>, "locked"> & {
   page: DocumentPage
   /** Where Cancel goes from a draft. From a finalised version it goes back to reading it. */
   cancelHref: string

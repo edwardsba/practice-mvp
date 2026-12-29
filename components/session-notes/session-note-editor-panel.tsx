@@ -26,7 +26,7 @@ export function SessionNoteEditorPanel({
   deleteSection: ReactNode
 }) {
   const [notes, setNotes] = useState(initialNotes)
-  const draft = useDraftWords(page, notes, updateSessionNoteNotes)
+  const { locked, ...draft } = useDraftWords(page, notes, updateSessionNoteNotes)
 
   return (
     <>
@@ -34,6 +34,7 @@ export function SessionNoteEditorPanel({
         <div className="order-2 lg:order-1">
           <SectionCards>
             <SessionNotesEditor
+              locked={locked}
               notes={notes}
               onNotesChange={setNotes}
               readOnly={!writing}

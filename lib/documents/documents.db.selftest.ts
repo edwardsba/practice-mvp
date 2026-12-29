@@ -451,6 +451,9 @@ async function main() {
   assert.equal(isWriting((await loadDocumentPage("session_note", quietId, practiceId))!, "1"), false)
   assert.equal((await db.select().from(s.sessionNotes).where(eq(s.sessionNotes.sessionNoteId, quietId)))[0]!.practitionerNotes, "Quiet")
 
+  await db.update(s.sessionNotes).set({ isActive: false }).where(eq(s.sessionNotes.sessionNoteId, started.id!))
+  assert.match((await updateSessionNoteNotes({ id: started.id!, starts: false }, "Late", ["Mine again"])).error ?? "", /not found/, "never into a deleted draft")
+
   // Its words: only over what this page could know, trimmed or not, and only while it's a draft.
   await db.update(s.sessionNotes).set({ practitionerNotes: "Held \n" }).where(eq(s.sessionNotes.sessionNoteId, draft.id))
   assert.match((await updateSessionNoteNotes({ id: draft.id, starts: false }, "Mine", ["Other"])).error ?? "", /saved somewhere else/)

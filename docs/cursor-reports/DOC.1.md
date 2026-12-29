@@ -68,3 +68,4 @@ Ben, 30 Dec, in the phone test: he cancelled out of editing a SAGE-SR report, an
 - Plans and reports already saved only on Save.
 - Still open: a new session note is created as soon as "+ Add session note" is tapped.
 - The Practitioner notes box filled only two thirds of its card. It fills the card now, and a guard checks every field look (FD-15).
+- After the review: nothing can be typed while the first save moves the page; Edit on a finalised note shows today's results; after a save with no answer the page counts as unsaved; words are never saved into a deleted draft.

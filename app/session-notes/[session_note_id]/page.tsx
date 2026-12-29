@@ -66,9 +66,10 @@ export default async function SessionNoteViewPage({
     notFound()
   }
 
-  // A finalised note shows the results it was finalised with.
+  const writing = isWriting(page, (await searchParams).edit)
+  // A finalised note shows the results it was finalised with. After Edit it shows today's, as its draft will.
   const viewContext =
-    frozenSessionNote(note.frozenJson) ?? (await loadSessionNoteViewContext(note))
+    (writing ? null : frozenSessionNote(note.frozenJson)) ?? (await loadSessionNoteViewContext(note))
   const clientName = clientNameOnScreen({
     firstName: note.clientFirstName,
     preferredName: note.clientPreferredName,
@@ -79,9 +80,9 @@ export default async function SessionNoteViewPage({
     lastName: note.clientLastName,
   })
   const isFinalised = page.status !== "draft"
-  const writing = isWriting(page, (await searchParams).edit)
-  // A new or changed result belongs to the version being worked on, never an older one.
-  const takesResults = page.status !== "replaced" && !page.draftId
+  // A new or changed result belongs to the version being worked on, never an older one. Once
+  // something has changed, this view is out of date, so results are added after Edit.
+  const takesResults = writing || (page.status === "finalised" && !page.draftId)
   const resultHref = (resultId: string | null | undefined) =>
     resultId ? `/clients/${note.clientId}/results/${resultId}` : undefined
   const cancelHref = `/clients/${note.clientId}/session-notes`

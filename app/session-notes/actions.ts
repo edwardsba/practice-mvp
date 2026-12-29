@@ -106,14 +106,17 @@ export async function updateSessionNoteNotes(
     const draft = await saveIntoDraft(context, "session_note", on, async (tx, { id, clientId }) => {
       const mine = and(
         eq(sessionNotes.sessionNoteId, id),
-        eq(sessionNotes.practiceId, context.practiceId)
+        eq(sessionNotes.practiceId, context.practiceId),
+        // A deleted draft keeps its status.
+        eq(sessionNotes.isActive, true)
       )
       const [stored] = await tx
         .select({ words: sessionNotes.practitionerNotes })
         .from(sessionNotes)
         .where(mine)
         .for("update")
-      const held = (stored?.words ?? "").trim()
+      if (!stored) throw new UserMessage("Session note not found.")
+      const held = (stored.words ?? "").trim()
       if (!known.some((words) => words.trim() === held)) {
         throw new UserMessage(changedSinceOpened("session note"))
       }

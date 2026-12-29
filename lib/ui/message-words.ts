@@ -163,7 +163,6 @@ export const COMPLETING = working("Completing")
 export const CONFIRMING = working("Confirming")
 export const IMPORTING = working("Importing")
 export const UPLOADING = working("Uploading")
-export const GENERATING_PREVIEW = working("Generating preview")
 
 /** Confirm-dialog pending words use the title's own verb. */
 export function confirmingWords(confirmLabel: string): string {

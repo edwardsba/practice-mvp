@@ -118,6 +118,62 @@ async function main() {
     }
   }
 
+  // Line breaks from a form, tabs, hidden marks and split accents print as themselves.
+  const odd = "Zoe\u0308\u200b one\r\ntwo\rthree\tfour\ufeff"
+  const typed = await readPages(
+    await makePdf(
+      { title: odd, clientName: "Alex Example", top: { kind: "record", practiceName: "Example" } },
+      (pdf) => {
+        pdf.text(odd)
+        pdf.list([odd])
+        pdf.notice(odd)
+        pdf.table({ title: null, columns: [{ label: "A", share: 1 }], rows: [{ key: "1", cells: [odd] }], empty: "" })
+      }
+    )
+  )
+  const typedWords = typed.flat().map((item) => item.text)
+  assert.equal(typedWords.filter((text) => text === "Zoë one").length, 5, typedWords.join("|"))
+  assert.equal(typedWords.filter((text) => text === "three four").length, 5)
+
+  // A letter's empty or blank lines stay empty, and an emptied numbered heading keeps its own line.
+  const { renderLetterBodyPdf } = await import("@/lib/reports/render-letter-body-pdf")
+  const line = (type: string, text: string, attrs = {}) => ({ type, attrs, content: [{ type: "text", text }] })
+  const [letter] = await readPages(
+    await makePdf(
+      { title: "Letter", clientName: "Alex Example", top: { kind: "record", practiceName: "Example" } },
+      (pdf) =>
+        renderLetterBodyPdf(pdf, {
+          type: "doc",
+          content: [
+            line("paragraph", "Dear Robin,"),
+            line("paragraph", " "),
+            line("heading", "", { numbered: true }),
+            line("paragraph", "After"),
+            line("heading", "", { numbered: true }),
+            { type: "orderedList", content: [{ type: "listItem", content: [line("paragraph", "Item")] }] },
+          ],
+        })
+    )
+  )
+  assert.doesNotMatch(wordsOf(letter!), /Not recorded/)
+  const lineOf = (text: string) => letter!.find((item) => item.text === text)!.y
+  assert.ok(lineOf("1.") - lineOf("After") > 10, "an emptied heading keeps its line")
+  assert.ok(lineOf("2.") - lineOf("2.1.") > 10)
+  assert.match(wordsOf(read.get("session-note-empty")!.flat()), /time not recorded/)
+
+  // A whole picture is drawn; one cut short, or of a kind PDFs can't hold, leaves a line to sign on.
+  const png =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+  const signed = (image: string) =>
+    makePdf(
+      { title: "Letter", clientName: "Alex Example", top: { kind: "record", practiceName: "Example" } },
+      (pdf) => pdf.signature({ lines: ["Pat"], image })
+    )
+  const isDrawn = async (image: string) => (await signed(image)).includes("/Subtype /Image")
+  assert.equal(await isDrawn(`data:image/png;base64,${png}`), true)
+  assert.equal(await isDrawn(`data:image/png;base64,${png.slice(0, 60)}`), false)
+  assert.equal(await isDrawn("data:image/webp;base64,UklGRhIAAABXRUJQ"), false)
+
   // Words with no gaps, a long value and a picture that can't be read still fit and still make a PDF.
   const hard = await readPages(
     await makePdf(
@@ -131,6 +187,7 @@ async function main() {
         pdf.heading("H ".repeat(90))
         pdf.text("x".repeat(3000))
         pdf.list([["y".repeat(400)].join(""), ""])
+        pdf.notice("q".repeat(9000))
         pdf.sideBySide({ title: "One", items: ["z".repeat(200)] }, { title: "Two", items: [] })
         pdf.signature({ lines: [], image: "data:image/png;base64,bm90IGEgcGljdHVyZQ==" })
         pdf.heading("Last words")
@@ -139,6 +196,7 @@ async function main() {
   )
   const all = hard.flat().map((item) => item.text).join("")
   assert.equal((all.match(/x/g) ?? []).length, 3000, "no letter is lost")
+  assert.equal((all.match(/q/g) ?? []).length, 9000)
   assert.ok(hard.flat().every((item) => item.right <= 546.5), "inside the margins")
   assert.ok(all.includes("Last words"), "a heading with nothing under it is still drawn")
   assert.ok(hard.every((items) => items.filter((item) => item.y < FOOT).length === 2))

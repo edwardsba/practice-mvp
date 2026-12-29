@@ -58,7 +58,7 @@
 | Lists | `RecordList` in `components/shared/record-list/`, with `RecordStatusLine` for each extra status | LS-1, LS-5, LS-6 | `lib/ui/record-list-guard.selftest.ts`, `components/shared/record-list/record-list.dom.selftest.tsx` |
 | Results page | `ResultHeader`, `ResultSummaryBox`, `ResultInstructions` and `AnswerSections` in `components/assessments/answers/`; the registry in `lib/assessments/result-summaries.ts` | AS-2, AT-23 | `lib/assessments/result-scores-guard.selftest.ts` (fails by default), `lib/assessments/result-summaries.selftest.ts` |
 | Scores | `formatScore` in `lib/assessments/format-score.ts`; `ScoreTable` in `components/shared/score-table/`; `drawScoreTable` in `lib/pdf/draw-score-table.ts` | AS-11, DP-8 | `lib/assessments/result-scores-guard.selftest.ts` (fails by default) |
-| PDFs | `makePdf` in `lib/pdf/pdf-document.ts`; its table is `drawScoreTable` in `lib/pdf/draw-score-table.ts` | DP-9, DP-8 | `lib/pdf/pdf-guard.selftest.ts` (fails by default), `lib/pdf/pdf-documents.db.selftest.ts` |
+| PDFs | `makePdf` in `lib/pdf/pdf-document.ts`; its table is `drawScoreTable` in `lib/pdf/draw-score-table.ts` | DP-9, DP-8 | `lib/pdf/pdf-guard.selftest.ts`, `lib/pdf/pdf-documents.db.selftest.ts` |
 | Sending an email | `sendClientEmail` in `lib/email/send-email.ts`; `sendDocumentEmail` in `lib/email/send-document-email.ts` | PN-8 | `lib/email/email-guard.selftest.ts` (fails by default), `lib/email/send-email.db.selftest.ts` |
 | Audit log | `recordAudit` in `lib/audit/record.ts`; `recordView` and `recordEvent` in `lib/audit/record-opened.ts`; `saveTogether` in `lib/save-together.ts`; PDFs in `lib/pdf/send-pdf.ts`; the events in `lib/audit/events.ts`; every page in `lib/audit/page-views.ts` | PV-6, PV-12 | `lib/audit/audit-guard.selftest.ts` (fails by default), `lib/audit/record.db.selftest.ts` |
 | Whose questions | `lib/assessments/element-scope.ts` | AS-10 | `lib/assessments/element-scope-guard.selftest.ts` (fails by default) |
@@ -912,11 +912,12 @@ Saved information is shown with one shared component per kind, in `components/sh
 - **DP-9 One frame for every PDF.** `makePdf` in `lib/pdf/pdf-document.ts` draws every PDF: the agreement, session notes, crisis plans, treatment plans, reports and SAGE-SR reports. A document gives it words and never a look, and never sees the page itself.
   - **The page** is A4. Text is 11 point, tables 10, headings 13, the title 18 and the footer 9.
   - **Two tops.** A record starts with the practice's name. A letter starts with the recipient, the practice's address and the date. Under both come the title, the client, then facts about the document, as label and value.
-  - **The footer** is on every page: the title, the client's name and "Page 1 of 2". A long title is cut short; the client's name isn't.
+  - **The footer** is on every page: the title, the client's name and "Page 1 of 2". When they don't fit on one line, the title is cut short first.
   - **Parts:** heading, subheading, text, detail, list, numbered line, two lists side by side, table, notice, warning and signature. A new part is added to the frame first.
   - **Page breaks.** A heading stays with what follows it. A list item, a table row and a signature stay whole when a page can hold them. No document starts a new page itself.
   - **Nothing recorded** is said as in DP-2, with the same words (`lib/ui/empty-words.ts`). Tables keep their dashes for now.
-  - **Signature:** the practitioner's saved picture, or a line to sign on, over their name.
+  - **Signature:** the practitioner's saved picture, or a line to sign on, over their name. A picture that is damaged, or isn't a PNG or JPEG, leaves the line.
+  - **Typed words** are cleaned once, in the frame: line breaks from a form, tabs and hidden marks never print as odd characters.
   - A PDF already saved isn't made again when the frame changes.
 
 ## 18. Messages (MS)
@@ -948,6 +949,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | NV-7 | Background interview | Has its own LRAMP button, but the interview is one assessment in a battery | Battery page, or the shared Start assessment process (AS-7), to decide with Ben |
 | NV-7 | Session note | "Schedule appointment" opens the Calendar | Show the next appointment on the note; book in a side panel (mockup first) |
 | PV-5 | Retention | No retention period set; no deletion of expired drafts or links | Ben to set the policy; then a clean-up job |
+| DP-9 | WebP signatures | The signature upload accepts WebP, which a PDF can't draw, so the PDF has a line instead | Turn it into a PNG on upload, or don't accept it |
 | DP-9 | Letters in PDFs | The PDF typeface has only the basic Western letters. Others, such as Ł, ≥ and →, print as wrong characters, in a name or in notes | Ben to decide: put a full typeface in the frame |
 | PN-7 | Own templates with a button | A practice's own template can have a button, but there is no link to put behind it, so the client sees "{questionnaire_link}" | Stop that send, or take the button away from own templates |
 | PV-2 | Report email subject | The default subject holds the client's full name | Ben to decide what a referrer needs to see |

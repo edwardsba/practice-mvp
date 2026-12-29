@@ -18,7 +18,7 @@ Built by Claude on `test/pd-1`, from `main` at `de627732`. Agreed by Ben, 29 Dec
 
 - Every word of the old and new PDFs compared, on 15 made-up documents: nothing is missing.
 - A crisis plan with very long lists ran to 29 pages, because its two columns pushed each other over the page. It takes 10 now.
-- `lib/pdf/pdf-documents.db.selftest.ts` makes all 15, reads them back and checks each page. `lib/pdf/pdf-guard.selftest.ts` has 12 planted faults.
+- `lib/pdf/pdf-documents.db.selftest.ts` makes all 15, reads them back and checks each page. `lib/pdf/pdf-guard.selftest.ts` has 20 planted faults.
 
 ## Not changed
 
@@ -26,3 +26,17 @@ Built by Claude on `test/pd-1`, from `main` at `de627732`. Agreed by Ben, 29 Dec
 - PDFs already saved. One is made again only if its file is missing, as before.
 - Storing the finished file is still five similar functions, one for each kind of document.
 - Letters outside the basic set print as wrong characters (Known gaps). Old fault, all six.
+
+## PD.1.1: after the separate review
+
+The reviewer compared the words of 56 documents and drew 500 random ones. Fixed, all in the shared frame unless named:
+
+- A blank line in a letter printed "Not recorded". It's a gap again.
+- An emptied numbered heading printed over the next line.
+- Line breaks from a form, and tabs, printed as "Ð" or other marks. Old fault, all six PDFs.
+- A session with no time says "time not recorded".
+- A damaged signature picture stopped the PDF from ever finishing. Old fault. It now leaves a line to sign on.
+- The footer gives the client's name more room. One unbroken word can't push the yellow box over the footer.
+- The top and foot can't be reached from a document at all, and the guard reads what each part of the frame takes.
+
+Not changed: a table row taller than a whole page leaves its headings on the page before.

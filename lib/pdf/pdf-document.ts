@@ -1,3 +1,5 @@
+import { inflateSync } from "node:zlib"
+
 import PDFDocument from "pdfkit"
 
 import { formatDate } from "@/lib/dates/format"
@@ -5,6 +7,7 @@ import { logError } from "@/lib/log-error"
 import { drawScoreTable, scoreTableStart } from "@/lib/pdf/draw-score-table"
 import type { ScoreTableData } from "@/lib/score-table/score-table"
 import { NONE_RECORDED, NOT_RECORDED } from "@/lib/ui/empty-words"
+import { InternalError } from "@/lib/ui/user-message"
 
 /**
  * The one frame every PDF is drawn in (DP-9): page, title, headings, text,
@@ -77,8 +80,24 @@ type Waiting = {
   number?: string
 }
 
+/**
+ * Words as a PDF can print them. A form sends Windows line breaks, and pasted
+ * text can hold tabs, invisible marks and accents kept apart from their letters;
+ * each would print as a wrong character.
+ */
+function clean(text: string): string {
+  return text
+    .normalize("NFC")
+    .replace(/\r\n?|[\u2028\u2029]/g, "\n")
+    .replace(/[\t\u2000-\u200a\u202f\u205f\u3000]/g, " ")
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f\u00ad\u200b-\u200f\u2060\ufeff]/g, "")
+}
+
 const runsOf = (words: PdfWords): PdfRun[] =>
-  typeof words === "string" ? [{ text: words }] : words
+  (typeof words === "string" ? [{ text: words }] : words).map((run) => ({
+    ...run,
+    text: clean(run.text),
+  }))
 const plain = (words: PdfWords): string => runsOf(words).map((run) => run.text).join("")
 
 class PdfWriter {
@@ -86,8 +105,30 @@ class PdfWriter {
   /** Headings wait for what comes under them, so none is left alone at the foot of a page. */
   #waiting: Waiting[] = []
 
-  constructor(doc: PDFKit.PDFDocument) {
+  private constructor(doc: PDFKit.PDFDocument) {
     this.#doc = doc
+  }
+
+  /** Draws a document in the frame. The top and foot are the frame's, not the document's. */
+  static make(about: PdfAbout, write: (pdf: PdfWriter) => void): Promise<Buffer> {
+    const cleaned = { ...about, title: clean(about.title), clientName: clean(about.clientName) }
+    return new Promise((resolve, reject) => {
+      const doc = new PDFDocument({
+        size: "A4",
+        margins: { top: TOP, bottom: BOTTOM, left: SIDE, right: SIDE },
+        bufferPages: true,
+        info: { Title: cleaned.title },
+      })
+      const chunks: Buffer[] = []
+      doc.on("data", (chunk: Buffer) => chunks.push(chunk))
+      doc.on("end", () => resolve(Buffer.concat(chunks)))
+      doc.on("error", reject)
+      const writer = new PdfWriter(doc)
+      writer.#open(cleaned)
+      write(writer)
+      writer.#close(cleaned)
+      doc.end()
+    })
   }
 
   heading(text: string) {
@@ -197,8 +238,12 @@ class PdfWriter {
       this.nothing(table.empty)
       return
     }
-    this.#start(scoreTableStart(this.#doc, table))
-    drawScoreTable(this.#doc, table)
+    const cleaned = {
+      ...table,
+      rows: table.rows.map((row) => ({ ...row, cells: row.cells.map(clean) })),
+    }
+    this.#start(scoreTableStart(this.#doc, cleaned))
+    drawScoreTable(this.#doc, cleaned)
     this.#doc.y += BLOCK_GAP
   }
 
@@ -207,11 +252,12 @@ class PdfWriter {
     const { fill, border, ink, padding } = NOTICE
     const style = { ...TEXT, colour: ink }
     const inner = WIDTH - padding * 2
-    let left = text.trim()
+    let left = clean(text).trim()
     while (left) {
       this.#start(this.#height("Ag", style, inner) + padding * 2)
       const room = this.#bottom() - this.#doc.y - padding * 2
-      const words = left.split(/(?<=\s)/)
+      // A word longer than a line may be cut anywhere, as it would be when it wraps.
+      const words = left.match(/\S{1,60}\s*/g) ?? []
       let fit = words.length
       let low = 1
       let high = words.length
@@ -263,7 +309,7 @@ class PdfWriter {
   }
 
   /** The top of the first page. */
-  open(about: PdfAbout) {
+  #open(about: PdfAbout) {
     if (about.top.kind === "record") {
       this.#write(about.top.practiceName, MUTED_TEXT, SIDE, WIDTH)
     } else {
@@ -297,7 +343,7 @@ class PdfWriter {
   }
 
   /** The foot of every page, once the number of pages is known. */
-  close(about: PdfAbout) {
+  #close(about: PdfAbout) {
     if (this.#waiting.length > 0) this.#start(0)
     const doc = this.#doc
     const { start, count } = doc.bufferedPageRange()
@@ -336,7 +382,7 @@ class PdfWriter {
 
   #height(text: string, style: Style, width: number): number {
     this.#use(style)
-    return this.#doc.heightOfString(text || " ", { width, lineGap: LINE_GAP })
+    return this.#doc.heightOfString(clean(text) || " ", { width, lineGap: LINE_GAP })
   }
 
   #write(words: PdfWords, style: Style, x: number, width: number, align: "left" | "right" = "left") {
@@ -367,6 +413,8 @@ class PdfWriter {
     doc.text(mark, x, y, { width, lineBreak: false })
     doc.y = y
     write()
+    // With no words beside it, the mark still takes its own line.
+    if (doc.y === y) doc.y = y + this.#height(mark, style, width)
   }
 
   #waitingHeight(): number {
@@ -467,10 +515,10 @@ class PdfWriter {
     }
   }
 
-  /** A long title is cut short; the client's name is what a loose page needs. */
+  /** The title is cut short before the client's name, which is what a loose page needs. */
   #footWords({ title, clientName }: PdfAbout, width: number): string {
     this.#use(SMALL)
-    const client = this.#cut(clientName, width / 2)
+    const client = this.#cut(clientName, width - 60)
     const rest = ` · ${client}`
     return `${this.#cut(title, width - this.#doc.widthOfString(rest))}${rest}`
   }
@@ -484,31 +532,44 @@ class PdfWriter {
   }
 }
 
-/** What a document may do: say words. It never sees the page itself. */
-export type Pdf = Omit<PdfWriter, "open" | "close">
+/** What a document is given: ways to say things, and none to draw. */
+export type Pdf = PdfWriter
 
+/** The saved signature, if it's a whole picture a PDF can draw. */
 function signatureImage(dataUrl: string | null | undefined): Buffer | null {
-  const data = dataUrl?.replace(/^data:image\/\w+;base64,/, "")
-  return data ? Buffer.from(data, "base64") : null
+  if (!dataUrl) return null
+  const image = Buffer.from(dataUrl.replace(/^data:image\/[\w+.-]+;base64,/, ""), "base64")
+  if (isWholePng(image) || isWholeJpeg(image)) return image
+  logError("A signature picture couldn't be drawn in a PDF", new InternalError("Not a whole PNG or JPEG"))
+  return null
+}
+
+const isWholeJpeg = (image: Buffer) =>
+  image.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) &&
+  image.lastIndexOf(Buffer.from([0xff, 0xd9])) > 0
+
+/** PDFKit reads a PNG late, where a damaged one would stop the PDF from ever finishing. */
+function isWholePng(image: Buffer): boolean {
+  if (!image.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))) return false
+  const data: Buffer[] = []
+  let at = 8
+  while (at + 12 <= image.length) {
+    const length = image.readUInt32BE(at)
+    const kind = image.toString("latin1", at + 4, at + 8)
+    if (kind === "IDAT") data.push(image.subarray(at + 8, at + 8 + length))
+    if (kind === "IEND") {
+      try {
+        return inflateSync(Buffer.concat(data)).length > 0
+      } catch {
+        return false
+      }
+    }
+    at += 12 + length
+  }
+  return false
 }
 
 /** Draws a document in the shared frame and gives back the finished PDF. */
 export function makePdf(about: PdfAbout, write: (pdf: Pdf) => void): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({
-      size: "A4",
-      margins: { top: TOP, bottom: BOTTOM, left: SIDE, right: SIDE },
-      bufferPages: true,
-      info: { Title: about.title },
-    })
-    const chunks: Buffer[] = []
-    doc.on("data", (chunk: Buffer) => chunks.push(chunk))
-    doc.on("end", () => resolve(Buffer.concat(chunks)))
-    doc.on("error", reject)
-    const writer = new PdfWriter(doc)
-    writer.open(about)
-    write(writer)
-    writer.close(about)
-    doc.end()
-  })
+  return PdfWriter.make(about, write)
 }

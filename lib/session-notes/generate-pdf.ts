@@ -32,9 +32,7 @@ export type SessionNotePdfData = {
 
 export function generateSessionNotePdf(data: SessionNotePdfData): Promise<Buffer> {
   const tables = sessionNoteScoreTables(data)
-  const session = [formatDateWithWeekday(data.sessionDate), formatTime(data.sessionTime)]
-    .filter(Boolean)
-    .join(", ")
+  const session = `${formatDateWithWeekday(data.sessionDate)}, ${formatTime(data.sessionTime) || "time not recorded"}`
 
   return makePdf(
     {

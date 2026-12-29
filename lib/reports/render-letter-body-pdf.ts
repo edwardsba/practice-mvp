@@ -39,7 +39,7 @@ export function renderLetterBodyPdf(pdf: Pdf, letterBody: LetterBodyDoc) {
     if (node.type === "paragraph") {
       const text = nodeText(node)
       // A numbered heading stays with the first line of its first item.
-      if (!text) pdf.emptyLine()
+      if (!text.trim()) pdf.emptyLine()
       else if (underNumberedHeading && leadsToNumberedList(nodes, index)) pdf.leadIn(text)
       else pdf.text(text)
       return

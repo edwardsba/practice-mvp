@@ -1,5 +1,5 @@
 import { recordView } from "@/lib/audit/record-opened"
-import { emptyList } from "@/lib/ui/message-words"
+import { emptyList, notCompletedThisSession } from "@/lib/ui/message-words"
 import { EmptyLine } from "@/components/shared/messages"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -11,10 +11,14 @@ import { SessionNoteActions } from "@/components/session-notes/session-note-acti
 import { SessionNoteDocument } from "@/components/session-notes/session-note-document"
 import { SessionNoteEditorPanel } from "@/components/session-notes/session-note-editor-panel"
 import { AppShell } from "@/components/app-shell"
+import {
+  DocumentBadge,
+  DocumentNotices,
+  PreviousVersions,
+} from "@/components/shared/document"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
-import { StatusBadge } from "@/components/ui/status-badge"
 import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import { formatScore } from "@/lib/assessments/format-score"
@@ -25,10 +29,11 @@ import {
   buildPractitionerStartHref,
 } from "@/lib/assessments/practitioner-routes"
 import { requirePractitionerContext } from "@/lib/auth"
+import { loadDocumentPage } from "@/lib/documents/documents"
+import { isWriting } from "@/lib/documents/kinds"
+import { frozenSessionNote } from "@/lib/documents/rules"
 import { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
 import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
-import { loadSessionNoteVersionHistory } from "@/lib/session-notes/version-history"
-import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
 
 import "@/components/session-notes/session-note-print.css"
 import {
@@ -39,8 +44,10 @@ import { formatDateWithWeekday, formatDateTime } from "@/lib/dates/format"
 
 export default async function SessionNoteViewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ session_note_id: string }>
+  searchParams: Promise<{ edit?: string }>
 }) {
   const { session_note_id: sessionNoteId } = await params
   const context = await requirePractitionerContext()
@@ -54,11 +61,15 @@ export default async function SessionNoteViewPage({
     notFound()
   }
 
-  const viewContext = await loadSessionNoteViewContext(note)
-  const versions = await loadSessionNoteVersionHistory(
-    sessionNoteId,
-    context.practiceId,
-  )
+  const page = await loadDocumentPage("session_note", sessionNoteId, context.practiceId)
+  if (!page) {
+    notFound()
+  }
+
+  const writing = isWriting(page, (await searchParams).edit)
+  // A finalised note shows the results it was finalised with. After Edit it shows today's, as its draft will.
+  const viewContext =
+    (writing ? null : frozenSessionNote(note.frozenJson)) ?? (await loadSessionNoteViewContext(note))
   const clientName = clientNameOnScreen({
     firstName: note.clientFirstName,
     preferredName: note.clientPreferredName,
@@ -68,7 +79,10 @@ export default async function SessionNoteViewPage({
     firstName: note.clientFirstName,
     lastName: note.clientLastName,
   })
-  const isFinalised = note.status === "finalised"
+  const isFinalised = page.status !== "draft"
+  // A new or changed result belongs to the version being worked on, never an older one. Once
+  // something has changed, this view is out of date, so results are added after Edit.
+  const takesResults = writing || (page.status === "finalised" && !page.draftId)
   const resultHref = (resultId: string | null | undefined) =>
     resultId ? `/clients/${note.clientId}/results/${resultId}` : undefined
   const cancelHref = `/clients/${note.clientId}/session-notes`
@@ -93,28 +107,25 @@ export default async function SessionNoteViewPage({
           kicker="Session note"
           title={clientName}
           summary={formatDateWithWeekday(note.sessionDate)}
-          badge={
-            <StatusBadge
-              status={isFinalised ? "finalised" : note.status}
-              statusMap={SESSION_NOTE_STATUS_CONFIG}
-            />
-          }
+          badge={<DocumentBadge page={page} />}
         />
 
+        <DocumentNotices page={page} writing={writing} />
+
         <SessionNoteEditorPanel
-          sessionNoteId={sessionNoteId}
+          // Cancel drops the words that weren't saved.
+          key={`${sessionNoteId} ${writing}`}
+          page={page}
+          writing={writing}
           initialNotes={note.practitionerNotes ?? ""}
-          isFinalised={isFinalised}
           cancelHref={cancelHref}
           rightColumn={
             <>
               <SessionNoteActions
-                sessionNoteId={sessionNoteId}
+                page={page}
+                writing={writing}
                 clientId={note.clientId}
                 clientName={clientName}
-                status={note.status}
-                isFinalised={isFinalised}
-                pdfStoragePath={note.pdfStoragePath ?? null}
                 appointmentId={note.appointmentId ?? null}
                 sessionDate={note.sessionDate}
                 sessionTime={note.sessionTime}
@@ -122,14 +133,12 @@ export default async function SessionNoteViewPage({
                 preSessionBatterySentAt={note.preSessionBatterySentAt}
                 psqBatteryStatus={note.psqBatteryStatus}
                 asqCompleted={Boolean(viewContext.asqResult)}
-                versionNumber={note.versionNumber}
-                previousVersionId={note.previousVersionId ?? null}
               />
 
               <SectionCard
                 title="Mental status examination"
                 corner={
-                  viewContext.mseInstance ? (
+                  viewContext.mseInstance && takesResults ? (
                     <CardEditLink
                       href={buildPractitionerEditHref({
                         clientId: note.clientId,
@@ -158,6 +167,8 @@ export default async function SessionNoteViewPage({
                       </p>
                     ) : null}
                   </div>
+                ) : !takesResults ? (
+                  <EmptyLine>{notCompletedThisSession()}</EmptyLine>
                 ) : (
                   <Link
                     href={buildPractitionerStartHref({
@@ -175,7 +186,7 @@ export default async function SessionNoteViewPage({
               <SectionCard
                 title="LRAMP"
                 corner={
-                  viewContext.lrampInstance ? (
+                  viewContext.lrampInstance && takesResults ? (
                     <CardEditLink
                       href={buildPractitionerEditHref({
                         clientId: note.clientId,
@@ -212,15 +223,15 @@ export default async function SessionNoteViewPage({
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground">
-                      Not completed for this session
-                    </p>
-                    <Link
-                      href={`/clients/${note.clientId}/assessments/new/LRAMP?session_note_id=${sessionNoteId}`}
-                      className="text-sm font-medium text-primary hover:underline"
-                    >
-                      Start LRAMP
-                    </Link>
+                    <EmptyLine>{notCompletedThisSession()}</EmptyLine>
+                    {takesResults ? (
+                      <Link
+                        href={`/clients/${note.clientId}/assessments/new/LRAMP?session_note_id=${sessionNoteId}`}
+                        className="text-sm font-medium text-primary hover:underline"
+                      >
+                        Start LRAMP
+                      </Link>
+                    ) : null}
                   </div>
                 )}
               </SectionCard>
@@ -252,7 +263,7 @@ export default async function SessionNoteViewPage({
                       name: result.name,
                       score: result.assessmentResultId
                         ? formatScore(result.score, result.maxScore)
-                        : "Not completed this session",
+                        : notCompletedThisSession(),
                       severity: result.severity,
                       impairment: result.functionalImpairmentLabel,
                     },
@@ -274,16 +285,20 @@ export default async function SessionNoteViewPage({
                       key: "ASQ",
                       href:
                         resultHref(viewContext.asqResult?.assessmentResultId) ??
-                        buildPractitionerStartHref({
-                          clientId: note.clientId,
-                          assessmentCode: "ASQ",
-                          sessionNoteId,
-                        }),
+                        (takesResults
+                          ? buildPractitionerStartHref({
+                              clientId: note.clientId,
+                              assessmentCode: "ASQ",
+                              sessionNoteId,
+                            })
+                          : undefined),
                       cells: {
                         name: "ASQ",
                         score: viewContext.asqResult
                           ? formatScore(viewContext.asqResult.score, ASQ_MAX_SCORE)
-                          : "Not completed, tap to start",
+                          : takesResults
+                            ? "Not completed, tap to start"
+                            : notCompletedThisSession(),
                         details: viewContext.asqResult?.acuteRiskRating,
                       },
                     },
@@ -377,7 +392,7 @@ export default async function SessionNoteViewPage({
                                 viewContext.assistResult.score,
                                 viewContext.assistResult.maxScore,
                               )
-                            : "Not completed this session",
+                            : notCompletedThisSession(),
                           risk: viewContext.assistResult.severity,
                         },
                       },
@@ -386,34 +401,12 @@ export default async function SessionNoteViewPage({
                 ) : null}
               </SectionCard>
 
-              {versions.length > 1 ? (
-                <SectionCard title="Version history">
-                  <ul className="space-y-2">
-                    {versions.map((version) => (
-                      <li key={version.sessionNoteId}>
-                        <Link
-                          href={`/session-notes/${version.sessionNoteId}`}
-                          className={`text-sm hover:underline ${
-                            version.isCurrentVersion
-                              ? "font-semibold text-primary"
-                              : "text-primary"
-                          }`}
-                        >
-                          Version {version.versionNumber} —{" "}
-                          {version.status === "finalised"
-                            ? "Finalised"
-                            : "Draft"}
-                          {version.isCurrentVersion ? (
-                            <span className="ml-2 font-medium text-foreground">
-                              (Current)
-                            </span>
-                          ) : null}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </SectionCard>
-              ) : null}
+              <PreviousVersions
+                page="/session-notes/[session_note_id]"
+                kind="session_note"
+                clientId={note.clientId}
+                versions={page.otherVersions}
+              />
             </>
           }
           deleteSection={

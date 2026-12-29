@@ -5,6 +5,7 @@ import { useRef, useState } from "react"
 import { LongTextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { CardCornerButton } from "@/components/shared/card-corner"
+import { DraftWordsBody } from "@/components/shared/document/draft-words"
 import { FullSizeView } from "@/components/shared/full-size"
 import { SectionCard } from "@/components/shared/section-card"
 
@@ -12,10 +13,13 @@ export function SessionNotesEditor({
   notes,
   onNotesChange,
   readOnly,
+  locked,
 }: {
   notes: string
   onNotesChange: (value: string) => void
   readOnly: boolean
+  /** The first save is moving the page to its draft. */
+  locked: boolean
 }) {
   const [expanded, setExpanded] = useState(false)
   const openButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -49,11 +53,13 @@ export function SessionNotesEditor({
             Notes are open in fullscreen.
           </p>
         ) : (
-          <LongTextField
-            id="session-notes-inline"
-            {...sharedFieldProps}
-            fullHeight="inline"
-          />
+          <DraftWordsBody locked={locked}>
+            <LongTextField
+              id="session-notes-inline"
+              {...sharedFieldProps}
+              fullHeight="inline"
+            />
+          </DraftWordsBody>
         )}
       </SectionCard>
 

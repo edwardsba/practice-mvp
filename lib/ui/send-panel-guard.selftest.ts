@@ -58,7 +58,7 @@ for (const scope of scopes) {
   for (const file of walkTs(scope)) {
     const rel = relative(REPO_ROOT, file).replace(/\\/g, "/")
     if (rel.startsWith(SEND_PANEL_DIR)) continue
-    if (rel === "lib/ui/send-panel-guard.selftest.ts") continue
+    if (/\.selftest\.tsx?$/.test(rel)) continue
     if (rel.startsWith("app/api/")) continue
     const source = readFileSync(file, "utf8")
     if (EMAIL_SEND_POST.test(source)) postOffenders.push(rel)

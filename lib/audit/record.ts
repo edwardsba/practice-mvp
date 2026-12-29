@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull, sql } from "drizzle-orm"
+import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm"
 
 import { auditEvents } from "@/db/schema"
 import {
@@ -77,4 +77,24 @@ export async function recordAuditOnce(
     .limit(1)
   if (recent) return
   await recordAudit(tx, record)
+}
+
+/** When these records were emailed, newest first. For emails kept without the document's name. */
+export async function emailedTimes(
+  tx: Pick<AuditTx, "select">,
+  practiceId: string,
+  entityIds: string[]
+): Promise<{ entityId: string; at: Date }[]> {
+  if (entityIds.length === 0) return []
+  return tx
+    .select({ entityId: auditEvents.entityId, at: auditEvents.createdAt })
+    .from(auditEvents)
+    .where(
+      and(
+        eq(auditEvents.practiceId, practiceId),
+        inArray(auditEvents.entityId, entityIds),
+        sql`${auditEvents.eventType} like '%.emailed'`
+      )
+    )
+    .orderBy(desc(auditEvents.createdAt))
 }

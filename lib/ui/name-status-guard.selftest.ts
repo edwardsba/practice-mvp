@@ -17,7 +17,7 @@ import {
   walkRepoFiles,
 } from "@/lib/ui/guard-tools"
 
-const BADGES = new Set(["StatusBadge", "PsqStatusBadge", "AsqStatusBadge", "MseStatusBadge"])
+const BADGES = new Set(["StatusBadge", "DocumentBadge", "PsqStatusBadge", "AsqStatusBadge", "MseStatusBadge"])
 const DRAWERS = new Set([
   "components/shared/details/name-with-status.tsx",
   "components/shared/details/record-status-line.tsx",
@@ -33,6 +33,7 @@ const DRAWERS = new Set([
 
 /** Places that are not one of the allowed homes. The look does not change. */
 const NAMED: { file: string; badge: string; reason: string }[] = [
+  { file: "components/shared/document/document-corner.tsx", badge: "StatusBadge", reason: "DocumentBadge, which is itself placed only beside a title (DP-11)" },
   { file: "components/calendar/calendar-timed-grid.tsx", badge: "PsqStatusBadge", reason: "calendar design later" },
   { file: "app/clients/[client_id]/reports/new/report-form.tsx", badge: "PsqStatusBadge", reason: "decided with cards and sections" },
   { file: "app/clients/[client_id]/reports/new/report-form.tsx", badge: "AsqStatusBadge", reason: "decided with cards and sections" },

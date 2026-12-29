@@ -23,12 +23,14 @@ export function resolveSageSrDiagnosticReportContent(
 
 export function generateSageSrDiagnosticReportPdf(
   meta: SageSrDiagnosticReportPdfMeta,
-  content: SageSrDiagnosticReportContent
+  content: SageSrDiagnosticReportContent,
+  draft = false
 ): Promise<Buffer> {
   const { background, core, personality } = content
   return makePdf(
     {
       title: meta.title,
+      draft,
       clientName: meta.clientName,
       dateOfBirth: meta.dateOfBirth,
       details: [{ label: "Report date", value: formatDate(meta.reportDate) }],

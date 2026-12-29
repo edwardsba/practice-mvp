@@ -21,7 +21,8 @@ export type DocumentToSend = {
   about: Extract<AuditEventKind, { eventType: `${string}.emailed` }> & { entityId: string }
   variables: Record<string, string>
   filename: string
-  pdf: () => Promise<Buffer>
+  /** The stored PDF of a finalised document (DP-11). */
+  pdf: Buffer
 }
 
 type Refused = { error: string; status: number }
@@ -73,7 +74,7 @@ export async function sendDocumentEmail(
       about: found.about,
       to,
       ...buildResolvedPlainEmailBodies(message, subject, found.variables),
-      attachment: { filename: found.filename, content: await found.pdf() },
+      attachment: { filename: found.filename, content: found.pdf },
     })
     return NextResponse.json(result)
   } catch (error) {

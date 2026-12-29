@@ -9,7 +9,8 @@ import assert from "node:assert/strict"
 import { NameWithStatus, RecordCard } from "@/components/shared/details"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { CLIENT_STATUS_CONFIG, SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
+import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
+import { CLIENT_STATUS_CONFIG } from "@/lib/status"
 import { emptyList } from "@/lib/ui/message-words"
 
 function chipAndNameShareParent(root: ParentNode, name: string, chip: string) {
@@ -125,7 +126,7 @@ async function main() {
     "Finalised"
   )
   assert.equal(noteTitle!.textContent, "Sample")
-  void SESSION_NOTE_STATUS_CONFIG
+  void DOCUMENT_STATUS_CONFIG
   await close()
 
   close = await show(<NameWithStatus name="Sample" />)

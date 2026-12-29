@@ -45,7 +45,11 @@ const NOT_A_HANDOVER: Record<string, string> = {
  */
 const RECORDED_ELSEWHERE: Record<string, string> = {
   "app/appointments/actions.ts applyAppointmentCancellation": "caller: the status change",
-  "lib/reports/commit.ts linkReportToRequirement": "caller: finalising the report",
+  "lib/documents/rules.ts linkReportToRequirement": "caller: finaliseVersion",
+  "lib/documents/documents.ts storeMissing": "upkeep: where the PDF is stored",
+  "lib/documents/plan-draft.ts savePlanDraft": "caller: saving the plan's draft",
+  "lib/documents/start-version.ts copySessionNote": "caller: startNewVersion",
+  "lib/documents/start-version.ts copySageReport": "caller: startNewVersion",
   "lib/session-notes/commit.ts repointAssessmentInstancesToNewVersion":
     "caller: making or deleting a session note version",
   "lib/actions/contacts.ts syncOrganisationLinks": "caller: saving the professional",
@@ -63,12 +67,6 @@ const RECORDED_ELSEWHERE: Record<string, string> = {
     "caller: keeping the email; alone only when its entry couldn't be saved",
   "lib/assessments/btp.ts createBtpInstanceElements": "caller: creating the battery",
   "lib/agreement/store-agreement-pdf.ts ensureAgreementPdfStored": "upkeep: where the PDF is stored",
-  "lib/crisis-plan/generate-pdf.ts generateAndStoreCrisisPlanPdf": "upkeep: where the PDF is stored",
-  "lib/reports/upload-pdf.ts uploadReportPdf": "upkeep: where the PDF is stored",
-  "lib/reports/upload-sage-sr-diagnostic-pdf.ts uploadSageSrDiagnosticPdf":
-    "upkeep: where the PDF is stored",
-  "lib/session-notes/upload-pdf.ts uploadSessionNotePdf": "upkeep: where the PDF is stored",
-  "lib/treatment-plans/upload-pdf.ts uploadTreatmentPlanPdf": "upkeep: where the PDF is stored",
   "lib/assessments/battery-chain.ts markBatteryInProgress": "upkeep: how far a battery has got",
   "lib/assessments/battery.ts completeBatteryIfLastLink": "upkeep: how far a battery has got",
   "lib/assessments/battery.ts markBatteryInProgress": "upkeep: how far a battery has got",

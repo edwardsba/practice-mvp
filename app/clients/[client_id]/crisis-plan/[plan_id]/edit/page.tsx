@@ -13,6 +13,9 @@ import {
   verifyClientInPractice,
 } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
+import { loadDocumentPage } from "@/lib/documents/documents"
+import { documentHref } from "@/lib/documents/kinds"
+import { savesAsDraft } from "@/lib/ui/message-words"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function EditCrisisPlanPage({
@@ -36,9 +39,13 @@ export default async function EditCrisisPlanPage({
   if (!plan) {
     notFound()
   }
-  // An older version can't be edited, but it can be read.
-  if (!plan.isActive) {
-    redirect(`/clients/${clientId}/crisis-plan/${planId}`)
+  // Edit always works on the one draft (DP-11). A replaced version is only read.
+  const page = await loadDocumentPage("crisis_plan", planId, context.practiceId)
+  if (!page || page.status === "replaced") {
+    redirect(documentHref("crisis_plan", clientId, planId))
+  }
+  if (page.draftId) {
+    redirect(`${documentHref("crisis_plan", clientId, page.draftId)}/edit`)
   }
 
   const contacts = await loadEmergencyContacts(clientId, context.practiceId)
@@ -59,22 +66,23 @@ export default async function EditCrisisPlanPage({
           data={{ clientId, clientName, planId }}
           kicker="Edit crisis plan"
           title={clientName}
-          summary={`Version ${plan.versionNumber} · Saving creates version ${plan.versionNumber + 1} and archives prior versions.`}
+          summary={page.status === "draft" ? page.summary : savesAsDraft(page.versionNumber)}
         />
 
         <CrisisPlanForm
           clientId={clientId}
-          sourcePlanId={planId}
           initialPlan={plan}
           initialContacts={contacts}
           cancelHref={`/clients/${clientId}/crisis-plan/${planId}`}
         />
 
-        <EntityDeleteSection
-          kind="crisis_plan"
-          id={planId}
-          deleteAction={deleteCrisisPlan.bind(null, planId, context.practiceId)}
-        />
+        {page.status === "draft" ? (
+          <EntityDeleteSection
+            kind="crisis_plan"
+            id={planId}
+            deleteAction={deleteCrisisPlan.bind(null, planId, context.practiceId)}
+          />
+        ) : null}
       </PageBody>
     </AppShell>
   )

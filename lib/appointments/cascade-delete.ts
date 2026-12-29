@@ -14,6 +14,7 @@ import {
   sessionNotes,
 } from "@/db/schema"
 import { db } from "@/lib/db"
+import { InternalError } from "@/lib/ui/user-message"
 
 type DbClient = typeof db
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
@@ -21,7 +22,6 @@ type CascadeExecutor = DbClient | DbTransaction
 
 export type AppointmentCascadeSummary = {
   totalSessionNoteCount: number
-  finalisedSessionNoteCount: number
   assessmentInstanceCount: number
 }
 
@@ -56,7 +56,7 @@ async function gatherCascadeIds(
   const linkedSessionNotes = await client
     .select({
       sessionNoteId: sessionNotes.sessionNoteId,
-      status: sessionNotes.status,
+      isActive: sessionNotes.isActive,
       batteryInstanceId: sessionNotes.batteryInstanceId,
     })
     .from(sessionNotes)
@@ -147,10 +147,7 @@ async function gatherCascadeIds(
 
   return {
     sessionNoteIds: linkedSessionNotes.map((row) => row.sessionNoteId),
-    finalisedSessionNoteCount: linkedSessionNotes.filter(
-      (row) => row.status === "finalised"
-    ).length,
-    totalSessionNoteCount: linkedSessionNotes.length,
+    totalSessionNoteCount: linkedSessionNotes.filter((row) => row.isActive).length,
     assessmentInstanceIds,
     assessmentElementIds,
     assessmentAccessLinkIds,
@@ -171,7 +168,6 @@ export async function getAppointmentCascadeSummary(
   const ids = await gatherCascadeIds(executor, appointmentId)
   return {
     totalSessionNoteCount: ids.totalSessionNoteCount,
-    finalisedSessionNoteCount: ids.finalisedSessionNoteCount,
     assessmentInstanceCount: ids.assessmentInstanceIds.length,
   }
 }
@@ -188,7 +184,7 @@ export async function getAppointmentCascadeSummary(
  *   3. assessment_options (children of assessment_elements)
  *   4. assessment_elements (children of assessment_instances)
  *   5. assessment_responses, assessment_results (children of assessment_instances)
- *   6. session_notes (references appointments AND battery_instances)
+ *   6. session_notes a person had deleted: unlinked and kept
  *   7. battery_instances (references assessment_instances AND
  *      assessment_access_links — safe now that session_notes is gone)
  *   8. client_link_sessions for those links, then assessment_access_links
@@ -197,13 +193,8 @@ export async function getAppointmentCascadeSummary(
  *   9. assessment_instances (parent of everything above)
  *   10. appointments (the root — safe now that everything pointing at it is gone)
  *
- * This deliberately bypasses the normal "finalised documents are locked"
- * rule for session notes — that rule protects against losing a note by
- * accident during normal editing, but the practitioner here has
- * explicitly confirmed they want the whole appointment, including any
- * finalised note, gone. Only reachable through this explicit, confirmed
- * path — never a substitute for the normal locked-document behaviour
- * anywhere else in the app.
+ * An appointment with a session note never gets here: the delete rule refuses,
+ * and so does this (Ben, 29 Dec 2026).
  */
 export async function cascadeDeleteAppointment(
   tx: CascadeExecutor,
@@ -212,6 +203,10 @@ export async function cascadeDeleteAppointment(
 ) {
   void practiceId
   const ids = await gatherCascadeIds(tx, appointmentId)
+  // The delete rule has already refused. This is the last guard (DP-11).
+  if (ids.totalSessionNoteCount > 0) {
+    throw new InternalError("An appointment with session notes can't be deleted")
+  }
 
   if (ids.assessmentAccessLinkIds.length) {
     await tx
@@ -251,9 +246,11 @@ export async function cascadeDeleteAppointment(
       )
   }
 
+  // Only drafts a person deleted are left by now. They stay hidden, not erased.
   if (ids.sessionNoteIds.length) {
     await tx
-      .delete(sessionNotes)
+      .update(sessionNotes)
+      .set({ appointmentId: null, batteryInstanceId: null })
       .where(inArray(sessionNotes.sessionNoteId, ids.sessionNoteIds))
   }
 

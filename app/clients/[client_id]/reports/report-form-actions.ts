@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { pdfToPreview } from "@/lib/pdf/send-pdf"
-import { afterSaveHref, type AfterSave } from "@/lib/ui/after-save"
+import { documentHref } from "@/lib/documents/kinds"
 import { couldNot } from "@/lib/ui/message-words"
+import { messageForUser } from "@/lib/ui/user-message"
 import {
   buildReferrerRecipient,
   buildSnapshot,
@@ -14,8 +14,7 @@ import {
   type ReportRangePreview,
 } from "@/app/clients/[client_id]/reports/actions"
 import { requirePractitionerContext } from "@/lib/auth"
-import { commitReportDraft, commitReportFinalise } from "@/lib/reports/commit"
-import { generateReportPdf } from "@/lib/reports/generate-pdf"
+import { commitReportDraft } from "@/lib/reports/commit"
 import { attachBackgroundReport } from "@/lib/reports/prepare-background-report"
 import {
   attachLetterBodyToSnapshot,
@@ -347,44 +346,16 @@ async function parseReportForm(
   }
 }
 
-export type PreviewReportState = {
-  error?: string
-  pdfBase64?: string
-}
-
-export async function previewReport(
-  clientId: string,
-  _existingDraftReportId: string | null,
-  _previousVersionId: string | null,
-  _prevState: PreviewReportState,
-  formData: FormData
-): Promise<PreviewReportState> {
-  const context = await requirePractitionerContext()
-
-  const result = await buildReportValues(
-    clientId,
-    context.practiceId,
-    context.practitionerProfileId,
-    formData,
-    _existingDraftReportId,
-    _previousVersionId
-  )
-  if (result.error || !result.values) {
-    return { error: result.error ?? couldNot("build", "the preview") }
-  }
-
-  const buffer = await generateReportPdf(result.values.snapshot)
-  return { pdfBase64: pdfToPreview(buffer) }
-}
-
 export type SaveReportDraftState = {
   error?: string
 }
 
+/** Saves a draft and opens it to read (DP-11). Finalising is on its preview. */
 export async function saveReportDraftAction(
   clientId: string,
   existingDraftReportId: string | null,
   previousVersionId: string | null,
+  openedSavedAt: string | null,
   _prevState: SaveReportDraftState,
   formData: FormData
 ): Promise<SaveReportDraftState> {
@@ -402,61 +373,22 @@ export async function saveReportDraftAction(
     return { error: result.error ?? couldNot("save", "the report") }
   }
 
-  const { simpleReportId } = await commitReportDraft({
-    clientId,
-    practiceId: context.practiceId,
-    practitionerProfileId: context.practitionerProfileId,
-    userId: context.userId,
-    existingDraftReportId,
-    previousVersionId,
-    values: result.values,
-  })
-
-  revalidatePath(`/clients/${clientId}`)
-
-  if (!existingDraftReportId) {
-    redirect(`/clients/${clientId}/reports/${simpleReportId}/edit`)
+  let simpleReportId: string
+  try {
+    ;({ simpleReportId } = await commitReportDraft({
+      clientId,
+      practiceId: context.practiceId,
+      practitionerProfileId: context.practitionerProfileId,
+      userId: context.userId,
+      existingDraftReportId,
+      openedSavedAt,
+      previousVersionId,
+      values: result.values,
+    }))
+  } catch (error) {
+    return { error: messageForUser(error, couldNot("save", "the report")) }
   }
 
-  return {}
-}
-
-export type FinaliseReportState = {
-  error?: string
-}
-
-export async function finaliseReportAction(
-  clientId: string,
-  existingDraftReportId: string | null,
-  previousVersionId: string | null,
-  next: AfterSave,
-  _prevState: FinaliseReportState,
-  formData: FormData
-): Promise<FinaliseReportState> {
-  const context = await requirePractitionerContext()
-
-  const result = await buildReportValues(
-    clientId,
-    context.practiceId,
-    context.practitionerProfileId,
-    formData,
-    existingDraftReportId,
-    previousVersionId
-  )
-  if (result.error || !result.values) {
-    return { error: result.error ?? couldNot("finalise", "the report") }
-  }
-
-  const { simpleReportId } = await commitReportFinalise({
-    clientId,
-    practiceId: context.practiceId,
-    practitionerProfileId: context.practitionerProfileId,
-    userId: context.userId,
-    existingDraftReportId,
-    previousVersionId,
-    values: result.values,
-  })
-
-  revalidatePath(`/clients/${clientId}`)
-  redirect(afterSaveHref(`/clients/${clientId}/reports/${simpleReportId}`, next))
+  revalidatePath(`/clients/${clientId}`, "layout")
+  redirect(documentHref("report", clientId, simpleReportId))
 }

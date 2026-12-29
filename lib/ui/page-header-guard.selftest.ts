@@ -122,65 +122,13 @@ function actionShowsEdit(rel: string, source: string): boolean {
   return found
 }
 
-function documentWordsOutsideMenu(rel: string, source: string): boolean {
-  if (rel.endsWith("document-menu.tsx") || rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) {
-    return false
-  }
-  const parsed = parseSource(rel, source)
-  const elements = collectJsxElements(parsed)
-  const texts = collectJsxVisibleText(parsed)
-  const hasWord = DOCUMENT_WORDS.some(
+/** Download and Send are in the shared preview, under its own words (DP-11). No page writes them. */
+function documentWords(rel: string, source: string): boolean {
+  if (/\.selftest\.tsx?$/.test(rel)) return false
+  const texts = collectJsxVisibleText(parseSource(rel, source))
+  return DOCUMENT_WORDS.some(
     (word) => texts.some((text) => text.includes(word)) || source.includes(`>${word}<`) || source.includes(`"${word}"`)
   )
-  if (!hasWord) return false
-  // Allowed only when every such word sits inside DocumentMenu. A file that
-  // merely mentions DocumentMenu is not enough.
-  const menu = elements.filter((element) => element.realName === "DocumentMenu")
-  if (menu.length === 0) return true
-  const outside = elements.some((element) => {
-    if (element.realName === "DocumentMenu") return false
-    let parent = element.parent
-    while (parent) {
-      if (parent.realName === "DocumentMenu") return false
-      parent = parent.parent
-    }
-    const blob = source
-    return DOCUMENT_WORDS.some((word) => blob.includes(word)) && element.realName !== "DocumentMenu"
-  })
-  // If the file draws DocumentMenu and also draws the words on another element, fail.
-  const wordElements = elements.filter((element) => {
-    const slice = source.slice(
-      Math.max(0, source.indexOf(element.localName) - 1),
-      source.indexOf(element.localName) + 80
-    )
-    return DOCUMENT_WORDS.some((word) => slice.includes(word))
-  })
-  void outside
-  void wordElements
-  // Walk JSX text nodes whose ancestor is not DocumentMenu.
-  let leaked = false
-  const visit = (node: ts.Node, insideMenu: boolean) => {
-    if (leaked) return
-    if (ts.isJsxElement(node)) {
-      const name = node.openingElement.tagName.getText()
-      const next = insideMenu || name === "DocumentMenu" || name.endsWith(".DocumentMenu")
-      for (const prop of node.openingElement.attributes.properties) visit(prop, next)
-      for (const child of node.children) visit(child, next)
-      return
-    }
-    if (ts.isJsxSelfClosingElement(node)) {
-      const name = node.tagName.getText()
-      const next = insideMenu || name === "DocumentMenu" || name.endsWith(".DocumentMenu")
-      for (const prop of node.attributes.properties) visit(prop, next)
-      return
-    }
-    if (ts.isJsxText(node) && !insideMenu && DOCUMENT_WORDS.some((word) => node.text.includes(word))) {
-      leaked = true
-    }
-    ts.forEachChild(node, (child) => visit(child, insideMenu))
-  }
-  visit(parsed.sf, false)
-  return leaked
 }
 
 export function checkPageHeaderSource(rel: string, source: string): string[] {
@@ -279,7 +227,7 @@ assert.ok(checkPageHeaderSource("app/clients/page.tsx", brokenLook).some((hit) =
 assert.ok(checkPageHeaderSource("app/clients/page.tsx", brokenBackLook).some((hit) => hit.includes("look")))
 assert.ok(checkPageHeaderSource("app/clients/page.tsx", brokenEdit).some((hit) => hit.includes("Edit")))
 assert.ok(checkPageHeaderSource("app/clients/page.tsx", brokenEditValue).some((hit) => hit.includes("Edit")))
-assert.ok(documentWordsOutsideMenu("components/crisis-plan/crisis-plan-view.tsx", brokenDoc))
+assert.ok(documentWords("components/crisis-plan/crisis-plan-view.tsx", brokenDoc))
 assert.ok(checkPageHeaderSource("app/clients/page.tsx", brokenCornerClass).some((hit) => hit.includes("className")))
 assert.ok(checkPageHeaderSource("app/clients/page.tsx", brokenCornerButton).some((hit) => hit.includes("Button")))
 assert.ok(checkPageHeaderSource("app/clients/page.tsx", brokenCornerSpread).some((hit) => hit.includes("className")))
@@ -340,8 +288,8 @@ for (const entry of listRegistryEntries()) {
 }
 for (const rel of documentFiles) {
   const source = readFileSync(join(REPO_ROOT, rel), "utf8")
-  if (documentWordsOutsideMenu(rel, source)) {
-    offenders.push(`${rel}: document Send or Download PDF outside DocumentMenu`)
+  if (documentWords(rel, source)) {
+    offenders.push(`${rel}: Send or Download PDF on a page; the document preview has them`)
   }
 }
 

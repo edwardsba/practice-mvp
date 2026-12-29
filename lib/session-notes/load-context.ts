@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, inArray } from "drizzle-orm"
 
 import {
   assessmentDefinitions,
@@ -145,7 +145,13 @@ async function loadResultByAppointment(appointmentId: string, assessmentCode: st
   return row ?? null
 }
 
-async function loadResultBySessionNote(sessionNoteId: string, assessmentCode: string) {
+/** A draft of a newer version shows the results of the note it corrects, and its own (DP-11). */
+const notesWithResults = (note: SessionNoteRow) =>
+  note.status === "draft" && note.previousVersionId
+    ? [note.sessionNoteId, note.previousVersionId]
+    : [note.sessionNoteId]
+
+async function loadResultBySessionNote(note: SessionNoteRow, assessmentCode: string) {
   const [row] = await db
     .select(RESULT_COLUMNS)
     .from(assessmentInstances)
@@ -159,7 +165,7 @@ async function loadResultBySessionNote(sessionNoteId: string, assessmentCode: st
     )
     .where(
       and(
-        eq(assessmentInstances.sessionNoteId, sessionNoteId),
+        inArray(assessmentInstances.sessionNoteId, notesWithResults(note)),
         eq(assessmentDefinitions.assessmentCode, assessmentCode)
       )
     )
@@ -295,7 +301,7 @@ async function loadAssessmentForSession(
 async function loadAsqForSession(
   note: SessionNoteRow
 ): Promise<SessionNoteAsqResult> {
-  const row = await loadResultBySessionNote(note.sessionNoteId, "ASQ")
+  const row = await loadResultBySessionNote(note, "ASQ")
 
   if (!row) {
     return null
@@ -341,7 +347,7 @@ async function loadMseForSession(
     )
     .where(
       and(
-        eq(assessmentInstances.sessionNoteId, note.sessionNoteId),
+        inArray(assessmentInstances.sessionNoteId, notesWithResults(note)),
         eq(assessmentDefinitions.assessmentCode, "mse")
       )
     )
@@ -388,7 +394,7 @@ async function loadLrampForSession(
     )
     .where(
       and(
-        eq(assessmentInstances.sessionNoteId, note.sessionNoteId),
+        inArray(assessmentInstances.sessionNoteId, notesWithResults(note)),
         eq(assessmentDefinitions.assessmentCode, "LRAMP")
       )
     )

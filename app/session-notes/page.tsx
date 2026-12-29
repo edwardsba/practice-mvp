@@ -3,7 +3,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
-import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
+import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
 import { requirePractitionerContext } from "@/lib/auth"
 import { emptyList } from "@/lib/ui/message-words"
 import {
@@ -73,7 +73,7 @@ export default async function SessionNotesPage({
               time: formatTime(note.sessionTime) || "—",
               status: {
                 status: note.status,
-                statusMap: SESSION_NOTE_STATUS_CONFIG,
+                statusMap: DOCUMENT_STATUS_CONFIG,
               },
               psq: psqListStatus(
                 note.preSessionBatterySentAt,

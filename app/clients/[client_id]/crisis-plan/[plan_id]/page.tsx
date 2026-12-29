@@ -1,23 +1,24 @@
-import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { CrisisPlanView } from "@/components/crisis-plan/crisis-plan-view"
 import { AppShell } from "@/components/app-shell"
+import {
+  DocumentBadge,
+  DocumentNotices,
+  PreviousVersions,
+} from "@/components/shared/document"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { StatusBadge } from "@/components/ui/status-badge"
 import { recordView } from "@/lib/audit/record-opened"
-import { CRISIS_PLAN_STATUS_CONFIG } from "@/lib/status"
-import { formatDate } from "@/lib/dates/format"
-import { SectionCard } from "@/components/shared/section-card"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import {
   loadCrisisPlanForPractice,
-  loadCrisisPlanVersions,
   loadEmergencyContacts,
   verifyClientInPractice,
 } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
+import { loadDocumentPage } from "@/lib/documents/documents"
+import { frozenCrisisPlan } from "@/lib/documents/rules"
 import {
   clientNameOnRecord,
   clientNameOnScreen,
@@ -37,18 +38,18 @@ export default async function CrisisPlanViewPage({
     notFound()
   }
 
-  const plan = await loadCrisisPlanForPractice(
-    planId,
-    clientId,
-    context.practiceId,
-  )
-  if (!plan) {
+  const [plan, page] = await Promise.all([
+    loadCrisisPlanForPractice(planId, clientId, context.practiceId),
+    loadDocumentPage("crisis_plan", planId, context.practiceId),
+  ])
+  if (!plan || !page) {
     notFound()
   }
 
-  const [contacts, versions, emailContext] = await Promise.all([
-    loadEmergencyContacts(clientId, context.practiceId),
-    loadCrisisPlanVersions(clientId, context.practiceId),
+  // A finalised plan shows the contacts it was finalised with.
+  const frozen = frozenCrisisPlan(plan.frozenJson)
+  const [contacts, emailContext] = await Promise.all([
+    frozen?.contacts ?? loadEmergencyContacts(clientId, context.practiceId),
     getQuestionnaireEmailContext(
       context.practiceId,
       context.practitionerProfileId,
@@ -80,24 +81,17 @@ export default async function CrisisPlanViewPage({
           data={{ clientId, clientName, planId }}
           kicker="Crisis plan"
           title={clientName}
-          summary={`Version ${plan.versionNumber} · ${formatDate(plan.createdAt)}`}
-          badge={
-            <StatusBadge
-              status={plan.isActive ? "active" : "inactive"}
-              statusMap={CRISIS_PLAN_STATUS_CONFIG}
-            />
-          }
+          summary={page.summary}
+          badge={<DocumentBadge page={page} />}
         />
 
+        <DocumentNotices page={page} />
+
         <CrisisPlanView
+          page={page}
           plan={plan}
           contacts={contacts}
           clientName={clientRecordName}
-          editHref={
-            plan.isActive
-              ? `/clients/${clientId}/crisis-plan/${planId}/edit`
-              : undefined
-          }
           clientEmail={client.email?.trim() || null}
           templateVariables={{
             client_first_name: clientNameToGreet({
@@ -110,30 +104,12 @@ export default async function CrisisPlanViewPage({
           }}
         />
 
-        <SectionCard title="Version history">
-          <ul className="space-y-2">
-            {versions.map((version) => (
-              <li key={version.crisisPlanId}>
-                <Link
-                  href={`/clients/${clientId}/crisis-plan/${version.crisisPlanId}`}
-                  className={`text-sm hover:underline ${
-                    version.isActive
-                      ? "font-semibold text-primary"
-                      : "text-primary"
-                  }`}
-                >
-                  Version {version.versionNumber} —{" "}
-                  {formatDate(version.createdAt)}
-                  {version.isActive ? (
-                    <span className="ml-2 font-medium text-foreground">
-                      (Active)
-                    </span>
-                  ) : null}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </SectionCard>
+        <PreviousVersions
+          page="/clients/[client_id]/crisis-plan/[plan_id]"
+          kind="crisis_plan"
+          clientId={clientId}
+          versions={page.otherVersions}
+        />
       </PageBody>
     </AppShell>
   )

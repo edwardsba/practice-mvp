@@ -13,7 +13,7 @@ export const CHECK_FAILED =
   couldNot("delete", "The check wasn’t completed.")
 
 export const CLIENT_REPORTS_CONFIRM =
-  "Extra confirmation required: this client has reports on file."
+  "Extra confirmation required: this client has reports or plans on file."
 
 export const APPOINTMENT_ATTACHED_CONFIRM =
   "Extra confirmation required: this appointment has clinical data attached."

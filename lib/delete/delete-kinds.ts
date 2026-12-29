@@ -17,6 +17,7 @@ export const DELETE_KINDS = [
   "medical_contact",
   "funding_approval",
   "report",
+  "sage_sr_report",
   "treatment_plan",
   "crisis_plan",
 ] as const
@@ -40,6 +41,7 @@ export const DELETE_KIND_LABELS: Record<DeleteKind, string> = {
   medical_contact: "medical contact",
   funding_approval: "Funding Approval",
   report: "Report draft",
+  sage_sr_report: "Report draft",
   treatment_plan: "Treatment Plan",
   crisis_plan: "Crisis Plan",
 }

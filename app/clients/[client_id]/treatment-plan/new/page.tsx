@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
 import { TreatmentPlanForm } from "@/components/treatment-plan/treatment-plan-form"
 import { AppShell } from "@/components/app-shell"
@@ -7,6 +7,8 @@ import { PageHeader } from "@/components/shared/page-header"
 import { verifyClientInPractice } from "@/lib/treatment-plans/load"
 import { loadActiveCrisisPlanSummary } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
+import { documentHref } from "@/lib/documents/kinds"
+import { findClientPlan } from "@/lib/documents/versions"
 import {
   formatTreatmentPlanMedicationLine,
   medicationSupervisionForTreatmentPlan,
@@ -28,6 +30,11 @@ export default async function NewTreatmentPlanPage({
   const client = await verifyClientInPractice(clientId, context.practiceId)
   if (!client) {
     notFound()
+  }
+  // A client has one of these. A second one is an edit of the first.
+  const existing = await findClientPlan("treatment_plan", clientId, context.practiceId)
+  if (existing) {
+    redirect(documentHref("treatment_plan", clientId, existing))
   }
 
   const [crisisPlanSummary, medication] = await Promise.all([
@@ -62,7 +69,6 @@ export default async function NewTreatmentPlanPage({
 
         <TreatmentPlanForm
           clientId={clientId}
-          sourcePlanId={null}
           cancelHref={`/clients/${clientId}`}
           crisisPlanSummary={crisisPlanSummary}
           initialMedicationSupervision={initialMedicationSupervision}

@@ -55,6 +55,7 @@ export const AUDIT_EVENTS = {
 
   // Agreement
   "agreement.accepted": ["agreement_acceptance"],
+  "agreement.viewed": ["agreement_acceptance"],
   "agreement.pdf_downloaded": ["agreement_acceptance"],
 
   // Assessments
@@ -84,19 +85,22 @@ export const AUDIT_EVENTS = {
   "report.viewed": ["simple_report", "sage_sr_diagnostic_report"],
   "report.created": ["simple_report", "sage_sr_diagnostic_report"],
   "report.updated": ["simple_report", "sage_sr_diagnostic_report"],
+  "report.version_created": ["sage_sr_diagnostic_report"],
   "report.finalised": ["simple_report", "sage_sr_diagnostic_report"],
   "report.emailed": ["simple_report", "sage_sr_diagnostic_report"],
-  "report.deleted": ["simple_report"],
+  "report.deleted": ["simple_report", "sage_sr_diagnostic_report"],
   "report.pdf_downloaded": ["simple_report", "sage_sr_diagnostic_report"],
   "treatment_plan.viewed": ["treatment_plan"],
   "treatment_plan.created": ["treatment_plan"],
   "treatment_plan.updated": ["treatment_plan"],
+  "treatment_plan.finalised": ["treatment_plan"],
   "treatment_plan.emailed": ["treatment_plan"],
   "treatment_plan.deleted": ["treatment_plan"],
   "treatment_plan.pdf_downloaded": ["treatment_plan"],
   "crisis_plan.viewed": ["crisis_plan"],
   "crisis_plan.created": ["crisis_plan"],
   "crisis_plan.updated": ["crisis_plan"],
+  "crisis_plan.finalised": ["crisis_plan"],
   "crisis_plan.emailed": ["crisis_plan"],
   "crisis_plan.deleted": ["crisis_plan"],
   "crisis_plan.pdf_downloaded": ["crisis_plan"],

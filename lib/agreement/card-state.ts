@@ -9,8 +9,8 @@ export type AgreementCardModel = {
   /** Optional second line when an older version was accepted. */
   secondaryLine: string | null
   showSend: boolean
-  showDownload: boolean
-  downloadAcceptanceId: string | null
+  /** The latest acceptance, whose PDF can be previewed. */
+  accepted: { id: string; versionNumber: number } | null
 }
 
 export type AgreementCardInput = {
@@ -42,8 +42,10 @@ export function agreementCardModel(
       primaryLine: `Version ${input.latestAcceptance.versionNumber}, ${formatAcceptedTime(input.latestAcceptance.acceptedAt)}${draftSuffix}`,
       secondaryLine: null,
       showSend: false,
-      showDownload: true,
-      downloadAcceptanceId: input.latestAcceptance.agreementAcceptanceId,
+      accepted: {
+        id: input.latestAcceptance.agreementAcceptanceId,
+        versionNumber: input.latestAcceptance.versionNumber,
+      },
     }
   }
 
@@ -56,8 +58,10 @@ export function agreementCardModel(
       primaryLine: `Version ${input.currentVersionNumber} not accepted yet${draftSuffix}`,
       secondaryLine: `Version ${input.latestAcceptance.versionNumber} accepted ${formatAcceptedTime(input.latestAcceptance.acceptedAt)}`,
       showSend: true,
-      showDownload: true,
-      downloadAcceptanceId: input.latestAcceptance.agreementAcceptanceId,
+      accepted: {
+        id: input.latestAcceptance.agreementAcceptanceId,
+        versionNumber: input.latestAcceptance.versionNumber,
+      },
     }
   }
 
@@ -66,7 +70,6 @@ export function agreementCardModel(
     primaryLine: `Version ${input.currentVersionNumber} not accepted yet${draftSuffix}`,
     secondaryLine: null,
     showSend: true,
-    showDownload: false,
-    downloadAcceptanceId: null,
+    accepted: null,
   }
 }

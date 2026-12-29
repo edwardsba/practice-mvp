@@ -100,6 +100,7 @@ export async function loadSessionNoteForPractice(
       practitionerNotes: sessionNotes.practitionerNotes,
       status: sessionNotes.status,
       finalisedAt: sessionNotes.finalisedAt,
+      frozenJson: sessionNotes.frozenJson,
       pdfStoragePath: sessionNotes.pdfStoragePath,
       versionNumber: sessionNotes.versionNumber,
       previousVersionId: sessionNotes.previousVersionId,

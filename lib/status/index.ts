@@ -35,16 +35,6 @@ export const FUNDING_APPROVAL_STATUS_CONFIG: Record<string, StatusConfig> = {
   cancelled: { label: "Cancelled", variant: "muted" },
 }
 
-export const SESSION_NOTE_STATUS_CONFIG: Record<string, StatusConfig> = {
-  draft: { label: "Draft", variant: "warning" },
-  finalised: { label: "Finalised", variant: "success" },
-}
-
-export const REPORT_STATUS_CONFIG: Record<string, StatusConfig> = {
-  draft: { label: "Draft", variant: "warning" },
-  finalised: { label: "Finalised", variant: "success" },
-}
-
 export const CLIENT_STATUS_CONFIG: Record<string, StatusConfig> = {
   active: { label: "Active", variant: "success" },
   on_hold: { label: "On hold", variant: "warning" },
@@ -89,16 +79,6 @@ export const ACTIVE_STATUS_CONFIG: Record<string, StatusConfig> = {
 export const COMMUNICATION_STATUS_CONFIG: Record<string, StatusConfig> = {
   sent: { label: "Sent", variant: "success" },
   failed: { label: "Failed", variant: "destructive" },
-}
-
-export const TREATMENT_PLAN_STATUS_CONFIG: Record<string, StatusConfig> = {
-  active: { label: "Active", variant: "success" },
-  superseded: { label: "Superseded", variant: "muted" },
-}
-
-export const CRISIS_PLAN_STATUS_CONFIG: Record<string, StatusConfig> = {
-  active: { label: "Active", variant: "success" },
-  inactive: { label: "Inactive", variant: "muted" },
 }
 
 export function getStatusConfig(

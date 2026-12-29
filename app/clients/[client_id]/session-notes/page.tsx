@@ -2,7 +2,6 @@ import { notFound } from "next/navigation"
 import { and, eq } from "drizzle-orm"
 
 import { createDraftSessionNote } from "@/app/session-notes/actions"
-import { SessionNotePdfDownloadLink } from "@/components/session-notes/session-note-pdf-download-link"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
@@ -14,7 +13,7 @@ import { db } from "@/lib/db"
 import { emptyList } from "@/lib/ui/message-words"
 import { asqListStatus, psqListStatus } from "@/lib/session-notes/format"
 import { loadSessionNotesForPractice } from "@/lib/session-notes/load"
-import { SESSION_NOTE_STATUS_CONFIG } from "@/lib/status"
+import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 
@@ -78,7 +77,6 @@ export default async function ClientSessionNotesPage({
             { id: "status", label: "Status", part: "status" },
             { id: "psq", label: "PSQ", part: "hidden" },
             { id: "asq", label: "ASQ", part: "hidden" },
-            { id: "pdf", label: "PDF", part: "action" },
           ]}
           items={notes.map((note) => ({
             key: note.sessionNoteId,
@@ -88,19 +86,13 @@ export default async function ClientSessionNotesPage({
               time: formatTime(note.sessionTime) || "—",
               status: {
                 status: note.status,
-                statusMap: SESSION_NOTE_STATUS_CONFIG,
+                statusMap: DOCUMENT_STATUS_CONFIG,
               },
               psq: psqListStatus(
                 note.preSessionBatterySentAt,
                 note.psqBatteryStatus,
               ),
               asq: asqListStatus(note.asqCompleted),
-              pdf:
-                note.status === "finalised" && note.pdfStoragePath ? (
-                  <SessionNotePdfDownloadLink
-                    sessionNoteId={note.sessionNoteId}
-                  />
-                ) : null,
             },
           }))}
         />

@@ -57,6 +57,9 @@ import {
 } from "@/lib/clients/background-summary"
 import { buildEditDetailsHref } from "@/lib/clients/edit-details-panels"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { loadPreviousAgreements } from "@/lib/documents/documents"
+import { documentHref } from "@/lib/documents/kinds"
+import { findClientPlan } from "@/lib/documents/versions"
 import { formatCrisisPlanSummary } from "@/lib/clients/emergency-details-summary"
 import { buildReferralFundingQuickView } from "@/lib/funding/claims-page"
 import { loadClaimsPageForClient } from "@/lib/funding/load-claims-page"
@@ -158,11 +161,19 @@ export default async function ClientDetailPage({
     activeTreatmentPlan?.smartGoalItems ?? [],
   )
 
-  const [currentAgreement, latestAgreementAcceptance, needsAgreement] =
+  const [
+    currentAgreement,
+    latestAgreementAcceptance,
+    needsAgreement,
+    previousAgreements,
+    crisisPlanId,
+  ] =
     await Promise.all([
       loadCurrentAgreementVersion(context.practiceId),
       loadLatestAcceptance(clientId, context.practiceId),
       clientNeedsAgreement(clientId, context.practiceId),
+      loadPreviousAgreements(clientId, context.practiceId),
+      findClientPlan("crisis_plan", clientId, context.practiceId),
     ])
   const agreementCard = agreementCardModel(
     currentAgreement
@@ -308,6 +319,7 @@ export default async function ClientDetailPage({
               practitionerProfileId={context.practitionerProfileId}
               templateVariables={questionnaireTemplateVariables}
               agreementChips={agreementSendChips}
+              previousAgreements={previousAgreements}
             />
           ) : null}
 
@@ -364,8 +376,14 @@ export default async function ClientDetailPage({
                   }
                   action={
                     activeCrisisPlan ? undefined : (
-                      <ValueLink href={`/clients/${clientId}/crisis-plan/new`}>
-                        Create crisis plan
+                      <ValueLink
+                        href={
+                          crisisPlanId
+                            ? documentHref("crisis_plan", clientId, crisisPlanId)
+                            : `/clients/${clientId}/crisis-plan/new`
+                        }
+                      >
+                        {crisisPlanId ? "Open the draft" : "Create crisis plan"}
                       </ValueLink>
                     )
                   }

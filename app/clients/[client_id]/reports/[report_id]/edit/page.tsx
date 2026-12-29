@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { and, desc, eq } from "drizzle-orm"
 
 import { ReportForm } from "@/app/clients/[client_id]/reports/new/report-form"
@@ -19,6 +19,9 @@ import { getClientFundingApprovalsForReport } from "@/lib/actions/funding"
 import { getReportTypes } from "@/lib/actions/report-types"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { loadDocumentPage } from "@/lib/documents/documents"
+import { documentHref } from "@/lib/documents/kinds"
+import { savesAsDraft } from "@/lib/ui/message-words"
 import {
   loadBackgroundInterviewCard,
   loadClientBackground,
@@ -95,6 +98,14 @@ export default async function EditReportPage({
 
   if (!report) {
     notFound()
+  }
+  // Edit always works on the one draft (DP-11). A replaced version is only read.
+  const page = await loadDocumentPage("report", reportId, context.practiceId)
+  if (!page || page.status === "replaced") {
+    redirect(documentHref("report", clientId, reportId))
+  }
+  if (page.draftId) {
+    redirect(`${documentHref("report", clientId, page.draftId)}/edit`)
   }
 
   const snapshot = parseReportSnapshot(report.valuesSnapshotJson)
@@ -227,11 +238,7 @@ export default async function EditReportPage({
           data={{ clientId, clientName, reportId }}
           kicker="Edit report"
           title={clientName}
-          summary={
-            isFinalised
-              ? "Saving creates a new version; the original stays on file."
-              : undefined
-          }
+          summary={isFinalised ? savesAsDraft(page.versionNumber) : page.summary}
         />
 
         <ReportForm
@@ -281,6 +288,7 @@ export default async function EditReportPage({
           showBackgroundNotice={showBackgroundNotice}
           existingDraftReportId={existingDraftReportId}
           previousVersionId={previousVersionId}
+          openedSavedAt={page.savedAt}
           therapeuticTarget={therapeuticTarget}
           behaviouralTargets={behaviouralTargets}
           assistEnabled={assistEnabled}

@@ -1,7 +1,7 @@
 /**
  * PN.4.2 taps: a button picks its action through `actions`, an action that
- * throws reaches the error boundary, and the report form's Review and
- * finalise and Save draft each run their own action, once.
+ * throws reaches the error boundary, and the report form's Save runs
+ * its action once and keeps what was typed.
  */
 
 import { show, tap } from "@/lib/testing/real-dom"
@@ -46,11 +46,8 @@ const load = loader._load
 loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
   if (request.endsWith("/reports/report-form-actions")) {
     return {
-      previewReport: async (_c: string, _d: unknown, _p: unknown, _s: unknown, data: FormData) =>
-        record("preview", data),
-      saveReportDraftAction: async (_c: string, _d: unknown, _p: unknown, _s: unknown, data: FormData) =>
+      saveReportDraftAction: async (_c: string, _d: unknown, _p: unknown, _o: unknown, _s: unknown, data: FormData) =>
         record("save", data),
-      finaliseReportAction: async () => ({}),
     }
   }
   if (request.endsWith("/reports/actions")) {
@@ -173,7 +170,7 @@ async function main() {
   assert.equal((document.getElementById("words") as HTMLInputElement).value, "Changed")
   await tap(buttonNamed("Save draft"))
   await wait(60)
-  assert.deepEqual(calls.map((call) => call.name), ["preview", "save"], "Save draft runs the form's action")
+  assert.deepEqual(calls.map((call) => call.name), ["preview", "save"], "Save runs the form's action")
   assert.equal(calls[1]!.data.get(SAVE_FORM_INTENT), null)
   assert.equal(calls[1]!.data.get("words"), "Changed")
   await close()
@@ -293,32 +290,21 @@ async function main() {
     assert.equal(data.get("recommendations_text"), "Continue")
   }
 
-  const review = buttonNamed("Review and finalise")
-  assert.equal(review.name, SAVE_FORM_INTENT)
-  await tap(review)
+  // One button: the PDF is previewed from the report's own page (DP-11).
+  assert.equal([...document.querySelectorAll("button")].some((item) => /finalise|preview/i.test(item.textContent ?? "")), false)
+  await tap(buttonNamed("Save"))
   await wait(80)
-  assert.deepEqual(calls.map((call) => call.name), ["preview"], "Review and finalise runs the preview, once")
-  assert.equal(calls[0]!.data.get(SAVE_FORM_INTENT), "preview")
+  assert.deepEqual(calls.map((call) => call.name), ["save"], "Save runs the save, once")
+  assert.equal(calls[0]!.data.get(SAVE_FORM_INTENT), null)
   sentAll(calls[0]!.data)
   kept()
-  assert.ok(document.body.textContent?.includes("Couldn’t save. Try again."), "the failed preview says why")
-
-  await tap(buttonNamed("Save draft"))
-  await wait(80)
-  assert.deepEqual(calls.map((call) => call.name), ["preview", "save"], "Save draft runs the save, once")
-  assert.equal(calls[1]!.data.get(SAVE_FORM_INTENT), null)
-  sentAll(calls[1]!.data)
-  kept()
+  assert.ok(document.body.textContent?.includes("Couldn’t save. Try again."), "the failed save says why")
 
   mode = "ok"
-  await tap(buttonNamed("Save draft"))
+  await tap(buttonNamed("Save"))
   await wait(80)
-  assert.deepEqual(calls.map((call) => call.name), ["preview", "save", "save"])
-  sentAll(calls[2]!.data)
-  await tap(review)
-  await wait(80)
-  assert.deepEqual(calls.map((call) => call.name), ["preview", "save", "save", "preview"])
-  sentAll(calls[3]!.data)
+  assert.deepEqual(calls.map((call) => call.name), ["save", "save"])
+  sentAll(calls[1]!.data)
   await close()
 
   console.log("save-form.pn42.dom.selftest.tsx: ok")

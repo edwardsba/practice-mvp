@@ -1,120 +1,65 @@
-import Link from "next/link"
-
 import { ReportDocument } from "@/components/report/report-document"
 import { AssessmentSummaryMethodologyNote } from "@/components/report/assessment-summary-methodology-note"
-import { CardEditLink } from "@/components/shared/card-corner"
-import { DocumentMenu } from "@/components/shared/document-menu"
+import {
+  DocumentCorner,
+  DocumentNotices,
+  DocumentSentLine,
+  PreviousVersions,
+} from "@/components/shared/document"
+import type { DocumentPage } from "@/lib/documents/kinds"
 import type { ReportEmailVariables } from "@/lib/email/report-templates"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import {
   DetailLine,
   DetailList,
   EmptyValue,
-  ValueLink,
 } from "@/components/shared/details"
 import type { ReportSnapshot } from "@/lib/reports/snapshot"
-import type { ReportVersionSummary } from "@/lib/reports/version-history"
 import { formatDate } from "@/lib/dates/format"
 
 export function SavedReportView({
-  clientId,
-  reportId,
-  isFinalised,
-  versionNumber,
-  isCurrentVersion,
+  page,
   snapshot,
   useLegacyProgressBody = false,
   fundingApproval,
   reportingRequirement,
-  versions,
   defaultSendTo,
   addressOptions,
   templateVariables,
 }: {
-  clientId: string
-  reportId: string
-  isFinalised: boolean
-  versionNumber: number
-  isCurrentVersion: boolean
+  page: DocumentPage
   snapshot: ReportSnapshot
   useLegacyProgressBody?: boolean
   fundingApproval: { approvalTypeName: string; startDate: string | null } | null
   reportingRequirement: { appointmentNumber: number; reportType: string } | null
-  versions: ReportVersionSummary[]
   defaultSendTo?: string
   addressOptions?: { label: string; value: string }[]
   templateVariables?: ReportEmailVariables
 }) {
-  const currentVersion = versions.find((v) => v.isCurrentVersion)
 
   return (
     <SectionCards>
+      <DocumentNotices page={page} />
+
       <SectionCard
         title="Status"
         screenOnly
         corner={
-          !isFinalised ? (
-            <>
-              <CardEditLink
-                href={`/clients/${clientId}/reports/${reportId}/edit`}
-              >
-                Continue editing
-              </CardEditLink>
-              <DocumentMenu
-                label="Report menu"
-                downloadHref={`/api/reports/${reportId}/pdf`}
-              />
-            </>
-          ) : isCurrentVersion ? (
-            <>
-              <CardEditLink
-                href={`/clients/${clientId}/reports/${reportId}/edit`}
-              />
-              <DocumentMenu
-                label="Report menu"
-                downloadHref={`/api/reports/${reportId}/pdf`}
-                sendLabel={isFinalised ? "Send report" : undefined}
-                sendDisabledReason={
-                  isFinalised && !defaultSendTo
-                    ? "No recipient address on file"
-                    : null
-                }
-                send={
-                  isFinalised && defaultSendTo && templateVariables
-                    ? {
-                        kind: "report",
-                        reportId,
-                        defaultTo: defaultSendTo,
-                        addressOptions: addressOptions ?? [],
-                        templateVariables,
-                      }
-                    : undefined
-                }
-              />
-            </>
-          ) : (
-            <DocumentMenu
-              label="Report menu"
-              downloadHref={`/api/reports/${reportId}/pdf`}
-              sendLabel={isFinalised ? "Send report" : undefined}
-              sendDisabledReason={
-                isFinalised && !defaultSendTo
-                  ? "No recipient address on file"
-                  : null
-              }
-              send={
-                isFinalised && defaultSendTo && templateVariables
-                  ? {
-                      kind: "report",
-                      reportId,
-                      defaultTo: defaultSendTo,
-                      addressOptions: addressOptions ?? [],
-                      templateVariables,
-                    }
-                  : undefined
-              }
-            />
-          )
+          <DocumentCorner
+            page={page}
+            sendBlocked={defaultSendTo ? null : "No recipient address on file"}
+            send={
+              defaultSendTo && templateVariables
+                ? {
+                    kind: "report",
+                    reportId: page.id,
+                    defaultTo: defaultSendTo,
+                    addressOptions: addressOptions ?? [],
+                    templateVariables,
+                  }
+                : undefined
+            }
+          />
         }
       >
         <DetailList>
@@ -143,21 +88,9 @@ export function SavedReportView({
               )
             }
           />
-          <DetailLine
-            label="Report status"
-            value={`Version ${versionNumber}${isCurrentVersion ? " · Current" : " · Superseded"}`}
-          />
+          <DetailLine label="Report" value={page.summary} />
+          <DocumentSentLine page={page} />
         </DetailList>
-        {!isCurrentVersion && currentVersion ? (
-          <p className="mt-4 text-sm text-muted-foreground">
-            This version has been superseded.{" "}
-            <ValueLink
-              href={`/clients/${clientId}/reports/${currentVersion.simpleReportId}`}
-            >
-              View the current version →
-            </ValueLink>
-          </p>
-        ) : null}
       </SectionCard>
 
       {snapshot.templateKey === "background_report" ? null : (
@@ -173,33 +106,12 @@ export function SavedReportView({
         />
       </div>
 
-      {versions.length > 1 ? (
-        <SectionCard title="Version history" screenOnly>
-          <ul className="space-y-2">
-            {versions.map((version) => (
-              <li key={version.simpleReportId}>
-                <Link
-                  href={`/clients/${clientId}/reports/${version.simpleReportId}`}
-                  className={`text-sm hover:underline ${
-                    version.isCurrentVersion
-                      ? "font-semibold text-primary"
-                      : "text-primary"
-                  }`}
-                >
-                  Version {version.versionNumber} —{" "}
-                  {formatDate(version.createdAt)}
-                  {version.reportStatus !== "finalised" ? " (draft)" : ""}
-                  {version.isCurrentVersion ? (
-                    <span className="ml-2 font-medium text-foreground">
-                      (Current)
-                    </span>
-                  ) : null}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </SectionCard>
-      ) : null}
+      <PreviousVersions
+        page="/clients/[client_id]/reports/[report_id]"
+        kind="report"
+        clientId={page.clientId}
+        versions={page.otherVersions}
+      />
     </SectionCards>
   )
 }

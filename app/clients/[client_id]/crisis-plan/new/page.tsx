@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
 import { CrisisPlanForm } from "@/components/crisis-plan/crisis-plan-form"
 import { AppShell } from "@/components/app-shell"
@@ -9,6 +9,8 @@ import {
   verifyClientInPractice,
 } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
+import { documentHref } from "@/lib/documents/kinds"
+import { findClientPlan } from "@/lib/documents/versions"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function NewCrisisPlanPage({
@@ -22,6 +24,11 @@ export default async function NewCrisisPlanPage({
   const client = await verifyClientInPractice(clientId, context.practiceId)
   if (!client) {
     notFound()
+  }
+  // A client has one of these. A second one is an edit of the first.
+  const existing = await findClientPlan("crisis_plan", clientId, context.practiceId)
+  if (existing) {
+    redirect(documentHref("crisis_plan", clientId, existing))
   }
 
   const contacts = await loadEmergencyContacts(clientId, context.practiceId)
@@ -39,7 +46,6 @@ export default async function NewCrisisPlanPage({
 
         <CrisisPlanForm
           clientId={clientId}
-          sourcePlanId={null}
           initialContacts={contacts}
           cancelHref={`/clients/${clientId}`}
         />

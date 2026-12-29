@@ -6,11 +6,8 @@ import { PageHeader } from "@/components/shared/page-header"
 import { CardCornerLink, CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import { emptyList } from "@/lib/ui/message-words"
-import {
-  APPOINTMENT_STATUS_CONFIG,
-  FUNDING_APPROVAL_STATUS_CONFIG,
-  REPORT_STATUS_CONFIG,
-} from "@/lib/status"
+import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
+import { APPOINTMENT_STATUS_CONFIG, FUNDING_APPROVAL_STATUS_CONFIG } from "@/lib/status"
 import { SectionCard } from "@/components/shared/section-card"
 import { getClaimById } from "@/lib/actions/funding"
 import {
@@ -233,7 +230,7 @@ export default async function ClaimDetailPage({
                 status: {
                   status:
                     report.reportStatus === "finalised" ? "finalised" : "draft",
-                  statusMap: REPORT_STATUS_CONFIG,
+                  statusMap: DOCUMENT_STATUS_CONFIG,
                 },
               },
             }))}

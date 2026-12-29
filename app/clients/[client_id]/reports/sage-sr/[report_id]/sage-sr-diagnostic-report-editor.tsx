@@ -1,19 +1,14 @@
 "use client"
 
-import { SAVING } from "@/lib/ui/message-words"
-
-import { useActionState, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 
 import { DocumentTextField } from "@/components/shared/fields"
-import { Button, ButtonRow } from "@/components/shared/buttons"
-import {
-  finaliseSageDiagnosticReportAction,
-  type FinaliseSageDiagnosticReportState,
-} from "@/app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions"
+import { DraftWordsBody, DraftWordsRow, useDraftWords } from "@/components/shared/document/draft-words"
+import { saveSageDiagnosticReportWords } from "@/app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions"
 import type { SageSrDiagnosticReportContent } from "@/lib/assessment-summary/load-sage-sr-diagnostic-report"
+import type { DocumentPage } from "@/lib/documents/kinds"
 import { documentPaperClass, statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
-import { SaveForm } from "@/components/shared/save-form"
 
 const BACKGROUND_FIELD_LABELS = {
   opening: "Opening",
@@ -39,38 +34,27 @@ function FieldCaption({ children }: { children: ReactNode }) {
  * was metadata-only / no letter style. Only fields present in the generated
  * content are offered; null sections stay omitted rather than becoming blank
  * authoring slots.
- *
- * There is no separate "save draft without finalising" step: edits live in
- * client state until "Save as PDF" submits the whole object as edited_content_json
- * to finaliseSageDiagnosticReportAction.
  */
 export function SageSrDiagnosticReportEditor({
-  clientId,
-  reportId,
+  page,
   title,
   initialContent,
   cancelHref,
 }: {
-  clientId: string
-  reportId: string
+  page: DocumentPage
   title: string
   initialContent: SageSrDiagnosticReportContent
   cancelHref: string
 }) {
   const [content, setContent] = useState<SageSrDiagnosticReportContent>(initialContent)
-  const [state, formAction, pending] = useActionState(
-    finaliseSageDiagnosticReportAction.bind(null, clientId, reportId),
-    {} as FinaliseSageDiagnosticReportState
+  const { locked, ...draft } = useDraftWords(page, content, (on, now, known) =>
+    saveSageDiagnosticReportWords(on, JSON.stringify(now), known.map((words) => JSON.stringify(words)))
   )
 
   return (
-    <SaveForm action={formAction} className="space-y-6">
-      <input
-        type="hidden"
-        name="edited_content_json"
-        value={JSON.stringify(content)}
-      />
+    <div className="space-y-6">
 
+      <DraftWordsBody locked={locked}>
       <div className={`rounded-xl border ${documentPaperClass} p-8 shadow-sm`}>
         <article className={`report-document mx-auto max-w-3xl space-y-6 ${documentPaperClass} text-foreground`}>
           <h2 className="text-lg font-semibold">{title}</h2>
@@ -252,22 +236,9 @@ export function SageSrDiagnosticReportEditor({
           ) : null}
         </article>
       </div>
+      </DraftWordsBody>
 
-      
-
-      <ButtonRow
-          error={state.error}
-        main={
-          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
-          Save as PDF
-        </Button>
-        }
-        secondary={
-          <>
-          <Button kind="secondary" href={cancelHref}>Cancel</Button>
-          </>
-        }
-      />
-    </SaveForm>
+      <DraftWordsRow {...draft} page={page} cancelHref={cancelHref} />
+    </div>
   )
 }

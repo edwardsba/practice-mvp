@@ -150,7 +150,7 @@ function olderReferralAcknowledgement(pdf: Pdf, snapshot: ReportSnapshot, client
   pdf.text("Yours sincerely,")
 }
 
-export function generateReportPdf(snapshot: ReportSnapshot): Promise<Buffer> {
+export function generateReportPdf(snapshot: ReportSnapshot, draft = false): Promise<Buffer> {
   const templateKey = resolveTemplateKey(snapshot.templateKey)
   const clientName = clientNameOnRecord({
     firstName: snapshot.client.firstName,
@@ -160,6 +160,7 @@ export function generateReportPdf(snapshot: ReportSnapshot): Promise<Buffer> {
   return makePdf(
     {
       title: snapshot.reportTitle,
+      draft,
       clientName,
       dateOfBirth: snapshot.client.dateOfBirth || undefined,
       details: reportDetails(snapshot),

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm"
+import { and, asc, eq } from "drizzle-orm"
 
 import { clientEmergencyContacts, clients, crisisPlans } from "@/db/schema"
 import { rowToCrisisPlan, rowToEmergencyContact } from "@/lib/crisis-plans/serialize"
@@ -66,28 +66,6 @@ export async function loadCrisisPlanForPractice(
 
   if (!row) return null
   return rowToCrisisPlan(row)
-}
-
-export async function loadCrisisPlanVersions(
-  clientId: string,
-  practiceId: string
-) {
-  return db
-    .select({
-      crisisPlanId: crisisPlans.crisisPlanId,
-      versionNumber: crisisPlans.versionNumber,
-      isActive: crisisPlans.isActive,
-      dateOfPlan: crisisPlans.dateOfPlan,
-      createdAt: crisisPlans.createdAt,
-    })
-    .from(crisisPlans)
-    .where(
-      and(
-        eq(crisisPlans.clientId, clientId),
-        eq(crisisPlans.practiceId, practiceId)
-      )
-    )
-    .orderBy(desc(crisisPlans.versionNumber))
 }
 
 export async function loadActiveCrisisPlanSummary(

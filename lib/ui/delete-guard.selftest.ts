@@ -80,7 +80,7 @@ const LINKS_WITHOUT_FK: { link: string; target: string; reason: string }[] = [
   { link: "assessment_instances.session_note_id", target: "session_notes", reason: "An assessment names the session note it belongs to." },
   { link: "funding_approval_report_links.simple_report_id", target: "simple_reports", reason: "An approval report link names the report." },
   { link: "client_event_records.prescriber_professional_id", target: "professionals", reason: "A history medication names the prescribing professional." },
-  { link: "sage_sr_diagnostic_reports.previous_version_id", target: "sage_sr_diagnostic_reports", reason: "A SAGE-SR report version names the version before it. That report cannot be deleted today." },
+  { link: "sage_sr_diagnostic_reports.previous_version_id", target: "sage_sr_diagnostic_reports", reason: "A SAGE-SR report version names the version before it." },
 ]
 
 

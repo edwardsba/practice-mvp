@@ -3,9 +3,13 @@ import { formatAustralianPhone } from "@/lib/format/phone"
 import { makePdf, type PdfAbout } from "@/lib/pdf/pdf-document"
 import { scoreTableText } from "@/lib/score-table/score-table"
 
-export function generateCrisisPlanPdf(data: CrisisPlanPdfData): Promise<Buffer> {
+export function generateCrisisPlanPdf(
+  data: CrisisPlanPdfData,
+  draft = false
+): Promise<Buffer> {
   const about: PdfAbout = {
     title: "Crisis Plan",
+    draft,
     clientName: data.clientName,
     details: [{ label: "Date of plan", value: data.dateOfPlan }],
     top: { kind: "record", practiceName: data.practiceName },

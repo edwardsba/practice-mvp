@@ -1,6 +1,5 @@
 "use client"
 
-import { createNewSessionNoteVersionAction } from "@/app/session-notes/actions"
 import { AsqStatusBadge } from "@/components/session-notes/asq-status-badge"
 import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
 import {
@@ -9,16 +8,16 @@ import {
   EmptyValue,
   ValueLink,
 } from "@/components/shared/details"
-import { CardEditButton } from "@/components/shared/card-corner"
-import { DocumentMenu } from "@/components/shared/document-menu"
+import { DocumentCorner } from "@/components/shared/document"
+import type { DocumentPage } from "@/lib/documents/kinds"
 import { SectionCard } from "@/components/shared/section-card"
 import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 
 export function SessionNoteActions({
-  sessionNoteId,
+  page,
+  writing,
   clientId,
   clientName,
-  isFinalised,
   appointmentId,
   sessionDate,
   sessionTime,
@@ -26,15 +25,11 @@ export function SessionNoteActions({
   preSessionBatterySentAt,
   psqBatteryStatus,
   asqCompleted,
-  versionNumber,
-  previousVersionId,
 }: {
-  sessionNoteId: string
+  page: DocumentPage
+  writing: boolean
   clientId: string
   clientName: string
-  status: string
-  isFinalised: boolean
-  pdfStoragePath: string | null
   appointmentId: string | null
   sessionDate: string
   sessionTime: string | null
@@ -42,8 +37,6 @@ export function SessionNoteActions({
   preSessionBatterySentAt: Date | null
   psqBatteryStatus: string | null
   asqCompleted: boolean
-  versionNumber: number
-  previousVersionId: string | null
 }) {
   const sessionDateTime = (
     <>
@@ -56,29 +49,7 @@ export function SessionNoteActions({
     <SectionCard
       title="Status"
       screenOnly
-      corner={
-        isFinalised ? (
-          <>
-            <form
-              action={createNewSessionNoteVersionAction.bind(
-                null,
-                sessionNoteId,
-              )}
-            >
-              <CardEditButton type="submit">New version</CardEditButton>
-            </form>
-            <DocumentMenu
-              label="Session note menu"
-              downloadHref={`/api/session-notes/${sessionNoteId}/pdf`}
-              previousHref={
-                previousVersionId
-                  ? `/session-notes/${previousVersionId}`
-                  : undefined
-              }
-            />
-          </>
-        ) : undefined
-      }
+      corner={writing ? undefined : <DocumentCorner page={page} />}
     >
       <DetailList>
         <DetailLine
@@ -87,9 +58,7 @@ export function SessionNoteActions({
             <ValueLink href={`/clients/${clientId}`}>{clientName}</ValueLink>
           }
         />
-        {isFinalised ? (
-          <DetailLine label="Session note" value={`Version ${versionNumber}`} />
-        ) : null}
+        <DetailLine label="Session note" value={page.summary} />
         <DetailLine
           label="Appointment"
           value={

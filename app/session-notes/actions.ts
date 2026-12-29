@@ -1,16 +1,14 @@
 "use server"
 
-import { pdfToPreview } from "@/lib/pdf/send-pdf"
 import { recordAudit, recordAuditOnce } from "@/lib/audit/record"
-import { UserMessage } from "@/lib/ui/user-message"
+import { messageForUser, UserMessage } from "@/lib/ui/user-message"
 import { and, asc, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
-import { redirect, RedirectType } from "next/navigation"
+import { redirect } from "next/navigation"
 
 import { sessionNotes } from "@/db/schema"
 import { loadAppointmentForPractice } from "@/lib/appointments/load"
-import { afterSaveHref, type AfterSave } from "@/lib/ui/after-save"
-import { couldNot, enter } from "@/lib/ui/message-words"
+import { alreadyFinalised, changedSinceOpened, couldNot, enter } from "@/lib/ui/message-words"
 import {
   todayDateString,
 } from "@/lib/appointments/format"
@@ -20,20 +18,14 @@ import {
   type SendBatteryEmailResult,
 } from "@/lib/appointments/prepare-battery-email"
 import { requirePractitionerContext } from "@/lib/auth"
+import { saveIntoDraft, type WrittenOn } from "@/lib/documents/start-version"
 import { db } from "@/lib/db"
 import { runDelete } from "@/lib/delete/run-delete"
-import { buildSessionNotePdfData } from "@/lib/session-notes/build-pdf-data"
-import { createSessionNoteVersion } from "@/lib/session-notes/commit"
+import { documentPdfHref } from "@/lib/documents/kinds"
 import {
   loadSessionNoteForPractice,
 } from "@/lib/session-notes/load"
-import { generateSessionNotePdf } from "@/lib/session-notes/generate-pdf"
-import { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
 import { verifyClientInPractice } from "@/lib/treatment-plans/load"
-
-export type FinaliseSessionNoteState = {
-  error?: string
-}
 
 export async function createDraftSessionNote(
   clientId: string,
@@ -96,74 +88,64 @@ export async function createDraftSessionNote(
   redirect(`/session-notes/${sessionNoteId!}`)
 }
 
-export async function createNewSessionNoteVersionAction(
-  sessionNoteId: string
-) {
-  const context = await requirePractitionerContext()
-
-  const note = await loadSessionNoteForPractice(sessionNoteId, context.practiceId)
-  if (!note) {
-    throw new UserMessage("Session note not found.")
-  }
-
-  const { sessionNoteId: newSessionNoteId } = await createSessionNoteVersion({
-    previousVersionId: sessionNoteId,
-    practiceId: context.practiceId,
-    userId: context.userId,
-  })
-
-  revalidatePath("/session-notes")
-  revalidatePath(`/clients/${note.clientId}`)
-  redirect(`/session-notes/${newSessionNoteId}`)
-}
-
 export type UpdateSessionNoteNotesState = {
   error?: string
+  /** The draft the words were saved in. */
+  id?: string
 }
 
 export async function updateSessionNoteNotes(
-  sessionNoteId: string,
-  notes: string
+  on: WrittenOn,
+  notes: string,
+  /** The words the server may hold from this page. Anything else was saved somewhere else. */
+  known: string[]
 ): Promise<UpdateSessionNoteNotesState> {
   const context = await requirePractitionerContext()
 
-  const note = await loadSessionNoteForPractice(sessionNoteId, context.practiceId)
-  if (!note) {
-    return { error: "Session note not found." }
-  }
-  if (note.status === "finalised") {
-    return { error: "This session note has been finalised." }
-  }
-
   try {
-    await db.transaction(async (tx) => {
-      await tx
+    const draft = await saveIntoDraft(context, "session_note", on, async (tx, { id, clientId }) => {
+      const mine = and(
+        eq(sessionNotes.sessionNoteId, id),
+        eq(sessionNotes.practiceId, context.practiceId),
+        // A deleted draft keeps its status.
+        eq(sessionNotes.isActive, true)
+      )
+      const [stored] = await tx
+        .select({ words: sessionNotes.practitionerNotes })
+        .from(sessionNotes)
+        .where(mine)
+        .for("update")
+      if (!stored) throw new UserMessage("Session note not found.")
+      const held = (stored.words ?? "").trim()
+      if (!known.some((words) => words.trim() === held)) {
+        throw new UserMessage(changedSinceOpened("session note"))
+      }
+      const [saved] = await tx
         .update(sessionNotes)
         .set({
           practitionerNotes: notes.trim() || null,
           updatedAt: new Date(),
         })
-        .where(
-          and(
-            eq(sessionNotes.sessionNoteId, sessionNoteId),
-            eq(sessionNotes.practiceId, context.practiceId)
-          )
-        )
-      // The notes save as they are typed, so one sitting counts once.
+        .where(and(mine, eq(sessionNotes.status, "draft")))
+        .returning({ id: sessionNotes.sessionNoteId })
+      if (!saved) throw new UserMessage(alreadyFinalised("session note"))
+      // One sitting counts once.
       await recordAuditOnce(tx, {
         practiceId: context.practiceId,
         userId: context.userId,
-        clientId: note.clientId,
+        clientId,
         eventType: "session_note.updated",
         entityType: "session_note",
-        entityId: sessionNoteId,
+        entityId: id,
       })
     })
-  } catch {
-    return { error: couldNot("save", "the notes") }
+    // So Back shows these words, not the ones the page first opened with.
+    revalidatePath("/session-notes", "layout")
+    revalidatePath(`/clients/${draft.clientId}`, "layout")
+    return { id: draft.id }
+  } catch (error) {
+    return { error: messageForUser(error, couldNot("save", "the notes")) }
   }
-
-  return {}
 }
 
 export type UpdateSessionNoteDateTimeState = {
@@ -190,7 +172,7 @@ export async function updateSessionNoteDateTime(
 
   try {
     await db.transaction(async (tx) => {
-      await tx
+      const [saved] = await tx
         .update(sessionNotes)
         .set({
           sessionDate,
@@ -200,9 +182,12 @@ export async function updateSessionNoteDateTime(
         .where(
           and(
             eq(sessionNotes.sessionNoteId, sessionNoteId),
-            eq(sessionNotes.practiceId, context.practiceId)
+            eq(sessionNotes.practiceId, context.practiceId),
+            eq(sessionNotes.status, "draft")
           )
         )
+        .returning({ id: sessionNotes.sessionNoteId })
+      if (!saved) throw new UserMessage("This session note has been finalised.")
 
       await recordAudit(tx, {
         practiceId: context.practiceId,
@@ -213,89 +198,12 @@ export async function updateSessionNoteDateTime(
         entityId: sessionNoteId,
       })
     })
-  } catch {
-    return { error: couldNot("save", "the session date and time") }
+  } catch (error) {
+    return { error: messageForUser(error, couldNot("save", "the session date and time")) }
   }
 
   revalidatePath(`/session-notes/${sessionNoteId}`)
   return {}
-}
-
-export type GenerateSessionNotePdfPreviewState = {
-  error?: string
-  pdfBase64?: string
-}
-
-export async function generateSessionNotePdfPreview(
-  sessionNoteId: string,
-  _prevState: GenerateSessionNotePdfPreviewState
-): Promise<GenerateSessionNotePdfPreviewState> {
-  const context = await requirePractitionerContext()
-
-  const note = await loadSessionNoteForPractice(sessionNoteId, context.practiceId)
-  if (!note) {
-    return { error: "Session note not found." }
-  }
-
-  const viewContext = await loadSessionNoteViewContext(note)
-  const pdfData = await buildSessionNotePdfData(note, viewContext)
-  const buffer = await generateSessionNotePdf(pdfData)
-
-  return { pdfBase64: pdfToPreview(buffer) }
-}
-
-export async function finaliseSessionNote(
-  sessionNoteId: string,
-  next: AfterSave,
-  _prevState: FinaliseSessionNoteState
-): Promise<FinaliseSessionNoteState> {
-  const context = await requirePractitionerContext()
-
-  const note = await loadSessionNoteForPractice(sessionNoteId, context.practiceId)
-  if (!note) {
-    return { error: "Session note not found." }
-  }
-
-  const page = afterSaveHref(`/session-notes/${sessionNoteId}`, next)
-  if (note.status === "finalised") {
-    redirect(page, RedirectType.replace)
-  }
-
-  const now = new Date()
-
-  try {
-    await db.transaction(async (tx) => {
-      await tx
-        .update(sessionNotes)
-        .set({
-          status: "finalised",
-          finalisedAt: now,
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(sessionNotes.sessionNoteId, sessionNoteId),
-            eq(sessionNotes.practiceId, context.practiceId)
-          )
-        )
-
-      await recordAudit(tx, {
-        practiceId: context.practiceId,
-        userId: context.userId,
-        clientId: note.clientId,
-        eventType: "session_note.finalised",
-        entityType: "session_note",
-        entityId: sessionNoteId,
-      })
-    })
-  } catch {
-    return { error: couldNot("finalise", "the session note") }
-  }
-
-  revalidatePath("/session-notes")
-  revalidatePath(`/session-notes/${sessionNoteId}`)
-  revalidatePath(`/clients/${note.clientId}`)
-  redirect(page, RedirectType.replace)
 }
 
 export type ExportSessionNotesState = {
@@ -313,7 +221,6 @@ export async function exportSessionNotePdfs(
     .select({
       sessionNoteId: sessionNotes.sessionNoteId,
       sessionDate: sessionNotes.sessionDate,
-      pdfStoragePath: sessionNotes.pdfStoragePath,
     })
     .from(sessionNotes)
     .where(
@@ -327,17 +234,14 @@ export async function exportSessionNotePdfs(
     )
     .orderBy(asc(sessionNotes.sessionDate))
 
-  const notesWithPdfs = notes.filter((n) => n.pdfStoragePath)
-
-  if (notesWithPdfs.length === 0) {
-    return { error: "No finalised session note PDFs found for this client." }
+  if (notes.length === 0) {
+    return { error: "No finalised session notes found for this client." }
   }
 
-  // Each link is the note's own PDF route, so every download is recorded.
-  const links = notesWithPdfs.map((note) => ({
-    sessionNoteId: note.sessionNoteId,
-    sessionDate: note.sessionDate,
-    url: `/api/session-notes/${note.sessionNoteId}/pdf`,
+  // Each link is the note's own download, so every one is recorded.
+  const links = notes.map((note) => ({
+    ...note,
+    url: documentPdfHref("session_note", note.sessionNoteId),
   }))
 
   return { links }

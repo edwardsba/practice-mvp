@@ -1,15 +1,13 @@
 import { and, eq } from "drizzle-orm"
 
-import {
-  fundingApprovalReportLinks,
-  fundingApprovalTypeReports,
-  simpleReports,
-} from "@/db/schema"
-import type { SaveTx } from "@/lib/save-together"
+import { simpleReports } from "@/db/schema"
 import { recordAudit } from "@/lib/audit/record"
 import { db } from "@/lib/db"
+import { currentOf, draftOf, findVersion, isDraft, loadVersions, savedAtIs } from "@/lib/documents/versions"
 import type { ReportSnapshot } from "@/lib/reports/snapshot"
 import type { LetterBodyDoc } from "@/lib/reports/letter-body-types"
+import { changedSinceOpened } from "@/lib/ui/message-words"
+import { UserMessage } from "@/lib/ui/user-message"
 
 type ReportRowValues = {
   reportType: string
@@ -32,6 +30,7 @@ export async function commitReportDraft({
   practitionerProfileId,
   userId,
   existingDraftReportId,
+  openedSavedAt,
   previousVersionId,
   values,
 }: {
@@ -40,6 +39,8 @@ export async function commitReportDraft({
   practitionerProfileId: string
   userId: string
   existingDraftReportId: string | null
+  /** When the draft had last been saved, as the form knew it. */
+  openedSavedAt: Date | string | null
   previousVersionId: string | null
   values: ReportRowValues
 }): Promise<{ simpleReportId: string }> {
@@ -47,7 +48,7 @@ export async function commitReportDraft({
 
   if (existingDraftReportId) {
     await db.transaction(async (tx) => {
-      await tx
+      const [saved] = await tx
         .update(simpleReports)
         .set({
           reportType: values.reportType,
@@ -64,7 +65,23 @@ export async function commitReportDraft({
           reportRequirementId: values.reportRequirementId,
           updatedAt: now,
         })
-        .where(eq(simpleReports.simpleReportId, existingDraftReportId))
+        .where(
+          and(
+            eq(simpleReports.simpleReportId, existingDraftReportId),
+            eq(simpleReports.practiceId, practiceId),
+            eq(simpleReports.reportStatus, "draft"),
+            savedAtIs(simpleReports.updatedAt, openedSavedAt ?? new Date(0))
+          )
+        )
+        .returning({ simpleReportId: simpleReports.simpleReportId })
+      if (!saved) {
+        const draft = await findVersion("report", existingDraftReportId, practiceId, tx)
+        throw new UserMessage(
+          draft && isDraft(draft)
+            ? changedSinceOpened("report")
+            : "This report has been finalised. Open it and tap Edit to correct it."
+        )
+      }
       await recordAudit(tx, {
         practiceId,
         userId,
@@ -78,19 +95,29 @@ export async function commitReportDraft({
     return { simpleReportId: existingDraftReportId }
   }
 
-  let versionNumber = 1
-  if (previousVersionId) {
-    const [previous] = await db
-      .select({ versionNumber: simpleReports.versionNumber })
-      .from(simpleReports)
-      .where(eq(simpleReports.simpleReportId, previousVersionId))
-      .limit(1)
-    versionNumber = (previous?.versionNumber ?? 0) + 1
-  }
-
   let newReportId!: string
 
   await db.transaction(async (tx) => {
+    let versionNumber = 1
+    if (previousVersionId) {
+      // Two saves at once wait for each other here, so there is never a second draft.
+      const [previous] = await tx
+        .select({ versionNumber: simpleReports.versionNumber })
+        .from(simpleReports)
+        .where(
+          and(
+            eq(simpleReports.simpleReportId, previousVersionId),
+            eq(simpleReports.practiceId, practiceId)
+          )
+        )
+        .for("update")
+      const versions = await loadVersions("report", { id: previousVersionId, clientId }, practiceId, tx)
+      if (!previous || currentOf("report", versions)?.id !== previousVersionId || draftOf(versions)) {
+        throw new UserMessage("Another version of this report has been started. Open it from the report's page.")
+      }
+      versionNumber = previous.versionNumber + 1
+    }
+
     const [inserted] = await tx
       .insert(simpleReports)
       .values({
@@ -129,170 +156,4 @@ export async function commitReportDraft({
   })
 
   return { simpleReportId: newReportId }
-}
-
-export async function commitReportFinalise({
-  clientId,
-  practiceId,
-  practitionerProfileId,
-  userId,
-  existingDraftReportId,
-  previousVersionId,
-  values,
-}: {
-  clientId: string
-  practiceId: string
-  practitionerProfileId: string
-  userId: string
-  existingDraftReportId: string | null
-  previousVersionId: string | null
-  values: ReportRowValues
-}): Promise<{ simpleReportId: string }> {
-  const now = new Date()
-  let versionNumber = 1
-
-  if (previousVersionId) {
-    const [previous] = await db
-      .select({ versionNumber: simpleReports.versionNumber })
-      .from(simpleReports)
-      .where(eq(simpleReports.simpleReportId, previousVersionId))
-      .limit(1)
-    versionNumber = (previous?.versionNumber ?? 0) + 1
-  }
-
-  let reportId: string
-
-  await db.transaction(async (tx) => {
-    if (existingDraftReportId) {
-      await tx
-        .update(simpleReports)
-        .set({
-          reportType: values.reportType,
-          reportTypeId: values.reportTypeId,
-          reportDate: values.reportDate,
-          dateRangeStart: values.dateRangeStart,
-          dateRangeEnd: values.dateRangeEnd,
-          valuesSnapshotJson: values.snapshot,
-          clinicalSummaryText: values.clinicalSummaryText,
-          recommendationsText: values.recommendationsText,
-          letterBodyJson: values.letterBodyJson,
-          recipientType: values.recipientType,
-          fundingApprovalId: values.fundingApprovalId,
-          reportRequirementId: values.reportRequirementId,
-          reportStatus: "finalised",
-          finalisedAt: now,
-          isCurrentVersion: true,
-          updatedAt: now,
-        })
-        .where(eq(simpleReports.simpleReportId, existingDraftReportId))
-
-      reportId = existingDraftReportId
-
-      await recordAudit(tx, {
-        practiceId,
-        userId,
-        clientId,
-        eventType: "report.finalised",
-        entityType: "simple_report",
-        entityId: existingDraftReportId,
-      })
-    } else {
-      const [inserted] = await tx
-        .insert(simpleReports)
-        .values({
-          clientId,
-          practiceId,
-          practitionerProfileId,
-          reportType: values.reportType,
-          reportTypeId: values.reportTypeId,
-          reportDate: values.reportDate,
-          dateRangeStart: values.dateRangeStart,
-          dateRangeEnd: values.dateRangeEnd,
-          valuesSnapshotJson: values.snapshot,
-          clinicalSummaryText: values.clinicalSummaryText,
-          recommendationsText: values.recommendationsText,
-          letterBodyJson: values.letterBodyJson,
-          reportStatus: "finalised",
-          finalisedAt: now,
-          recipientType: values.recipientType,
-          fundingApprovalId: values.fundingApprovalId,
-          reportRequirementId: values.reportRequirementId,
-          versionNumber,
-          isCurrentVersion: true,
-          previousVersionId,
-        })
-        .returning({ simpleReportId: simpleReports.simpleReportId })
-
-      reportId = inserted.simpleReportId
-
-      await recordAudit(tx, {
-        practiceId,
-        userId,
-        clientId,
-        eventType: "report.created",
-        entityType: "simple_report",
-        entityId: inserted.simpleReportId,
-      })
-
-      await recordAudit(tx, {
-        practiceId,
-        userId,
-        clientId,
-        eventType: "report.finalised",
-        entityType: "simple_report",
-        entityId: inserted.simpleReportId,
-      })
-    }
-
-    if (previousVersionId) {
-      await tx
-        .update(simpleReports)
-        .set({ isCurrentVersion: false, updatedAt: now })
-        .where(eq(simpleReports.simpleReportId, previousVersionId))
-
-      await tx
-        .update(fundingApprovalReportLinks)
-        .set({ simpleReportId: reportId, updatedAt: now })
-        .where(eq(fundingApprovalReportLinks.simpleReportId, previousVersionId))
-    }
-
-    await linkReportToRequirement(tx, values.reportRequirementId, values.fundingApprovalId, reportId)
-  })
-
-  return { simpleReportId: reportId! }
-}
-
-/** Ticks off the report an approval asked for, in the same save as finalising it. */
-async function linkReportToRequirement(
-  tx: SaveTx,
-  reportRequirementId: string | null,
-  fundingApprovalId: string | null,
-  simpleReportId: string
-) {
-  if (!reportRequirementId || !fundingApprovalId) return
-
-  const [req] = await tx
-    .select({
-      appointmentNumber: fundingApprovalTypeReports.appointmentNumber,
-    })
-    .from(fundingApprovalTypeReports)
-    .where(
-      eq(fundingApprovalTypeReports.reportRequirementId, reportRequirementId)
-    )
-    .limit(1)
-
-  if (!req) return
-
-  await tx
-    .update(fundingApprovalReportLinks)
-    .set({ simpleReportId, updatedAt: new Date() })
-    .where(
-      and(
-        eq(fundingApprovalReportLinks.fundingApprovalId, fundingApprovalId),
-        eq(
-          fundingApprovalReportLinks.appointmentNumber,
-          req.appointmentNumber
-        )
-      )
-    )
 }

@@ -5,7 +5,6 @@ import { resolve } from "node:path"
 import { withAgreementStep } from "@/lib/agreement/chain"
 import { answerThis } from "@/lib/ui/message-words"
 import { agreementCardModel } from "@/lib/agreement/card-state"
-import { agreementPdfDownloadErrorResponse } from "@/lib/agreement/pdf-download-error"
 import { agreementFingerprint } from "@/lib/agreement/plain-text"
 import { agreementVersionMatchesCurrent } from "@/lib/agreement/version-check"
 import {
@@ -167,8 +166,7 @@ check(
     primaryLine: "Version 1 not accepted yet · Draft, for testing only",
     secondaryLine: null,
     showSend: true,
-    showDownload: false,
-    downloadAcceptanceId: null,
+    accepted: null,
   }
 )
 
@@ -185,7 +183,7 @@ const acceptedModel = agreementCardModel({
 assert.ok(acceptedModel)
 check("accepted status", acceptedModel!.status, "accepted")
 assert.ok(acceptedModel!.primaryLine.startsWith("Version 1, 18 Dec 2026"))
-check("accepted download", acceptedModel!.showDownload, true)
+check("accepted preview", acceptedModel!.accepted !== null, true)
 check("accepted send", acceptedModel!.showSend, false)
 
 const olderModel = agreementCardModel({
@@ -208,7 +206,7 @@ check(
 assert.ok(
   olderModel!.secondaryLine?.startsWith("Version 1 accepted 18 Dec 2026")
 )
-check("older send+download", [olderModel!.showSend, olderModel!.showDownload], [
+check("older send+preview", [olderModel!.showSend, olderModel!.accepted !== null], [
   true,
   true,
 ])
@@ -247,20 +245,6 @@ check(
   "filename date",
   practiceDayOf(acceptedAt),
   "2026-12-18"
-)
-
-check(
-  "missing acceptance → 404",
-  agreementPdfDownloadErrorResponse({ kind: "not_found" }),
-  { status: 404, error: "Not found." }
-)
-check(
-  "pdf failed → 500",
-  agreementPdfDownloadErrorResponse({ kind: "pdf_failed" }),
-  {
-    status: 500,
-    error: "The PDF couldn't be made. Please try again.",
-  }
 )
 
 console.log("agreement.selftest.ts: ok")

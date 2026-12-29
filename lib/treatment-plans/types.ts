@@ -67,6 +67,8 @@ export type TreatmentPlanRow = {
   practitionerProfileId: string
   versionNumber: number
   isActive: boolean
+  status: string
+  frozenJson: unknown
   startDate: string | null
   endDate: string | null
   diagnosis: string | null

@@ -1,79 +1,32 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { startTransition, useActionState, useState } from "react"
+import { useState } from "react"
 
-import { StatusLine, useLatestError } from "@/components/shared/messages"
-import { notesSavedAt, SAVING, GENERATING_PREVIEW } from "@/lib/ui/message-words"
-import {
-  finaliseSessionNote,
-  generateSessionNotePdfPreview,
-  updateSessionNoteNotes,
-  type GenerateSessionNotePdfPreviewState,
-} from "@/app/session-notes/actions"
-import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
-import { useSaveDocument } from "@/components/documents/use-save-document"
+import { updateSessionNoteNotes } from "@/app/session-notes/actions"
 import { SessionNotesEditor } from "@/components/session-notes/session-notes-editor"
+import { DraftWordsRow, useDraftWords } from "@/components/shared/document/draft-words"
 import { SectionCards } from "@/components/shared/section-card"
-import { Button, ButtonRow } from "@/components/shared/buttons"
-import { formatTime } from "@/lib/dates/format"
-
-const initialPreviewState: GenerateSessionNotePdfPreviewState = {}
+import type { DocumentPage } from "@/lib/documents/kinds"
 
 export function SessionNoteEditorPanel({
-  sessionNoteId,
+  page,
+  writing,
   initialNotes,
-  isFinalised,
   cancelHref,
   rightColumn,
   deleteSection,
 }: {
-  sessionNoteId: string
+  page: DocumentPage
+  /** Open to write: a draft, or a finalised note after Edit. */
+  writing: boolean
   initialNotes: string
-  isFinalised: boolean
   cancelHref: string
   rightColumn: ReactNode
   deleteSection: ReactNode
 }) {
   const [notes, setNotes] = useState(initialNotes)
-  const [savingNotes, setSavingNotes] = useState(false)
-  const [saveError, setSaveError] = useState<string | null>(null)
-  const [savedAt, setSavedAt] = useState<Date | null>(null)
-
-  const finalise = useSaveDocument(finaliseSessionNote.bind(null, sessionNoteId))
-  const [previewState, previewFormAction, previewPending] = useActionState(
-    generateSessionNotePdfPreview.bind(null, sessionNoteId),
-    initialPreviewState,
-  )
-
-  const showPreviewModal = Boolean(previewState.pdfBase64) && !isFinalised
-  const pageError = useLatestError([saveError, previewState.error])
-
-  async function handleSaveDraft() {
-    setSavingNotes(true)
-    setSaveError(null)
-    const result = await updateSessionNoteNotes(sessionNoteId, notes)
-    if (result.error) {
-      setSaveError(result.error)
-    } else {
-      setSavedAt(new Date())
-    }
-    setSavingNotes(false)
-  }
-
-  async function handleReviewAndFinalise() {
-    setSaveError(null)
-    const result = await updateSessionNoteNotes(sessionNoteId, notes)
-    if (result.error) {
-      setSaveError(result.error)
-      return
-    }
-    // useActionState dispatch must run inside a transition when called
-    // outside a <form action>, so pending state updates correctly.
-    startTransition(() => {
-      previewFormAction()
-    })
-  }
+  const { locked, ...draft } = useDraftWords(page, notes, updateSessionNoteNotes)
 
   return (
     <>
@@ -81,9 +34,10 @@ export function SessionNoteEditorPanel({
         <div className="order-2 lg:order-1">
           <SectionCards>
             <SessionNotesEditor
+              locked={locked}
               notes={notes}
               onNotesChange={setNotes}
-              readOnly={isFinalised}
+              readOnly={!writing}
             />
           </SectionCards>
         </div>
@@ -93,57 +47,13 @@ export function SessionNoteEditorPanel({
         </div>
       </div>
 
-      {!isFinalised ? (
-        <div className="no-print mt-6 space-y-2">
-          <ButtonRow
-            pending={savingNotes || previewPending}
-            error={pageError}
-            main={
-              <Button
-                kind="main"
-                type="button"
-                pending={previewPending}
-                pendingWords={GENERATING_PREVIEW}
-                onClick={handleReviewAndFinalise}
-              >
-                Review and finalise
-              </Button>
-            }
-            secondary={
-              <>
-                <Button kind="secondary" href={cancelHref}>Cancel</Button>
-                <Button
-                  kind="secondary"
-                  type="button"
-                  pending={savingNotes}
-                  pendingWords={SAVING}
-                  onClick={handleSaveDraft}
-                >
-                  Save draft
-                </Button>
-              </>
-            }
-          />
-          {savedAt && !saveError ? (
-            <StatusLine>
-              {notesSavedAt(formatTime(savedAt))}
-            </StatusLine>
-          ) : null}
+      {writing ? (
+        <div className="mt-6">
+          <DraftWordsRow {...draft} page={page} cancelHref={cancelHref} />
         </div>
       ) : null}
 
       <div className="no-print mt-6">{deleteSection}</div>
-
-      {showPreviewModal ? (
-        <DocumentPreviewModal
-          title="Review session note"
-          pdfBase64={previewState.pdfBase64!}
-          onCancel={() => window.location.reload()}
-          verb="Finalise"
-          save={finalise}
-          canSend={false}
-        />
-      ) : null}
     </>
   )
 }

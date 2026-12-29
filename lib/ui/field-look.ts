@@ -118,7 +118,7 @@ export const fieldRadioLook =
   "block aspect-square size-4 shrink-0 rounded-full border border-muted-foreground text-primary shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
 
 /** Session notes long text. Inline is its own look, with no box. */
-export const fieldLongInlineLook = "h-full min-h-[280px] resize-none border-0 p-0 shadow-none focus-visible:ring-0"
+export const fieldLongInlineLook = "w-full h-full min-h-[280px] resize-none border-0 p-0 shadow-none outline-none focus-visible:ring-0"
 
 export const fieldLongExpandedLook = "min-h-0 flex-1 resize-none"
 
@@ -196,6 +196,7 @@ export function fieldLookCombinations(): { name: string; parts: string[] }[] {
     { name: "locked", parts: [fieldBaseLook, fieldLineLook, fieldPadLook, fieldLockedLook, fieldBorderLook] },
     { name: "locked error", parts: [fieldBaseLook, fieldLineLook, fieldPadLook, fieldLockedLook, fieldErrorLook] },
     { name: "inline long text", parts: [fieldLongInlineLook] },
+    { name: "document text", parts: [fieldDocumentLook] },
     { name: "expanded long text", parts: [fieldBaseLook, fieldPadLook, fieldFillLook, fieldBorderLook, fieldLongExpandedLook] },
     { name: "answer row", parts: [fieldAnswerRowLook, fieldAnswerRowPlainLook] },
     { name: "answer row selected", parts: [fieldAnswerRowLook, fieldAnswerRowSelectedLook] },

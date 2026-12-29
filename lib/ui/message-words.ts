@@ -149,6 +149,7 @@ export function saved(): string {
 
 export const SAVING = working("Saving")
 export const SENDING = working("Sending")
+export const FINALISING = working("Finalising")
 export const SUBMITTING = working("Submitting")
 export const SIGNING_IN = working("Signing in")
 export const LOADING = working("Loading")
@@ -162,7 +163,6 @@ export const COMPLETING = working("Completing")
 export const CONFIRMING = working("Confirming")
 export const IMPORTING = working("Importing")
 export const UPLOADING = working("Uploading")
-export const GENERATING_PREVIEW = working("Generating preview")
 
 /** Confirm-dialog pending words use the title's own verb. */
 export function confirmingWords(confirmLabel: string): string {
@@ -193,12 +193,12 @@ export function couldNotConfirm(confirmLabel: string): string {
   return couldNot(verb)
 }
 
-export function previewDidNotLoad(): string {
-  return "Couldn\u2019t load the preview."
+export function notCompletedThisSession(): string {
+  return "Not completed this session"
 }
 
-export function downloadPdfInstead(): string {
-  return "Download the PDF instead"
+export function previewDidNotLoad(): string {
+  return "Couldn\u2019t load the preview."
 }
 
 export function notPlaced(): string {
@@ -221,12 +221,12 @@ export function questionnaireNoEmail(): string {
   return "Not sent — this client has no email address on file."
 }
 
-export function emailFailedDownloadManually(): string {
-  return "Email failed — try Download PDF and send manually."
+export function emailNotSent(): string {
+  return "The email wasn't sent. Try again, or download the PDF and send it yourself."
 }
 
-export function notesSavedAt(time: string): string {
-  return `Notes saved at ${time}`
+export function draftSavedAt(time: string): string {
+  return `Draft saved at ${time}`
 }
 
 export function automationsRan(reminders: number, batteries: number, errors: string[]): string {
@@ -246,8 +246,41 @@ export function pdfCouldNotBeMade(): string {
   return "The PDF couldn't be made. Please try again."
 }
 
-export function savedPdfDownloading(): string {
-  return "Saved. If the PDF doesn't download, choose Download PDF in the menu."
+export function finaliseFirst(name: string): string {
+  return `Finalise this ${name} first. A draft can be previewed, but not sent or downloaded.`
+}
+
+export function alreadyFinalised(name: string): string {
+  return `This ${name} has been finalised.`
+}
+
+export function savesAsDraft(versionNumber: number): string {
+  return `Saves as a draft. Version ${versionNumber} stays in use until you finalise it.`
+}
+
+export function documentStillCurrent(name: string, versionNumber: number): string {
+  return `Version ${versionNumber} is still the current ${name} until you finalise this draft.`
+}
+
+export function documentDraftInProgress(): string {
+  return "A newer version is being written. This one stays in use until it's finalised."
+}
+
+export function documentReplaced(date: string | null): string {
+  return date ? `This version was replaced on ${date}.` : "This version has been replaced."
+}
+
+export function documentUpdateNeeded(): string {
+  return "Changed since this was finalised"
+}
+
+export function savedWhileFinalising(): string {
+  return "This has changed since the preview opened. Check it again, then finalise it."
+}
+
+/** Two tabs or two devices on the same draft: the older one never wins. */
+export function changedSinceOpened(name: string): string {
+  return `This ${name} was saved somewhere else after you opened it here. Copy anything you need, then open it again.`
 }
 
 export function cannotMarkCancelledNoShow(): string {

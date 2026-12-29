@@ -252,10 +252,10 @@ const EXCEPTIONS: {
     reason: "Card corner control (PG-7).",
   },
   {
-    path: "components/shared/document-menu/document-menu.tsx",
+    path: "components/shared/document-menu/menu-trigger-button.tsx",
     component: "MenuTriggerButton",
     classes: "cardCornerIconLook",
-    reason: "Document menu button (PG-8).",
+    reason: "The ☰ button in a card's corner (PG-8).",
   },
   {
     path: "components/ui/back-button.tsx",
@@ -936,6 +936,14 @@ function wordFaults(rel: string, text: string, kind: string): string[] {
   return faults
 }
 
+/** Preview PDF: a corner control, or the main button of the row that draws it (DP-11). */
+const DOCUMENT_PREVIEW = "components/shared/document/document-preview.tsx"
+/** The shared parts that draw a card's corner controls. */
+const CORNER_PARTS = [
+  "components/shared/card-corner/card-corner.tsx",
+  "components/shared/document/document-corner.tsx",
+  DOCUMENT_PREVIEW,
+]
 const MORE_ACTIONS = "components/shared/buttons/more-actions.tsx"
 
 /** The words of a row's other ways to save (BT-12). Null when one can't be read. */
@@ -1320,7 +1328,12 @@ export function checkButtonSource(rel: string, source: string): string[] {
 
     if (element.realName === "Button" && element.opening && !isShared(rel)) {
       const kind = attribute(element, "kind")
-      if (kind.status === "known" && kind.value === "main" && !insideNamed(element.opening, "ButtonRow")) {
+      if (
+        kind.status === "known" &&
+        kind.value === "main" &&
+        !insideNamed(element.opening, "ButtonRow") &&
+        rel !== DOCUMENT_PREVIEW
+      ) {
         hits.push(`${rel}: main button outside a ButtonRow`)
       }
     }
@@ -1442,7 +1455,8 @@ export function checkButtonSource(rel: string, source: string): string[] {
     "CardCornerLink",
     "CardCornerButton",
     "StatusBadge",
-    "DocumentMenu",
+    "DocumentCorner",
+    "DocumentPreview",
     "ClientMenu",
   ])
   for (const element of elements) {
@@ -1459,7 +1473,7 @@ export function checkButtonSource(rel: string, source: string): string[] {
     }
   }
 
-  if (rel !== "components/shared/card-corner/card-corner.tsx") {
+  if (!CORNER_PARTS.includes(rel)) {
     for (const element of elements) {
       if (!["CardEditLink", "CardEditButton", "CardCornerLink", "CardCornerButton"].includes(element.realName)) {
         continue
@@ -1609,7 +1623,8 @@ function cornerNames(
         "CardCornerLink",
         "CardCornerButton",
         "StatusBadge",
-        "DocumentMenu",
+        "DocumentCorner",
+    "DocumentPreview",
         "ClientMenu",
       ].includes(name) &&
       functions.has(name) &&

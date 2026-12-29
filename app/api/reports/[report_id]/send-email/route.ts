@@ -3,10 +3,9 @@ import { and, eq } from "drizzle-orm"
 import { clients, simpleReports } from "@/db/schema"
 import { clientNameOnRecord, clientNameToGreet } from "@/lib/clients/client-name"
 import { db } from "@/lib/db"
+import { documentPdf } from "@/lib/documents/documents"
 import type { ReportEmailVariables } from "@/lib/email/report-templates"
 import { sendDocumentEmail } from "@/lib/email/send-document-email"
-import { buildReportFilename } from "@/lib/reports/filename"
-import { getOrGenerateReportPdfBuffer } from "@/lib/reports/get-pdf-buffer"
 import { parseReportSnapshot } from "@/lib/reports/snapshot"
 
 export async function POST(
@@ -55,24 +54,10 @@ export async function POST(
     }
 
     return {
-      clientId: row.clientId,
       type: "report",
       about: { eventType: "report.emailed", entityType: "simple_report", entityId: reportId },
       variables,
-      filename: buildReportFilename(
-        snapshot,
-        row.reportDate ? String(row.reportDate) : null,
-        client.lastName,
-        client.firstName
-      ),
-      pdf: () =>
-        getOrGenerateReportPdfBuffer(
-          row.pdfStoragePath,
-          reportId,
-          row.clientId,
-          sender.practiceId,
-          snapshot
-        ),
+      ...(await documentPdf("report", reportId, sender.practiceId)),
     }
   })
 }

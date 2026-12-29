@@ -36,6 +36,8 @@ const BULLET = 12
 const NUMBER = 30
 const COLUMN_GAP = 20
 
+const DRAFT_BANNER = "Draft, not finalised"
+
 type Style = { font: string; size: number; colour: string }
 const TEXT: Style = { font: REGULAR, size: TEXT_SIZE, colour: INK }
 const MUTED_TEXT: Style = { font: REGULAR, size: TEXT_SIZE, colour: MUTED }
@@ -66,6 +68,8 @@ export type PdfAbout = {
   details?: PdfDetail[]
   /** Said at the top of every page, such as "Draft, for testing only". */
   banner?: string | null
+  /** A draft that isn't finalised says so on every page (DP-11). */
+  draft?: boolean
   top:
     | { kind: "record"; practiceName: string }
     | { kind: "letter"; practice: string[]; recipient: string[]; date: string | null }
@@ -357,9 +361,10 @@ class PdfWriter {
       doc.text(this.#footWords(about, WIDTH - pageWidth), SIDE, y, { lineBreak: false })
       this.#use(SMALL)
       doc.text(page, SIDE + WIDTH - pageWidth, y, { width: pageWidth, align: "right", lineBreak: false })
-      if (about.banner) {
+      const banner = about.draft ? DRAFT_BANNER : about.banner
+      if (banner) {
         this.#use({ ...SMALL, font: ITALIC })
-        doc.text(this.#clean(about.banner), SIDE, 28, { width: WIDTH, align: "center", lineBreak: false })
+        doc.text(this.#clean(banner), SIDE, 28, { width: WIDTH, align: "center", lineBreak: false })
       }
     }
   }

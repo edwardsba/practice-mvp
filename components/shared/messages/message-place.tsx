@@ -96,6 +96,17 @@ export function CardCornerPlace({ children }: { children: ReactNode }) {
   return <CardCornerPlaceContext.Provider value={true}>{children}</CardCornerPlaceContext.Provider>
 }
 
+/** Inside a pop-up, panel or full-size view, a message shows there, not on the page behind. */
+export function NoMessagePlace({ children }: { children: ReactNode }) {
+  return (
+    <MessagePlaceContext.Provider value={null}>
+      <MessageSlotContext.Provider value={null}>
+        <CardCornerPlaceContext.Provider value={false}>{children}</CardCornerPlaceContext.Provider>
+      </MessageSlotContext.Provider>
+    </MessagePlaceContext.Provider>
+  )
+}
+
 export function useMessagePlace(): MessagePlaceValue | null {
   return useContext(MessagePlaceContext)
 }

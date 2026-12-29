@@ -39,32 +39,40 @@ function multiSectionLabels(
   ]
 }
 
+/** What the plan shows that lives elsewhere: medication supervision and the crisis plan. */
+export type TreatmentPlanLinked = {
+  medicationLine: string
+  crisisPlan: { crisisPlanId: string; versionNumber: number; dateOfPlan: string } | null
+}
+
+/** As it is now. A finalised plan keeps its own copy (DP-11). */
+export async function loadTreatmentPlanLinked(
+  clientId: string,
+  practiceId: string
+): Promise<TreatmentPlanLinked> {
+  const [crisisPlan, medication] = await Promise.all([
+    loadActiveCrisisPlanSummary(clientId, practiceId),
+    loadMedicationSupervisionForClient(clientId, practiceId),
+  ])
+  const professionals = await loadProfessionalsByIds(
+    practiceId,
+    medication.supervisingProfessionalId ? [medication.supervisingProfessionalId] : []
+  )
+  return {
+    medicationLine: formatTreatmentPlanMedicationLine(
+      medicationSupervisionForTreatmentPlan(medication, professionals)
+    ),
+    crisisPlan,
+  }
+}
+
 export async function generateTreatmentPlanPdf(
   plan: TreatmentPlanRow,
-  client: TreatmentPlanPdfClient
+  client: TreatmentPlanPdfClient,
+  linked: TreatmentPlanLinked,
+  draft = false
 ): Promise<Buffer> {
-  const [practiceName, crisisPlanSummary, medication] = await Promise.all([
-    loadPracticeName(plan.practiceId),
-    loadActiveCrisisPlanSummary(plan.clientId, plan.practiceId),
-    plan.medicationSupervisionJson
-      ? Promise.resolve(null)
-      : loadMedicationSupervisionForClient(plan.clientId, plan.practiceId),
-  ])
-  const supervisingProfessionals =
-    !plan.medicationSupervisionJson && medication
-      ? await loadProfessionalsByIds(
-          plan.practiceId,
-          medication.supervisingProfessionalId
-            ? [medication.supervisingProfessionalId]
-            : []
-        )
-      : []
-  const medicationSupervision =
-    plan.medicationSupervisionJson ??
-    medicationSupervisionForTreatmentPlan(medication, supervisingProfessionals)
-  const medicationSupervisedLine =
-    formatTreatmentPlanMedicationLine(medicationSupervision)
-
+  const practiceName = await loadPracticeName(plan.practiceId)
   const ongoing = plan.ongoingAssessmentsJson ?? {
     phq9: false,
     gad7: false,
@@ -80,6 +88,7 @@ export async function generateTreatmentPlanPdf(
   return makePdf(
     {
       title: "Treatment Plan",
+      draft,
       clientName: clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName }),
       dateOfBirth: client.dateOfBirth,
       details: [
@@ -129,11 +138,11 @@ export async function generateTreatmentPlanPdf(
         "No suicide attempts recorded"
       )
       pdf.subheading("Medication supervision")
-      pdf.text(medicationSupervisedLine)
+      pdf.text(linked.medicationLine)
       pdf.subheading("Crisis plan")
-      if (crisisPlanSummary) {
+      if (linked.crisisPlan) {
         pdf.text(
-          [`Version ${crisisPlanSummary.versionNumber}`, formatDate(crisisPlanSummary.dateOfPlan)]
+          [`Version ${linked.crisisPlan.versionNumber}`, formatDate(linked.crisisPlan.dateOfPlan)]
             .filter(Boolean)
             .join(" — ")
         )

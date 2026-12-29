@@ -5,8 +5,8 @@ import {
   DetailList,
   EmptyValue,
 } from "@/components/shared/details"
-import { CardEditLink } from "@/components/shared/card-corner"
-import { DocumentMenu } from "@/components/shared/document-menu"
+import { DocumentCorner, DocumentSentLine } from "@/components/shared/document"
+import type { DocumentPage } from "@/lib/documents/kinds"
 import type { CrisisPlanEmailVariables } from "@/lib/email/crisis-plan-templates"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import {
@@ -44,17 +44,17 @@ function sectionLabels(
 }
 
 export function CrisisPlanView({
+  page,
   plan,
   contacts,
   clientName,
-  editHref,
   clientEmail,
   templateVariables,
 }: {
+  page: DocumentPage
   plan: CrisisPlanRow
   contacts: EmergencyContactRow[]
   clientName: string
-  editHref?: string
   clientEmail?: string | null
   templateVariables?: CrisisPlanEmailVariables
 }) {
@@ -65,25 +65,20 @@ export function CrisisPlanView({
       <SectionCard
         title="Crisis plan details"
         corner={
-          <>
-            {editHref ? <CardEditLink href={editHref} /> : null}
-            <DocumentMenu
-              label="Crisis plan menu"
-              downloadHref={`/api/crisis-plan/${plan.crisisPlanId}/pdf`}
-              sendLabel="Send to client"
-              sendDisabledReason={clientEmail ? null : "No email on file"}
-              send={
-                clientEmail && templateVariables
-                  ? {
-                      kind: "crisis_plan",
-                      crisisPlanId: plan.crisisPlanId,
-                      to: clientEmail,
-                      templateVariables,
-                    }
-                  : undefined
-              }
-            />
-          </>
+          <DocumentCorner
+            page={page}
+            sendBlocked={clientEmail ? null : "No email on file"}
+            send={
+              clientEmail && templateVariables
+                ? {
+                    kind: "crisis_plan",
+                    crisisPlanId: plan.crisisPlanId,
+                    to: clientEmail,
+                    templateVariables,
+                  }
+                : undefined
+            }
+          />
         }
       >
         <DetailList>
@@ -92,6 +87,7 @@ export function CrisisPlanView({
             label="Date of plan"
             value={formatDate(plan.dateOfPlan) || <EmptyValue />}
           />
+          <DocumentSentLine page={page} />
         </DetailList>
       </SectionCard>
 

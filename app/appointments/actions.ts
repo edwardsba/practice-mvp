@@ -4,7 +4,8 @@ import { and, eq } from "drizzle-orm"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 
-import { appointments, auditEvents, clients } from "@/db/schema"
+import { appointments, clients } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { cannotMarkCancelledNoShow, couldNot } from "@/lib/ui/message-words"
 import {
   appointmentSaveDetailsFlags,
@@ -182,7 +183,7 @@ export async function createAppointment(
 
       createdAppointmentId = appointment.appointmentId
 
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId: context.practiceId,
         userId: context.userId,
         clientId: parsed.clientId,
@@ -280,7 +281,7 @@ export async function updateAppointment(
           )
         )
 
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId: context.practiceId,
         userId: context.userId,
         clientId: parsed.clientId,
@@ -416,7 +417,7 @@ export async function transitionAppointmentStatus(
         )
     }
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId: context.practiceId,
       userId: context.userId,
       clientId: appointment.clientId,
@@ -465,7 +466,7 @@ export async function markAppointmentNoShow(
           eq(appointments.practiceId, context.practiceId)
         )
       )
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId: context.practiceId,
       userId: context.userId,
       clientId: appointment.clientId,

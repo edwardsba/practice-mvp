@@ -7,9 +7,10 @@ import { and, eq, isNull } from "drizzle-orm"
 
 import {
   assessmentAccessLinks,
-  auditEvents,
   clientLinkSessions,
 } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
+import { recordEvent } from "@/lib/audit/record-opened"
 import {
   currentClientLinkStepId,
   hashClientLinkSession,
@@ -34,14 +35,14 @@ export async function recordInvalidClientLink(
   },
   reason: ClientLinkInvalidReason
 ): Promise<void> {
-  await db.insert(auditEvents).values({
+  await recordEvent({
     practiceId: link.practiceId,
     clientId: link.clientId,
     userId: null,
     eventType: "assessment_link.invalid",
     entityType: "assessment_access_link",
     entityId: link.assessmentAccessLinkId,
-    actorMetadataJson: { reason },
+    details: { reason },
   })
 }
 
@@ -150,8 +151,9 @@ export async function createClientLinkSession(link: {
             link.assessmentAccessLinkId
           )
         )
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId: link.practiceId,
+        userId: null,
         clientId: link.clientId,
         eventType: "assessment_link.opened",
         entityType: "assessment_access_link",

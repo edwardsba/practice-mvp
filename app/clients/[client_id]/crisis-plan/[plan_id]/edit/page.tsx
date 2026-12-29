@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
+import { recordView } from "@/lib/audit/record-opened"
 import {
   loadCrisisPlanForPractice,
   loadEmergencyContacts,
@@ -38,6 +39,13 @@ export default async function EditCrisisPlanPage({
 
   const contacts = await loadEmergencyContacts(clientId, context.practiceId)
   const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
+
+  recordView(context, {
+    clientId,
+    eventType: "crisis_plan.viewed",
+    entityType: "crisis_plan",
+    entityId: planId,
+  })
 
   return (
     <AppShell>

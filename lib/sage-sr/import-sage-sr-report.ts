@@ -1,11 +1,11 @@
 import { and, eq, gte, lt } from "drizzle-orm"
 
+import { recordAudit } from "@/lib/audit/record"
 import { couldNot } from "@/lib/ui/message-words"
 import {
   assessmentDefinitions,
   assessmentInstances,
   assessmentResults,
-  auditEvents,
   clients,
 } from "@/db/schema"
 import { db } from "@/lib/db"
@@ -309,18 +309,20 @@ export async function importSageSrReport(params: {
       [dataKey]: parsedData,
       footerVersion: detection.footerVersion,
     }
-    await db
-      .update(assessmentResults)
-      .set({ structuredScoreJson: mergedJson })
-      .where(eq(assessmentResults.assessmentResultId, existing.assessmentResultId))
+    await db.transaction(async (tx) => {
+      await tx
+        .update(assessmentResults)
+        .set({ structuredScoreJson: mergedJson })
+        .where(eq(assessmentResults.assessmentResultId, existing.assessmentResultId))
 
-    await db.insert(auditEvents).values({
-      practiceId,
-      userId,
-      clientId,
-      eventType: "sage_sr.report_merged",
-      entityType: "assessment_instance",
-      entityId: existing.assessmentInstanceId,
+      await recordAudit(tx, {
+        practiceId,
+        userId,
+        clientId,
+        eventType: "sage_sr.report_merged",
+        entityType: "assessment_instance",
+        entityId: existing.assessmentInstanceId,
+      })
     })
 
     return { ok: true, module: sageSrModule, kind: detection.kind, assessmentInstanceId: existing.assessmentInstanceId, mergedIntoExisting: true }
@@ -348,7 +350,7 @@ export async function importSageSrReport(params: {
       status: "scored",
     })
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId,
       userId,
       clientId,

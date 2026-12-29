@@ -3,7 +3,8 @@
 import { and, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 
-import { auditEvents, clients } from "@/db/schema"
+import { clients } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 
@@ -55,7 +56,7 @@ export async function updateClientStatus(
       })
       .where(eq(clients.clientId, clientId))
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId: context.practiceId,
       userId: context.userId,
       clientId,

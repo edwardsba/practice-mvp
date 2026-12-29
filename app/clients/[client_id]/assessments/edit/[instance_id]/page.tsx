@@ -5,6 +5,7 @@ import { PractitionerAssessmentForm } from "@/components/assessments/practitione
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { assessmentResults, clients, practitionerProfiles } from "@/db/schema"
+import { recordView } from "@/lib/audit/record-opened"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import { loadAssessmentInstanceForForm } from "@/lib/assessments/load-instance-for-form"
 import { loadCompletedByForInstance } from "@/lib/assessments/load-stressors"
@@ -113,6 +114,13 @@ export default async function EditPractitionerAssessmentPage({
     clientId,
     instanceId,
   )
+
+  recordView(context, {
+    clientId,
+    eventType: "assessment.viewed",
+    entityType: "assessment_instance",
+    entityId: instanceId,
+  })
 
   return (
     <AppShell>

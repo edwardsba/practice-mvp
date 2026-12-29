@@ -1,13 +1,13 @@
 import { randomBytes } from "crypto"
 import { and, eq } from "drizzle-orm"
 
+import { recordAudit } from "@/lib/audit/record"
 import { couldNot } from "@/lib/ui/message-words"
 import {
   appointments,
   assessmentAccessLinks,
   assessmentDefinitions,
   assessmentInstances,
-  auditEvents,
   clients,
 } from "@/db/schema"
 import { loadCurrentAgreementVersion } from "@/lib/agreement/load"
@@ -189,7 +189,7 @@ export async function createAssessmentLink(
 
       accessLinkId = link.assessmentAccessLinkId
 
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId,
         userId,
         clientId,

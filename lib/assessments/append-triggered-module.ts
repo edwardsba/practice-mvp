@@ -2,6 +2,7 @@ import { randomBytes } from "crypto"
 import { and, eq, max } from "drizzle-orm"
 
 import { assessmentAccessLinks, assessmentDefinitions, assessmentInstances } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { couldNot } from "@/lib/ui/message-words"
 import {
   batteryInstanceModules,
@@ -154,6 +155,15 @@ export async function appendTriggeredModule(
             params.diagnosticBatteryInstanceId
           )
         )
+
+      await recordAudit(tx, {
+        practiceId: params.practiceId,
+        userId: null,
+        clientId: params.clientId,
+        eventType: "diagnostic_battery.assessment_added",
+        entityType: "diagnostic_battery_instance",
+        entityId: params.diagnosticBatteryInstanceId,
+      })
     })
   } catch {
     return {

@@ -3,7 +3,8 @@
 import { and, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 
-import { auditEvents, simpleReports } from "@/db/schema"
+import { simpleReports } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 
@@ -45,22 +46,24 @@ export async function finaliseReport(
 
   const now = new Date()
 
-  await db
-    .update(simpleReports)
-    .set({
-      reportStatus: "finalised",
-      finalisedAt: now,
-      updatedAt: now,
-    })
-    .where(eq(simpleReports.simpleReportId, reportId))
+  await db.transaction(async (tx) => {
+    await tx
+      .update(simpleReports)
+      .set({
+        reportStatus: "finalised",
+        finalisedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(simpleReports.simpleReportId, reportId))
 
-  await db.insert(auditEvents).values({
-    practiceId: context.practiceId,
-    userId: context.userId,
-    clientId,
-    eventType: "report.finalised",
-    entityType: "simple_report",
-    entityId: reportId,
+    await recordAudit(tx, {
+      practiceId: context.practiceId,
+      userId: context.userId,
+      clientId,
+      eventType: "report.finalised",
+      entityType: "simple_report",
+      entityId: reportId,
+    })
   })
 
   revalidatePath(`/clients/${clientId}/reports/${reportId}`)

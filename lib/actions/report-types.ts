@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { reportTypes } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { runDelete } from "@/lib/delete/run-delete"
@@ -81,23 +82,33 @@ export async function upsertReportType(
   let savedId = reportTypeId
 
   try {
-    if (reportTypeId) {
-      await db
-        .update(reportTypes)
-        .set({ name, templateKey, updatedAt: now })
-        .where(
-          and(
-            eq(reportTypes.reportTypeId, reportTypeId),
-            eq(reportTypes.practiceId, practiceId)
-          )
-        )
-    } else {
-      const [created] = await db
-        .insert(reportTypes)
-        .values({ practiceId, name, templateKey })
-        .returning({ reportTypeId: reportTypes.reportTypeId })
-      savedId = created.reportTypeId
-    }
+    await db.transaction(async (tx) => {
+      const [saved] = reportTypeId
+        ? await tx
+            .update(reportTypes)
+            .set({ name, templateKey, updatedAt: now })
+            .where(
+              and(
+                eq(reportTypes.reportTypeId, reportTypeId),
+                eq(reportTypes.practiceId, practiceId)
+              )
+            )
+            .returning({ reportTypeId: reportTypes.reportTypeId })
+        : await tx
+            .insert(reportTypes)
+            .values({ practiceId, name, templateKey })
+            .returning({ reportTypeId: reportTypes.reportTypeId })
+      if (!saved) return
+      savedId = saved.reportTypeId
+      await recordAudit(tx, {
+        practiceId,
+        userId: context.userId,
+        clientId: null,
+        eventType: reportTypeId ? "report_type.updated" : "report_type.created",
+        entityType: "report_type",
+        entityId: saved.reportTypeId,
+      })
+    })
   } catch {
     return { error: couldNot("save", "the report type") }
   }

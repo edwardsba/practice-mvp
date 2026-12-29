@@ -56,8 +56,13 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, SharedBu
     const look = buttonLook(kind)
 
     if (href) {
+      // A Link loads its address early. Anything under /api/ would then run,
+      // and be recorded, without a tap (PV-12).
       const external =
-        href.startsWith("http") || href.startsWith("mailto:") || Boolean(rest.download)
+        href.startsWith("http") ||
+        href.startsWith("mailto:") ||
+        href.startsWith("/api/") ||
+        Boolean(rest.download)
       if (external) {
         return (
           <a

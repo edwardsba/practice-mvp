@@ -3,7 +3,8 @@
 import { and, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 
-import { auditEvents, clients } from "@/db/schema"
+import { clients } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { requirePractitionerContext } from "@/lib/auth"
 import { readContactFormData } from "@/lib/clients/contact-form-data"
 import { db } from "@/lib/db"
@@ -75,34 +76,36 @@ export async function updateClientContactDetails(
     ? String(formData.get("notes") ?? "").trim() || null
     : undefined
 
-  await db
-    .update(clients)
-    .set({
-      firstName,
-      lastName,
-      preferredName,
-      email,
-      phone,
-      address,
-      dateOfBirth,
-      commsOptOut,
-      reminderOptOut,
-      preSessionOptOut,
-      postSessionOptOut,
-      adminCommsOptOut,
-      onlineBookingPermitted,
-      updatedAt: now,
-      ...(notes !== undefined ? { notes } : {}),
-    })
-    .where(eq(clients.clientId, clientId))
+  await db.transaction(async (tx) => {
+    await tx
+      .update(clients)
+      .set({
+        firstName,
+        lastName,
+        preferredName,
+        email,
+        phone,
+        address,
+        dateOfBirth,
+        commsOptOut,
+        reminderOptOut,
+        preSessionOptOut,
+        postSessionOptOut,
+        adminCommsOptOut,
+        onlineBookingPermitted,
+        updatedAt: now,
+        ...(notes !== undefined ? { notes } : {}),
+      })
+      .where(eq(clients.clientId, clientId))
 
-  await db.insert(auditEvents).values({
-    practiceId: context.practiceId,
-    userId: context.userId,
-    clientId,
-    eventType: "client.updated",
-    entityType: "client",
-    entityId: clientId,
+    await recordAudit(tx, {
+      practiceId: context.practiceId,
+      userId: context.userId,
+      clientId,
+      eventType: "client.updated",
+      entityType: "client",
+      entityId: clientId,
+    })
   })
 
   revalidateClientPaths(clientId)

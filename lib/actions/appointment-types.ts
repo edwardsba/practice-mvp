@@ -4,6 +4,7 @@ import { and, asc, desc, eq, inArray, ne } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
+import { recordAudit } from "@/lib/audit/record"
 import { couldNot, enter } from "@/lib/ui/message-words"
 import {
   appointmentTypeFees,
@@ -18,7 +19,7 @@ import { rangeError } from "@/lib/dates/range"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { runDelete } from "@/lib/delete/run-delete"
-import { UserMessage } from "@/lib/ui/user-message"
+import { UserMessage, messageForUser } from "@/lib/ui/user-message"
 
 export type AppointmentTypeFormState = {
   error?: string
@@ -343,7 +344,7 @@ export async function upsertAppointmentType(
   _prevState: AppointmentTypeFormState,
   formData: FormData
 ): Promise<AppointmentTypeFormState> {
-  await verifyPracticeId(practiceId)
+  const context = await verifyPracticeId(practiceId)
 
   const nickname = String(formData.get("nickname") ?? "").trim()
   const name = String(formData.get("name") ?? "").trim()
@@ -383,104 +384,115 @@ export async function upsertAppointmentType(
   let savedAppointmentTypeId = appointmentTypeId
 
   try {
-    if (isNoShowType) {
-      await db
-        .update(appointmentTypes)
-        .set({ isNoShowType: false, updatedAt: now })
-        .where(
-          and(
-            eq(appointmentTypes.practiceId, practiceId),
-            eq(appointmentTypes.isNoShowType, true),
-            ...(appointmentTypeId
-              ? [ne(appointmentTypes.appointmentTypeId, appointmentTypeId)]
-              : [])
+    await db.transaction(async (tx) => {
+      if (isNoShowType) {
+        await tx
+          .update(appointmentTypes)
+          .set({ isNoShowType: false, updatedAt: now })
+          .where(
+            and(
+              eq(appointmentTypes.practiceId, practiceId),
+              eq(appointmentTypes.isNoShowType, true),
+              ...(appointmentTypeId
+                ? [ne(appointmentTypes.appointmentTypeId, appointmentTypeId)]
+                : [])
+            )
           )
-        )
-    }
-
-    if (appointmentTypeId) {
-      const [existing] = await db
-        .select({ appointmentTypeId: appointmentTypes.appointmentTypeId })
-        .from(appointmentTypes)
-        .where(
-          and(
-            eq(appointmentTypes.appointmentTypeId, appointmentTypeId),
-            eq(appointmentTypes.practiceId, practiceId),
-            eq(appointmentTypes.isActive, true)
-          )
-        )
-        .limit(1)
-
-      if (!existing) {
-        return { error: "Appointment type not found." }
       }
 
-      await db
-        .update(appointmentTypes)
-        .set({
-          nickname,
-          name,
-          referenceNumber,
-          claimTypeId,
-          membershipId: null,
-          mode,
-          durationMinutes,
-          status,
-          isNoShowType,
-          updatedAt: now,
-        })
-        .where(eq(appointmentTypes.appointmentTypeId, appointmentTypeId))
-    } else {
-      const [created] = await db
-        .insert(appointmentTypes)
-        .values({
-          practiceId,
-          nickname,
-          name,
-          referenceNumber,
-          claimTypeId,
-          membershipId: null,
-          mode,
-          durationMinutes,
-          status,
-          isNoShowType,
-          updatedAt: now,
-        })
-        .returning({ appointmentTypeId: appointmentTypes.appointmentTypeId })
+      if (appointmentTypeId) {
+        const [existing] = await tx
+          .select({ appointmentTypeId: appointmentTypes.appointmentTypeId })
+          .from(appointmentTypes)
+          .where(
+            and(
+              eq(appointmentTypes.appointmentTypeId, appointmentTypeId),
+              eq(appointmentTypes.practiceId, practiceId),
+              eq(appointmentTypes.isActive, true)
+            )
+          )
+          .limit(1)
 
-      if (!created) {
-        return { error: couldNot("create", "the appointment type") }
-      }
-
-      savedAppointmentTypeId = created.appointmentTypeId
-    }
-
-    if (!savedAppointmentTypeId) {
-      return { error: couldNot("save", "the appointment type") }
-    }
-
-    await db
-      .delete(appointmentTypeFees)
-      .where(eq(appointmentTypeFees.appointmentTypeId, savedAppointmentTypeId))
-
-    await db.insert(appointmentTypeFees).values(
-      parsedFees.map((row) => {
-        const fee = Number(row.fee)
-        const tax = Number(row.tax ?? 0)
-        return {
-          appointmentTypeId: savedAppointmentTypeId!,
-          fee: fee.toFixed(2),
-          tax: tax.toFixed(2),
-          total: calculateTotal(fee, tax),
-          startDate: row.startDate.trim(),
-          endDate: row.endDate?.trim() || null,
-          status: row.status,
-          updatedAt: now,
+        if (!existing) {
+          throw new UserMessage("Appointment type not found.")
         }
+
+        await tx
+          .update(appointmentTypes)
+          .set({
+            nickname,
+            name,
+            referenceNumber,
+            claimTypeId,
+            membershipId: null,
+            mode,
+            durationMinutes,
+            status,
+            isNoShowType,
+            updatedAt: now,
+          })
+          .where(eq(appointmentTypes.appointmentTypeId, appointmentTypeId))
+      } else {
+        const [created] = await tx
+          .insert(appointmentTypes)
+          .values({
+            practiceId,
+            nickname,
+            name,
+            referenceNumber,
+            claimTypeId,
+            membershipId: null,
+            mode,
+            durationMinutes,
+            status,
+            isNoShowType,
+            updatedAt: now,
+          })
+          .returning({ appointmentTypeId: appointmentTypes.appointmentTypeId })
+
+        if (!created) {
+          throw new UserMessage(couldNot("create", "the appointment type"))
+        }
+
+        savedAppointmentTypeId = created.appointmentTypeId
+      }
+
+      if (!savedAppointmentTypeId) {
+        throw new UserMessage(couldNot("save", "the appointment type"))
+      }
+
+      await tx
+        .delete(appointmentTypeFees)
+        .where(eq(appointmentTypeFees.appointmentTypeId, savedAppointmentTypeId))
+
+      await tx.insert(appointmentTypeFees).values(
+        parsedFees.map((row) => {
+          const fee = Number(row.fee)
+          const tax = Number(row.tax ?? 0)
+          return {
+            appointmentTypeId: savedAppointmentTypeId!,
+            fee: fee.toFixed(2),
+            tax: tax.toFixed(2),
+            total: calculateTotal(fee, tax),
+            startDate: row.startDate.trim(),
+            endDate: row.endDate?.trim() || null,
+            status: row.status,
+            updatedAt: now,
+          }
+        })
+      )
+
+      await recordAudit(tx, {
+        practiceId,
+        userId: context.userId,
+        clientId: null,
+        eventType: appointmentTypeId ? "appointment_type.updated" : "appointment_type.created",
+        entityType: "appointment_type",
+        entityId: savedAppointmentTypeId,
       })
-    )
-  } catch {
-    return { error: couldNot("save", "the appointment type") }
+    })
+  } catch (error) {
+    return { error: messageForUser(error, couldNot("save", "the appointment type")) }
   }
 
   revalidatePath("/settings/appointment-types")

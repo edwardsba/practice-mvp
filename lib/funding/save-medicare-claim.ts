@@ -3,6 +3,7 @@ import "server-only"
 import { and, eq } from "drizzle-orm"
 
 import { claims, claimTypes, clients } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { db } from "@/lib/db"
 import {
   findConflictingActiveMedicareOrNdisClaim,
@@ -12,6 +13,7 @@ import {
 export type SaveMedicareClaimInput = {
   clientId: string
   practiceId: string
+  userId: string
   medicareCardNumber: string | null
   medicareIrn: string | null
   medicareExpiry: string | null
@@ -90,31 +92,52 @@ export async function saveMedicareClaimDetails(
 
   const now = new Date()
   if (activeMedicare) {
-    await db
-      .update(claims)
-      .set({
-        medicareCardNumber: input.medicareCardNumber,
-        medicareIrn: input.medicareIrn,
-        medicareExpiry: input.medicareExpiry,
-        updatedAt: now,
+    await db.transaction(async (tx) => {
+      await tx
+        .update(claims)
+        .set({
+          medicareCardNumber: input.medicareCardNumber,
+          medicareIrn: input.medicareIrn,
+          medicareExpiry: input.medicareExpiry,
+          updatedAt: now,
+        })
+        .where(eq(claims.claimId, activeMedicare.claimId))
+      await recordAudit(tx, {
+        practiceId: input.practiceId,
+        userId: input.userId,
+        clientId: input.clientId,
+        eventType: "claim.updated",
+        entityType: "claim",
+        entityId: activeMedicare.claimId,
       })
-      .where(eq(claims.claimId, activeMedicare.claimId))
+    })
     return { claimId: activeMedicare.claimId, created: false }
   }
 
-  const [created] = await db
-    .insert(claims)
-    .values({
+  const created = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(claims)
+      .values({
+        practiceId: input.practiceId,
+        clientId: input.clientId,
+        claimTypeId: medicareType.claimTypeId,
+        medicareCardNumber: input.medicareCardNumber,
+        medicareIrn: input.medicareIrn,
+        medicareExpiry: input.medicareExpiry,
+        isActive: true,
+        updatedAt: now,
+      })
+      .returning({ claimId: claims.claimId })
+    await recordAudit(tx, {
       practiceId: input.practiceId,
+      userId: input.userId,
       clientId: input.clientId,
-      claimTypeId: medicareType.claimTypeId,
-      medicareCardNumber: input.medicareCardNumber,
-      medicareIrn: input.medicareIrn,
-      medicareExpiry: input.medicareExpiry,
-      isActive: true,
-      updatedAt: now,
+      eventType: "claim.created",
+      entityType: "claim",
+      entityId: row.claimId,
     })
-    .returning({ claimId: claims.claimId })
+    return row
+  })
 
   return { claimId: created.claimId, created: true }
 }

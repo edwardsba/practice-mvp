@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
+import { recordAudit } from "@/lib/audit/record"
 import { couldNot } from "@/lib/ui/message-words"
 import {
   assessmentAccessLinks,
@@ -8,7 +9,6 @@ import {
   assessmentInstances,
   assessmentResponses,
   assessmentResults,
-  auditEvents,
 } from "@/db/schema"
 import {
   AgreementStaleError,
@@ -305,8 +305,9 @@ export async function POST(request: Request) {
             assessmentResultId: assessmentResults.assessmentResultId,
           })
 
-        await tx.insert(auditEvents).values({
+        await recordAudit(tx, {
           practiceId: instance.practiceId,
+          userId: null,
           clientId: instance.clientId,
           eventType: "assessment.submitted",
           entityType: "assessment_instance",
@@ -314,8 +315,9 @@ export async function POST(request: Request) {
         })
 
         if (scored) {
-          await tx.insert(auditEvents).values({
+          await recordAudit(tx, {
             practiceId: instance.practiceId,
+            userId: null,
             clientId: instance.clientId,
             eventType: "assessment_result.scored",
             entityType: "assessment_result",

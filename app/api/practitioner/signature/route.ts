@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
 import { practitionerProfiles } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { getPractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { getSignatureAsDataUrl } from "@/lib/practitioner/signature"
@@ -79,15 +80,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: uploadError.message }, { status: 500 })
   }
 
-  await db
-    .update(practitionerProfiles)
-    .set({ signatureImagePath: path, updatedAt: new Date() })
-    .where(
-      eq(
-        practitionerProfiles.practitionerProfileId,
-        context.practitionerProfileId
+  await db.transaction(async (tx) => {
+    await tx
+      .update(practitionerProfiles)
+      .set({ signatureImagePath: path, updatedAt: new Date() })
+      .where(
+        eq(
+          practitionerProfiles.practitionerProfileId,
+          context.practitionerProfileId
+        )
       )
-    )
+    await recordAudit(tx, {
+      practiceId: context.practiceId,
+      userId: context.userId,
+      clientId: null,
+      eventType: "practitioner.signature_updated",
+      entityType: "practitioner",
+      entityId: context.practitionerProfileId,
+    })
+  })
 
   return NextResponse.json({ ok: true, path })
 }

@@ -11,6 +11,7 @@ import { DocumentMenu } from "@/components/shared/document-menu"
 import { SectionCard } from "@/components/shared/section-card"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { clients, sageSrDiagnosticReports } from "@/db/schema"
+import { recordView } from "@/lib/audit/record-opened"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
@@ -102,6 +103,13 @@ export default async function SavedSageSrDiagnosticReportPage({
         context.practitionerProfileId,
       )
     : null
+
+  recordView(context, {
+    clientId,
+    eventType: "report.viewed",
+    entityType: "sage_sr_diagnostic_report",
+    entityId: reportId,
+  })
 
   return (
     <AppShell>

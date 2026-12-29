@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
+import { recordAudit } from "@/lib/audit/record"
 import { couldNot } from "@/lib/ui/message-words"
 import {
   assessmentAccessLinks,
@@ -10,7 +11,6 @@ import {
   assessmentOptions,
   assessmentResponses,
   assessmentResults,
-  auditEvents,
 } from "@/db/schema"
 import { sharedElementsOnly } from "@/lib/assessments/element-scope"
 import {
@@ -302,16 +302,18 @@ export async function POST(request: Request) {
         })
         .returning({ assessmentResultId: assessmentResults.assessmentResultId })
 
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId: instance.practiceId,
+        userId: null,
         clientId: instance.clientId,
         eventType: "assessment.submitted",
         entityType: "assessment_instance",
         entityId: instance.assessmentInstanceId,
       })
 
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId: instance.practiceId,
+        userId: null,
         clientId: instance.clientId,
         eventType: "assessment_result.scored",
         entityType: "assessment_result",

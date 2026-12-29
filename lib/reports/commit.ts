@@ -1,10 +1,12 @@
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 
 import {
-  auditEvents,
   fundingApprovalReportLinks,
+  fundingApprovalTypeReports,
   simpleReports,
 } from "@/db/schema"
+import type { SaveTx } from "@/lib/save-together"
+import { recordAudit } from "@/lib/audit/record"
 import { db } from "@/lib/db"
 import type { ReportSnapshot } from "@/lib/reports/snapshot"
 import type { LetterBodyDoc } from "@/lib/reports/letter-body-types"
@@ -44,24 +46,34 @@ export async function commitReportDraft({
   const now = new Date()
 
   if (existingDraftReportId) {
-    await db
-      .update(simpleReports)
-      .set({
-        reportType: values.reportType,
-        reportTypeId: values.reportTypeId,
-        reportDate: values.reportDate,
-        dateRangeStart: values.dateRangeStart,
-        dateRangeEnd: values.dateRangeEnd,
-        valuesSnapshotJson: values.snapshot,
-        clinicalSummaryText: values.clinicalSummaryText,
-        recommendationsText: values.recommendationsText,
-        letterBodyJson: values.letterBodyJson,
-        recipientType: values.recipientType,
-        fundingApprovalId: values.fundingApprovalId,
-        reportRequirementId: values.reportRequirementId,
-        updatedAt: now,
+    await db.transaction(async (tx) => {
+      await tx
+        .update(simpleReports)
+        .set({
+          reportType: values.reportType,
+          reportTypeId: values.reportTypeId,
+          reportDate: values.reportDate,
+          dateRangeStart: values.dateRangeStart,
+          dateRangeEnd: values.dateRangeEnd,
+          valuesSnapshotJson: values.snapshot,
+          clinicalSummaryText: values.clinicalSummaryText,
+          recommendationsText: values.recommendationsText,
+          letterBodyJson: values.letterBodyJson,
+          recipientType: values.recipientType,
+          fundingApprovalId: values.fundingApprovalId,
+          reportRequirementId: values.reportRequirementId,
+          updatedAt: now,
+        })
+        .where(eq(simpleReports.simpleReportId, existingDraftReportId))
+      await recordAudit(tx, {
+        practiceId,
+        userId,
+        clientId,
+        eventType: "report.updated",
+        entityType: "simple_report",
+        entityId: existingDraftReportId,
       })
-      .where(eq(simpleReports.simpleReportId, existingDraftReportId))
+    })
 
     return { simpleReportId: existingDraftReportId }
   }
@@ -106,7 +118,7 @@ export async function commitReportDraft({
 
     newReportId = inserted.simpleReportId
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId,
       userId,
       clientId,
@@ -176,7 +188,7 @@ export async function commitReportFinalise({
 
       reportId = existingDraftReportId
 
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId,
         userId,
         clientId,
@@ -213,7 +225,7 @@ export async function commitReportFinalise({
 
       reportId = inserted.simpleReportId
 
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId,
         userId,
         clientId,
@@ -222,7 +234,7 @@ export async function commitReportFinalise({
         entityId: inserted.simpleReportId,
       })
 
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId,
         userId,
         clientId,
@@ -243,7 +255,44 @@ export async function commitReportFinalise({
         .set({ simpleReportId: reportId, updatedAt: now })
         .where(eq(fundingApprovalReportLinks.simpleReportId, previousVersionId))
     }
+
+    await linkReportToRequirement(tx, values.reportRequirementId, values.fundingApprovalId, reportId)
   })
 
   return { simpleReportId: reportId! }
+}
+
+/** Ticks off the report an approval asked for, in the same save as finalising it. */
+async function linkReportToRequirement(
+  tx: SaveTx,
+  reportRequirementId: string | null,
+  fundingApprovalId: string | null,
+  simpleReportId: string
+) {
+  if (!reportRequirementId || !fundingApprovalId) return
+
+  const [req] = await tx
+    .select({
+      appointmentNumber: fundingApprovalTypeReports.appointmentNumber,
+    })
+    .from(fundingApprovalTypeReports)
+    .where(
+      eq(fundingApprovalTypeReports.reportRequirementId, reportRequirementId)
+    )
+    .limit(1)
+
+  if (!req) return
+
+  await tx
+    .update(fundingApprovalReportLinks)
+    .set({ simpleReportId, updatedAt: new Date() })
+    .where(
+      and(
+        eq(fundingApprovalReportLinks.fundingApprovalId, fundingApprovalId),
+        eq(
+          fundingApprovalReportLinks.appointmentNumber,
+          req.appointmentNumber
+        )
+      )
+    )
 }

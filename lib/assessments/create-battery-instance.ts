@@ -1,12 +1,12 @@
 import { randomBytes } from "crypto"
 import { and, eq, inArray } from "drizzle-orm"
 
+import { recordAudit } from "@/lib/audit/record"
 import { couldNot, choose } from "@/lib/ui/message-words"
 import {
   assessmentAccessLinks,
   assessmentDefinitions,
   assessmentInstances,
-  auditEvents,
   batteryInstances,
   clients,
 } from "@/db/schema"
@@ -236,7 +236,7 @@ export async function createBatteryInstance(
           })
           .returning({ batteryInstanceId: batteryInstances.batteryInstanceId })
 
-        await tx.insert(auditEvents).values({
+        await recordAudit(tx, {
           practiceId,
           userId: params.userId ?? null,
           clientId,
@@ -245,7 +245,7 @@ export async function createBatteryInstance(
           entityId: battery.batteryInstanceId,
         })
       } else {
-        await tx.insert(auditEvents).values({
+        await recordAudit(tx, {
           practiceId,
           userId: params.userId ?? null,
           clientId,

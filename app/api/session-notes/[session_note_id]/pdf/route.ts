@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 
+import { sendPdf } from "@/lib/pdf/send-pdf"
 import { requirePractitionerContext } from "@/lib/auth"
 import { buildSessionNotePdfData } from "@/lib/session-notes/build-pdf-data"
 import { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
@@ -69,10 +70,10 @@ export async function GET(
     )
   }
 
-  return new NextResponse(new Uint8Array(pdfBuffer), {
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${filename}"`,
-    },
-  })
+  return sendPdf(context, {
+    clientId: note.clientId,
+    eventType: "session_note.pdf_downloaded",
+    entityType: "session_note",
+    entityId: sessionNoteId,
+  }, pdfBuffer, filename)
 }

@@ -14,6 +14,7 @@ import {
   simpleReports,
   treatmentPlans,
 } from "@/db/schema"
+import { recordView } from "@/lib/audit/record-opened"
 import { getClientFundingApprovalsForReport } from "@/lib/actions/funding"
 import { getReportTypes } from "@/lib/actions/report-types"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -210,6 +211,13 @@ export default async function EditReportPage({
       }
     }
   }
+
+  recordView(context, {
+    clientId,
+    eventType: "report.viewed",
+    entityType: "simple_report",
+    entityId: reportId,
+  })
 
   return (
     <AppShell>

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm"
 
-import { assessmentInstances, auditEvents, sessionNotes } from "@/db/schema"
+import { assessmentInstances, sessionNotes } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { db } from "@/lib/db"
 import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
 import { UserMessage } from "@/lib/ui/user-message"
@@ -77,7 +78,7 @@ export async function createSessionNoteVersion({
       client: tx,
     })
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId,
       userId,
       clientId: previous.clientId,

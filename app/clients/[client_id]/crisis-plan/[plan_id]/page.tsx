@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { recordView } from "@/lib/audit/record-opened"
 import { CRISIS_PLAN_STATUS_CONFIG } from "@/lib/status"
 import { formatDate } from "@/lib/dates/format"
 import { SectionCard } from "@/components/shared/section-card"
@@ -65,6 +66,13 @@ export default async function CrisisPlanViewPage({
   const clientRecordName = clientNameOnRecord({
     firstName: client.firstName,
     lastName: client.lastName,
+  })
+
+  recordView(context, {
+    clientId,
+    eventType: "crisis_plan.viewed",
+    entityType: "crisis_plan",
+    entityId: planId,
   })
 
   return (

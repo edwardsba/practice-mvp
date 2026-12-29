@@ -48,7 +48,7 @@ export type ClientDecisionUndoPlan =
   | {
       status: "undo"
       clearDecision: true
-      audit: "intake_item.unlinked" | "intake_item.dismiss_undone" | "history"
+      audit: "intake_item.unlinked" | "intake_item.dismiss_undone"
       restorePrescriber: null | {
         supervisingProfessionalId: string | null
         takingMedication: "yes" | "no" | null
@@ -142,12 +142,10 @@ export function planClientDecisionUndo(snapshot: ClientDecisionUndoSnapshot): Cl
 
 /** One planner for each kind of line that can be undone. A missing kind is a type error. */
 export const undoableLineKinds: Record<"kept" | ClientDecisionRestore["kind"], UndoPlanner> = {
-  kept: (snapshot) => ({
+  kept: () => ({
     status: "undo",
     clearDecision: true,
-    audit: snapshot.fieldKey.startsWith("intake.")
-      ? "intake_item.dismiss_undone"
-      : "intake_item.dismiss_undone",
+    audit: "intake_item.dismiss_undone",
     restorePrescriber: null,
     restoreMainProfessionalId: undefined,
     removeMedicalContactId: null,

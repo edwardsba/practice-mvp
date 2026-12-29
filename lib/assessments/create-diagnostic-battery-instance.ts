@@ -1,12 +1,12 @@
 import { randomBytes } from "crypto"
 import { and, eq } from "drizzle-orm"
 
+import { recordAudit } from "@/lib/audit/record"
 import { couldNot } from "@/lib/ui/message-words"
 import {
   assessmentAccessLinks,
   assessmentDefinitions,
   assessmentInstances,
-  auditEvents,
   clients,
 } from "@/db/schema"
 import {
@@ -220,7 +220,7 @@ export async function createDiagnosticBatteryInstance(
           )
         )
 
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId,
         userId: params.userId ?? null,
         clientId,

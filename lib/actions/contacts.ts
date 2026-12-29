@@ -1,6 +1,7 @@
 "use server"
 
-import { UserMessage } from "@/lib/ui/user-message"
+import { recordAudit } from "@/lib/audit/record"
+import { UserMessage, messageForUser } from "@/lib/ui/user-message"
 import { and, asc, desc, eq, notInArray } from "drizzle-orm"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
@@ -88,7 +89,7 @@ export async function upsertProfession(
   practiceId: string,
   data: { professionId?: string; professionName: string }
 ) {
-  await verifyPracticeId(practiceId)
+  const context = await verifyPracticeId(practiceId)
 
   const professionName = data.professionName.trim()
   if (!professionName) {
@@ -97,26 +98,32 @@ export async function upsertProfession(
 
   const now = new Date()
 
-  if (data.professionId) {
-    await db
-      .update(professions)
-      .set({
-        professionName,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(professions.professionId, data.professionId),
-          eq(professions.practiceId, practiceId)
-        )
-      )
-  } else {
-    await db.insert(professions).values({
+  await db.transaction(async (tx) => {
+    const [saved] = data.professionId
+      ? await tx
+          .update(professions)
+          .set({ professionName, updatedAt: now })
+          .where(
+            and(
+              eq(professions.professionId, data.professionId),
+              eq(professions.practiceId, practiceId)
+            )
+          )
+          .returning({ professionId: professions.professionId })
+      : await tx
+          .insert(professions)
+          .values({ practiceId, professionName, updatedAt: now })
+          .returning({ professionId: professions.professionId })
+    if (!saved) return
+    await recordAudit(tx, {
       practiceId,
-      professionName,
-      updatedAt: now,
+      userId: context.userId,
+      clientId: null,
+      eventType: data.professionId ? "profession.updated" : "profession.created",
+      entityType: "profession",
+      entityId: saved.professionId,
     })
-  }
+  })
 
   revalidatePath("/settings/professions")
   return { success: true as const }
@@ -397,7 +404,7 @@ export async function upsertProfessionalOrganisation(
     website?: string | null
   }
 ) {
-  await verifyPracticeId(practiceId)
+  const context = await verifyPracticeId(practiceId)
 
   const organisationName = data.organisationName.trim()
   if (!organisationName) {
@@ -420,37 +427,44 @@ export async function upsertProfessionalOrganisation(
     updatedAt: now,
   }
 
-  if (data.organisationId) {
-    await db
-      .update(professionalOrganisations)
-      .set(values)
-      .where(
-        and(
-          eq(professionalOrganisations.organisationId, data.organisationId),
-          eq(professionalOrganisations.practiceId, practiceId)
-        )
-      )
-
-    revalidatePath("/contacts/organisations")
-    revalidatePath(`/contacts/organisations/${data.organisationId}`)
-    return { organisationId: data.organisationId }
-  }
-
-  const [created] = await db
-    .insert(professionalOrganisations)
-    .values({
+  const organisationId = await db.transaction(async (tx) => {
+    const [saved] = data.organisationId
+      ? await tx
+          .update(professionalOrganisations)
+          .set(values)
+          .where(
+            and(
+              eq(professionalOrganisations.organisationId, data.organisationId),
+              eq(professionalOrganisations.practiceId, practiceId)
+            )
+          )
+          .returning({ organisationId: professionalOrganisations.organisationId })
+      : await tx
+          .insert(professionalOrganisations)
+          .values({ practiceId, ...values })
+          .returning({ organisationId: professionalOrganisations.organisationId })
+    if (!saved) throw new UserMessage("Organisation not found.")
+    await recordAudit(tx, {
       practiceId,
-      ...values,
+      userId: context.userId,
+      clientId: null,
+      eventType: data.organisationId ? "organisation.updated" : "organisation.created",
+      entityType: "organisation",
+      entityId: saved.organisationId,
     })
-    .returning({
-      organisationId: professionalOrganisations.organisationId,
-    })
+    return saved.organisationId
+  })
 
   revalidatePath("/contacts/organisations")
-  return { organisationId: created.organisationId }
+  revalidatePath(`/contacts/organisations/${organisationId}`)
+  return { organisationId }
 }
 
+type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+/** Part of saving a professional, which is what the audit log records. */
 async function syncOrganisationLinks(
+  tx: DbTransaction,
   professionalId: string,
   links: OrganisationLinkInput[]
 ) {
@@ -460,7 +474,7 @@ async function syncOrganisationLinks(
     .filter((id): id is string => Boolean(id))
 
   if (keptLinkIds.length > 0) {
-    await db
+    await tx
       .delete(professionalOrganisationLinks)
       .where(
         and(
@@ -469,7 +483,7 @@ async function syncOrganisationLinks(
         )
       )
   } else {
-    await db
+    await tx
       .delete(professionalOrganisationLinks)
       .where(eq(professionalOrganisationLinks.professionalId, professionalId))
   }
@@ -485,12 +499,12 @@ async function syncOrganisationLinks(
     }
 
     if (link.linkId) {
-      await db
+      await tx
         .update(professionalOrganisationLinks)
         .set(linkValues)
         .where(eq(professionalOrganisationLinks.linkId, link.linkId))
     } else {
-      await db.insert(professionalOrganisationLinks).values({
+      await tx.insert(professionalOrganisationLinks).values({
         professionalId,
         ...linkValues,
       })
@@ -509,7 +523,7 @@ export async function upsertProfessional(
     organisationLinks: OrganisationLinkInput[]
   }
 ) {
-  await verifyPracticeId(practiceId)
+  const context = await verifyPracticeId(practiceId)
 
   const firstName = data.firstName.trim()
   const lastName = data.lastName.trim()
@@ -526,35 +540,38 @@ export async function upsertProfessional(
     updatedAt: now,
   }
 
-  let professionalId = data.professionalId
-
-  if (professionalId) {
-    await db
-      .update(professionals)
-      .set(values)
-      .where(
-        and(
-          eq(professionals.professionalId, professionalId),
-          eq(professionals.practiceId, practiceId)
-        )
-      )
-  } else {
-    const [created] = await db
-      .insert(professionals)
-      .values({
-        practiceId,
-        ...values,
-      })
-      .returning({ professionalId: professionals.professionalId })
-
-    professionalId = created.professionalId
-  }
-
-  await syncOrganisationLinks(professionalId!, data.organisationLinks)
+  const professionalId = await db.transaction(async (tx) => {
+    const [saved] = data.professionalId
+      ? await tx
+          .update(professionals)
+          .set(values)
+          .where(
+            and(
+              eq(professionals.professionalId, data.professionalId),
+              eq(professionals.practiceId, practiceId)
+            )
+          )
+          .returning({ professionalId: professionals.professionalId })
+      : await tx
+          .insert(professionals)
+          .values({ practiceId, ...values })
+          .returning({ professionalId: professionals.professionalId })
+    if (!saved) throw new UserMessage("Professional not found.")
+    await syncOrganisationLinks(tx, saved.professionalId, data.organisationLinks)
+    await recordAudit(tx, {
+      practiceId,
+      userId: context.userId,
+      clientId: null,
+      eventType: data.professionalId ? "professional.updated" : "professional.created",
+      entityType: "professional",
+      entityId: saved.professionalId,
+    })
+    return saved.professionalId
+  })
 
   revalidatePath("/contacts/professionals")
   revalidatePath(`/contacts/professionals/${professionalId}`)
-  return { professionalId: professionalId! }
+  return { professionalId }
 }
 
 export async function saveProfessionalOrganisationAction(
@@ -587,8 +604,8 @@ export async function saveProfessionalOrganisationAction(
     }
 
     savedOrganisationId = result.organisationId
-  } catch {
-    return { error: couldNot("save", "the organisation") }
+  } catch (error) {
+    return { error: messageForUser(error, couldNot("save", "the organisation")) }
   }
 
   if (formData.get("stay_on_page") === "1") {
@@ -661,8 +678,8 @@ export async function saveProfessionalAction(
     }
 
     savedProfessionalId = result.professionalId
-  } catch {
-    return { error: couldNot("save", "the professional") }
+  } catch (error) {
+    return { error: messageForUser(error, couldNot("save", "the professional")) }
   }
 
   if (formData.get("stay_on_page") === "1") {

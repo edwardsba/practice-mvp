@@ -3,13 +3,13 @@ import "server-only"
 import { and, eq } from "drizzle-orm"
 
 import {
-  auditEvents,
   clientBackgrounds,
   clientEventRecords,
   clientMedicalContacts,
   clients,
   professionals,
 } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { toEvent } from "@/lib/client-background/map"
 import { sanitizeMedicationSupervision } from "@/lib/client-background/medication"
 import { db } from "@/lib/db"
@@ -121,7 +121,7 @@ export async function ensureMedicalContact(input: {
 
     medicalContactId = created.medicalContactId
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId: input.practiceId,
       userId: input.userId,
       clientId: input.clientId,
@@ -170,7 +170,7 @@ export async function setMainMedicalContact(input: {
       .set({ isMain: true, updatedAt: now })
       .where(eq(clientMedicalContacts.medicalContactId, input.medicalContactId))
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId: input.practiceId,
       userId: input.userId,
       clientId: input.clientId,
@@ -227,7 +227,7 @@ export async function updateMedicalContact(input: {
       })
       .where(eq(clientMedicalContacts.medicalContactId, input.medicalContactId))
 
-    await tx.insert(auditEvents).values({
+    await recordAudit(tx, {
       practiceId: input.practiceId,
       userId: input.userId,
       clientId: input.clientId,

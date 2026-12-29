@@ -20,6 +20,31 @@ export const ASSESSMENT_TEMPLATE_LABELS: Record<AssessmentTemplate, string> = {
   imported: "Imported",
 }
 
+/**
+ * Whether a result shows the assessment's instructions (AT-28). The type
+ * decides, never the assessment: a questionnaire's answers need its question.
+ */
+const RESULT_SHOWS_INSTRUCTIONS: Record<AssessmentTemplate, boolean> = {
+  questionnaire: true,
+  practitioner_assessment: false,
+  client_form: false,
+  imported: false,
+}
+
+function isAssessmentTemplate(template: string): template is AssessmentTemplate {
+  return (ASSESSMENT_TEMPLATES as readonly string[]).includes(template)
+}
+
+/** The instructions a result shows, or null when its type doesn't show them. */
+export function resultInstructionsOf(def: {
+  template: string
+  instructions: string | null | undefined
+}): string | null {
+  if (!isAssessmentTemplate(def.template)) return null
+  if (!RESULT_SHOWS_INSTRUCTIONS[def.template]) return null
+  return def.instructions?.trim() || null
+}
+
 export type AssessmentNameSource = {
   nickname: string
   formalName: string
@@ -61,13 +86,5 @@ export function clientFacingNameOf(
 }
 
 export function templateLabelOf(template: string): string {
-  if (
-    template === "questionnaire" ||
-    template === "practitioner_assessment" ||
-    template === "client_form" ||
-    template === "imported"
-  ) {
-    return ASSESSMENT_TEMPLATE_LABELS[template]
-  }
-  return template
+  return isAssessmentTemplate(template) ? ASSESSMENT_TEMPLATE_LABELS[template] : template
 }

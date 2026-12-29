@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
+import { recordEvent } from "@/lib/audit/record-opened"
 import { couldNot, choose } from "@/lib/ui/message-words"
 import {
   assessmentAccessLinks,
-  auditEvents,
   clients,
   communications,
 } from "@/db/schema"
@@ -237,7 +237,7 @@ export async function POST(request: Request) {
   })
 
   if (ASSESSMENT_LINK_TEMPLATE_TYPES.includes(templateType)) {
-    await db.insert(auditEvents).values({
+    await recordEvent({
       practiceId: context.practiceId,
       userId: context.userId,
       clientId: resolvedClientId,
@@ -246,13 +246,14 @@ export async function POST(request: Request) {
       entityId: resolvedAssessmentAccessLinkId!,
     })
   } else {
-    await db.insert(auditEvents).values({
+    await recordEvent({
       practiceId: context.practiceId,
       userId: context.userId,
       clientId: resolvedClientId,
       eventType: "email.sent",
-      entityType: "communication",
-      entityId: communicationId ?? resolvedClientId,
+      ...(communicationId
+        ? { entityType: "communication", entityId: communicationId }
+        : { entityType: "client", entityId: resolvedClientId }),
     })
   }
 

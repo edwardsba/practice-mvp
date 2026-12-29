@@ -15,7 +15,7 @@ import {
   buildAnswerSections,
   type AnswerSection,
 } from "@/lib/assessments/answer-rows"
-import { formalNameOf, nicknameOf } from "@/lib/assessments/assessment-names"
+import { formalNameOf, nicknameOf, resultInstructionsOf } from "@/lib/assessments/assessment-names"
 import type { ResultCompletedBy } from "@/lib/assessments/completed-by-label"
 import { answersFromResponseRows } from "@/lib/assessments/form-rules"
 import { getFunctionalImpairmentLabelForResult } from "@/lib/assessments/impairment"
@@ -52,6 +52,8 @@ export type ResultPageData = {
   editHref: string | null
   sessionNote: { sessionNoteId: string; sessionDate: string | null } | null
   summary: ResultSummaryLine[]
+  /** Null when this type of assessment doesn't show them, or it has none (AT-28). */
+  instructions: string | null
   sections: AnswerSection[]
 }
 
@@ -74,6 +76,7 @@ export async function loadResultPage(params: {
       nickname: assessmentDefinitions.nickname,
       formalName: assessmentDefinitions.formalName,
       template: assessmentDefinitions.template,
+      instructions: assessmentDefinitions.instructions,
       assessmentCode: assessmentDefinitions.assessmentCode,
       clientCompletable: assessmentDefinitions.clientCompletable,
       practitionerCompletable: assessmentDefinitions.practitionerCompletable,
@@ -223,6 +226,7 @@ export async function loadResultPage(params: {
       ? { sessionNoteId: result.sessionNoteId, sessionDate: result.sessionDate }
       : null,
     summary: resultSummaryLines(result.assessmentCode, answers, elements, extras),
+    instructions: resultInstructionsOf(result),
     sections: [
       ...storedResultSections(result.assessmentCode, result.structuredScore),
       ...(elements.length > 0 ? buildAnswerSections(elements, answers) : []),

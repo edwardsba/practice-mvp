@@ -9,16 +9,13 @@ import {
   assessmentInstances,
   assessmentResults,
   appointments,
-  auditEvents,
   clients,
-  fundingApprovalReportLinks,
   fundingApprovalTypeReports,
   fundingApprovalTypes,
   fundingApprovals,
   practitionerProfiles,
   practices,
   sessionNotes,
-  simpleReports,
   treatmentPlans,
 } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -755,40 +752,4 @@ export async function buildSnapshot(
     crisisPlanDate,
     selectedAppointmentIds,
   }
-}
-
-type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
-
-export async function linkReportToRequirement(
-  tx: DbTransaction,
-  reportRequirementId: string | null,
-  fundingApprovalId: string | null,
-  simpleReportId: string
-) {
-  if (!reportRequirementId || !fundingApprovalId) return
-
-  const [req] = await tx
-    .select({
-      appointmentNumber: fundingApprovalTypeReports.appointmentNumber,
-    })
-    .from(fundingApprovalTypeReports)
-    .where(
-      eq(fundingApprovalTypeReports.reportRequirementId, reportRequirementId)
-    )
-    .limit(1)
-
-  if (!req) return
-
-  await tx
-    .update(fundingApprovalReportLinks)
-    .set({ simpleReportId, updatedAt: new Date() })
-    .where(
-      and(
-        eq(fundingApprovalReportLinks.fundingApprovalId, fundingApprovalId),
-        eq(
-          fundingApprovalReportLinks.appointmentNumber,
-          req.appointmentNumber
-        )
-      )
-    )
 }

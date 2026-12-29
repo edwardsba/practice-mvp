@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { clients } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { requirePractitionerContext } from "@/lib/auth"
 import { loadClientBackground } from "@/lib/client-background/load"
 import { emptyIdentity } from "@/lib/client-background/types"
@@ -73,25 +74,36 @@ export async function createClient(
     return { error: parsed.error }
   }
 
-  const [created] = await db
-    .insert(clients)
-    .values({
+  const created = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(clients)
+      .values({
+        practiceId: context.practiceId,
+        firstName: parsed.firstName,
+        lastName: parsed.lastName,
+        preferredName: parsed.preferredName,
+        email: parsed.email,
+        phone: parsed.phone,
+        dateOfBirth: parsed.dateOfBirth,
+        address: parsed.address,
+        commsOptOut: parsed.commsOptOut,
+        reminderOptOut: parsed.reminderOptOut,
+        preSessionOptOut: parsed.preSessionOptOut,
+        postSessionOptOut: parsed.postSessionOptOut,
+        adminCommsOptOut: parsed.adminCommsOptOut,
+        onlineBookingPermitted: parsed.onlineBookingPermitted,
+      })
+      .returning({ clientId: clients.clientId })
+    await recordAudit(tx, {
       practiceId: context.practiceId,
-      firstName: parsed.firstName,
-      lastName: parsed.lastName,
-      preferredName: parsed.preferredName,
-      email: parsed.email,
-      phone: parsed.phone,
-      dateOfBirth: parsed.dateOfBirth,
-      address: parsed.address,
-      commsOptOut: parsed.commsOptOut,
-      reminderOptOut: parsed.reminderOptOut,
-      preSessionOptOut: parsed.preSessionOptOut,
-      postSessionOptOut: parsed.postSessionOptOut,
-      adminCommsOptOut: parsed.adminCommsOptOut,
-      onlineBookingPermitted: parsed.onlineBookingPermitted,
+      userId: context.userId,
+      clientId: row.clientId,
+      eventType: "client.created",
+      entityType: "client",
+      entityId: row.clientId,
     })
-    .returning({ clientId: clients.clientId })
+    return row
+  })
 
   revalidatePath("/clients")
   return { success: true, clientId: created.clientId }

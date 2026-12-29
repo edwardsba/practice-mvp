@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm"
 
-import { appointments, auditEvents, clients } from "@/db/schema"
+import { appointments, clients } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { clientNameToGreet } from "@/lib/clients/client-name"
 import { batteryCodesFromTreatmentPlan } from "@/lib/assessments/battery-defaults"
 import { createBatteryInstance } from "@/lib/assessments/create-battery-instance"
@@ -263,7 +264,7 @@ export async function sendBatteryEmailWithDraft(
         .set({ preSessionBatterySentAt: now, updatedAt: now })
         .where(eq(appointments.appointmentId, row.appointmentId))
 
-      await tx.insert(auditEvents).values({
+      await recordAudit(tx, {
         practiceId: row.practiceId,
         userId,
         clientId: row.clientId,

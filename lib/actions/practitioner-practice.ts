@@ -4,6 +4,7 @@ import { and, asc, eq, inArray } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
+import { recordAudit } from "@/lib/audit/record"
 import { couldNot, choose } from "@/lib/ui/message-words"
 import {
   practitionerAvailabilityBlocks,
@@ -239,6 +240,7 @@ export async function upsertAvailabilityBlocks(
   membershipId: string,
   blocks: AvailabilityBlockInput[]
 ) {
+  const context = await requirePractitionerContext()
   const membership = await verifyMembershipOwnership(membershipId)
   if (!membership) {
     return { error: "Membership not found." }
@@ -269,6 +271,14 @@ export async function upsertAvailabilityBlocks(
         }))
       )
     }
+    await recordAudit(tx, {
+      practiceId: context.practiceId,
+      userId: context.userId,
+      clientId: null,
+      eventType: "membership.hours_updated",
+      entityType: "membership",
+      entityId: membershipId,
+    })
   })
 
   revalidatePath("/practitioner")
@@ -302,14 +312,24 @@ export async function upsertMembership(
         return { error: "Membership not found." }
       }
 
-      await db
-        .update(practitionerPracticeMemberships)
-        .set({
-          role,
-          medicareProviderNumber,
-          updatedAt: now,
+      await db.transaction(async (tx) => {
+        await tx
+          .update(practitionerPracticeMemberships)
+          .set({
+            role,
+            medicareProviderNumber,
+            updatedAt: now,
+          })
+          .where(eq(practitionerPracticeMemberships.membershipId, membershipId))
+        await recordAudit(tx, {
+          practiceId: context.practiceId,
+          userId: context.userId,
+          clientId: null,
+          eventType: "membership.updated",
+          entityType: "membership",
+          entityId: membershipId,
         })
-        .where(eq(practitionerPracticeMemberships.membershipId, membershipId))
+      })
     } else {
       if (!practiceId) {
         return { error: choose("a practice") }
@@ -346,20 +366,29 @@ export async function upsertMembership(
         return { error: "You are already linked to this practice." }
       }
 
-      const [created] = await db
-        .insert(practitionerPracticeMemberships)
-        .values({
-          practitionerProfileId: context.practitionerProfileId,
-          practiceId,
-          role,
-          medicareProviderNumber,
-          updatedAt: now,
+      savedMembershipId = await db.transaction(async (tx) => {
+        const [created] = await tx
+          .insert(practitionerPracticeMemberships)
+          .values({
+            practitionerProfileId: context.practitionerProfileId,
+            practiceId,
+            role,
+            medicareProviderNumber,
+            updatedAt: now,
+          })
+          .returning({
+            membershipId: practitionerPracticeMemberships.membershipId,
+          })
+        await recordAudit(tx, {
+          practiceId: context.practiceId,
+          userId: context.userId,
+          clientId: null,
+          eventType: "membership.created",
+          entityType: "membership",
+          entityId: created.membershipId,
         })
-        .returning({
-          membershipId: practitionerPracticeMemberships.membershipId,
-        })
-
-      savedMembershipId = created.membershipId
+        return created.membershipId
+      })
     }
 
     if (!savedMembershipId) {

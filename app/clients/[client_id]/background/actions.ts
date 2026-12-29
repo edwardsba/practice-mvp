@@ -254,6 +254,7 @@ export async function saveMedicareInterviewAction(
   const result = await saveMedicareClaimDetails({
     clientId,
     practiceId: context.practiceId,
+    userId: context.userId,
     medicareCardNumber,
     medicareIrn,
     medicareExpiry,

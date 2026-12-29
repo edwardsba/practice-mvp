@@ -4,9 +4,10 @@ import { randomUUID } from "node:crypto"
 
 import { and, desc, eq, inArray, isNull } from "drizzle-orm"
 
+import { saveTogether } from "@/lib/save-together"
+import { recordAudit } from "@/lib/audit/record"
 import { answersChangedReload, couldNot } from "@/lib/ui/message-words"
 import {
-  auditEvents,
   assessmentDefinitions,
   assessmentInstances,
   assessmentResults,
@@ -135,7 +136,6 @@ import { loadLatestBackgroundSelfReport } from "@/lib/client-background/load"
 import { sanitizeMedicationSupervision } from "@/lib/client-background/medication"
 import {
   demographicsFromStored,
-  sanitizeClientRelationshipStatus,
   sanitizeEducation,
   sanitizeEvent,
   sanitizeIdentity,
@@ -180,20 +180,6 @@ async function assertClient(clientId: string, practiceId: string) {
   return client ?? null
 }
 
-async function writeAudit(
-  tx: Tx,
-  input: {
-    practiceId: string
-    userId: string
-    clientId: string
-    eventType: string
-    entityType: string
-    entityId: string
-  }
-) {
-  await tx.insert(auditEvents).values(input)
-}
-
 async function nextRelationshipOrder(tx: Tx, clientId: string, practiceId: string) {
   const rows = await tx
     .select({ displayOrder: clientRelationshipRecords.displayOrder })
@@ -222,7 +208,7 @@ async function nextEventOrder(tx: Tx, clientId: string, practiceId: string, even
 }
 
 
-async function writeClientRelationshipStatus(
+export async function writeClientRelationshipStatus(
   tx: Tx,
   input: WriteContext & ClientRelationshipStatusValue
 ): Promise<ClientRelationshipStatusValue> {
@@ -265,7 +251,7 @@ async function writeClientRelationshipStatus(
       .where(eq(clientBackgrounds.clientBackgroundId, existing.clientBackgroundId))
   }
 
-  await writeAudit(tx, {
+  await recordAudit(tx, {
     practiceId: input.practiceId,
     userId: input.userId,
     clientId: input.clientId,
@@ -304,7 +290,7 @@ export async function ensureFamilyOfOrigin(input: {
   if (!client) return { error: "Client was not found." }
 
   try {
-    await db.transaction(async (tx) => {
+    await saveTogether(async (tx) => {
       const parents = await tx
         .select()
         .from(clientRelationshipRecords)
@@ -338,7 +324,7 @@ export async function ensureFamilyOfOrigin(input: {
             displayOrder,
           })
           .returning()
-        await writeAudit(tx, {
+        await recordAudit(tx, {
           practiceId: input.practiceId,
           userId: input.userId,
           clientId: input.clientId,
@@ -374,7 +360,7 @@ export async function ensureFamilyOfOrigin(input: {
           })
           .returning()
         biologicalId = createdBlock.relationshipBlockId
-        await writeAudit(tx, {
+        await recordAudit(tx, {
           practiceId: input.practiceId,
           userId: input.userId,
           clientId: input.clientId,
@@ -394,6 +380,16 @@ export async function ensureFamilyOfOrigin(input: {
             updatedAt: new Date(),
           })
           .where(eq(clientRelationshipRecords.relationshipRecordId, person.relationshipRecordId))
+        // A parent made just now is already recorded as created.
+        if (!parents.includes(person)) continue
+        await recordAudit(tx, {
+          practiceId: input.practiceId,
+          userId: input.userId,
+          clientId: input.clientId,
+          eventType: "client_relationship.moved",
+          entityType: "client_relationship",
+          entityId: person.relationshipRecordId,
+        })
       }
     })
     return {}
@@ -451,7 +447,7 @@ async function upsertBackgroundColumnInTx(
       .where(eq(clientBackgrounds.clientBackgroundId, existing.clientBackgroundId))
   }
 
-  await writeAudit(tx, {
+  await recordAudit(tx, {
     practiceId,
     userId,
     clientId,
@@ -565,7 +561,7 @@ export async function savePersonalDetails(input: {
   }
 
   try {
-    const identity = await db.transaction(async (tx) => {
+    const identity = await saveTogether(async (tx) => {
       const now = new Date()
       await tx
         .update(clients)
@@ -592,7 +588,7 @@ export async function savePersonalDetails(input: {
           )
         )
 
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -758,30 +754,6 @@ export async function saveOccupation(
     return { ...result, occupation }
   } catch {
     return { error: couldNot("save", "the occupation details") }
-  }
-}
-
-export async function saveClientRelationshipStatus(input: {
-  clientId: string
-  practiceId: string
-  userId: string
-  relationshipStatus: unknown
-}): Promise<{ error?: string } & Partial<ClientRelationshipStatusValue>> {
-  const client = await assertClient(input.clientId, input.practiceId)
-  if (!client) return { error: "Client was not found." }
-  const status = sanitizeClientRelationshipStatus(input.relationshipStatus)
-  try {
-    const saved = await db.transaction((tx) =>
-      writeClientRelationshipStatus(tx, {
-        clientId: input.clientId,
-        practiceId: input.practiceId,
-        userId: input.userId,
-        ...status,
-      })
-    )
-    return { error: undefined, ...saved }
-  } catch {
-    return { error: couldNot("save", "the relationship status") }
   }
 }
 
@@ -965,7 +937,7 @@ export async function createEvent(input: {
   const parsed = sanitizeEvent(input.event)
 
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const linkError = await conditionLinkError(tx, input.clientId, input.practiceId, parsed)
       if (linkError) return { error: linkError }
       const grouped = await withConditionGroup(tx, input.clientId, input.practiceId, parsed)
@@ -982,7 +954,7 @@ export async function createEvent(input: {
       if (isTreatmentEvent(draft.eventType)) {
         await syncIssueTreatmentAnswer(tx, input.clientId, input.practiceId, draft.conditionGroupId)
       }
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1009,7 +981,7 @@ export async function updateEvent(input: {
   if (!draft.eventRecordId) return { error: "That entry was not found." }
 
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const [existing] = await tx
         .select()
         .from(clientEventRecords)
@@ -1043,7 +1015,7 @@ export async function updateEvent(input: {
         await syncIssueTreatmentAnswer(tx, input.clientId, input.practiceId, grouped.conditionGroupId)
       }
 
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1068,7 +1040,7 @@ export async function deleteEvent(input: {
   if (!client) return { error: "Client was not found." }
 
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const [existing] = await tx
         .select()
         .from(clientEventRecords)
@@ -1082,7 +1054,7 @@ export async function deleteEvent(input: {
         .limit(1)
       if (!existing) return { error: "That entry was not found." }
 
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1167,7 +1139,7 @@ export async function createHistoryIssue(input: {
           displayOrder: parsed.displayOrder,
         })
         .returning()
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1214,7 +1186,7 @@ export async function createHistoryIssue(input: {
           })
           .returning()
         event = toEvent(createdEvent)
-        await writeAudit(tx, {
+        await recordAudit(tx, {
           practiceId: input.practiceId,
           userId: input.userId,
           clientId: input.clientId,
@@ -1291,7 +1263,7 @@ export async function deleteHistoryIssue(input: {
           .set({ parentEventId: null, updatedAt: new Date() })
           .where(inArray(clientEventRecords.parentEventId, eventIds))
         for (const eventRecordId of eventIds) {
-          await writeAudit(tx, {
+          await recordAudit(tx, {
             practiceId: input.practiceId,
             userId: input.userId,
             clientId: input.clientId,
@@ -1305,7 +1277,7 @@ export async function deleteHistoryIssue(input: {
           .where(inArray(clientEventRecords.eventRecordId, eventIds))
       }
 
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1334,7 +1306,7 @@ export async function updateHistoryIssue(input: {
   const parsed = sanitizeHistoryIssue(input.issue)
   if (!parsed.issueId) return { error: "That issue was not found." }
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const [existing] = await tx
         .select()
         .from(clientHistoryIssues)
@@ -1365,7 +1337,7 @@ export async function updateHistoryIssue(input: {
         })
         .where(eq(clientHistoryIssues.issueId, existing.issueId))
         .returning()
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1459,7 +1431,7 @@ export async function startBackgroundInterview(input: {
   if (existing) return { interviewId: existing.clientBackgroundInterviewId }
 
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const answersJson = await latestCompletedAnswers(tx, input.clientId, input.practiceId)
       const [created] = await tx
         .insert(clientBackgroundInterviews)
@@ -1472,7 +1444,7 @@ export async function startBackgroundInterview(input: {
           answersJson,
         })
         .returning({ clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId })
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1489,14 +1461,15 @@ export async function startBackgroundInterview(input: {
   }
 }
 
+/** The interview's relationship answers, copied to the background in the same save. */
 async function writeBlockAnswerMirrors(
-  clientId: string,
-  practiceId: string,
+  tx: Tx,
+  { clientId, practiceId }: { clientId: string; practiceId: string },
   answers: InterviewAnswersJson
 ) {
   const mirrors = blockAnswersFromInterview(answers)
   if (Object.keys(mirrors).length === 0) return
-  const [existing] = await db
+  const [existing] = await tx
     .select({
       id: clientBackgrounds.clientBackgroundId,
       practiceId: clientBackgrounds.practiceId,
@@ -1522,14 +1495,14 @@ async function writeBlockAnswerMirrors(
   if (mirrors.caregiverArrangements) next.caregiverArrangements = mirrors.caregiverArrangements
 
   if (!existing) {
-    await db.insert(clientBackgrounds).values({
+    await tx.insert(clientBackgrounds).values({
       clientId,
       practiceId,
       ...next,
     })
     return
   }
-  await db.update(clientBackgrounds).set(next).where(eq(clientBackgrounds.clientBackgroundId, existing.id))
+  await tx.update(clientBackgrounds).set(next).where(eq(clientBackgrounds.clientBackgroundId, existing.id))
 }
 
 async function assertPerRecordContactBelongsToClient(input: {
@@ -1591,7 +1564,7 @@ export async function saveInterviewItemAnswer(input: {
   })
   if (!ownership.ok) return { error: ownership.error }
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const [existing] = await tx
         .select({
           clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId,
@@ -1622,7 +1595,7 @@ export async function saveInterviewItemAnswer(input: {
           updatedAt: new Date(),
         })
         .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, existing.clientBackgroundInterviewId))
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1630,12 +1603,8 @@ export async function saveInterviewItemAnswer(input: {
         entityType: "client_background_interview",
         entityId: existing.clientBackgroundInterviewId,
       })
+      await writeBlockAnswerMirrors(tx, input, answers)
       return { answers, screening }
-    }).then(async (result) => {
-      if (result.answers) {
-        await writeBlockAnswerMirrors(input.clientId, input.practiceId, result.answers)
-      }
-      return result
     })
   } catch {
     return { error: couldNot("save", "the interview answer") }
@@ -1652,7 +1621,7 @@ export async function saveInterviewAnswersBulk(input: {
   if (!client) return { error: "Client was not found." }
   const supplied = sanitizeInterviewAnswers(input.answers)
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const [existing] = await tx
         .select({
           clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId,
@@ -1692,7 +1661,7 @@ export async function saveInterviewAnswersBulk(input: {
           updatedAt: new Date(),
         })
         .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, existing.clientBackgroundInterviewId))
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1700,12 +1669,8 @@ export async function saveInterviewAnswersBulk(input: {
         entityType: "client_background_interview",
         entityId: existing.clientBackgroundInterviewId,
       })
+      await writeBlockAnswerMirrors(tx, input, answers)
       return { answers, screening }
-    }).then(async (result) => {
-      if (result.answers) {
-        await writeBlockAnswerMirrors(input.clientId, input.practiceId, result.answers)
-      }
-      return result
     })
   } catch {
     return { error: couldNot("save", "the interview answers") }
@@ -1722,7 +1687,7 @@ export async function saveInterviewScreening(input: {
   if (!client) return { error: "Client was not found." }
   const screening = sanitizeScreening(input.screening)
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const [existing] = await tx
         .select({ clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId })
         .from(clientBackgroundInterviews)
@@ -1739,7 +1704,7 @@ export async function saveInterviewScreening(input: {
         .update(clientBackgroundInterviews)
         .set({ screeningJson: screening, updatedAt: new Date() })
         .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, existing.clientBackgroundInterviewId))
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -1825,7 +1790,7 @@ export async function confirmInterviewSection(input: {
       ])
     : [null, null, null]
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const [existing] = await tx
         .select({
           clientBackgroundInterviewId: clientBackgroundInterviews.clientBackgroundInterviewId,
@@ -1876,7 +1841,8 @@ export async function confirmInterviewSection(input: {
           ? await loadStressorsResultById(
               existingInterviewResultId,
               input.clientId,
-              input.practiceId
+              input.practiceId,
+              tx
             )
           : null
         const baseAnswers =
@@ -2188,7 +2154,7 @@ export async function confirmInterviewSection(input: {
           updatedAt: new Date(),
         })
         .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, existing.clientBackgroundInterviewId))
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -2196,6 +2162,7 @@ export async function confirmInterviewSection(input: {
         entityType: "client_background_interview",
         entityId: existing.clientBackgroundInterviewId,
       })
+      await writeBlockAnswerMirrors(tx, input, confirmed.answers)
       return {
         answers: confirmed.answers,
         screening,
@@ -2204,11 +2171,6 @@ export async function confirmInterviewSection(input: {
           ? { latestStressors: savedLatestStressors }
           : {}),
       }
-    }).then(async (result) => {
-      if ("answers" in result && result.answers) {
-        await writeBlockAnswerMirrors(input.clientId, input.practiceId, result.answers)
-      }
-      return result
     })
   } catch {
     return { error: couldNot("confirm", "the interview section") }
@@ -2290,7 +2252,7 @@ export async function decideInterviewClientAnswer(input: {
   const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
   if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const interview = await inProgressInterviewInTx(tx, input.clientId, input.practiceId)
       if (!interview) return { error: "There is no background interview in progress." }
       const decided = decideClientField({
@@ -2310,7 +2272,7 @@ export async function decideInterviewClientAnswer(input: {
         .update(clientBackgroundInterviews)
         .set({ answersJson: decided.answers, updatedAt: new Date() })
         .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, interview.clientBackgroundInterviewId))
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -2352,8 +2314,7 @@ export async function acceptInterviewClientChangesAndConfirm(input: {
   const confirmFile = await loadInterviewConfirmFile(input.clientId, input.practiceId)
   if (!confirmFile) return { error: "Client was not found." }
   try {
-    return await db
-      .transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
         const interview = await inProgressInterviewInTx(tx, input.clientId, input.practiceId)
         if (!interview) return { error: "There is no background interview in progress." }
         const family = await loadFamily(tx, input.clientId, input.practiceId)
@@ -2394,20 +2355,15 @@ export async function acceptInterviewClientChangesAndConfirm(input: {
           practiceId: input.practiceId,
           userId: input.userId,
           clientId: input.clientId,
-          entityType: "client_background_interview",
+          entityType: "client_background_interview" as const,
           entityId: interview.clientBackgroundInterviewId,
         }
         if (accepted.appliedFieldKeys.length > 0) {
-          await writeAudit(tx, { ...audit, eventType: "client_background_interview.client_changes_accepted" })
+          await recordAudit(tx, { ...audit, eventType: "client_background_interview.client_changes_accepted" })
         }
-        await writeAudit(tx, { ...audit, eventType: "client_background_interview.section_confirmed" })
+        await recordAudit(tx, { ...audit, eventType: "client_background_interview.section_confirmed" })
+        await writeBlockAnswerMirrors(tx, input, accepted.answers)
         return { answers: accepted.answers, screening, demographics: changed }
-      })
-      .then(async (result) => {
-        if (result.answers) {
-          await writeBlockAnswerMirrors(input.clientId, input.practiceId, result.answers)
-        }
-        return result
       })
   } catch {
     return { error: couldNot("confirm", "the interview section") }
@@ -2489,7 +2445,7 @@ export async function acceptSection5ClientChangesAndConfirm(input: {
     }
 
     const screening = mergeScreeningMirror(sanitizeScreening(interview.screeningJson), prepared.answers)
-    await db.transaction(async (tx) => {
+    await saveTogether(async (tx) => {
       await tx
         .update(clientBackgroundInterviews)
         .set({ answersJson: prepared.answers, screeningJson: screening, updatedAt: new Date() })
@@ -2500,16 +2456,16 @@ export async function acceptSection5ClientChangesAndConfirm(input: {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
-        entityType: "client_background_interview",
+        entityType: "client_background_interview" as const,
         entityId: interview.clientBackgroundInterviewId,
       }
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         ...audit,
         eventType: "client_background_interview.client_changes_accepted",
       })
-      await writeAudit(tx, { ...audit, eventType: "client_background_interview.section_confirmed" })
+      await recordAudit(tx, { ...audit, eventType: "client_background_interview.section_confirmed" })
+      await writeBlockAnswerMirrors(tx, input, prepared.answers)
     })
-    await writeBlockAnswerMirrors(input.clientId, input.practiceId, prepared.answers)
     return { answers: prepared.answers, screening, relationshipStatus }
   } catch {
     return { error: couldNot("confirm", "the interview section") }
@@ -2529,7 +2485,7 @@ export async function markInterviewRelationshipStatusDecision(input: {
   const client = await assertClient(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const interview = await inProgressInterviewInTx(tx, input.clientId, input.practiceId)
       if (!interview) return { error: "There is no background interview in progress." }
       const choice = input.choice ?? "used"
@@ -2551,7 +2507,7 @@ export async function markInterviewRelationshipStatusDecision(input: {
         .update(clientBackgroundInterviews)
         .set({ answersJson: answers, updatedAt: new Date() })
         .where(eq(clientBackgroundInterviews.clientBackgroundInterviewId, interview.clientBackgroundInterviewId))
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
@@ -2728,7 +2684,7 @@ export async function acceptHistoryYnSectionClientChangesAndConfirm(input: {
     if (!finished.ok) return { error: finished.error }
 
     const screening = mergeScreeningMirror(sanitizeScreening(interview.screeningJson), finished.answers)
-    await db.transaction(async (tx) => {
+    await saveTogether(async (tx) => {
       await tx
         .update(clientBackgroundInterviews)
         .set({ answersJson: finished.answers, screeningJson: screening, updatedAt: new Date() })
@@ -2739,14 +2695,14 @@ export async function acceptHistoryYnSectionClientChangesAndConfirm(input: {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,
-        entityType: "client_background_interview",
+        entityType: "client_background_interview" as const,
         entityId: interview.clientBackgroundInterviewId,
       }
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         ...audit,
         eventType: "client_background_interview.client_changes_accepted",
       })
-      await writeAudit(tx, { ...audit, eventType: "client_background_interview.section_confirmed" })
+      await recordAudit(tx, { ...audit, eventType: "client_background_interview.section_confirmed" })
     })
     return {
       answers: finished.answers,
@@ -2914,7 +2870,7 @@ export async function completeBackgroundInterview(input: {
   if (!client) return { error: "Client was not found." }
 
   try {
-    return await db.transaction(async (tx) => {
+    return await saveTogether(async (tx) => {
       const [interview] = await tx
         .select()
         .from(clientBackgroundInterviews)
@@ -2998,7 +2954,7 @@ export async function completeBackgroundInterview(input: {
         .set({ backgroundCapturedAt: completedAt, updatedAt: completedAt })
         .where(and(eq(clients.clientId, input.clientId), eq(clients.practiceId, input.practiceId)))
 
-      await writeAudit(tx, {
+      await recordAudit(tx, {
         practiceId: input.practiceId,
         userId: input.userId,
         clientId: input.clientId,

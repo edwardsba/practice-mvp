@@ -3,9 +3,9 @@ import { and, eq } from "drizzle-orm"
 import {
   agreementAcceptances,
   agreementVersions,
-  auditEvents,
   clients,
 } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { db } from "@/lib/db"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
 import { UserMessage } from "@/lib/ui/user-message"
@@ -90,13 +90,14 @@ export async function recordAgreementAcceptance(
       agreementAcceptanceId: agreementAcceptances.agreementAcceptanceId,
     })
 
-  await tx.insert(auditEvents).values({
+  await recordAudit(tx, {
     practiceId: params.practiceId,
+    userId: null,
     clientId: params.clientId,
     eventType: "agreement.accepted",
     entityType: "agreement_acceptance",
     entityId: row.agreementAcceptanceId,
-    actorMetadataJson: { versionNumber: version.versionNumber },
+    details: { versionNumber: version.versionNumber },
   })
 
   return {

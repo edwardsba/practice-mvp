@@ -3,7 +3,8 @@
 import { and, eq, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 
-import { auditEvents, clientEmergencyContacts } from "@/db/schema"
+import { clientEmergencyContacts } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { verifyClientInPractice } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
@@ -53,36 +54,38 @@ export async function createEmergencyContact(
   const now = new Date()
 
   try {
-    const [maxOrder] = await db
-      .select({
-        max: sql<number>`coalesce(max(${clientEmergencyContacts.displayOrder}), -1)`,
-      })
-      .from(clientEmergencyContacts)
-      .where(
-        and(
-          eq(clientEmergencyContacts.clientId, clientId),
-          eq(clientEmergencyContacts.practiceId, context.practiceId)
+    await db.transaction(async (tx) => {
+      const [maxOrder] = await tx
+        .select({
+          max: sql<number>`coalesce(max(${clientEmergencyContacts.displayOrder}), -1)`,
+        })
+        .from(clientEmergencyContacts)
+        .where(
+          and(
+            eq(clientEmergencyContacts.clientId, clientId),
+            eq(clientEmergencyContacts.practiceId, context.practiceId)
+          )
         )
-      )
 
-    const [created] = await db
-      .insert(clientEmergencyContacts)
-      .values({
-        clientId,
+      const [created] = await tx
+        .insert(clientEmergencyContacts)
+        .values({
+          clientId,
+          practiceId: context.practiceId,
+          ...values,
+          displayOrder: (maxOrder?.max ?? -1) + 1,
+          updatedAt: now,
+        })
+        .returning({ contactId: clientEmergencyContacts.contactId })
+
+      await recordAudit(tx, {
         practiceId: context.practiceId,
-        ...values,
-        displayOrder: (maxOrder?.max ?? -1) + 1,
-        updatedAt: now,
+        userId: context.userId,
+        clientId,
+        eventType: "emergency_contact.created",
+        entityType: "client_emergency_contact",
+        entityId: created.contactId,
       })
-      .returning({ contactId: clientEmergencyContacts.contactId })
-
-    await db.insert(auditEvents).values({
-      practiceId: context.practiceId,
-      userId: context.userId,
-      clientId,
-      eventType: "emergency_contact.created",
-      entityType: "client_emergency_contact",
-      entityId: created.contactId,
     })
   } catch {
     return { error: couldNot("save", "the emergency contact") }
@@ -117,30 +120,35 @@ export async function updateEmergencyContact(
 
   const now = new Date()
 
-  const [updated] = await db
-    .update(clientEmergencyContacts)
-    .set({ ...values, updatedAt: now })
-    .where(
-      and(
-        eq(clientEmergencyContacts.contactId, contactId),
-        eq(clientEmergencyContacts.clientId, clientId),
-        eq(clientEmergencyContacts.practiceId, context.practiceId)
+  const updated = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(clientEmergencyContacts)
+      .set({ ...values, updatedAt: now })
+      .where(
+        and(
+          eq(clientEmergencyContacts.contactId, contactId),
+          eq(clientEmergencyContacts.clientId, clientId),
+          eq(clientEmergencyContacts.practiceId, context.practiceId)
+        )
       )
-    )
-    .returning({ contactId: clientEmergencyContacts.contactId })
+      .returning({ contactId: clientEmergencyContacts.contactId })
+
+    if (!row) return null
+
+    await recordAudit(tx, {
+      practiceId: context.practiceId,
+      userId: context.userId,
+      clientId,
+      eventType: "emergency_contact.updated",
+      entityType: "client_emergency_contact",
+      entityId: row.contactId,
+    })
+    return row
+  })
 
   if (!updated) {
     return { error: "Emergency contact not found." }
   }
-
-  await db.insert(auditEvents).values({
-    practiceId: context.practiceId,
-    userId: context.userId,
-    clientId,
-    eventType: "emergency_contact.updated",
-    entityType: "client_emergency_contact",
-    entityId: updated.contactId,
-  })
 
   revalidatePath(`/clients/${clientId}`)
   revalidatePath(`/clients/${clientId}/edit`)

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { emailTemplates } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { runDelete } from "@/lib/delete/run-delete"
@@ -96,7 +97,7 @@ export async function upsertEmailTemplate(
   _prevState: EmailTemplateFormState,
   formData: FormData
 ): Promise<EmailTemplateFormState> {
-  await verifyPracticeId(practiceId)
+  const context = await verifyPracticeId(practiceId)
 
   const name = String(formData.get("name") ?? "").trim()
   const subject = String(formData.get("subject") ?? "").trim()
@@ -147,49 +148,71 @@ export async function upsertEmailTemplate(
         ? false
         : hasActionButton
 
-    await db
-      .update(emailTemplates)
-      .set({
-        name,
-        subject,
-        message,
-        defaultCc,
-        defaultBcc,
-        hasActionButton: resolvedHasActionButton,
-        actionButtonLabel: hasSystemActionButton
-          ? actionButtonLabel ?? existingTemplate.actionButtonLabel
-          : resolvedHasActionButton
-            ? actionButtonLabel
-            : null,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(emailTemplates.emailTemplateId, emailTemplateId),
-          eq(emailTemplates.practiceId, practiceId)
+    await db.transaction(async (tx) => {
+      await tx
+        .update(emailTemplates)
+        .set({
+          name,
+          subject,
+          message,
+          defaultCc,
+          defaultBcc,
+          hasActionButton: resolvedHasActionButton,
+          actionButtonLabel: hasSystemActionButton
+            ? actionButtonLabel ?? existingTemplate.actionButtonLabel
+            : resolvedHasActionButton
+              ? actionButtonLabel
+              : null,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(emailTemplates.emailTemplateId, emailTemplateId),
+            eq(emailTemplates.practiceId, practiceId)
+          )
         )
-      )
+      await recordAudit(tx, {
+        practiceId: context.practiceId,
+        userId: context.userId,
+        clientId: null,
+        eventType: "email_template.updated",
+        entityType: "email_template",
+        entityId: emailTemplateId,
+      })
+    })
 
     revalidatePath("/settings/email-templates")
     revalidatePath(`/settings/email-templates/${emailTemplateId}/edit`)
     redirect("/settings/email-templates")
   }
 
-  const [created] = await db
-    .insert(emailTemplates)
-    .values({
-      practiceId,
-      templateKey: null,
-      name,
-      subject,
-      message,
-      defaultCc,
-      defaultBcc,
-      hasActionButton,
-      actionButtonLabel: hasActionButton ? actionButtonLabel : null,
-      updatedAt: now,
+  const created = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(emailTemplates)
+      .values({
+        practiceId,
+        templateKey: null,
+        name,
+        subject,
+        message,
+        defaultCc,
+        defaultBcc,
+        hasActionButton,
+        actionButtonLabel: hasActionButton ? actionButtonLabel : null,
+        updatedAt: now,
+      })
+      .returning({ emailTemplateId: emailTemplates.emailTemplateId })
+    if (!row) return null
+    await recordAudit(tx, {
+      practiceId: context.practiceId,
+      userId: context.userId,
+      clientId: null,
+      eventType: "email_template.created",
+      entityType: "email_template",
+      entityId: row.emailTemplateId,
     })
-    .returning({ emailTemplateId: emailTemplates.emailTemplateId })
+    return row
+  })
 
   if (!created) {
     return { error: couldNot("create", "the email template") }

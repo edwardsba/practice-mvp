@@ -1,6 +1,7 @@
 "use server"
 
-import { UserMessage } from "@/lib/ui/user-message"
+import { recordAudit } from "@/lib/audit/record"
+import { UserMessage, messageForUser } from "@/lib/ui/user-message"
 import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
@@ -107,7 +108,7 @@ export async function upsertClaimType(
   _prevState: unknown,
   formData: FormData
 ) {
-  await verifyPracticeId(practiceId)
+  const context = await verifyPracticeId(practiceId)
 
   const claimTypeName = String(formData.get("claim_type_name") ?? "").trim()
   if (!claimTypeName) {
@@ -116,23 +117,32 @@ export async function upsertClaimType(
 
   const now = new Date()
 
-  if (claimTypeId) {
-    await db
-      .update(claimTypes)
-      .set({ claimTypeName, updatedAt: now })
-      .where(
-        and(
-          eq(claimTypes.claimTypeId, claimTypeId),
-          eq(claimTypes.practiceId, practiceId)
-        )
-      )
-  } else {
-    await db.insert(claimTypes).values({
+  await db.transaction(async (tx) => {
+    const [saved] = claimTypeId
+      ? await tx
+          .update(claimTypes)
+          .set({ claimTypeName, updatedAt: now })
+          .where(
+            and(
+              eq(claimTypes.claimTypeId, claimTypeId),
+              eq(claimTypes.practiceId, practiceId)
+            )
+          )
+          .returning({ claimTypeId: claimTypes.claimTypeId })
+      : await tx
+          .insert(claimTypes)
+          .values({ practiceId, claimTypeName, updatedAt: now })
+          .returning({ claimTypeId: claimTypes.claimTypeId })
+    if (!saved) return
+    await recordAudit(tx, {
       practiceId,
-      claimTypeName,
-      updatedAt: now,
+      userId: context.userId,
+      clientId: null,
+      eventType: claimTypeId ? "claim_type.updated" : "claim_type.created",
+      entityType: "claim_type",
+      entityId: saved.claimTypeId,
     })
-  }
+  })
 
   revalidatePath("/funding/claim-types")
   return { success: true as const }
@@ -218,7 +228,7 @@ export async function upsertFundingApprovalType(
   _prevState: unknown,
   formData: FormData
 ) {
-  await verifyPracticeId(practiceId)
+  const context = await verifyPracticeId(practiceId)
 
   const name = String(formData.get("name") ?? "").trim()
   const claimTypeId =
@@ -255,91 +265,106 @@ export async function upsertFundingApprovalType(
   let savedTypeId = fundingApprovalTypeId
 
   try {
-    if (fundingApprovalTypeId) {
-      await db
-        .update(fundingApprovalTypes)
-        .set({
-          name,
-          claimTypeId,
-          durationMonths,
-          appointmentsApproved,
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(
-              fundingApprovalTypes.fundingApprovalTypeId,
-              fundingApprovalTypeId
-            ),
-            eq(fundingApprovalTypes.practiceId, practiceId)
-          )
-        )
-    } else {
-      const [created] = await db
-        .insert(fundingApprovalTypes)
-        .values({
-          practiceId,
-          name,
-          claimTypeId,
-          durationMonths,
-          appointmentsApproved,
-          updatedAt: now,
-        })
-        .returning({
-          fundingApprovalTypeId: fundingApprovalTypes.fundingApprovalTypeId,
-        })
-      savedTypeId = created.fundingApprovalTypeId
-    }
-
-    if (!savedTypeId) {
-      return { error: couldNot("save", "the funding approval type") }
-    }
-
-    const existing = await db
-      .select({
-        reportRequirementId: fundingApprovalTypeReports.reportRequirementId,
-        appointmentNumber: fundingApprovalTypeReports.appointmentNumber,
-      })
-      .from(fundingApprovalTypeReports)
-      .where(eq(fundingApprovalTypeReports.fundingApprovalTypeId, savedTypeId))
-
-    const existingByAppointmentNumber = new Map(
-      existing.map((row) => [row.appointmentNumber, row.reportRequirementId])
-    )
-    const incomingNumbers = new Set(reports.map((r) => r.appointmentNumber))
-
-    const toRemove = existing
-      .filter((row) => !incomingNumbers.has(row.appointmentNumber))
-      .map((row) => row.reportRequirementId)
-    if (toRemove.length > 0) {
-      await db
-        .delete(fundingApprovalTypeReports)
-        .where(inArray(fundingApprovalTypeReports.reportRequirementId, toRemove))
-    }
-
-    for (const report of reports) {
-      const existingId = existingByAppointmentNumber.get(report.appointmentNumber)
-      if (existingId) {
-        await db
-          .update(fundingApprovalTypeReports)
+    await db.transaction(async (tx) => {
+      if (fundingApprovalTypeId) {
+        const [updated] = await tx
+          .update(fundingApprovalTypes)
           .set({
+            name,
+            claimTypeId,
+            durationMonths,
+            appointmentsApproved,
+            updatedAt: now,
+          })
+          .where(
+            and(
+              eq(
+                fundingApprovalTypes.fundingApprovalTypeId,
+                fundingApprovalTypeId
+              ),
+              eq(fundingApprovalTypes.practiceId, practiceId)
+            )
+          )
+          .returning({ fundingApprovalTypeId: fundingApprovalTypes.fundingApprovalTypeId })
+        if (!updated) throw new UserMessage("Funding approval type not found.")
+      } else {
+        const [created] = await tx
+          .insert(fundingApprovalTypes)
+          .values({
+            practiceId,
+            name,
+            claimTypeId,
+            durationMonths,
+            appointmentsApproved,
+            updatedAt: now,
+          })
+          .returning({
+            fundingApprovalTypeId: fundingApprovalTypes.fundingApprovalTypeId,
+          })
+        savedTypeId = created.fundingApprovalTypeId
+      }
+
+      if (!savedTypeId) {
+        throw new UserMessage(couldNot("save", "the funding approval type"))
+      }
+
+      const existing = await tx
+        .select({
+          reportRequirementId: fundingApprovalTypeReports.reportRequirementId,
+          appointmentNumber: fundingApprovalTypeReports.appointmentNumber,
+        })
+        .from(fundingApprovalTypeReports)
+        .where(eq(fundingApprovalTypeReports.fundingApprovalTypeId, savedTypeId))
+
+      const existingByAppointmentNumber = new Map(
+        existing.map((row) => [row.appointmentNumber, row.reportRequirementId])
+      )
+      const incomingNumbers = new Set(reports.map((r) => r.appointmentNumber))
+
+      const toRemove = existing
+        .filter((row) => !incomingNumbers.has(row.appointmentNumber))
+        .map((row) => row.reportRequirementId)
+      if (toRemove.length > 0) {
+        await tx
+          .delete(fundingApprovalTypeReports)
+          .where(inArray(fundingApprovalTypeReports.reportRequirementId, toRemove))
+      }
+
+      for (const report of reports) {
+        const existingId = existingByAppointmentNumber.get(report.appointmentNumber)
+        if (existingId) {
+          await tx
+            .update(fundingApprovalTypeReports)
+            .set({
+              reportType: report.reportType,
+              reportTypeId: report.reportTypeId ?? null,
+              updatedAt: now,
+            })
+            .where(eq(fundingApprovalTypeReports.reportRequirementId, existingId))
+        } else {
+          await tx.insert(fundingApprovalTypeReports).values({
+            fundingApprovalTypeId: savedTypeId!,
+            appointmentNumber: report.appointmentNumber,
             reportType: report.reportType,
             reportTypeId: report.reportTypeId ?? null,
             updatedAt: now,
           })
-          .where(eq(fundingApprovalTypeReports.reportRequirementId, existingId))
-      } else {
-        await db.insert(fundingApprovalTypeReports).values({
-          fundingApprovalTypeId: savedTypeId!,
-          appointmentNumber: report.appointmentNumber,
-          reportType: report.reportType,
-          reportTypeId: report.reportTypeId ?? null,
-          updatedAt: now,
-        })
+        }
       }
-    }
-  } catch {
-    return { error: couldNot("save", "the funding approval type") }
+
+      await recordAudit(tx, {
+        practiceId,
+        userId: context.userId,
+        clientId: null,
+        eventType: fundingApprovalTypeId
+          ? "funding_approval_type.updated"
+          : "funding_approval_type.created",
+        entityType: "funding_approval_type",
+        entityId: savedTypeId,
+      })
+    })
+  } catch (error) {
+    return { error: messageForUser(error, couldNot("save", "the funding approval type")) }
   }
 
   revalidatePath("/funding/approval-types")
@@ -600,29 +625,41 @@ export async function upsertClaim(
         return { error: conflict.message }
       }
 
-      await db
-        .update(claims)
-        .set({
-          claimTypeId,
-          medicareCardNumber,
-          medicareIrn,
-          medicareExpiry,
-          insuranceOrganisationId:
-            claimTypeRow.code === "ndis" && planManagement !== "plan_managed"
-              ? null
-              : insuranceOrganisationId,
-          insuranceReferenceNumber,
-          planManagement: claimTypeRow.code === "ndis" ? planManagement : null,
-          startDate,
-          endDate,
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(claims.claimId, claimId),
-            eq(claims.practiceId, context.practiceId)
+      await db.transaction(async (tx) => {
+        const [updated] = await tx
+          .update(claims)
+          .set({
+            claimTypeId,
+            medicareCardNumber,
+            medicareIrn,
+            medicareExpiry,
+            insuranceOrganisationId:
+              claimTypeRow.code === "ndis" && planManagement !== "plan_managed"
+                ? null
+                : insuranceOrganisationId,
+            insuranceReferenceNumber,
+            planManagement: claimTypeRow.code === "ndis" ? planManagement : null,
+            startDate,
+            endDate,
+            updatedAt: now,
+          })
+          .where(
+            and(
+              eq(claims.claimId, claimId),
+              eq(claims.practiceId, context.practiceId)
+            )
           )
-        )
+          .returning({ claimId: claims.claimId, clientId: claims.clientId })
+        if (!updated) return
+        await recordAudit(tx, {
+          practiceId: context.practiceId,
+          userId: context.userId,
+          clientId: updated.clientId,
+          eventType: "claim.updated",
+          entityType: "claim",
+          entityId: updated.claimId,
+        })
+      })
     } else {
       if (!clientId) {
         return { error: choose("a client") }
@@ -654,27 +691,37 @@ export async function upsertClaim(
         return { error: conflict.message }
       }
 
-      const [created] = await db
-        .insert(claims)
-        .values({
+      savedClaimId = await db.transaction(async (tx) => {
+        const [created] = await tx
+          .insert(claims)
+          .values({
+            practiceId: context.practiceId,
+            clientId,
+            claimTypeId,
+            medicareCardNumber,
+            medicareIrn,
+            medicareExpiry,
+            insuranceOrganisationId:
+              claimTypeRow.code === "ndis" && planManagement !== "plan_managed"
+                ? null
+                : insuranceOrganisationId,
+            insuranceReferenceNumber,
+            planManagement: claimTypeRow.code === "ndis" ? planManagement : null,
+            startDate,
+            endDate,
+            updatedAt: now,
+          })
+          .returning({ claimId: claims.claimId })
+        await recordAudit(tx, {
           practiceId: context.practiceId,
-          clientId,
-          claimTypeId,
-          medicareCardNumber,
-          medicareIrn,
-          medicareExpiry,
-          insuranceOrganisationId:
-            claimTypeRow.code === "ndis" && planManagement !== "plan_managed"
-              ? null
-              : insuranceOrganisationId,
-          insuranceReferenceNumber,
-          planManagement: claimTypeRow.code === "ndis" ? planManagement : null,
-          startDate,
-          endDate,
-          updatedAt: now,
+          userId: context.userId,
+          clientId: clientId,
+          eventType: "claim.created",
+          entityType: "claim",
+          entityId: created.claimId,
         })
-        .returning({ claimId: claims.claimId })
-      savedClaimId = created.claimId
+        return created.claimId
+      })
     }
   } catch {
     return { error: couldNot("save", "the claim") }
@@ -1508,7 +1555,8 @@ export async function getFundingApprovalById(fundingApprovalId: string) {
 
 async function findOrCreatePrivateClaim(
   practiceId: string,
-  clientId: string
+  clientId: string,
+  userId: string
 ): Promise<{ claimId: string } | { error: string }> {
   const [existing] = await db
     .select({
@@ -1545,15 +1593,26 @@ async function findOrCreatePrivateClaim(
     return { error: "Private claim type is not configured for this practice." }
   }
 
-  const [created] = await db
-    .insert(claims)
-    .values({
+  const created = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(claims)
+      .values({
+        practiceId,
+        clientId,
+        claimTypeId: privateType.claimTypeId,
+        updatedAt: new Date(),
+      })
+      .returning({ claimId: claims.claimId })
+    await recordAudit(tx, {
       practiceId,
+      userId,
       clientId,
-      claimTypeId: privateType.claimTypeId,
-      updatedAt: new Date(),
+      eventType: "claim.created",
+      entityType: "claim",
+      entityId: row.claimId,
     })
-    .returning({ claimId: claims.claimId })
+    return row
+  })
 
   return { claimId: created.claimId }
 }
@@ -1611,7 +1670,8 @@ export async function upsertFundingApproval(
   if (claimId === CREATE_PRIVATE_CLAIM) {
     const privateClaim = await findOrCreatePrivateClaim(
       context.practiceId,
-      clientId
+      clientId,
+      context.userId
     )
     if ("error" in privateClaim) return privateClaim
     claimId = privateClaim.claimId
@@ -1658,6 +1718,7 @@ export async function upsertFundingApproval(
 
   const now = new Date()
   let savedApprovalId = fundingApprovalId
+  let approvalClientId = clientId
 
   const referralFields = {
     referralDate,
@@ -1668,119 +1729,133 @@ export async function upsertFundingApproval(
   }
 
   try {
-    if (fundingApprovalId) {
-      await db
-        .update(fundingApprovals)
-        .set({
-          fundingApprovalTypeId,
-          claimId,
-          referrerId,
-          startDate,
-          endDate,
-          appointmentsApproved,
-          approvalStatus,
-          ...referralFields,
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(fundingApprovals.fundingApprovalId, fundingApprovalId),
-            eq(fundingApprovals.practiceId, context.practiceId)
-          )
-        )
-    } else {
-      const [created] = await db
-        .insert(fundingApprovals)
-        .values({
-          practiceId: context.practiceId,
-          clientId,
-          fundingApprovalTypeId,
-          claimId,
-          referrerId,
-          startDate,
-          endDate,
-          appointmentsApproved,
-          approvalStatus,
-          ...referralFields,
-          updatedAt: now,
-        })
-        .returning({
-          fundingApprovalId: fundingApprovals.fundingApprovalId,
-        })
-      savedApprovalId = created.fundingApprovalId
-    }
-
-    if (!savedApprovalId) {
-      return { error: couldNot("save", "the funding approval") }
-    }
-
-    if (fundingApprovalTypeId) {
-      const requirements = await db
-        .select({
-          appointmentNumber: fundingApprovalTypeReports.appointmentNumber,
-          reportType: fundingApprovalTypeReports.reportType,
-          reportTypeId: fundingApprovalTypeReports.reportTypeId,
-        })
-        .from(fundingApprovalTypeReports)
-        .where(
-          eq(
-            fundingApprovalTypeReports.fundingApprovalTypeId,
-            fundingApprovalTypeId
-          )
-        )
-
-      const existingLinks = await db
-        .select({
-          appointmentNumber: fundingApprovalReportLinks.appointmentNumber,
-          simpleReportId: fundingApprovalReportLinks.simpleReportId,
-        })
-        .from(fundingApprovalReportLinks)
-        .where(eq(fundingApprovalReportLinks.fundingApprovalId, savedApprovalId))
-
-      const existingByNumber = new Map(
-        existingLinks.map((row) => [row.appointmentNumber, row.simpleReportId])
-      )
-      const requirementNumbers = new Set(
-        requirements.map((r) => r.appointmentNumber)
-      )
-
-      const staleUnlinked = existingLinks.filter(
-        (row) =>
-          !requirementNumbers.has(row.appointmentNumber) && !row.simpleReportId
-      )
-      for (const row of staleUnlinked) {
-        await db
-          .delete(fundingApprovalReportLinks)
-          .where(
-            and(
-              eq(fundingApprovalReportLinks.fundingApprovalId, savedApprovalId),
-              eq(
-                fundingApprovalReportLinks.appointmentNumber,
-                row.appointmentNumber
-              )
-            )
-          )
-      }
-
-      for (const req of requirements) {
-        if (!existingByNumber.has(req.appointmentNumber)) {
-          await db.insert(fundingApprovalReportLinks).values({
-            fundingApprovalId: savedApprovalId!,
-            appointmentNumber: req.appointmentNumber,
-            reportType: req.reportType,
-            reportTypeId: req.reportTypeId,
-            simpleReportId: null,
+    await db.transaction(async (tx) => {
+      if (fundingApprovalId) {
+        const [updated] = await tx
+          .update(fundingApprovals)
+          .set({
+            fundingApprovalTypeId,
+            claimId,
+            referrerId,
+            startDate,
+            endDate,
+            appointmentsApproved,
+            approvalStatus,
+            ...referralFields,
             updatedAt: now,
           })
-        }
+          .where(
+            and(
+              eq(fundingApprovals.fundingApprovalId, fundingApprovalId),
+              eq(fundingApprovals.practiceId, context.practiceId)
+            )
+          )
+          .returning({ clientId: fundingApprovals.clientId })
+        if (!updated) throw new UserMessage("Funding approval not found.")
+        approvalClientId = updated.clientId
+      } else {
+        const [created] = await tx
+          .insert(fundingApprovals)
+          .values({
+            practiceId: context.practiceId,
+            clientId,
+            fundingApprovalTypeId,
+            claimId,
+            referrerId,
+            startDate,
+            endDate,
+            appointmentsApproved,
+            approvalStatus,
+            ...referralFields,
+            updatedAt: now,
+          })
+          .returning({
+            fundingApprovalId: fundingApprovals.fundingApprovalId,
+          })
+        savedApprovalId = created.fundingApprovalId
       }
-    } else {
-      await db
-        .delete(fundingApprovalReportLinks)
-        .where(eq(fundingApprovalReportLinks.fundingApprovalId, savedApprovalId))
-    }
-  } catch {
-    return { error: couldNot("save", "the funding approval") }
+
+      if (!savedApprovalId) {
+        throw new UserMessage(couldNot("save", "the funding approval"))
+      }
+
+      if (fundingApprovalTypeId) {
+        const requirements = await tx
+          .select({
+            appointmentNumber: fundingApprovalTypeReports.appointmentNumber,
+            reportType: fundingApprovalTypeReports.reportType,
+            reportTypeId: fundingApprovalTypeReports.reportTypeId,
+          })
+          .from(fundingApprovalTypeReports)
+          .where(
+            eq(
+              fundingApprovalTypeReports.fundingApprovalTypeId,
+              fundingApprovalTypeId
+            )
+          )
+
+        const existingLinks = await tx
+          .select({
+            appointmentNumber: fundingApprovalReportLinks.appointmentNumber,
+            simpleReportId: fundingApprovalReportLinks.simpleReportId,
+          })
+          .from(fundingApprovalReportLinks)
+          .where(eq(fundingApprovalReportLinks.fundingApprovalId, savedApprovalId))
+
+        const existingByNumber = new Map(
+          existingLinks.map((row) => [row.appointmentNumber, row.simpleReportId])
+        )
+        const requirementNumbers = new Set(
+          requirements.map((r) => r.appointmentNumber)
+        )
+
+        const staleUnlinked = existingLinks.filter(
+          (row) =>
+            !requirementNumbers.has(row.appointmentNumber) && !row.simpleReportId
+        )
+        for (const row of staleUnlinked) {
+          await tx
+            .delete(fundingApprovalReportLinks)
+            .where(
+              and(
+                eq(fundingApprovalReportLinks.fundingApprovalId, savedApprovalId),
+                eq(
+                  fundingApprovalReportLinks.appointmentNumber,
+                  row.appointmentNumber
+                )
+              )
+            )
+        }
+
+        for (const req of requirements) {
+          if (!existingByNumber.has(req.appointmentNumber)) {
+            await tx.insert(fundingApprovalReportLinks).values({
+              fundingApprovalId: savedApprovalId!,
+              appointmentNumber: req.appointmentNumber,
+              reportType: req.reportType,
+              reportTypeId: req.reportTypeId,
+              simpleReportId: null,
+              updatedAt: now,
+            })
+          }
+        }
+      } else {
+        await tx
+          .delete(fundingApprovalReportLinks)
+          .where(eq(fundingApprovalReportLinks.fundingApprovalId, savedApprovalId))
+      }
+
+      await recordAudit(tx, {
+        practiceId: context.practiceId,
+        userId: context.userId,
+        clientId: approvalClientId,
+        eventType: fundingApprovalId ? "funding_approval.updated" : "funding_approval.created",
+        entityType: "funding_approval",
+        entityId: savedApprovalId,
+      })
+    })
+  } catch (error) {
+    return { error: messageForUser(error, couldNot("save", "the funding approval")) }
   }
 
   revalidatePath("/funding/approvals")
@@ -1839,20 +1914,31 @@ export async function createUnplacedReferrerPerson(
   const displayOrder =
     orderRows.reduce((max, row) => Math.max(max, row.displayOrder), -1) + 1
 
-  const [created] = await db
-    .insert(clientRelationshipRecords)
-    .values({
-      clientId,
+  const created = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(clientRelationshipRecords)
+      .values({
+        clientId,
+        practiceId: context.practiceId,
+        givenName,
+        relationshipToClient: relationshipToClient as RelationshipToClient,
+        displayOrder,
+        placementReview: "unplaced",
+        updatedAt: new Date(),
+      })
+      .returning({
+        relationshipRecordId: clientRelationshipRecords.relationshipRecordId,
+      })
+    await recordAudit(tx, {
       practiceId: context.practiceId,
-      givenName,
-      relationshipToClient: relationshipToClient as RelationshipToClient,
-      displayOrder,
-      placementReview: "unplaced",
-      updatedAt: new Date(),
+      userId: context.userId,
+      clientId: clientId,
+      eventType: "client_relationship.created",
+      entityType: "client_relationship",
+      entityId: row.relationshipRecordId,
     })
-    .returning({
-      relationshipRecordId: clientRelationshipRecords.relationshipRecordId,
-    })
+    return row
+  })
 
   revalidatePath(`/clients/${clientId}`)
   revalidatePath(`/clients/${clientId}/background`)
@@ -2167,16 +2253,26 @@ export async function attachFundingApprovalToClaim(
     return { error: "Claim not found for this client." }
   }
 
-  await db
-    .update(fundingApprovals)
-    .set({ claimId, updatedAt: new Date() })
-    .where(
-      and(
-        eq(fundingApprovals.fundingApprovalId, fundingApprovalId),
-        eq(fundingApprovals.practiceId, context.practiceId),
-        eq(fundingApprovals.clientId, clientId)
+  await db.transaction(async (tx) => {
+    await tx
+      .update(fundingApprovals)
+      .set({ claimId, updatedAt: new Date() })
+      .where(
+        and(
+          eq(fundingApprovals.fundingApprovalId, fundingApprovalId),
+          eq(fundingApprovals.practiceId, context.practiceId),
+          eq(fundingApprovals.clientId, clientId)
+        )
       )
-    )
+    await recordAudit(tx, {
+      practiceId: context.practiceId,
+      userId: context.userId,
+      clientId: clientId,
+      eventType: "funding_approval.updated",
+      entityType: "funding_approval",
+      entityId: fundingApprovalId,
+    })
+  })
 
   revalidatePath(`/clients/${clientId}`)
   revalidatePath(`/clients/${clientId}/claims`)

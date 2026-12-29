@@ -7,8 +7,8 @@ import {
   assessmentDefinitions,
   assessmentInstances,
   assessmentResults,
-  auditEvents,
 } from "@/db/schema"
+import { recordAudit } from "@/lib/audit/record"
 import {
   IMPORTED_DATE_SAVE_FAILED_MESSAGE,
   IMPORTED_DATE_SIGNED_OUT_MESSAGE,
@@ -94,30 +94,32 @@ export async function updateImportedResultDate(
         : String(row.assessmentDate)
     )
 
-    await db
-      .update(assessmentResults)
-      .set({
-        assessmentDate: nextAssessmentDate,
-      })
-      .where(
-        and(
-          eq(assessmentResults.assessmentResultId, resultId),
-          eq(assessmentResults.practiceId, context.practiceId)
+    await db.transaction(async (tx) => {
+      await tx
+        .update(assessmentResults)
+        .set({
+          assessmentDate: nextAssessmentDate,
+        })
+        .where(
+          and(
+            eq(assessmentResults.assessmentResultId, resultId),
+            eq(assessmentResults.practiceId, context.practiceId)
+          )
         )
-      )
 
-    await db.insert(auditEvents).values({
-      practiceId: context.practiceId,
-      userId: context.userId,
-      clientId,
-      eventType: "assessment_result.date_corrected",
-      entityType: "assessment_result",
-      entityId: resultId,
-      actorMetadataJson: {
-        assessmentResultId: resultId,
-        oldDate,
-        newDate: nextDate,
-      },
+      await recordAudit(tx, {
+        practiceId: context.practiceId,
+        userId: context.userId,
+        clientId,
+        eventType: "assessment_result.date_corrected",
+        entityType: "assessment_result",
+        entityId: resultId,
+        details: {
+          assessmentResultId: resultId,
+          oldDate,
+          newDate: nextDate,
+        },
+      })
     })
 
     revalidatePath(`/clients/${clientId}/results/${resultId}`)

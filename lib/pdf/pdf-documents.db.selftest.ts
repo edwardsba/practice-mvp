@@ -159,11 +159,13 @@ async function main() {
     return page!.map((item) => [item.text, Math.round(item.right)])
   }
   for (const [typed, printed] of [
-    ["Sent 😀👍🏽 twice", "Sent [?] twice"],
-    ["Wrote 我最近睡不好", "Wrote [?]"],
-    ["م and 我", "[?] and [?]"],
+    ["Sent 😀👍🏽 twice", "Sent [not shown] twice"],
+    ["Wrote 我最近睡不好", "Wrote [not shown]"],
+    ["م and 我", "[not shown] and [not shown]"],
     // A tick must never look like an empty box.
     ["✓ Done ✔ Done ✅ Done ☑ Done", "√ Done √ Done √ Done [√] Done"],
+    ["\uf0b7 Word ➤ Point", "• Word • Point"],
+    ["⇓ mood ⇒ review ⚠ risk", "↓ mood → review ! risk"],
     ["☐ To do ✗ No ☒ No", "[\u00a0] To do × No [×] No"],
   ] as const) {
     assert.deepEqual(await drawnAt(typed), await drawnAt(printed), typed)

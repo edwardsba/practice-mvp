@@ -58,5 +58,5 @@ Ben found the headings too large. He chose look B from two lighter looks.
 
 ## PD.1.4: after the recheck of PD.1.3
 
-- A character Arimo doesn't have, such as an emoji or a Chinese letter, took more room in the PDF than was measured, and could push the words after it off the page. The frame now prints "[?]" for a run of them, before it measures. An empty box could be read as a box nobody ticked. Ticks and crosses keep their meaning: ✓ prints as √, ☐ as [ ], ✗ as ×. Tested in text, lists, tables, the title and the footer.
+- A character Arimo doesn't have, such as an emoji or a Chinese letter, took more room in the PDF than was measured, and could push the words after it off the page. The frame now prints "[not shown]" for a run of them, before it measures. An empty box could be read as a box nobody ticked, and "[?]" as the clinician's own doubt. Ticks and crosses keep their meaning: ✓ prints as √, ☐ as [ ], ✗ as ×. Other arrows, warning signs and bullets pasted from Word print as the nearest sign. Tested in text, lists, tables, the title and the footer.
 - The test also catches a subheading left alone.

@@ -18,18 +18,26 @@ const files = () => ({
 })
 let loaded: ReturnType<typeof files> | null = null
 
-/** Ticks and crosses keep their meaning, in signs the typeface has. */
-const SIGNS: Record<string, string> = {
-  "✓": "√",
-  "✔": "√",
-  "✅": "√",
-  "☑": "[√]",
-  "☐": "[\u00a0]",
-  "✗": "×",
-  "✘": "×",
-  "❌": "×",
-  "☒": "[×]",
-}
+/** Signs that keep their meaning, in ones the typeface has. */
+const SIGNS: Record<string, string> = Object.fromEntries(
+  (
+    [
+      ["√", "✓✔✅🗸"],
+      ["[√]", "☑🗹"],
+      ["[\u00a0]", "☐"],
+      ["×", "✕✖✗✘❌❎"],
+      ["[×]", "☒"],
+      ["→", "⇒➔➜➡⟶"],
+      ["←", "⇐⬅⟵"],
+      ["↑", "⇑⬆"],
+      ["↓", "⇓⬇"],
+      ["!", "⚠❗"],
+      ["?", "❓"],
+      // The last three are Word's own bullets.
+      ["•", "➢➤\uf0b7\uf0a7\uf0d8"],
+    ] as const
+  ).flatMap(([printed, typed]) => Array.from(typed, (sign) => [sign, printed]))
+)
 /** Stands for a character that can't print, until a run of them becomes one mark. */
 const MISSING = "\ufffc"
 
@@ -38,7 +46,7 @@ type FontInUse = { _font: { font: { hasGlyphForCodePoint(codePoint: number): boo
 
 /**
  * Puts the typeface in a PDF, and gives back a way to make words printable. What
- * the typeface doesn't have becomes "[?]". Left to PDFKit, it would be an empty
+ * the typeface doesn't have becomes "[not shown]". Left to PDFKit, it would be an empty
  * box, which reads as a box nobody ticked, and would push the words after it off
  * the page.
  */
@@ -51,5 +59,5 @@ export function registerFonts(doc: PDFKit.PDFDocument): (text: string) => string
   return (text) =>
     Array.from(text, (letter) => (has(letter) ? letter : (SIGNS[letter] ?? MISSING)))
       .join("")
-      .replaceAll(new RegExp(`${MISSING}+`, "g"), "[?]")
+      .replaceAll(new RegExp(`${MISSING}+`, "g"), "[not shown]")
 }

@@ -235,6 +235,7 @@ class PdfWriter {
     }
     const cleaned = {
       ...table,
+      columns: table.columns.map((column) => ({ ...column, label: this.#clean(column.label) })),
       rows: table.rows.map((row) => ({ ...row, cells: row.cells.map((cell) => this.#clean(cell)) })),
     }
     // A short table stays whole. A long one starts with its headings and first row.
@@ -358,7 +359,7 @@ class PdfWriter {
       doc.text(page, SIDE + WIDTH - pageWidth, y, { width: pageWidth, align: "right", lineBreak: false })
       if (about.banner) {
         this.#use({ ...SMALL, font: ITALIC })
-        doc.text(about.banner, SIDE, 28, { width: WIDTH, align: "center", lineBreak: false })
+        doc.text(this.#clean(about.banner), SIDE, 28, { width: WIDTH, align: "center", lineBreak: false })
       }
     }
   }

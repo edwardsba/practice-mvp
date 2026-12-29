@@ -40,7 +40,7 @@ Adds columns and indexes only. Existing plans become finalised. It forgets the P
 
 - `lib/documents/documents.db.selftest.ts` runs the real code through every kind of document.
 - `components/shared/document/document.dom.selftest.tsx` presses every button in each status.
-- `lib/documents/document-guard.selftest.ts` has 42 planted faults and no page exceptions. Export session notes is the one listed place outside the preview; its review is on the to-do list.
+- `lib/documents/document-guard.selftest.ts` has 49 planted faults and no page exceptions. Export session notes is the one listed place outside the preview; its review is on the to-do list.
 - The whole app, run locally in Chrome on made-up data, with a pretend sign-in, storage and email: edit, preview, finalise, send, download and versions, at 320, 395, 844 and 1280 px.
 
 ## DOC.1.1: after the separate review
@@ -56,3 +56,4 @@ Adds columns and indexes only. Existing plans become finalised. It forgets the P
 - Progress reports say Update needed when a result for their sessions arrives late.
 - Opening a signed agreement is recorded.
 - The guard lists the only files that may write to a document's table.
+- A lost reply on a phone, or browser Back, no longer makes the next save look like someone else's.

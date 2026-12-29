@@ -187,8 +187,8 @@ export async function saveSageDiagnosticReportDraftAction(
 export async function saveSageDiagnosticReportWords(
   reportId: string,
   editedContentJson: string,
-  /** The words this page last knew were saved. */
-  beforeJson: string
+  /** The words the server may hold from this page. Anything else was saved somewhere else. */
+  knownJson: string[]
 ): Promise<{ error?: string }> {
   const context = await requirePractitionerContext()
   const edited = parseEditedContent(editedContentJson)
@@ -200,22 +200,21 @@ export async function saveSageDiagnosticReportWords(
     return await saveTogether(async (tx) => {
       const mine = and(
         eq(sageSrDiagnosticReports.sageSrDiagnosticReportId, reportId),
-        eq(sageSrDiagnosticReports.practiceId, context.practiceId),
-        eq(sageSrDiagnosticReports.reportStatus, "draft")
+        eq(sageSrDiagnosticReports.practiceId, context.practiceId)
       )
       const [stored] = await tx.select().from(sageSrDiagnosticReports).where(mine).for("update")
-      if (!stored) return { error: "This report has been finalised." }
+      if (!stored) return { error: "Report not found." }
       const now = resolveSageSrDiagnosticReportContent(
         stored.editedContentJson,
         stored.generatedContentJson
       )
-      if (!isDeepStrictEqual(now, parseEditedContent(beforeJson))) {
+      if (!knownJson.some((words) => isDeepStrictEqual(now, parseEditedContent(words)))) {
         return { error: changedSinceOpened("report") }
       }
       const [saved] = await tx
         .update(sageSrDiagnosticReports)
         .set({ editedContentJson: edited, updatedAt: new Date() })
-        .where(mine)
+        .where(and(mine, eq(sageSrDiagnosticReports.reportStatus, "draft")))
         .returning({ clientId: sageSrDiagnosticReports.clientId })
       if (!saved) return { error: "This report has been finalised." }
       await recordAuditOnce(tx, {
@@ -226,6 +225,7 @@ export async function saveSageDiagnosticReportWords(
         entityType: "sage_sr_diagnostic_report",
         entityId: reportId,
       })
+      revalidatePath(`/clients/${saved.clientId}/reports/sage-sr/${reportId}`)
       return {}
     })
   } catch (error) {

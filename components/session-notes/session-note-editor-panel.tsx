@@ -24,8 +24,8 @@ export function SessionNoteEditorPanel({
 }) {
   const isDraft = page.status === "draft"
   const [notes, setNotes] = useState(initialNotes)
-  const { save, saving, error, savedLine } = useDraftWords(notes, (now, before) =>
-    updateSessionNoteNotes(page.id, now, before),
+  const { save, saving, error, savedLine } = useDraftWords(notes, (now, known) =>
+    updateSessionNoteNotes(page.id, now, known),
   )
 
   return (

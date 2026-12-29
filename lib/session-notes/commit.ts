@@ -8,8 +8,8 @@ type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 /**
  * Moves MSE/ASQ assessment_instances from one session note version to another.
- * Creating a version moves them onto the draft. Deleting that draft moves them
- * back, including any assessment started on the draft itself.
+ * Finalising a correction moves them onto it. Deleting a draft moves back any that
+ * were started on it.
  */
 export async function repointAssessmentInstancesToNewVersion({
   fromSessionNoteId,

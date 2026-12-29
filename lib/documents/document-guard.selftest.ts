@@ -53,6 +53,15 @@ const OWNED: { name: RegExp; owners: string[]; why: string }[] = [
     why: "shows a PDF outside the preview",
   },
   {
+    name: /^VERSIONED$/,
+    owners: [
+      "lib/documents/versions.ts",
+      DOCUMENTS,
+      "lib/documents/plan-draft.ts",
+    ],
+    why: "reaches the documents' tables through VERSIONED",
+  },
+  {
     name: /^documentPdf$/,
     owners: [
       DOCUMENTS,
@@ -80,6 +89,12 @@ const WRITERS: Record<string, "saves a draft" | "finalises, hides or links"> = {
   "lib/agreement/accept.ts": "finalises, hides or links",
   "lib/agreement/store-agreement-pdf.ts": "finalises, hides or links",
 }
+/** All that hiding, linking or freezing a document may change. Never its words. */
+const NOT_WORDS =
+  /^(status|reportStatus|isActive|isCurrentVersion|updatedAt|frozenJson|appointmentId|batteryInstanceId)$/
+const HIDES = ["lib/delete/delete-rules.ts", "lib/appointments/cascade-delete.ts", "lib/documents/start-version.ts"]
+const TABLE_NAMES =
+  /^(public\.)?(crisis_plans|treatment_plans|simple_reports|sage_sr_diagnostic_reports|session_notes|agreement_acceptances)$/
 const READS = /^(from|innerJoin|leftJoin|rightJoin|fullJoin)$/
 const SEND_ADDRESS = /^["'`]\/api\/.*\/send-email["'`]$/
 const SEND_ADDRESSES = [
@@ -132,17 +147,49 @@ function documentFaults(rel: string, source: string): string[] {
       const call = ts.isCallExpression(parent) && ts.isPropertyAccessExpression(parent.expression) ? parent.expression.name.text : ""
       if (call === "delete") fault("deletes a document; hide a draft instead, and never touch a finalised one")
     }
-    // Words are saved only while the document is a draft, and that is asked in the same step.
+    // Round the import: a table by its name in the database, or taken out of the schema by hand.
+    if (ts.isStringLiteralLike(node)) {
+      if (TABLE_NAMES.test(node.text) && ts.isCallExpression(node.parent) && /\.from$/.test(node.parent.expression.getText(sf))) {
+        fault("reaches a document's table by its name")
+      }
+      if (DOCUMENT_TABLES.test(node.text) && ts.isElementAccessExpression(node.parent)) {
+        fault("reaches a document's table by its name")
+      }
+    }
+    if (ts.isBindingElement(node) && DOCUMENT_TABLES.test((node.propertyName ?? node.name).getText(sf))) {
+      let at: ts.Node = node
+      while (at.parent && !ts.isVariableDeclaration(at)) at = at.parent
+      const taken = ts.isVariableDeclaration(at) ? (at.initializer?.getText(sf) ?? "") : ""
+      if (schemas.has(taken) || /schema/i.test(taken)) fault("takes a document's table out of the schema")
+    }
+    // A save, from update( to the end of its chain.
     if (
-      writer === "saves a draft" &&
       ts.isCallExpression(node) &&
       ts.isPropertyAccessExpression(node.expression) &&
-      node.expression.name.text === "update"
+      node.expression.name.text === "update" &&
+      (writer === "saves a draft" || (node.arguments[0] && isTable(node.arguments[0])))
     ) {
-      let at: ts.Node = node
-      while (at.parent && !ts.isFunctionLike(at)) at = at.parent
-      if (!/eq\(\w+\.(status|reportStatus), "draft"\)/.test(at.getText(sf))) {
-        fault("saves words without asking that it's still a draft")
+      let chain: ts.Node = node
+      while (
+        (ts.isPropertyAccessExpression(chain.parent) && chain.parent.expression === chain) ||
+        (ts.isCallExpression(chain.parent) && chain.parent.expression === chain)
+      ) {
+        chain = chain.parent
+      }
+      // Words are saved only while the document is a draft, and that is asked in the same step.
+      if (writer === "saves a draft" && !/eq\(\w+\.(status|reportStatus), "draft"\)/.test(chain.getText(sf))) {
+        fault("saves words without asking, in the same step, that it's still a draft")
+      }
+      if (HIDES.includes(rel)) {
+        visit(chain, (part) => {
+          if (!ts.isCallExpression(part) || !/\.set$/.test(part.expression.getText(sf))) return
+          const values = part.arguments[0]
+          const names =
+            values && ts.isObjectLiteralExpression(values)
+              ? values.properties.map((prop) => prop.name?.getText(sf) ?? "...")
+              : ["..."]
+          if (!names.every((name) => NOT_WORDS.test(name))) fault("changes a document's words while hiding or linking it")
+        })
       }
     }
     if (ts.isIdentifier(node)) {
@@ -269,6 +316,13 @@ const broken: [string, string, string][] = [
   ["words saved after finalising", COMMIT, `${from("simpleReports")}async function save() { await tx.update(simpleReports).set({ clinicalSummaryText }).where(eq(simpleReports.simpleReportId, id)) }`],
   ["a table under another name", ACTION, `${from("sessionNotes as notes")}await db.update(notes).set({ practitionerNotes: "" })`],
   ["a table in a variable", ACTION, `${from("sessionNotes")}const table = sessionNotes`],
+  ["a table through VERSIONED", ACTION, `await db.update(VERSIONED.session_note.table).set(values)`],
+  ["a table through Supabase", ACTION, `await client.from("session_notes").update({ practitioner_notes: "" })`],
+  ["a table taken out of the schema", ACTION, `import * as schema from "@/db/schema"\nconst { sessionNotes } = schema`],
+  ["a table by its name in the schema", ACTION, `import * as schema from "@/db/schema"\nawait db.update(schema["sessionNotes"])`],
+  ["the schema imported by hand", ACTION, `const { sessionNotes } = await import("@/db/schema")`],
+  ["words changed while hiding", "lib/delete/delete-rules.ts", `${from("sessionNotes")}await tx.update(sessionNotes).set({ practitionerNotes: null, isActive: false }).where(mine)`],
+  ["a draft check in another step", COMMIT, `${from("simpleReports")}async function save() { await tx.select().from(simpleReports).where(eq(simpleReports.reportStatus, "draft")); await tx.update(simpleReports).set({ x }).where(mine) }`],
   ["a table handed on", ACTION, `${from("sessionNotes")}tidy(sessionNotes)`],
   ["finalising with SQL", CRON, "await db.execute(sql`update simple_reports set report_status = 'finalised'`)"],
   ["a PDF shown on a page", FORM, `const x = <PdfViewer pdfBase64={pdf} />`],

@@ -426,6 +426,12 @@ async function main() {
   assert.match(await wordsIn((await previewPdf("session_note", draft.id, practiceId)).pdf), /ASQ .*2 \/ /, "and the draft shows them")
   page = (await loadDocumentPage("session_note", noteId, practiceId))!
   assert.deepEqual([page.status, page.draftId], ["finalised", draft.id])
+  // Its words: only over what this page could know, trimmed or not, and only while it's a draft.
+  const { updateSessionNoteNotes } = await import("@/app/session-notes/actions")
+  await db.update(s.sessionNotes).set({ practitionerNotes: "Held \n" }).where(eq(s.sessionNotes.sessionNoteId, draft.id))
+  assert.match((await updateSessionNoteNotes(draft.id, "Mine", ["Other"])).error ?? "", /saved somewhere else/)
+  assert.deepEqual(await updateSessionNoteNotes(draft.id, "Mine", ["Other", "Held"]), {})
+  assert.match((await updateSessionNoteNotes(noteId, "Mine", ["Note words"])).error ?? "", /finalised/)
   const late = () => versionToWorkOn("session_note", { id: noteId, clientId }, practiceId)
   assert.equal(await late(), draft.id, "a late result goes to the draft")
   await finalise("session_note", draft.id)

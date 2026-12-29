@@ -13,14 +13,15 @@ import { couldNot, draftSavedAt, SAVING } from "@/lib/ui/message-words"
 
 /**
  * Saves the words of a document that is written on the page it's read on (DP-11).
- * `write` gets the words now, and the words this page last knew were saved, so the
- * server can refuse if they were changed somewhere else.
+ * `write` gets the words now, and the words the server may still hold from this page,
+ * so it can refuse if they were changed somewhere else. A save that got no answer,
+ * such as when a phone drops out, may or may not have been kept.
  */
 export function useDraftWords<Words>(
   words: Words,
-  write: (words: Words, before: Words) => Promise<{ error?: string }>
+  write: (words: Words, known: Words[]) => Promise<{ error?: string }>
 ) {
-  const before = useRef(words)
+  const known = useRef([words])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [savedAt, setSavedAt] = useState<Date | null>(null)
@@ -29,13 +30,16 @@ export function useDraftWords<Words>(
   async function save(): Promise<boolean> {
     setSaving(true)
     setError(null)
-    const result = await write(words, before.current).catch(() => ({ error: couldNot("save") }))
+    const result = await write(words, known.current).catch(() => {
+      known.current = [...known.current, words]
+      return { error: couldNot("save") }
+    })
     setSaving(false)
     if (result.error) {
       setError(result.error)
       return false
     }
-    before.current = words
+    known.current = [words]
     setSavedAt(new Date())
     return true
   }

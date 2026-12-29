@@ -2,7 +2,7 @@
 
 import { recordAudit, recordAuditOnce } from "@/lib/audit/record"
 import { messageForUser, UserMessage } from "@/lib/ui/user-message"
-import { and, asc, eq, sql } from "drizzle-orm"
+import { and, asc, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
@@ -94,8 +94,8 @@ export type UpdateSessionNoteNotesState = {
 export async function updateSessionNoteNotes(
   sessionNoteId: string,
   notes: string,
-  /** The words this page last knew were saved. */
-  before: string
+  /** The words the server may hold from this page. Anything else was saved somewhere else. */
+  known: string[]
 ): Promise<UpdateSessionNoteNotesState> {
   const context = await requirePractitionerContext()
 
@@ -109,22 +109,28 @@ export async function updateSessionNoteNotes(
 
   try {
     await db.transaction(async (tx) => {
+      const mine = and(
+        eq(sessionNotes.sessionNoteId, sessionNoteId),
+        eq(sessionNotes.practiceId, context.practiceId)
+      )
+      const [stored] = await tx
+        .select({ words: sessionNotes.practitionerNotes })
+        .from(sessionNotes)
+        .where(mine)
+        .for("update")
+      const held = (stored?.words ?? "").trim()
+      if (!known.some((words) => words.trim() === held)) {
+        throw new UserMessage(changedSinceOpened("session note"))
+      }
       const [saved] = await tx
         .update(sessionNotes)
         .set({
           practitionerNotes: notes.trim() || null,
           updatedAt: new Date(),
         })
-        .where(
-          and(
-            eq(sessionNotes.sessionNoteId, sessionNoteId),
-            eq(sessionNotes.practiceId, context.practiceId),
-            eq(sessionNotes.status, "draft"),
-            eq(sql`coalesce(${sessionNotes.practitionerNotes}, '')`, before.trim())
-          )
-        )
+        .where(and(mine, eq(sessionNotes.status, "draft")))
         .returning({ id: sessionNotes.sessionNoteId })
-      if (!saved) throw new UserMessage(changedSinceOpened("session note"))
+      if (!saved) throw new UserMessage("This session note has been finalised.")
       // The notes save as they are typed, so one sitting counts once.
       await recordAuditOnce(tx, {
         practiceId: context.practiceId,
@@ -139,6 +145,8 @@ export async function updateSessionNoteNotes(
     return { error: messageForUser(error, couldNot("save", "the notes")) }
   }
 
+  // So Back shows these words, not the ones the page first opened with.
+  revalidatePath(`/session-notes/${sessionNoteId}`)
   return {}
 }
 

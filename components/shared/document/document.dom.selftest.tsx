@@ -7,6 +7,9 @@ import { count, find, settle, show, tap } from "@/lib/testing/real-dom"
 
 import assert from "node:assert/strict"
 import Module from "node:module"
+import { useState } from "react"
+
+import { InternalError } from "@/lib/ui/user-message"
 
 import type { DocumentPage, DocumentStatus } from "@/lib/documents/kinds"
 
@@ -174,6 +177,36 @@ async function main() {
   await tap(find("button", "Preview PDF"))
   assert.equal(saves.length, 2)
   assert.ok(document.querySelector("[data-pdf]"))
+  await close()
+
+  // --- a save with no answer may have been kept, so the next one names those words too ---
+  const { useDraftWords } = await import("@/components/shared/document/draft-words")
+  const known: string[][] = []
+  let answer: () => Promise<{ error?: string }> = async () => {
+    throw new InternalError("offline")
+  }
+  function Words() {
+    const [words, setWords] = useState("first")
+    const { save, error } = useDraftWords(words, (now, held) => {
+      known.push(held)
+      return answer()
+    })
+    return (
+      <>
+        <button onClick={() => setWords(`${words}+`)}>Type</button>
+        <button onClick={() => void save()}>Keep</button>
+        <p>{error}</p>
+      </>
+    )
+  }
+  close = await show(<Words />)
+  await tap(find("button", "Type"))
+  await tap(find("button", "Keep"))
+  await tap(find("button", "Type"))
+  answer = async () => ({})
+  await tap(find("button", "Keep"))
+  await tap(find("button", "Keep"))
+  assert.deepEqual(known, [["first"], ["first", "first+"], ["first++"]])
   await close()
 
   // --- a preview that can't be drawn can't be finalised ---

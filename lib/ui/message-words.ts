@@ -246,6 +246,10 @@ export function pdfCouldNotBeMade(): string {
   return "The PDF couldn't be made. Please try again."
 }
 
+export function savedPdfDownloading(): string {
+  return "Saved. If the PDF doesn't download, choose Download PDF in the menu."
+}
+
 export function cannotMarkCancelledNoShow(): string {
   return "Cannot mark a cancelled appointment as no-show."
 }

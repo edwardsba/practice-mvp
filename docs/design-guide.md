@@ -59,7 +59,7 @@
 | Results page | `ResultHeader`, `ResultSummaryBox`, `ResultInstructions` and `AnswerSections` in `components/assessments/answers/`; the registry in `lib/assessments/result-summaries.ts` | AS-2, AT-23 | `lib/assessments/result-scores-guard.selftest.ts` (fails by default), `lib/assessments/result-summaries.selftest.ts` |
 | Scores | `formatScore` in `lib/assessments/format-score.ts`; `ScoreTable` in `components/shared/score-table/`; `drawScoreTable` in `lib/pdf/draw-score-table.ts` | AS-11, DP-8 | `lib/assessments/result-scores-guard.selftest.ts` (fails by default) |
 | PDFs | `makePdf` in `lib/pdf/pdf-document.ts`; its table is `drawScoreTable` in `lib/pdf/draw-score-table.ts` | DP-9, DP-8 | `lib/pdf/pdf-guard.selftest.ts`, `lib/pdf/pdf-documents.db.selftest.ts` |
-| Saving a document | `useSaveDocument` and `DocumentPreviewModal` in `components/documents/`; `afterSaveHref` in `lib/ui/after-save.ts`; `DocumentMenu` in `components/shared/document-menu/` | DP-10 | `components/documents/save-document-guard.selftest.ts` (fails by default) |
+| Saving a document | `useSaveDocument` and `DocumentPreviewModal` in `components/documents/`; `afterSaveHref` in `lib/ui/after-save.ts`; `DocumentMenu` in `components/shared/document-menu/` | DP-10 | `components/documents/save-document-guard.selftest.ts` |
 | Sending an email | `sendClientEmail` in `lib/email/send-email.ts`; `sendDocumentEmail` in `lib/email/send-document-email.ts` | PN-8 | `lib/email/email-guard.selftest.ts` (fails by default), `lib/email/send-email.db.selftest.ts` |
 | Audit log | `recordAudit` in `lib/audit/record.ts`; `recordView` and `recordEvent` in `lib/audit/record-opened.ts`; `saveTogether` in `lib/save-together.ts`; PDFs in `lib/pdf/send-pdf.ts`; the events in `lib/audit/events.ts`; every page in `lib/audit/page-views.ts` | PV-6, PV-12 | `lib/audit/audit-guard.selftest.ts` (fails by default), `lib/audit/record.db.selftest.ts` |
 | Whose questions | `lib/assessments/element-scope.ts` | AS-10 | `lib/assessments/element-scope-guard.selftest.ts` (fails by default) |
@@ -927,7 +927,7 @@ Saved information is shown with one shared component per kind, in `components/sh
   - **Typed words** are cleaned once, in the frame: line breaks from a form, tabs and hidden marks never print as odd characters.
   - A PDF already saved isn't made again when the frame changes.
 - **DP-10 Saving a document from its preview.** The crisis plan, treatment plan, report and session note save the same way: Save (or Finalise), the same and download, and, for the first three, the same and send. One action on the server does all of them. It saves, then opens the saved document's own page, and that page's menu starts the download or opens the send panel, once. The form never does anything after a save, because saving can take away the page it is on.
-  - The download is the menu's own Download PDF, so it is recorded the same way (PV-12). Reloading the page doesn't repeat it.
+  - The download is the menu's own Download PDF, so it is recorded the same way (PV-12). Reloading the page doesn't repeat it. The page says what to do if no file comes.
   - The edit page of an older version opens that version to read, never a 404.
 
 ## 18. Messages (MS)

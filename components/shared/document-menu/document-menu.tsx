@@ -8,7 +8,12 @@ import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-
 import { cardCornerIconLook } from "@/lib/ui/button-look"
 import { ActionWithMessage } from "@/components/shared/messages"
 import { readAfterSave } from "@/lib/ui/after-save"
-import { emailFailedDownloadManually, emailSent, emailSentTo } from "@/lib/ui/message-words"
+import {
+  emailFailedDownloadManually,
+  emailSent,
+  emailSentTo,
+  savedPdfDownloading,
+} from "@/lib/ui/message-words"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -100,19 +105,26 @@ export function DocumentMenu({
 
   useEffect(() => {
     if (!status) return
-    const timer = window.setTimeout(() => setStatus(null), 4000)
+    const timer = window.setTimeout(() => setStatus(null), 8000)
     return () => window.clearTimeout(timer)
   }, [status])
 
   // A save that asked for more than showing the document finishes here (DP-10).
   const canSend = Boolean(send) && !sendDisabledReason
   useEffect(() => {
-    const asked = readAfterSave(window.location.href)
-    if (!asked) return
-    // Not the old state: Next reads that as its own change and would put the address back.
-    window.history.replaceState(null, "", asked.clean)
-    if (asked.next === "download" && downloadHref) downloadFile(downloadHref)
-    if (asked.next === "send" && canSend) queueMicrotask(() => setPanelOpen(true))
+    // Next takes over the address just after a page first loads, so wait for it.
+    queueMicrotask(() => {
+      const asked = readAfterSave(window.location.href)
+      if (!asked) return
+      // Not the old state: Next reads that as its own change and would put the address back.
+      window.history.replaceState(null, "", asked.clean)
+      if (asked.next === "download" && downloadHref) {
+        downloadFile(downloadHref)
+        setStatusIsError(false)
+        setStatus(savedPdfDownloading())
+      }
+      if (asked.next === "send" && canSend) setPanelOpen(true)
+    })
   }, [downloadHref, canSend])
 
   if (!hasItems) return null

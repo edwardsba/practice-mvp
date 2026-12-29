@@ -90,4 +90,5 @@ Asked for by Ben in the phone test. All in shared parts: `FullSizeView`, `Button
 - **The fix, in one shared part (DP-10):** one save action for each document and one hook, `useSaveDocument`. The server saves and opens the document's own page. The page's menu starts the download or opens the send panel, once. The four copies, five extra server actions and the `openSend` setting on six pages are gone.
 - An older version's edit page opens that version instead of a 404 (treatment and crisis plans).
 - **Guard:** no file may make its own download, hand a PDF back to a form, write the address itself, or show a 404 for an old version. Proven on planted faults.
-- If the PDF can't be made after a save, the document is still saved and its page is open, with Download PDF in the menu to try again.
+- If the PDF can't be made after a save, the document is still saved and its page is open. The page says: "Saved. If the PDF doesn't download, choose Download PDF in the menu."
+- After the separate review: the address is also tidied when the page is opened directly, the guard catches the fault's original shape, and Back from a finalised note takes one press.

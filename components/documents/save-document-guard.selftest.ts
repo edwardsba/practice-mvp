@@ -45,6 +45,20 @@ function saveFaults(rel: string, source: string): string[] {
         fault("makes its own download; the document's page does it")
       }
     }
+    if (
+      ts.isCallExpression(node) &&
+      /\.setAttribute$/.test(node.expression.getText(sf)) &&
+      /^["'`]download["'`]$/.test(node.arguments[0]?.getText(sf) ?? "")
+    ) {
+      fault("makes its own download; the document's page does it")
+    }
+    // The fault's own shape: a PDF and its file name handed back to a form.
+    if (ts.isReturnStatement(node) && node.expression && ts.isObjectLiteralExpression(node.expression)) {
+      const names = node.expression.properties.map((prop) => prop.name?.getText(sf))
+      if (names.includes("pdfBase64") && names.includes("filename")) {
+        fault("hands a PDF to a form to download; the document's page does it")
+      }
+    }
     // The preview's buttons.
     if (
       (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) &&
@@ -86,7 +100,7 @@ function saveFaults(rel: string, source: string): string[] {
     // Saving makes the version being edited an old one, so its edit page must still lead somewhere.
     if (
       ts.isIfStatement(node) &&
-      /!\w+\.isActive\b/.test(node.expression.getText(sf)) &&
+      /!\w+\.isActive\b|\.isActive\s*===?\s*false/.test(node.expression.getText(sf)) &&
       /\/edit\/page\.tsx$/.test(rel) &&
       /notFound\(\)/.test(node.thenStatement.getText(sf))
     ) {
@@ -110,6 +124,9 @@ const broken = [
   ["a hand-written download", FORM, `const url = URL.createObjectURL(blob)`],
   ["a download link", FORM, `a.download = "plan.pdf"`],
   ["a download link in brackets", FORM, `a["download"] = "plan.pdf"`],
+  ["a download attribute", FORM, `a.setAttribute("download", name)`],
+  ["a PDF for the form to download", ACTION, `export async function savePlanAndDownload(id: string) { return { pdfBase64, filename } }`],
+  ["a 404 for an old version, said another way", PAGE, `if (plan.isActive === false) notFound()`],
   ["its own save", FORM, `const x = <DocumentPreviewModal save={{ open: mine }} />`],
   ["no save", FORM, `const x = <DocumentPreviewModal title="Review" />`],
   ["a save that stays on the form", ACTION, `export async function savePlan(id: string, next: AfterSave) { return { success: true } }`],

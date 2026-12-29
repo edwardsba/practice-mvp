@@ -5,7 +5,7 @@ import { recordAudit, recordAuditOnce } from "@/lib/audit/record"
 import { UserMessage } from "@/lib/ui/user-message"
 import { and, asc, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
+import { redirect, RedirectType } from "next/navigation"
 
 import { sessionNotes } from "@/db/schema"
 import { loadAppointmentForPractice } from "@/lib/appointments/load"
@@ -29,7 +29,6 @@ import {
 } from "@/lib/session-notes/load"
 import { generateSessionNotePdf } from "@/lib/session-notes/generate-pdf"
 import { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
-import { uploadSessionNotePdf } from "@/lib/session-notes/upload-pdf"
 import { verifyClientInPractice } from "@/lib/treatment-plans/load"
 
 export type FinaliseSessionNoteState = {
@@ -259,7 +258,7 @@ export async function finaliseSessionNote(
 
   const page = afterSaveHref(`/session-notes/${sessionNoteId}`, next)
   if (note.status === "finalised") {
-    redirect(page)
+    redirect(page, RedirectType.replace)
   }
 
   const now = new Date()
@@ -296,7 +295,7 @@ export async function finaliseSessionNote(
   revalidatePath("/session-notes")
   revalidatePath(`/session-notes/${sessionNoteId}`)
   revalidatePath(`/clients/${note.clientId}`)
-  redirect(page)
+  redirect(page, RedirectType.replace)
 }
 
 export type ExportSessionNotesState = {

@@ -39,7 +39,7 @@ const ALLOWED: { file: string; expression: string; whose: string }[] = [
   { file: "app/api/session-notes/[session_note_id]/pdf/route.ts", expression: "`${note.sessionDate}_Confidential_Session_Note_${note.clientLastName}_${note.clientFirstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
   { file: "app/funding/approvals/[approval_id]/page.tsx", expression: "`${approval.referrerLastName}, ${approval.referrerFirstName}${ approval.referrerOrganisationName ? ` — ${approval.referrerOrganisationName}` : \"\" }`", whose: "a referrer" },
   { file: "components/report/report-document.tsx", expression: "[ snapshot.recipient?.title, snapshot.recipient?.firstName, snapshot.recipient?.lastName, ] .filter(Boolean) .join(\" \")", whose: "a referrer" },
-  { file: "lib/reports/generate-pdf.ts", expression: "[ snapshot.recipient.title, snapshot.recipient.firstName, snapshot.recipient.lastName, ] .filter(Boolean) .join(\" \")", whose: "a referrer" },
+  { file: "lib/reports/generate-pdf.ts", expression: "[recipient.title, recipient.firstName, recipient.lastName] .filter(Boolean) .join(\" \")", whose: "a referrer" },
   { file: "lib/client-background/intake-professional-name.ts", expression: "[parts.title, parts.firstName, parts.lastName] .map((part) => part?.trim()) .filter(Boolean) .join(\" \")", whose: "a professional" },
   { file: "lib/client-background/medication.ts", expression: "[ professional.title?.trim(), professional.firstName.trim(), professional.lastName.trim(), ] .filter(Boolean) .join(\" \")", whose: "a professional" },
   { file: "lib/funding/claims-page.ts", expression: "[ input.referrerTitle?.trim(), first, input.referrerLastName?.trim(), ] .filter(Boolean) .join(\" \")", whose: "a referrer" },

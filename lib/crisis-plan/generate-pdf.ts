@@ -20,7 +20,7 @@ export async function generateAndStoreCrisisPlanPdf({
   contacts: EmergencyContactRow[]
   clientName: string
 }) {
-  const pdfData = buildCrisisPlanPdfData(plan, contacts, clientName)
+  const pdfData = await buildCrisisPlanPdfData(plan, contacts, clientName)
   const buffer = await generateCrisisPlanPdf(pdfData)
 
   const storagePath = `${plan.practiceId}/${plan.clientId}/${plan.crisisPlanId}.pdf`

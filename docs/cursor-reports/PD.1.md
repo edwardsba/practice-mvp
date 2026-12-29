@@ -1,0 +1,28 @@
+# PD.1: one PDF frame
+
+Built by Claude on `test/pd-1`, from `main` at `de627732`. Agreed by Ben, 29 Dec 2026. No migration.
+
+## What changed
+
+- **One frame.** `makePdf` in `lib/pdf/pdf-document.ts` is the only thing that makes a PDF. The six generators each set their own page, fonts, sizes, headings, gaps and signature; now each one only gives its words.
+- **Every page** has a footer: title, client's name, "Page 1 of 2". Only the agreement had page numbers.
+- **Two tops:** records and letters. Records now show the practice's name; the session note, crisis plan and treatment plan didn't.
+- **Text is 11 point** (the agreement already was), tables 10.
+- **Page breaks:** the crisis plan flows. Headings stay with what follows.
+- **Nothing recorded:** "Not recorded" and "None recorded" replace "—" and "None selected". Lines that say something real stay, such as "No current crisis plan".
+- **SAGE-SR report:** its text is black, not grey.
+- **Labels:** "Client name:" and "Client:" are now "Client" in all six, and "(DOB: …)" is "Date of birth".
+- **A signature with no saved picture** has a line to sign on. The session note already had one; letters had a blank space.
+
+## Checked
+
+- Every word of the old and new PDFs compared, on 15 made-up documents: nothing is missing.
+- A crisis plan with very long lists ran to 29 pages, because its two columns pushed each other over the page. It takes 10 now.
+- `lib/pdf/pdf-documents.db.selftest.ts` makes all 15, reads them back and checks each page. `lib/pdf/pdf-guard.selftest.ts` has 12 planted faults.
+
+## Not changed
+
+- The words inside each document, and how they look on screen.
+- PDFs already saved. One is made again only if its file is missing, as before.
+- Storing the finished file is still five similar functions, one for each kind of document.
+- Letters outside the basic set print as wrong characters (Known gaps). Old fault, all six.

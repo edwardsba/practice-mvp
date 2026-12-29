@@ -104,7 +104,7 @@ export async function previewCrisisPlan(
   )
 
   const clientName = `${clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName  })}`
-  const pdfData = buildCrisisPlanPdfData(previewRow, previewContacts, clientName)
+  const pdfData = await buildCrisisPlanPdfData(previewRow, previewContacts, clientName)
   const buffer = await generateCrisisPlanPdf(pdfData)
 
   return {

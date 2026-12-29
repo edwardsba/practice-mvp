@@ -14,8 +14,10 @@ import type {
   MultiSelectSectionJson,
 } from "@/lib/crisis-plans/types"
 import { formatDate } from "@/lib/dates/format"
+import { loadPracticeName } from "@/lib/practice/practice-name"
 
 export type CrisisPlanPdfData = {
+  practiceName: string
   clientName: string
   dateOfPlan: string
   contacts: {
@@ -43,14 +45,15 @@ function sectionItems(
   ]
 }
 
-export function buildCrisisPlanPdfData(
+export async function buildCrisisPlanPdfData(
   plan: CrisisPlanRow,
   contacts: EmergencyContactRow[],
   clientName: string
-): CrisisPlanPdfData {
+): Promise<CrisisPlanPdfData> {
   const empty = { selected: [], other: [] }
 
   return {
+    practiceName: await loadPracticeName(plan.practiceId),
     clientName,
     dateOfPlan: formatDate(plan.dateOfPlan),
     contacts: contacts.map((contact) => ({

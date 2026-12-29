@@ -1,500 +1,190 @@
-import PDFDocument from "pdfkit"
-
-import type { ReportSnapshot } from "@/lib/reports/snapshot"
-import { drawScoreTable } from "@/lib/pdf/draw-score-table"
-import { reportScoreTables } from "@/lib/score-table/report-score-tables"
-import type { ScoreTableData } from "@/lib/score-table/score-table"
-import { resolveTemplateKey } from "@/lib/reports/templates"
-import { renderLetterBodyPdf } from "@/lib/reports/render-letter-body-pdf"
-import { isLetterBodyDoc } from "@/lib/reports/letter-body-types"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
 import { formatDate } from "@/lib/dates/format"
+import { makePdf, type Pdf, type PdfDetail } from "@/lib/pdf/pdf-document"
+import { isLetterBodyDoc } from "@/lib/reports/letter-body-types"
+import { renderLetterBodyPdf } from "@/lib/reports/render-letter-body-pdf"
+import type { ReportSnapshot } from "@/lib/reports/snapshot"
+import { resolveTemplateKey } from "@/lib/reports/templates"
+import { reportScoreTables } from "@/lib/score-table/report-score-tables"
+import type { ScoreTableData } from "@/lib/score-table/score-table"
 
-const PAGE_MARGIN = 50
-const PAGE_WIDTH = 595.28
-const CONTENT_WIDTH = PAGE_WIDTH - PAGE_MARGIN * 2
-const BASE_FONT_SIZE = 10
-const LINE_GAP = 4
-const TEXT_COLOR = "#111111"
-const MUTED_COLOR = "#555555"
-const SECTION_GAP = 12
+/** An address as the lines of a letter. */
+const addressLines = (address: string | null | undefined): string[] =>
+  (address ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
 
-function sectionHeading(doc: PDFKit.PDFDocument, text: string) {
-  doc.moveDown(0.75)
-  doc
-    .font("Helvetica-Bold")
-    .fontSize(BASE_FONT_SIZE)
-    .fillColor(TEXT_COLOR)
-    .text(text, { lineGap: LINE_GAP })
-  doc.moveDown(0.4)
-}
-
-function groupHeading(doc: PDFKit.PDFDocument, text: string) {
-  doc.moveDown(0.6)
-  doc
-    .font("Helvetica-Bold")
-    .fontSize(BASE_FONT_SIZE)
-    .fillColor(TEXT_COLOR)
-    .text(text, { lineGap: LINE_GAP })
-  doc.moveDown(0.25)
-}
-
-function instrumentHeading(doc: PDFKit.PDFDocument, text: string) {
-  doc.moveDown(0.4)
-  doc
-    .font("Helvetica-Oblique")
-    .fontSize(BASE_FONT_SIZE)
-    .fillColor(TEXT_COLOR)
-    .text(text, { lineGap: LINE_GAP })
-  doc.moveDown(0.2)
-}
-
-function bodyText(
-  doc: PDFKit.PDFDocument,
-  text: string,
-  options: PDFKit.Mixins.TextOptions = {}
-) {
-  doc
-    .font("Helvetica")
-    .fontSize(BASE_FONT_SIZE)
-    .fillColor(TEXT_COLOR)
-    .text(text, { lineGap: LINE_GAP, ...options })
-}
-
-function mutedText(doc: PDFKit.PDFDocument, text: string) {
-  doc
-    .font("Helvetica")
-    .fontSize(BASE_FONT_SIZE)
-    .fillColor(MUTED_COLOR)
-    .text(text, { lineGap: LINE_GAP })
-}
-
-function drawLetterHeader(doc: PDFKit.PDFDocument, snapshot: ReportSnapshot) {
-  const practiceLines = [
-    snapshot.practice.practiceName,
-    ...(snapshot.practice.practiceAddress
-      ? snapshot.practice.practiceAddress
-          .split(",")
-          .map((p) => p.trim())
-          .filter(Boolean)
+function recipientLines(recipient: ReportSnapshot["recipient"]): string[] {
+  if (!recipient || recipient.type === "none") return []
+  const name =
+    [recipient.title, recipient.firstName, recipient.lastName]
+      .filter(Boolean)
+      .join(" ") || recipient.name
+  return [
+    ...(name ? [name] : []),
+    ...(recipient.organisationName ? [recipient.organisationName] : []),
+    ...addressLines(recipient.streetAddress),
+    ...(recipient.postalAddress !== recipient.streetAddress
+      ? addressLines(recipient.postalAddress)
       : []),
   ]
+}
 
-  const hasRecipient = snapshot.recipient && snapshot.recipient.type !== "none"
-  const recipientLines: string[] = []
-  if (hasRecipient && snapshot.recipient) {
-    const recipientName =
-      [
-        snapshot.recipient.title,
-        snapshot.recipient.firstName,
-        snapshot.recipient.lastName,
-      ]
-        .filter(Boolean)
-        .join(" ") || snapshot.recipient.name
-    if (recipientName) recipientLines.push(recipientName)
-    if (snapshot.recipient.organisationName) {
-      recipientLines.push(snapshot.recipient.organisationName)
-    }
-    if (snapshot.recipient.streetAddress) {
-      recipientLines.push(
-        ...snapshot.recipient.streetAddress
-          .split(",")
-          .map((p) => p.trim())
-          .filter(Boolean)
-      )
-    }
-    if (
-      snapshot.recipient.postalAddress &&
-      snapshot.recipient.postalAddress !== snapshot.recipient.streetAddress
-    ) {
-      recipientLines.push(
-        ...snapshot.recipient.postalAddress
-          .split(",")
-          .map((p) => p.trim())
-          .filter(Boolean)
-      )
-    }
+/**
+ * What the report covers: the funding approval, or the dates. A background
+ * report has neither, and an older acknowledgement never gave its dates.
+ */
+function reportDetails(snapshot: ReportSnapshot): PdfDetail[] {
+  const templateKey = resolveTemplateKey(snapshot.templateKey)
+  if (templateKey === "background_report") return []
+  const approval = snapshot.fundingApproval
+  if (approval) {
+    return [
+      { label: "Approval type", value: approval.approvalTypeName },
+      ...(approval.startDate
+        ? [{ label: "Approval date", value: formatDate(approval.startDate) }]
+        : []),
+      {
+        label: "Progress",
+        value: `${approval.appointmentsAttended} of ${approval.appointmentsApproved ?? "?"} appointments attended`,
+      },
+    ]
   }
+  if (templateKey === "referral_acknowledgement" && !isLetterBodyDoc(snapshot.letterBodyJson)) {
+    return []
+  }
+  if (snapshot.dateRangeStart && snapshot.dateRangeEnd) {
+    return [
+      {
+        label: "Reporting period",
+        value: `${formatDate(snapshot.dateRangeStart)} – ${formatDate(snapshot.dateRangeEnd)}`,
+      },
+    ]
+  }
+  return []
+}
 
-  const addrStartY = PAGE_MARGIN
-  const rightColX = PAGE_MARGIN + CONTENT_WIDTH - 180
+/** A report leaves out a table with nothing in it. */
+function tablesWithRows(pdf: Pdf, tables: ScoreTableData[]) {
+  for (const table of tables) if (table.rows.length > 0) pdf.table(table)
+}
 
-  doc.font("Helvetica-Bold").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-  doc.text(practiceLines[0], rightColX, addrStartY, {
-    width: 180,
-    align: "right",
+const hasRows = (tables: ScoreTableData[]) => tables.some((table) => table.rows.length > 0)
+
+function signature(pdf: Pdf, snapshot: ReportSnapshot) {
+  // fullName is already formatPractitionerName's output, title included. See the
+  // matching note on SignatureBlock in report-document.tsx.
+  pdf.signature({
+    image: snapshot.practitioner.signatureDataUrl,
+    lines: snapshot.practitioner.fullName.split(/\r\n|\r|\n/),
   })
-  doc.font("Helvetica").fillColor(MUTED_COLOR)
-  for (const line of practiceLines.slice(1)) {
-    doc.text(line, rightColX, doc.y, { width: 180, align: "right" })
-  }
-
-  if (recipientLines.length > 0) {
-    let ry = addrStartY
-    doc.font("Helvetica-Bold").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-    doc.text(recipientLines[0], PAGE_MARGIN, ry, { width: 250 })
-    doc.font("Helvetica").fillColor(MUTED_COLOR)
-    for (const line of recipientLines.slice(1)) {
-      ry = doc.y
-      doc.text(line, PAGE_MARGIN, ry, { width: 250 })
-    }
-  }
-
-  const addrBottomY = Math.max(doc.y, addrStartY + 40)
-  doc.y = addrBottomY + SECTION_GAP
-  doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(MUTED_COLOR)
-  doc.text(formatDate(snapshot.reportDate) || "—", PAGE_MARGIN, doc.y)
-  doc.fillColor(TEXT_COLOR)
-  doc.y = doc.y + SECTION_GAP
-
-  doc
-    .font("Helvetica-Bold")
-    .fontSize(BASE_FONT_SIZE)
-    .fillColor(TEXT_COLOR)
-    .text(snapshot.reportTitle, { lineGap: LINE_GAP })
-
-  doc.x = PAGE_MARGIN
-  doc.y = doc.y + SECTION_GAP
 }
 
-function drawProgressReportFixedHeader(
-  doc: PDFKit.PDFDocument,
-  snapshot: ReportSnapshot
-) {
-  doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-  doc.text(
-    `Client name: ${clientNameOnRecord({ firstName: snapshot.client.firstName, lastName: snapshot.client.lastName  })}`,
-    PAGE_MARGIN,
-    doc.y,
-    { lineGap: LINE_GAP }
-  )
-  if (snapshot.client.dateOfBirth) {
-    doc.text(`Date of birth: ${formatDate(snapshot.client.dateOfBirth) || "—"}`, {
-      lineGap: LINE_GAP,
-    })
-  }
-  doc.x = PAGE_MARGIN
-  doc.y = doc.y + SECTION_GAP
-
-  if (snapshot.fundingApproval) {
-    const fa = snapshot.fundingApproval
-    doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-    doc.text(`Approval type: ${fa.approvalTypeName}`, { lineGap: LINE_GAP })
-    if (fa.startDate) {
-      doc.text(`Approval date: ${formatDate(fa.startDate) || "—"}`, {
-        lineGap: LINE_GAP,
-      })
-    }
-    doc.text(
-      `Progress: ${fa.appointmentsAttended} of ${fa.appointmentsApproved ?? "?"} appointments attended`,
-      { lineGap: LINE_GAP }
-    )
-    doc.x = PAGE_MARGIN
-    doc.y = doc.y + SECTION_GAP
-  }
-
-  if (!snapshot.fundingApproval && snapshot.dateRangeStart && snapshot.dateRangeEnd) {
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(BASE_FONT_SIZE)
-      .fillColor(TEXT_COLOR)
-      .text("Reporting period: ", { continued: true, lineGap: LINE_GAP })
-    doc
-      .font("Helvetica")
-      .text(
-        `${formatDate(snapshot.dateRangeStart)} – ${formatDate(snapshot.dateRangeEnd)}`,
-        { lineGap: LINE_GAP }
-      )
-    doc.y = doc.y + SECTION_GAP
-  }
-}
-
-/** Every score table in a report PDF is drawn here, with its heading. */
-function drawReportTables(doc: PDFKit.PDFDocument, tables: ScoreTableData[]) {
-  for (const table of tables) {
-    if (table.rows.length === 0) continue
-    if (table.title) instrumentHeading(doc, table.title)
-    drawScoreTable(doc, table)
-  }
-}
-
-function drawTargetTables(doc: PDFKit.PDFDocument, tables: ScoreTableData[]) {
-  for (const table of tables) {
-    doc.moveDown(0.3)
-    drawReportTables(doc, [table])
-  }
-}
-
-function drawAssessmentDataTables(
-  doc: PDFKit.PDFDocument,
-  snapshot: ReportSnapshot
-) {
+function assessmentData(pdf: Pdf, snapshot: ReportSnapshot) {
   const { mood, asq, btp } = reportScoreTables(snapshot)
-  if ([...mood, asq, ...btp].every((table) => table.rows.length === 0)) return
-
-  sectionHeading(doc, "Assessment Data")
-  drawReportTables(doc, [...mood, asq])
-  drawTargetTables(doc, btp)
+  const tables = [...mood, asq, ...btp]
+  if (!hasRows(tables)) return
+  pdf.heading("Assessment Data")
+  tablesWithRows(pdf, tables)
 }
 
-function drawBackgroundReportBody(doc: PDFKit.PDFDocument, snapshot: ReportSnapshot) {
-  doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-  doc.text(
-    `Client name: ${clientNameOnRecord({ firstName: snapshot.client.firstName, lastName: snapshot.client.lastName  })}`,
-    PAGE_MARGIN,
-    doc.y,
-    { lineGap: LINE_GAP }
-  )
-  if (snapshot.client.dateOfBirth) {
-    doc.text(`Date of birth: ${formatDate(snapshot.client.dateOfBirth) || "—"}`, {
-      lineGap: LINE_GAP,
-    })
-  }
-  doc.x = PAGE_MARGIN
-  doc.y = doc.y + SECTION_GAP
-
-  if (isLetterBodyDoc(snapshot.letterBodyJson)) {
-    renderLetterBodyPdf(doc, snapshot.letterBodyJson, {
-      groupHeading,
-      bodyText: (pdfDoc, text) => bodyText(pdfDoc, text, { width: CONTENT_WIDTH }),
-    })
-  }
-  drawSignature(doc, snapshot)
-}
-
-function drawProgressReportBody(doc: PDFKit.PDFDocument, snapshot: ReportSnapshot) {
-  if (isLetterBodyDoc(snapshot.letterBodyJson)) {
-    drawProgressReportFixedHeader(doc, snapshot)
-    renderLetterBodyPdf(doc, snapshot.letterBodyJson, {
-      groupHeading,
-      bodyText: (pdfDoc, text) =>
-        bodyText(pdfDoc, text, { width: CONTENT_WIDTH }),
-    })
-    drawSignature(doc, snapshot)
-    drawAssessmentDataTables(doc, snapshot)
-    return
-  }
-
-  drawProgressReportFixedHeader(doc, snapshot)
-
-  const tables = reportScoreTables(snapshot)
-
+/** A progress report from before letters had a body of their own. */
+function olderProgressReport(pdf: Pdf, snapshot: ReportSnapshot, clientName: string) {
+  const { mood, asq, btp } = reportScoreTables(snapshot)
+  const recipient = snapshot.recipient
   const referrerFirstName =
-    snapshot.recipient?.type === "referrer"
-      ? snapshot.recipient.firstName ||
-        snapshot.recipient.name?.split(" ")[0] ||
-        null
+    recipient?.type === "referrer"
+      ? recipient.firstName || recipient.name?.split(" ")[0] || null
       : null
 
   if (referrerFirstName) {
-    doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-    doc.text(`Dear ${referrerFirstName},`, PAGE_MARGIN, doc.y, {
-      lineGap: LINE_GAP,
-    })
-    doc.moveDown(0.4)
-    doc.text(
-      `Thank you for your referral of ${clientNameOnRecord({ firstName: snapshot.client.firstName, lastName: snapshot.client.lastName  })}. ` +
-        `This is a progress report for your review.`,
-      { lineGap: LINE_GAP, width: PAGE_WIDTH - PAGE_MARGIN * 2 }
+    pdf.text(`Dear ${referrerFirstName},`)
+    pdf.text(
+      `Thank you for your referral of ${clientName}. This is a progress report for your review.`
     )
-    doc.y = doc.y + SECTION_GAP
   }
-
-  if (tables.mood.some((table) => table.rows.length > 0)) {
-    groupHeading(doc, "Ongoing objective assessments")
-    drawReportTables(doc, tables.mood)
+  if (hasRows(mood)) {
+    pdf.heading("Ongoing objective assessments")
+    tablesWithRows(pdf, mood)
   }
-
-  if (tables.asq.rows.length > 0) {
-    groupHeading(doc, "Risk assessments")
-    drawReportTables(doc, [tables.asq])
+  if (hasRows([asq])) {
+    pdf.heading("Risk assessments")
+    pdf.table(asq)
   }
-
-  if (tables.btp.length > 0) {
-    groupHeading(doc, "Treatment plan progress")
-
+  if (btp.length > 0) {
+    pdf.heading("Treatment plan progress")
     if (snapshot.therapeuticTarget) {
-      doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-      doc.moveDown(0.3)
-      doc.text(
-        `${snapshot.client.firstName} has chosen a therapeutic target of: ${snapshot.therapeuticTarget}.`,
-        PAGE_MARGIN,
-        doc.y,
-        { lineGap: LINE_GAP, width: PAGE_WIDTH - PAGE_MARGIN * 2 }
+      const { firstName } = snapshot.client
+      pdf.text(`${firstName} has chosen a therapeutic target of: ${snapshot.therapeuticTarget}.`)
+      pdf.text(
+        `Below are the behavioural targets selected by ${firstName}, ` +
+          `and their self-assessment of progress across the referral period.`
       )
-      doc.moveDown(0.4)
-      doc.text(
-        `Below are the behavioural targets selected by ${snapshot.client.firstName}, ` +
-          `and their self-assessment of progress across the referral period.`,
-        PAGE_MARGIN,
-        doc.y,
-        { lineGap: LINE_GAP, width: PAGE_WIDTH - PAGE_MARGIN * 2 }
-      )
-      doc.y = doc.y + SECTION_GAP * 0.75
     }
-
-    drawTargetTables(doc, tables.btp)
+    tablesWithRows(pdf, btp)
   }
-
   if (snapshot.clinicalSummaryText?.trim()) {
-    sectionHeading(doc, "Clinical summary")
-    bodyText(doc, snapshot.clinicalSummaryText.trim())
+    pdf.heading("Clinical summary")
+    pdf.text(snapshot.clinicalSummaryText.trim())
   }
-
   if (snapshot.recommendationsText?.trim()) {
-    sectionHeading(doc, "Recommendations")
-    bodyText(doc, snapshot.recommendationsText.trim())
+    pdf.heading("Recommendations")
+    pdf.text(snapshot.recommendationsText.trim())
   }
-
-  drawSignature(doc, snapshot)
 }
 
-function drawReferralAcknowledgementBody(
-  doc: PDFKit.PDFDocument,
-  snapshot: ReportSnapshot
-) {
-  if (isLetterBodyDoc(snapshot.letterBodyJson)) {
-    drawProgressReportFixedHeader(doc, snapshot)
-    renderLetterBodyPdf(doc, snapshot.letterBodyJson, {
-      groupHeading,
-      bodyText: (pdfDoc, text) =>
-        bodyText(pdfDoc, text, { width: CONTENT_WIDTH }),
-    })
-    drawSignature(doc, snapshot)
-    return
-  }
-
-  drawLegacyReferralAcknowledgementBody(doc, snapshot)
-  drawSignature(doc, snapshot)
-}
-
-function drawLegacyReferralAcknowledgementBody(
-  doc: PDFKit.PDFDocument,
-  snapshot: ReportSnapshot
-) {
-  const fa = snapshot.fundingApproval
-  const notes = snapshot.clinicalSummaryText?.trim()
-  const referrerFirstName = snapshot.recipient?.firstName?.trim() || null
-
-  doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-  doc.text(
-    `Client name: ${clientNameOnRecord({ firstName: snapshot.client.firstName, lastName: snapshot.client.lastName  })}`,
-    PAGE_MARGIN,
-    doc.y,
-    { lineGap: LINE_GAP }
-  )
-  if (snapshot.client.dateOfBirth) {
-    doc.text(`Date of birth: ${formatDate(snapshot.client.dateOfBirth) || "—"}`, {
-      lineGap: LINE_GAP,
-    })
-  }
-  doc.y = doc.y + SECTION_GAP
-
-  if (fa) {
-    doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-    if (fa.approvalTypeName) {
-      doc.text(`Approval type: ${fa.approvalTypeName}`, { lineGap: LINE_GAP })
-    }
-    if (fa.startDate) {
-      doc.text(`Approval date: ${formatDate(fa.startDate) || "—"}`, {
-        lineGap: LINE_GAP,
-      })
-    }
-    doc.text(
-      `Progress: ${fa.appointmentsAttended} of ${fa.appointmentsApproved ?? "?"} appointments attended`,
-      { lineGap: LINE_GAP }
-    )
-    doc.y = doc.y + SECTION_GAP
-  }
-
-  bodyText(doc, `Dear ${referrerFirstName ?? "Colleague"},`)
-  doc.moveDown(0.5)
-
-  bodyText(
-    doc,
-    `Thank you for your referral of ${clientNameOnRecord({ firstName: snapshot.client.firstName, lastName: snapshot.client.lastName  })}. ` +
+/** A referral acknowledgement from before letters had a body of their own. */
+function olderReferralAcknowledgement(pdf: Pdf, snapshot: ReportSnapshot, clientName: string) {
+  pdf.text(`Dear ${snapshot.recipient?.firstName?.trim() || "Colleague"},`)
+  pdf.text(
+    `Thank you for your referral of ${clientName}. ` +
       `I am writing to confirm that the referral has been received and treatment has commenced.`
   )
-  doc.moveDown(0.5)
-
-  bodyText(
-    doc,
+  pdf.text(
     `I will update you with progress in due course. Please do not hesitate to contact me ` +
       `should you require any further information.`
   )
-
-  if (notes) {
-    doc.moveDown(0.5)
-    bodyText(doc, notes)
-  }
-
-  doc.moveDown(0.5)
-  bodyText(doc, "Yours sincerely,")
-}
-
-function drawSignature(doc: PDFKit.PDFDocument, snapshot: ReportSnapshot) {
-  // See the matching note in report-document.tsx's SignatureBlock —
-  // fullName is already formatPractitionerName's output and must not have
-  // title re-prepended here.
-  const practitionerLines = snapshot.practitioner.fullName
-    .replace(/\r\n/g, "\n")
-    .replace(/\r/g, "\n")
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean)
-
-  doc.moveDown(2)
-
-  if (snapshot.practitioner.signatureDataUrl) {
-    try {
-      const base64Data = snapshot.practitioner.signatureDataUrl.replace(
-        /^data:image\/\w+;base64,/,
-        ""
-      )
-      const imgBuffer = Buffer.from(base64Data, "base64")
-      doc.image(imgBuffer, PAGE_MARGIN, doc.y, { height: 48 })
-      doc.y = doc.y + 56
-    } catch {
-      doc.moveDown(2)
-    }
-  } else {
-    doc.moveDown(2)
-  }
-
-  for (let i = 0; i < practitionerLines.length; i++) {
-    if (i === 0) {
-      doc
-        .font("Helvetica-Bold")
-        .fontSize(BASE_FONT_SIZE)
-        .fillColor(TEXT_COLOR)
-        .text(practitionerLines[i], { lineGap: LINE_GAP })
-    } else {
-      mutedText(doc, practitionerLines[i])
-    }
-  }
+  const notes = snapshot.clinicalSummaryText?.trim()
+  if (notes) pdf.text(notes)
+  pdf.text("Yours sincerely,")
 }
 
 export function generateReportPdf(snapshot: ReportSnapshot): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: PAGE_MARGIN })
-    const chunks: Buffer[] = []
-
-    doc.on("data", (chunk) => chunks.push(chunk))
-    doc.on("end", () => resolve(Buffer.concat(chunks)))
-    doc.on("error", reject)
-
-    const templateKey = resolveTemplateKey(snapshot.templateKey)
-
-    drawLetterHeader(doc, snapshot)
-
-    if (templateKey === "referral_acknowledgement") {
-      drawReferralAcknowledgementBody(doc, snapshot)
-    } else if (templateKey === "background_report") {
-      drawBackgroundReportBody(doc, snapshot)
-    } else {
-      drawProgressReportBody(doc, snapshot)
-    }
-
-    doc.end()
+  const templateKey = resolveTemplateKey(snapshot.templateKey)
+  const clientName = clientNameOnRecord({
+    firstName: snapshot.client.firstName,
+    lastName: snapshot.client.lastName,
   })
+
+  return makePdf(
+    {
+      title: snapshot.reportTitle,
+      clientName,
+      dateOfBirth: snapshot.client.dateOfBirth || undefined,
+      details: reportDetails(snapshot),
+      top: {
+        kind: "letter",
+        practice: [
+          snapshot.practice.practiceName,
+          ...addressLines(snapshot.practice.practiceAddress),
+        ],
+        recipient: recipientLines(snapshot.recipient),
+        date: formatDate(snapshot.reportDate) || null,
+      },
+    },
+    (pdf) => {
+      const letter = isLetterBodyDoc(snapshot.letterBodyJson) ? snapshot.letterBodyJson : null
+      const isProgress =
+        templateKey !== "referral_acknowledgement" && templateKey !== "background_report"
+
+      if (letter) renderLetterBodyPdf(pdf, letter)
+      else if (templateKey === "referral_acknowledgement") {
+        olderReferralAcknowledgement(pdf, snapshot, clientName)
+      } else if (isProgress) olderProgressReport(pdf, snapshot, clientName)
+
+      signature(pdf, snapshot)
+      if (letter && isProgress) assessmentData(pdf, snapshot)
+    }
+  )
 }

@@ -5,10 +5,6 @@ import { resolve } from "node:path"
 import { withAgreementStep } from "@/lib/agreement/chain"
 import { answerThis } from "@/lib/ui/message-words"
 import { agreementCardModel } from "@/lib/agreement/card-state"
-import {
-  AGREEMENT_PDF_DRAFT_BANNER,
-  generateAgreementPdf,
-} from "@/lib/agreement/generate-agreement-pdf"
 import { agreementPdfDownloadErrorResponse } from "@/lib/agreement/pdf-download-error"
 import { agreementFingerprint } from "@/lib/agreement/plain-text"
 import { agreementVersionMatchesCurrent } from "@/lib/agreement/version-check"
@@ -267,61 +263,4 @@ check(
   }
 )
 
-async function runPdfChecks() {
-  const full = await generateAgreementPdf({
-    practiceName: "Test Practice",
-    title: "Client agreement",
-    versionNumber: 1,
-    isDraft: true,
-    blocks: AGREEMENT_V1_BLOCKS,
-    acceptance: {
-      acceptedName: "Test Person",
-      acceptedAt,
-      acceptanceId: "00000000-0000-4000-8000-000000000001",
-      bodySha256: AGREEMENT_V1_FINGERPRINT,
-    },
-  })
-  assert.ok(full.buffer.toString("utf8", 0, 4) === "%PDF", "PDF magic")
-  check("v1 PDF page count after footers", full.pageChrome.length, 4)
-  assert.ok(
-    full.pageChrome.every(
-      (page) => page.draftBanner === AGREEMENT_PDF_DRAFT_BANNER
-    ),
-    "draft banner on every page"
-  )
-  console.log("ok — draft PDF chrome")
-
-  const short = await generateAgreementPdf({
-    practiceName: "Test Practice",
-    title: "Client agreement",
-    versionNumber: 1,
-    isDraft: false,
-    blocks: [
-      {
-        type: "paragraph",
-        runs: [{ text: "A short agreement for one page." }],
-      },
-    ],
-    acceptance: {
-      acceptedName: "Test Person",
-      acceptedAt,
-      acceptanceId: "00000000-0000-4000-8000-000000000002",
-      bodySha256: AGREEMENT_V1_FINGERPRINT,
-    },
-  })
-  check("short non-draft PDF page count", short.pageChrome.length, 1)
-  assert.ok(
-    short.pageChrome.every((page) => page.draftBanner === null),
-    "no draft banner when not draft"
-  )
-  console.log("ok — non-draft PDF chrome")
-}
-
-runPdfChecks()
-  .then(() => {
-    console.log("agreement.selftest.ts: ok")
-  })
-  .catch((error) => {
-    console.error(error)
-    process.exit(1)
-  })
+console.log("agreement.selftest.ts: ok")

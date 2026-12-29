@@ -16,7 +16,6 @@ import {
 } from "@/lib/email/email-types"
 import { PROTECTED_TEMPLATE_KEYS } from "@/lib/email/templates"
 import {
-  collectImports,
   parseSource,
   REPO_ROOT,
   ts,
@@ -35,7 +34,7 @@ const READS_COPIES: Record<string, string> = {
 }
 
 const MAIL_PACKAGE = /mail|smtp|resend|sendgrid|postmark|sparkpost|brevo|sendinblue|client-ses/i
-const MAIL_ADDRESS = /api\.[\w.]*(resend|sendgrid|postmark|mailgun|mailchimp|mandrill|brevo)[\w.]*/i
+const MAIL_ADDRESS = /api\.[\w.]*(resend|sendgrid|postmark|mailgun|mailchimp|mandrill|brevo)[\w.]*|\bemail(-smtp)?\.[\w-]+\.amazonaws/i
 
 /** The name in quotes after from, import( or require(. */
 function modulesNamed(source: string): string[] {
@@ -54,22 +53,19 @@ function emailFaults(rel: string, source: string, used = new Set<string>()): str
       faults.push(`${rel}: talks to a mail service itself; use sendClientEmail`)
     }
   }
-  if (MAIL_ADDRESS.test(source) || /\bgetResendClient\b/.test(source) || /\bemails(\?\.|\.|["']\]\.?)\s*(send|create|batch)\b/.test(source)) {
+  if (MAIL_ADDRESS.test(source) || /\bgetResendClient\b/.test(source) || /\bbatch\??\.send\b/.test(source) || /\bemails(\?\.|\.|["']\]\.?)\s*(send|create|batch)\b/.test(source)) {
     faults.push(`${rel}: sends an email itself; use sendClientEmail`)
   }
 
   const parsed = parseSource(rel, source)
   let namesTable =
-    /\b(into|update|from|join)\s+["']?communications\b/i.test(source) || /\.from\(\s*["'`]communications["'`]/.test(source)
-  if (modules.some((name) => /\/db\/schema/.test(name))) {
-    for (const binding of collectImports(parsed)) {
-      if (/\/db\/schema/.test(binding.specifier) && binding.imported === "communications") namesTable = true
-    }
+    /\b(into|update|from|join)\s+["']?(public["']?\.["']?)?communications\b/i.test(source) ||
+    /\.from\(\s*["'`]communications["'`]/.test(source) ||
+    /\bquery\??\.communications\b/.test(source)
+  // With the schema in hand, any mention of the table counts, however it's reached.
+  if (modules.some((name) => /(^|\/)db\/schema/.test(name))) {
     visit(parsed.sf, (node) => {
-      if (ts.isPropertyAccessExpression(node) && node.name.text === "communications") namesTable = true
-      if (ts.isBindingElement(node) && (node.propertyName ?? node.name).getText() === "communications" && /schema/.test(node.parent.parent.getText())) {
-        namesTable = true
-      }
+      if ((ts.isIdentifier(node) || ts.isStringLiteralLike(node)) && node.text === "communications") namesTable = true
     })
   }
   if (!namesTable) return faults
@@ -78,6 +74,9 @@ function emailFaults(rel: string, source: string, used = new Set<string>()): str
   } else {
     used.add(rel)
     if (/\.insert\(|insert\s+into/i.test(source)) faults.push(`${rel}: adds to the kept emails; use sendClientEmail`)
+    if (/\.update\(/.test(source) && /\b(messageText|subject|toEmail|status|sentAt)\s*:/.test(source.slice(source.search(/\.update\(\s*communications/)).split(".where(")[0]!)) {
+      faults.push(`${rel}: rewrites a kept email; only its links to other records may change`)
+    }
   }
   return faults
 }
@@ -108,6 +107,13 @@ const broken: Array<[string, string]> = [
   ["the schema loaded later", `const s = await import("@/db/schema"); await db.insert(s.communications).values({})`],
   ["the schema taken apart", `const { communications: t } = await import("@/db/schema"); await db.insert(t).values({})`],
   ["SQL", "await db.execute(sql`insert into communications values (1)`)"],
+  ["a namespace taken apart", `import * as s from "@/db/schema"\nconst { communications } = s`],
+  ["a namespace by name", `import * as s from "@/db/schema"\nawait db.insert(s["communications"]).values({})`],
+  ["passing the table on", `export { communications } from "@/db/schema"`],
+  ["SQL naming the schema", "await db.execute(sql`insert into public.communications values (1)`)"],
+  ["a query", `await db.query.communications.findMany()`],
+  ["a batch", `await resend.batch.send([])`],
+  ["Amazon's address", `await fetch("https://email.ap-southeast-2.amazonaws.com/v2/email", {})`],
   ["Supabase", `await supabase.from("communications").insert({})`],
 ]
 for (const [name, source] of broken) {
@@ -115,6 +121,12 @@ for (const [name, source] of broken) {
 }
 assert.ok(emailFaults(MAIL_CLIENT, `await client.emails.send({})`).length > 0)
 assert.ok(emailFaults("lib/communications/load.ts", `${SCHEMA}await db.insert(communications).values({})`).length > 0)
+assert.ok(
+  emailFaults(
+    "lib/appointments/cascade-delete.ts",
+    `${SCHEMA}await tx.update(communications).set({ messageText: "x" }).where(y)`
+  ).length > 0
+)
 assert.deepEqual(
   emailFaults("lib/a.ts", `import { sendClientEmail } from "@/lib/email/send-email"\nawait sendClientEmail(x)`),
   []
@@ -132,9 +144,14 @@ const WAYS = [
 ]
 for (const way of WAYS) assert.equal(withoutClientLinks(`Go to ${way} now`), "Go to [link] now")
 assert.doesNotMatch(withoutClientLinks(`https://app.example.com/q/\n${TOKEN}`), /[0-9a-f]{64}/)
-for (const kept of ["See https://example.com/quiet", "Q/A and 50/50", "Call 0400 000 000"]) {
+for (const kept of ["See https://example.com/quiet", "Q/A and 50/50", "Call 0400 000 000", "N/Q/Y", "https://zoom.us/j/99?pwd=ab/q/x"]) {
   assert.equal(withoutClientLinks(kept), kept)
 }
+assert.equal(withoutClientLinks(`Start here:https://app.example.com/q/${TOKEN}`), "Start here:[link]")
+const long = "x".repeat(200_000)
+const started = performance.now()
+assert.equal(withoutClientLinks(long), long)
+assert.ok(performance.now() - started < 1000, "a long unbroken run must not hold up the save")
 // The page tidies older copies, and doesn't claim a link that never went.
 assert.equal(emailWordsForScreen("welcome", "Go to {questionnaire_link}"), "Go to [link]")
 assert.equal(emailWordsForScreen("generic", "Go to {questionnaire_link}"), "Go to {questionnaire_link}")

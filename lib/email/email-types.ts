@@ -48,15 +48,20 @@ export function windowEmailType(value: string): EmailType {
   return WINDOW_TYPES.find((type) => type === value) ?? "generic"
 }
 
-/** Anything around a /q/ address, and anything around a token, however it's written. */
-const CLIENT_LINK = /[^\s"'<>]*(?:\/|%2f)q(?:\/|%2f)[^\s"'<>]+|[^\s"'<>]*[0-9a-f]{64}[^\s"'<>]*/gi
+/** A client's token is 64 of 0-9 and a-f. After /q/, part of one is enough. */
+const HAS_TOKEN = /[0-9a-f]{64}|(?:\/|%2f)q(?:\/|%2f)[0-9a-f]{16}/i
 
 /**
  * A client's link works like a password, so it is never stored (PV-11).
- * What's kept has "[link]" where the link or its button was.
+ * What's kept has "[link]" where the link or its button was. It looks at one
+ * unbroken run of text at a time, so words around a link stay.
  */
 export function withoutClientLinks(text: string): string {
-  return text.replace(CLIENT_LINK, "[link]")
+  return text.replace(/[^\s"'<>]+/g, (run) => {
+    if (!HAS_TOKEN.test(run)) return run
+    const start = run.search(/https?(?::|%)/i)
+    return `${start > 0 ? run.slice(0, start) : ""}[link]`
+  })
 }
 
 /** Older copies kept the template's own mark where the link was. */

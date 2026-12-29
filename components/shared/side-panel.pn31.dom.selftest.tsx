@@ -348,7 +348,7 @@ async function main() {
       practitionerProfileId="pr1"
       templateVariables={{} as never}
       defaultAssessments={[]}
-      communications={[
+      emails={[
         {
           communicationId: "m1",
           sentAt: "2026-12-01T00:00:00.000Z",

@@ -48,7 +48,7 @@ export function CommunicationsPageClient({
   practitionerProfileId,
   templateVariables,
   defaultAssessments,
-  communications,
+  emails,
   preferences,
 }: {
   clientId: string
@@ -58,7 +58,7 @@ export function CommunicationsPageClient({
   practitionerProfileId: string
   templateVariables: QuestionnaireEmailTemplateVariables | null
   defaultAssessments: BatteryAssessmentChip[]
-  communications: CommunicationRow[]
+  emails: CommunicationRow[]
   preferences: {
     commsOptOut: boolean
     reminderOptOut: boolean
@@ -86,7 +86,7 @@ export function CommunicationsPageClient({
         data={{ clientId, clientName }}
         kicker="Communications"
         title={clientName}
-        summary={`${communications.length} communication${communications.length === 1 ? "" : "s"}`}
+        summary={`${emails.length} communication${emails.length === 1 ? "" : "s"}`}
         action={
           <ActionWithMessage
             status={statusMessage}
@@ -115,7 +115,7 @@ export function CommunicationsPageClient({
           { id: "subject", label: "Subject", part: "hidden" },
           { id: "status", label: "Status", part: "status" },
         ]}
-        items={communications.map((communication) => ({
+        items={emails.map((communication) => ({
           key: communication.communicationId,
           onOpen: () => setSelectedCommunication(communication),
           cells: {

@@ -32,3 +32,9 @@ The Communications page now also holds the words of reports' and plans' covering
 - **If the copy can't be saved,** the log still says the email went or failed, and the appointment is stamped even if the log can't be saved.
 - **The browser** can't label an email as a document or an automatic one.
 - **The panel** says "Type" and "Date", because not every email uses a template or was sent.
+
+## EM.1.2: after the recheck (nothing blocking)
+
+- **Links:** only a run holding a token is replaced, so "N/Q/Y" and the words beside a link stay, and a very long run is quick.
+- **The guard** also catches the table reached through the whole schema, passed on or by SQL, and a listed file rewriting a kept email.
+- **Not changed:** on a phone the list shows date, type and status, with the rest after a tap; the list has no paging; links in older subjects aren't tidied; a failed automatic email makes two log entries (the email, and the appointment's own).

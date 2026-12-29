@@ -62,6 +62,7 @@ async function main() {
   const { db } = await import("@/lib/db")
   const { documentPdf, finaliseVersion, loadDocumentPage, previewPdf } = await import("@/lib/documents/documents")
   const { startNewVersion } = await import("@/lib/documents/start-version")
+  type VersionedKind = import("@/lib/documents/versions").VersionedKind
   const { findClientPlan, versionToWorkOn } = await import("@/lib/documents/versions")
   const { commitCrisisPlanDraft } = await import("@/lib/crisis-plans/commit")
   const { commitTreatmentPlanDraft } = await import("@/lib/treatment-plans/commit")
@@ -87,6 +88,17 @@ async function main() {
   const events = async (id: string) =>
     (await db.select().from(s.auditEvents).where(eq(s.auditEvents.entityId, id))).map((row) => row.eventType)
 
+  const openedNow = async (id: string) => {
+    const page = await loadDocumentPage("crisis_plan", id, practiceId)
+    return { id, savedAt: page!.savedAt }
+  }
+  /** Looks at the preview, then finalises what it showed. */
+  const finalise = async (kind: VersionedKind, id: string) => {
+    const page = await loadDocumentPage(kind, id, practiceId)
+    const seen = page?.status === "draft" ? (await previewPdf(kind, id, practiceId)).seen : ""
+    return finaliseVersion(context, kind, id, seen)
+  }
+
   // --- a crisis plan ---
   const none = { selected: [], other: [] }
   const plan = (phone: string, sign: string, contactId?: string) => ({
@@ -103,12 +115,12 @@ async function main() {
   const { crisisPlanId: one } = await commitCrisisPlanDraft({
     ...about,
     values: plan("0400000001", "First sign") as never,
-    openedDraftId: null,
+    opened: null,
   })
   assert.equal(await findClientPlan("crisis_plan", clientId, practiceId), one)
   let page = (await loadDocumentPage("crisis_plan", one, practiceId))!
   assert.deepEqual([page.status, page.current, page.otherVersions.length], ["draft", null, 0])
-  assert.match(await wordsIn(await previewPdf("crisis_plan", one, practiceId)), DRAFT)
+  assert.match(await wordsIn((await previewPdf("crisis_plan", one, practiceId)).pdf), DRAFT)
   assert.equal(files.size, 0, "a draft's PDF is never stored")
   await assert.rejects(documentPdf("crisis_plan", one, practiceId), /Finalise this crisis plan first/)
 
@@ -119,38 +131,38 @@ async function main() {
   const again = await commitCrisisPlanDraft({
     ...about,
     values: plan("0400000001", "Second sign", contactId) as never,
-    openedDraftId: one,
+    opened: await openedNow(one),
   })
   assert.equal(again.crisisPlanId, one)
   await assert.rejects(
-    commitCrisisPlanDraft({ ...about, values: plan("0", "x", contactId) as never, openedDraftId: null }),
+    commitCrisisPlanDraft({ ...about, values: plan("0", "x", contactId) as never, opened: null }),
     /already being written/
   )
 
   // No PDF, no finalised plan. Nor if it was saved again while its PDF was being made.
   storageFails = true
-  await assert.rejects(finaliseVersion(context, "crisis_plan", one))
+  await assert.rejects(finalise("crisis_plan", one))
   storageFails = false
   onUpload = async () => {
     onUpload = null
     await commitCrisisPlanDraft({
       ...about,
       values: plan("0400000001", "Third sign", contactId) as never,
-      openedDraftId: one,
+      opened: await openedNow(one),
     })
   }
   await new Promise((resolve) => setTimeout(resolve, 5))
-  await assert.rejects(finaliseVersion(context, "crisis_plan", one), /saved again/)
+  await assert.rejects(finalise("crisis_plan", one), /has changed since the preview/)
   assert.equal((await loadDocumentPage("crisis_plan", one, practiceId))!.status, "draft")
 
-  await finaliseVersion(context, "crisis_plan", one)
+  await finalise("crisis_plan", one)
   assert.ok((await events(one)).includes("crisis_plan.finalised"))
   page = (await loadDocumentPage("crisis_plan", one, practiceId))!
   assert.deepEqual([page.status, page.sent, page.changes], ["finalised", "Not sent", []])
   const first = (await documentPdf("crisis_plan", one, practiceId)).pdf
   assert.match(await wordsIn(first), /Third sign/)
   assert.doesNotMatch(await wordsIn(first), DRAFT)
-  await finaliseVersion(context, "crisis_plan", one) // Pressed twice: nothing more happens.
+  await finalise("crisis_plan", one) // Pressed twice: nothing more happens.
   assert.equal((await events(one)).filter((event) => event === "crisis_plan.finalised").length, 1)
 
   // A contact changes: the plan stays in use, says so, and its PDF doesn't move.
@@ -161,13 +173,13 @@ async function main() {
   page = (await loadDocumentPage("crisis_plan", one, practiceId))!
   assert.deepEqual([page.status, page.changes], ["update_needed", ["Sam Example: the phone number has changed."]])
   assert.ok((await documentPdf("crisis_plan", one, practiceId)).pdf.equals(first))
-  assert.ok((await previewPdf("crisis_plan", one, practiceId)).equals(first), "the preview is the same file")
+  assert.ok((await previewPdf("crisis_plan", one, practiceId)).pdf.equals(first), "the preview is the same file")
 
   // Editing it starts version 2. Version 1 stays in use until that is finalised.
   const { crisisPlanId: two } = await commitCrisisPlanDraft({
     ...about,
     values: plan("0400000002", "Fourth sign", contactId) as never,
-    openedDraftId: null,
+    opened: null,
   })
   assert.notEqual(two, one)
   page = (await loadDocumentPage("crisis_plan", one, practiceId))!
@@ -184,7 +196,7 @@ async function main() {
     { practiceId, clientId, practitionerProfileId, templateType: "crisis_plan", toEmail: "Alex@example.com", subject: "x", documentType: "crisis_plan", documentId: one },
     { practiceId, clientId, practitionerProfileId, templateType: "crisis_plan", toEmail: "gp@example.com", subject: "x", documentType: "crisis_plan", documentId: one, status: "failed" },
   ])
-  await finaliseVersion(context, "crisis_plan", two)
+  await finalise("crisis_plan", two)
   page = (await loadDocumentPage("crisis_plan", two, practiceId))!
   assert.deepEqual([page.status, page.sent], ["finalised", "Not sent"])
   assert.match(page.otherVersions[0]!.sent ?? "", /^Sent to client, \d+ \w+ \d{4}$/)
@@ -198,7 +210,7 @@ async function main() {
   const elsewhere = "00000000-0000-4000-8000-000000000009"
   assert.equal(await loadDocumentPage("crisis_plan", two, elsewhere), null)
   await assert.rejects(documentPdf("crisis_plan", two, elsewhere), /not found/)
-  await assert.rejects(finaliseVersion({ practiceId: elsewhere, userId }, "crisis_plan", two), /not found/)
+  await assert.rejects(finaliseVersion({ practiceId: elsewhere, userId }, "crisis_plan", two, ""), /not found/)
 
   // A finalised plan from before PDFs were always made gets one, and keeps it.
   const [older] = await db
@@ -216,6 +228,16 @@ async function main() {
   assert.ok(made!.pdf.equals(madeAgain!.pdf), "two requests at once keep one PDF")
   assert.equal((await loadDocumentPage("crisis_plan", legacy!.crisisPlanId, practiceId))!.status, "finalised")
 
+  // What that PDF was made from is kept with it, so a later change is noticed.
+  await db.insert(s.clientEmergencyContacts).values({ clientId: older!.clientId, practiceId, name: "New Contact" })
+  assert.deepEqual((await loadDocumentPage("crisis_plan", legacy!.crisisPlanId, practiceId))!.changes, [
+    "New Contact is a new emergency contact.",
+  ])
+  // A plan that isn't marked as in use never comes back as the current one.
+  await db.update(s.crisisPlans).set({ isActive: false }).where(eq(s.crisisPlans.crisisPlanId, legacy!.crisisPlanId))
+  assert.equal(await findClientPlan("crisis_plan", older!.clientId, practiceId), null)
+  assert.equal(await loadDocumentPage("crisis_plan", "not-an-id", practiceId), null)
+
   // --- a treatment plan ---
   const treatment = {
     startDate: "2026-12-01",
@@ -231,8 +253,8 @@ async function main() {
     supportServices: none,
     treatmentModel: { selected: null },
   } as never
-  const { treatmentPlanId } = await commitTreatmentPlanDraft({ ...about, values: treatment, openedDraftId: null })
-  await finaliseVersion(context, "treatment_plan", treatmentPlanId)
+  const { treatmentPlanId } = await commitTreatmentPlanDraft({ ...about, values: treatment, opened: null })
+  await finalise("treatment_plan", treatmentPlanId)
   assert.match(
     await wordsIn((await documentPdf("treatment_plan", treatmentPlanId, practiceId)).pdf),
     /Crisis plan Version 2/
@@ -240,10 +262,10 @@ async function main() {
   const next = await commitCrisisPlanDraft({
     ...about,
     values: plan("0400000002", "Fifth sign", contactId) as never,
-    openedDraftId: null,
+    opened: null,
   })
   assert.equal((await loadDocumentPage("treatment_plan", treatmentPlanId, practiceId))!.status, "finalised", "a draft changes nothing")
-  await finaliseVersion(context, "crisis_plan", next.crisisPlanId)
+  await finalise("crisis_plan", next.crisisPlanId)
   page = (await loadDocumentPage("treatment_plan", treatmentPlanId, practiceId))!
   assert.deepEqual([page.status, page.changes], ["update_needed", ["The client has a newer crisis plan."]])
 
@@ -291,31 +313,58 @@ async function main() {
   const { simpleReportId } = await commitReportDraft({
     ...about,
     existingDraftReportId: null,
+    openedSavedAt: null,
     previousVersionId: null,
     values: report("Early words"),
   })
-  assert.match(await wordsIn(await previewPdf("report", simpleReportId, practiceId)), /Early words/)
-  await commitReportDraft({
-    ...about,
-    existingDraftReportId: simpleReportId,
-    previousVersionId: null,
-    values: report("Final words"),
-  })
-  await finaliseVersion(context, "report", simpleReportId)
+  assert.match(await wordsIn((await previewPdf("report", simpleReportId, practiceId)).pdf), /Early words/)
+  const opened = (await loadDocumentPage("report", simpleReportId, practiceId))!.savedAt
+  const stale = await previewPdf("report", simpleReportId, practiceId)
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  const again2 = { ...about, existingDraftReportId: simpleReportId, openedSavedAt: opened, previousVersionId: null }
+  await commitReportDraft({ ...again2, values: report("Final words") })
+  await assert.rejects(commitReportDraft({ ...again2, values: report("x") }), /saved somewhere else/)
+  await assert.rejects(
+    finaliseVersion(context, "report", simpleReportId, stale.seen),
+    /has changed since the preview/,
+    "only what was previewed can be finalised"
+  )
+  await finalise("report", simpleReportId)
   const sent = await wordsIn((await documentPdf("report", simpleReportId, practiceId)).pdf)
   assert.match(sent, /Final words/)
   assert.doesNotMatch(sent, /Early words/)
   await assert.rejects(
-    commitReportDraft({ ...about, existingDraftReportId: simpleReportId, previousVersionId: null, values: report("x") }),
+    commitReportDraft({ ...again2, values: report("x") }),
     /has been finalised/
   )
-  const correction = { ...about, existingDraftReportId: null, previousVersionId: simpleReportId }
+  const correction = { ...about, existingDraftReportId: null, openedSavedAt: null, previousVersionId: simpleReportId }
   const { simpleReportId: corrected } = await commitReportDraft({ ...correction, values: report("Corrected") })
   await assert.rejects(commitReportDraft({ ...correction, values: report("x") }), /Another version/)
   assert.equal((await loadDocumentPage("report", simpleReportId, practiceId))!.status, "finalised")
-  await finaliseVersion(context, "report", corrected)
+  await finalise("report", corrected)
   assert.equal((await loadDocumentPage("report", simpleReportId, practiceId))!.status, "replaced")
   assert.equal((await loadDocumentPage("report", corrected, practiceId))!.versionNumber, 2)
+
+  // A result for its dates that arrives later is noticed.
+  const [phq9] = await db
+    .insert(s.assessmentDefinitions)
+    .values({ assessmentCode: "PHQ9", template: "questionnaire", formalName: "PHQ-9", nickname: "PHQ-9" })
+    .returning()
+  const [lateInstance] = await db
+    .insert(s.assessmentInstances)
+    .values({ assessmentDefinitionId: phq9!.assessmentDefinitionId, clientId, practiceId, practitionerProfileId })
+    .returning()
+  assert.equal((await loadDocumentPage("report", corrected, practiceId))!.status, "finalised")
+  await db.insert(s.assessmentResults).values({
+    assessmentInstanceId: lateInstance!.assessmentInstanceId,
+    clientId,
+    practiceId,
+    assessmentDate: new Date("2026-12-10T12:00:00"),
+    score: 4,
+    severity: "Made-up rating",
+  } as never)
+  page = (await loadDocumentPage("report", corrected, practiceId))!
+  assert.deepEqual([page.status, page.changes], ["update_needed", ["PHQ-9: a result has arrived."]])
 
   // --- a SAGE-SR report can be corrected too ---
   const [sage] = await db
@@ -329,12 +378,13 @@ async function main() {
     })
     .returning()
   const sageId = sage!.sageSrDiagnosticReportId
-  await finaliseVersion(context, "sage_sr_report", sageId)
+  await finalise("sage_sr_report", sageId)
   const sageDraft = await startNewVersion(context, "sage_sr_report", sageId)
   assert.equal((await startNewVersion(context, "sage_sr_report", sageId)).id, sageDraft.id, "one draft at a time")
   page = (await loadDocumentPage("sage_sr_report", sageDraft.id, practiceId))!
   assert.deepEqual([page.status, page.versionNumber, page.current?.id], ["draft", 2, sageId])
-  await finaliseVersion(context, "sage_sr_report", sageDraft.id)
+  await Promise.all([finalise("sage_sr_report", sageDraft.id), finalise("sage_sr_report", sageDraft.id)])
+  assert.equal((await events(sageDraft.id)).filter((event) => event === "report.finalised").length, 1)
   assert.equal((await loadDocumentPage("sage_sr_report", sageId, practiceId))!.status, "replaced")
   await assert.rejects(startNewVersion(context, "sage_sr_report", sageId), /Only the current version/)
 
@@ -359,7 +409,7 @@ async function main() {
       .returning()
     return row!
   }
-  await finaliseVersion(context, "session_note", noteId)
+  await finalise("session_note", noteId)
   page = (await loadDocumentPage("session_note", noteId, practiceId))!
   assert.deepEqual([page.status, page.sent], ["finalised", null])
   await result(noteId, 2)
@@ -370,11 +420,16 @@ async function main() {
   const draft = await startNewVersion(context, "session_note", noteId)
   const [kept] = await db.select().from(s.sessionNotes).where(eq(s.sessionNotes.sessionNoteId, noteId))
   assert.equal(kept!.isCurrentVersion, true, "the finalised note stays the one in use")
+  const where = async () =>
+    (await db.select().from(s.assessmentInstances)).filter((row) => row.sessionNoteId === noteId).length
+  assert.equal(await where(), 1, "its results stay with it while the draft is written")
+  assert.match(await wordsIn((await previewPdf("session_note", draft.id, practiceId)).pdf), /ASQ .*2 \/ /, "and the draft shows them")
   page = (await loadDocumentPage("session_note", noteId, practiceId))!
   assert.deepEqual([page.status, page.draftId], ["finalised", draft.id])
   const late = () => versionToWorkOn("session_note", { id: noteId, clientId }, practiceId)
   assert.equal(await late(), draft.id, "a late result goes to the draft")
-  await finaliseVersion(context, "session_note", draft.id)
+  await finalise("session_note", draft.id)
+  assert.equal(await where(), 0, "then they move to the version in use")
   assert.equal(await late(), draft.id, "and never back to a replaced version")
   assert.match(await wordsIn((await documentPdf("session_note", draft.id, practiceId)).pdf), /ASQ .*2 \/ /)
   page = (await loadDocumentPage("session_note", noteId, practiceId))!

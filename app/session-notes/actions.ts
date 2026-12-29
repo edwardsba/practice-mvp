@@ -1,14 +1,14 @@
 "use server"
 
 import { recordAudit, recordAuditOnce } from "@/lib/audit/record"
-import { UserMessage } from "@/lib/ui/user-message"
-import { and, asc, eq } from "drizzle-orm"
+import { messageForUser, UserMessage } from "@/lib/ui/user-message"
+import { and, asc, eq, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { sessionNotes } from "@/db/schema"
 import { loadAppointmentForPractice } from "@/lib/appointments/load"
-import { couldNot, enter } from "@/lib/ui/message-words"
+import { changedSinceOpened, couldNot, enter } from "@/lib/ui/message-words"
 import {
   todayDateString,
 } from "@/lib/appointments/format"
@@ -93,7 +93,9 @@ export type UpdateSessionNoteNotesState = {
 
 export async function updateSessionNoteNotes(
   sessionNoteId: string,
-  notes: string
+  notes: string,
+  /** The words this page last knew were saved. */
+  before: string
 ): Promise<UpdateSessionNoteNotesState> {
   const context = await requirePractitionerContext()
 
@@ -107,7 +109,7 @@ export async function updateSessionNoteNotes(
 
   try {
     await db.transaction(async (tx) => {
-      await tx
+      const [saved] = await tx
         .update(sessionNotes)
         .set({
           practitionerNotes: notes.trim() || null,
@@ -116,9 +118,13 @@ export async function updateSessionNoteNotes(
         .where(
           and(
             eq(sessionNotes.sessionNoteId, sessionNoteId),
-            eq(sessionNotes.practiceId, context.practiceId)
+            eq(sessionNotes.practiceId, context.practiceId),
+            eq(sessionNotes.status, "draft"),
+            eq(sql`coalesce(${sessionNotes.practitionerNotes}, '')`, before.trim())
           )
         )
+        .returning({ id: sessionNotes.sessionNoteId })
+      if (!saved) throw new UserMessage(changedSinceOpened("session note"))
       // The notes save as they are typed, so one sitting counts once.
       await recordAuditOnce(tx, {
         practiceId: context.practiceId,
@@ -129,8 +135,8 @@ export async function updateSessionNoteNotes(
         entityId: sessionNoteId,
       })
     })
-  } catch {
-    return { error: couldNot("save", "the notes") }
+  } catch (error) {
+    return { error: messageForUser(error, couldNot("save", "the notes")) }
   }
 
   return {}
@@ -160,7 +166,7 @@ export async function updateSessionNoteDateTime(
 
   try {
     await db.transaction(async (tx) => {
-      await tx
+      const [saved] = await tx
         .update(sessionNotes)
         .set({
           sessionDate,
@@ -170,9 +176,12 @@ export async function updateSessionNoteDateTime(
         .where(
           and(
             eq(sessionNotes.sessionNoteId, sessionNoteId),
-            eq(sessionNotes.practiceId, context.practiceId)
+            eq(sessionNotes.practiceId, context.practiceId),
+            eq(sessionNotes.status, "draft")
           )
         )
+        .returning({ id: sessionNotes.sessionNoteId })
+      if (!saved) throw new UserMessage("This session note has been finalised.")
 
       await recordAudit(tx, {
         practiceId: context.practiceId,
@@ -183,8 +192,8 @@ export async function updateSessionNoteDateTime(
         entityId: sessionNoteId,
       })
     })
-  } catch {
-    return { error: couldNot("save", "the session date and time") }
+  } catch (error) {
+    return { error: messageForUser(error, couldNot("save", "the session date and time")) }
   }
 
   revalidatePath(`/session-notes/${sessionNoteId}`)

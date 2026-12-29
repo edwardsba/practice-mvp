@@ -99,7 +99,7 @@ export default async function EditTreatmentPlanPage({
         <TreatmentPlanForm
           clientId={clientId}
           initialPlan={plan}
-          isNewVersion
+          isNewVersion={page.status !== "draft"}
           cancelHref={`/clients/${clientId}/treatment-plan/${planId}`}
           crisisPlanSummary={crisisPlanSummary}
           initialMedicationSupervision={initialMedicationSupervision}

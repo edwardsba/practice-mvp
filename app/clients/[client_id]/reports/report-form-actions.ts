@@ -355,6 +355,7 @@ export async function saveReportDraftAction(
   clientId: string,
   existingDraftReportId: string | null,
   previousVersionId: string | null,
+  openedSavedAt: string | null,
   _prevState: SaveReportDraftState,
   formData: FormData
 ): Promise<SaveReportDraftState> {
@@ -380,6 +381,7 @@ export async function saveReportDraftAction(
       practitionerProfileId: context.practitionerProfileId,
       userId: context.userId,
       existingDraftReportId,
+      openedSavedAt,
       previousVersionId,
       values: result.values,
     }))

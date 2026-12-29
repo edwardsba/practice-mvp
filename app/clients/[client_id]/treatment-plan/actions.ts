@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 
 import { requirePractitionerContext } from "@/lib/auth"
+import type { OpenedDraft } from "@/lib/documents/plan-draft"
 import { rangeError } from "@/lib/dates/range"
 import { runDelete } from "@/lib/delete/run-delete"
 import { documentHref } from "@/lib/documents/kinds"
@@ -23,7 +24,7 @@ export type SaveTreatmentPlanState = {
 /** Saves a draft and opens it to read (DP-11). Finalising is on its preview. */
 export async function saveTreatmentPlan(
   clientId: string,
-  openedDraftId: string | null,
+  opened: OpenedDraft,
   _prevState: SaveTreatmentPlanState,
   formData: FormData
 ): Promise<SaveTreatmentPlanState> {
@@ -51,7 +52,7 @@ export async function saveTreatmentPlan(
       practitionerProfileId: context.practitionerProfileId,
       userId: context.userId,
       values,
-      openedDraftId,
+      opened,
     }))
   } catch (error) {
     return { error: messageForUser(error, couldNot("save", "the treatment plan")) }

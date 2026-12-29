@@ -288,6 +288,7 @@ export default async function EditReportPage({
           showBackgroundNotice={showBackgroundNotice}
           existingDraftReportId={existingDraftReportId}
           previousVersionId={previousVersionId}
+          openedSavedAt={page.savedAt}
           therapeuticTarget={therapeuticTarget}
           behaviouralTargets={behaviouralTargets}
           assistEnabled={assistEnabled}

@@ -34,11 +34,25 @@ The version before this round is `f322cbd5`.
 
 ## Migration 0118
 
-Adds columns and indexes only. Existing plans become finalised. It forgets the PDF of a draft report, and of a finalised report whose PDF is older than its finalising; the files stay in storage. Run twice on a local Postgres made from the live table design: the second run changes nothing, and the columns match the code.
+Adds columns and indexes only. Existing plans become finalised. It forgets the PDF of a draft report, and of a finalised report whose PDF is older than its finalising; the files stay in storage. A plan someone deleted stays hidden. It can be run again at any time, and should be just before the merge, to catch a report finalised in the live app in between.
 
 ## Checked
 
 - `lib/documents/documents.db.selftest.ts` runs the real code through every kind of document.
 - `components/shared/document/document.dom.selftest.tsx` presses every button in each status.
-- `lib/documents/document-guard.selftest.ts` has 31 planted faults and no page exceptions. Export session notes is the one listed place outside the preview; its review is on the to-do list.
+- `lib/documents/document-guard.selftest.ts` has 42 planted faults and no page exceptions. Export session notes is the one listed place outside the preview; its review is on the to-do list.
 - The whole app, run locally in Chrome on made-up data, with a pretend sign-in, storage and email: edit, preview, finalise, send, download and versions, at 320, 395, 844 and 1280 px.
+
+## DOC.1.1: after the separate review
+
+- 0118 run a second time would have forgotten the PDFs of reports finalised in the new app. It only looks at the older app's file names now.
+- A plan deleted in the older app came back as finalised. It stays hidden.
+- A note's words or date could be saved at the same moment as it was finalised. Old fault. The save now asks for a draft in the same step.
+- An older plan's first PDF is kept with what it was made from, so a changed contact is noticed.
+- Opening and saving a treatment plan's draft moved its start date to today.
+- Finalise only takes what the preview showed.
+- Two tabs on one draft: the older one is refused.
+- A note's results stay with the finalised note while its correction is written, so nothing disappears from the lists.
+- Progress reports say Update needed when a result for their sessions arrives late.
+- Opening a signed agreement is recorded.
+- The guard lists the only files that may write to a document's table.

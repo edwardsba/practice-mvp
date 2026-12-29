@@ -12,7 +12,8 @@ import type { DocumentPage, DocumentStatus } from "@/lib/documents/kinds"
 
 // The server half has its own test, lib/documents/documents.db.selftest.ts.
 const previews: string[] = []
-let previewResult: () => Promise<unknown> = async () => ({ pdfBase64: "bm90LWEtcGRm" })
+const finalised: string[] = []
+let previewResult: () => Promise<unknown> = async () => ({ pdfBase64: "bm90LWEtcGRm", seen: "seen" })
 type Load = (request: string, ...rest: unknown[]) => unknown
 const loader = Module as unknown as { _load: Load }
 const load = loader._load
@@ -23,7 +24,10 @@ loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
         previews.push(`${kind}:${id}`)
         return previewResult()
       },
-      finaliseDocument: async () => ({}),
+      finaliseDocument: async (_kind: string, _id: string, seen: string) => {
+        finalised.push(seen)
+        return { error: "This has changed since the preview opened.", tried: finalised.length }
+      },
       editAsNewVersion: async () => undefined,
     }
   }
@@ -47,6 +51,7 @@ function page(status: DocumentStatus, more: Partial<DocumentPage> = {}): Documen
     status,
     versionNumber: 2,
     summary: "Version 2",
+    savedAt: "2026-12-29T00:00:00.000Z",
     changes: [],
     current: null,
     draftId: null,
@@ -178,7 +183,7 @@ async function main() {
   assert.match(find("dialog").textContent ?? "", /Couldn't open the preview/, "the reason shows in the preview, not behind it")
   assert.equal(words().includes("Finalise"), false)
   await close()
-  previewResult = async () => ({ pdfBase64: "bm90LWEtcGRm" })
+  previewResult = async () => ({ pdfBase64: "bm90LWEtcGRm", seen: "seen" })
 
   // --- after finalising, the preview opens by itself, once ---
   window.history.replaceState(null, "", "/sample?tab=1&next=preview")

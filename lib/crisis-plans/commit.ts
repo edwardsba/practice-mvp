@@ -3,13 +3,13 @@ import { formValuesToDbColumns } from "@/lib/crisis-plans/parse-form"
 import { syncEmergencyContacts } from "@/lib/crisis-plans/sync-emergency-contacts"
 import type { CrisisPlanFormValues } from "@/lib/crisis-plans/types"
 import { db } from "@/lib/db"
-import { savePlanDraft } from "@/lib/documents/plan-draft"
+import { savePlanDraft, type OpenedDraft } from "@/lib/documents/plan-draft"
 
 /** Saves the crisis plan as a draft. The client's contacts are shared, so they save as they are. */
 export async function commitCrisisPlanDraft({
   userId,
   values,
-  openedDraftId,
+  opened,
   ...about
 }: {
   clientId: string
@@ -17,7 +17,7 @@ export async function commitCrisisPlanDraft({
   practitionerProfileId: string
   userId: string
   values: CrisisPlanFormValues
-  openedDraftId: string | null
+  opened: OpenedDraft
 }): Promise<{ crisisPlanId: string }> {
   return db.transaction(async (tx) => {
     await syncEmergencyContacts(tx, {
@@ -26,7 +26,7 @@ export async function commitCrisisPlanDraft({
       userId,
       contacts: values.emergencyContacts,
     })
-    const { id, created } = await savePlanDraft(tx, "crisis_plan", about, formValuesToDbColumns(values), openedDraftId)
+    const { id, created } = await savePlanDraft(tx, "crisis_plan", about, formValuesToDbColumns(values), opened)
     await recordAudit(tx, {
       practiceId: about.practiceId,
       userId,

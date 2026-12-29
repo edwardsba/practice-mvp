@@ -64,6 +64,8 @@ type ViewProps = {
   sendBlocked?: string | null
 }
 
+type Shown = { key: string; pdf?: string; seen?: string; error?: string }
+
 const nameOf = (page: PreviewedDocument) => {
   const name = DOCUMENT_NAMES[page.kind]
   return `${name[0]!.toUpperCase()}${name.slice(1)}`
@@ -83,25 +85,26 @@ export function DocumentPreviewView({
   const router = useRouter()
   const { kind, id, status } = page
   const isDraft = status === "draft"
-  const key = `${kind}:${id}:${isDraft}`
-  const [shown, setShown] = useState<{ key: string; pdf?: string; error?: string } | null>(null)
+  const [shown, setShown] = useState<Shown | null>(null)
+  const [state, finalise, finalising] = useActionState(
+    finaliseDocument.bind(null, kind as VersionedKind, id, shown?.seen ?? ""),
+    {}
+  )
+  // Finalising changes the PDF from the draft to the stored one. A refusal means the draft
+  // may have changed. Either way it loads again.
+  const key = `${kind}:${id}:${isDraft}:${state.tried ?? ""}`
   /** A draft nobody could see can't be finalised. */
   const [notDrawn, setNotDrawn] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [sentLine, setSentLine] = useState<string | null>(null)
-  const [state, finalise, finalising] = useActionState(
-    finaliseDocument.bind(null, kind as VersionedKind, id),
-    {}
-  )
   const error = useLatestError([state.error])
 
-  // Finalising changes the PDF from the draft to the stored one, so it loads again.
   useEffect(() => {
     let wanted = true
     void previewDocument(kind, id).then(
       (result) => {
         if (!wanted) return
-        setShown("error" in result ? { key, error: result.error } : { key, pdf: result.pdfBase64 })
+        setShown("error" in result ? { key, error: result.error } : { key, pdf: result.pdfBase64, seen: result.seen })
       },
       () => {
         if (wanted) setShown({ key, error: couldNot("open", "the preview") })

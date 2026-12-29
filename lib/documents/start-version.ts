@@ -7,7 +7,6 @@ import type { SignedIn } from "@/lib/audit/record-opened"
 import { recordAudit } from "@/lib/audit/record"
 import { currentOf, draftOf, findVersion, loadVersions, type DocumentTx } from "@/lib/documents/versions"
 import { saveTogether } from "@/lib/save-together"
-import { repointAssessmentInstancesToNewVersion } from "@/lib/session-notes/commit"
 import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
 import { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
 import { InternalError, UserMessage } from "@/lib/ui/user-message"
@@ -28,7 +27,7 @@ export async function startNewVersion(
   const version = await findVersion(kind, id, practiceId)
   if (!version) throw new UserMessage("Document not found.")
   const { clientId } = version
-  // What a note finalised by the older app showed is frozen before its results move.
+  // What a note finalised by the older app showed is frozen before its results can change.
   const frozen = kind === "session_note" ? await viewToFreeze(id, practiceId) : null
 
   return saveTogether(async (tx) => {
@@ -36,7 +35,7 @@ export async function startNewVersion(
     const versions = await loadVersions(kind, version, practiceId, tx)
     const draft = draftOf(versions)
     if (draft) return { id: draft.id, clientId }
-    if (currentOf(versions)?.id !== id) {
+    if (currentOf(kind, versions)?.id !== id) {
       throw new UserMessage("Only the current version can be edited.")
     }
     const newId =
@@ -108,12 +107,7 @@ async function copySessionNote(
       previousVersionId: id,
     })
     .returning({ id: sessionNotes.sessionNoteId })
-  // The draft shows the live results. The finalised note keeps its own copy.
-  await repointAssessmentInstancesToNewVersion({
-    fromSessionNoteId: id,
-    toSessionNoteId: draft!.id,
-    client: tx,
-  })
+  // The finalised note keeps its results. The draft shows them too, and takes them over when it's finalised.
   return draft!.id
 }
 

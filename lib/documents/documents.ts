@@ -2,7 +2,7 @@ import "server-only"
 
 import { createHash } from "node:crypto"
 
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm"
+import { and, desc, eq, inArray, isNull } from "drizzle-orm"
 
 import { agreementAcceptances, agreementVersions, clients, communications } from "@/db/schema"
 import { agreementPdfFilename } from "@/lib/agreement/format"
@@ -23,13 +23,14 @@ import {
   type DocumentVersion,
 } from "@/lib/documents/kinds"
 import { readPdf, storePdf } from "@/lib/documents/pdf-store"
-import { DOCUMENT_RULES } from "@/lib/documents/rules"
+import { DOCUMENT_RULES, type Prepared } from "@/lib/documents/rules"
 import {
   currentOf,
   draftOf,
   findVersion,
   isDraft,
   loadVersions,
+  savedAtIs,
   VERSIONED,
   type VersionedKind,
   type VersionRow,
@@ -78,7 +79,7 @@ export async function documentPdf(
 
   const { downloaded, prepare } = DOCUMENT_RULES[kind]
   const prepared = await prepare(version, practiceId, false)
-  const path = version.pdfPath ?? (await storeMissing(kind, version, await prepared.draw()))
+  const path = version.pdfPath ?? (await storeMissing(kind, version, prepared))
   return {
     pdf: await readPdf(kind, path),
     filename: prepared.filename,
@@ -87,13 +88,16 @@ export async function documentPdf(
   }
 }
 
-/** Two requests at once keep one PDF: the first to save its name. */
-async function storeMissing(kind: VersionedKind, version: VersionRow, pdf: Buffer): Promise<string> {
-  const path = await storePdf(kind, version, pdf)
+/**
+ * Keeps the PDF, and what it was made from, so a later change can be noticed.
+ * Two requests at once keep one PDF: the first to save its name.
+ */
+async function storeMissing(kind: VersionedKind, version: VersionRow, made: Prepared): Promise<string> {
+  const path = await storePdf(kind, version, await made.draw())
   const columns = VERSIONED[kind]
   await db
     .update(columns.table)
-    .set({ pdfStoragePath: path } as never)
+    .set({ pdfStoragePath: path, ...frozenColumn(made) } as never)
     .where(and(eq(columns.id, version.id), isNull(columns.pdfPath)))
   const [saved] = await db
     .select({ path: columns.pdfPath })
@@ -102,6 +106,12 @@ async function storeMissing(kind: VersionedKind, version: VersionRow, pdf: Buffe
     .limit(1)
   return (saved?.path as string | null) ?? path
 }
+
+const frozenColumn = ({ frozen }: Prepared) => (frozen === undefined ? {} : { frozenJson: frozen })
+
+/** What a preview showed: when the draft was saved, and what it shows from elsewhere. */
+const seenOf = (version: VersionRow, { frozen }: Prepared) =>
+  `${version.updatedAt.toISOString()} ${sha256Hex(Buffer.from(JSON.stringify(frozen ?? null)))}`
 
 /** The one PDF of an acceptance, checked against its fingerprint (CP-12). */
 async function agreementPdf(id: string, practiceId: string): Promise<DocumentPdf> {
@@ -130,24 +140,33 @@ export async function previewPdf(
   kind: DocumentKind,
   id: string,
   practiceId: string
-): Promise<Buffer> {
+): Promise<{ pdf: Buffer; clientId: string; seen: string }> {
   if (isVersioned(kind)) {
     const version = await findVersion(kind, id, practiceId)
     if (!version) throw notFound(kind)
-    if (isDraft(version)) return (await DOCUMENT_RULES[kind].prepare(version, practiceId, true)).draw()
+    if (isDraft(version)) {
+      const prepared = await DOCUMENT_RULES[kind].prepare(version, practiceId, true)
+      return {
+        pdf: await prepared.draw(),
+        clientId: version.clientId,
+        seen: seenOf(version, prepared),
+      }
+    }
   }
-  return (await documentPdf(kind, id, practiceId)).pdf
+  const { pdf, clientId } = await documentPdf(kind, id, practiceId)
+  return { pdf, clientId, seen: "" }
 }
 
 /**
  * Finalises a draft (DP-11). Its PDF is made and stored first, so a document is
- * never finalised without one. If the draft was saved again meanwhile, nothing
- * is finalised, because the PDF would no longer match.
+ * never finalised without one. `seen` is what the preview showed: if the draft, or
+ * anything it shows, has changed since, nothing is finalised.
  */
 export async function finaliseVersion(
   context: SignedIn,
   kind: VersionedKind,
-  id: string
+  id: string,
+  seen: string
 ): Promise<{ clientId: string }> {
   const { practiceId, userId } = context
   const version = await findVersion(kind, id, practiceId)
@@ -155,8 +174,9 @@ export async function finaliseVersion(
   if (!isDraft(version)) return { clientId: version.clientId }
 
   const rule = DOCUMENT_RULES[kind]
-  const { draw, frozen } = await rule.prepare(version, practiceId, false)
-  const pdfStoragePath = await storePdf(kind, version, await draw())
+  const prepared = await rule.prepare(version, practiceId, false)
+  if (seenOf(version, prepared) !== seen) throw new UserMessage(savedWhileFinalising())
+  const pdfStoragePath = await storePdf(kind, version, await prepared.draw())
   const columns = VERSIONED[kind]
 
   await saveTogether(async (tx) => {
@@ -172,19 +192,23 @@ export async function finaliseVersion(
         finalisedAt: now,
         updatedAt: now,
         pdfStoragePath,
-        ...(frozen === undefined ? {} : { frozenJson: frozen }),
+        ...frozenColumn(prepared),
       } as never)
       .where(
         and(
           eq(columns.id, id),
           eq(columns.practiceId, practiceId),
           eq(columns.status, "draft"),
-          // The database keeps finer time than the app does.
-          eq(sql`date_trunc('milliseconds', ${columns.updatedAt})`, version.updatedAt)
+          savedAtIs(columns.updatedAt, version.updatedAt)
         )
       )
       .returning({ id: columns.id })
-    if (!done) throw new UserMessage(savedWhileFinalising())
+    if (!done) {
+      const now = await findVersion(kind, id, practiceId, tx)
+      // Finalised at the same moment somewhere else: there is nothing left to do.
+      if (now && !isDraft(now)) return
+      throw new UserMessage(savedWhileFinalising())
+    }
 
     const versions = await loadVersions(kind, version, practiceId, tx)
     const others = versions.filter((other) => other.id !== id)
@@ -199,7 +223,7 @@ export async function finaliseVersion(
           )
         )
     }
-    await rule.alongside?.(tx, version, currentOf(others))
+    await rule.alongside?.(tx, version, currentOf(kind, others))
     await recordAudit(tx, {
       ...rule.finalised,
       practiceId,
@@ -237,7 +261,7 @@ async function loadSends(ids: string[], practiceId: string): Promise<Send[]> {
     // Emails sent before a copy named its document: known to have gone, not to whom.
     emailedTimes(db, practiceId, ids),
   ])
-  const named = new Set(kept.map((send) => send.documentId))
+  const firstNamed = new Map(kept.map((send) => [send.documentId!, send.at]))
   return [
     ...kept.map((send) => ({
       documentId: send.documentId!,
@@ -245,7 +269,10 @@ async function loadSends(ids: string[], practiceId: string): Promise<Send[]> {
       at: send.at,
     })),
     ...logged
-      .filter((send) => !named.has(send.entityId))
+      .filter((send) => {
+        const first = firstNamed.get(send.entityId)
+        return !first || +send.at < +first - 60_000
+      })
       .map((send) => ({ documentId: send.entityId, to: null, at: send.at })),
   ]
 }
@@ -276,7 +303,7 @@ export async function loadDocumentPage(
   if (!version) return null
   const rule = DOCUMENT_RULES[kind]
   const versions = await loadVersions(kind, version, practiceId)
-  const current = currentOf(versions)
+  const current = currentOf(kind, versions)
   const draft = draftOf(versions)
   const finalised = versions.filter((other) => !isDraft(other))
   const sends = rule.sends
@@ -309,6 +336,7 @@ export async function loadDocumentPage(
           ? "update_needed"
           : "finalised",
     versionNumber: version.versionNumber,
+    savedAt: version.updatedAt.toISOString(),
     summary: isDraft(version)
       ? `Saved ${formatDate(version.updatedAt)}`
       : `Version ${version.versionNumber} · Finalised ${formatDate(finalisedOn(version))}`,

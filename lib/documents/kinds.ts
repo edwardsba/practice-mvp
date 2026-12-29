@@ -85,6 +85,8 @@ export type DocumentPage = {
   versionNumber: number
   /** Under the title: its version and when it was finalised, or when the draft was saved. */
   summary: string
+  /** When it was last saved, so a form can tell whether it has been since. */
+  savedAt: string
   sent: string | null
   replacedOn: string | null
   /** What has changed since it was finalised, one sentence each. */

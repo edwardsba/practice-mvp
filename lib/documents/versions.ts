@@ -139,12 +139,19 @@ function picked(columns: Columns) {
 
 type Reader = Pick<typeof db, "select">
 
+const isRecordId = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
+
+/** A draft hasn't been saved since it was opened. The database keeps finer time than the app. */
+export const savedAtIs = (column: PgColumn, savedAt: Date | string) =>
+  eq(sql`date_trunc('milliseconds', ${column})`, new Date(savedAt))
+
 export async function findVersion(
   kind: VersionedKind,
   id: string,
   practiceId: string,
   reader: Reader = db
 ): Promise<VersionRow | null> {
+  if (!isRecordId(id)) return null
   const columns: Columns = VERSIONED[kind]
   const [row] = await reader
     .select(picked(columns))
@@ -193,10 +200,15 @@ function sameDocument(rows: VersionRow[], id: string): VersionRow[] {
 
 export const isDraft = (version: Pick<VersionRow, "status">) => version.status === "draft"
 
-/** The finalised version in use: the one marked current, or the newest. */
-export function currentOf(versions: VersionRow[]): VersionRow | null {
+/**
+ * The finalised version in use. The older app marked a report's or note's draft as
+ * the current one, so there the newest finalised version is. A plan that isn't
+ * marked is not in use.
+ */
+export function currentOf(kind: VersionedKind, versions: VersionRow[]): VersionRow | null {
   const finalised = versions.filter((version) => !isDraft(version))
-  return finalised.find((version) => version.current) ?? finalised.at(-1) ?? null
+  const linked = "previousVersionId" in VERSIONED[kind]
+  return finalised.find((version) => version.current) ?? (linked ? (finalised.at(-1) ?? null) : null)
 }
 
 export function draftOf(versions: VersionRow[]): VersionRow | null {
@@ -210,7 +222,7 @@ export async function versionToWorkOn(
   practiceId: string
 ): Promise<string> {
   const versions = await loadVersions(kind, version, practiceId)
-  return (draftOf(versions) ?? currentOf(versions))?.id ?? version.id
+  return (draftOf(versions) ?? currentOf(kind, versions))?.id ?? version.id
 }
 
 /** The number a new draft of a client's plan gets. A discarded draft's number is used again. */

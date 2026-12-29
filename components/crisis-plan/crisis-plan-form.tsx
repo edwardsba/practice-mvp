@@ -52,7 +52,9 @@ export function CrisisPlanForm({
     saveCrisisPlan.bind(
       null,
       clientId,
-      initialPlan?.status === "draft" ? initialPlan.crisisPlanId : null,
+      initialPlan?.status === "draft"
+        ? { id: initialPlan.crisisPlanId, savedAt: initialPlan.updatedAt }
+        : null,
     ),
     {} as SaveCrisisPlanState,
   )

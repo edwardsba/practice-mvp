@@ -55,7 +55,11 @@ export function treatmentPlanChanges(
   }
   if (frozen.crisisPlan?.crisisPlanId !== now.crisisPlan?.crisisPlanId) {
     changes.push(
-      now.crisisPlan ? "The client has a newer crisis plan." : "The crisis plan is no longer in use."
+      !now.crisisPlan
+        ? "The crisis plan is no longer in use."
+        : frozen.crisisPlan
+          ? "The client has a newer crisis plan."
+          : "The client has a crisis plan now."
     )
   }
   return changes
@@ -107,8 +111,10 @@ export function sessionNoteChanges(
   const before = new Map(resultsOf(frozen).map((result) => [result.name, result]))
   return resultsOf(now).flatMap((result) => {
     const was = before.get(result.name)
-    if (!result.id) return []
-    if (!was?.id) return [`${result.name}: a result has arrived.`]
+    // Not on the note when it was finalised, such as ASSIST before the plan asked for it.
+    if (!was) return []
+    if (!result.id) return was.id ? [`${result.name}: the result is no longer here.`] : []
+    if (!was.id) return [`${result.name}: a result has arrived.`]
     return was.shown === result.shown ? [] : [`${result.name}: the result has changed.`]
   })
 }

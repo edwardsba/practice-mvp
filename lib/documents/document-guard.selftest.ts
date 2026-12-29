@@ -8,7 +8,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
-import { parseSource, REPO_ROOT, ts, visit, walkRepoFiles } from "@/lib/ui/guard-tools"
+import { collectImports, parseSource, REPO_ROOT, ts, visit, walkRepoFiles } from "@/lib/ui/guard-tools"
 
 const PREVIEW = "components/shared/document/document-preview.tsx"
 const PDF_STORE = "lib/documents/pdf-store.ts"
@@ -47,12 +47,50 @@ const OWNED: { name: RegExp; owners: string[]; why: string }[] = [
     why: "folds a card its own way",
   },
   { name: /^createObjectURL$/, owners: [], why: "makes its own download" },
+  {
+    name: /^PdfViewer$/,
+    owners: ["components/documents/pdf-viewer.tsx", PREVIEW],
+    why: "shows a PDF outside the preview",
+  },
+  {
+    name: /^documentPdf$/,
+    owners: [
+      DOCUMENTS,
+      "app/api/documents/[kind]/[id]/pdf/route.ts",
+      "app/api/crisis-plan/send-email/route.ts",
+      "app/api/treatment-plans/[plan_id]/send-email/route.ts",
+      "app/api/reports/[report_id]/send-email/route.ts",
+      "app/api/sage-sr-diagnostic-reports/[report_id]/send-email/route.ts",
+    ],
+    why: "takes a document's PDF itself",
+  },
+]
+
+/** The only files that write to a document's table. Any other file may only read one. */
+const WRITERS: Record<string, "saves a draft" | "finalises, hides or links"> = {
+  "app/session-notes/actions.ts": "saves a draft",
+  "app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions.ts": "saves a draft",
+  "lib/reports/commit.ts": "saves a draft",
+  "lib/documents/plan-draft.ts": "saves a draft",
+  "lib/documents/start-version.ts": "finalises, hides or links",
+  "lib/documents/documents.ts": "finalises, hides or links",
+  "lib/documents/versions.ts": "finalises, hides or links",
+  "lib/delete/delete-rules.ts": "finalises, hides or links",
+  "lib/appointments/cascade-delete.ts": "finalises, hides or links",
+  "lib/agreement/accept.ts": "finalises, hides or links",
+  "lib/agreement/store-agreement-pdf.ts": "finalises, hides or links",
+}
+const READS = /^(from|innerJoin|leftJoin|rightJoin|fullJoin)$/
+const SEND_ADDRESS = /^["'`]\/api\/.*\/send-email["'`]$/
+const SEND_ADDRESSES = [
+  "components/shared/send-email-panel/send-kinds.tsx",
+  "app/clients/[client_id]/reports/sage-sr/[report_id]/page.tsx",
 ]
 
 const DOCUMENT_TABLES =
   /^(crisisPlans|treatmentPlans|simpleReports|sageSrDiagnosticReports|sessionNotes|agreementAcceptances)$/
 const DOCUMENT_ROWS =
-  /\b(delete\s+from|truncate(\s+table)?|drop\s+table)\s+(only\s+)?["'`]?(public\.)?["'`]?(crisis_plans|treatment_plans|simple_reports|sage_sr_diagnostic_reports|session_notes|agreement_acceptances|storage\.objects|\$\{\w*\.?(crisisPlans|treatmentPlans|simpleReports|sageSrDiagnosticReports|sessionNotes|agreementAcceptances)\})/i
+  /\b(delete\s+from|truncate(\s+table)?|drop\s+table|update|insert\s+into)\s+(only\s+)?["'`]?(public\.)?["'`]?(crisis_plans|treatment_plans|simple_reports|sage_sr_diagnostic_reports|session_notes|agreement_acceptances|storage\.objects|\$\{\w*\.?(crisisPlans|treatmentPlans|simpleReports|sageSrDiagnosticReports|sessionNotes|agreementAcceptances)\})/i
 const FILE_REMOVALS = /^(remove|move|emptyBucket|deleteBucket|createSignedUrl|createSignedUrls|getPublicUrl)$/
 const SENT_KINDS = /^["'](crisis_plan|treatment_plan|report)["']$/
 
@@ -63,7 +101,50 @@ function documentFaults(rel: string, source: string): string[] {
   const usesStorage = /\bstorage\b/.test(source)
   const owns = (name: RegExp) => OWNED.find((step) => step.name.source === name.source)!.owners.includes(rel)
 
+  /** What this file calls each document table, and what it calls the whole schema. */
+  const tables = new Set<string>()
+  const schemas = new Set<string>()
+  for (const binding of collectImports(parseSource(rel, source))) {
+    if (!/\/db\/schema/.test(binding.specifier)) continue
+    if (binding.kind === "namespace") schemas.add(binding.local)
+    else if (DOCUMENT_TABLES.test(binding.imported ?? binding.local)) tables.add(binding.local)
+  }
+  const isTable = (node: ts.Node): boolean =>
+    (ts.isIdentifier(node) && tables.has(node.text)) ||
+    (ts.isPropertyAccessExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      schemas.has(node.expression.text) &&
+      DOCUMENT_TABLES.test(node.name.text))
+  const writer = WRITERS[rel]
+
   visit(sf, (node) => {
+    if (isTable(node)) {
+      const parent: ts.Node = node.parent
+      const read =
+        // A column of it, a query from it, or its import.
+        (ts.isPropertyAccessExpression(parent) && parent.expression === node) ||
+        ts.isImportSpecifier(parent) ||
+        ts.isTypeQueryNode(parent) ||
+        (ts.isCallExpression(parent) &&
+          ts.isPropertyAccessExpression(parent.expression) &&
+          READS.test(parent.expression.name.text))
+      if (!read && !writer) fault("writes to a document's table, or hands it on; only the listed files may")
+      const call = ts.isCallExpression(parent) && ts.isPropertyAccessExpression(parent.expression) ? parent.expression.name.text : ""
+      if (call === "delete") fault("deletes a document; hide a draft instead, and never touch a finalised one")
+    }
+    // Words are saved only while the document is a draft, and that is asked in the same step.
+    if (
+      writer === "saves a draft" &&
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === "update"
+    ) {
+      let at: ts.Node = node
+      while (at.parent && !ts.isFunctionLike(at)) at = at.parent
+      if (!/eq\(\w+\.(status|reportStatus), "draft"\)/.test(at.getText(sf))) {
+        fault("saves words without asking that it's still a draft")
+      }
+    }
     if (ts.isIdentifier(node)) {
       for (const step of OWNED) {
         if (!step.name.test(node.text) || step.owners.includes(rel)) continue
@@ -90,9 +171,6 @@ function documentFaults(rel: string, source: string): string[] {
           ? callee.argumentExpression.text
           : ""
       const first = node.arguments[0]?.getText(sf) ?? ""
-      if (name === "delete" && DOCUMENT_TABLES.test(first.split(".").at(-1)!)) {
-        fault("deletes a document; hide a draft instead, and never touch a finalised one")
-      }
       if (usesStorage && FILE_REMOVALS.test(name) && /storage|from\(/.test(callee.getText(sf))) {
         fault("removes, moves or links to a stored file")
       }
@@ -107,14 +185,14 @@ function documentFaults(rel: string, source: string): string[] {
     ) {
       fault("writes over a stored file")
     }
-    if (
-      ts.isPropertyAssignment(node) &&
-      node.name.getText(sf) === "pdfStoragePath" &&
-      ts.isCallExpression(node.parent.parent) &&
-      /\.(set|values)$/.test(node.parent.parent.expression.getText(sf)) &&
-      ![DOCUMENTS, AGREEMENT_STORE].includes(rel)
-    ) {
-      fault("changes which PDF a document has")
+    if (writer && ts.isObjectLiteralElement(node) && node.name && ![DOCUMENTS, AGREEMENT_STORE].includes(rel)) {
+      const name = node.name.getText(sf)
+      const value = ts.isPropertyAssignment(node) ? node.initializer : node
+      const isColumn = ts.isPropertyAccessExpression(value) && isTable(value.expression)
+      if (name === "pdfStoragePath" && !isColumn) fault("changes which PDF a document has")
+      if (name === "frozenJson" && !isColumn && rel !== "lib/documents/start-version.ts") {
+        fault("changes what a finalised document shows")
+      }
     }
     if (
       ts.isBinaryExpression(node) &&
@@ -140,6 +218,7 @@ function documentFaults(rel: string, source: string): string[] {
     if (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) {
       const text = node.getText(sf)
       if (DOCUMENT_ROWS.test(text)) fault("deletes a document; hide a draft instead, and never touch a finalised one")
+      if (SEND_ADDRESS.test(text) && !SEND_ADDRESSES.includes(rel)) fault("sends a document outside the preview")
       if (/\/api\/documents\//.test(text) && rel !== KINDS) fault("writes a PDF's address itself; use documentPdfHref")
       if (/[?&](openSend|next)=/.test(text) && rel !== AFTER_SAVE && !/\/login/.test(text)) {
         fault("writes the address itself; use previewHref")
@@ -147,11 +226,10 @@ function documentFaults(rel: string, source: string): string[] {
     }
     // A finalised status is only ever written with its PDF.
     if (
+      writer &&
       ts.isPropertyAssignment(node) &&
       /^(status|reportStatus)$/.test(node.name.getText(sf)) &&
       node.initializer.getText(sf).replace(/["'`]/g, "") === "finalised" &&
-      ts.isCallExpression(node.parent.parent) &&
-      /\.(set|values)$/.test(node.parent.parent.expression.getText(sf)) &&
       rel !== DOCUMENTS
     ) {
       fault("finalises a document itself")
@@ -174,20 +252,33 @@ const PAGE = "app/clients/[client_id]/sample/[plan_id]/edit/page.tsx"
 const FORM = "components/sample/form.tsx"
 const ACTION = "app/sample/actions.ts"
 const CRON = "app/api/cron/tidy/route.ts"
+const COMMIT = "lib/reports/commit.ts"
+const from = (names: string) => `import { ${names} } from "@/db/schema"\n`
 const broken: [string, string, string][] = [
   ["its own upload", ACTION, `await createAdminClient().storage.from("plans").upload(path, pdf)`],
   ["its own upload, unpacked", ACTION, `const { storage } = createAdminClient()`],
   ["its own upload, in brackets", ACTION, `createAdminClient()["storage"].from("plans")`],
   ["reading a PDF itself", ACTION, `const pdf = await readPdf("report", path)`],
   ["finalising itself", ACTION, `await finaliseVersion(context, "report", id)`],
-  ["finalising in the database", ACTION, `await db.update(simpleReports).set({ reportStatus: "finalised" })`],
+  ["finalising in the database", ACTION, `${from("simpleReports")}await db.update(simpleReports).set({ reportStatus: "finalised" })`],
   ["finalising from a form", FORM, `import { finaliseDocument as go } from "@/lib/documents/actions"`],
-  ["another PDF", ACTION, `await db.update(crisisPlans).set({ pdfStoragePath: null })`],
+  ["another PDF", ACTION, `${from("crisisPlans")}await db.update(crisisPlans).set({ pdfStoragePath: null })`],
+  ["another PDF, from a file that saves drafts", COMMIT, `const values = { pdfStoragePath: null }`],
+  ["a finalised status, held first", COMMIT, `const values = { reportStatus: "finalised" }`],
+  ["changing what a finalised note shows", COMMIT, `const values = { frozenJson: null }`],
+  ["words saved after finalising", COMMIT, `${from("simpleReports")}async function save() { await tx.update(simpleReports).set({ clinicalSummaryText }).where(eq(simpleReports.simpleReportId, id)) }`],
+  ["a table under another name", ACTION, `${from("sessionNotes as notes")}await db.update(notes).set({ practitionerNotes: "" })`],
+  ["a table in a variable", ACTION, `${from("sessionNotes")}const table = sessionNotes`],
+  ["a table handed on", ACTION, `${from("sessionNotes")}tidy(sessionNotes)`],
+  ["finalising with SQL", CRON, "await db.execute(sql`update simple_reports set report_status = 'finalised'`)"],
+  ["a PDF shown on a page", FORM, `const x = <PdfViewer pdfBase64={pdf} />`],
+  ["a PDF taken for something else", ACTION, `const { pdf } = await documentPdf("report", id, practiceId)`],
+  ["its own send", FORM, "await fetch(`/api/reports/${id}/send-email`, { method: 'POST' })"],
   ["writing over a PDF", PDF_STORE, `const options = { upsert: true }`],
   ["removing a PDF, even in the shared part", PDF_STORE, `client.storage.from(bucket).remove([path])`],
   ["a public link to a PDF", PDF_STORE, `client.storage.from(bucket).createSignedUrl(path, 60)`],
-  ["a job that deletes notes", CRON, `await db.delete(sessionNotes).where(old)`],
-  ["a job that deletes plans, by another name", CRON, `await tx.delete(schema.crisisPlans)`],
+  ["a job that deletes notes", CRON, `${from("sessionNotes")}await db.delete(sessionNotes).where(old)`],
+  ["a job that deletes plans, by another name", CRON, `import * as schema from "@/db/schema"\nawait tx.delete(schema.crisisPlans)`],
   ["a job that deletes with SQL", CRON, "await db.execute(sql`delete from session_notes where created_at < now()`)"],
   ["a job that deletes a table's rows with SQL", CRON, "await db.execute(sql`DELETE FROM ${simpleReports}`)"],
   ["a job that deletes stored files", CRON, "await db.execute(sql`delete from storage.objects`)"],
@@ -213,8 +304,10 @@ for (const [name, rel, source] of broken) {
 for (const [rel, source] of [
   [PREVIEW, `const x = <SendEmailPanel {...send} open />`],
   [FORM, `const x = <SendEmailPanel kind="communication" open />`],
-  [ACTION, `await db.update(crisisPlans).set({ status: "discarded", isActive: false })`],
-  [ACTION, `await tx.delete(clientEmergencyContacts).where(mine)`],
+  ["lib/delete/delete-rules.ts", `${from("crisisPlans")}await db.update(crisisPlans).set({ status: "discarded", isActive: false })`],
+  [ACTION, `${from("clientEmergencyContacts")}await tx.delete(clientEmergencyContacts).where(mine)`],
+  [ACTION, `${from("sessionNotes")}await db.select({ id: sessionNotes.sessionNoteId }).from(sessionNotes).where(eq(sessionNotes.status, "finalised"))`],
+  [COMMIT, `${from("simpleReports")}async function save() { await tx.update(simpleReports).set({ x }).where(eq(simpleReports.reportStatus, "draft")) }`],
   [ACTION, `const finished = record.status === "finalised"`],
   [PAGE, "if (page.status === 'replaced') { redirect(documentHref(kind, clientId, id)) }"],
 ] as const) {
@@ -228,7 +321,7 @@ assert.deepEqual(
   files.flatMap((rel) => documentFaults(rel, readFileSync(join(REPO_ROOT, rel), "utf8"))),
   []
 )
-for (const owner of [PREVIEW, PDF_STORE, DOCUMENTS, KINDS, ACTIONS, AFTER_SAVE, AGREEMENT_STORE]) {
+for (const owner of [...Object.keys(WRITERS), PREVIEW, PDF_STORE, DOCUMENTS, KINDS, ACTIONS, AFTER_SAVE, AGREEMENT_STORE]) {
   assert.ok(files.includes(owner), `${owner} has moved; update this guard`)
 }
 console.log(`document-guard.selftest.ts: ok, ${broken.length} broken examples caught`)

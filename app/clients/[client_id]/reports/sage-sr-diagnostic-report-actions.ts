@@ -4,6 +4,8 @@ import { recordAudit, recordAuditOnce } from "@/lib/audit/record"
 import { logError } from "@/lib/log-error"
 import { saveTogether } from "@/lib/save-together"
 import { UserMessage } from "@/lib/ui/user-message"
+import { isDeepStrictEqual } from "node:util"
+
 import { and, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
@@ -12,7 +14,7 @@ import { clients, sageSrDiagnosticReports } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { todayDateString } from "@/lib/appointments/format"
-import { couldNot } from "@/lib/ui/message-words"
+import { changedSinceOpened, couldNot } from "@/lib/ui/message-words"
 import {
   loadSageSrDiagnosticReportContentForClient,
   type SageSrDiagnosticReportContent,
@@ -27,9 +29,7 @@ import { resolveSageSrDiagnosticReportContent } from "@/lib/reports/generate-sag
  * This report type writes to sage_sr_diagnostic_reports instead, per the confirmed
  * "own table, own renderer" design (db/schema/19-sage-sr-diagnostic-reports.ts).
  *
- * Save draft creates the row (generated + edited content). Save as PDF on the
- * draft view finalises and locks it. PDF bytes are generated lazily on first
- * download or send, matching simple_reports.
+ * Saving creates a draft. Its preview finalises it and stores its PDF, once (DP-11).
  */
 
 async function verifyClient(clientId: string, practiceId: string) {
@@ -186,7 +186,9 @@ export async function saveSageDiagnosticReportDraftAction(
 /** Saves the words of a draft while it's being written. Finalising is on its preview. */
 export async function saveSageDiagnosticReportWords(
   reportId: string,
-  editedContentJson: string
+  editedContentJson: string,
+  /** The words this page last knew were saved. */
+  beforeJson: string
 ): Promise<{ error?: string }> {
   const context = await requirePractitionerContext()
   const edited = parseEditedContent(editedContentJson)
@@ -196,16 +198,24 @@ export async function saveSageDiagnosticReportWords(
 
   try {
     return await saveTogether(async (tx) => {
+      const mine = and(
+        eq(sageSrDiagnosticReports.sageSrDiagnosticReportId, reportId),
+        eq(sageSrDiagnosticReports.practiceId, context.practiceId),
+        eq(sageSrDiagnosticReports.reportStatus, "draft")
+      )
+      const [stored] = await tx.select().from(sageSrDiagnosticReports).where(mine).for("update")
+      if (!stored) return { error: "This report has been finalised." }
+      const now = resolveSageSrDiagnosticReportContent(
+        stored.editedContentJson,
+        stored.generatedContentJson
+      )
+      if (!isDeepStrictEqual(now, parseEditedContent(beforeJson))) {
+        return { error: changedSinceOpened("report") }
+      }
       const [saved] = await tx
         .update(sageSrDiagnosticReports)
         .set({ editedContentJson: edited, updatedAt: new Date() })
-        .where(
-          and(
-            eq(sageSrDiagnosticReports.sageSrDiagnosticReportId, reportId),
-            eq(sageSrDiagnosticReports.practiceId, context.practiceId),
-            eq(sageSrDiagnosticReports.reportStatus, "draft")
-          )
-        )
+        .where(mine)
         .returning({ clientId: sageSrDiagnosticReports.clientId })
       if (!saved) return { error: "This report has been finalised." }
       await recordAuditOnce(tx, {

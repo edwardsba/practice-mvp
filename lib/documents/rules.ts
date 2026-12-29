@@ -35,6 +35,7 @@ import {
   generateSageSrDiagnosticReportPdf,
   resolveSageSrDiagnosticReportContent,
 } from "@/lib/reports/generate-sage-sr-diagnostic-pdf"
+import { reportLateResults } from "@/lib/reports/late-results"
 import { parseReportSnapshot } from "@/lib/reports/snapshot"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
 import { buildSessionNotePdfData } from "@/lib/session-notes/build-pdf-data"
@@ -258,6 +259,15 @@ export const DOCUMENT_RULES: Record<VersionedKind, DocumentRule> = {
         ),
       }
     },
+    changes: async (version, practiceId) => {
+      const [row] = await db
+        .select({ valuesSnapshotJson: simpleReports.valuesSnapshotJson })
+        .from(simpleReports)
+        .where(eq(simpleReports.simpleReportId, version.id))
+        .limit(1)
+      const snapshot = parseReportSnapshot(row?.valuesSnapshotJson)
+      return snapshot ? reportLateResults(snapshot, version.clientId, practiceId) : []
+    },
     alongside: linkReportToRequirement,
   },
   sage_sr_report: {
@@ -309,7 +319,7 @@ export const DOCUMENT_RULES: Record<VersionedKind, DocumentRule> = {
       const frozen = frozenSessionNote(note?.frozenJson)
       return note && frozen ? sessionNoteChanges(frozen, await loadSessionNoteViewContext(note)) : []
     },
-    // Anything started on the older note while this one was a draft belongs here now.
+    // The results move here from the note this one replaces.
     alongside: async (tx, version, previous) => {
       if (!previous) return
       await repointAssessmentInstancesToNewVersion({

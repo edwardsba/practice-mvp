@@ -271,7 +271,12 @@ export function documentUpdateNeeded(): string {
 }
 
 export function savedWhileFinalising(): string {
-  return "This was saved again while it was being finalised. Check the preview and finalise it again."
+  return "This has changed since the preview opened. Check it again, then finalise it."
+}
+
+/** Two tabs or two devices on the same draft: the older one never wins. */
+export function changedSinceOpened(name: string): string {
+  return `This ${name} was saved somewhere else after you opened it here. Copy anything you need, then open it again.`
 }
 
 export function cannotMarkCancelledNoShow(): string {

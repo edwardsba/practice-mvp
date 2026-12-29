@@ -55,6 +55,7 @@ export const AUDIT_EVENTS = {
 
   // Agreement
   "agreement.accepted": ["agreement_acceptance"],
+  "agreement.viewed": ["agreement_acceptance"],
   "agreement.pdf_downloaded": ["agreement_acceptance"],
 
   // Assessments

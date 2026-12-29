@@ -516,7 +516,9 @@ async function main() {
   const { id: draftNoteId } = await startNewVersion({ practiceId, userId }, "session_note", finalised!.sessionNoteId)
   const created = { sessionNoteId: draftNoteId }
   const [moved] = await db.select().from(s.assessmentInstances).where(eq(s.assessmentInstances.assessmentInstanceId, assessment!.assessmentInstanceId))
-  assert.equal(moved?.sessionNoteId, created.sessionNoteId)
+  assert.equal(moved?.sessionNoteId, finalised!.sessionNoteId, "results stay with the finalised note until its correction is finalised")
+  // One added while the correction was being written goes back to the finalised note too.
+  await db.update(s.assessmentInstances).set({ sessionNoteId: created.sessionNoteId }).where(eq(s.assessmentInstances.assessmentInstanceId, assessment!.assessmentInstanceId))
   assert.equal((await run("session_note", created.sessionNoteId)).success, true)
   const [back] = await db.select().from(s.sessionNotes).where(eq(s.sessionNotes.sessionNoteId, finalised!.sessionNoteId))
   assert.equal(back?.isCurrentVersion, true)

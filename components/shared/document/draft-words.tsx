@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { DocumentPreview } from "@/components/shared/document/document-preview"
@@ -10,10 +10,17 @@ import type { DocumentPage } from "@/lib/documents/kinds"
 import { SAVE_DRAFT } from "@/lib/ui/button-words"
 import { couldNot, draftSavedAt, SAVING } from "@/lib/ui/message-words"
 
-type Save = () => Promise<{ error?: string }>
 
-/** Saves the words of a document that is written on the page it's read on (DP-11). */
-export function useDraftWords(write: Save) {
+/**
+ * Saves the words of a document that is written on the page it's read on (DP-11).
+ * `write` gets the words now, and the words this page last knew were saved, so the
+ * server can refuse if they were changed somewhere else.
+ */
+export function useDraftWords<Words>(
+  words: Words,
+  write: (words: Words, before: Words) => Promise<{ error?: string }>
+) {
+  const before = useRef(words)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [savedAt, setSavedAt] = useState<Date | null>(null)
@@ -22,12 +29,13 @@ export function useDraftWords(write: Save) {
   async function save(): Promise<boolean> {
     setSaving(true)
     setError(null)
-    const result = await write().catch(() => ({ error: couldNot("save") }))
+    const result = await write(words, before.current).catch(() => ({ error: couldNot("save") }))
     setSaving(false)
     if (result.error) {
       setError(result.error)
       return false
     }
+    before.current = words
     setSavedAt(new Date())
     return true
   }

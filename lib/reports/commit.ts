@@ -3,9 +3,10 @@ import { and, eq } from "drizzle-orm"
 import { simpleReports } from "@/db/schema"
 import { recordAudit } from "@/lib/audit/record"
 import { db } from "@/lib/db"
-import { currentOf, draftOf, loadVersions } from "@/lib/documents/versions"
+import { currentOf, draftOf, findVersion, isDraft, loadVersions, savedAtIs } from "@/lib/documents/versions"
 import type { ReportSnapshot } from "@/lib/reports/snapshot"
 import type { LetterBodyDoc } from "@/lib/reports/letter-body-types"
+import { changedSinceOpened } from "@/lib/ui/message-words"
 import { UserMessage } from "@/lib/ui/user-message"
 
 type ReportRowValues = {
@@ -29,6 +30,7 @@ export async function commitReportDraft({
   practitionerProfileId,
   userId,
   existingDraftReportId,
+  openedSavedAt,
   previousVersionId,
   values,
 }: {
@@ -37,6 +39,8 @@ export async function commitReportDraft({
   practitionerProfileId: string
   userId: string
   existingDraftReportId: string | null
+  /** When the draft had last been saved, as the form knew it. */
+  openedSavedAt: Date | string | null
   previousVersionId: string | null
   values: ReportRowValues
 }): Promise<{ simpleReportId: string }> {
@@ -65,11 +69,19 @@ export async function commitReportDraft({
           and(
             eq(simpleReports.simpleReportId, existingDraftReportId),
             eq(simpleReports.practiceId, practiceId),
-            eq(simpleReports.reportStatus, "draft")
+            eq(simpleReports.reportStatus, "draft"),
+            savedAtIs(simpleReports.updatedAt, openedSavedAt ?? new Date(0))
           )
         )
         .returning({ simpleReportId: simpleReports.simpleReportId })
-      if (!saved) throw new UserMessage("This report has been finalised. Open it and tap Edit to correct it.")
+      if (!saved) {
+        const draft = await findVersion("report", existingDraftReportId, practiceId, tx)
+        throw new UserMessage(
+          draft && isDraft(draft)
+            ? changedSinceOpened("report")
+            : "This report has been finalised. Open it and tap Edit to correct it."
+        )
+      }
       await recordAudit(tx, {
         practiceId,
         userId,
@@ -100,7 +112,7 @@ export async function commitReportDraft({
         )
         .for("update")
       const versions = await loadVersions("report", { id: previousVersionId, clientId }, practiceId, tx)
-      if (!previous || currentOf(versions)?.id !== previousVersionId || draftOf(versions)) {
+      if (!previous || currentOf("report", versions)?.id !== previousVersionId || draftOf(versions)) {
         throw new UserMessage("Another version of this report has been started. Open it from the report's page.")
       }
       versionNumber = previous.versionNumber + 1

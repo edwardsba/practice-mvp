@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 
 import { requirePractitionerContext } from "@/lib/auth"
+import type { OpenedDraft } from "@/lib/documents/plan-draft"
 import { commitCrisisPlanDraft } from "@/lib/crisis-plans/commit"
 import { verifyClientInPractice } from "@/lib/crisis-plans/load"
 import { parseCrisisPlanFormData } from "@/lib/crisis-plans/parse-form"
@@ -20,7 +21,7 @@ export type SaveCrisisPlanState = {
 /** Saves a draft and opens it to read (DP-11). Finalising is on its preview. */
 export async function saveCrisisPlan(
   clientId: string,
-  openedDraftId: string | null,
+  opened: OpenedDraft,
   _prevState: SaveCrisisPlanState,
   formData: FormData
 ): Promise<SaveCrisisPlanState> {
@@ -45,7 +46,7 @@ export async function saveCrisisPlan(
       practitionerProfileId: context.practitionerProfileId,
       userId: context.userId,
       values,
-      openedDraftId,
+      opened,
     }))
   } catch (error) {
     return { error: messageForUser(error, couldNot("save", "the crisis plan")) }

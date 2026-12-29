@@ -96,7 +96,9 @@ export function TreatmentPlanForm({
     saveTreatmentPlan.bind(
       null,
       clientId,
-      initialPlan?.status === "draft" ? initialPlan.treatmentPlanId : null,
+      initialPlan?.status === "draft"
+        ? { id: initialPlan.treatmentPlanId, savedAt: initialPlan.updatedAt }
+        : null,
     ),
     {} as SaveTreatmentPlanState,
   )

@@ -86,6 +86,7 @@ export function ReportForm({
   initialSnapshot,
   existingDraftReportId,
   previousVersionId,
+  openedSavedAt = null,
   therapeuticTarget,
   behaviouralTargets = [],
   assistEnabled = false,
@@ -134,6 +135,8 @@ export function ReportForm({
   >
   existingDraftReportId: string | null
   previousVersionId: string | null
+  /** When the draft had last been saved. */
+  openedSavedAt?: string | null
   therapeuticTarget?: string | null
   behaviouralTargets?: string[]
   assistEnabled?: boolean
@@ -219,6 +222,7 @@ export function ReportForm({
       clientId,
       existingDraftReportId,
       previousVersionId,
+      openedSavedAt,
     ),
     initialSaveState,
   )

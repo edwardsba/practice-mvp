@@ -916,7 +916,7 @@ Saved information is shown with one shared component per kind, in `components/sh
   - **Parts:** heading, subheading, text, detail, list, numbered line, two lists side by side, table, notice, warning and signature. A new part is added to the frame first.
   - **Page breaks.** A heading stays with what follows it. A list item, a table row and a signature stay whole when a page can hold them. No document starts a new page itself.
   - **Nothing recorded** is said as in DP-2, with the same words (`lib/ui/empty-words.ts`). Tables keep their dashes for now.
-  - **Signature:** the practitioner's saved picture, or a line to sign on, over their name. A picture that is damaged, or isn't a PNG or JPEG, leaves the line.
+  - **Signature:** the practitioner's saved picture, or a line to sign on, over their name. A picture that is damaged, or of a kind PDFs can't draw, leaves the line.
   - **Typed words** are cleaned once, in the frame: line breaks from a form, tabs and hidden marks never print as odd characters.
   - A PDF already saved isn't made again when the frame changes.
 
@@ -949,7 +949,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | NV-7 | Background interview | Has its own LRAMP button, but the interview is one assessment in a battery | Battery page, or the shared Start assessment process (AS-7), to decide with Ben |
 | NV-7 | Session note | "Schedule appointment" opens the Calendar | Show the next appointment on the note; book in a side panel (mockup first) |
 | PV-5 | Retention | No retention period set; no deletion of expired drafts or links | Ben to set the policy; then a clean-up job |
-| DP-9 | WebP signatures | The signature upload accepts WebP, which a PDF can't draw, so the PDF has a line instead | Turn it into a PNG on upload, or don't accept it |
+| DP-9 | Signature pictures | The upload accepts WebP and a few unusual PNGs, which a PDF can't draw, so the PDF has a line instead | Turn every picture into a plain PNG on upload |
 | DP-9 | Letters in PDFs | The PDF typeface has only the basic Western letters. Others, such as Ł, ≥ and →, print as wrong characters, in a name or in notes | Ben to decide: put a full typeface in the frame |
 | PN-7 | Own templates with a button | A practice's own template can have a button, but there is no link to put behind it, so the client sees "{questionnaire_link}" | Stop that send, or take the button away from own templates |
 | PV-2 | Report email subject | The default subject holds the client's full name | Ben to decide what a referrer needs to see |

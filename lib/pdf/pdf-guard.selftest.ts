@@ -102,6 +102,21 @@ function frameFaults(source: string): string[] {
       }
     }
   })
+  // The top of a document and a run of words are words too.
+  const FIELDS: Record<string, Set<string>> = {
+    PdfAbout: new Set(["title", "clientName", "dateOfBirth", "details", "banner", "top", "kind", "practiceName", "practice", "recipient", "date"]),
+    PdfRun: new Set(["text", "bold"]),
+    PdfDetail: new Set(["label", "value"]),
+    PdfListItem: new Set(["text", "under"]),
+  }
+  visit(parsed.sf, (node) => {
+    if (!ts.isTypeAliasDeclaration(node) || !FIELDS[node.name.text]) return
+    visit(node, (inner) => {
+      if (ts.isPropertySignature(inner) && !FIELDS[node.name.text]!.has(inner.name.getText())) {
+        faults.push(`${node.name.text}: takes "${inner.name.getText()}"`)
+      }
+    })
+  })
   const given = [...source.matchAll(/^export (?!type )(?:async )?\w+ (\w+)/gm)].map((match) => match[1])
   if (given.join() !== "makePdf") faults.push(`gives out ${given.join(", ")}`)
   return faults
@@ -116,6 +131,7 @@ for (const [name, found] of [
   ["a size", plant("  heading(text: string) {", "  heading(text: string, size = 13) {")],
   ["a style", plant("  heading(text: string) {", "  heading(text: string, label?: Style) {")],
   ["a flag", plant("  heading(text: string) {", "  heading(text: string, options: { small?: boolean }) {")],
+  ["a size on a document", plant("export type PdfAbout = {", "export type PdfAbout = {\n  textSize?: number")],
   ["the page itself", plant("  readonly #doc:", "  readonly doc:")],
   ["a second way in", plant("export type Pdf = PdfWriter", "export { PdfWriter }\nexport class Pdf {}")],
 ] as const) {

@@ -88,9 +88,10 @@ type Waiting = {
 function clean(text: string): string {
   return text
     .normalize("NFC")
-    .replace(/\r\n?|[\u2028\u2029]/g, "\n")
+    .replace(/\r\n?|[\u000b\u000c\u0085\u2028\u2029]/g, "\n")
+    .replace(/[\u2010\u2011\u2212]/g, "-")
     .replace(/[\t\u2000-\u200a\u202f\u205f\u3000]/g, " ")
-    .replace(/[\u0000-\u0009\u000b-\u001f\u007f\u00ad\u200b-\u200f\u2060\ufeff]/g, "")
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff]/g, "")
 }
 
 const runsOf = (words: PdfWords): PdfRun[] =>
@@ -254,7 +255,7 @@ class PdfWriter {
     const inner = WIDTH - padding * 2
     let left = clean(text).trim()
     while (left) {
-      this.#start(this.#height("Ag", style, inner) + padding * 2)
+      this.#start(this.#height("Ag\nAg", style, inner) + padding * 2)
       const room = this.#bottom() - this.#doc.y - padding * 2
       // A word longer than a line may be cut anywhere, as it would be when it wraps.
       const words = left.match(/\S{1,60}\s*/g) ?? []
@@ -539,8 +540,8 @@ export type Pdf = PdfWriter
 function signatureImage(dataUrl: string | null | undefined): Buffer | null {
   if (!dataUrl) return null
   const image = Buffer.from(dataUrl.replace(/^data:image\/[\w+.-]+;base64,/, ""), "base64")
-  if (isWholePng(image) || isWholeJpeg(image)) return image
-  logError("A signature picture couldn't be drawn in a PDF", new InternalError("Not a whole PNG or JPEG"))
+  if (isDrawablePng(image) || isWholeJpeg(image)) return image
+  logError("A signature picture couldn't be drawn in a PDF", new InternalError("Not a whole PNG or JPEG of a kind PDFs hold"))
   return null
 }
 
@@ -548,14 +549,21 @@ const isWholeJpeg = (image: Buffer) =>
   image.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) &&
   image.lastIndexOf(Buffer.from([0xff, 0xd9])) > 0
 
-/** PDFKit reads a PNG late, where a damaged one would stop the PDF from ever finishing. */
-function isWholePng(image: Buffer): boolean {
+/**
+ * PDFKit reads a PNG late, where a damaged one would stop the PDF from ever
+ * finishing. It also draws a few whole ones wrongly: interlaced, 16-bit grey,
+ * and small palettes with see-through colours.
+ */
+function isDrawablePng(image: Buffer): boolean {
   if (!image.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))) return false
   const data: Buffer[] = []
+  const [depth, colours, interlaced] = [image[24], image[25], image[28]]
+  if (interlaced || (depth === 16 && colours === 0)) return false
   let at = 8
   while (at + 12 <= image.length) {
     const length = image.readUInt32BE(at)
     const kind = image.toString("latin1", at + 4, at + 8)
+    if (kind === "tRNS" && colours === 3 && depth !== 8) return false
     if (kind === "IDAT") data.push(image.subarray(at + 8, at + 8 + length))
     if (kind === "IEND") {
       try {

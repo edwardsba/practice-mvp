@@ -18,7 +18,7 @@ Built by Claude on `test/pd-1`, from `main` at `de627732`. Agreed by Ben, 29 Dec
 
 - Every word of the old and new PDFs compared, on 15 made-up documents: nothing is missing.
 - A crisis plan with very long lists ran to 29 pages, because its two columns pushed each other over the page. It takes 10 now.
-- `lib/pdf/pdf-documents.db.selftest.ts` makes all 15, reads them back and checks each page. `lib/pdf/pdf-guard.selftest.ts` has 20 planted faults.
+- `lib/pdf/pdf-documents.db.selftest.ts` makes all 15, reads them back and checks each page. `lib/pdf/pdf-guard.selftest.ts` has 21 planted faults.
 
 ## Not changed
 
@@ -40,3 +40,10 @@ The reviewer compared the words of 56 documents and drew 500 random ones. Fixed,
 - The top and foot can't be reached from a document at all, and the guard reads what each part of the frame takes.
 
 Not changed: a table row taller than a whole page leaves its headings on the page before.
+
+## PD.1.2: after the recheck (nothing blocking)
+
+- Direction marks from a copied phone number, and the marks after emoji, are taken out. Special hyphens and the minus sign print as "-".
+- A few unusual PNG signatures, which came out blank or black, leave a line to sign on.
+- The yellow box always has room for two lines.
+- The guard also reads what a document's top may hold.

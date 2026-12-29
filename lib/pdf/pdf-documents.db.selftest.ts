@@ -119,7 +119,7 @@ async function main() {
   }
 
   // Line breaks from a form, tabs, hidden marks and split accents print as themselves.
-  const odd = "Zoe\u0308\u200b one\r\ntwo\rthree\tfour\ufeff"
+  const odd = "Zoe\u0308\u200b one\r\n\u202atwo\rthree\tfour\ufeff\ufe0f\u202c"
   const typed = await readPages(
     await makePdf(
       { title: odd, clientName: "Alex Example", top: { kind: "record", practiceName: "Example" } },
@@ -133,6 +133,7 @@ async function main() {
   )
   const typedWords = typed.flat().map((item) => item.text)
   assert.equal(typedWords.filter((text) => text === "Zoë one").length, 5, typedWords.join("|"))
+  assert.equal(typedWords.filter((text) => text === "two").length, 5)
   assert.equal(typedWords.filter((text) => text === "three four").length, 5)
 
   // A letter's empty or blank lines stay empty, and an emptied numbered heading keeps its own line.
@@ -172,6 +173,9 @@ async function main() {
   const isDrawn = async (image: string) => (await signed(image)).includes("/Subtype /Image")
   assert.equal(await isDrawn(`data:image/png;base64,${png}`), true)
   assert.equal(await isDrawn(`data:image/png;base64,${png.slice(0, 60)}`), false)
+  const interlaced = Buffer.from(png, "base64")
+  interlaced[28] = 1
+  assert.equal(await isDrawn(`data:image/png;base64,${interlaced.toString("base64")}`), false)
   assert.equal(await isDrawn("data:image/webp;base64,UklGRhIAAABXRUJQ"), false)
 
   // Words with no gaps, a long value and a picture that can't be read still fit and still make a PDF.

@@ -31,15 +31,8 @@ const ALLOWLIST: Record<string, string> = {
 /** PDF and email generators cannot use classes. Left out by folder / generator path. */
 const GENERATOR_SKIP = [
   "lib/email/",
-  "lib/reports/generate-pdf.ts",
-  "lib/reports/generate-sage-sr-diagnostic-pdf.ts",
-  "lib/reports/render-letter-body-pdf.ts",
-  "lib/crisis-plan/pdf-document.ts",
-  "lib/crisis-plan/generate-pdf.ts",
+  "lib/pdf/pdf-document.ts",
   "lib/pdf/draw-score-table.ts",
-  "lib/session-notes/generate-pdf.ts",
-  "lib/treatment-plans/generate-pdf.ts",
-  "lib/agreement/generate-agreement-pdf.ts",
 ]
 
 const PALETTE_FAMILIES =

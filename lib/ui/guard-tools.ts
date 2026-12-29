@@ -1475,11 +1475,18 @@ function functionSpreadsReceivedProps(
       ts.isVariableDeclaration(node) &&
       ts.isIdentifier(node.name) &&
       node.name.text === name &&
-      node.initializer &&
-      (ts.isArrowFunction(node.initializer) ||
-        ts.isFunctionExpression(node.initializer))
+      node.initializer
     ) {
-      found.fn = node.initializer
+      // forwardRef(function X() {}) and memo(...) wrap the function.
+      let value: ts.Expression = node.initializer
+      while (
+        ts.isCallExpression(value) &&
+        /^(React\.)?(forwardRef|memo)$/.test(value.expression.getText()) &&
+        value.arguments[0]
+      ) {
+        value = value.arguments[0]
+      }
+      if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) found.fn = value
     }
     ts.forEachChild(node, visitNode)
   }

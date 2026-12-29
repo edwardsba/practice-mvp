@@ -3,13 +3,13 @@
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 
-import { pdfToDownload, pdfToPreview } from "@/lib/pdf/send-pdf"
+import { pdfToPreview } from "@/lib/pdf/send-pdf"
 import { requirePractitionerContext } from "@/lib/auth"
 import { rangeError } from "@/lib/dates/range"
 import { commitTreatmentPlan } from "@/lib/treatment-plans/commit"
-import { buildTreatmentPlanFilename } from "@/lib/treatment-plans/filename"
 import { generateTreatmentPlanPdf } from "@/lib/treatment-plans/generate-pdf"
-import { couldNot, savedButPdfFailed } from "@/lib/ui/message-words"
+import { afterSaveHref, type AfterSave } from "@/lib/ui/after-save"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   loadTreatmentPlanForPractice,
   verifyClientInPractice,
@@ -21,7 +21,6 @@ import {
   suicideAttemptYearErrorFromValues,
 } from "@/lib/treatment-plans/parse-form"
 import type { TreatmentPlanFormValues, TreatmentPlanRow } from "@/lib/treatment-plans/types"
-import { uploadTreatmentPlanPdf } from "@/lib/treatment-plans/upload-pdf"
 import { runDelete } from "@/lib/delete/run-delete"
 
 export type TreatmentPlanFormState = {
@@ -104,6 +103,7 @@ export type SaveTreatmentPlanState = {
 export async function saveTreatmentPlan(
   clientId: string,
   sourcePlanId: string | null,
+  next: AfterSave,
   _prevState: SaveTreatmentPlanState,
   formData: FormData
 ): Promise<SaveTreatmentPlanState> {
@@ -148,162 +148,7 @@ export async function saveTreatmentPlan(
   if (sourcePlanId) {
     revalidatePath(`/clients/${clientId}/treatment-plan/${sourcePlanId}`)
   }
-  redirect(`/clients/${clientId}/treatment-plan/${treatmentPlanId}`)
-}
-
-export type SaveTreatmentPlanAndDownloadState = {
-  error?: string
-  success?: boolean
-  newPlanId?: string
-  pdfBase64?: string
-  filename?: string
-}
-
-export async function saveTreatmentPlanAndDownload(
-  clientId: string,
-  sourcePlanId: string | null,
-  _prevState: SaveTreatmentPlanAndDownloadState,
-  formData: FormData
-): Promise<SaveTreatmentPlanAndDownloadState> {
-  const context = await requirePractitionerContext()
-  const client = await verifyClientInPractice(clientId, context.practiceId)
-  if (!client) {
-    return { error: "Client not found." }
-  }
-
-  let values: TreatmentPlanFormValues
-  try {
-    values = parseValuesJson(formData)
-  } catch {
-    return { error: couldNot("save", "the treatment plan") }
-  }
-  const downloadRangeError = rangeError(values.startDate, values.endDate)
-  if (downloadRangeError) {
-    return { error: downloadRangeError }
-  }
-  const downloadMissingYear = suicideAttemptYearErrorFromValues(values)
-  if (downloadMissingYear) {
-    return { error: downloadMissingYear }
-  }
-
-  let treatmentPlanId: string
-  try {
-    const result = await commitTreatmentPlan({
-      clientId,
-      practiceId: context.practiceId,
-      practitionerProfileId: context.practitionerProfileId,
-      userId: context.userId,
-      sourcePlanId,
-      values,
-    })
-    treatmentPlanId = result.treatmentPlanId
-  } catch {
-    return { error: couldNot("save", "the treatment plan") }
-  }
-
-  const plan = await loadTreatmentPlanForPractice(
-    treatmentPlanId,
-    clientId,
-    context.practiceId
-  )
-  if (!plan) {
-    return {
-      error: "Treatment plan was saved, but could not be loaded for download.",
-    }
-  }
-
-  const uploadResult = await uploadTreatmentPlanPdf(plan, client, context.practiceId)
-  if (!uploadResult.ok) {
-    return {
-      error:
-        savedButPdfFailed("Treatment plan", "plan"),
-    }
-  }
-
-  revalidatePath(`/clients/${clientId}/background`)
-
-  const buffer = await generateTreatmentPlanPdf(plan, client)
-  const filename = buildTreatmentPlanFilename(
-    plan.versionNumber,
-    client.lastName,
-    client.firstName
-  )
-
-  const download = await pdfToDownload(
-    context,
-    {
-      clientId,
-      eventType: "treatment_plan.pdf_downloaded",
-      entityType: "treatment_plan",
-      entityId: treatmentPlanId,
-    },
-    buffer,
-    filename,
-    { thing: "Treatment plan", place: "plan" }
-  )
-  if ("error" in download) return download
-
-  return {
-    success: true,
-    newPlanId: treatmentPlanId,
-    ...download,
-  }
-}
-
-export type SaveTreatmentPlanAndSendState = {
-  error?: string
-  success?: boolean
-  newPlanId?: string
-}
-
-export async function saveTreatmentPlanAndSend(
-  clientId: string,
-  sourcePlanId: string | null,
-  _prevState: SaveTreatmentPlanAndSendState,
-  formData: FormData
-): Promise<SaveTreatmentPlanAndSendState> {
-  const context = await requirePractitionerContext()
-  const client = await verifyClientInPractice(clientId, context.practiceId)
-  if (!client) {
-    return { error: "Client not found." }
-  }
-
-  let values: TreatmentPlanFormValues
-  try {
-    values = parseValuesJson(formData)
-  } catch {
-    return { error: couldNot("save", "the treatment plan") }
-  }
-  const sendRangeError = rangeError(values.startDate, values.endDate)
-  if (sendRangeError) {
-    return { error: sendRangeError }
-  }
-  const sendMissingYear = suicideAttemptYearErrorFromValues(values)
-  if (sendMissingYear) {
-    return { error: sendMissingYear }
-  }
-
-  let treatmentPlanId: string
-  try {
-    const result = await commitTreatmentPlan({
-      clientId,
-      practiceId: context.practiceId,
-      practitionerProfileId: context.practitionerProfileId,
-      userId: context.userId,
-      sourcePlanId,
-      values,
-    })
-    treatmentPlanId = result.treatmentPlanId
-  } catch {
-    return { error: couldNot("save", "the treatment plan") }
-  }
-
-  revalidatePath(`/clients/${clientId}`)
-  revalidatePath(`/clients/${clientId}/background`)
-  if (sourcePlanId) {
-    revalidatePath(`/clients/${clientId}/treatment-plan/${sourcePlanId}`)
-  }
-  redirect(`/clients/${clientId}/treatment-plan/${treatmentPlanId}?openSend=1`)
+  redirect(afterSaveHref(`/clients/${clientId}/treatment-plan/${treatmentPlanId}`, next))
 }
 
 export async function deleteTreatmentPlan(

@@ -2,25 +2,20 @@
 
 import { GENERATING_PREVIEW } from "@/lib/ui/message-words"
 
-import { useActionState, useEffect, useState } from "react"
-import { useLatestError } from "@/components/shared/messages"
+import { useActionState, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import {
   previewCrisisPlan,
   saveCrisisPlan,
-  saveCrisisPlanAndDownload,
-  saveCrisisPlanAndSend,
   type PreviewCrisisPlanState,
-  type SaveCrisisPlanAndDownloadState,
-  type SaveCrisisPlanAndSendState,
-  type SaveCrisisPlanState,
 } from "@/app/clients/[client_id]/crisis-plan/actions"
 import {
   EmergencyContactsFormFields,
   MultiSelectSectionFields,
 } from "@/components/crisis-plan/form-fields"
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
+import { useSaveDocument } from "@/components/documents/use-save-document"
 import { DateField } from "@/components/shared/date-fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
@@ -43,25 +38,6 @@ import { SaveForm } from "@/components/shared/save-form"
 
 const emptyMulti = { selected: [], other: [] }
 
-function downloadBase64Pdf(pdfBase64: string, filename: string) {
-  const byteCharacters = atob(pdfBase64)
-  const byteNumbers = new Array(byteCharacters.length)
-  for (let i = 0; i < byteCharacters.length; i++) {
-    byteNumbers[i] = byteCharacters.charCodeAt(i)
-  }
-  const blob = new Blob([new Uint8Array(byteNumbers)], {
-    type: "application/pdf",
-  })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  URL.revokeObjectURL(url)
-}
-
 export function CrisisPlanForm({
   clientId,
   sourcePlanId,
@@ -81,29 +57,7 @@ export function CrisisPlanForm({
     previewCrisisPlan.bind(null, clientId, sourcePlanId),
     {} as PreviewCrisisPlanState,
   )
-  const [saveState, saveFormAction, savePending] = useActionState(
-    saveCrisisPlan.bind(null, clientId, sourcePlanId),
-    {} as SaveCrisisPlanState,
-  )
-  const [
-    saveAndDownloadState,
-    saveAndDownloadFormAction,
-    saveAndDownloadPending,
-  ] = useActionState(
-    saveCrisisPlanAndDownload.bind(null, clientId, sourcePlanId),
-    {} as SaveCrisisPlanAndDownloadState,
-  )
-  const [saveAndSendState, saveAndSendFormAction, saveAndSendPending] =
-    useActionState(
-      saveCrisisPlanAndSend.bind(null, clientId, sourcePlanId),
-      {} as SaveCrisisPlanAndSendState,
-    )
-
-  const saveError = useLatestError([
-    saveState.error,
-    saveAndDownloadState.error,
-    saveAndSendState.error,
-  ])
+  const save = useSaveDocument(saveCrisisPlan.bind(null, clientId, sourcePlanId))
   const [previewDismissed, setPreviewDismissed] = useState(false)
   const showPreviewModal = Boolean(previewState.pdfBase64) && !previewDismissed
 
@@ -118,20 +72,6 @@ export function CrisisPlanForm({
       email: contact.email ?? "",
     })),
   )
-
-  useEffect(() => {
-    if (
-      saveAndDownloadState.success &&
-      saveAndDownloadState.pdfBase64 &&
-      saveAndDownloadState.newPlanId
-    ) {
-      downloadBase64Pdf(
-        saveAndDownloadState.pdfBase64,
-        saveAndDownloadState.filename ?? "crisis-plan.pdf",
-      )
-      window.location.href = `/clients/${clientId}/crisis-plan/${saveAndDownloadState.newPlanId}`
-    }
-  }, [saveAndDownloadState, clientId])
 
   const plan = initialPlan
 
@@ -270,20 +210,12 @@ export function CrisisPlanForm({
       {showPreviewModal ? (
         <DocumentPreviewModal
           title="Review crisis plan"
-          description="Review the PDF below before saving."
           pdfBase64={previewState.pdfBase64!}
           onCancel={() => setPreviewDismissed(true)}
           hiddenFields={{ values_json: previewState.valuesJson ?? "" }}
-          saveLabel="Save"
-          savePending={savePending}
-          saveFormAction={saveFormAction}
-          saveAndDownloadLabel="Save and download"
-          saveAndDownloadPending={saveAndDownloadPending}
-          saveAndDownloadFormAction={saveAndDownloadFormAction}
-          saveAndSendLabel="Save and send"
-          saveAndSendPending={saveAndSendPending}
-          saveAndSendFormAction={saveAndSendFormAction}
-          error={saveError}
+          verb="Save"
+          save={save}
+          canSend
         />
       ) : null}
     </>

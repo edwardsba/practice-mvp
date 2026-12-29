@@ -16,6 +16,8 @@ import { createPortal } from "react-dom"
 
 import { ActionError } from "@/components/shared/messages"
 import { ButtonRowContext } from "@/components/shared/buttons/button-row-context"
+import { MoreActions, type MoreAction } from "@/components/shared/buttons/more-actions"
+import { useOneLineRow } from "@/components/shared/buttons/one-line-row-context"
 import { useSidePanelDismiss } from "@/components/shared/side-panel-dismiss"
 import { useSidePanelError } from "@/components/shared/side-panel-error"
 import {
@@ -27,6 +29,9 @@ import {
   buttonRowMainSlotLook,
   buttonRowRemoveSlotLook,
   buttonRowSecondarySlotLook,
+  oneLineMainSlotLook,
+  oneLineRowLook,
+  oneLineSecondarySlotLook,
 } from "@/lib/ui/button-look"
 
 function isErrorOnly(main: ReactNode, secondary: ReactNode | ReactNode[] | undefined, remove: ReactNode) {
@@ -49,12 +54,15 @@ function mainSubmits(main: ReactNode): boolean {
 export function ButtonRow({
   main,
   secondary,
+  more = [],
   remove,
   error,
   pending = false,
 }: {
   main?: ReactNode
   secondary?: ReactNode | ReactNode[]
+  /** Other ways to do what the main button does (BT-12). */
+  more?: MoreAction[]
   remove?: ReactNode
   error?: string | null
   pending?: boolean
@@ -63,6 +71,7 @@ export function ButtonRow({
   const footer = useSidePanelFooterHost()
   const footerRow = useContext(SidePanelFooterRowContext)
   const dismiss = useSidePanelDismiss()
+  const oneLine = useOneLineRow()
   const anchorRef = useRef<HTMLSpanElement | null>(null)
   const [formRow, setFormRow] = useState(false)
   const [formId, setFormId] = useState<string | null>(null)
@@ -120,17 +129,18 @@ export function ButtonRow({
     <ButtonRowContext.Provider value={shownPending}>
       <div className="min-w-0 space-y-3" data-button-row="">
         {shownPending ? null : <ActionError>{shownError}</ActionError>}
-        <div className={buttonRowLook}>
+        <div className={oneLine ? oneLineRowLook : buttonRowLook}>
           {submitMain ? (
-            <div data-button-slot="main" className={buttonRowMainSlotLook}>
+            <div data-button-slot="main" className={oneLine ? oneLineMainSlotLook : buttonRowMainSlotLook}>
               {submitMain}
             </div>
           ) : null}
           {cancelSecondary.length > 0 ? (
-            <div data-button-slot="secondary" className={buttonRowSecondarySlotLook}>
+            <div data-button-slot="secondary" className={oneLine ? oneLineSecondarySlotLook : buttonRowSecondarySlotLook}>
               {cancelSecondary}
             </div>
           ) : null}
+          {more.length > 0 ? <MoreActions actions={more} busy={shownPending} /> : null}
           {remove ? (
             <div data-button-slot="remove" className={buttonRowRemoveSlotLook}>
               {remove}

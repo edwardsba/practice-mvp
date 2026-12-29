@@ -1,8 +1,7 @@
 "use client"
 
 import { emptyList, GENERATING_PREVIEW } from "@/lib/ui/message-words"
-import { useActionState, useEffect, useState } from "react"
-import { useLatestError } from "@/components/shared/messages"
+import { useActionState, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 
@@ -10,12 +9,7 @@ import { EmptyLine } from "@/components/shared/messages"
 import {
   previewTreatmentPlan,
   saveTreatmentPlan,
-  saveTreatmentPlanAndDownload,
-  saveTreatmentPlanAndSend,
   type PreviewTreatmentPlanState,
-  type SaveTreatmentPlanAndDownloadState,
-  type SaveTreatmentPlanAndSendState,
-  type SaveTreatmentPlanState,
 } from "@/app/clients/[client_id]/treatment-plan/actions"
 import {
   MultiSelectSectionFields,
@@ -26,6 +20,7 @@ import {
   SupportServicesFields,
 } from "@/components/treatment-plan/form-fields"
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
+import { useSaveDocument } from "@/components/documents/use-save-document"
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import { LongTextField, TextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
@@ -47,25 +42,6 @@ import type {
 } from "@/lib/treatment-plans/types"
 import { SaveForm } from "@/components/shared/save-form"
 import { formatDate } from "@/lib/dates/format"
-
-function downloadBase64Pdf(pdfBase64: string, filename: string) {
-  const byteCharacters = atob(pdfBase64)
-  const byteNumbers = new Array(byteCharacters.length)
-  for (let i = 0; i < byteCharacters.length; i++) {
-    byteNumbers[i] = byteCharacters.charCodeAt(i)
-  }
-  const blob = new Blob([new Uint8Array(byteNumbers)], {
-    type: "application/pdf",
-  })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  URL.revokeObjectURL(url)
-}
 
 function CrisisPlanSummaryLine({
   clientId,
@@ -125,46 +101,10 @@ export function TreatmentPlanForm({
     previewTreatmentPlan.bind(null, clientId, sourcePlanId),
     {} as PreviewTreatmentPlanState,
   )
-  const [saveState, saveFormAction, savePending] = useActionState(
-    saveTreatmentPlan.bind(null, clientId, sourcePlanId),
-    {} as SaveTreatmentPlanState,
-  )
-  const [
-    saveAndDownloadState,
-    saveAndDownloadFormAction,
-    saveAndDownloadPending,
-  ] = useActionState(
-    saveTreatmentPlanAndDownload.bind(null, clientId, sourcePlanId),
-    {} as SaveTreatmentPlanAndDownloadState,
-  )
-  const [saveAndSendState, saveAndSendFormAction, saveAndSendPending] =
-    useActionState(
-      saveTreatmentPlanAndSend.bind(null, clientId, sourcePlanId),
-      {} as SaveTreatmentPlanAndSendState,
-    )
-
-  const saveError = useLatestError([
-    saveState.error,
-    saveAndDownloadState.error,
-    saveAndSendState.error,
-  ])
+  const save = useSaveDocument(saveTreatmentPlan.bind(null, clientId, sourcePlanId))
   const [previewDismissed, setPreviewDismissed] = useState(false)
 
   const showPreviewModal = Boolean(previewState.pdfBase64) && !previewDismissed
-
-  useEffect(() => {
-    if (
-      saveAndDownloadState.success &&
-      saveAndDownloadState.pdfBase64 &&
-      saveAndDownloadState.newPlanId
-    ) {
-      downloadBase64Pdf(
-        saveAndDownloadState.pdfBase64,
-        saveAndDownloadState.filename ?? "treatment-plan.pdf",
-      )
-      window.location.href = `/clients/${clientId}/treatment-plan/${saveAndDownloadState.newPlanId}`
-    }
-  }, [saveAndDownloadState, clientId])
 
   const plan = initialPlan
   const isFreshPlan = isNewVersion || !plan
@@ -352,20 +292,12 @@ export function TreatmentPlanForm({
       {showPreviewModal ? (
         <DocumentPreviewModal
           title="Review treatment plan"
-          description="Review the PDF below before saving."
           pdfBase64={previewState.pdfBase64!}
           onCancel={() => setPreviewDismissed(true)}
           hiddenFields={{ values_json: previewState.valuesJson ?? "" }}
-          saveLabel="Save"
-          savePending={savePending}
-          saveFormAction={saveFormAction}
-          saveAndDownloadLabel="Save and download"
-          saveAndDownloadPending={saveAndDownloadPending}
-          saveAndDownloadFormAction={saveAndDownloadFormAction}
-          saveAndSendLabel="Save and send"
-          saveAndSendPending={saveAndSendPending}
-          saveAndSendFormAction={saveAndSendFormAction}
-          error={saveError}
+          verb="Save"
+          save={save}
+          canSend
         />
       ) : null}
     </>

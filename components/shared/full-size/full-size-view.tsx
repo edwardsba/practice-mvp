@@ -9,6 +9,7 @@ import {
 } from "react"
 
 import { ButtonRow } from "@/components/shared/buttons"
+import { OneLineRowContext } from "@/components/shared/buttons/one-line-row-context"
 import { LayerBoundary, stopLayerSubmit } from "@/components/shared/layer-boundary"
 import { OverlayHeader } from "@/components/shared/overlay-header"
 import { useOverlayLayer } from "@/components/shared/overlay-stack"
@@ -16,12 +17,12 @@ import { resolveReturnFocusTarget } from "@/lib/ui/section-form-panel"
 
 /**
  * One full-size view for something that needs the whole screen (PN-1).
- * Title, ×, the content, and a ButtonRow at the bottom. Focus stays inside,
+ * Title, ×, the content, and a ButtonRow at the bottom. The content gets the
+ * room: on a phone the row is one line and the margins are slim. Focus stays inside,
  * Escape closes it, and focus returns to what opened it.
  */
 export function FullSizeView({
   title,
-  description,
   children,
   footer,
   error,
@@ -31,7 +32,6 @@ export function FullSizeView({
   closeDisabled = false,
 }: {
   title: string
-  description?: string
   children: ReactNode
   footer?: ReactNode
   error?: string | null
@@ -104,21 +104,18 @@ export function FullSizeView({
       <OverlayHeader
         title={title}
         titleId={titleId}
-        summary={description}
         closeDisabled={closeDisabled || pending}
         onClose={() => {
           if (closeDisabled || pending) return
           onClose()
         }}
       />
-      <div className="min-h-0 flex-1 overflow-hidden p-4">{children}</div>
-      {footer ? (
-        <div className="shrink-0 border-t p-4">
-          {footer}
-        </div>
-      ) : error ? (
-        <div className="shrink-0 border-t p-4">
-          <ButtonRow error={pending ? null : error} />
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-1 sm:p-4">{children}</div>
+      {footer || error ? (
+        <div className="shrink-0 border-t px-4 py-2 sm:p-4">
+          <OneLineRowContext.Provider value>
+            {footer ?? <ButtonRow error={pending ? null : error} />}
+          </OneLineRowContext.Provider>
         </div>
       ) : null}
     </div>

@@ -12,6 +12,7 @@ import { OrganisationForm } from "@/components/contacts/organisation-form"
 import { ProfessionalForm } from "@/components/contacts/professional-form"
 import { FundingApprovalForm } from "@/components/funding/funding-approval-form"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { DocumentPreviewModal } from "@/components/documents/document-preview-modal"
 import { DeleteConfirmationButton } from "@/components/delete-confirmation-button"
 import { buttonKindLook, buttonLook } from "@/lib/ui/button-look"
 
@@ -25,7 +26,55 @@ async function noopAction() {
   return {}
 }
 
+/** The PDF preview's foot (BT-12): Save, Cancel and the menu, and what each one does. */
+async function checkPreviewFoot() {
+  // The test page can't run a form's action, so this records which form was sent.
+  const done: string[] = []
+  const onSubmit = (event: Event) => {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    const form = event.target as HTMLFormElement
+    done.push(`${form.textContent}: ${form.querySelector("input")?.value}`)
+  }
+  window.addEventListener("submit", onSubmit, true)
+  const idle = { action: () => {}, pending: false }
+  const preview = (send: boolean) => (
+    <DocumentPreviewModal
+      title="Review sample"
+      pdfBase64="bm90LWEtcGRm"
+      onCancel={() => done.push("cancel")}
+      hiddenFields={{ sample: "kept" }}
+      verb="Save"
+      save={{ open: idle, download: idle, send: idle, error: null }}
+      canSend={send}
+    />
+  )
+  let close = await show(preview(true))
+  await tap(find("button", "More options"))
+  assert.deepEqual(
+    [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent),
+    ["Save and download", "Save and send"],
+  )
+  await tap(find("menuitem", "Save and send"))
+  await tap(find("button", "More options"))
+  await tap(find("menuitem", "Save and download"))
+  await tap(find("button", "Save"))
+  await tap(find("button", "Cancel"))
+  await tap(find("button", "Close"))
+  assert.deepEqual(done, ["Save and send: kept", "Save and download: kept", "Save: kept", "cancel", "cancel"])
+  const row = document.querySelector('[data-button-slot="main"]')!.parentElement!
+  assert.match(row.className, /(^| )flex-row( |$)/, "one line on a phone")
+  await close()
+
+  close = await show(preview(false))
+  await tap(find("button", "More options"))
+  assert.equal(document.querySelectorAll('[role="menuitem"]').length, 1)
+  await close()
+  window.removeEventListener("submit", onSubmit, true)
+}
+
 async function main() {
+  await checkPreviewFoot()
   // Enter in the text box: jsdom does not submit. The test asks the form to submit itself.
   console.log("Enter test: the form submits itself; Enter was not proved")
   let submitted = 0

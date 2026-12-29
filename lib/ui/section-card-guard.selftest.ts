@@ -341,13 +341,13 @@ const EXCEPTIONS: Exception[] = [
     file: "components/documents/pdf-viewer.tsx",
     component: "PdfViewer",
     classes:
-      'className={cn(\n        "h-full min-h-0 w-full overflow-y-auto rounded-lg border bg-muted/30",\n        className\n      )}',
+      "h-full min-h-0 w-full overflow-y-auto bg-muted/30 sm:rounded-lg sm:border",
     reason: "the PDF viewer",
   },
   {
     file: "components/documents/pdf-viewer.tsx",
     component: "PdfViewer",
-    classes: "className={`rounded border ${pdfViewerPageClass} shadow-sm`}",
+    classes: "className={`h-auto! max-w-full rounded border ${pdfViewerPageClass} shadow-sm`}",
     reason: "the PDF viewer",
   },
   {

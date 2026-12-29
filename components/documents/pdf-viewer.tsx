@@ -8,7 +8,6 @@ import { downloadPdfInstead, previewDidNotLoad, working } from "@/lib/ui/message
 import { pdfViewerPageClass } from "@/lib/ui/status-colours"
 import { logError } from "@/lib/log-error"
 import { InternalError } from "@/lib/ui/user-message"
-import { cn } from "@/lib/utils"
 
 function base64ToUint8Array(base64: string): Uint8Array {
   const binary = atob(base64)
@@ -77,13 +76,12 @@ async function waitForCanvasesAndWidth(
 export function PdfViewer({
   pdfBase64,
   title,
-  className,
 }: {
   pdfBase64: string
   title?: string
-  className?: string
 }) {
-  const scrollContainerRef = useRef<HTMLDivElement>(null)
+  /** As wide as a page may be: inside the margins. */
+  const pagesRef = useRef<HTMLDivElement>(null)
   const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([])
   const [numPages, setNumPages] = useState(0)
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
@@ -132,7 +130,7 @@ export function PdfViewer({
         setNumPages(pdfDoc.numPages)
 
         const containerWidth = await waitForCanvasesAndWidth(
-          () => scrollContainerRef.current?.clientWidth ?? 0,
+          () => pagesRef.current?.clientWidth ?? 0,
           () =>
             canvasRefs.current.length >= (pdfDoc?.numPages ?? 0) &&
             canvasRefs.current
@@ -144,7 +142,7 @@ export function PdfViewer({
 
         const dpr =
           typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1
-        const targetWidth = Math.min(Math.max(containerWidth - 32, 1), 768)
+        const targetWidth = Math.min(Math.max(containerWidth, 1), 768)
 
         for (let pageNumber = 1; pageNumber <= pdfDoc.numPages; pageNumber++) {
           if (cancelled) break
@@ -197,13 +195,7 @@ export function PdfViewer({
   }, [pdfBase64])
 
   return (
-    <div
-      ref={scrollContainerRef}
-      className={cn(
-        "h-full min-h-0 w-full overflow-y-auto rounded-lg border bg-muted/30",
-        className
-      )}
-    >
+    <div className="h-full min-h-0 w-full overflow-y-auto bg-muted/30 sm:rounded-lg sm:border">
       {status === "error" ? (
         <div className="flex h-full flex-col items-center justify-center p-6">
           <ActionWithMessage
@@ -218,21 +210,24 @@ export function PdfViewer({
           />
         </div>
       ) : (
-        <div className="mx-auto flex flex-col items-center gap-4 p-4">
-          {status === "loading" ? (
-            <div className="flex h-40 items-center justify-center">
-              <StatusLine>{working("Loading preview")}</StatusLine>
-            </div>
-          ) : null}
-          {Array.from({ length: numPages }).map((_, index) => (
-            <canvas
-              key={index}
-              ref={(node) => {
-                canvasRefs.current[index] = node
-              }}
-              className={`rounded border ${pdfViewerPageClass} shadow-sm`}
-            />
-          ))}
+        <div className="sm:p-4">
+          <div ref={pagesRef} className="flex w-full flex-col items-center gap-2 sm:gap-4">
+            {status === "loading" ? (
+              <div className="flex h-40 items-center justify-center">
+                <StatusLine>{working("Loading preview")}</StatusLine>
+              </div>
+            ) : null}
+            {Array.from({ length: numPages }).map((_, index) => (
+              <canvas
+                key={index}
+                ref={(node) => {
+                  canvasRefs.current[index] = node
+                }}
+                // Drawn once. When the phone is turned, the page shrinks to fit.
+                className={`h-auto! max-w-full rounded border ${pdfViewerPageClass} shadow-sm`}
+              />
+            ))}
+          </div>
         </div>
       )}
     </div>

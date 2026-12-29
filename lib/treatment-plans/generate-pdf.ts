@@ -1,5 +1,3 @@
-import PDFDocument from "pdfkit"
-
 import {
   ONGOING_ASSESSMENT_OPTIONS,
   SUPPORT_SERVICES_OPTIONS,
@@ -21,53 +19,13 @@ import {
 } from "@/lib/medical-contacts/load"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
 import { formatDate, formatFlexibleDateParts } from "@/lib/dates/format"
-
-const PAGE_MARGIN = 50
-const PAGE_WIDTH = 595.28
-const CONTENT_WIDTH = PAGE_WIDTH - PAGE_MARGIN * 2
-const BASE_FONT_SIZE = 10
-const LINE_GAP = 4
-const TEXT_COLOR = "#111111"
-const MUTED_COLOR = "#555555"
-const SECTION_GAP = 12
+import { makePdf } from "@/lib/pdf/pdf-document"
+import { loadPracticeName } from "@/lib/practice/practice-name"
 
 export type TreatmentPlanPdfClient = {
   firstName: string
   lastName: string
   dateOfBirth: string | null
-}
-
-function heading(doc: PDFKit.PDFDocument, text: string) {
-  doc.moveDown(0.75)
-  doc
-    .font("Helvetica-Bold")
-    .fontSize(BASE_FONT_SIZE)
-    .fillColor(TEXT_COLOR)
-    .text(text, { lineGap: LINE_GAP })
-  doc.moveDown(0.25)
-}
-
-function bodyText(doc: PDFKit.PDFDocument, text: string) {
-  doc
-    .font("Helvetica")
-    .fontSize(BASE_FONT_SIZE)
-    .fillColor(TEXT_COLOR)
-    .text(text, { lineGap: LINE_GAP, width: CONTENT_WIDTH })
-}
-
-function bulletList(doc: PDFKit.PDFDocument, items: string[]) {
-  if (items.length === 0) {
-    doc
-      .font("Helvetica")
-      .fontSize(BASE_FONT_SIZE)
-      .fillColor(MUTED_COLOR)
-      .text("None selected", { lineGap: LINE_GAP })
-    return
-  }
-  doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-  for (const item of items) {
-    doc.text(`•  ${item}`, { lineGap: LINE_GAP, width: CONTENT_WIDTH, indent: 4 })
-  }
 }
 
 function multiSectionLabels(
@@ -85,7 +43,8 @@ export async function generateTreatmentPlanPdf(
   plan: TreatmentPlanRow,
   client: TreatmentPlanPdfClient
 ): Promise<Buffer> {
-  const [crisisPlanSummary, medication] = await Promise.all([
+  const [practiceName, crisisPlanSummary, medication] = await Promise.all([
+    loadPracticeName(plan.practiceId),
     loadActiveCrisisPlanSummary(plan.clientId, plan.practiceId),
     plan.medicationSupervisionJson
       ? Promise.resolve(null)
@@ -106,194 +65,92 @@ export async function generateTreatmentPlanPdf(
   const medicationSupervisedLine =
     formatTreatmentPlanMedicationLine(medicationSupervision)
 
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: PAGE_MARGIN })
-    const chunks: Buffer[] = []
+  const ongoing = plan.ongoingAssessmentsJson ?? {
+    phq9: false,
+    gad7: false,
+    assist: false,
+  }
+  const suicideAttempts = sortAttemptsChronologically(
+    plan.suicideAttemptsJson?.items ?? []
+  )
+  const supportServices = SUPPORT_SERVICES_OPTIONS.filter((option) =>
+    plan.supportServicesJson?.selected.includes(option.key)
+  )
 
-    doc.on("data", (chunk) => chunks.push(chunk))
-    doc.on("end", () => resolve(Buffer.concat(chunks)))
-    doc.on("error", reject)
+  return makePdf(
+    {
+      title: "Treatment Plan",
+      clientName: clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName }),
+      dateOfBirth: client.dateOfBirth,
+      details: [
+        { label: "Version", value: String(plan.versionNumber) },
+        { label: "Start date", value: formatDate(plan.startDate) },
+        ...(plan.endDate ? [{ label: "End date", value: formatDate(plan.endDate) }] : []),
+        { label: "Created", value: formatDate(plan.createdAt) },
+      ],
+      top: { kind: "record", practiceName },
+    },
+    (pdf) => {
+      pdf.heading("Diagnosis")
+      pdf.text(plan.diagnosis?.trim())
+      pdf.detail("Report date", formatDate(plan.diagnosisReportDate))
 
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(16)
-      .fillColor(TEXT_COLOR)
-      .text("Treatment Plan", { lineGap: LINE_GAP })
-    doc.y = doc.y + SECTION_GAP * 0.5
+      pdf.heading("Therapeutic target")
+      pdf.text(plan.therapeuticTarget?.trim())
 
-    doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-    doc.text(`Client name: ${clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName  })}`, {
-      lineGap: LINE_GAP,
-    })
-    doc.text(`Date of birth: ${formatDate(client.dateOfBirth) || "—"}`, {
-      lineGap: LINE_GAP,
-    })
-    doc.text(`Version: ${plan.versionNumber}`, { lineGap: LINE_GAP })
-    doc.text(`Start date: ${formatDate(plan.startDate) || "—"}`, {
-      lineGap: LINE_GAP,
-    })
-    if (plan.endDate) {
-      doc.text(`End date: ${formatDate(plan.endDate) || "—"}`, {
-        lineGap: LINE_GAP,
-      })
-    }
-    doc.text(`Created: ${formatDate(plan.createdAt) || "—"}`, {
-      lineGap: LINE_GAP,
-    })
+      pdf.heading("SMART Goals")
+      pdf.list(plan.smartGoalsJson?.items ?? [])
 
-    doc.y = doc.y + SECTION_GAP
+      pdf.heading("Treatment modalities")
+      pdf.list(multiSectionLabels(TREATMENT_MODALITY_OPTIONS, plan.treatmentModalitiesJson))
 
-    heading(doc, "Diagnosis")
-    bodyText(doc, plan.diagnosis?.trim() || "—")
-    doc.moveDown(0.15)
-    doc
-      .font("Helvetica")
-      .fontSize(BASE_FONT_SIZE)
-      .fillColor(MUTED_COLOR)
-      .text(`Report date: ${formatDate(plan.diagnosisReportDate) || "—"}`, {
-        lineGap: LINE_GAP,
-      })
-
-    heading(doc, "Therapeutic target")
-    bodyText(doc, plan.therapeuticTarget?.trim() || "—")
-
-    heading(doc, "SMART Goals")
-    bulletList(doc, plan.smartGoalsJson?.items ?? [])
-
-    heading(doc, "Treatment modalities")
-    bulletList(
-      doc,
-      multiSectionLabels(TREATMENT_MODALITY_OPTIONS, plan.treatmentModalitiesJson)
-    )
-
-    heading(doc, "Treatment Model")
-    bodyText(
-      doc,
-      plan.treatmentModelJson?.selected
-        ? optionLabel(TREATMENT_MODEL_OPTIONS, plan.treatmentModelJson.selected)
-        : "None selected"
-    )
-
-    heading(doc, "Ongoing assessment tools")
-    const ongoing = plan.ongoingAssessmentsJson ?? {
-      phq9: false,
-      gad7: false,
-      assist: false,
-    }
-    bulletList(
-      doc,
-      ONGOING_ASSESSMENT_OPTIONS.filter(
-        (option) => ongoing[option.key as keyof typeof ongoing]
-      ).map((option) => option.label)
-    )
-
-    heading(doc, "Risk")
-
-    const suicideAttempts = sortAttemptsChronologically(
-      plan.suicideAttemptsJson?.items ?? []
-    )
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(BASE_FONT_SIZE)
-      .fillColor(TEXT_COLOR)
-      .text("Suicide attempt history (lifetime)", { lineGap: LINE_GAP })
-    doc.moveDown(0.15)
-    if (suicideAttempts.length === 0) {
-      doc
-        .font("Helvetica")
-        .fontSize(BASE_FONT_SIZE)
-        .fillColor(MUTED_COLOR)
-        .text("No suicide attempts recorded", { lineGap: LINE_GAP })
-    } else {
-      doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-      for (const attempt of suicideAttempts) {
-        const line = attempt.notes
-          ? `${formatFlexibleDateParts(attempt)} — ${attempt.notes}`
-          : formatFlexibleDateParts(attempt)
-        doc.text(`•  ${line}`, { lineGap: LINE_GAP, width: CONTENT_WIDTH, indent: 4 })
-      }
-    }
-    doc.moveDown(0.35)
-
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(BASE_FONT_SIZE)
-      .fillColor(TEXT_COLOR)
-      .text("Medication supervision", { lineGap: LINE_GAP })
-    doc.moveDown(0.15)
-    doc
-      .font("Helvetica")
-      .fontSize(BASE_FONT_SIZE)
-      .fillColor(TEXT_COLOR)
-      .text(medicationSupervisedLine, { lineGap: LINE_GAP })
-    doc.moveDown(0.35)
-
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(BASE_FONT_SIZE)
-      .fillColor(TEXT_COLOR)
-      .text("Crisis plan", { lineGap: LINE_GAP })
-    doc.moveDown(0.15)
-    doc
-      .font("Helvetica")
-      .fontSize(BASE_FONT_SIZE)
-      .fillColor(crisisPlanSummary ? TEXT_COLOR : MUTED_COLOR)
-      .text(
-        crisisPlanSummary
-          ? `Version ${crisisPlanSummary.versionNumber} — ${formatDate(crisisPlanSummary.dateOfPlan) || "—"}`
-          : "No current crisis plan",
-        { lineGap: LINE_GAP }
+      pdf.heading("Treatment Model")
+      pdf.text(
+        plan.treatmentModelJson?.selected
+          ? optionLabel(TREATMENT_MODEL_OPTIONS, plan.treatmentModelJson.selected)
+          : null
       )
 
-    heading(doc, "Other Support Services")
-    const supportSection = plan.supportServicesJson
-    const checkedSupportOptions = SUPPORT_SERVICES_OPTIONS.filter((option) =>
-      supportSection?.selected.includes(option.key)
-    )
-    const otherSupportItems = supportSection?.other ?? []
-    if (checkedSupportOptions.length === 0 && otherSupportItems.length === 0) {
-      doc
-        .font("Helvetica")
-        .fontSize(BASE_FONT_SIZE)
-        .fillColor(MUTED_COLOR)
-        .text("None selected", { lineGap: LINE_GAP })
-    } else {
-      for (const option of checkedSupportOptions) {
-        doc
-          .font("Helvetica")
-          .fontSize(BASE_FONT_SIZE)
-          .fillColor(TEXT_COLOR)
-          .text(`•  ${option.label}`, {
-            lineGap: LINE_GAP,
-            width: CONTENT_WIDTH,
-            indent: 4,
-          })
-        if (option.sublines) {
-          doc.font("Helvetica").fontSize(BASE_FONT_SIZE - 1).fillColor(MUTED_COLOR)
-          for (const line of option.sublines) {
-            doc.text(`–  ${line}`, {
-              lineGap: LINE_GAP,
-              width: CONTENT_WIDTH,
-              indent: 14,
-            })
-          }
-        }
+      pdf.heading("Ongoing assessment tools")
+      pdf.list(
+        ONGOING_ASSESSMENT_OPTIONS.filter(
+          (option) => ongoing[option.key as keyof typeof ongoing]
+        ).map((option) => option.label)
+      )
+
+      pdf.heading("Risk")
+      pdf.subheading("Suicide attempt history (lifetime)")
+      pdf.list(
+        suicideAttempts.map((attempt) =>
+          attempt.notes
+            ? `${formatFlexibleDateParts(attempt)} — ${attempt.notes}`
+            : formatFlexibleDateParts(attempt)
+        ),
+        "No suicide attempts recorded"
+      )
+      pdf.subheading("Medication supervision")
+      pdf.text(medicationSupervisedLine)
+      pdf.subheading("Crisis plan")
+      if (crisisPlanSummary) {
+        pdf.text(
+          [`Version ${crisisPlanSummary.versionNumber}`, formatDate(crisisPlanSummary.dateOfPlan)]
+            .filter(Boolean)
+            .join(" — ")
+        )
+      } else {
+        pdf.nothing("No current crisis plan")
       }
-      if (otherSupportItems.length > 0) {
-        doc.font("Helvetica").fontSize(BASE_FONT_SIZE).fillColor(TEXT_COLOR)
-        for (const item of otherSupportItems) {
-          doc.text(`•  ${item}`, {
-            lineGap: LINE_GAP,
-            width: CONTENT_WIDTH,
-            indent: 4,
-          })
-        }
-      }
+
+      pdf.heading("Other Support Services")
+      pdf.list([
+        ...supportServices.map((option) =>
+          option.sublines ? { text: option.label, under: [...option.sublines] } : option.label
+        ),
+        ...(plan.supportServicesJson?.other ?? []),
+      ])
+
+      pdf.heading("Treatment Summary")
+      pdf.list(TREATMENT_SUMMARY_ITEMS)
     }
-
-    heading(doc, "Treatment Summary")
-    bulletList(doc, TREATMENT_SUMMARY_ITEMS)
-
-    doc.end()
-  })
+  )
 }

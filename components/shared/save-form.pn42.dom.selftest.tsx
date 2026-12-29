@@ -51,8 +51,6 @@ loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
       saveReportDraftAction: async (_c: string, _d: unknown, _p: unknown, _s: unknown, data: FormData) =>
         record("save", data),
       finaliseReportAction: async () => ({}),
-      finaliseReportAndDownloadAction: async () => ({}),
-      finaliseReportAndSendAction: async () => ({}),
     }
   }
   if (request.endsWith("/reports/actions")) {

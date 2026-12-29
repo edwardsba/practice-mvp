@@ -34,7 +34,7 @@ const RECORDERS = new Set(["recordAudit", "recordAuditOnce"])
 const NOT_A_HANDOVER: Record<string, string> = {
   "app/api/sage-sr/import/route.ts": "checks that an uploaded file is a PDF",
   "lib/practitioner/signature.ts": "the practitioner's own signature picture",
-  "lib/reports/generate-pdf.ts": "reads the signature picture to draw it",
+  "lib/pdf/pdf-document.ts": "reads the signature picture to draw it",
 }
 
 /**

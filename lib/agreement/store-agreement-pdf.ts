@@ -6,11 +6,13 @@ import { couldNot } from "@/lib/ui/message-words"
 import {
   agreementAcceptances,
   agreementVersions,
+  clients,
   practices,
 } from "@/db/schema"
-import { generateAgreementPdfBuffer } from "@/lib/agreement/generate-agreement-pdf"
+import { generateAgreementPdf } from "@/lib/agreement/generate-agreement-pdf"
 import { AgreementAcceptanceNotFoundError } from "@/lib/agreement/pdf-download-error"
 import type { AgreementBlock } from "@/lib/agreement/types"
+import { clientNameOnRecord } from "@/lib/clients/client-name"
 import { db } from "@/lib/db"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { InternalError, UserMessage } from "@/lib/ui/user-message"
@@ -56,6 +58,8 @@ export async function ensureAgreementPdfStored(
       bodyJson: agreementVersions.bodyJson,
       isDraft: agreementVersions.isDraft,
       practiceName: practices.practiceName,
+      clientFirstName: clients.firstName,
+      clientLastName: clients.lastName,
     })
     .from(agreementAcceptances)
     .innerJoin(
@@ -69,6 +73,7 @@ export async function ensureAgreementPdfStored(
       practices,
       eq(agreementAcceptances.practiceId, practices.practiceId)
     )
+    .innerJoin(clients, eq(agreementAcceptances.clientId, clients.clientId))
     .where(
       and(
         eq(
@@ -152,8 +157,9 @@ export async function ensureAgreementPdfStored(
     }
   }
 
-  const buffer = await generateAgreementPdfBuffer({
+  const buffer = await generateAgreementPdf({
     practiceName: row.practiceName,
+    clientName: clientNameOnRecord({ firstName: row.clientFirstName, lastName: row.clientLastName }),
     title: row.title,
     versionNumber: row.versionNumber,
     isDraft: row.isDraft,

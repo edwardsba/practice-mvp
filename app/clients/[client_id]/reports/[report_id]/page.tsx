@@ -32,13 +32,10 @@ import {
 
 export default async function SavedReportPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ client_id: string; report_id: string }>
-  searchParams: Promise<{ openSend?: string }>
 }) {
   const { client_id: clientId, report_id: reportId } = await params
-  const { openSend } = await searchParams
   const context = await requirePractitionerContext()
 
   const [client] = await db
@@ -243,7 +240,6 @@ export default async function SavedReportPage({
           versions={versions}
           defaultSendTo={defaultSendTo}
           addressOptions={addressOptions}
-          autoOpenSend={openSend === "1"}
           templateVariables={{
             recipient_name:
               report.recipientType === "referrer"

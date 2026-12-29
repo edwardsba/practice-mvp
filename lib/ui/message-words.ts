@@ -246,8 +246,8 @@ export function pdfCouldNotBeMade(): string {
   return "The PDF couldn't be made. Please try again."
 }
 
-export function savedButPdfFailed(thing: string, place: string): string {
-  return `${thing} was saved, but the PDF could not be generated. Use Download PDF on the ${place} to try again.`
+export function savedPdfDownloading(): string {
+  return "Saved. If the PDF doesn't download, choose Download PDF in the menu."
 }
 
 export function cannotMarkCancelledNoShow(): string {

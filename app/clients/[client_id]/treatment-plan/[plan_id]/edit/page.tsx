@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
 import { deleteTreatmentPlan } from "@/app/clients/[client_id]/treatment-plan/actions"
 import { TreatmentPlanForm } from "@/components/treatment-plan/treatment-plan-form"
@@ -45,8 +45,9 @@ export default async function EditTreatmentPlanPage({
     notFound()
   }
 
+  // An older version can't be edited, but it can be read.
   if (!plan.isActive) {
-    notFound()
+    redirect(`/clients/${clientId}/treatment-plan/${planId}`)
   }
 
   const [crisisPlanSummary, medication] = await Promise.all([

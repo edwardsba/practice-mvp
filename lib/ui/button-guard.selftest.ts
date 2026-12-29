@@ -914,6 +914,50 @@ function resolveWordValues(
   return { status: "unknown" }
 }
 
+/** What's wrong with a button's words (BT-7, BT-10). */
+function wordFaults(rel: string, text: string, kind: string): string[] {
+  const faults: string[] = []
+  const headerAdd = kind === "main" && /^(?:\+\s*)?Add\b/.test(text)
+  if (
+    /^(?:\+\s*)?(?:Add|New|Create)\b/.test(text) &&
+    kind !== "add" &&
+    !headerAdd &&
+    !ADD_WORD_EXCEPTIONS.some((phrase) => text === phrase)
+  ) {
+    faults.push(`${rel}: Add words on a button that is not the add kind ${text}`)
+  }
+  if (
+    /^Save\b/.test(text) &&
+    text !== "Saving…" &&
+    !(SAVE_PHRASES as readonly string[]).includes(text)
+  ) {
+    faults.push(`${rel}: Save with other words`)
+  }
+  return faults
+}
+
+const MORE_ACTIONS = "components/shared/buttons/more-actions.tsx"
+
+/** The words of a row's other ways to save (BT-12). Null when one can't be read. */
+function moreWords(parsed: ParsedSource, expr: ts.Expression): string[] | null {
+  const words: string[] = []
+  let unread = false
+  const read = (node: ts.Node) => {
+    if (ts.isSpreadAssignment(node)) unread = true
+    const value = ts.isPropertyAssignment(node) && node.name.getText() === "label" ? node.initializer : null
+    const short = ts.isShorthandPropertyAssignment(node) && node.name.text === "label" ? node.name : null
+    if (value ?? short) {
+      const resolved = resolveWordValues((value ?? short)!, parsed)
+      const found = resolved.status === "known" ? resolved.values : wordLiterals((value ?? short)!, parsed, new Set())
+      if (found.length === 0) unread = true
+      words.push(...found)
+    }
+    ts.forEachChild(node, read)
+  }
+  read(expr)
+  return unread || words.length === 0 ? null : words
+}
+
 function wordsOf(
   parsed: ParsedSource,
   opening: ts.JsxOpeningLikeElement,
@@ -1307,26 +1351,13 @@ export function checkButtonSource(rel: string, source: string): string[] {
         hits.push(`${rel}: kind the guard can't read`)
       } else {
         const words = wordsOf(parsed, element.opening)
-        if (words.status === "unknown") hits.push(`${rel}: words the guard can't read`)
-        else {
+        // MoreActions draws the words its row was given; they are read there.
+        if (words.status === "unknown" && rel !== MORE_ACTIONS) hits.push(`${rel}: words the guard can't read`)
+        if (words.status === "known") {
           const kind = element.realName === "AddButton" ? "add" : attribute(element, "kind").status === "known"
             ? (attribute(element, "kind") as { status: "known"; value: string }).value
             : ""
-          for (const text of words.values) {
-            const headerAdd = kind === "main" && /^(?:\+\s*)?Add\b/.test(text)
-            if (/^(?:\+\s*)?(?:Add|New|Create)\b/.test(text) && kind !== "add" && !headerAdd) {
-              if (!ADD_WORD_EXCEPTIONS.some((phrase) => text === phrase)) {
-                hits.push(`${rel}: Add words on a button that is not the add kind ${text}`)
-              }
-            }
-            if (
-              /^Save\b/.test(text) &&
-              text !== "Saving…" &&
-              !(SAVE_PHRASES as readonly string[]).includes(text)
-            ) {
-              hits.push(`${rel}: Save with other words`)
-            }
-          }
+          for (const text of words.values) hits.push(...wordFaults(rel, text, kind))
         }
       }
     }
@@ -1372,6 +1403,17 @@ export function checkButtonSource(rel: string, source: string): string[] {
       mains += mainsIn(parsed, expr, functions, new Set(), elements)
     }
     if (mains >= 2) hits.push(`${rel}: two main buttons in one area`)
+    const more = attrExpression(element.opening, "more")
+    if (more && !isShared(rel)) {
+      const found = moreWords(parsed, more)
+      if (found == null) hits.push(`${rel}: words the guard can't read`)
+      for (const text of found ?? []) {
+        hits.push(...wordFaults(rel, text, "secondary"))
+        if (!/^(Save|Finalise) and [a-z]/.test(text)) {
+          hits.push(`${rel}: "${text}" isn't another way to do what the main button does`)
+        }
+      }
+    }
     const secondary = attrExpression(element.opening, "secondary")
     if (secondary) {
       const groups = secondaryWordGroups(parsed, secondary, functions, new Set())
@@ -1669,6 +1711,13 @@ caught(`export function Page() { return <input type="submit" className="rounded 
 caught(`export function Page() { return <div className="max-w-40"><Button kind="main">Save</Button></div> }`, "wrapper")
 caught(`export function Page() { return <div className="[&>button]:h-8"><Button kind="main">Save</Button></div> }`, "wrapper")
 caught(`export function Page() { const L = "Save person"; return <Button kind="main">{L}</Button> }`, "Save with other")
+caught(`export function Page({ x }) { return <ButtonRow main={<Button kind="main">Save</Button>} more={[{ label: x.words, action: x.go }]} /> }`, "can't read")
+const withMore = (more: string) =>
+  `export function Page({ x }) { return <ButtonRow main={<Button kind="main">Save</Button>} more={${more}} /> }`
+caught(withMore(`[{ label: "Save and send", action: x.go }, { ...x }]`), "can't read")
+caught(withMore(`[{ label: "Delete client", action: x.go }]`), "another way")
+caught(withMore(`[{ label: "Cancel", action: x.go }]`), "another way")
+caught(withMore(`[{ label: "Save and shout", action: x.go }]`), "Save with other")
 caught(`export function Page() { return <Button kind="secondary">+ Add client</Button> }`, "Add")
 caught(`export const look = "inline-flex min-h-11 rounded-lg border bg-primary px-3"`, "look written", "lib/ui/other-look.ts")
 caught(`export function Page() { return <button type="button">Go</button> }`, "hand-made", "components/shared/broken.tsx")

@@ -2,12 +2,14 @@ import type { loadSessionNoteForPractice } from "@/lib/session-notes/load"
 import type { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
 import type { SessionNotePdfData } from "@/lib/session-notes/generate-pdf"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
+import { loadPracticeName } from "@/lib/practice/practice-name"
 
 export async function buildSessionNotePdfData(
   note: NonNullable<Awaited<ReturnType<typeof loadSessionNoteForPractice>>>,
   viewContext: Awaited<ReturnType<typeof loadSessionNoteViewContext>>
 ): Promise<SessionNotePdfData> {
   return {
+    practiceName: await loadPracticeName(note.practiceId),
     clientId: note.clientId,
     clientName: clientNameOnRecord({ firstName: note.clientFirstName, lastName: note.clientLastName  }),
     dateOfBirth: note.clientDateOfBirth,

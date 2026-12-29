@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
 import { deleteCrisisPlan } from "@/app/clients/[client_id]/crisis-plan/actions"
 import { CrisisPlanForm } from "@/components/crisis-plan/crisis-plan-form"
@@ -33,8 +33,12 @@ export default async function EditCrisisPlanPage({
     clientId,
     context.practiceId,
   )
-  if (!plan || !plan.isActive) {
+  if (!plan) {
     notFound()
+  }
+  // An older version can't be edited, but it can be read.
+  if (!plan.isActive) {
+    redirect(`/clients/${clientId}/crisis-plan/${planId}`)
   }
 
   const contacts = await loadEmergencyContacts(clientId, context.practiceId)

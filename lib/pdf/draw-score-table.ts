@@ -1,7 +1,8 @@
+import { REGULAR } from "@/lib/pdf/pdf-fonts"
 import type { ScoreTableData } from "@/lib/score-table/score-table"
 
-const FONT_SIZE = 10
-const ROW_PADDING = 5
+const FONT_SIZE = 9
+const ROW_PADDING = 4
 const CELL_GAP = 8
 const TEXT_COLOUR = "#111111"
 const RULE_COLOUR = "#e0e0e0"
@@ -13,7 +14,7 @@ function measure(doc: PDFKit.PDFDocument, table: ScoreTableData) {
   const shares = table.columns.reduce((sum, column) => sum + column.share, 0)
   const widths = table.columns.map((column) => (column.share / shares) * width)
   const cellWidth = (index: number) => widths[index]! - CELL_GAP
-  doc.font("Helvetica").fontSize(FONT_SIZE).fillColor(TEXT_COLOUR)
+  doc.font(REGULAR).fontSize(FONT_SIZE).fillColor(TEXT_COLOUR)
   const heightOf = (cells: readonly string[]) =>
     Math.max(
       ...cells.map((cell, index) =>
@@ -25,10 +26,14 @@ function measure(doc: PDFKit.PDFDocument, table: ScoreTableData) {
   return { left, width, widths, cellWidth, heightOf, headings, headingHeight }
 }
 
-/** The headings and first row, which stay together on a page. */
-export function scoreTableStart(doc: PDFKit.PDFDocument, table: ScoreTableData): number {
+/** How tall the whole table is, and its headings and first row, which stay together. */
+export function scoreTableHeight(doc: PDFKit.PDFDocument, table: ScoreTableData) {
   const { heightOf, headingHeight } = measure(doc, table)
-  return headingHeight + heightOf(table.rows[0]!.cells) + ROW_PADDING
+  const rows = table.rows.map((row) => heightOf(row.cells) + ROW_PADDING)
+  return {
+    whole: rows.reduce((sum, height) => sum + height, headingHeight),
+    start: headingHeight + (rows[0] ?? 0),
+  }
 }
 
 /**

@@ -14,6 +14,9 @@ const FRAME = "lib/pdf/pdf-document.ts"
 /** Draws a table for the frame. It is handed the page and makes no PDF. */
 const TABLE = "lib/pdf/draw-score-table.ts"
 
+/** Gives the frame its typeface. */
+const FONTS = "lib/pdf/pdf-fonts.ts"
+
 /** Every package that can make a PDF, by name. pdfjs-dist only reads them. */
 const MAKES_PDFS = /pdf|puppeteer|playwright|chromium|wkhtml|weasyprint|docraptor|gotenberg|libreoffice/i
 const READS_PDFS = /^pdfjs-dist(\/|$)/
@@ -34,12 +37,15 @@ function pdfFaults(rel: string, source: string): string[] {
     if (!ours && MAKES_PDFS.test(name) && !READS_PDFS.test(name)) {
       faults.push(`${rel}: makes a PDF itself with ${name}; use makePdf`)
     }
+    if (ours && /(^|\/)pdf-fonts$/.test(name) && rel !== TABLE) {
+      faults.push(`${rel}: chooses a PDF's typeface; the frame does`)
+    }
     if (ours && /(^|\/)draw-score-table$/.test(name)) {
       faults.push(`${rel}: draws a table in a PDF itself; use pdf.table`)
     }
   }
   if (/["'`]pdfkit(\/[^"'`]*)?["'`]/.test(source)) faults.push(`${rel}: names the PDF maker; use makePdf`)
-  if (rel !== TABLE && (/\bPDFKit\.|\bnew\s+PDFDocument\b/.test(source) || DRAWS.test(source))) {
+  if (rel !== TABLE && rel !== FONTS && (/\bPDFKit\.|\bnew\s+PDFDocument\b/.test(source) || DRAWS.test(source))) {
     faults.push(`${rel}: handles the page itself; use makePdf`)
   }
   if (/%PDF-\d/.test(source)) faults.push(`${rel}: writes a PDF by hand; use makePdf`)
@@ -62,6 +68,7 @@ const broken: Array<[string, string]> = [
   ["a browser that prints", `import puppeteer from "puppeteer-core"`],
   ["the table on its own", `import { drawScoreTable } from "@/lib/pdf/draw-score-table"`],
   ["the table, relative", `import { drawScoreTable } from "./draw-score-table"`],
+  ["its own typeface", `import { BOLD } from "@/lib/pdf/pdf-fonts"`],
   ["by hand", "const pdf = Buffer.from(`%PDF-1.4 ...`)"],
 ]
 for (const [name, source] of broken) {

@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
     ]
   },
   outputFileTracingIncludes: {
+    // The typeface of every PDF. Any page or route can make one.
+    "/**": ["./lib/pdf/fonts/*.ttf"],
     "/api/sage-sr/import": [
       "./node_modules/pdfjs-dist/legacy/**/*",
       "./node_modules/pdfjs-dist/wasm/**/*",

@@ -7,14 +7,20 @@ import assert from "node:assert/strict"
 
 import { startTestDb } from "@/lib/testing/real-db"
 
-type Item = { text: string; x: number; y: number; right: number; size: number }
+type Item = { text: string; x: number; y: number; right: number; size: number; font: string }
 
 async function readPages(pdf: Buffer): Promise<Item[][]> {
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs")
-  const doc = await getDocument({ data: new Uint8Array(pdf), verbosity: 0 }).promise
+  const doc = await getDocument({
+    data: new Uint8Array(pdf),
+    verbosity: 0,
+    fontExtraProperties: true,
+  }).promise
   const pages: Item[][] = []
   for (let number = 1; number <= doc.numPages; number += 1) {
-    const content = await (await doc.getPage(number)).getTextContent()
+    const page = await doc.getPage(number)
+    await page.getOperatorList() // Loads the fonts, so each has its name.
+    const content = await page.getTextContent()
     pages.push(
       content.items.flatMap((item) =>
         "str" in item && item.str.trim()
@@ -25,6 +31,7 @@ async function readPages(pdf: Buffer): Promise<Item[][]> {
                 y: item.transform[5] as number,
                 right: (item.transform[4] as number) + item.width,
                 size: Math.round(item.transform[3] as number),
+                font: (page.commonObjs.get(item.fontName) as { name: string }).name.replace(/^.*[+-]/, ""),
               },
             ]
           : []
@@ -65,7 +72,7 @@ async function main() {
     const pages = await readPages(pdf)
     read.set(name, pages)
     const top = pages[0]!
-    assert.ok(top.some((item) => item.size === 18 && title.startsWith(item.text)), `${name}: its title`)
+    assert.ok(top.some((item) => item.size === 13 && title.startsWith(item.text)), `${name}: its title`)
     assert.ok(wordsOf(top).includes(`Client ${clientName}`), `${name}: whose it is`)
 
     pages.forEach((items, index) => {
@@ -83,11 +90,11 @@ async function main() {
       for (const item of body) {
         assert.ok(item.x >= 49 && item.right <= 546.5, `${where}: inside the margins: ${item.text}`)
         assert.ok(item.y >= 64, `${where}: above the foot: ${item.text}`)
-        assert.ok([10, 11, 13, 18].includes(item.size), `${where}: a size of the frame's: ${item.size}`)
+        assert.ok([9, 10, 13].includes(item.size), `${where}: a size of the frame's: ${item.size}`)
       }
       const lowest = Math.min(...body.map((item) => item.y))
       assert.ok(
-        body.every((item) => item.y > lowest || item.size !== 13),
+        body.some((item) => item.y === lowest && (item.font !== "Bold" || item.text === "Dr Pat Test")),
         `${where}: a heading is left alone at the foot`
       )
     })
@@ -113,9 +120,42 @@ async function main() {
     assert.equal(long.filter((text) => new RegExp(`^Action ${index}(,|$)`).test(text)).length, index <= 40 ? 3 : 1, `Action ${index}`)
   }
   for (const page of read.get("report-letter")!) {
-    for (const heading of page.filter((item) => item.size === 13 && /^\d+\.$/.test(item.text))) {
+    for (const heading of page.filter((item) => item.font === "Bold" && /^\d+\.$/.test(item.text))) {
       assert.ok(page.some((item) => item.text === `${heading.text}1.`), `${heading.text} stays with its first item`)
     }
+  }
+
+  // Every PDF is in the frame's typeface, which has more than the basic letters.
+  for (const [name, pages] of read) {
+    for (const item of pages.flat()) assert.match(item.font, /^(Regular|Bold|Italic|Arimo)$/, `${name}: ${item.font}`)
+  }
+  const letters = "Łukasz Nguyễn Thị Ệ Şahin Ωμέγα Жанна ≥ ≤ → − ½ € ‑"
+  const spelt = await readPages(
+    await makePdf(
+      { title: letters, clientName: letters, top: { kind: "record", practiceName: letters } },
+      (pdf) => pdf.text(letters)
+    )
+  )
+  assert.equal(spelt.flat().map((item) => item.text).join(" ").split(letters).length - 1, 6)
+
+  // A short table stays on one page, wherever it falls. A long one keeps its headings with a row.
+  for (let lines = 25; lines < 50; lines += 1) {
+    const pages = await readPages(
+      await makePdf(
+        { title: "Table", clientName: "Alex Example", top: { kind: "record", practiceName: "Example" } },
+        (pdf) => {
+          pdf.list(Array.from({ length: lines }, () => "Line"))
+          pdf.table({
+            title: "Scores",
+            columns: [{ label: "Date", share: 1 }],
+            rows: [1, 2, 3].map((row) => ({ key: String(row), cells: [`Row ${row}`] })),
+            empty: "",
+          })
+        }
+      )
+    )
+    const holding = pages.filter((items) => items.some((item) => /^(Scores|Date|Row \d)$/.test(item.text)))
+    assert.equal(holding.length, 1, `${lines} lines above: a short table is split`)
   }
 
   // Line breaks from a form, tabs, hidden marks and split accents print as themselves.

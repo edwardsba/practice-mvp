@@ -7,7 +7,7 @@ Built by Claude on `test/pd-1`, from `main` at `de627732`. Agreed by Ben, 29 Dec
 - **One frame.** `makePdf` in `lib/pdf/pdf-document.ts` is the only thing that makes a PDF. The six generators each set their own page, fonts, sizes, headings, gaps and signature; now each one only gives its words.
 - **Every page** has a footer: title, client's name, "Page 1 of 2". Only the agreement had page numbers.
 - **Two tops:** records and letters. Records now show the practice's name; the session note, crisis plan and treatment plan didn't.
-- **Text is 11 point** (the agreement already was), tables 10.
+- **Sizes:** see PD.1.3.
 - **Page breaks:** the crisis plan flows. Headings stay with what follows.
 - **Nothing recorded:** "Not recorded" and "None recorded" replace "—" and "None selected". Lines that say something real stay, such as "No current crisis plan".
 - **SAGE-SR report:** its text is black, not grey.
@@ -25,7 +25,6 @@ Built by Claude on `test/pd-1`, from `main` at `de627732`. Agreed by Ben, 29 Dec
 - The words inside each document, and how they look on screen.
 - PDFs already saved. One is made again only if its file is missing, as before.
 - Storing the finished file is still five similar functions, one for each kind of document.
-- Letters outside the basic set print as wrong characters (Known gaps). Old fault, all six.
 
 ## PD.1.1: after the separate review
 
@@ -47,3 +46,12 @@ Not changed: a table row taller than a whole page leaves its headings on the pag
 - A few unusual PNG signatures, which came out blank or black, leave a line to sign on.
 - The yellow box always has room for two lines.
 - The guard also reads what a document's top may hold.
+
+## PD.1.3: look B (Ben, 29 Dec)
+
+Ben found the headings too large. He chose look B from two lighter looks.
+
+- **Sizes:** title 13, headings 10 bold, subheadings 10 plain grey, text 10, tables 9, footer 8, with smaller gaps. Five of the six PDFs used 10 point text before this round; the agreement goes from 11 to 10.
+- **Typeface:** Arimo (Open Font License) in place of the built-in one. Same widths, so the pages keep their look. Names and signs such as Ł, ễ, ≥ and → now print correctly.
+- **A short table** (up to a third of a page) is never split. A longer one still starts with its headings and first row.
+- Every word compared with PD.1.2 on the 15 made-up documents: only page numbers and repeated headings differ, because there are fewer pages.

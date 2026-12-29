@@ -4,7 +4,8 @@ import PDFDocument from "pdfkit"
 
 import { formatDate } from "@/lib/dates/format"
 import { logError } from "@/lib/log-error"
-import { drawScoreTable, scoreTableStart } from "@/lib/pdf/draw-score-table"
+import { drawScoreTable, scoreTableHeight } from "@/lib/pdf/draw-score-table"
+import { BOLD, ITALIC, registerFonts, REGULAR } from "@/lib/pdf/pdf-fonts"
 import type { ScoreTableData } from "@/lib/score-table/score-table"
 import { NONE_RECORDED, NOT_RECORDED } from "@/lib/ui/empty-words"
 import { InternalError } from "@/lib/ui/user-message"
@@ -20,23 +21,19 @@ const TOP = 50
 const BOTTOM = 66
 const WIDTH = 595.28 - SIDE * 2
 
-const REGULAR = "Helvetica"
-const BOLD = "Helvetica-Bold"
-const ITALIC = "Helvetica-Oblique"
-
 const INK = "#111111"
 const MUTED = "#555555"
 const RULE = "#cccccc"
 const WARNING = "#dc2626"
 const NOTICE = { fill: "#fffbeb", border: "#fcd34d", ink: "#451a03", padding: 8 }
 
-const TEXT_SIZE = 11
-const SMALL_SIZE = 9
+const TEXT_SIZE = 10
+const SMALL_SIZE = 8
 const LINE_GAP = 3
-const BLOCK_GAP = 5
-const DETAIL_LABEL = 130
-const BULLET = 14
-const NUMBER = 36
+const BLOCK_GAP = 4
+const DETAIL_LABEL = 116
+const BULLET = 12
+const NUMBER = 30
 const COLUMN_GAP = 20
 
 type Style = { font: string; size: number; colour: string }
@@ -44,13 +41,13 @@ const TEXT: Style = { font: REGULAR, size: TEXT_SIZE, colour: INK }
 const MUTED_TEXT: Style = { font: REGULAR, size: TEXT_SIZE, colour: MUTED }
 const EMPTY: Style = { font: ITALIC, size: TEXT_SIZE, colour: MUTED }
 const STRONG: Style = { font: BOLD, size: TEXT_SIZE, colour: INK }
-const TITLE: Style = { font: BOLD, size: 18, colour: INK }
+const TITLE: Style = { font: BOLD, size: 13, colour: INK }
 const SMALL: Style = { font: REGULAR, size: SMALL_SIZE, colour: MUTED }
 
-/** Space above and below each kind of heading. */
+/** Headings are told apart by weight and colour, not by size. */
 const HEADINGS = {
-  heading: { style: { font: BOLD, size: 13, colour: INK }, above: 12, below: 4 },
-  subheading: { style: STRONG, above: 7, below: 3 },
+  heading: { style: { font: BOLD, size: 10, colour: INK }, above: 9, below: 2 },
+  subheading: { style: MUTED_TEXT, above: 3, below: 2 },
   leadIn: { style: TEXT, above: 0, below: BLOCK_GAP },
 } as const
 
@@ -89,7 +86,6 @@ function clean(text: string): string {
   return text
     .normalize("NFC")
     .replace(/\r\n?|[\u000b\u000c\u0085\u2028\u2029]/g, "\n")
-    .replace(/[\u2010\u2011\u2212]/g, "-")
     .replace(/[\t\u2000-\u200a\u202f\u205f\u3000]/g, " ")
     .replace(/[\u0000-\u0009\u000b-\u001f\u007f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff]/g, "")
 }
@@ -124,6 +120,7 @@ class PdfWriter {
       doc.on("data", (chunk: Buffer) => chunks.push(chunk))
       doc.on("end", () => resolve(Buffer.concat(chunks)))
       doc.on("error", reject)
+      registerFonts(doc)
       const writer = new PdfWriter(doc)
       writer.#open(cleaned)
       write(writer)
@@ -204,7 +201,7 @@ class PdfWriter {
   ) {
     const width = (WIDTH - COLUMN_GAP) / 2
     const heightOf = (column: { title: string; items: string[] }) =>
-      this.#height(column.title, STRONG, width) +
+      this.#height(column.title, MUTED_TEXT, width) +
       HEADINGS.subheading.below +
       (column.items.length === 0
         ? this.#height(NONE_RECORDED, EMPTY, width)
@@ -224,7 +221,7 @@ class PdfWriter {
     for (const [index, column] of [left, right].entries()) {
       const x = SIDE + index * (width + COLUMN_GAP)
       this.#doc.y = y
-      this.#write(column.title, STRONG, x, width)
+      this.#write(column.title, MUTED_TEXT, x, width)
       this.#doc.y += HEADINGS.subheading.below
       if (column.items.length === 0) this.#write(NONE_RECORDED, EMPTY, x, width)
       for (const item of column.items) this.#drawItem(item, x, width)
@@ -243,7 +240,9 @@ class PdfWriter {
       ...table,
       rows: table.rows.map((row) => ({ ...row, cells: row.cells.map(clean) })),
     }
-    this.#start(scoreTableStart(this.#doc, cleaned))
+    // A short table stays whole. A long one starts with its headings and first row.
+    const { whole, start } = scoreTableHeight(this.#doc, cleaned)
+    this.#start(whole <= this.#pageHeight() / 3 ? whole : start)
     drawScoreTable(this.#doc, cleaned)
     this.#doc.y += BLOCK_GAP
   }

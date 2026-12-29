@@ -234,9 +234,20 @@ async function main() {
   assert.equal((await runAppointmentAutomations()).reminders_sent, 1)
   assert.equal(mails.length, sentBefore + 1)
   assert.ok((await stamps(failing)).reminderSentAt)
-  assert.deepEqual(await sendClientEmail(document), { sent: true })
+  assert.deepEqual(await sendClientEmail({ ...document, about: undefined }), { sent: true })
+  assert.equal((await events()).filter((event) => event === "email.sent").length, 1, "the log still says it went")
   await db.execute(sql`alter table communications_away rename to communications`)
   assert.equal((await runAppointmentAutomations()).reminders_sent, 0, "it isn't sent again")
+
+  // --- nor can the log: the appointment still knows ---
+  const unlogged = await appointment(sydneyDatePlusDays(2))
+  await db.execute(sql`alter table audit_events rename to audit_events_away`)
+  const unloggedBefore = mails.length
+  await runAppointmentAutomations()
+  await runAppointmentAutomations()
+  assert.equal(mails.length, unloggedBefore + 1)
+  assert.ok((await stamps(unlogged)).reminderSentAt)
+  await db.execute(sql`alter table audit_events_away rename to audit_events`)
 
   console.log("send-email.db.selftest.ts: ok")
 }

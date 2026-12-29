@@ -62,6 +62,15 @@ async function deliver(email: ClientEmail, to: string): Promise<SendEmailResult>
   }
 }
 
+async function stampAppointment(tx: SaveTx, email: ClientEmail): Promise<void> {
+  if (!email.appointment) return
+  const now = new Date()
+  await tx
+    .update(appointments)
+    .set({ [email.appointment.sentColumn]: now, updatedAt: now })
+    .where(eq(appointments.appointmentId, email.appointment.appointmentId))
+}
+
 /** The copy, the appointment's stamp and the log entry, saved together. */
 async function keep(
   tx: SaveTx,
@@ -71,6 +80,7 @@ async function keep(
   withCopy: boolean
 ): Promise<void> {
   const now = new Date()
+  const eventType = result.sent ? "email.sent" : "email.failed"
   let about = result.sent ? email.about : undefined
 
   if (withCopy) {
@@ -93,21 +103,20 @@ async function keep(
       })
       .returning({ communicationId: communications.communicationId })
     about ??= {
-      eventType: result.sent ? "email.sent" : "email.failed",
+      eventType,
       entityType: "communication",
       entityId: kept!.communicationId,
     }
   }
-  if (!about) return
-
-  if (result.sent && email.appointment) {
-    await tx
-      .update(appointments)
-      .set({ [email.appointment.sentColumn]: now, updatedAt: now })
-      .where(eq(appointments.appointmentId, email.appointment.appointmentId))
+  const entry: NonNullable<ClientEmail["about"]> = about ?? {
+    eventType,
+    entityType: "client",
+    entityId: email.clientId,
   }
+
+  if (result.sent) await stampAppointment(tx, email)
   await recordAudit(tx, {
-    ...about,
+    ...entry,
     practiceId: email.practiceId,
     userId: email.userId,
     clientId: email.clientId,
@@ -123,16 +132,19 @@ export async function sendClientEmail(email: ClientEmail): Promise<SendEmailResu
   const result = await deliver(email, to)
 
   // The email has already gone or failed, so the answer never changes from here:
-  // saying it failed would send it twice. Without its copy, an appointment still
-  // remembers it was sent.
-  try {
-    await saveTogether((tx) => keep(tx, email, to, result, true))
-  } catch (error) {
-    logError(`Failed to keep a copy of an email (${email.type})`, error)
+  // saying it failed would send it twice. Each try keeps less, and the last one
+  // only makes sure the app doesn't send the same email again.
+  const tries: Array<(tx: SaveTx) => Promise<void>> = [
+    (tx) => keep(tx, email, to, result, true),
+    (tx) => keep(tx, email, to, result, false),
+    ...(result.sent ? [(tx: SaveTx) => stampAppointment(tx, email)] : []),
+  ]
+  for (const attempt of tries) {
     try {
-      await saveTogether((tx) => keep(tx, email, to, result, false))
-    } catch (again) {
-      logError(`Failed to record an email (${email.type})`, again)
+      await saveTogether(attempt)
+      return result
+    } catch (error) {
+      logError(`Failed to keep a copy of an email (${email.type})`, error)
     }
   }
   return result

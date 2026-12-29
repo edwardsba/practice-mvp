@@ -8,7 +8,7 @@ import {
 } from "@/db/schema"
 import { getPractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { isEmailType } from "@/lib/email/email-types"
+import { windowEmailType } from "@/lib/email/email-types"
 import { sendClientEmail } from "@/lib/email/send-email"
 import {
   BACKGROUND_QUESTIONNAIRE_TEMPLATE_KEY,
@@ -145,7 +145,7 @@ export async function POST(request: Request) {
     practitionerProfileId: context.practitionerProfileId,
     userId: context.userId,
     clientId: resolvedClientId,
-    type: isEmailType(templateType) ? templateType : "generic",
+    type: windowEmailType(templateType),
     to,
     cc,
     bcc,

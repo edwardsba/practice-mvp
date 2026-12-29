@@ -2,7 +2,7 @@
 
 Branch `test/em-1` from `main` at `cb5b38b0c7eb70a1e9a371c28a918561c8782c83`. Pushed only. No pull request. Not merged. No migration. No shared-database writes. Made-up names only; no real email sent.
 
-- **Built by:** Claude (Cursor was at its usage limit). To be reviewed by a separate agent.
+- **Built by:** Claude (Cursor was at its usage limit). Reviewed by a separate agent, which ran every sending path on the old and new code: same recipients, copies, subjects, words and counts.
 - **Agreed by Ben:** Tue 29 Dec 2026: every email appears on the Communications page.
 
 ## What changed
@@ -16,10 +16,19 @@ Branch `test/em-1` from `main` at `cb5b38b0c7eb70a1e9a371c28a918561c8782c83`. Pu
 ## Behaviour that changed
 
 - Report and plan emails use the same page layout as other emails. Before, they had no layout, and signs such as `<` were read as code.
-- If an email goes but its copy can't be saved, it still says sent. Before, it said it failed, which invited a second one. An appointment still remembers it was sent.
+- If an email goes but its copy can't be saved, it still says sent. Before, it said it failed, which invited a second one. An appointment still remembers it was sent, even if nothing else can be saved.
 - A failed email is in the audit log as `email.failed`.
 - The page's type names come from one list. "generic" now reads "General email", and "diagnostic_battery" reads "Diagnostic Assessment".
 
 ## Privacy
 
 The Communications page now also holds the words of reports' and plans' covering emails. No attachment is kept there.
+
+## EM.1.1: after the separate review
+
+- **The guard** now fails any file that names a mail service or the kept emails, unless it is on a short list. 26 planted faults.
+- **Links** are taken out however they are written, and so is a token on its own.
+- **An own template's unfilled mark** is kept as it went, not shown as "[link]" (Known gaps).
+- **If the copy can't be saved,** the log still says the email went or failed, and the appointment is stamped even if the log can't be saved.
+- **The browser** can't label an email as a document or an automatic one.
+- **The panel** says "Type" and "Date", because not every email uses a template or was sent.

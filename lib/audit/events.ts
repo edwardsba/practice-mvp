@@ -100,8 +100,9 @@ export const AUDIT_EVENTS = {
   "crisis_plan.emailed": ["crisis_plan"],
   "crisis_plan.deleted": ["crisis_plan"],
   "crisis_plan.pdf_downloaded": ["crisis_plan"],
-  "email.sent": ["assessment_access_link", "communication"],
-  "email.failed": ["communication"],
+  // "client" only when the email's own copy couldn't be saved.
+  "email.sent": ["assessment_access_link", "communication", "client"],
+  "email.failed": ["communication", "client"],
 
   // Appointments
   "appointment.created": ["appointment"],

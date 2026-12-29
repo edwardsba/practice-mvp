@@ -59,6 +59,8 @@ const RECORDED_ELSEWHERE: Record<string, string> = {
   "lib/client-background/mutations.ts ensureHistoryIssue": "caller: saving the event",
   "lib/client-background/mutations.ts withConditionGroup": "caller: saving the event",
   "lib/client-background/mutations.ts writeBlockAnswerMirrors": "caller: saving the interview",
+  "lib/email/send-email.ts stampAppointment":
+    "caller: keeping the email; alone only when its entry couldn't be saved",
   "lib/assessments/btp.ts createBtpInstanceElements": "caller: creating the battery",
   "lib/agreement/store-agreement-pdf.ts ensureAgreementPdfStored": "upkeep: where the PDF is stored",
   "lib/crisis-plan/generate-pdf.ts generateAndStoreCrisisPlanPdf": "upkeep: where the PDF is stored",

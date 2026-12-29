@@ -289,6 +289,7 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
 - **PN-8 One way to send.** `sendClientEmail` in `lib/email/send-email.ts` is the only thing that sends an email, whether someone presses Send or the app does it. A document sent as a PDF goes through `sendDocumentEmail`, which uses it.
   - **Every email is kept** on the client's Communications page: its type, who it went to, the subject, the words and whether it was sent or failed. That includes reminders, questionnaires before and after a session, and documents sent to someone else about the client. The copy and the audit entry are saved together (PV-12).
   - **A client's link is never kept** (PV-11). The copy says "[link]" where the link or its button was.
+  - **What counts.** An email is kept once the app tries to send it. If it stops earlier, because its PDF or link couldn't be made or a template is missing, there is no email to list; an automatic one says why in the audit log.
   - **An email that went is never reported as failed**, even if its copy couldn't be saved, because sending again would send it twice.
   - **Types** and their names are one list, in `lib/email/email-types.ts`. A new kind of email is added there first.
 
@@ -937,6 +938,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | NV-7 | Background interview | Has its own LRAMP button, but the interview is one assessment in a battery | Battery page, or the shared Start assessment process (AS-7), to decide with Ben |
 | NV-7 | Session note | "Schedule appointment" opens the Calendar | Show the next appointment on the note; book in a side panel (mockup first) |
 | PV-5 | Retention | No retention period set; no deletion of expired drafts or links | Ben to set the policy; then a clean-up job |
+| PN-7 | Own templates with a button | A practice's own template can have a button, but there is no link to put behind it, so the client sees "{questionnaire_link}" | Stop that send, or take the button away from own templates |
 | PV-2 | Report email subject | The default subject holds the client's full name | Ben to decide what a referrer needs to see |
 | PV-6 | Audit log | It is recorded, but no page shows it yet | Build a page to read it, with an index on the table |
 | PV-6 | Intake entries in the audit log | They keep the old value an intake replaced, including personal details and the medication answer | Ben to decide: keep, or record only which detail changed |
@@ -957,7 +959,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
-| 29 Dec 2026 | PN-8 | One way to send an email; every email, automatic or not, sent or failed, is on the client's Communications page, without the client's link | EM.1 |
+| 29 Dec 2026 | PN-8 | One way to send an email; every email, automatic or not, sent or failed, is on the client's Communications page, without the client's link | EM.1 (one sender) |
 | 29 Dec 2026 | PV-6, PV-12, AT-5, AT-23, AT-28, AS-3 | One way to write the audit log, saved with the change; one way for a PDF to leave the server; opening a clinical record, every PDF download, and changes to clients, claims, approvals, contacts and settings are recorded; a questionnaire's result shows its instructions in their own card | AU.1 |
 | 29 Dec 2026 | PG-7, LS-1 | A card corner button's words stay on one line, 20 characters at most; "Edit / Create new version" is now "New version"; crisis and treatment plans on a session note use RecordList | RL.1.2 |
 | 29 Dec 2026 | PG-4, AT-4, DP-6 | Every panel has one look, written once; the assessment details card is a section card; a small record card is only for lists; question, section and entry cards on forms are one `FormCard` | RL.1.2 |

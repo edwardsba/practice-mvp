@@ -164,6 +164,7 @@ async function main() {
     ["م and 我", "[not shown] and [not shown]"],
     // A tick must never look like an empty box.
     ["✓ Done ✔ Done ✅ Done ☑ Done", "√ Done √ Done √ Done [√] Done"],
+    ["\uf0fc Done \uf0fe Done \uf0a8 To do", "√ Done [√] Done [\u00a0] To do"],
     ["\uf0b7 Word ➤ Point", "• Word • Point"],
     ["⇓ mood ⇒ review ⚠ risk", "↓ mood → review ! risk"],
     ["☐ To do ✗ No ☒ No", "[\u00a0] To do × No [×] No"],

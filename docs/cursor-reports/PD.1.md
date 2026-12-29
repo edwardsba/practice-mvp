@@ -75,3 +75,10 @@ Asked for by Ben in the phone test. All in shared parts: `FullSizeView`, `Button
 - **A button inside a small form of its own** was narrow on a phone, beside full-width ones. The shared row now stretches it.
 - **Full-screen notes:** the text box was only two lines tall, also on the live site, because the view didn't pass its height on. It fills the screen now.
 - Every button pressed in a real browser at 320, 395, 700 and 1200 px. The menu presses the same buttons that a computer shows.
+
+## PD.1.7: after the review of PD.1.6
+
+- **Turning the phone** with a preview open could cut off the left of every page. Old fault. The page now shrinks to fit.
+- Tab order on a phone matches the screen. Ticks and boxes that Word inserts print as √, [√] and [ ].
+- The button guard judges the words in the ☰ menu by the same rules as other buttons.
+- Not changed: a phone held sideways is wider than 640 px, so it gets the computer's layout, with little height for the PDF.

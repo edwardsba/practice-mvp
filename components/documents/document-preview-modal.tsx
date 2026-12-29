@@ -82,11 +82,29 @@ export function DocumentPreviewModal({
             </Button>
           }
           more={[
-            { label: saveAndDownloadLabel, action: saveAndDownloadFormAction, pending: saveAndDownloadPending },
-            { label: saveAndSendLabel, action: saveAndSendFormAction, pending: saveAndSendPending },
-          ].flatMap(({ action, ...item }) =>
-            action ? [{ ...item, action, fields: hiddenFields, pendingWords: SAVING }] : []
-          )}
+            ...(saveAndDownloadFormAction
+              ? [
+                  {
+                    label: saveAndDownloadLabel,
+                    action: saveAndDownloadFormAction,
+                    pending: saveAndDownloadPending,
+                    pendingWords: SAVING,
+                    fields: hiddenFields,
+                  },
+                ]
+              : []),
+            ...(saveAndSendFormAction
+              ? [
+                  {
+                    label: saveAndSendLabel,
+                    action: saveAndSendFormAction,
+                    pending: saveAndSendPending,
+                    pendingWords: SAVING,
+                    fields: hiddenFields,
+                  },
+                ]
+              : []),
+          ]}
         />
       }
     >

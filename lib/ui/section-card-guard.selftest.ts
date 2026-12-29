@@ -347,7 +347,7 @@ const EXCEPTIONS: Exception[] = [
   {
     file: "components/documents/pdf-viewer.tsx",
     component: "PdfViewer",
-    classes: "className={`rounded border ${pdfViewerPageClass} shadow-sm`}",
+    classes: "className={`h-auto! max-w-full rounded border ${pdfViewerPageClass} shadow-sm`}",
     reason: "the PDF viewer",
   },
   {

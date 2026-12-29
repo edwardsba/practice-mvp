@@ -135,12 +135,12 @@ export function ButtonRow({
               {submitMain}
             </div>
           ) : null}
-          {more.length > 0 ? <MoreActions actions={more} busy={shownPending} /> : null}
           {cancelSecondary.length > 0 ? (
             <div data-button-slot="secondary" className={oneLine ? oneLineSecondarySlotLook : buttonRowSecondarySlotLook}>
               {cancelSecondary}
             </div>
           ) : null}
+          {more.length > 0 ? <MoreActions actions={more} busy={shownPending} /> : null}
           {remove ? (
             <div data-button-slot="remove" className={buttonRowRemoveSlotLook}>
               {remove}

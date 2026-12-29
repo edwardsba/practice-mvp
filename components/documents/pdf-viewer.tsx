@@ -223,7 +223,8 @@ export function PdfViewer({
                 ref={(node) => {
                   canvasRefs.current[index] = node
                 }}
-                className={`rounded border ${pdfViewerPageClass} shadow-sm`}
+                // Drawn once. When the phone is turned, the page shrinks to fit.
+                className={`h-auto! max-w-full rounded border ${pdfViewerPageClass} shadow-sm`}
               />
             ))}
           </div>

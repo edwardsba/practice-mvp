@@ -22,11 +22,12 @@ let loaded: ReturnType<typeof files> | null = null
 const SIGNS: Record<string, string> = Object.fromEntries(
   (
     [
-      ["√", "✓✔✅🗸"],
-      ["[√]", "☑🗹"],
-      ["[\u00a0]", "☐"],
-      ["×", "✕✖✗✘❌❎"],
-      ["[×]", "☒"],
+      // The \uf0.. signs here are the ticks, crosses and boxes that Word inserts.
+      ["√", "✓✔✅🗸\uf0fc"],
+      ["[√]", "☑🗹\uf0fe"],
+      ["[\u00a0]", "☐\uf0a8"],
+      ["×", "✕✖✗✘❌\uf0fb"],
+      ["[×]", "☒\uf0fd"],
       ["→", "⇒➔➜➡⟶"],
       ["←", "⇐⬅⟵"],
       ["↑", "⇑⬆"],

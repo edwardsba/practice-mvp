@@ -1965,7 +1965,7 @@ export async function deleteFundingApprovalType(
 
   revalidatePath("/funding/approval-types")
   revalidatePath(`/funding/approval-types/${fundingApprovalTypeId}`)
-  redirect("/funding/approval-types")
+  return { success: true }
 }
 
 export async function deleteClaim(
@@ -1983,7 +1983,7 @@ export async function deleteClaim(
 
   revalidatePath("/funding/claims")
   revalidatePath(`/funding/claims/${claimId}`)
-  redirect("/funding/claims")
+  return { success: true }
 }
 
 export async function deleteFundingApproval(
@@ -2003,7 +2003,7 @@ export async function deleteFundingApproval(
 
   revalidatePath("/funding/approvals")
   revalidatePath(`/funding/approvals/${fundingApprovalId}`)
-  redirect("/funding/approvals")
+  return { success: true }
 }
 
 /**

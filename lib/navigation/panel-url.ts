@@ -1,7 +1,8 @@
 
 /**
  * The address that opens the side panel over a page (PN-2): `?panel=edit-claim&id=…`.
- * `PanelHost`, in the app's frame, reads it on every page. Only record ids go in it.
+ * `PanelHost`, in the app's frame, reads it on every page. Only record ids, a day, a time
+ * and which kind go in it: never a name or anything written.
  */
 
 /** Everything that opens in the record panel, as it is written in an address. */
@@ -40,6 +41,16 @@ type Query = URLSearchParams | string | undefined
 function withQuery(pathname: string, params: URLSearchParams): string {
   const query = params.toString()
   return query ? `${pathname}?${query}` : pathname
+}
+
+/** What an address says a new record starts with. Older links wrote `clientId` and `claimId`. */
+export function readStart(current: URLSearchParams): PanelStart {
+  const start = Object.fromEntries(PANEL_START_KEYS.map((key) => [key, current.get(key) || undefined]))
+  return {
+    ...start,
+    client_id: start.client_id ?? (current.get("clientId") || undefined),
+    claim_id: start.claim_id ?? (current.get("claimId") || undefined),
+  }
 }
 
 /** Opens `panel` over `pathname`, keeping what else is in its address. */

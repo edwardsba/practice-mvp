@@ -241,6 +241,7 @@ export function RecordPanel(props: RecordPanelProps) {
   const save = useCallback(
     (id: string, details?: RecordDetailsFlags) => {
       setLocalError(null)
+      setLoaded(null)
       const now = latest.current.props
       if (now.mode === "add" && now.onAdded) now.onAdded(id)
       else dispatch({ type: "save", id, details })
@@ -289,7 +290,7 @@ export function RecordPanel(props: RecordPanelProps) {
       onDismiss={leave}
       returnFocusRef={props.returnFocusRef}
       footer={
-        step === "details" ? (
+        step === "details" ? entry.addOnly ? undefined : (
           <SidePanelFooter onEdit={startEdit} error={shownError} />
         ) : step === "choose" ? (
           <SidePanelFooter onCancel={leave} error={shownError} />

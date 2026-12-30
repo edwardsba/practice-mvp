@@ -60,6 +60,13 @@ export function usePageMove() {
         await clearHistoryGuard()
         router.replace(href)
       },
+      /** A side panel closed. The page under it stays, with fresh details, and Back never finds the panel again. */
+      async closePanel(href: string) {
+        await clearHistoryGuard()
+        // At once, without waiting for the page: the same panel can then be opened again straight away.
+        window.history.replaceState(null, "", href)
+        router.refresh()
+      },
       /** The same page, with a tidier address. Nothing on it is left. */
       samePage(href: string) {
         router.replace(href)

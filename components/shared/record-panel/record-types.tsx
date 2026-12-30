@@ -96,6 +96,8 @@ type Entry<Details, Context> = {
   loadFormContext: (practiceId: string, recordId: string | null, prefill: unknown) => Promise<Context | null>
   renderForm: (props: FormProps<Context>) => ReactNode
   renderDetails?: (loaded: Details, options: DetailsOptions) => ReactNode
+  /** Edited somewhere else, so its details have no Edit of their own. */
+  addOnly?: true
   /** Delete, at the end of the edit form. */
   remove?: {
     kind: DeleteKind
@@ -305,6 +307,7 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
   }),
   // An existing client is edited on their own page of cards.
   client: entry({
+    addOnly: true,
     load: getClientRecordDetails,
     titleOf: clientNameOnScreen,
     loadFormContext: async () => null,

@@ -2,7 +2,6 @@
 
 import { and, asc, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 
 import { reportTypes } from "@/db/schema"
 import { recordAudit } from "@/lib/audit/record"
@@ -132,5 +131,5 @@ export async function deleteReportType(
   if (!result.success) return { error: result.error ?? couldNot("delete", "the report type") }
 
   revalidatePath("/settings/report-types")
-  redirect("/settings/report-types")
+  return { success: true }
 }

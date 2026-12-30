@@ -20,6 +20,7 @@ const APPROVAL_TYPE = {
 }
 const sent: Record<string, unknown>[] = []
 let claims: Record<string, unknown>[] = []
+let nextClaimType = "Medicare"
 let refuse = false
 let deleted: unknown[] = []
 
@@ -50,8 +51,8 @@ loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
       }),
       loadFundingClient: async () => ({ claims, relationships: [] }),
       loadFundingApprovalForm: async (_id: string | null, start: { client_id?: string }) => ({
-        approvalTypes: [APPROVAL_TYPE],
-        privateClaimTypeId: null,
+        approvalTypes: [APPROVAL_TYPE, { ...APPROVAL_TYPE, fundingApprovalTypeId: "t2", name: "Private (self-funded)", claimTypeId: "private", appointmentsApproved: 3 }],
+        privateClaimTypeId: "private",
         approval: null,
         clientId: start.client_id ?? null,
         claimId: null,
@@ -80,9 +81,8 @@ loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
     return {
       upsertClaim: async (_id: string | undefined, _state: unknown, data: FormData) => {
         sent.push({ claimFor: data.get("client_id") })
-        claims = [
-          { claimId: "new-claim", claimTypeId: "medicare", claimTypeName: "Medicare", claimTypeCode: "MEDICARE", startDate: null },
-        ]
+        const type = nextClaimType
+        claims = [{ claimId: "new-claim", claimTypeId: type.toLowerCase(), claimTypeName: type, claimTypeCode: null, startDate: null }]
         return { success: true, claimId: "new-claim" }
       },
       upsertFundingApproval: async (_id: string | undefined, _state: unknown, data: FormData) => {
@@ -241,6 +241,51 @@ async function main() {
   assert.equal(dialogs().length, 1, "leaving the claim comes back to the approval")
   assert.equal(box("appointments_approved").value, "7")
   await close()
+
+  // --- a claim of another kind takes its own approval type with it ---
+  nextClaimType = "Private"
+  claims = []
+  close = await show(
+    <RecordPanel mode="add" recordType="funding_approval" prefill={{ client_id: "c1", kind: "approval" }} onClose={onClose} />
+  )
+  await wait()
+  await type(box("funding_approval_type_id"), "t1")
+  assert.equal(box("appointments_approved").value, "10")
+  await press(button("+ Add claim"))
+  await save()
+  sent.pop()
+  assert.equal(box("claim_id").value, "new-claim")
+  assert.equal(box("funding_approval_type_id").value, "t2", "the private one is chosen")
+  assert.equal(box("appointments_approved").value, "3", "with its own number of sessions")
+  await close()
+
+  // --- a list still loading at the first tap is not a change ---
+  {
+    const { SaveForm } = await import("@/components/shared/save-form")
+    const { RecordFormChangesContext } = await import("@/components/shared/record-panel/record-form-changes")
+    const checks: (() => boolean)[] = []
+    const tell = (check: () => boolean) => {
+      checks.push(check)
+      return () => {}
+    }
+    close = await show(
+      <RecordFormChangesContext.Provider value={tell}>
+        <SaveForm>
+          <input id="slow" name="slow" defaultValue="kept" disabled />
+          <input id="quick" name="quick" defaultValue="" />
+        </SaveForm>
+      </RecordFormChangesContext.Provider>
+    )
+    const tapOn = (id: string) => box(id).dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }))
+    tapOn("quick")
+    box("slow").disabled = false
+    assert.equal(checks[0]!(), false, "loaded, not changed")
+    tapOn("quick")
+    assert.equal(checks[0]!(), false)
+    box("slow").value = "other"
+    assert.equal(checks[0]!(), true, "a change after that counts")
+    await close()
+  }
 
   // --- added from inside another form: no details step ---
   let added = ""

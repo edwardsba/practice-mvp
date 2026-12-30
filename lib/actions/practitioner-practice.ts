@@ -2,7 +2,6 @@
 
 import { and, asc, eq, inArray } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 
 import { recordAudit } from "@/lib/audit/record"
 import { couldNot, choose } from "@/lib/ui/message-words"
@@ -420,5 +419,5 @@ export async function deleteMembership(membershipId: string) {
   if (!result.success) return { error: result.error ?? couldNot("delete", "the membership") }
 
   revalidatePath("/practitioner")
-  redirect("/practitioner")
+  return { success: true }
 }

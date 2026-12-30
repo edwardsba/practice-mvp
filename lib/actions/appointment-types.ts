@@ -2,7 +2,6 @@
 
 import { and, asc, desc, eq, inArray, ne } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 
 import { recordAudit } from "@/lib/audit/record"
 import { couldNot, enter } from "@/lib/ui/message-words"
@@ -518,5 +517,5 @@ export async function deleteAppointmentType(
 
   revalidatePath("/settings/appointment-types")
   revalidatePath(`/settings/appointment-types/${appointmentTypeId}`)
-  redirect("/settings/appointment-types")
+  return { success: true }
 }

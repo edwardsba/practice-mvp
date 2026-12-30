@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { MOVED_FORMS } from "@/lib/navigation/moved-forms"
+import { readPanel } from "@/lib/navigation/panel-url"
 import { listRegistryEntries } from "@/lib/navigation/page-registry"
 import {
   REPO_ROOT,
@@ -37,6 +38,15 @@ function recordForms(registry: string): Map<string, string> {
 }
 const FORMS = recordForms(readFileSync(join(REPO_ROOT, REGISTRY), "utf8"))
 
+/** What those forms save with, read from the forms. Another form that used one would be a second copy. */
+const SAVES = new Set(
+  [...FORMS.keys(), REGISTRY.replace(".tsx", "")].flatMap((file) =>
+    collectImports(parseSource(file, readFileSync(join(REPO_ROOT, `${file}.tsx`), "utf8")))
+      .filter((item) => /actions/.test(item.specifier) && /^(upsert|save|create|update)[A-Z]/.test(item.imported))
+      .map((item) => item.imported)
+  )
+)
+
 const OLD = MOVED_FORMS.map(
   ([from]) =>
     new RegExp(`^(?:https?://[^/]+)?${from.replace(/:id\([^)]*\)|:\w+/g, "[^/?#]+")}/?(?:[?#].*)?$`)
@@ -45,10 +55,18 @@ const OLD = MOVED_FORMS.map(
 /** Text with what is worked out later standing in as one piece: `/claims/${id}/edit`. */
 function addresses(parsed: ReturnType<typeof parseSource>): string[] {
   const found: string[] = []
+  const consts = new Map<string, ts.Expression>()
+  visit(parsed.sf, (node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) consts.set(node.name.text, node.initializer)
+  })
   const text = (node: ts.Expression): string => {
     if (ts.isStringLiteralLike(node)) return node.text
+    if (ts.isIdentifier(node)) {
+      const held = consts.get(node.text)
+      return held && ts.isStringLiteralLike(held) ? held.text : "x"
+    }
     if (ts.isTemplateExpression(node)) {
-      return node.head.text + node.templateSpans.map((span) => `x${span.literal.text}`).join("")
+      return node.head.text + node.templateSpans.map((span) => text(span.expression) + span.literal.text).join("")
     }
     if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
       return text(node.left) + text(node.right)
@@ -86,6 +104,11 @@ export function checkRecordForms(rel: string, source: string): string[] {
       if (FORMS.has(file)) hits.push(`${rel}: ${FORMS.get(file)} drawn outside the record panel`)
       if (file === HOST.replace(".tsx", "") && rel !== FRAME) hits.push(`${rel}: a second panel host`)
     })
+    if (!FORMS.has(rel.replace(/\.tsx?$/, ""))) {
+      for (const item of collectImports(parsed)) {
+        if (SAVES.has(item.imported) && /actions/.test(item.specifier)) hits.push(`${rel}: ${item.imported} saves from a second form`)
+      }
+    }
     // A form with the panel's buttons that isn't on the list has nowhere to be drawn.
     const usesParts = collectImports(parsed).some((item) => /record-panel\/(record-form-buttons|use-saved-record)$/.test(item.specifier))
     if (usesParts && !FORMS.has(rel.replace(/\.tsx?$/, ""))) hits.push(`${rel}: a record form that isn't on the list`)
@@ -97,6 +120,14 @@ export function checkRecordForms(rel: string, source: string): string[] {
       if (/[?&]panel=/.test(address)) hits.push(`${rel}: a panel address written by hand`)
     }
     visit(parsed.sf, (node) => {
+      if (
+        ts.isPropertyAssignment(node) &&
+        /^["']?panel["']?$/.test(node.name.getText()) &&
+        ts.isStringLiteralLike(node.initializer) &&
+        readPanel(new URLSearchParams({ panel: node.initializer.text, id: "x" }))
+      ) {
+        hits.push(`${rel}: a panel address written by hand`)
+      }
       if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return
       const [first] = node.arguments
       if (["set", "append"].includes(node.expression.name.text) && first && ts.isStringLiteralLike(first) && first.text === "panel") {
@@ -107,7 +138,7 @@ export function checkRecordForms(rel: string, source: string): string[] {
 
   // A New or Edit page is for longer writing, an assessment, or a page of cards.
   const page = /^app(\/.*)\/page\.tsx$/.exec(rel)?.[1]
-  if (page && /\/(new|edit|add)(\/|$)/.test(page)) {
+  if (page && /\/(new|edit|add|create|update|change)(\/|$)/.test(page)) {
     const type = listRegistryEntries().find((entry) => entry.route === page)?.type
     if (!type || !/^(document:write|assessment:fill|details:section)$/.test(type)) {
       hits.push(`${rel}: a New or Edit page of its own`)
@@ -133,6 +164,11 @@ const PLANTS: [name: string, rel: string, source: string, reason: string][] = [
   ["old emergency contact page", "lib/broken.ts", "const a = `/clients/${a}/emergency-contacts/${b}/edit`", "a page that is gone"],
   ["address by hand", "components/broken.tsx", "const a = `/calendar?panel=appointment&id=${id}`", "written by hand"],
   ["address by hand, in parts", "components/broken.tsx", `params.set("panel", "new-claim")`, "written by hand"],
+  ["address by hand, as a list", "components/broken.tsx", `const a = new URLSearchParams({ panel: "edit-claim", id })`, "written by hand"],
+  ["address by hand, as a query", "components/broken.tsx", `const a = <Link href={{ pathname, query: { panel: "edit-practice" } }} />`, "written by hand"],
+  ["old new page, held first", "components/broken.tsx", "const base = \"/funding/claims\"\nconst a = `${base}/new`", "a page that is gone"],
+  ["a page with another name", "app/funding/claims/create/page.tsx", `export default function Page() { return null }`, "a New or Edit page"],
+  ["a second copy of a form", "components/broken-claim.tsx", `import { upsertClaim } from "@/lib/actions/funding"`, "saves from a second form"],
   ["a new page of its own", "app/broken/new/page.tsx", `export default function Page() { return null }`, "a New or Edit page"],
   ["a form on a longer page", "app/settings/email-templates/new/page.tsx", `export default function Page() { return <SaveForm action={a} /> }`, "straight on a page"],
 ]

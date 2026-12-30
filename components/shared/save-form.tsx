@@ -42,32 +42,58 @@ function intentOf(submitter: HTMLElement | null): string | null {
   return submitter.name === SAVE_FORM_INTENT ? submitter.value : null
 }
 
-/** Everything filled in on a form, as one piece of text. An empty box that is only now shown is no change. */
-function filledIn(form: HTMLFormElement): string {
-  return JSON.stringify(
-    [...formDataFrom(form, null).entries()].flatMap(([name, value]) =>
-      typeof value !== "string" ? [[name, value.name, value.size]] : value === "" ? [] : [[name, value]]
-    )
+type FilledIn = [name: string, value: string | number][]
+
+/** Everything filled in on a form. An empty box that is only now shown is no change. */
+function filledIn(form: HTMLFormElement): FilledIn {
+  return [...formDataFrom(form, null).entries()].flatMap(([name, value]): FilledIn =>
+    typeof value !== "string" ? [[name, `${value.name} ${value.size}`]] : value === "" ? [] : [[name, value]]
   )
+}
+
+function same(one: FilledIn, other: FilledIn): boolean {
+  const text = (list: FilledIn) => JSON.stringify([...list].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+  return text(one) === text(other)
+}
+
+/** Boxes that can't be used yet, such as a list that is still loading. A form leaves them out. */
+function waitingBoxes(form: HTMLFormElement): Set<string> {
+  const boxes = [...form.elements] as (Element & { name?: string; disabled?: boolean })[]
+  return new Set(boxes.flatMap((box) => (box.disabled && box.name ? [box.name] : [])))
 }
 
 /**
  * Whether leaving would lose something typed in this form (FM-17). What it held is
- * noted at the first tap or key, after the page has finished filling it in.
+ * noted at the first tap or key, after the page has finished filling it in. A box whose
+ * list was still loading then is noted at the first tap or key after it has loaded.
  */
 function useFormUnsaved(formRef: RefObject<HTMLFormElement | null>, inPanel: boolean) {
   const tellPanel = useContext(RecordFormChangesContext)
-  const before = useRef<string | null>(null)
-  const changed = useCallback(
-    () => formRef.current !== null && before.current !== null && filledIn(formRef.current) !== before.current,
-    [formRef]
-  )
+  const before = useRef<{ held: FilledIn; waiting: Set<string> } | null>(null)
+  const changed = useCallback(() => {
+    const form = formRef.current
+    const noted = before.current
+    if (!form || !noted) return false
+    return !same(filledIn(form).filter(([name]) => !noted.waiting.has(name)), noted.held)
+  }, [formRef])
   const on = !inPanel || tellPanel !== null
   useEffect(() => tellPanel?.(changed), [tellPanel, changed])
   useEffect(() => {
     if (!on) return
     function note() {
-      if (formRef.current && before.current === null) before.current = filledIn(formRef.current)
+      const form = formRef.current
+      if (!form) return
+      const noted = before.current
+      if (!noted) {
+        before.current = { held: filledIn(form), waiting: waitingBoxes(form) }
+        return
+      }
+      if (noted.waiting.size === 0) return
+      const still = waitingBoxes(form)
+      const ready = [...noted.waiting].filter((name) => !still.has(name))
+      if (ready.length === 0) return
+      noted.held.push(...filledIn(form).filter(([name]) => ready.includes(name)))
+      for (const name of ready) noted.waiting.delete(name)
     }
     const events = ["pointerdown", "keydown", "beforeinput", "focusin"] as const
     for (const event of events) document.addEventListener(event, note, true)

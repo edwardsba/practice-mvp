@@ -3,7 +3,6 @@
 import { recordAudit } from "@/lib/audit/record"
 import { UserMessage, messageForUser } from "@/lib/ui/user-message"
 import { and, asc, desc, eq, notInArray } from "drizzle-orm"
-import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 
 import { couldNot, enter } from "@/lib/ui/message-words"
@@ -662,7 +661,7 @@ export async function deleteProfessional(
 
   revalidatePath("/contacts/professionals")
   revalidatePath(`/contacts/professionals/${professionalId}`)
-  redirect(`/contacts/professionals`)
+  return { success: true }
 }
 
 export async function deleteOrganisation(
@@ -680,5 +679,5 @@ export async function deleteOrganisation(
 
   revalidatePath("/contacts/organisations")
   revalidatePath(`/contacts/organisations/${organisationId}`)
-  redirect(`/contacts/organisations`)
+  return { success: true }
 }

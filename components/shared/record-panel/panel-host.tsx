@@ -2,12 +2,12 @@
 
 import dynamic from "next/dynamic"
 import { Suspense } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 
 import { usePageMove } from "@/components/shared/leaving"
 import {
-  PANEL_START_KEYS,
   readPanel,
+  readStart,
   withoutPanel,
   type PanelRecord,
 } from "@/lib/navigation/panel-url"
@@ -31,21 +31,20 @@ export function PanelHost() {
 }
 
 function PanelFromAddress() {
-  const router = useRouter()
   const move = usePageMove()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const panel = readPanel(searchParams)
 
   function close() {
-    move.samePage(withoutPanel(pathname, searchParams))
-    router.refresh()
+    void move.closePanel(withoutPanel(pathname, searchParams))
   }
 
   function onDeleted(id: string) {
-    if (pathname !== `/appointments/${id}`) return close()
-    move.samePage("/appointments")
-    router.refresh()
+    // Over the record's own page, which has gone too: on to the list it was in.
+    const at = pathname.indexOf(`/${id}`)
+    if (at < 0) close()
+    else void move.instead(pathname.slice(0, at))
   }
 
   if (!panel) return null
@@ -61,12 +60,7 @@ function PanelFromAddress() {
     )
   }
 
-  const start = Object.fromEntries(
-    PANEL_START_KEYS.flatMap((key) => {
-      const value = searchParams.get(key)
-      return value ? [[key, value]] : []
-    })
-  )
+  const start = readStart(searchParams)
   return (
     <RecordPanel
       key={`new-${recordType}-${JSON.stringify(start)}`}

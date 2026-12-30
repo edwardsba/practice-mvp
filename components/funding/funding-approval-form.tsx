@@ -190,17 +190,19 @@ export function FundingApprovalForm({
     if (next) void loadClient(next)
   }
 
-  async function loadClient(id: string) {
+  async function loadClient(id: string): Promise<ClaimOption[] | null> {
     try {
       const { claims, relationships } = await loadFundingClient(id)
-      if (latestClient.current !== id) return
+      if (latestClient.current !== id) return null
       setClientClaims(claims)
       setRelationshipOptions(relationships)
       setClientError(null)
+      return claims
     } catch (caught) {
       if (latestClient.current === id) {
         setClientError(messageForUser(caught, couldNot("load", "this client’s claims")))
       }
+      return null
     }
   }
 
@@ -312,19 +314,19 @@ export function FundingApprovalForm({
     setFormKind("referral")
   }
 
-  function onClaimChange(newClaimId: string) {
+  function onClaimChange(newClaimId: string, claims: ClaimOption[] = clientClaims) {
     setClaimId(newClaimId)
 
-    if (isPrivateClaimSelection(newClaimId, clientClaims)) {
+    if (isPrivateClaimSelection(newClaimId, claims)) {
       const privateTypeId = privateApprovalTypeId(
         approvalTypes,
         privateClaimTypeId
       )
-      if (privateTypeId) setApprovalTypeId(privateTypeId)
+      setApprovalTypeId(privateTypeId ?? "")
       return
     }
 
-    const newClaim = clientClaims.find((c) => c.claimId === newClaimId)
+    const newClaim = claims.find((c) => c.claimId === newClaimId)
     if (newClaim?.claimTypeId && approvalTypeId) {
       const stillValid = approvalTypes.some(
         (type) =>
@@ -411,7 +413,7 @@ export function FundingApprovalForm({
             name="claim_id"
             required={!isReferral}
             value={claimId}
-            onChange={onClaimChange}
+            onChange={(next) => onClaimChange(next)}
             action={
               clientId ? (
                 <AddButton onClick={() => setAddingClaim(true)}>+ Add claim</AddButton>
@@ -748,7 +750,9 @@ export function FundingApprovalForm({
             prefill={{ client_id: clientId }}
             onAdded={(id) => {
               setAddingClaim(false)
-              void loadClient(clientId).then(() => onClaimChange(id))
+              void loadClient(clientId).then((claims) => {
+                if (claims) onClaimChange(id, claims)
+              })
             }}
             onClose={() => setAddingClaim(false)}
           />,

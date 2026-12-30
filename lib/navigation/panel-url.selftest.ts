@@ -3,7 +3,8 @@
 import assert from "node:assert/strict"
 
 import { MOVED_FORMS } from "@/lib/navigation/moved-forms"
-import { panelHref, readPanel, withoutPanel } from "@/lib/navigation/panel-url"
+import nextConfig from "../../next.config"
+import { panelHref, readPanel, readStart, withoutPanel } from "@/lib/navigation/panel-url"
 
 const query = (href: string) => new URLSearchParams(href.split("?")[1])
 const id = "00000000-0000-4000-8000-000000000001"
@@ -45,5 +46,19 @@ for (const [from, to] of MOVED_FORMS) {
   assert.ok(opened, `${from} opens a panel`)
   assert.equal(opened.mode, from.endsWith("/new") ? "add" : "edit", from)
 }
+
+void (async () => {
+  const redirects = await nextConfig.redirects!()
+  assert.deepEqual(
+    (Array.isArray(redirects) ? redirects : []).map((row) => [row.source, row.destination]),
+    MOVED_FORMS.map((row) => [...row]),
+    "the app sends every old address on"
+  )
+})()
+
+// --- what an older link said a new record is for still counts ---
+assert.equal(readStart(new URLSearchParams("clientId=a&date=2026-12-31")).client_id, "a")
+assert.equal(readStart(new URLSearchParams("claimId=b")).claim_id, "b")
+assert.equal(readStart(new URLSearchParams("client_id=new&clientId=old")).client_id, "new")
 
 console.log("panel-url.selftest.ts: ok")

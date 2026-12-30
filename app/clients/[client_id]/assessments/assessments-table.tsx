@@ -67,7 +67,7 @@ export function AssessmentsTable({
       <div className="max-w-xs">
         <SelectField
           id="assessment_type_filter"
-          label="Assessment Type"
+          label="Assessment type"
           value={filter}
           onChange={setFilter}
         >
@@ -84,7 +84,7 @@ export function AssessmentsTable({
         empty={emptyList("assessment results")}
         columns={[
           { id: "date", label: "Date", part: "name" },
-          { id: "type", label: "Assessment Type", part: "fact" },
+          { id: "type", label: "Assessment type", part: "fact" },
           { id: "score", label: "Score", part: "fact", labelled: true },
           { id: "severity", label: "Severity / Risk", part: "fact" },
         ]}

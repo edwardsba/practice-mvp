@@ -1,0 +1,69 @@
+/**
+ * Guard (FM-17): one part asks before anything unsaved is lost. No page asks for
+ * itself, watches the browser's Back, or takes a setting that lets it differ.
+ */
+
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+
+import { REPO_ROOT, walkRepoFiles } from "@/lib/ui/guard-tools"
+
+const LEAVING = "components/shared/leaving/"
+/** Closing a panel leaves no page, so the panel asks with the same words. */
+const SAME_WORDS = new Set([
+  "components/ui/confirm-dialog.tsx",
+  "components/shared/side-panel.tsx",
+  "components/shared/record-panel/record-panel.tsx",
+  "lib/ui/section-form-panel.ts",
+])
+
+function leavingFaults(rel: string, source: string): string[] {
+  if (rel.startsWith(LEAVING) || rel.includes(".selftest.")) return []
+  const faults: string[] = []
+  if (/["'`]beforeunload["'`]|onbeforeunload/.test(source)) faults.push(`${rel}: watches the tab closing; use useUnsaved`)
+  if (/["'`]popstate["'`]|onpopstate|history\s*\.\s*pushState/.test(source)) faults.push(`${rel}: watches the browser's Back; use useUnsaved`)
+  if (/["'`>]\s*Discard (changes|your)/.test(source) && !SAME_WORDS.has(rel)) faults.push(`${rel}: asks for itself; use useUnsaved`)
+  if (/\bdiscardChangesCopy\b/.test(source) && !SAME_WORDS.has(rel)) faults.push(`${rel}: asks for itself; use useUnsaved`)
+  if (/<BackButton\b[^>]*\b(isDirty|discard\w*)=/.test(source)) faults.push(`${rel}: a back arrow with a question of its own`)
+  if (/onClick=\{[^}]*router\s*\.\s*(push|replace)\([^)]*\)[^}]*\}\s*(disabled=\{[^}]*\}\s*)?>\s*(Cancel|Back)\b/.test(source)) {
+    faults.push(`${rel}: Cancel leaves without asking; give it an href`)
+  }
+  return faults
+}
+
+const broken: Array<[string, string]> = [
+  ["its own tab warning", `window.addEventListener("beforeunload", stop)`],
+  ["its own Back warning", `window.addEventListener('popstate', ask)`],
+  ["its own history entry", `window.history.pushState({}, "")`],
+  ["its own words", `<ConfirmDialog title="Discard your answers?" />`],
+  ["the shared words, asked by hand", `<ConfirmDialog {...discardChangesCopy()} />`],
+  ["a back arrow that asks", `<BackButton page={page} isDirty={dirty} />`],
+  ["a Cancel that just goes", `<Button kind="secondary" type="button" onClick={() => router.push(cancelHref)}>Cancel</Button>`],
+]
+for (const [name, source] of broken) {
+  assert.equal(leavingFaults("app/broken/page.tsx", source).length > 0, true, `not caught: ${name}`)
+}
+assert.deepEqual(leavingFaults("app/ok/page.tsx", `<Button kind="secondary" href={cancelHref}>Cancel</Button>`), [])
+
+const read = (rel: string) => readFileSync(join(REPO_ROOT, rel), "utf8")
+const files = [...walkRepoFiles(["app", "components", "lib"])].filter((rel) => /\.tsx?$/.test(rel))
+assert.ok(files.length > 500, "the whole app is read")
+assert.deepEqual(files.flatMap((rel) => leavingFaults(rel, read(rel))), [])
+
+// Everything a person types in says when it isn't saved, and the question is drawn once.
+assert.match(read("app/layout.tsx"), /<LeaveQuestion \/>/)
+assert.deepEqual(files.filter((rel) => !rel.startsWith(LEAVING) && !rel.includes(".selftest.") && /<LeaveQuestion\b/.test(read(rel))), ["app/layout.tsx"])
+const WRITES = [
+  "components/shared/save-form.tsx",
+  "components/shared/side-panel.tsx",
+  "components/shared/document/draft-words.tsx",
+  "components/assessments/practitioner-assessment-form.tsx",
+  "components/assessments/form/questionnaire-practitioner-form.tsx",
+  "components/assessments/form/client-questionnaire-form.tsx",
+  "components/client-background/interview-page.tsx",
+  "app/q/client-assessment-form.tsx",
+]
+for (const rel of WRITES) assert.match(read(rel), /\buseUnsaved\(/, `${rel}: says when something isn't saved`)
+
+console.log(`leaving-guard.selftest.ts: ok, ${broken.length} plants caught`)

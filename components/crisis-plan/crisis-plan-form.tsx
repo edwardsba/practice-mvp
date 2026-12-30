@@ -3,7 +3,6 @@
 import { SAVING } from "@/lib/ui/message-words"
 
 import { useActionState, useState } from "react"
-import { useRouter } from "next/navigation"
 
 import {
   saveCrisisPlan,
@@ -46,8 +45,6 @@ export function CrisisPlanForm({
   initialContacts: EmergencyContactRow[]
   cancelHref: string
 }) {
-  const router = useRouter()
-
   const [state, save, saving] = useActionState(
     saveCrisisPlan.bind(
       null,
@@ -195,8 +192,7 @@ export function CrisisPlanForm({
         }
         secondary={
           <>
-          <Button kind="secondary" type="button" onClick={() => router.push(cancelHref)}
-          >
+          <Button kind="secondary" href={cancelHref}>
             Cancel
           </Button>
           </>

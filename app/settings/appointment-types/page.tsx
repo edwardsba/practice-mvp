@@ -32,10 +32,10 @@ export default async function AppointmentTypesPage() {
           columns={[
             { id: "nickname", label: "Nickname", part: "name" },
             { id: "name", label: "Name", part: "hidden" },
-            { id: "claim", label: "Claim Type", part: "hidden" },
-            { id: "item", label: "Item No.", part: "hidden" },
+            { id: "claim", label: "Claim type", part: "hidden" },
+            { id: "item", label: "Item no.", part: "hidden" },
             { id: "duration", label: "Duration", part: "fact" },
-            { id: "fee", label: "Current Fee", part: "fact" },
+            { id: "fee", label: "Current fee", part: "fact" },
             { id: "status", label: "Status", part: "status" },
           ]}
           items={types.map((type) => ({

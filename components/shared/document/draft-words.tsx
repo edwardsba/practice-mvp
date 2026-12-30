@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { clearHistoryGuard, useUnsaved } from "@/components/shared/leaving"
 import { DocumentPreview } from "@/components/shared/document/document-preview"
 import { StatusLine } from "@/components/shared/messages"
 import { formatTime } from "@/lib/dates/format"
@@ -27,7 +28,7 @@ export function useDraftWords<Words>(
   write: (on: WrittenOn, words: Words, known: Words[]) => Promise<{ error?: string; id?: string }>
 ) {
   const router = useRouter()
-  const starts = page.status !== "draft"
+  const starts = page.status !== "draft" || page.isNew === true
   const known = useRef([words])
   const [saved, setSaved] = useState(words)
   /** A save got no answer, so what the server holds isn't known until one works. */
@@ -56,16 +57,21 @@ export function useDraftWords<Words>(
     setSavedAt(new Date())
     if (starts && result.id) {
       setMoving(true)
+      await clearHistoryGuard()
       router.replace(documentHref(page.kind, page.clientId, result.id))
     }
   }
+
+  /** Different words from the ones that are saved. */
+  const changed = unsure || JSON.stringify(words) !== JSON.stringify(saved)
+  useUnsaved(changed && !moving)
 
   return {
     save,
     saving,
     error,
     /** Something on the page isn't saved, or there is no draft yet. */
-    unsaved: starts || unsure || JSON.stringify(words) !== JSON.stringify(saved),
+    unsaved: starts || changed,
     /** The first save moves the page to the draft, so nothing typed meanwhile could be kept. */
     locked: starts && (saving || moving),
     savedLine: savedAt && !error ? draftSavedAt(formatTime(savedAt)) : null,

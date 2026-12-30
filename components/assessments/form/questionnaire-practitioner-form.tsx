@@ -2,7 +2,7 @@
 
 import { SUBMITTING } from "@/lib/ui/message-words"
 
-import { unstable_rethrow, useRouter } from "next/navigation"
+import { unstable_rethrow } from "next/navigation"
 import {
   Suspense,
   useMemo,
@@ -15,6 +15,7 @@ import { AssessmentDetailsCard } from "@/components/assessments/form/assessment-
 import { AssessmentHeader } from "@/components/assessments/form/assessment-header"
 import { AssessmentInstructions } from "@/components/assessments/form/assessment-instructions"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { useUnsaved } from "@/components/shared/leaving"
 import {
   QuestionPanel,
   QuestionnaireNote,
@@ -38,7 +39,6 @@ import {
 } from "@/lib/assessments/form-rules"
 import { assignQuestionNumbers } from "@/lib/assessments/question-numbers"
 import {
-  discardAnswersCopy,
   interpretSaveFailure,
   requiredAnswerCountMessage,
   scrollAndFocusQuestion,
@@ -69,6 +69,7 @@ function QuestionnairePractitionerFormInner({
   initialAnswers,
   initialAssessmentDate,
   sessionNoteId,
+  startedFrom,
   saveAction,
 }: {
   mode: "new" | "edit"
@@ -82,6 +83,8 @@ function QuestionnairePractitionerFormInner({
   initialAnswers: FormAnswers
   initialAssessmentDate: string
   sessionNoteId: string | null
+  /** The blank note it was started from, which no list can lead back to (DP-12). */
+  startedFrom?: string
   saveAction: (
     prev: SavePractitionerAssessmentState,
     formData: FormData
@@ -93,8 +96,7 @@ function QuestionnairePractitionerFormInner({
       : "/clients/[client_id]/assessments/new/[assessment_code]"
   const navData = { clientId, clientName, assessmentCode }
   const backTarget = useBackTarget(page, navData)
-  const cancelHref = backTarget?.href ?? `/clients/${clientId}/assessments`
-  const router = useRouter()
+  const cancelHref = startedFrom ?? backTarget?.href ?? `/clients/${clientId}/assessments`
 
   const [answers, setAnswers] = useState<FormAnswers>(initialAnswers)
   const [assessmentDate, setAssessmentDate] = useState(initialAssessmentDate)
@@ -107,10 +109,9 @@ function QuestionnairePractitionerFormInner({
   const [errors, setErrors] = useState<FormValidationError[]>([])
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
-  const [discardOpen, setDiscardOpen] = useState(false)
+  useUnsaved(dirty)
   const [prefillDialogOpen, setPrefillDialogOpen] = useState(false)
   const [warningDialogOpen, setWarningDialogOpen] = useState(false)
-  const [pendingHref, setPendingHref] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
   const numbers = useMemo(() => assignQuestionNumbers(elements), [elements])
@@ -160,23 +161,6 @@ function QuestionnairePractitionerFormInner({
       setErrors(withRequiredQuestionErrors(validateAnswers(elements, next)))
     }
     if (submitError) setSubmitError(null)
-  }
-
-  function requestLeave(href: string) {
-    if (!dirty) {
-      router.push(href)
-      return
-    }
-    setPendingHref(href)
-    setDiscardOpen(true)
-  }
-
-  function confirmDiscard() {
-    setDiscardOpen(false)
-    const href = pendingHref ?? cancelHref
-    setPendingHref(null)
-    setDirty(false)
-    router.push(href)
   }
 
   function submitSave(finalAnswers: FormAnswers) {
@@ -267,9 +251,6 @@ function QuestionnairePractitionerFormInner({
         <BackButton
           page={page}
           data={navData}
-          isDirty={dirty}
-          discardTitle="Discard your answers?"
-          discardDescription="You have unsaved answers. Discard them, or keep editing."
         />
         <AssessmentHeader variant="practitioner" title={displayName} />
         <AssessmentDetailsCard
@@ -328,22 +309,12 @@ function QuestionnairePractitionerFormInner({
             </Button>
           }
           secondary={
-            <Button kind="secondary" type="button" onClick={() => requestLeave(cancelHref)}>
+            <Button kind="secondary" href={cancelHref}>
               Cancel
             </Button>
           }
         />
       </div>
-
-      <ConfirmDialog
-        open={discardOpen}
-        onOpenChange={(next) => {
-          setDiscardOpen(next)
-          if (!next) setPendingHref(null)
-        }}
-        {...discardAnswersCopy()}
-        onConfirm={confirmDiscard}
-      />
 
       <ConfirmPrefilledDialog
         open={prefillDialogOpen}

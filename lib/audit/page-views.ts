@@ -66,6 +66,7 @@ export const PAGE_VIEWS: Record<PageRegistryKey, PageView> = {
   "/clients/[client_id]/assessments/edit/[instance_id]": "assessment.viewed",
   "/appointments/[appointment_id]": { notRecorded: "booking" },
   "/session-notes/[session_note_id]": "session_note.viewed",
+  "/clients/[client_id]/session-notes/new": "session_note.viewed",
   "/clients/[client_id]/results/[result_id]": "assessment_result.viewed",
   "/clients/[client_id]/reports/[report_id]": "report.viewed",
   "/clients/[client_id]/reports/sage-sr/[report_id]": "report.viewed",

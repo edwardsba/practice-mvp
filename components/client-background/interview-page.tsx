@@ -45,7 +45,8 @@ import type { MedicalContactListItem } from "@/components/medical-contacts/medic
 import { SectionProgressChips } from "@/components/shared/section-progress-chips"
 import { BackButton } from "@/components/ui/back-button"
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import { ConfirmDialog, discardChangesCopy } from "@/components/ui/confirm-dialog"
+import { useUnsaved } from "@/components/shared/leaving"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { UserMessage } from "@/lib/ui/user-message"
 import type { StressorsCategoryKey } from "@/lib/assessments/definitions/stressors"
 import { backgroundSelfReportToClientBackground } from "@/lib/background-questionnaire/to-client-background"
@@ -156,9 +157,6 @@ import type { SectionStatus } from "@/lib/section-status"
 import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
 import { formatDate } from "@/lib/dates/format"
 
-const DISCARD_HELD_DESCRIPTION =
-  "Your unconfirmed choices in this interview won't be saved."
-
 function clientAge(dateOfBirth: string | null) {
   if (!dateOfBirth) return ""
   return displayedAge(
@@ -261,8 +259,6 @@ export function InterviewPage({
   const [scrollNonce, setScrollNonce] = useState(0)
   const [sectionOpen, setSectionOpen] = useState<Record<string, boolean>>({})
   const [heldTaps, setHeldTaps] = useState<InterviewHeldTaps>(emptyHeldTaps)
-  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false)
-  const historyGuardPushed = useRef(false)
 
   const livingContactIds = useMemo(
     () => ({
@@ -345,30 +341,7 @@ export function InterviewPage({
     [effectiveStressors, clientStressorsAnswers],
   )
 
-  // Leaving with held taps: beforeunload + browser back confirmation (FM-8, PN-5).
-  useEffect(() => {
-    if (!hasHeldTaps) {
-      historyGuardPushed.current = false
-      return
-    }
-    function onBeforeUnload(event: BeforeUnloadEvent) {
-      event.preventDefault()
-      event.returnValue = ""
-    }
-    if (!historyGuardPushed.current) {
-      window.history.pushState({ interviewHeldGuard: true }, "")
-      historyGuardPushed.current = true
-    }
-    function onPopState() {
-      setLeaveConfirmOpen(true)
-    }
-    window.addEventListener("beforeunload", onBeforeUnload)
-    window.addEventListener("popstate", onPopState)
-    return () => {
-      window.removeEventListener("beforeunload", onBeforeUnload)
-      window.removeEventListener("popstate", onPopState)
-    }
-  }, [hasHeldTaps])
+  useUnsaved(hasHeldTaps)
 
   const headerRef = useRef<HTMLElement | null>(null)
   const sectionIdAt = useCallback((index: number) => {
@@ -1166,8 +1139,6 @@ export function InterviewPage({
           <BackButton
             page="/clients/[client_id]/background/interview"
             data={{ clientId, clientName: liveClientName }}
-            isDirty={hasHeldTaps}
-            discardDescription={DISCARD_HELD_DESCRIPTION}
           />
         </div>
         <div className="flex items-start justify-between gap-3 pb-2">
@@ -1364,27 +1335,6 @@ export function InterviewPage({
             }
           />
         </div>
-
-      {/* Browser back with held taps confirmation (FM-8, PN-5) */}
-      <ConfirmDialog
-        open={leaveConfirmOpen}
-        onOpenChange={(next) => {
-          setLeaveConfirmOpen(next)
-          if (!next && hasHeldTaps) {
-            window.history.pushState({ interviewHeldGuard: true }, "")
-          }
-        }}
-        title={discardChangesCopy().title}
-        description={DISCARD_HELD_DESCRIPTION}
-        cancelLabel="Keep editing"
-        confirmLabel="Discard"
-        tone="destructive"
-        onConfirm={() => {
-          setHeldTaps(emptyHeldTaps())
-          setLeaveConfirmOpen(false)
-          router.push(`/clients/${clientId}/background`)
-        }}
-      />
 
       <ConfirmDialog
         open={undoEntryConfirm != null}

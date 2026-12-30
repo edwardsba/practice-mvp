@@ -20,6 +20,7 @@ import {
   SidePanelFooterHostContext,
   SidePanelFooterRowContext,
 } from "@/components/shared/side-panel-footer-host"
+import { useUnsaved } from "@/components/shared/leaving"
 import { ConfirmDialog, discardChangesCopy } from "@/components/ui/confirm-dialog"
 import { resolveReturnFocusTarget } from "@/lib/ui/section-form-panel"
 import { InternalError } from "@/lib/ui/user-message"
@@ -76,6 +77,9 @@ export function SidePanel({
   const [discardOpen, setDiscardOpen] = useState(false)
   const [footerHost, setFooterHost] = useState<HTMLDivElement | null>(null)
   const [claimed, setClaimed] = useState(0)
+
+  // Closing asks here. Leaving the page with the panel open asks like any page (FM-17).
+  useUnsaved(dirty)
 
   const stateRef = useRef({ onDismiss, dirty, saving, discardOpen })
   useLayoutEffect(() => {

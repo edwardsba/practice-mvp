@@ -12,7 +12,8 @@ import type { DeleteKind } from "@/lib/delete/delete-kinds"
 import type { DeleteTx } from "@/lib/delete/delete-tx"
 import { CHECK_FAILED } from "@/lib/delete/delete-wording"
 import { InternalError } from "@/lib/ui/user-message"
-import type { DeleteRecordResult, WhyBlockedResult } from "@/lib/delete/delete-types"
+import type { DeleteRecordResult, DraftOf, WhyBlockedResult } from "@/lib/delete/delete-types"
+import { isVersionedKind, versionInUse } from "@/lib/documents/versions"
 
 export type { DeleteRecordResult, WhyBlockedResult }
 export type { DeleteTx }
@@ -62,7 +63,24 @@ async function walk(
     }
   }
 
-  return { found, status: { clientId: found.clientId, nameOnScreen: rule.nameOnScreen } }
+  return {
+    found,
+    status: {
+      clientId: found.clientId,
+      nameOnScreen: rule.nameOnScreen,
+      draftOf: await draftOf(input.kind, found, tx),
+    },
+  }
+}
+
+/** A document that got this far is a draft. Another version may be the one in use. */
+async function draftOf(
+  kind: DeleteKind,
+  found: { id: string; clientId?: string | null; practiceId: string },
+  tx: DeleteTx
+): Promise<DraftOf | undefined> {
+  if (!isVersionedKind(kind) || !found.clientId) return undefined
+  return { stays: await versionInUse(kind, { id: found.id, clientId: found.clientId }, found.practiceId, tx) }
 }
 
 export async function whyBlocked(
@@ -117,7 +135,7 @@ export async function deleteRecord(
     details: metadata,
   })
 
-  return { success: true, clientId: walked.found.clientId }
+  return { success: true, clientId: walked.found.clientId, draftOf: walked.status.draftOf }
 }
 
 /** Undo still removes a claim through the shared delete. */

@@ -11,14 +11,6 @@ import {
   requiredAnswerCountMessage,
 } from "@/lib/assessments/submit-error-copy"
 
-export function discardAnswersCopy() {
-  return {
-    title: "Discard your answers?",
-    description: "You have unsaved answers. Discard them, or keep editing.",
-    confirmLabel: "Discard",
-  }
-}
-
 export function withRequiredQuestionErrors(
   errors: FormValidationError[]
 ): FormValidationError[] {

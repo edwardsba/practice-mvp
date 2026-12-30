@@ -1,8 +1,40 @@
 import { and, asc, desc, eq, gt, or, sql } from "drizzle-orm"
+import type { AnyPgColumn } from "drizzle-orm/pg-core"
 
 import { appointments, clients, practices, sessionNotes } from "@/db/schema"
 import type { SessionNoteFilter } from "@/lib/session-notes/constants"
 import { db } from "@/lib/db"
+
+/** Where the pre-session questionnaire of an appointment is up to. */
+export const psqStatusOf = (appointmentId: AnyPgColumn) =>
+  sql<string | null>`(
+    SELECT
+      CASE
+        WHEN EXISTS (
+          SELECT 1
+          FROM battery_instances bi
+          JOIN assessment_instances ai ON bi.phq9_instance_id = ai.assessment_instance_id
+          WHERE ai.appointment_id = ${appointmentId}
+          AND (
+            bi.status = 'submitted'
+            OR (
+              EXISTS (SELECT 1 FROM assessment_results r WHERE r.assessment_instance_id = bi.phq9_instance_id)
+              AND EXISTS (SELECT 1 FROM assessment_results r WHERE r.assessment_instance_id = bi.gad7_instance_id)
+              AND (bi.btp_instance_id IS NULL OR EXISTS (SELECT 1 FROM assessment_results r WHERE r.assessment_instance_id = bi.btp_instance_id))
+              AND (bi.assist_instance_id IS NULL OR EXISTS (SELECT 1 FROM assessment_results r WHERE r.assessment_instance_id = bi.assist_instance_id))
+            )
+          )
+        ) THEN 'submitted'
+        ELSE (
+          SELECT bi2.status
+          FROM battery_instances bi2
+          JOIN assessment_instances ai2 ON bi2.phq9_instance_id = ai2.assessment_instance_id
+          WHERE ai2.appointment_id = ${appointmentId}
+          ORDER BY bi2.created_at DESC
+          LIMIT 1
+        )
+      END
+  )`
 
 export async function loadSessionNotesForPractice(
   practiceId: string,
@@ -37,34 +69,7 @@ export async function loadSessionNotesForPractice(
       clientLastName: clients.lastName,
        clientPreferredName: clients.preferredName,
       preSessionBatterySentAt: appointments.preSessionBatterySentAt,
-      psqBatteryStatus: sql<string | null>`(
-        SELECT
-          CASE
-            WHEN EXISTS (
-              SELECT 1
-              FROM battery_instances bi
-              JOIN assessment_instances ai ON bi.phq9_instance_id = ai.assessment_instance_id
-              WHERE ai.appointment_id = ${sessionNotes.appointmentId}
-              AND (
-                bi.status = 'submitted'
-                OR (
-                  EXISTS (SELECT 1 FROM assessment_results r WHERE r.assessment_instance_id = bi.phq9_instance_id)
-                  AND EXISTS (SELECT 1 FROM assessment_results r WHERE r.assessment_instance_id = bi.gad7_instance_id)
-                  AND (bi.btp_instance_id IS NULL OR EXISTS (SELECT 1 FROM assessment_results r WHERE r.assessment_instance_id = bi.btp_instance_id))
-                  AND (bi.assist_instance_id IS NULL OR EXISTS (SELECT 1 FROM assessment_results r WHERE r.assessment_instance_id = bi.assist_instance_id))
-                )
-              )
-            ) THEN 'submitted'
-            ELSE (
-              SELECT bi2.status
-              FROM battery_instances bi2
-              JOIN assessment_instances ai2 ON bi2.phq9_instance_id = ai2.assessment_instance_id
-              WHERE ai2.appointment_id = ${sessionNotes.appointmentId}
-              ORDER BY bi2.created_at DESC
-              LIMIT 1
-            )
-          END
-      )`.as("psq_battery_status"),
+      psqBatteryStatus: psqStatusOf(sessionNotes.appointmentId).as("psq_battery_status"),
       asqCompleted: sql<boolean>`EXISTS (
         SELECT 1
         FROM assessment_instances ai
@@ -109,34 +114,7 @@ export async function loadSessionNoteForPractice(
        clientPreferredName: clients.preferredName,
       clientDateOfBirth: clients.dateOfBirth,
       preSessionBatterySentAt: appointments.preSessionBatterySentAt,
-      psqBatteryStatus: sql<string | null>`(
-        SELECT
-          CASE
-            WHEN EXISTS (
-              SELECT 1
-              FROM battery_instances bi
-              JOIN assessment_instances ai ON bi.phq9_instance_id = ai.assessment_instance_id
-              WHERE ai.appointment_id = ${sessionNotes.appointmentId}
-              AND (
-                bi.status = 'submitted'
-                OR (
-                  EXISTS (SELECT 1 FROM assessment_results r WHERE r.assessment_instance_id = bi.phq9_instance_id)
-                  AND EXISTS (SELECT 1 FROM assessment_results r WHERE r.assessment_instance_id = bi.gad7_instance_id)
-                  AND (bi.btp_instance_id IS NULL OR EXISTS (SELECT 1 FROM assessment_results r WHERE r.assessment_instance_id = bi.btp_instance_id))
-                  AND (bi.assist_instance_id IS NULL OR EXISTS (SELECT 1 FROM assessment_results r WHERE r.assessment_instance_id = bi.assist_instance_id))
-                )
-              )
-            ) THEN 'submitted'
-            ELSE (
-              SELECT bi2.status
-              FROM battery_instances bi2
-              JOIN assessment_instances ai2 ON bi2.phq9_instance_id = ai2.assessment_instance_id
-              WHERE ai2.appointment_id = ${sessionNotes.appointmentId}
-              ORDER BY bi2.created_at DESC
-              LIMIT 1
-            )
-          END
-      )`.as("psq_battery_status"),
+      psqBatteryStatus: psqStatusOf(sessionNotes.appointmentId).as("psq_battery_status"),
     })
     .from(sessionNotes)
     .innerJoin(clients, eq(sessionNotes.clientId, clients.clientId))
@@ -155,6 +133,9 @@ export async function loadSessionNoteForPractice(
 
   return row ?? null
 }
+
+/** A note as its page and its PDF read it. */
+export type SessionNoteRow = NonNullable<Awaited<ReturnType<typeof loadSessionNoteForPractice>>>
 
 export async function loadSessionNoteForAppointment(
   appointmentId: string,

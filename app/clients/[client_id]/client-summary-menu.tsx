@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 
-import { createDraftSessionNote } from "@/app/session-notes/actions"
+import { newSessionNoteHref } from "@/lib/session-notes/new-note-href"
 import { ActionWithMessage } from "@/components/shared/messages"
 import { emailSentTo, noSessionNotePdfs, PREPARING, sessionNotePdfsReady } from "@/lib/ui/message-words"
 import {
@@ -107,14 +107,13 @@ export function ClientSummaryPanel({
     undefined,
     { clientId },
   )
-  const addNoteAction = createDraftSessionNote.bind(null, clientId, null)
 
   const menuContent = (
     <>
       <DropdownMenuGroup>
         <DropdownMenuLabel>Actions</DropdownMenuLabel>
         <DropdownMenuItem asChild>
-          <Link href={newAppointmentHref}>Create appointment</Link>
+          <Link href={newAppointmentHref}>Add appointment</Link>
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={!templateVariables}
@@ -125,13 +124,9 @@ export function ClientSummaryPanel({
         >
           Send communication
         </DropdownMenuItem>
-        <form action={addNoteAction}>
-          <DropdownMenuItem asChild>
-            <button type="submit" className="w-full cursor-default text-left">
-              Add session note
-            </button>
-          </DropdownMenuItem>
-        </form>
+        <DropdownMenuItem asChild>
+          <Link href={newSessionNoteHref(clientId)}>Add session note</Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href={`/clients/${clientId}/assessments/start`}>
             Start assessment

@@ -118,4 +118,29 @@ export type DocumentPage = {
   /** A newer version being written, when this isn't it. */
   draftId: string | null
   otherVersions: DocumentVersion[]
+  /** Nothing is saved yet: its first save creates it (DP-12). */
+  isNew?: true
+}
+
+/** A document that is being started. Nothing about it is saved. */
+export function newDocumentPage(
+  kind: DocumentKind,
+  { id, clientId }: { id: string; clientId: string }
+): DocumentPage {
+  return {
+    kind,
+    id,
+    clientId,
+    status: "draft",
+    versionNumber: 1,
+    summary: "Not saved yet",
+    savedAt: "",
+    sent: null,
+    replacedOn: null,
+    changes: [],
+    current: null,
+    draftId: null,
+    otherVersions: [],
+    isNew: true,
+  }
 }

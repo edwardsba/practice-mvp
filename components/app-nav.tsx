@@ -37,12 +37,12 @@ const dropdownMenus: NavDropdown[] = [
   {
     label: "Lists",
     items: [
-      { href: "/appointments", label: "All Appointments" },
-      { href: "/session-notes", label: "All Session Notes" },
-      { href: "/reports", label: "All Reports" },
-      { href: "/funding/claims", label: "All Claims" },
-      { href: "/funding/approvals", label: "All Funding Approvals" },
-      { href: "/contacts/organisations", label: "All Organisations" },
+      { href: "/appointments", label: "All appointments" },
+      { href: "/session-notes", label: "All session notes" },
+      { href: "/reports", label: "All reports" },
+      { href: "/funding/claims", label: "All claims" },
+      { href: "/funding/approvals", label: "All funding approvals" },
+      { href: "/contacts/organisations", label: "All organisations" },
     ],
     isActive: (pathname) =>
       pathname.startsWith("/appointments") ||
@@ -55,15 +55,15 @@ const dropdownMenus: NavDropdown[] = [
   {
     label: "Settings",
     items: [
-      { href: "/practice", label: "Practice Details" },
+      { href: "/practice", label: "Practice details" },
       { href: "/settings/professions", label: "Professions" },
-      { href: "/settings/appointment-types", label: "Appointment Types" },
-      { href: "/settings/email-templates", label: "Email Templates" },
-      { href: "/settings/email-variables", label: "Email Variables" },
-      { href: "/settings/report-types", label: "Report Types" },
+      { href: "/settings/appointment-types", label: "Appointment types" },
+      { href: "/settings/email-templates", label: "Email templates" },
+      { href: "/settings/email-variables", label: "Email variables" },
+      { href: "/settings/report-types", label: "Report types" },
       { href: "/settings/assessments", label: "Assessments" },
-      { href: "/funding/claim-types", label: "Claim Types" },
-      { href: "/funding/approval-types", label: "Funding Approval Types" },
+      { href: "/funding/claim-types", label: "Claim types" },
+      { href: "/funding/approval-types", label: "Funding approval types" },
     ],
     isActive: (pathname) =>
       pathname.startsWith("/practice") ||

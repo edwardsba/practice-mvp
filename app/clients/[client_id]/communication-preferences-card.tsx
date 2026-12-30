@@ -50,7 +50,7 @@ export function CommunicationPreferencesCard({
 
   return (
     <SectionCard
-      title="Communication Preferences"
+      title="Communication preferences"
       corner={
         <CardEditLink href={`/clients/${clientId}/edit?open=communication`} />
       }
@@ -82,7 +82,7 @@ export function CommunicationPreferencesCard({
           columns={[
             { id: "type", label: "Type", part: "name" },
             { id: "modality", label: "Modality", part: "fact" },
-            { id: "opted", label: "Opted Out", part: "fact" },
+            { id: "opted", label: "Opted out", part: "fact" },
           ]}
           items={communicationRows.map((row) => ({
             key: row.type,

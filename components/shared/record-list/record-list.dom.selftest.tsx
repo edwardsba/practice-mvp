@@ -343,7 +343,7 @@ async function main() {
       empty={emptyList("reporting requirements configured for this approval type", { yet: false })}
       columns={[
         { id: "session", label: "Session", part: "name" },
-        { id: "action", label: "Linked Report", part: "action" },
+        { id: "action", label: "Linked report", part: "action" },
       ]}
       items={[
         {
@@ -387,7 +387,7 @@ async function main() {
         { id: "time", label: "Time", part: "fact" },
         { id: "status", label: "Status", part: "status" },
         { id: "psq", label: "PSQ", part: "second-status" },
-        { id: "note", label: "Session Note", part: "second-status" },
+        { id: "note", label: "Session note", part: "second-status" },
       ]}
       items={[
         {
@@ -425,16 +425,16 @@ async function main() {
     assert.equal(line.querySelector("[data-slot], .inline-flex"), null)
   }
   assert.equal((cards.textContent ?? "").split("PSQ").length - 1, 1)
-  assert.equal((cards.textContent ?? "").split("Session Note").length - 1, 1)
+  assert.equal((cards.textContent ?? "").split("Session note").length - 1, 1)
   assert.match(cards.textContent ?? "", /PSQ/)
   assert.match(cards.textContent ?? "", /Completed/)
-  assert.match(cards.textContent ?? "", /Session Note/)
+  assert.match(cards.textContent ?? "", /Session note/)
   assert.match(cards.textContent ?? "", /Finalised/)
   const statusLines = [...cards.querySelectorAll("span.mt-1.flex")]
   assert.equal(statusLines.length, 2)
   assert.match(statusLines[0]?.textContent ?? "", /PSQ/)
   assert.match(statusLines[0]?.textContent ?? "", /Completed/)
-  assert.match(statusLines[1]?.textContent ?? "", /Session Note/)
+  assert.match(statusLines[1]?.textContent ?? "", /Session note/)
   assert.match(statusLines[1]?.textContent ?? "", /Finalised/)
   await close()
 

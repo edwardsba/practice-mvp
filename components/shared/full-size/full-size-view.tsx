@@ -9,7 +9,6 @@ import {
 } from "react"
 
 import { ButtonRow } from "@/components/shared/buttons"
-import { OneLineRowContext } from "@/components/shared/buttons/one-line-row-context"
 import { LayerBoundary, stopLayerSubmit } from "@/components/shared/layer-boundary"
 import { OverlayHeader } from "@/components/shared/overlay-header"
 import { useOverlayLayer } from "@/components/shared/overlay-stack"
@@ -18,7 +17,7 @@ import { resolveReturnFocusTarget } from "@/lib/ui/section-form-panel"
 /**
  * One full-size view for something that needs the whole screen (PN-1).
  * Title, ×, the content, and a ButtonRow at the bottom. The content gets the
- * room: on a phone the row is one line and the margins are slim. Focus stays inside,
+ * room: the margins are slim on a phone. Focus stays inside,
  * Escape closes it, and focus returns to what opened it.
  */
 export function FullSizeView({
@@ -113,9 +112,7 @@ export function FullSizeView({
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-1 sm:p-4">{children}</div>
       {footer || error ? (
         <div className="shrink-0 border-t px-4 py-2 sm:p-4">
-          <OneLineRowContext.Provider value>
-            {footer ?? <ButtonRow error={pending ? null : error} />}
-          </OneLineRowContext.Provider>
+          {footer ?? <ButtonRow error={pending ? null : error} />}
         </div>
       ) : null}
     </div>

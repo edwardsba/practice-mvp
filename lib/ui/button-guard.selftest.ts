@@ -276,12 +276,6 @@ const EXCEPTIONS: {
     reason: "Tappable start-assessment row (BT-11).",
   },
   {
-    path: "app/clients/[client_id]/client-summary-menu.tsx",
-    component: "ClientSummaryPanel",
-    classes: "w-full cursor-default text-left",
-    reason: "Dropdown menu item (BT-11).",
-  },
-  {
     path: "components/assessments/form/element-control.tsx",
     component: "ElementControl",
     classes: "inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-primary",
@@ -412,12 +406,6 @@ const EXCEPTIONS: {
     component: "ImportTrigger",
     classes: "buttonLook",
     reason: "Dialog trigger. The look comes from button-look.ts.",
-  },
-  {
-    path: "components/funding/claims-funding-page.tsx",
-    component: "AddMenuButton",
-    classes: "buttonLook",
-    reason: "Add menu trigger. The look comes from button-look.ts.",
   },
   {
     path: "components/shared/details/value-button.tsx",
@@ -944,7 +932,6 @@ const CORNER_PARTS = [
   "components/shared/document/document-corner.tsx",
   DOCUMENT_PREVIEW,
 ]
-const MORE_ACTIONS = "components/shared/buttons/more-actions.tsx"
 
 /** The words of a row's other ways to save (BT-12). Null when one can't be read. */
 function moreWords(parsed: ParsedSource, expr: ts.Expression): string[] | null {
@@ -1351,6 +1338,19 @@ export function checkButtonSource(rel: string, source: string): string[] {
       }
     }
 
+    // Blue words open something. They never add (BT-5, BT-7).
+    if (["Link", "a", "ValueLink", "CardCornerLink", "CardCornerButton"].includes(element.realName) && element.opening) {
+      if (writtenIn(element.opening).some((text) => /^(\+|Add\b|Create\b|New\b)/.test(text)) && !insideNamed(element.opening, "DropdownMenuItem") && !ADDS_ANOTHER_WAY.has(rel)) {
+        hits.push(`${rel}: adding without an add button`)
+      }
+    }
+
+    // A foot has a main button and one other (BT-13). Remove has its own line.
+    if (element.realName === "ButtonRow" && element.opening) {
+      const others = element.opening.attributes.properties.find((item) => ts.isJsxAttribute(item) && item.name.getText() === "secondary")
+      if (others && buttonsShown(others) > 1) hits.push(`${rel}: more than two buttons in a row`)
+    }
+
     if (element.realName === "Button") {
       const kind = attribute(element, "kind")
       if (kind.status !== "known") hits.push(`${rel}: kind the guard can't read`)
@@ -1364,8 +1364,7 @@ export function checkButtonSource(rel: string, source: string): string[] {
         hits.push(`${rel}: kind the guard can't read`)
       } else {
         const words = wordsOf(parsed, element.opening)
-        // MoreActions draws the words its row was given; they are read there.
-        if (words.status === "unknown" && rel !== MORE_ACTIONS) hits.push(`${rel}: words the guard can't read`)
+        if (words.status === "unknown") hits.push(`${rel}: words the guard can't read`)
         if (words.status === "known") {
           const kind = element.realName === "AddButton" ? "add" : attribute(element, "kind").status === "known"
             ? (attribute(element, "kind") as { status: "known"; value: string }).value
@@ -1485,6 +1484,39 @@ export function checkButtonSource(rel: string, source: string): string[] {
   hits.push(...repeatedGroupTitles(rel, parsed, elements))
 
   return [...new Set(hits)]
+}
+
+/** The one add that is still a corner button: it goes when there is one picker for organisations. */
+const ADDS_ANOTHER_WAY = new Set(["components/contacts/professional-form.tsx"])
+
+/** The words written straight inside an element, each side of a choice on its own. */
+function writtenIn(opening: ts.Node): string[] {
+  const words: string[] = []
+  const element = opening.parent
+  if (!ts.isJsxElement(element)) return words
+  for (const child of element.children) {
+    if (ts.isJsxText(child)) words.push(child.text.trim())
+    else if (ts.isJsxExpression(child)) {
+      visit(child, (node) => {
+        if (ts.isStringLiteralLike(node)) words.push(node.text.trim())
+      })
+    }
+  }
+  return words.filter(Boolean)
+}
+
+/** The most buttons this can draw at once: of a choice, the larger side. */
+function buttonsShown(node: ts.Node): number {
+  if (ts.isConditionalExpression(node)) {
+    return Math.max(buttonsShown(node.whenTrue), buttonsShown(node.whenFalse))
+  }
+  const itself =
+    (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && node.tagName.getText() === "Button" ? 1 : 0
+  let total = itself
+  node.forEachChild((child) => {
+    total += buttonsShown(child)
+  })
+  return total
 }
 
 function insideNamed(opening: ts.Node, name: string): boolean {
@@ -1714,6 +1746,13 @@ caught(`import { createElement } from "react"; export function Page() { return c
 caught(`export function Page() { return <div role="button">Go</div> }`, "hand-made")
 caught(`export function Page() { return <div className="w-1/2"><Button kind="main">Save</Button></div> }`, "wrapper")
 caught(`export function Page() { return <div><Button kind="main">Save</Button><Button kind="secondary">Cancel</Button></div> }`, "ButtonRow")
+caught(`import Link from "next/link"; export function Page() { return <Link href="/x">+ Referral</Link> }`, "adding without an add button")
+caught(`export function Page() { return <SectionCard title="Funding" corner={<CardCornerLink href="/x">Add funding approval</CardCornerLink>} /> }`, "adding without an add button")
+caught(`export function Page() { return <ButtonRow main={<Button kind="main">Save</Button>} secondary={<><Button kind="secondary">Cancel</Button><Button kind="secondary">Print</Button></>} /> }`, "more than two buttons")
+assert.deepEqual(
+  checkButtonSource("app/ok/page.tsx", `export function Page() { return <ButtonRow main={<Button kind="main">Save</Button>} secondary={x ? <Button kind="secondary">Cancel</Button> : <Button kind="secondary">Back</Button>} /> }`),
+  []
+)
 caught(`function Pair() { return <><Button kind="main">Save</Button><Button kind="secondary">Cancel</Button></> } export function Page() { return <div><Pair /></div> }`, "ButtonRow")
 caught(`function MainBit() { return <Button kind="main">Save</Button> } function OtherBit() { return <Button kind="secondary">Cancel</Button> } export function Page() { return <div><MainBit /><OtherBit /></div> }`, "ButtonRow")
 caught(`export function Page() { return <ButtonRow main={<Button kind="main">Save</Button>} secondary={<Button kind="main">Also</Button>} /> }`, "two main")

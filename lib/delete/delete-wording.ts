@@ -17,3 +17,12 @@ export const CLIENT_REPORTS_CONFIRM =
 
 export const APPOINTMENT_ATTACHED_CONFIRM =
   "Extra confirmation required: this appointment has clinical data attached."
+
+/** Deleting a draft never sounds as if the document goes (DP-11). */
+export const DELETE_DRAFT = "Delete draft"
+
+export function deletesDraft(stays: { versionNumber: number } | null): string {
+  return stays
+    ? `This deletes the draft. Version ${stays.versionNumber} stays in use.`
+    : "This deletes the draft. No version of it has been finalised."
+}

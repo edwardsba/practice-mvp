@@ -97,8 +97,8 @@ export default async function AppointmentTypeDetailPage({
               { id: "fee", label: "Fee", part: "fact" },
               { id: "tax", label: "Tax", part: "fact" },
               { id: "total", label: "Total", part: "fact" },
-              { id: "start", label: "Start Date", part: "name" },
-              { id: "end", label: "End Date", part: "fact", labelled: true },
+              { id: "start", label: "Start date", part: "name" },
+              { id: "end", label: "End date", part: "fact", labelled: true },
               { id: "status", label: "Status", part: "status" },
             ]}
             items={type.fees.map((fee) => ({

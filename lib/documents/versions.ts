@@ -9,6 +9,7 @@ import {
   treatmentPlans,
 } from "@/db/schema"
 import { db } from "@/lib/db"
+import { isUuid } from "@/lib/is-uuid"
 
 export type DocumentTx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -123,6 +124,8 @@ export const VERSIONED = {
 
 export type VersionedKind = keyof typeof VERSIONED
 
+export const isVersionedKind = (kind: string): kind is VersionedKind => kind in VERSIONED
+
 function picked(columns: Columns) {
   return {
     id: columns.id,
@@ -140,8 +143,6 @@ function picked(columns: Columns) {
 
 type Reader = Pick<typeof db, "select">
 
-const isRecordId = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
-
 /** A draft hasn't been saved since it was opened. The database keeps finer time than the app. */
 export const savedAtIs = (column: PgColumn, savedAt: Date | string) =>
   eq(sql`date_trunc('milliseconds', ${column})`, new Date(savedAt))
@@ -152,7 +153,7 @@ export async function findVersion(
   practiceId: string,
   reader: Reader = db
 ): Promise<VersionRow | null> {
-  if (!isRecordId(id)) return null
+  if (!isUuid(id)) return null
   const columns: Columns = VERSIONED[kind]
   const [row] = await reader
     .select(picked(columns))
@@ -210,6 +211,17 @@ export function currentOf(kind: VersionedKind, versions: VersionRow[]): VersionR
   const finalised = versions.filter((version) => !isDraft(version))
   const linked = "previousVersionId" in VERSIONED[kind]
   return finalised.find((version) => version.current) ?? (linked ? (finalised.at(-1) ?? null) : null)
+}
+
+/** The version of the same document that is in use, or null when none is finalised. */
+export async function versionInUse(
+  kind: VersionedKind,
+  version: Pick<VersionRow, "id" | "clientId">,
+  practiceId: string,
+  reader: Reader = db
+): Promise<{ id: string; versionNumber: number } | null> {
+  const current = currentOf(kind, await loadVersions(kind, version, practiceId, reader))
+  return current ? { id: current.id, versionNumber: current.versionNumber } : null
 }
 
 export function draftOf(versions: VersionRow[]): VersionRow | null {

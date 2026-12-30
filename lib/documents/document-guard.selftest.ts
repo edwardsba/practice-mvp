@@ -90,6 +90,7 @@ const WRITERS: Record<string, "saves a draft" | "finalises, hides or links"> = {
   "app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions.ts": "saves a draft",
   "lib/reports/commit.ts": "saves a draft",
   "lib/documents/plan-draft.ts": "saves a draft",
+  "lib/session-notes/start-note.ts": "saves a draft",
   "lib/documents/start-version.ts": "finalises, hides or links",
   "lib/documents/documents.ts": "finalises, hides or links",
   "lib/documents/versions.ts": "finalises, hides or links",

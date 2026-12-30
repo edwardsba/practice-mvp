@@ -47,7 +47,7 @@ export function sessionNoteScoreTables(note: SessionNoteScores): {
         { label: "Assessment", share: 90 },
         55,
         { label: "Rating", share: 210 },
-        { label: "Functional Impairment", share: 140 }
+        { label: "Functional impairment", share: 140 }
       ),
       rows: note.assessments
         .filter((result) => result.assessmentResultId)
@@ -84,7 +84,7 @@ export function sessionNoteScoreTables(note: SessionNoteScores): {
     },
     btp: {
       title: null,
-      columns: columns({ label: "Behavioural Target", share: 245 }, 100, {
+      columns: columns({ label: "Behavioural target", share: 245 }, 100, {
         label: "Rating",
         share: 150,
       }),
@@ -102,7 +102,7 @@ export function sessionNoteScoreTables(note: SessionNoteScores): {
       ? {
           title: null,
           columns: columns({ label: "Assessment", share: 165 }, 165, {
-            label: "Risk Level",
+            label: "Risk level",
             share: 165,
           }),
           rows: [

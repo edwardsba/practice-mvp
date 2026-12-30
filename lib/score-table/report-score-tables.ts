@@ -25,7 +25,7 @@ const DATE_AND_SCORE: readonly ScoreTableColumn[] = [
 const MOOD_COLUMNS: readonly ScoreTableColumn[] = [
   ...DATE_AND_SCORE,
   { label: "Severity", share: 200 },
-  { label: "Functional Impairment", share: 135 },
+  { label: "Functional impairment", share: 135 },
 ]
 
 function outcomeColumns(label: string): readonly ScoreTableColumn[] {
@@ -93,7 +93,7 @@ export function reportScoreTables(snapshot: ReportSnapshot): ReportScoreTables {
   const assist: ScoreTableData = {
     title:
       "Alcohol, Smoking and Substance Involvement Screening Test (ASSIST) results",
-    columns: outcomeColumns("Risk Level"),
+    columns: outcomeColumns("Risk level"),
     rows: resultRows(getAssistResultsFromSnapshot(snapshot), (result) => [
       result.severity,
     ]),

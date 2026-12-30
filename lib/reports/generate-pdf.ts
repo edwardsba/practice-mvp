@@ -85,7 +85,7 @@ function assessmentData(pdf: Pdf, snapshot: ReportSnapshot) {
   const { mood, asq, btp } = reportScoreTables(snapshot)
   const tables = [...mood, asq, ...btp]
   if (!hasRows(tables)) return
-  pdf.heading("Assessment Data")
+  pdf.heading("Assessment data")
   tablesWithRows(pdf, tables)
 }
 

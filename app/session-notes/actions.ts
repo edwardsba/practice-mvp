@@ -7,11 +7,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { sessionNotes } from "@/db/schema"
-import { loadAppointmentForPractice } from "@/lib/appointments/load"
 import { alreadyFinalised, changedSinceOpened, couldNot, enter } from "@/lib/ui/message-words"
-import {
-  todayDateString,
-} from "@/lib/appointments/format"
 import {
   loadPreSessionBatteryAppointmentRow,
   sendPreSessionBatteryForAppointment,
@@ -20,72 +16,35 @@ import {
 import { requirePractitionerContext } from "@/lib/auth"
 import { saveIntoDraft, type WrittenOn } from "@/lib/documents/start-version"
 import { db } from "@/lib/db"
-import { runDelete } from "@/lib/delete/run-delete"
+import { deleteDraft } from "@/lib/delete/delete-draft"
 import { documentPdfHref } from "@/lib/documents/kinds"
-import {
-  loadSessionNoteForPractice,
-} from "@/lib/session-notes/load"
-import { verifyClientInPractice } from "@/lib/treatment-plans/load"
+import { isUuid } from "@/lib/is-uuid"
+import { saveTogether } from "@/lib/save-together"
+import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
+import type { NewNote } from "@/lib/session-notes/new-note"
+import { startSessionNote } from "@/lib/session-notes/start-note"
 
-export async function createDraftSessionNote(
-  clientId: string,
-  appointmentId: string | null
-) {
+/**
+ * The first save of a new note creates it, with its words, in one step (DP-12). A save
+ * that is tried again, because a phone lost the answer, finds the note it made.
+ */
+export async function saveNewSessionNote(
+  start: NewNote,
+  notes: string,
+  known: string[]
+): Promise<UpdateSessionNoteNotesState> {
   const context = await requirePractitionerContext()
-
-  const client = await verifyClientInPractice(clientId, context.practiceId)
-  if (!client) {
-    throw new UserMessage("Client not found.")
+  if (!isUuid(start.id)) return { error: couldNot("save", "the notes") }
+  let created: boolean
+  try {
+    created = await saveTogether((tx) => startSessionNote(tx, context, start, notes.trim() || null))
+  } catch (error) {
+    return { error: messageForUser(error, couldNot("save", "the notes")) }
   }
-
-  let sessionDate = todayDateString()
-  let sessionTime: string | null = null
-
-  if (appointmentId) {
-    const appointment = await loadAppointmentForPractice(
-      appointmentId,
-      context.practiceId
-    )
-    if (!appointment || appointment.clientId !== clientId) {
-      throw new UserMessage("Appointment not found for this client.")
-    }
-    sessionDate = appointment.appointmentDate
-    sessionTime = appointment.appointmentTime
-  }
-
-  let sessionNoteId: string
-
-  await db.transaction(async (tx) => {
-    const [note] = await tx
-      .insert(sessionNotes)
-      .values({
-        clientId,
-        practiceId: context.practiceId,
-        practitionerProfileId: context.practitionerProfileId,
-        appointmentId,
-        sessionDate,
-        sessionTime,
-        practitionerNotes: null,
-        status: "draft",
-      })
-      .returning({ sessionNoteId: sessionNotes.sessionNoteId })
-
-    sessionNoteId = note.sessionNoteId
-
-    await recordAudit(tx, {
-      practiceId: context.practiceId,
-      userId: context.userId,
-      clientId,
-      eventType: "session_note.created",
-      entityType: "session_note",
-      entityId: note.sessionNoteId,
-    })
-  })
-
-  revalidatePath("/session-notes")
-  revalidatePath(`/clients/${clientId}`)
-  // NV-4: New → Save shows the new record.
-  redirect(`/session-notes/${sessionNoteId!}`)
+  if (!created) return updateSessionNoteNotes({ id: start.id, starts: false }, notes, known)
+  revalidatePath("/session-notes", "layout")
+  revalidatePath(`/clients/${start.clientId}`, "layout")
+  return { id: start.id }
 }
 
 export type UpdateSessionNoteNotesState = {
@@ -262,22 +221,5 @@ export async function deleteSessionNote(
   sessionNoteId: string,
   practiceId: string
 ): Promise<{ success?: boolean; error?: string; blockedReason?: string }> {
-  const result = await runDelete({
-    kind: "session_note",
-    id: sessionNoteId,
-    practiceId,
-    unable: couldNot("delete", "the session note"),
-  })
-  if (result.blockedReason) return { blockedReason: result.blockedReason }
-  if (!result.success) {
-    return { error: result.error ?? couldNot("delete", "the session note") }
-  }
-
-  revalidatePath("/session-notes")
-  if (result.clientId) {
-    revalidatePath(`/clients/${result.clientId}`)
-    revalidatePath(`/clients/${result.clientId}/session-notes`)
-    redirect(`/clients/${result.clientId}`)
-  }
-  redirect("/session-notes")
+  return deleteDraft("session_note", sessionNoteId, practiceId)
 }

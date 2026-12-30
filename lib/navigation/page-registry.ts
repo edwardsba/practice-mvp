@@ -112,6 +112,7 @@ export type PageRegistryKey =
   | "/funding/approval-types/[type_id]"
   | "/appointments/new"
   | "/appointments/[appointment_id]/edit"
+  | "/clients/[client_id]/session-notes/new"
   | "/clients/[client_id]/reports/new"
   | "/clients/[client_id]/reports/[report_id]/edit"
   | "/clients/[client_id]/treatment-plan/new"
@@ -826,6 +827,20 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
       ),
     }),
     ownLabel: () => "edit appointment",
+  },
+  "/clients/[client_id]/session-notes/new": {
+    route: "/clients/[client_id]/session-notes/new",
+    type: "document:write",
+    formMode: "new",
+    family: clientFamily,
+    defaultParent: (data) => {
+      const clientId = requireClientId(data)
+      return {
+        href: `/clients/${clientId}/session-notes`,
+        label: backLabel("session notes"),
+      }
+    },
+    ownLabel: () => "new session note",
   },
   "/clients/[client_id]/reports/new": {
     route: "/clients/[client_id]/reports/new",

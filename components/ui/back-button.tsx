@@ -1,19 +1,14 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter, usePathname, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import {
   Suspense,
   startTransition,
   useEffect,
   useState,
-  type MouseEvent,
 } from "react"
 
-import {
-  ConfirmDialog,
-  discardChangesCopy,
-} from "@/components/ui/confirm-dialog"
 import { backButtonLook } from "@/lib/ui/button-look"
 import {
   getDefaultParent,
@@ -35,12 +30,6 @@ import {
 export type BackButtonProps = {
   page: PageRegistryKey
   data?: PageNavData
-  /** When set, Back asks "Discard changes?" first if true (NV-4, PN-4). */
-  isDirty?: boolean
-  /** Custom dialog title (defaults to "Discard changes?"). */
-  discardTitle?: string
-  /** Custom sentence for the discard dialog (defaults to generic copy). */
-  discardDescription?: string
   /** Identifying query keys to keep on the page href (e.g. clientId). */
   identifyingSearchKeys?: string[]
 }
@@ -65,9 +54,6 @@ function pageHrefFromLocation(
 export function BackButton({
   page,
   data = {},
-  isDirty = false,
-  discardTitle,
-  discardDescription,
   identifyingSearchKeys,
 }: BackButtonProps) {
   const entry = getPageEntry(page)
@@ -90,9 +76,6 @@ export function BackButton({
         page={page}
         data={data}
         defaultParent={defaultParent}
-        isDirty={isDirty}
-        discardTitle={discardTitle}
-        discardDescription={discardDescription}
         identifyingSearchKeys={identifyingSearchKeys}
       />
     </Suspense>
@@ -103,25 +86,16 @@ function BackButtonInner({
   page,
   data,
   defaultParent,
-  isDirty,
-  discardTitle,
-  discardDescription,
   identifyingSearchKeys,
 }: {
   page: PageRegistryKey
   data: PageNavData
   defaultParent: NavTarget
-  isDirty: boolean
-  discardTitle?: string
-  discardDescription?: string
   identifyingSearchKeys?: string[]
 }) {
-  const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const [target, setTarget] = useState<NavTarget>(defaultParent)
-  const [discardOpen, setDiscardOpen] = useState(false)
-  const [pendingHref, setPendingHref] = useState<string | null>(null)
 
   const dataKey = JSON.stringify(data)
   const defaultKey = `${defaultParent.href}|${defaultParent.label}`
@@ -145,37 +119,10 @@ function BackButtonInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional stable deps
   }, [page, dataKey, defaultKey, pathname, searchParams, identifyingSearchKeys])
 
-  function onClick(event: MouseEvent<HTMLAnchorElement>) {
-    if (!isDirty) return
-    event.preventDefault()
-    setPendingHref(target.href)
-    setDiscardOpen(true)
-  }
-
-  const copy = discardChangesCopy()
-
   return (
-    <>
-      <Link href={target.href} onClick={onClick} className={backButtonLook}>
-        {target.label}
-      </Link>
-      <ConfirmDialog
-        open={discardOpen}
-        onOpenChange={(next) => {
-          setDiscardOpen(next)
-          if (!next) setPendingHref(null)
-        }}
-        title={discardTitle ?? copy.title}
-        description={discardDescription ?? copy.description}
-        confirmLabel="Discard"
-        cancelLabel="Keep editing"
-        onConfirm={() => {
-          const href = pendingHref ?? target.href
-          setPendingHref(null)
-          router.push(href)
-        }}
-      />
-    </>
+    <Link href={target.href} className={backButtonLook}>
+      {target.label}
+    </Link>
   )
 }
 

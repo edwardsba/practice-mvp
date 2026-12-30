@@ -2,12 +2,18 @@
 
 import {
   forwardRef,
+  useEffect,
+  useImperativeHandle,
   useRef,
   useTransition,
   type FormEvent,
   type FormHTMLAttributes,
   type ReactNode,
+  type RefObject,
 } from "react"
+
+import { useUnsaved } from "@/components/shared/leaving"
+import { useSidePanelDismiss } from "@/components/shared/side-panel-dismiss"
 
 type FormAction = (formData: FormData) => void | Promise<unknown>
 
@@ -33,6 +39,37 @@ function intentOf(submitter: HTMLElement | null): string | null {
   return submitter.name === SAVE_FORM_INTENT ? submitter.value : null
 }
 
+/** Everything a form would save, as one piece of text. */
+function filledIn(form: HTMLFormElement): string {
+  return JSON.stringify(
+    [...formDataFrom(form, null).entries()].map(([name, value]) =>
+      typeof value === "string" ? [name, value] : [name, value.name, value.size]
+    )
+  )
+}
+
+/**
+ * Whether leaving would lose something typed in this form (FM-17). What it held is
+ * noted at the first tap or key, after the page has finished filling it in.
+ */
+function useFormUnsaved(formRef: RefObject<HTMLFormElement | null>, on: boolean) {
+  const before = useRef<string | null>(null)
+  useEffect(() => {
+    if (!on) return
+    function note() {
+      if (formRef.current && before.current === null) before.current = filledIn(formRef.current)
+    }
+    const events = ["pointerdown", "keydown", "beforeinput", "focusin"] as const
+    for (const event of events) document.addEventListener(event, note, true)
+    return () => {
+      for (const event of events) document.removeEventListener(event, note, true)
+    }
+  }, [formRef, on])
+  useUnsaved(
+    () => on && formRef.current !== null && before.current !== null && filledIn(formRef.current) !== before.current
+  )
+}
+
 /**
  * The one form that saves (FM-8). It submits without React's automatic reset,
  * so a failed save keeps every answer. The pressed button's name and value
@@ -51,6 +88,11 @@ export const SaveForm = forwardRef<
 >(function SaveForm({ action, actions, onSubmit, children, ...rest }, ref) {
   const [, startTransition] = useTransition()
   const busy = useRef(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  useImperativeHandle(ref, () => formRef.current as HTMLFormElement)
+  // In a side panel, the panel knows what has changed, and asks.
+  const inPanel = useSidePanelDismiss() !== null
+  useFormUnsaved(formRef, !inPanel)
 
   async function run(
     event: FormEvent<HTMLFormElement>,
@@ -103,7 +145,7 @@ export const SaveForm = forwardRef<
   }
 
   return (
-    <form {...rest} ref={ref} onSubmit={handleSubmit}>
+    <form {...rest} ref={formRef} onSubmit={handleSubmit}>
       {children}
     </form>
   )

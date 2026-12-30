@@ -3,7 +3,7 @@
 import { and, eq } from "drizzle-orm"
 import { redirect } from "next/navigation"
 
-import { enter, questionsNeedAnswer } from "@/lib/ui/message-words"
+import { couldNot, enter, questionsNeedAnswer } from "@/lib/ui/message-words"
 import {
   assessmentInstances,
   assessmentResults,
@@ -36,6 +36,9 @@ import { SUBMIT_SIGNED_OUT_MESSAGE } from "@/lib/assessments/submit-error-copy"
 import { practiceLocalToUtc } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
+import type { NewNote } from "@/lib/session-notes/new-note"
+import { startSessionNote } from "@/lib/session-notes/start-note"
+import { messageForUser, UserMessage } from "@/lib/ui/user-message"
 
 /**
  * Score when scoring_enabled is true, or for mse (scoring_enabled false but
@@ -130,6 +133,8 @@ function sharedFormGate(definition: {
 export async function saveNewPractitionerAssessment(
   clientId: string,
   assessmentCode: string,
+  /** Started from a note that isn't saved yet: this creates it (DP-12). */
+  newNote: NewNote | null,
   _prev: SavePractitionerAssessmentState,
   formData: FormData
 ): Promise<SavePractitionerAssessmentState> {
@@ -144,20 +149,25 @@ export async function saveNewPractitionerAssessment(
 
   const sessionNoteIdRaw = String(formData.get("session_note_id") ?? "").trim()
   let sessionNoteId = sessionNoteIdRaw || null
+  let noteSaved = false
   if (sessionNoteId) {
     const note = await loadSessionNoteForPractice(
       sessionNoteId,
       context.practiceId
     )
-    if (!note || note.clientId !== clientId) {
+    const starts = !note && newNote?.id === sessionNoteId && newNote.clientId === clientId
+    if (!starts && note?.clientId !== clientId) {
       return { error: "Session note not found for this client." }
     }
     // The note may have a newer version by the time this is saved.
-    sessionNoteId = await versionToWorkOn(
-      "session_note",
-      { id: note.sessionNoteId, clientId },
-      context.practiceId
-    )
+    if (note) {
+      noteSaved = true
+      sessionNoteId = await versionToWorkOn(
+        "session_note",
+        { id: note.sessionNoteId, clientId },
+        context.practiceId
+      )
+    }
   }
 
   const definition = await loadFormDefinitionByCode(assessmentCode)
@@ -191,22 +201,33 @@ export async function saveNewPractitionerAssessment(
 
   let resultId: string | null = null
 
-  await db.transaction(async (tx) => {
-    const saved = await persistNewPractitionerAssessmentInTx(tx, {
-      definition,
-      clientId,
-      practiceId: context.practiceId,
-      practitionerProfileId: context.practitionerProfileId,
-      userId: context.userId,
-      sessionNoteId,
-      assessmentDate,
-      rows,
-      scored,
-      now,
+  const startsNote = Boolean(newNote) && newNote?.id === sessionNoteId && !noteSaved
+  try {
+    await db.transaction(async (tx) => {
+      if (newNote && startsNote && !(await startSessionNote(tx, context, newNote, null))) {
+        throw new UserMessage("Session note not found for this client.")
+      }
+      const saved = await persistNewPractitionerAssessmentInTx(tx, {
+        definition,
+        clientId,
+        practiceId: context.practiceId,
+        practitionerProfileId: context.practitionerProfileId,
+        userId: context.userId,
+        sessionNoteId,
+        assessmentDate,
+        rows,
+        scored,
+        now,
+      })
+      resultId = saved.assessmentResultId
     })
-    resultId = saved.assessmentResultId
-  })
+  } catch (error) {
+    if (error instanceof UserMessage) return { error: messageForUser(error, couldNot("save", "the assessment")) }
+    throw error
+  }
 
+  // The note it was started from is saved now, and still to be written.
+  if (startsNote) redirect(`/session-notes/${sessionNoteId}`)
   // NV-4: New → Save shows the new record (result).
   if (!resultId) {
     redirect(`/clients/${clientId}/assessments`)

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom"
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react"
 
 import { Button, IconButton } from "@/components/shared/buttons"
+import { besideLook } from "@/lib/ui/button-look"
 import { MonthGrid } from "@/components/shared/date-fields/month-grid"
 import { placePicker, type PickerPlace } from "@/components/shared/date-fields/picker-place"
 import { useOverlayLayer } from "@/components/shared/overlay-stack"
@@ -341,7 +342,7 @@ export function DatePicker({
       }}
     >
       <div className="flex flex-col">
-        <div className="flex min-h-11 items-center justify-between gap-2">
+        <div className={`flex min-h-11 items-center justify-between gap-2 ${besideLook}`}>
           <span id={headingId} className="sr-only">
             {formatMonth(month)}
           </span>
@@ -417,7 +418,7 @@ export function DatePicker({
           )}
         </div>
 
-        <div className="flex min-h-11 items-center justify-between gap-2">
+        <div className={`flex min-h-11 items-center justify-between gap-2 ${besideLook}`}>
           {isAllowed(today) ? (
             <Button kind="secondary" onClick={() => onPick(today)}>
               Today

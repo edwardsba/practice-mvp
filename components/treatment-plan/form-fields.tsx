@@ -211,7 +211,7 @@ export function SmartGoalsFields({
   return (
     <ListField
       id="smart_goals"
-      label="SMART Goals"
+      label="SMART goals"
       name="smart_goals"
       values={items}
       onChange={setItems}

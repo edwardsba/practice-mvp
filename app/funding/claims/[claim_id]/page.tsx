@@ -3,7 +3,8 @@ import { notFound } from "next/navigation"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { CardCornerLink, CardEditLink } from "@/components/shared/card-corner"
+import { AddButton } from "@/components/shared/buttons"
+import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import { emptyList } from "@/lib/ui/message-words"
 import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
@@ -148,11 +149,6 @@ export default async function ClaimDetailPage({
 
         <SectionCard
           title="Funding approvals"
-          corner={
-            <CardCornerLink href={`/funding/approvals/new?claimId=${claimId}`}>
-              Add funding approval
-            </CardCornerLink>
-          }
         >
           <RecordList
             page="/funding/claims/[claim_id]"
@@ -180,6 +176,7 @@ export default async function ClaimDetailPage({
               },
             }))}
           />
+          <AddButton href={`/funding/approvals/new?claimId=${claimId}`}>+ Add funding approval</AddButton>
         </SectionCard>
 
         <SectionCard title="Appointments">

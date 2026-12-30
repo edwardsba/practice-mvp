@@ -1,8 +1,6 @@
 "use client"
 
-import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SidePanelFooter } from "@/components/shared/side-panel"
-import { SAVING } from "@/lib/ui/message-words"
 
 /**
  * Shared Cancel / Save footer for relationship person and draft forms.
@@ -35,53 +33,5 @@ export function RelationshipEditFooter({
       onSave={onSave}
       error={error}
     />
-  )
-}
-
-/** Interview section footer: Discard + Save. */
-export function RelationshipSectionFooter({
-  unsavedCount,
-  saving = false,
-  onDiscard,
-  onSave,
-}: {
-  unsavedCount: number
-  saving?: boolean
-  onDiscard: () => void
-  onSave: () => void
-}) {
-  return (
-    <div className="space-y-2 border-t pt-3">
-      {unsavedCount > 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {unsavedCount} unsaved change{unsavedCount === 1 ? "" : "s"}
-        </p>
-      ) : null}
-      <ButtonRow
-        pending={saving}
-        main={
-          <Button
-            kind="main"
-            type="button"
-            disabled={unsavedCount === 0}
-            pending={saving}
-            pendingWords={SAVING}
-            onClick={onSave}
-          >
-            Save
-          </Button>
-        }
-        secondary={
-          <Button
-            kind="secondary"
-            type="button"
-            disabled={unsavedCount === 0}
-            onClick={onDiscard}
-          >
-            Discard
-          </Button>
-        }
-      />
-    </div>
   )
 }

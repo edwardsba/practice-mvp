@@ -9,7 +9,7 @@ import { commitCrisisPlanDraft } from "@/lib/crisis-plans/commit"
 import { verifyClientInPractice } from "@/lib/crisis-plans/load"
 import { parseCrisisPlanFormData } from "@/lib/crisis-plans/parse-form"
 import type { CrisisPlanFormValues } from "@/lib/crisis-plans/types"
-import { runDelete } from "@/lib/delete/run-delete"
+import { deleteDraft } from "@/lib/delete/delete-draft"
 import { documentHref } from "@/lib/documents/kinds"
 import { couldNot } from "@/lib/ui/message-words"
 import { messageForUser } from "@/lib/ui/user-message"
@@ -60,20 +60,5 @@ export async function deleteCrisisPlan(
   crisisPlanId: string,
   practiceId: string
 ): Promise<{ success?: boolean; error?: string; blockedReason?: string }> {
-  const result = await runDelete({
-    kind: "crisis_plan",
-    id: crisisPlanId,
-    practiceId,
-    unable: couldNot("delete", "the crisis plan"),
-  })
-  if (result.blockedReason) return { blockedReason: result.blockedReason }
-  if (!result.success) {
-    return { error: result.error ?? couldNot("delete", "the crisis plan") }
-  }
-
-  if (result.clientId) {
-    revalidatePath(`/clients/${result.clientId}`)
-    redirect(`/clients/${result.clientId}`)
-  }
-  redirect("/clients")
+  return deleteDraft("crisis_plan", crisisPlanId, practiceId)
 }

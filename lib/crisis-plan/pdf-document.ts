@@ -8,7 +8,7 @@ export function generateCrisisPlanPdf(
   draft = false
 ): Promise<Buffer> {
   const about: PdfAbout = {
-    title: "Crisis Plan",
+    title: "Crisis plan",
     draft,
     clientName: data.clientName,
     details: [{ label: "Date of plan", value: data.dateOfPlan }],
@@ -16,7 +16,7 @@ export function generateCrisisPlanPdf(
   }
 
   return makePdf(about, (pdf) => {
-    pdf.heading("Emergency Contacts")
+    pdf.heading("Emergency contacts")
     pdf.table({
       title: null,
       columns: [
@@ -37,22 +37,22 @@ export function generateCrisisPlanPdf(
       empty: "No emergency contacts listed.",
     })
 
-    pdf.heading("Emergency Numbers")
+    pdf.heading("Emergency numbers")
     pdf.list(data.emergencyNumbers)
 
-    pdf.heading("Doing Well / Staying Well")
+    pdf.heading("Doing well / Staying well")
     pdf.sideBySide(
       { title: "Signs that I am doing well", items: data.doingWell },
       { title: "Things I need to do to stay well", items: data.stayWell }
     )
 
-    pdf.heading("Becoming Unwell / Getting Better")
+    pdf.heading("Becoming unwell / Getting better")
     pdf.sideBySide(
       { title: "Signs that I am becoming unwell", items: data.becomingUnwell },
       { title: "Things I need to do to get better", items: data.getBetter }
     )
 
-    pdf.heading("Unwell / Crisis Response")
+    pdf.heading("Unwell / Crisis response")
     pdf.sideBySide(
       { title: "Signs that I am unwell or in crisis", items: data.unwell },
       { title: "Things to do when I am unwell", items: data.crisisResponse }

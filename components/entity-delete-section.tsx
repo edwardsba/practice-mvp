@@ -71,6 +71,7 @@ export function EntityDeleteSection({
     <DeleteConfirmationButton
       entityName={entityName}
       blockedReason={status.blockedReason}
+      draftOf={status.draftOf}
       onDelete={onDelete}
     />
   )

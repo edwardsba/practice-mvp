@@ -55,7 +55,7 @@ export function SessionNoteDocument({
 
   return (
     <article className={`session-note-document mx-auto max-w-3xl ${documentPaperClass} text-foreground`}>
-      <h2 className="text-lg font-bold">Confidential Session Note</h2>
+      <h2 className="text-lg font-bold">Confidential session note</h2>
 
       <div className="session-note-meta text-sm">
         <p>
@@ -70,15 +70,15 @@ export function SessionNoteDocument({
 
       {mseSentence ? (
         <>
-          <h3 className="session-note-label">Mental Status Examination</h3>
+          <h3 className="session-note-label">Mental status examination</h3>
           <p className="text-sm leading-relaxed">{mseSentence}</p>
         </>
       ) : null}
 
-      <h3 className="session-note-label">Mood Assessment</h3>
+      <h3 className="session-note-label">Mood assessment</h3>
       <ScoreTable table={tables.mood} />
 
-      <h3 className="session-note-label">Risk Assessment</h3>
+      <h3 className="session-note-label">Risk assessment</h3>
       <ScoreTable table={tables.asq} />
       <p className="text-sm">
         Current crisis plan:{" "}
@@ -87,7 +87,7 @@ export function SessionNoteDocument({
           : "—"}
       </p>
 
-      <h3 className="session-note-label">Treatment Plan Progress</h3>
+      <h3 className="session-note-label">Treatment plan progress</h3>
       <p className="text-sm">
         Therapeutic target: {therapeuticTarget || "No treatment plan"}
       </p>
@@ -100,7 +100,7 @@ export function SessionNoteDocument({
       </p>
 
       <p className="text-sm">
-        <span className="italic">Next Appointment</span>{" "}
+        <span className="italic">Next appointment</span>{" "}
         {nextAppointment?.label ?? "No upcoming appointment"}
       </p>
 

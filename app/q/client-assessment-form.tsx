@@ -12,6 +12,7 @@ import { AssessmentFormCore } from "@/components/assessments/form/assessment-for
 import { AssessmentHeader } from "@/components/assessments/form/assessment-header"
 import { AssessmentInstructions } from "@/components/assessments/form/assessment-instructions"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { useUnsaved } from "@/components/shared/leaving"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import type { ClientFormAgreement } from "@/lib/assessments/load-client-form"
 import type { BatteryNavContext } from "@/lib/assessments/battery-nav"
@@ -140,15 +141,7 @@ export function ClientAssessmentForm({
     dirtyRef.current = dirty
   }, [dirty])
 
-  useEffect(() => {
-    function onBeforeUnload(event: BeforeUnloadEvent) {
-      if (!dirtyRef.current) return
-      event.preventDefault()
-      event.returnValue = ""
-    }
-    window.addEventListener("beforeunload", onBeforeUnload)
-    return () => window.removeEventListener("beforeunload", onBeforeUnload)
-  }, [])
+  useUnsaved(() => dirtyRef.current)
 
   const questionNumbers = useMemo(
     () => assignQuestionNumbers(elements, visibleElementKeys(elements, answers)),

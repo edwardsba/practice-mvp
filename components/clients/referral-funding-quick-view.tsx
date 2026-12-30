@@ -2,12 +2,14 @@
 
 import { emptyList } from "@/lib/ui/message-words"
 
+import { AddMenu } from "@/components/shared/buttons"
 import { EmptyLine } from "@/components/shared/messages"
 
 import Link from "next/link"
 
 import { Badge } from "@/components/ui/badge"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { fundingToAdd } from "@/lib/funding/add-funding"
 import type { QuickViewLine } from "@/lib/funding/claims-page"
 import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
 import { attentionStatusBadgeClass } from "@/lib/ui/status-colours"
@@ -32,15 +34,8 @@ export function ReferralFundingQuickView({
   if (lines.length === 1 && lines[0]?.kind === "empty") {
     return (
       <div className="space-y-2">
-        <div className="flex min-h-11 items-center justify-between gap-3 text-sm">
-          <EmptyLine>{emptyList("referrals or funding recorded", { yet: false })}</EmptyLine>
-          <Link
-            href={claimsHref}
-            className="shrink-0 font-medium text-primary hover:underline"
-          >
-            Add ›
-          </Link>
-        </div>
+        <EmptyLine>{emptyList("referrals or funding recorded", { yet: false })}</EmptyLine>
+        <AddMenu choices={fundingToAdd(clientId, claimsHref)} />
         {footer}
       </div>
     )

@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation"
 import { and, eq } from "drizzle-orm"
 
-import { createDraftSessionNote } from "@/app/session-notes/actions"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
@@ -13,6 +12,7 @@ import { db } from "@/lib/db"
 import { emptyList } from "@/lib/ui/message-words"
 import { asqListStatus, psqListStatus } from "@/lib/session-notes/format"
 import { loadSessionNotesForPractice } from "@/lib/session-notes/load"
+import { newSessionNoteHref } from "@/lib/session-notes/new-note-href"
 import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
@@ -62,9 +62,7 @@ export default async function ClientSessionNotesPage({
           title={clientName}
           summary={`${notes.length} session note${notes.length === 1 ? "" : "s"}`}
           action={
-            <form action={createDraftSessionNote.bind(null, clientId, null)}>
-              <ButtonRow main={<Button kind="main" type="submit">+ Add session note</Button>} />
-            </form>
+            <ButtonRow main={<Button kind="main" href={newSessionNoteHref(clientId)}>+ Add session note</Button>} />
           }
         />
 

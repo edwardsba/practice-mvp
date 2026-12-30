@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache"
 import { requirePractitionerContext } from "@/lib/auth"
 import type { OpenedDraft } from "@/lib/documents/plan-draft"
 import { rangeError } from "@/lib/dates/range"
-import { runDelete } from "@/lib/delete/run-delete"
+import { deleteDraft } from "@/lib/delete/delete-draft"
 import { documentHref } from "@/lib/documents/kinds"
 import { commitTreatmentPlanDraft } from "@/lib/treatment-plans/commit"
 import { verifyClientInPractice } from "@/lib/treatment-plans/load"
@@ -66,20 +66,5 @@ export async function deleteTreatmentPlan(
   treatmentPlanId: string,
   practiceId: string
 ): Promise<{ success?: boolean; error?: string; blockedReason?: string }> {
-  const result = await runDelete({
-    kind: "treatment_plan",
-    id: treatmentPlanId,
-    practiceId,
-    unable: couldNot("delete", "the treatment plan"),
-  })
-  if (result.blockedReason) return { blockedReason: result.blockedReason }
-  if (!result.success) {
-    return { error: result.error ?? couldNot("delete", "the treatment plan") }
-  }
-
-  if (result.clientId) {
-    revalidatePath(`/clients/${result.clientId}`)
-    redirect(`/clients/${result.clientId}`)
-  }
-  redirect("/clients")
+  return deleteDraft("treatment_plan", treatmentPlanId, practiceId)
 }

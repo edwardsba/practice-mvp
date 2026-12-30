@@ -1145,7 +1145,7 @@ export function SendKindExtraControls({
       <div className="space-y-4">
         <SelectField
           id="email_template"
-          label="Email Template"
+          label="Email template"
           value={fields.selectedTemplateId}
           onChange={onTemplateChange}
           disabled={

@@ -77,11 +77,12 @@
 | Section card | `SectionCard`, `SectionCards`, `CardGroup` and `FormCard` in `components/shared/section-card/` | PG-4 | `lib/ui/section-card-guard.selftest.ts` (fails by default), `components/shared/section-card/section-card.dom.selftest.tsx` |
 | Folding card | `FoldingCard` and `FundingFoldingCard` in `components/shared/section-card/`; which pages may fold in `lib/ui/section-folding.ts` | PG-9 | `lib/ui/section-card-guard.selftest.ts` (fails by default), `components/shared/section-card/section-card.dom.selftest.tsx`, `lib/ui/fold-edit-guard.selftest.ts` |
 | Save a form | `SaveForm` in `components/shared/save-form.tsx` | FM-8 | `lib/ui/save-form-guard.selftest.ts` (fails by default), `lib/ui/silent-refuse-guard.selftest.ts` (fails by default), `components/shared/save-form.pn41.dom.selftest.tsx` |
+| Leaving with something unsaved | `LeaveQuestion` and `useUnsaved` in `components/shared/leaving/` | FM-17 | `lib/ui/leaving-guard.selftest.ts` (fails by default), `components/shared/leaving/leaving.dom.selftest.tsx` |
 | ☰ button | `MenuTriggerButton` in `components/shared/document-menu/` | PG-8 | `components/shared/document-menu/document-menu.dom.selftest.tsx` |
 | asChild children | `checkAsChildSource` in `lib/ui/guard-tools.ts` | GU-10 | `lib/ui/as-child-guard.selftest.ts` |
 | A page in memory | `lib/testing/real-dom.tsx` | GU-10 | `components/shared/document-menu/document-menu.dom.selftest.tsx` |
 | Back button | `BackButton` | PG-2, NV | `lib/navigation/page-registry-guard.selftest.ts` |
-| Buttons | `Button`, `ButtonRow`, `AddButton`, `IconButton` and `RemoveEntry` in `components/shared/buttons/` | BT-1, BT-7, BT-8 | `lib/ui/button-guard.selftest.ts` (fails by default), `components/shared/buttons/buttons.dom.selftest.tsx` |
+| Buttons | `Button`, `ButtonRow`, `AddButton`, `AddMenu`, `IconButton` and `RemoveEntry` in `components/shared/buttons/` | BT-1, BT-7, BT-8 | `lib/ui/button-guard.selftest.ts` (fails by default), `components/shared/buttons/buttons.dom.selftest.tsx` |
 | Remove an entry | `RemoveEntry` in `components/shared/buttons/remove-entry.tsx` | BT-7, FD-10 | `lib/ui/button-guard.selftest.ts` (fails by default) |
 | Button looks | `lib/ui/button-look.ts` | BT-1 | `lib/ui/button-guard.selftest.ts` (fails by default) |
 | Button words | `lib/ui/button-words.ts` | BT-10 | `lib/ui/button-guard.selftest.ts` (fails by default) |
@@ -162,40 +163,50 @@ One font (Geist), five sizes, and muted grey for anything secondary.
 - **TX-2 Muted text** (`text-muted-foreground`) is for hints, summaries and "Not recorded". Never use colour to mean "secondary".
 - **TX-3 Empty values** follow DP-2: grey italic "Not recorded" for one detail, or "None recorded" for a list.
 - **TX-4 Spacing** is in multiples of 4 px: 16 px between cards (PG-4), 16 px inside them, 6–8 px between a label and its control. The label sits above the control (FD-1).
-- **TX-5 Wording** is plain, short and in sentence case, with Australian spelling.
+- **TX-5 Wording** is plain, short and in sentence case, with Australian spelling. That includes every heading, list column, menu entry and PDF heading: "Treatment model", not "Treatment Model". Only names keep their capitals (Medicare, SMART). The guard `lib/ui/heading-case-guard.selftest.ts` fails the rest.
 - **TX-6 Client names.** One file, `lib/clients/client-name.ts`, writes every client name. Never surname first, and no commas. The practitioner, on any screen, sees `clientNameOnScreen`: Alexandra (Alex) Sample, or Alexandra Sample. Titles, lists, cards, panels, pickers, the calendar, Home and back arrows use that name. The client, greeted in an email or a form, is `clientNameToGreet`: Alex, or Alexandra, or "there" when there is no first name either. Someone else, or the record, is `clientNameOnRecord`: Alexandra Sample, never the preferred name. Reports, treatment plans, crisis plans, session note documents, every PDF, claims sent to a funder, and emails to anyone other than the client use the record name. A plan's page title is a screen; the document inside it is the record. Clients on a computer keep First name and Last name columns; the preferred name shows in brackets after the first name. On a phone the Clients list shows one name. Clients stay in surname order. Search finds first, last and preferred names, and "first last" without the brackets. A report already saved keeps the name in its snapshot. Professionals, emergency contacts and other people are not written by this rule. PDF file names stay as they are, with the surname then the first initial, because files sort by name. The guard fails by default: any first name and last name put together outside `client-name.ts` fails, unless that file and expression are on the allow list for someone who is not the client.
 
 ## 3. Buttons and links (BT)
 
 A button does something; a link goes somewhere.
 
-- **BT-1 One height, four kinds.** Every button is 44 px high. The card corner, a group's corner, and Edit beside a result's title keep the 28 px button with a 44 px tap area (PG-7). Use the shared `Button` in `components/shared/buttons/`. It takes `kind="main" | "secondary" | "delete" | "add"`, with no default. Looks live only in `lib/ui/button-look.ts`. The shared look and a kind never set the same thing: the outline colour belongs to the kind, so secondary and add keep a visible border. A button on its own is as wide as its words. `components/ui/button.tsx` is private to the shared parts.
+- **BT-1 One height, four kinds.** Every button is 44 px high. The card corner, a group's corner, and Edit beside a result's title keep the 28 px button with a 44 px tap area (PG-7). Use the shared `Button` in `components/shared/buttons/`. It takes `kind="main" | "secondary" | "delete" | "add"`, with no default. Looks live only in `lib/ui/button-look.ts`. The shared look and a kind never set the same thing: the outline colour belongs to the kind, so secondary and add keep a visible border. From 640 px a button is as wide as its words; on a phone it fills its row (BT-8). `components/ui/button.tsx` is private to the shared parts.
 
 | Kind | Use for | Where |
 | --- | --- | --- |
-| Main (dark) | The one main action: Save, Confirm section, Send, Next | On top on a phone; far right from 640 px; header action |
-| Secondary (outline) | Cancel, Back, and other actions that are not the main one | After the main button |
-| Delete (red) | Remove, Delete | Away from Save |
+| Main (dark) | The one main action: Save, Confirm section, Send, Next | On the right; header action |
+| Secondary (outline) | Cancel, Back, and other actions that are not the main one | To the left of the main button |
+| Delete (red) | Remove, Delete | On its own line under the others on a phone; far left from 640 px |
 | Add (dashed) | "+ Add …" under a list | Full width, straight below the list |
 
 - **BT-2 One main per area.** Two main buttons in one row, card, header, panel or dialog is a mistake. Every main button sits in a `ButtonRow`, even when it is alone, so it is full width on a phone.
-- **BT-3 Footer order:** main, then secondary, then remove. Delete stays away from Save.
+- **BT-3 Order.** The main button is on the right and the other one to its left, at every width. Remove or Delete is never beside Save. In the page's code the main button comes first, so Enter presses it.
 - **BT-4 Disabled** buttons say why underneath, in muted text, e.g. "Decide 1 possible match first."
-- **BT-5 Links** are blue, underlined on hover, and only for going somewhere, or opening something to look at or edit. Blue words never add, save or remove. Blue is never a status colour. A saved value that goes to another page is `ValueLink` (DP-3).
+- **BT-5 Links** are blue, underlined on hover, and only for going somewhere, or opening something to look at or edit. Blue words never add, save or remove: adding is always BT-7, and the guard fails a link that starts with +, Add, Create or New. Blue is never a status colour. A saved value that goes to another page is `ValueLink` (DP-3).
 - **BT-6 A value as a link.** A saved value that opens its editor is `ValueButton` (DP-3). There are no separate "Edit" links next to values.
-- **BT-7 Add buttons:** ⊕ in a circle on tree lines; `AddButton`, a dashed "+ Add …", full width at every size, straight below a list. An `AddButton` is never beside something else in a row. A bare add button in a page or form is an `AddButton`. Taking an entry off a list is `RemoveEntry` in `components/shared/buttons/`: the red Remove at its natural width, at the right of the entry. Its accessible name says what, e.g. "Remove fee row". On a one-line entry it sits beside the box. On an entry with several fields it sits under them, at the right. An × is only for closing something. `ButtonRow`'s own Remove, in a panel or form footer, does not change. Looks for fields live in `lib/ui/field-look.ts`.
+- **BT-7 Add buttons:** ⊕ in a circle on tree lines; `AddButton`, a dashed "+ Add …", full width at every size, straight below a list. Where more than one kind of thing can be added, `AddMenu` is the same dashed button, "+ Add", and asks which. What can be added to a client's funding is listed once, in `lib/funding/add-funding.ts`. An `AddButton` is never beside something else in a row. A bare add button in a page or form is an `AddButton`. Taking an entry off a list is `RemoveEntry` in `components/shared/buttons/`: the red Remove at its natural width, at the right of the entry. Its accessible name says what, e.g. "Remove fee row". On a one-line entry it sits beside the box. On an entry with several fields it sits under them, at the right. An × is only for closing something. `ButtonRow`'s own Remove, in a panel or form footer, does not change. Looks for fields live in `lib/ui/field-look.ts`.
 - **BT-8 Button layout by screen width.** `ButtonRow` is the only way to lay out buttons. The same layout as `ConfirmDialog` (PN-5), changing at 640 px.
-  - **Under 640 px wide** (phones): full width, stacked. Main on top, then secondary, then remove at the bottom, with a clear gap above it.
-  - **640 px and wider:** remove at the far left, then secondary, then main at the far right.
-  - Long words wrap inside the button. Ordinary words do not break in the middle. Nothing scrolls sideways. A button is full width on a phone only when `ButtonRow`, `AddButton` or `PageHeader` gives it that width. Remove beside a list entry stays at its natural width, and the text box keeps the room.
+  - **Under 640 px wide** (phones): two buttons share the line equally, the main one on the right. When the words of one don't fit in its half, each takes its own line, the main one on top. One button alone, such as an action in a card, is full width. Remove has its own line underneath, with a clear gap above it.
+  - **640 px and wider:** remove at the far left, then secondary, then main at the far right, each as wide as its words.
+  - **Two at most**, plus Remove. A third choice belongs somewhere else. The guard fails a row with more.
+  - Long words wrap inside the button. Ordinary words do not break in the middle. Nothing scrolls sideways. No page sets a button's width. Remove beside a list entry stays at its natural width, and the text box keeps the room.
   - Only the row that moves to the footer as the form's own is given `type="submit"` and `form`. A button marked `type="button"` is never changed.
-- **BT-12 The full-size view keeps the height for its content.** `FullSizeView` (PN-1) tells its `ButtonRow`, so no page chooses.
-  - **Under 640 px:** one line at the bottom: main, then Cancel, then ☰ for any other way to do what the main button does. The title is one line with ×, there is no sentence under it, and the content goes nearly to the edges.
-  - **640 px and wider:** the ordinary row (BT-8), with every one as a button.
-  - Give the row those other ways as `more`, never as `secondary`. Cancel and × do the same thing. Nothing uses `more` since DOC.1; it is kept for the button layout round.
-  - The content fills the height between the title and the row.
+- **BT-12 The full-size view keeps the height for its content.** `FullSizeView` (PN-1) uses the ordinary row (BT-8). On a phone the title is one line with ×, there is no sentence under it, and the content goes nearly to the edges. The content fills the height between the title and the row. Cancel and × do the same thing.
+- **BT-13 Which buttons go together.**
+
+| Where | Buttons |
+| --- | --- |
+| Form, or a panel's form | Cancel, Save. Remove underneath, on something already saved |
+| Document being written | Cancel, Save draft. Then Preview PDF on its own. Delete draft underneath |
+| Preview of a draft | Cancel, Finalise |
+| Preview of a finalised document | Download, Send |
+| Question in a pop-up | Cancel, then the action in the title's own words |
+| Action in a card | One button, full width on a phone |
+| Something saved already | Edit in the card's corner (PG-7) |
+| List that can grow | "+ Add …" straight below it (BT-7) |
+
 - **BT-9 One shared Delete.** Every record a person can delete goes through `deleteRecord`. The rules in `lib/delete/delete-rules.ts` say what the record is called, how it is found, what blocks it, how it is removed, and its audit event. Each "used by" entry carries its own count. A kind with nothing to block it says so, with the reason. `whyBlocked` and `deleteRecord` only walk the rule. When a client id is given, a record belonging to someone else is not found, and nothing is touched. After a record is removed, the delete returns success or throws, so the transaction is undone. `EntityDeleteSection` greys out Delete and shows the reason. If the check cannot run, it shows "Cannot delete: the check could not be completed. Try again." A check that fails blocks the delete. Deleting a draft session note that replaced a finalised note brings that finalised note back, with its assessments. A professional is counted only against clients who are not deleted. A finalised document is never deleted (DP-11): only a draft can be, and it is hidden, not erased. An appointment with a session note, draft or finalised, can't be deleted; its status can be changed to Cancelled. A client with a finalised plan or a report is asked about again first, and they are kept. A count of 1 reads in the singular. When Delete asks again, the dialog warning comes from the rule. The refusal when that confirmation is missing has its own wording in the shared wording file.
-- **BT-10 Button words.** One file, `lib/ui/button-words.ts`, holds the shared words. Sentence case (TX-5). Save is **Save** (while saving: Saving…). Save Draft is **Save draft**. The document preview opens with **Preview PDF**. An add is **+ Add** and the thing's name. Remove is **Remove**; the accessible name says what. Delete on a record stays as DL.1 left it. Finalise, Submit, Send, Complete, Confirm section, Create report, Import, Export, Download and Sign in stay, because they say what is about to happen. A thing has one name everywhere.
+- **BT-10 Button words.** One file, `lib/ui/button-words.ts`, holds the shared words. Sentence case (TX-5). Save is **Save** (while saving: Saving…). Save Draft is **Save draft**. The document preview opens with **Preview PDF**. An add is **+ Add** and the thing's name. Remove is **Remove**; the accessible name says what. Delete on a record is **Delete** and the thing's name in lower case ("Delete claim type"); on a draft it is **Delete draft** (DP-11). Finalise, Submit, Send, Complete, Confirm section, Create report, Import, Export, Download and Sign in stay, because they say what is about to happen. A thing has one name everywhere.
 - **BT-11 What is not a button in this sense.** These keep their own look, named beside `button-look.ts`: the purple client answer buttons; ⊕ and the choices on the trees; Yes and No and every answer row; the calendar's controls and the appointments drawn on it (placed by DT-9); tappable rows and cards; progress chips; the app menu, dropdown menus and the back button; appointments-list filters, the letter editor toolbar, and email-template variable chips.
 
 
@@ -228,7 +239,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 - **FM-5 One field per line.** Layout follows FD-10. Passed away is its own line under the age field.
 - **FM-6 Choices:** see FD-4 and FD-5.
 - **FM-7 Dates** use the shared date tools (DT-8). A flexible date uses a 2 × 2 Year | Age, Month | Day grid (DT-7).
-- **FM-8 Manual save.** Nothing saves until Save is pressed. No autosave, no background updates. Long forms (the interview) save through two buttons only: a form's Save, or the section's Confirm. Choices on client lines are held until Confirm; nothing saves in the background. Every form with fields uses `SaveForm`. A failed save keeps every answer: text, long text, dropdowns, radios, tick boxes, dates, times, lists and chosen files. The form does not reset when the save ends. A form that should be empty after saving is empty because its panel closes, or because it says so. A form with only a button, such as Download, can stay a plain form; so can a form whose action is a plain address. Every other form with a field is `SaveForm`, whichever way it submits. A button that runs a different action uses `name="intent"` and a value, and the form lists that action in `actions`; never a button `formAction`. Whatever an action throws, including a redirect, reaches the page's error boundary, as with a normal form action. No code reads React's private data.
+- **FM-8 Manual save.** Nothing saves until Save is pressed. No autosave, no background updates. Long forms (the interview) save through two buttons only: a form's Save, or the section's Confirm. Choices on client lines are held until Confirm; nothing saves in the background. Every form with fields uses `SaveForm`. A failed save keeps every answer: text, long text, dropdowns, radios, tick boxes, dates, times, lists and chosen files. The form does not reset when the save ends. A form that should be empty after saving is empty because its panel closes, or because it says so. A form with only a button, such as Download, can stay a plain form; so can a form whose action is a plain address. Every other form with a field is `SaveForm`, whichever way it submits. A button that runs a different action uses `name="intent"` and a value, and the form lists that action in `actions`; never a button `formAction`. Whatever an action throws, including a redirect, reaches the page's error boundary, as with a normal form action. No code reads React's private data. Leaving with something unsaved asks first (FM-17).
 
 ### 4C. Confirming a client's answers
 
@@ -254,6 +265,7 @@ There are two kinds of form, each with one shared look: assessment forms (the sh
 - **FM-14 Form buttons at the end.** Assessment forms (practitioner, client and the background interview) put their main buttons (Cancel and Save, Submit, Complete) at the end of the form, not in a floating bar. The sticky header and leave warnings stay. Section form panels (FM-13) are the exception: Save stays fixed at the bottom of the panel.
 - **FM-15 One-section forms** show no progress bar and no section card. The questions sit directly under the header.
 - **FM-16 Required questions: one main rule.** An unanswered required question stops Save, Submit and Next (AT-24). This applies to every form unless a rule names an exception. **Exception:** the Background interview (FM-11).
+- **FM-17 Leaving with something unsaved.** One part asks, everywhere: "Discard changes?", with Discard and Keep editing. `SaveForm`, the assessment forms, the interview and a document being written tell it when something isn't saved (`useUnsaved` in `components/shared/leaving/`). It asks before any link, Cancel, the back arrow, the app menu and the phone's own Back. Closing or reloading the tab shows the browser's own question, because browsers allow no other. Nothing is asked when nothing changed, or after a save. Cancel on a page is a link, so it is asked like any other. A panel asks for itself, with the same words (PN-2). No page watches for leaving. The guard `lib/ui/leaving-guard.selftest.ts` fails one that does.
 
 ## 5. Panels, dialogs and confirmations (PN)
 
@@ -634,6 +646,7 @@ Every page, with its type and default parent. Pages marked † are known gaps (A
 | New assessment | `/clients/[client_id]/assessments/new/[assessment_code]` | `assessment:fill` | Assessments (client) |
 | Edit assessment | `/clients/[client_id]/assessments/edit/[instance_id]` | `assessment:fill` | Assessments (client) |
 | Appointment | `/appointments/[appointment_id]` | `details:record` | Appointments (client) |
+| New session note | `/clients/[client_id]/session-notes/new` | `document:write` | Session notes (client) |
 | Session note | `/session-notes/[session_note_id]` | `document:read` | Session notes (client) |
 | Result | `/clients/[client_id]/results/[result_id]` | `assessment:results` | Assessments (client) |
 | Report | `/clients/[client_id]/reports/[report_id]` | `document:read` | Reports (client) |
@@ -941,7 +954,9 @@ Saved information is shown with one shared component per kind, in `components/sh
   - **Late results** go to the draft, or to the version in use. An older version takes none. A session note's results stay with the finalised version until its correction is finalised; the draft shows them too.
   - **Nothing is deleted.** No page, job or script deletes a document or its PDF, including after seven years. Every kind of draft can be deleted, and is then hidden.
   - **Writing.** Only the files listed in the guard write to a document's table. Words are saved only while the document is a draft, asked in the same step as the save.
+  - **Deleting a draft** says **Delete draft**. Its question says which version stays in use, or that none has been finalised. Afterwards the version in use opens, or the client's list when there is none. `deleteDraft` in `lib/delete/delete-draft.ts` does this for every kind.
   - A new kind of document is added to `kinds.ts` and `rules.ts`, never given a process of its own.
+- **DP-12 Starting a document creates nothing.** "+ Add session note" opens a blank note. The first Save draft creates it, or saving an assessment that was started from it. Leaving before that leaves no note behind. Opening it is still recorded (PV-6), because results from before the session show on it. The note's id is chosen when the page opens, so a save that is tried again never makes a second one. An appointment has one session note: starting another opens the one it has.
 
 ## 18. Messages (MS)
 
@@ -997,6 +1012,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 30 Dec 2026 | BT-1, BT-3, BT-5, BT-7, BT-8, BT-10, BT-12, BT-13, TX-5, FM-8, FM-17, DP-11, DP-12, 13B | Two buttons sit side by side on a phone, main on the right; two at most, plus Remove; adding is always dashed; sentence case is checked; one part asks before unsaved work is lost; Add session note creates nothing until it's saved; Delete draft. The ☰ beside buttons is retired | BT.2 |
 | 29 Dec 2026 | DP-11, DP-10, PG-7, PG-8, BT-9, BT-10, BT-12, CP-12, MS-2, PV-5 | One process for every document: drafts, finalised versions, Update needed, Previous versions, and one preview that finalises, sends and downloads. The document menu, "Save and download" and "Save and send" are retired. No document is ever deleted | DOC.1 |
 | 29 Dec 2026 | DP-10 | A document is saved one way, and its own page does the download or opens the send panel; an older version's edit page opens that version | PD.1 |
 | 29 Dec 2026 | BT-12, BT-8, PN-1 | The full-size view gives its height to the content: one line of buttons on a phone, other ways to save in ☰; a button in a form of its own fills the row on a phone | PD.1 |

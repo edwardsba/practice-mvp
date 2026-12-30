@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { AssessmentHeader } from "@/components/assessments/form/assessment-header"
 import { AssessmentInstructions } from "@/components/assessments/form/assessment-instructions"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { useUnsaved } from "@/components/shared/leaving"
 import {
   QuestionPanel,
   QuestionnaireNote,
@@ -77,15 +78,7 @@ export function ClientQuestionnaireForm({
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [data])
 
-  useEffect(() => {
-    function onBeforeUnload(event: BeforeUnloadEvent) {
-      if (!dirtyRef.current) return
-      event.preventDefault()
-      event.returnValue = ""
-    }
-    window.addEventListener("beforeunload", onBeforeUnload)
-    return () => window.removeEventListener("beforeunload", onBeforeUnload)
-  }, [])
+  useUnsaved(() => dirtyRef.current)
 
   const numbers = useMemo(
     () =>

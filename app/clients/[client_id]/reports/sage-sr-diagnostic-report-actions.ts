@@ -10,7 +10,7 @@ import { redirect } from "next/navigation"
 
 import { clients, sageSrDiagnosticReports } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
-import { runDelete } from "@/lib/delete/run-delete"
+import { deleteDraft } from "@/lib/delete/delete-draft"
 import { saveIntoDraft, type WrittenOn } from "@/lib/documents/start-version"
 import { db } from "@/lib/db"
 import { todayDateString } from "@/lib/appointments/format"
@@ -237,16 +237,5 @@ export async function deleteSageDiagnosticReport(
   reportId: string,
   practiceId: string
 ): Promise<{ success?: boolean; error?: string; blockedReason?: string }> {
-  const result = await runDelete({
-    kind: "sage_sr_report",
-    id: reportId,
-    practiceId,
-    unable: couldNot("delete", "the report"),
-  })
-  if (result.blockedReason) return { blockedReason: result.blockedReason }
-  if (!result.success || !result.clientId) {
-    return { error: result.error ?? couldNot("delete", "the report") }
-  }
-  revalidatePath(`/clients/${result.clientId}`, "layout")
-  redirect(`/clients/${result.clientId}/reports`)
+  return deleteDraft("sage_sr_report", reportId, practiceId)
 }

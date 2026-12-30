@@ -2,10 +2,10 @@
 
 import { emptyList } from "@/lib/ui/message-words"
 import { EmptyLine } from "@/components/shared/messages"
-import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { Plus } from "lucide-react"
 
+import { AddButton, AddMenu } from "@/components/shared/buttons"
 import { AttachToClaimPicker } from "@/components/funding/attach-to-claim-picker"
 import {
   DetailLine,
@@ -18,13 +18,7 @@ import {
   SectionCards,
 } from "@/components/shared/section-card"
 import { StatusBadge } from "@/components/ui/status-badge"
-import { buttonLook } from "@/lib/ui/button-look"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { fundingToAdd, newApprovalHref } from "@/lib/funding/add-funding"
 import type { ClaimsPageModel } from "@/lib/funding/claims-page"
 import {
   referralCardBodyLines,
@@ -92,19 +86,6 @@ function ProgressBar({ used, approved }: { used: number; approved: number }) {
 
 function approvalDetailsHref(approvalId: string, returnPath: string) {
   return `/funding/approvals/${approvalId}`
-}
-
-function newApprovalHref(opts: {
-  clientId: string
-  returnPath: string
-  claimId?: string
-  kind: "approval" | "referral"
-}) {
-  const params = new URLSearchParams()
-  params.set("client_id", opts.clientId)
-  params.set("kind", opts.kind)
-  if (opts.claimId) params.set("claim_id", opts.claimId)
-  return `/funding/approvals/new?${params.toString()}`
 }
 
 function ApprovalCardBody({
@@ -409,41 +390,21 @@ function ClaimCard({
               />
             ))}
           </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
-            <Link
-              href={newApprovalHref({
-                clientId,
-                returnPath,
-                claimId: claim.claimId,
-                kind: "approval",
-              })}
-              className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-            >
-              + Funding approval
-            </Link>
-            <Link
-              href={newApprovalHref({
-                clientId,
-                returnPath,
-                claimId: claim.claimId,
-                kind: "referral",
-              })}
-              className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-            >
-              + Referral
-            </Link>
-          </div>
+          <AddMenu
+            choices={[
+              {
+                label: "Funding approval",
+                href: newApprovalHref({ clientId, returnPath, claimId: claim.claimId, kind: "approval" }),
+              },
+              {
+                label: "Referral",
+                href: newApprovalHref({ clientId, returnPath, claimId: claim.claimId, kind: "referral" }),
+              },
+            ]}
+          />
         </div>
       </div>
     </FundingFoldingCard>
-  )
-}
-
-function AddMenuButton({ children, ...rest }: ComponentProps<"button">) {
-  return (
-    <button type="button" className={buttonLook("add")} {...rest}>
-      {children}
-    </button>
   )
 }
 
@@ -485,45 +446,9 @@ export function ClaimsFundingPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <AddMenuButton>
-              <Plus className="size-4" aria-hidden />
-              + Add
-            </AddMenuButton>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link href={`/funding/claims/new?client_id=${clientId}`}>
-                New claim
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link
-                href={newApprovalHref({
-                  clientId,
-                  returnPath,
-                  kind: "approval",
-                })}
-              >
-                New funding approval
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link
-                href={newApprovalHref({
-                  clientId,
-                  returnPath,
-                  kind: "referral",
-                })}
-              >
-                New referral
-              </Link>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      <AddMenu
+        choices={fundingToAdd(clientId, returnPath)}
+      />
 
       {!hasAny ? (
         <EmptyLine>{emptyList("claims, referrals or funding")}</EmptyLine>
@@ -545,16 +470,9 @@ export function ClaimsFundingPage({
               />
             ))}
           </SectionCards>
-          <Link
-            href={newApprovalHref({
-              clientId,
-              returnPath,
-              kind: "referral",
-            })}
-            className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-          >
-            + Referral
-          </Link>
+          <AddButton href={newApprovalHref({ clientId, returnPath, kind: "referral" })}>
+            + Add referral
+          </AddButton>
         </section>
       ) : null}
 

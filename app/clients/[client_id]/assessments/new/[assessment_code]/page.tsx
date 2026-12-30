@@ -13,7 +13,10 @@ import { requirePractitionerContext } from "@/lib/auth"
 import { todayDateInput } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 import { formatPractitionerPreferredName } from "@/lib/practitioner/format"
+import { isUuid } from "@/lib/is-uuid"
 import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
+import { newSessionNoteHref } from "@/lib/session-notes/new-note-href"
+import type { NewNote } from "@/lib/session-notes/new-note"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function NewPractitionerAssessmentPage({
@@ -21,7 +24,7 @@ export default async function NewPractitionerAssessmentPage({
   searchParams,
 }: {
   params: Promise<{ client_id: string; assessment_code: string }>
-  searchParams: Promise<{ session_note_id?: string }>
+  searchParams: Promise<{ session_note_id?: string; new_note?: string; appointment_id?: string }>
 }) {
   const { client_id: clientId, assessment_code: assessmentCodeParam } =
     await params
@@ -63,12 +66,17 @@ export default async function NewPractitionerAssessmentPage({
   }
 
   const sessionNoteId = query.session_note_id?.trim() || null
+  let newNote: NewNote | null = null
   if (sessionNoteId) {
+    if (!isUuid(sessionNoteId)) notFound()
     const note = await loadSessionNoteForPractice(
       sessionNoteId,
       context.practiceId,
     )
-    if (!note || note.clientId !== clientId) notFound()
+    if (note ? note.clientId !== clientId : query.new_note !== "1") notFound()
+    const appointmentId = query.appointment_id || null
+    if (appointmentId && !isUuid(appointmentId)) notFound()
+    if (!note) newNote = { id: sessionNoteId, clientId, appointmentId }
   }
 
   const [practitioner] = await db
@@ -95,6 +103,7 @@ export default async function NewPractitionerAssessmentPage({
     null,
     clientId,
     assessmentCode,
+    newNote,
   )
 
   return (
@@ -113,6 +122,7 @@ export default async function NewPractitionerAssessmentPage({
           initialAnswers={defaultAnswersFromElements(definition.elements)}
           initialAssessmentDate={todayDateInput()}
           sessionNoteId={sessionNoteId}
+          startedFrom={newNote ? newSessionNoteHref(clientId, newNote) : undefined}
           clientDateOfBirth={client.dateOfBirth}
           saveAction={saveAction}
         />

@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "@/components/shared/buttons/button"
+import { besideLook } from "@/lib/ui/button-look"
 
 /**
  * Remove one list entry (BT-7, FD-10).
@@ -17,7 +18,7 @@ export function RemoveEntry({
   disabled?: boolean
 }) {
   return (
-    <div className="flex w-full justify-end" data-remove-entry="">
+    <div className={`flex w-full justify-end ${besideLook}`} data-remove-entry="">
       <Button
         kind="delete"
         type="button"

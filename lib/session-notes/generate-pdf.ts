@@ -39,7 +39,7 @@ export function generateSessionNotePdf(
 
   return makePdf(
     {
-      title: "Confidential Session Note",
+      title: "Confidential session note",
       draft,
       clientName: data.clientName,
       dateOfBirth: data.dateOfBirth,
@@ -49,14 +49,14 @@ export function generateSessionNotePdf(
     (pdf) => {
       // Above the measures and risk, matching the page's order.
       if (data.mseSentence) {
-        pdf.heading("Mental Status Examination")
+        pdf.heading("Mental status examination")
         pdf.text(data.mseSentence)
       }
 
-      pdf.heading("Mood Assessment")
+      pdf.heading("Mood assessment")
       pdf.table(tables.mood)
 
-      pdf.heading("Risk Assessment")
+      pdf.heading("Risk assessment")
       pdf.table(tables.asq)
       pdf.detail(
         "Current crisis plan",
@@ -65,7 +65,7 @@ export function generateSessionNotePdf(
           : null
       )
 
-      pdf.heading("Treatment Plan Progress")
+      pdf.heading("Treatment plan progress")
       pdf.detail("Therapeutic target", data.therapeuticTarget || "No treatment plan")
       pdf.table(tables.btp)
       if (tables.assist) pdf.table(tables.assist)
@@ -73,7 +73,7 @@ export function generateSessionNotePdf(
       pdf.heading("Notes")
       pdf.text(data.practitionerNotes?.trim())
 
-      pdf.detail("Next Appointment", data.nextAppointment?.label ?? "No upcoming appointment")
+      pdf.detail("Next appointment", data.nextAppointment?.label ?? "No upcoming appointment")
       pdf.signature({
         label: "Practitioner signature",
         lines: [data.practitionerDisplayName],

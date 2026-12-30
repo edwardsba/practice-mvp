@@ -29,6 +29,7 @@ import {
   draftOf,
   findVersion,
   isDraft,
+  isVersionedKind,
   loadVersions,
   savedAtIs,
   VERSIONED,
@@ -53,7 +54,6 @@ export type DocumentPdf = {
 }
 
 const sha256Hex = (buffer: Buffer) => createHash("sha256").update(buffer).digest("hex")
-const isVersioned = (kind: DocumentKind): kind is VersionedKind => kind in VERSIONED
 const notFound = (kind: DocumentKind) => {
   const name = DOCUMENT_NAMES[kind]
   return new UserMessage(`${name[0]!.toUpperCase()}${name.slice(1)} not found.`)
@@ -71,7 +71,7 @@ export async function documentPdf(
   id: string,
   practiceId: string
 ): Promise<DocumentPdf> {
-  if (!isVersioned(kind)) return agreementPdf(id, practiceId)
+  if (!isVersionedKind(kind)) return agreementPdf(id, practiceId)
 
   const version = await findVersion(kind, id, practiceId)
   if (!version) throw notFound(kind)
@@ -141,7 +141,7 @@ export async function previewPdf(
   id: string,
   practiceId: string
 ): Promise<{ pdf: Buffer; clientId: string; seen: string }> {
-  if (isVersioned(kind)) {
+  if (isVersionedKind(kind)) {
     const version = await findVersion(kind, id, practiceId)
     if (!version) throw notFound(kind)
     if (isDraft(version)) {

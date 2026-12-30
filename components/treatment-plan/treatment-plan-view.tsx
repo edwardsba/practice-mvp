@@ -127,14 +127,14 @@ export function TreatmentPlanView({
         </DetailList>
       </SectionCard>
 
-      <SectionCard title="Therapeutic Target and Goals">
+      <SectionCard title="Therapeutic target and goals">
         <DetailList>
           <LongTextValue label="Therapeutic target">
             {plan.therapeuticTarget}
           </LongTextValue>
         </DetailList>
         <div id="smart-goals" className="scroll-mt-24">
-          <p className="text-sm text-muted-foreground">SMART Goals</p>
+          <p className="text-sm text-muted-foreground">SMART goals</p>
           <div className="mt-2">
             <ViewList items={smartGoalItems} />
           </div>
@@ -148,7 +148,7 @@ export function TreatmentPlanView({
         />
       </SectionCard>
 
-      <SectionCard title="Treatment Model">
+      <SectionCard title="Treatment model">
         {treatmentModelLabel ? (
           <p className="text-sm font-medium">{treatmentModelLabel}</p>
         ) : (
@@ -200,7 +200,7 @@ export function TreatmentPlanView({
         </DetailList>
       </SectionCard>
 
-      <SectionCard title="Other Support Services">
+      <SectionCard title="Other support services">
         {SUPPORT_SERVICES_OPTIONS.filter((option) =>
           supportServicesSection.selected.includes(option.key),
         ).map((option) => (
@@ -223,7 +223,7 @@ export function TreatmentPlanView({
         ) : null}
       </SectionCard>
 
-      <SectionCard title="Treatment Summary">
+      <SectionCard title="Treatment summary">
         <AnswerList items={[...TREATMENT_SUMMARY_ITEMS]} />
       </SectionCard>
     </SectionCards>

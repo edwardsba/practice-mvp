@@ -1,13 +1,13 @@
 "use client"
 
 import { EmptyLine } from "@/components/shared/messages"
+import { newSessionNoteHref } from "@/lib/session-notes/new-note-href"
 import { PageHeader } from "@/components/shared/page-header"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { PreSessionBatteryStatus } from "@/app/appointments/[appointment_id]/pre-session-battery-status"
-import { createDraftSessionNote } from "@/app/session-notes/actions"
 import { AppointmentStatusControl } from "@/components/appointments/appointment-status-control"
 import { couldNot, emptyList } from "@/lib/ui/message-words"
 import {
@@ -153,21 +153,13 @@ export function AppointmentDetails({
           linkedSessionNote ? (
             <ButtonRow main={<Button kind="main" href={`/session-notes/${linkedSessionNote.sessionNoteId}`}>View session note</Button>} />
           ) : (
-            <form
-              action={createDraftSessionNote.bind(
-                null,
-                appointment.clientId,
-                appointmentId,
-              )}
-            >
-              <ButtonRow
-                main={
-                  <Button kind="main" type="submit">
-                    Add session note
-                  </Button>
-                }
-              />
-            </form>
+            <ButtonRow
+              main={
+                <Button kind="main" href={newSessionNoteHref(appointment.clientId, { appointmentId })}>
+                  + Add session note
+                </Button>
+              }
+            />
           )
         }
       />

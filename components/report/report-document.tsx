@@ -195,7 +195,7 @@ function AssessmentDataSection({
 
   return (
     <section className="report-assessment-data space-y-4">
-      <h3 className="text-lg font-semibold">Assessment Data</h3>
+      <h3 className="text-lg font-semibold">Assessment data</h3>
       {assessments.map((table) => (
         <ScoreTable key={table.title} table={table} />
       ))}

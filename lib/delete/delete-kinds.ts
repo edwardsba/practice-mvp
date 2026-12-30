@@ -1,4 +1,4 @@
-/** Kinds of record a person can delete. The button label lives here once. */
+/** Kinds of record a person can delete. What each is called in a sentence, or after "Delete", lives here once. */
 
 export const DELETE_KINDS = [
   "client",
@@ -25,23 +25,23 @@ export const DELETE_KINDS = [
 export type DeleteKind = (typeof DELETE_KINDS)[number]
 
 export const DELETE_KIND_LABELS: Record<DeleteKind, string> = {
-  client: "Client",
-  appointment: "Appointment",
-  session_note: "Session note",
-  claim: "Claim",
-  claim_type: "Claim Type",
-  funding_approval_type: "Funding Approval Type",
-  appointment_type: "Appointment Type",
-  report_type: "Report Type",
-  professional: "Professional",
-  organisation: "Organisation",
-  email_template: "Email Template",
-  membership: "Membership",
+  client: "client",
+  appointment: "appointment",
+  session_note: "session note",
+  claim: "claim",
+  claim_type: "claim type",
+  funding_approval_type: "funding approval type",
+  appointment_type: "appointment type",
+  report_type: "report type",
+  professional: "professional",
+  organisation: "organisation",
+  email_template: "email template",
+  membership: "membership",
   emergency_contact: "emergency contact",
   medical_contact: "medical contact",
-  funding_approval: "Funding Approval",
-  report: "Report draft",
-  sage_sr_report: "Report draft",
-  treatment_plan: "Treatment Plan",
-  crisis_plan: "Crisis Plan",
+  funding_approval: "funding approval",
+  report: "report",
+  sage_sr_report: "report",
+  treatment_plan: "treatment plan",
+  crisis_plan: "crisis plan",
 }

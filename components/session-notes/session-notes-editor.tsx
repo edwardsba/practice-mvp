@@ -78,12 +78,14 @@ export function SessionNotesEditor({
             />
           }
         >
-          <LongTextField
-            id="session-notes-expanded"
-            {...sharedFieldProps}
-            autoFocus
-            fullHeight="expanded"
-          />
+          <DraftWordsBody locked={locked}>
+            <LongTextField
+              id="session-notes-expanded"
+              {...sharedFieldProps}
+              autoFocus
+              fullHeight="expanded"
+            />
+          </DraftWordsBody>
         </FullSizeView>
       ) : null}
     </>

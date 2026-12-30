@@ -6,6 +6,7 @@ import { ClientSummaryPanel } from "@/app/clients/[client_id]/client-summary-men
 import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { ClientAgreementCard } from "@/components/clients/client-agreement-card"
 import { ClientContactDetailsCard } from "@/components/clients/client-contact-details-card"
+import { AddButton } from "@/components/shared/buttons"
 import { CardCornerLink, CardEditLink } from "@/components/shared/card-corner"
 import { SectionCard } from "@/components/shared/section-card"
 import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
@@ -375,16 +376,10 @@ export default async function ClientDetailPage({
                     )
                   }
                   action={
-                    activeCrisisPlan ? undefined : (
-                      <ValueLink
-                        href={
-                          crisisPlanId
-                            ? documentHref("crisis_plan", clientId, crisisPlanId)
-                            : `/clients/${clientId}/crisis-plan/new`
-                        }
-                      >
-                        {crisisPlanId ? "Open the draft" : "Create crisis plan"}
-                      </ValueLink>
+                    activeCrisisPlan ? undefined : crisisPlanId ? (
+                      <ValueLink href={documentHref("crisis_plan", clientId, crisisPlanId)}>Open the draft</ValueLink>
+                    ) : (
+                      <AddButton href={`/clients/${clientId}/crisis-plan/new`}>+ Add crisis plan</AddButton>
                     )
                   }
                 />
@@ -458,9 +453,7 @@ export default async function ClientDetailPage({
           <SectionCard
             title="Diagnosis and treatment plan"
             corner={
-              <CardCornerLink href={treatmentPlanHref}>
-                {activeTreatmentPlan ? "Open ›" : "Create ›"}
-              </CardCornerLink>
+              activeTreatmentPlan ? <CardCornerLink href={treatmentPlanHref}>Open ›</CardCornerLink> : undefined
             }
           >
             <DetailList>
@@ -497,6 +490,7 @@ export default async function ClientDetailPage({
                 <DetailLine label="Treatment plan" value={<EmptyValue />} />
               )}
             </DetailList>
+            {activeTreatmentPlan ? null : <AddButton href={treatmentPlanHref}>+ Add treatment plan</AddButton>}
           </SectionCard>
 
           {/* Progress panel is a holding area for now; full Progress design comes later. */}

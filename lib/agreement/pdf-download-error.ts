@@ -1,9 +1,8 @@
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+import { isUuid } from "@/lib/is-uuid"
 
 /** True when the path id is a UUID shape (invalid → treat as not found). */
 export function isAgreementAcceptanceId(value: string): boolean {
-  return UUID_RE.test(value.trim())
+  return isUuid(value.trim())
 }
 
 export class AgreementAcceptanceNotFoundError extends Error {

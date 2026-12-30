@@ -271,7 +271,7 @@ export default async function FundingApprovalDetailPage({
               { id: "time", label: "Time", part: "fact" },
               { id: "status", label: "Status", part: "status" },
               { id: "psq", label: "PSQ", part: "second-status" },
-              { id: "note", label: "Session Note", part: "second-status" },
+              { id: "note", label: "Session note", part: "second-status" },
             ]}
             items={approval.linkedAppointments.map((appointment, index) => ({
               key: appointment.appointmentId,
@@ -305,14 +305,14 @@ export default async function FundingApprovalDetailPage({
             empty={emptyList("reporting requirements configured for this approval type", { yet: false })}
             columns={[
               { id: "session", label: "Session", part: "name" },
-              { id: "type", label: "Report Type", part: "fact" },
+              { id: "type", label: "Report type", part: "fact" },
               {
                 id: "requirement",
-                label: "Requirement Status",
+                label: "Requirement status",
                 part: "status",
               },
-              { id: "report", label: "Report Status", part: "second-status" },
-              { id: "action", label: "Linked Report", part: "action" },
+              { id: "report", label: "Report status", part: "second-status" },
+              { id: "action", label: "Linked report", part: "action" },
             ]}
             items={approval.typeReports.map((requirement) => {
               const requirementStatus = reportingRequirements.find(

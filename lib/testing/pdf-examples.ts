@@ -238,12 +238,12 @@ export async function pdfExamples({
       "Client agreement",
       agreement(false, [{ type: "paragraph", runs: [{ text: "One " }, { text: "bold", bold: true }, { text: " word." }] }] as typeof AGREEMENT_V1_BLOCKS),
     ],
-    ["crisis-plan", "Crisis Plan", crisis(6)],
-    ["crisis-plan-long", "Crisis Plan", crisis(40)],
-    ["crisis-plan-empty", "Crisis Plan", crisis(0)],
+    ["crisis-plan", "Crisis plan", crisis(6)],
+    ["crisis-plan-long", "Crisis plan", crisis(40)],
+    ["crisis-plan-empty", "Crisis plan", crisis(0)],
     [
       "session-note",
-      "Confidential Session Note",
+      "Confidential session note",
       generateSessionNotePdf(
         note({
           therapeuticTarget: "A made-up target",
@@ -263,10 +263,10 @@ export async function pdfExamples({
         })
       ),
     ],
-    ["session-note-empty", "Confidential Session Note", generateSessionNotePdf(note({ dateOfBirth: null, sessionTime: null }))],
+    ["session-note-empty", "Confidential session note", generateSessionNotePdf(note({ dateOfBirth: null, sessionTime: null }))],
     [
       "treatment-plan",
-      "Treatment Plan",
+      "Treatment plan",
       generateTreatmentPlanPdf(
         plan({
           endDate: "2027-06-01",
@@ -282,7 +282,7 @@ export async function pdfExamples({
         { medicationLine: "Medication supervised: No", crisisPlan: { crisisPlanId: "crisis", versionNumber: 3, dateOfPlan: "2026-12-01" } }
       ),
     ],
-    ["treatment-plan-empty", "Treatment Plan", generateTreatmentPlanPdf(plan({}), planClient, { medicationLine: "Medication supervised: No", crisisPlan: null }, true)],
+    ["treatment-plan-empty", "Treatment plan", generateTreatmentPlanPdf(plan({}), planClient, { medicationLine: "Medication supervised: No", crisisPlan: null }, true)],
     [
       "report-letter",
       "Progress Report",

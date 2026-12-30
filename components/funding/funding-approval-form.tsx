@@ -56,6 +56,7 @@ import {
 } from "@/lib/funding/format"
 import { cn } from "@/lib/utils"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { letUnsavedGo } from "@/components/shared/leaving"
 import { SaveForm } from "@/components/shared/save-form"
 
 type ClientOption = {
@@ -584,6 +585,8 @@ export function FundingApprovalForm({
                   saveCurrentDraft()
                   const returnToUrl = currentUrl
                   const claimUrl = `/funding/claims/new?${clientId ? `client_id=${clientId}&` : ""}returnTo=${encodeURIComponent(returnToUrl)}`
+                  // What is typed here is kept, and comes back with the new claim.
+                  letUnsavedGo()
                   window.location.href = claimUrl
                 }}
               >

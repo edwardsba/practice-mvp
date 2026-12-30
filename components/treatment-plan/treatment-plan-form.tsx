@@ -2,7 +2,6 @@
 
 import { emptyList, SAVING } from "@/lib/ui/message-words"
 import { useActionState } from "react"
-import { useRouter } from "next/navigation"
 import Link from "next/link"
 
 import { EmptyLine } from "@/components/shared/messages"
@@ -90,8 +89,6 @@ export function TreatmentPlanForm({
     dateOfPlan: string
   } | null
 }) {
-  const router = useRouter()
-
   const [state, save, saving] = useActionState(
     saveTreatmentPlan.bind(
       null,
@@ -173,7 +170,7 @@ export function TreatmentPlanForm({
             />
           </SectionCard>
 
-          <SectionCard title="Therapeutic Target and Goals">
+          <SectionCard title="Therapeutic target and goals">
             <TextField
               id="therapeutic_target"
               name="therapeutic_target"
@@ -194,7 +191,7 @@ export function TreatmentPlanForm({
             />
           </SectionCard>
 
-          <SectionCard title="Treatment Model">
+          <SectionCard title="Treatment model">
             <SingleSelectSectionFields
               name="treatment_model"
               options={TREATMENT_MODEL_OPTIONS}
@@ -248,7 +245,7 @@ export function TreatmentPlanForm({
             </div>
           </SectionCard>
 
-          <SectionCard title="Other Support Services">
+          <SectionCard title="Other support services">
             <SupportServicesFields
               prefix="support"
               options={SUPPORT_SERVICES_OPTIONS}
@@ -256,7 +253,7 @@ export function TreatmentPlanForm({
             />
           </SectionCard>
 
-          <SectionCard title="Treatment Summary">
+          <SectionCard title="Treatment summary">
             <ul className="list-inside list-disc space-y-1 text-sm">
               {TREATMENT_SUMMARY_ITEMS.map((item) => (
                 <li key={item}>{item}</li>
@@ -276,8 +273,7 @@ export function TreatmentPlanForm({
         }
         secondary={
           <>
-          <Button kind="secondary" type="button" onClick={() => router.push(cancelHref)}
-          >
+          <Button kind="secondary" href={cancelHref}>
             Cancel
           </Button>
           </>

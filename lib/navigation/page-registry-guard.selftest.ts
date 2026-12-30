@@ -234,7 +234,13 @@ function findAppPages(): { rel: string; route: string }[] {
   const baseline = readBackArrowBaseline()
   const live = snapshotBackArrows()
   assert.equal(Object.keys(baseline).length, 78, "baseline must hold 78 routes")
-  assert.equal(Object.keys(live).length, 78, "live registry must hold 78 routes")
+  /** Pages added since. */
+  const added = ["/clients/[client_id]/session-notes/new"]
+  assert.deepEqual(
+    Object.keys(live).filter((route) => !(route in baseline)),
+    added,
+    "a page added since the baseline is listed here"
+  )
   for (const route of Object.keys(baseline)) {
     assert.deepEqual(
       live[route],
@@ -295,6 +301,8 @@ function findAppPages(): { rel: string; route: string }[] {
     // The guard itself and docs may mention these.
     if (rel.includes("page-registry-guard.selftest.ts")) continue
     if (rel.includes("parent-memory.selftest.ts")) continue
+    // The one part that asks before leaving works with the browser's own Back (FM-17).
+    if (rel.startsWith("components/shared/leaving/")) continue
     const text = readFileSync(full, "utf8")
     for (const { re, msg } of banned) {
       if (re.test(text)) {

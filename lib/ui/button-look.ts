@@ -14,15 +14,18 @@ export const BUTTON_HEIGHT_PX = 44
 export const buttonBaseLook =
   "inline-flex min-h-11 max-w-full min-w-0 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-center text-sm font-medium break-words [overflow-wrap:anywhere] whitespace-normal transition-all outline-none select-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
 
+/** Beside something on the same line, such as one entry of a list: only as wide as its words. */
+export const besideLook = "[&>*]:w-auto"
+
 /** Words sit in a box that may shrink, so one long word wraps inside the padding. */
 export const buttonLabelLook = "min-w-0"
 
 export const buttonKindLook = {
-  main: "w-auto border-transparent bg-primary text-primary-foreground hover:bg-primary/80 focus-visible:border-ring focus-visible:ring-ring/50",
+  main: "w-full sm:w-auto border-transparent bg-primary text-primary-foreground hover:bg-primary/80 focus-visible:border-ring focus-visible:ring-ring/50",
   secondary:
-    "w-auto border-border bg-background hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+    "w-full sm:w-auto border-border bg-background hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
   delete:
-    "w-auto border-transparent bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30",
+    "w-full sm:w-auto border-transparent bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30",
   add: "w-full border-dashed border-border bg-background hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-ring/50",
 } as const
 
@@ -55,40 +58,26 @@ export const overlayCloseLook =
   "absolute inline-flex size-11 items-center justify-center rounded-lg opacity-70 hover:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50"
 
 /**
- * Button row (BT-8). Under 640 px: stacked, full width, main on top, remove
- * at the bottom with a clear gap. From 640 px: remove far left, secondary,
- * main far right. data-button-slot is set by ButtonRow.
+ * Button row (BT-8), the same order at every width: main on the right. On a phone two
+ * buttons share the line equally. When the words of one don't fit in half, each takes
+ * a line of its own, main on top: a wrapped row is drawn from the bottom up. Remove has
+ * its own line underneath, and is at the far left from 640 px.
  */
-export const buttonRowLook =
-  "flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end"
+export const buttonRowLook = "flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-end sm:gap-2"
 
-/** A button fills its slot on a phone, also when it has a small form of its own. */
-const fillSlotLook =
-  "[&>*]:w-full sm:[&>*]:w-auto [&>form>[data-shared-button]]:w-full sm:[&>form>[data-shared-button]]:w-auto"
+export const buttonRowPairLook =
+  "flex min-w-0 flex-wrap-reverse gap-2 sm:order-2 sm:items-center sm:justify-end"
 
-export const buttonRowMainSlotLook = `order-1 w-full min-w-0 sm:order-3 sm:w-auto ${fillSlotLook}`
+/** Half the line, or all of it when alone or when the words need it. A button fills its slot, also in a small form of its own. */
+const slotLook =
+  "min-w-fit flex-[1_1_calc(50%-0.25rem)] sm:flex-none [&>*]:w-full sm:[&>*]:w-auto [&>form>[data-shared-button]]:w-full sm:[&>form>[data-shared-button]]:w-auto"
 
-export const buttonRowSecondarySlotLook =
-  `order-2 flex w-full min-w-0 flex-col gap-2 sm:order-2 sm:w-auto sm:flex-row sm:flex-wrap ${fillSlotLook}`
+export const buttonRowMainSlotLook = `order-2 ${slotLook}`
+
+export const buttonRowSecondarySlotLook = `order-1 ${slotLook}`
 
 export const buttonRowRemoveSlotLook =
-  `order-3 mt-4 w-full min-w-0 sm:order-1 sm:mt-0 sm:mr-auto sm:w-auto ${fillSlotLook}`
-
-/**
- * The same row at the foot of a full-size view (BT-12): one line on a phone, so
- * what is being looked at keeps the height. From 640 px it is the ordinary row.
- */
-export const oneLineRowLook = "flex min-w-0 flex-row items-center gap-2 sm:flex-wrap sm:justify-end"
-
-export const oneLineMainSlotLook = `order-1 min-w-0 flex-1 sm:order-3 sm:flex-none ${fillSlotLook}`
-
-export const oneLineSecondarySlotLook = `order-2 flex min-w-0 flex-1 gap-2 sm:order-2 sm:flex-none ${fillSlotLook}`
-
-export const moreActionsLook = {
-  stacked: `order-2 flex w-full min-w-0 flex-col gap-2 sm:order-2 sm:w-auto sm:flex-row sm:flex-wrap ${fillSlotLook}`,
-  oneLine: "hidden min-w-0 gap-2 sm:order-1 sm:flex sm:flex-wrap",
-  menu: "order-3 shrink-0 sm:hidden",
-}
+  "w-full min-w-0 [&>*]:w-full sm:order-1 sm:mr-auto sm:w-auto sm:[&>*]:w-auto"
 
 export const addButtonWrapLook = "w-full min-w-0"
 

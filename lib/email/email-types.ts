@@ -18,8 +18,8 @@ export const EMAIL_TYPES = {
   pre_session_questionnaire: "Pre-Session Questionnaire",
   post_session: "Post-Session Feedback",
   report: "Report",
-  treatment_plan: "Treatment Plan",
-  crisis_plan: "Crisis Plan",
+  treatment_plan: "Treatment plan",
+  crisis_plan: "Crisis plan",
   ad_hoc: "Ad hoc",
   /** One of the practice's own templates. */
   generic: "General email",

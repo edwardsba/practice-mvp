@@ -107,12 +107,12 @@ export const TREATMENT_SUMMARY_ITEMS: string[] = [
 export const MULTI_SELECT_SECTIONS = [
   {
     id: "treatment_modalities",
-    title: "Treatment Modalities",
+    title: "Treatment modalities",
     options: TREATMENT_MODALITY_OPTIONS,
   },
   {
     id: "support_services",
-    title: "Support Services",
+    title: "Support services",
     options: SUPPORT_SERVICES_OPTIONS,
   },
 ] as const

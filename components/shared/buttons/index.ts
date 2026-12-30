@@ -1,7 +1,7 @@
 export { Button } from "@/components/shared/buttons/button"
 export { ButtonRow } from "@/components/shared/buttons/button-row"
 export { AddButton } from "@/components/shared/buttons/add-button"
+export { AddMenu } from "@/components/shared/buttons/add-menu"
 export { IconButton } from "@/components/shared/buttons/icon-button"
 export { RemoveEntry } from "@/components/shared/buttons/remove-entry"
 export type { ButtonKind } from "@/lib/ui/button-look"
-export type { MoreAction } from "@/components/shared/buttons/more-actions"

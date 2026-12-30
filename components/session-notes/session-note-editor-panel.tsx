@@ -3,15 +3,17 @@
 import type { ReactNode } from "react"
 import { useState } from "react"
 
-import { updateSessionNoteNotes } from "@/app/session-notes/actions"
+import { saveNewSessionNote, updateSessionNoteNotes } from "@/app/session-notes/actions"
 import { SessionNotesEditor } from "@/components/session-notes/session-notes-editor"
 import { DraftWordsRow, useDraftWords } from "@/components/shared/document/draft-words"
 import { SectionCards } from "@/components/shared/section-card"
 import type { DocumentPage } from "@/lib/documents/kinds"
+import type { NewNote } from "@/lib/session-notes/new-note"
 
 export function SessionNoteEditorPanel({
   page,
   writing,
+  start,
   initialNotes,
   cancelHref,
   rightColumn,
@@ -20,13 +22,17 @@ export function SessionNoteEditorPanel({
   page: DocumentPage
   /** Open to write: a draft, or a finalised note after Edit. */
   writing: boolean
+  /** A new note: the first save creates it (DP-12). */
+  start?: NewNote
   initialNotes: string
   cancelHref: string
   rightColumn: ReactNode
   deleteSection: ReactNode
 }) {
   const [notes, setNotes] = useState(initialNotes)
-  const { locked, ...draft } = useDraftWords(page, notes, updateSessionNoteNotes)
+  const { locked, ...draft } = useDraftWords(page, notes, (on, now, known) =>
+    start ? saveNewSessionNote(start, now, known) : updateSessionNoteNotes(on, now, known)
+  )
 
   return (
     <>

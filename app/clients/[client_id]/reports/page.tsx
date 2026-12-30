@@ -186,7 +186,7 @@ export default async function ClientReportsPage({
             { id: "date", label: "Report date", part: "name" },
             { id: "type", label: "Type", part: "fact" },
             { id: "status", label: "Status", part: "status" },
-            { id: "funding", label: "Funding Approval", part: "hidden" },
+            { id: "funding", label: "Funding approval", part: "hidden" },
           ]}
           items={reports.map((report) => {
             const reportPath =

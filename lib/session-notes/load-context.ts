@@ -31,7 +31,7 @@ import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
 import { assessmentDateMatchesSessionDate } from "@/lib/session-notes/dates"
 import { formatNextAppointmentLine } from "@/lib/session-notes/format"
 import { loadNextAppointmentAfterSession } from "@/lib/session-notes/load"
-import type { loadSessionNoteForPractice } from "@/lib/session-notes/load"
+import type { SessionNoteRow } from "@/lib/session-notes/load"
 
 export type SessionNoteBtpTarget = {
   target: string
@@ -104,10 +104,6 @@ export type SessionNoteViewContext = {
   practitionerTitle: string | null
   practitionerDisplayName: string
 }
-
-type SessionNoteRow = NonNullable<
-  Awaited<ReturnType<typeof loadSessionNoteForPractice>>
->
 
 const RESULT_COLUMNS = {
   assessmentResultId: assessmentResults.assessmentResultId,

@@ -87,7 +87,7 @@ export default async function PractitionerPage() {
           </DetailList>
         </SectionCard>
 
-        <SectionCard title="Calendar Settings">
+        <SectionCard title="Calendar settings">
           <DetailList>
             <DetailLine
               label="Calendar hours"

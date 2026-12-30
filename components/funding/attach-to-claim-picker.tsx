@@ -3,7 +3,6 @@
 import { SAVING } from "@/lib/ui/message-words"
 
 import { useActionState, useEffect, useState } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 
 import {
@@ -12,7 +11,7 @@ import {
 } from "@/lib/actions/funding"
 import { SingleChoiceField } from "@/components/shared/fields"
 import { CardGroup } from "@/components/shared/section-card"
-import { Button, ButtonRow } from "@/components/shared/buttons"
+import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
 import { SaveForm } from "@/components/shared/save-form"
 
 export type AttachClaimOption = {
@@ -65,17 +64,14 @@ export function AttachToClaimPicker({
         <p className="text-muted-foreground">
           This client has no claims yet.
         </p>
-        <Link
-          href={`/funding/claims/new?client_id=${clientId}`}
-          className="font-medium text-primary hover:underline"
-        >
-          + Add claim
-        </Link>
-        <div>
-          <Button kind="secondary" type="button" onClick={onCancel}>
-            Cancel
-          </Button>
-        </div>
+        <AddButton href={`/funding/claims/new?client_id=${clientId}`}>+ Add claim</AddButton>
+        <ButtonRow
+          secondary={
+            <Button kind="secondary" type="button" onClick={onCancel}>
+              Cancel
+            </Button>
+          }
+        />
       </CardGroup>
     )
   }

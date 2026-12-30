@@ -5,6 +5,8 @@ import { DELETING } from "@/lib/ui/message-words"
 import { useState } from "react"
 
 import { Button } from "@/components/shared/buttons"
+import type { DraftOf } from "@/lib/delete/delete-types"
+import { DELETE_DRAFT, deletesDraft } from "@/lib/delete/delete-wording"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 
 export function DeleteConfirmationButton({
@@ -14,11 +16,14 @@ export function DeleteConfirmationButton({
   isLoading = false,
   dangerouslyRequireConfirmation = false,
   confirmationMessage,
+  draftOf,
 }: {
   onDelete: () => Promise<void>
   entityName: string
   blockedReason?: string
   isLoading?: boolean
+  /** A draft document: it says so, and which version stays (DP-11). */
+  draftOf?: DraftOf
 } & (
   | { dangerouslyRequireConfirmation?: false; confirmationMessage?: string }
   | { dangerouslyRequireConfirmation: true; confirmationMessage: string }
@@ -31,7 +36,10 @@ export function DeleteConfirmationButton({
 
   const description = dangerouslyRequireConfirmation
     ? confirmationMessage
-    : `This permanently deletes this ${entityName.toLowerCase()}. This can't be undone.`
+    : draftOf
+      ? deletesDraft(draftOf.stays)
+      : `This permanently deletes this ${entityName}. This can't be undone.`
+  const deleteWords = draftOf ? DELETE_DRAFT : `Delete ${entityName}`
 
   async function handleConfirm() {
     setPending(true)
@@ -56,13 +64,13 @@ export function DeleteConfirmationButton({
         pendingWords={DELETING}
         onClick={() => setOpen(true)}
       >
-        {`Delete ${entityName}`}
+        {deleteWords}
       </Button>
 
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
-        title={`Delete ${entityName}?`}
+        title={`${deleteWords}?`}
         description={description}
         confirmLabel="Delete"
         onConfirm={handleConfirm}

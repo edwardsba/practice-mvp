@@ -87,7 +87,7 @@ export async function generateTreatmentPlanPdf(
 
   return makePdf(
     {
-      title: "Treatment Plan",
+      title: "Treatment plan",
       draft,
       clientName: clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName }),
       dateOfBirth: client.dateOfBirth,
@@ -107,13 +107,13 @@ export async function generateTreatmentPlanPdf(
       pdf.heading("Therapeutic target")
       pdf.text(plan.therapeuticTarget?.trim())
 
-      pdf.heading("SMART Goals")
+      pdf.heading("SMART goals")
       pdf.list(plan.smartGoalsJson?.items ?? [])
 
       pdf.heading("Treatment modalities")
       pdf.list(multiSectionLabels(TREATMENT_MODALITY_OPTIONS, plan.treatmentModalitiesJson))
 
-      pdf.heading("Treatment Model")
+      pdf.heading("Treatment model")
       pdf.text(
         plan.treatmentModelJson?.selected
           ? optionLabel(TREATMENT_MODEL_OPTIONS, plan.treatmentModelJson.selected)
@@ -150,7 +150,7 @@ export async function generateTreatmentPlanPdf(
         pdf.nothing("No current crisis plan")
       }
 
-      pdf.heading("Other Support Services")
+      pdf.heading("Other support services")
       pdf.list([
         ...supportServices.map((option) =>
           option.sublines ? { text: option.label, under: [...option.sublines] } : option.label
@@ -158,7 +158,7 @@ export async function generateTreatmentPlanPdf(
         ...(plan.supportServicesJson?.other ?? []),
       ])
 
-      pdf.heading("Treatment Summary")
+      pdf.heading("Treatment summary")
       pdf.list(TREATMENT_SUMMARY_ITEMS)
     }
   )

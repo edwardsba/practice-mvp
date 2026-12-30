@@ -26,14 +26,10 @@ import type { QuestionnaireLinkApiResponse } from "@/lib/email/link-response"
 import {
   DEFAULT_CRISIS_PLAN_MESSAGE,
   DEFAULT_CRISIS_PLAN_SUBJECT,
-  getDefaultCrisisPlanEmailDraft,
-  type CrisisPlanEmailVariables,
 } from "@/lib/email/crisis-plan-templates"
 import {
   DEFAULT_REPORT_MESSAGE,
   DEFAULT_REPORT_SUBJECT,
-  getDefaultReportEmailDraft,
-  type ReportEmailVariables,
 } from "@/lib/email/report-templates"
 import {
   BACKGROUND_QUESTIONNAIRE_TEMPLATE_KEY,
@@ -52,11 +48,11 @@ import {
 import {
   DEFAULT_TREATMENT_PLAN_MESSAGE,
   DEFAULT_TREATMENT_PLAN_SUBJECT,
-  getDefaultTreatmentPlanEmailDraft,
-  type TreatmentPlanEmailVariables,
 } from "@/lib/email/treatment-plan-templates"
 import { UserMessage, messageForUser } from "@/lib/ui/user-message"
 import { formatDate } from "@/lib/dates/format"
+import { documentSendHref, type DocumentSend } from "@/lib/documents/kinds"
+
 export type SendKindId =
   | "communication"
   | "treatment_plan"
@@ -122,35 +118,13 @@ export type CommunicationSendData = {
   appointmentId?: string
 }
 
-export type TreatmentPlanSendData = {
-  to: string
-  treatmentPlanId: string
-  templateVariables: TreatmentPlanEmailVariables
-}
-
-export type ReportSendData = {
-  reportId: string
-  defaultTo: string
-  addressOptions: ReferrerEmailAddressOption[]
-  templateVariables: ReportEmailVariables
-  sendEndpoint?: string
-}
-
-export type CrisisPlanSendData = {
-  to: string
-  crisisPlanId: string
-  templateVariables: CrisisPlanEmailVariables
-}
-
 export type PreSessionSendData = {
   appointmentId: string
 }
 
 export type SendKindData =
   | ({ kind: "communication" } & CommunicationSendData)
-  | ({ kind: "treatment_plan" } & TreatmentPlanSendData)
-  | ({ kind: "report" } & ReportSendData)
-  | ({ kind: "crisis_plan" } & CrisisPlanSendData)
+  | DocumentSend
   | ({ kind: "pre_session" } & PreSessionSendData)
 
 export type CommunicationSendComplete = {
@@ -349,118 +323,32 @@ async function loadCommunication(
   }
 }
 
-async function loadTreatmentPlan(data: SendKindData): Promise<LoadKindResult> {
-  if (data.kind !== "treatment_plan") {
-    return { status: "failed", error: couldNot("prepare", "the email") }
-  }
-  try {
-    const response = await fetch("/api/email/template?key=treatment_plan")
-    const payload = (await response.json()) as {
-      subject?: string
-      message?: string
-    }
-    const vars = data.templateVariables
-    return {
-      status: "ready",
-      draft: {
-        ...emptyDraft(data.to),
-        subject: resolveTemplate(
-          payload.subject ?? DEFAULT_TREATMENT_PLAN_SUBJECT,
-          vars
-        ),
-        message: resolveTemplate(
-          payload.message ?? DEFAULT_TREATMENT_PLAN_MESSAGE,
-          vars
-        ),
-      },
-    }
-  } catch {
-    const draft = getDefaultTreatmentPlanEmailDraft(data.templateVariables)
-    return {
-      status: "ready",
-      draft: {
-        ...emptyDraft(data.to),
-        subject: draft.subject,
-        message: draft.message,
-      },
-    }
-  }
+const isDocument = (data: SendKindData): data is DocumentSend => "document" in data
+
+/** What a document's email says until its template has been saved. */
+const DOCUMENT_DEFAULTS: Record<DocumentSend["kind"], { subject: string; message: string }> = {
+  crisis_plan: { subject: DEFAULT_CRISIS_PLAN_SUBJECT, message: DEFAULT_CRISIS_PLAN_MESSAGE },
+  treatment_plan: {
+    subject: DEFAULT_TREATMENT_PLAN_SUBJECT,
+    message: DEFAULT_TREATMENT_PLAN_MESSAGE,
+  },
+  report: { subject: DEFAULT_REPORT_SUBJECT, message: DEFAULT_REPORT_MESSAGE },
 }
 
-async function loadReport(data: SendKindData): Promise<LoadKindResult> {
-  if (data.kind !== "report") {
-    return { status: "failed", error: couldNot("prepare", "the email") }
-  }
-  try {
-    const response = await fetch("/api/email/template?key=report")
-    const payload = (await response.json()) as {
-      subject?: string
-      message?: string
-    }
-    return {
-      status: "ready",
-      draft: {
-        ...emptyDraft(data.defaultTo),
-        subject: resolveTemplate(
-          payload.subject ?? DEFAULT_REPORT_SUBJECT,
-          data.templateVariables
-        ),
-        message: resolveTemplate(
-          payload.message ?? DEFAULT_REPORT_MESSAGE,
-          data.templateVariables
-        ),
-      },
-      extra: { addressOptions: data.addressOptions },
-    }
-  } catch {
-    const draft = getDefaultReportEmailDraft(data.templateVariables)
-    return {
-      status: "ready",
-      draft: {
-        ...emptyDraft(data.defaultTo),
-        subject: draft.subject,
-        message: draft.message,
-      },
-      extra: { addressOptions: data.addressOptions },
-    }
-  }
-}
-
-async function loadCrisisPlan(data: SendKindData): Promise<LoadKindResult> {
-  if (data.kind !== "crisis_plan") {
-    return { status: "failed", error: couldNot("prepare", "the email") }
-  }
-  try {
-    const response = await fetch("/api/email/template?key=crisis_plan")
-    const payload = (await response.json()) as {
-      subject?: string
-      message?: string
-    }
-    const vars = data.templateVariables
-    return {
-      status: "ready",
-      draft: {
-        ...emptyDraft(data.to),
-        subject: resolveTemplate(
-          payload.subject ?? DEFAULT_CRISIS_PLAN_SUBJECT,
-          vars
-        ),
-        message: resolveTemplate(
-          payload.message ?? DEFAULT_CRISIS_PLAN_MESSAGE,
-          vars
-        ),
-      },
-    }
-  } catch {
-    const draft = getDefaultCrisisPlanEmailDraft(data.templateVariables)
-    return {
-      status: "ready",
-      draft: {
-        ...emptyDraft(data.to),
-        subject: draft.subject,
-        message: draft.message,
-      },
-    }
+async function loadDocument(data: SendKindData): Promise<LoadKindResult> {
+  if (!isDocument(data)) return { status: "failed", error: couldNot("prepare", "the email") }
+  const { kind, to, addressOptions, templateVariables } = data
+  const saved = await fetch(`/api/email/template?key=${kind}`)
+    .then((response) => response.json() as Promise<{ subject?: string; message?: string }>)
+    .catch(() => ({}) as { subject?: string; message?: string })
+  return {
+    status: "ready",
+    draft: {
+      ...emptyDraft(to),
+      subject: resolveTemplate(saved.subject ?? DOCUMENT_DEFAULTS[kind].subject, templateVariables),
+      message: resolveTemplate(saved.message ?? DOCUMENT_DEFAULTS[kind].message, templateVariables),
+    },
+    extra: { addressOptions },
   }
 }
 
@@ -788,127 +676,27 @@ async function sendCommunication(
   }
 }
 
-async function sendTreatmentPlan(
+async function sendDocument(
   data: SendKindData,
   fields: SendKindFields
 ): Promise<SendKindResult> {
-  if (data.kind !== "treatment_plan") {
-    return {
-      outcome: "failed",
-      error: couldNot("send", "the email"),
-      result: { sent: false },
-    }
-  }
+  const failed = (error?: string): SendKindResult => ({
+    outcome: "failed",
+    error: error ?? couldNot("send", "the email"),
+    result: { sent: false },
+  })
+  if (!isDocument(data)) return failed()
   try {
-    const response = await fetch(
-      `/api/treatment-plans/${data.treatmentPlanId}/send-email`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          to: data.to,
-          subject: fields.subject,
-          message: fields.message,
-        }),
-      }
-    )
-    const payload = (await response.json()) as { sent?: boolean; error?: string }
-    if (!response.ok || !payload.sent) {
-      return {
-        outcome: "failed",
-        error: payload.error ?? couldNot("send", "the email"),
-        result: { sent: false },
-      }
-    }
-    return { outcome: "sent", result: { sent: true } }
-  } catch {
-    return {
-      outcome: "failed",
-      error: couldNot("send", "the email"),
-      result: { sent: false },
-    }
-  }
-}
-
-async function sendReport(
-  data: SendKindData,
-  fields: SendKindFields
-): Promise<SendKindResult> {
-  if (data.kind !== "report") {
-    return {
-      outcome: "failed",
-      error: couldNot("send", "the email"),
-      result: { sent: false },
-    }
-  }
-  try {
-    const response = await fetch(
-      data.sendEndpoint ?? `/api/reports/${data.reportId}/send-email`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          to: fields.to,
-          subject: fields.subject,
-          message: fields.message,
-        }),
-      }
-    )
-    const payload = (await response.json()) as { sent?: boolean; error?: string }
-    if (!response.ok || !payload.sent) {
-      return {
-        outcome: "failed",
-        error: payload.error ?? couldNot("send", "the email"),
-        result: { sent: false },
-      }
-    }
-    return { outcome: "sent", result: { sent: true } }
-  } catch {
-    return {
-      outcome: "failed",
-      error: couldNot("send", "the email"),
-      result: { sent: false },
-    }
-  }
-}
-
-async function sendCrisisPlan(
-  data: SendKindData,
-  fields: SendKindFields
-): Promise<SendKindResult> {
-  if (data.kind !== "crisis_plan") {
-    return {
-      outcome: "failed",
-      error: couldNot("send", "the email"),
-      result: { sent: false },
-    }
-  }
-  try {
-    const response = await fetch("/api/crisis-plan/send-email", {
+    const response = await fetch(documentSendHref(data.document, data.id), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        to: data.to,
-        subject: fields.subject,
-        message: fields.message,
-        crisisPlanId: data.crisisPlanId,
-      }),
+      body: JSON.stringify({ to: fields.to, subject: fields.subject, message: fields.message }),
     })
     const payload = (await response.json()) as { sent?: boolean; error?: string }
-    if (!response.ok || !payload.sent) {
-      return {
-        outcome: "failed",
-        error: payload.error ?? couldNot("send", "the email"),
-        result: { sent: false },
-      }
-    }
+    if (!response.ok || !payload.sent) return failed(payload.error)
     return { outcome: "sent", result: { sent: true } }
   } catch {
-    return {
-      outcome: "failed",
-      error: couldNot("send", "the email"),
-      result: { sent: false },
-    }
+    return failed()
   }
 }
 
@@ -1004,8 +792,8 @@ export const SEND_KINDS: Record<SendKindId, SendKindEntry> = {
     usesCcBcc: false,
     toEditable: false,
     attachmentLine: "The treatment plan PDF is attached.",
-    load: loadTreatmentPlan,
-    send: sendTreatmentPlan,
+    load: loadDocument,
+    send: sendDocument,
     canSend: () => true,
     hideSendUntilReady: false,
   },
@@ -1015,8 +803,8 @@ export const SEND_KINDS: Record<SendKindId, SendKindEntry> = {
     usesCcBcc: false,
     toEditable: true,
     attachmentLine: "The report PDF is attached.",
-    load: loadReport,
-    send: sendReport,
+    load: loadDocument,
+    send: sendDocument,
     canSend: (_data, fields) => Boolean(fields.to),
     hideSendUntilReady: false,
   },
@@ -1026,8 +814,8 @@ export const SEND_KINDS: Record<SendKindId, SendKindEntry> = {
     usesCcBcc: false,
     toEditable: false,
     attachmentLine: "The crisis plan PDF is attached.",
-    load: loadCrisisPlan,
-    send: sendCrisisPlan,
+    load: loadDocument,
+    send: sendDocument,
     canSend: () => true,
     hideSendUntilReady: false,
   },

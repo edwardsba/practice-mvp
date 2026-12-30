@@ -12,6 +12,7 @@ import {
   type ReportSnapshot,
 } from "@/lib/reports/snapshot"
 import {
+  SCORE_WORDS,
   scoreTableText,
   type ScoreTableColumn,
   type ScoreTableData,
@@ -19,13 +20,13 @@ import {
 } from "@/lib/score-table/score-table"
 
 const DATE_AND_SCORE: readonly ScoreTableColumn[] = [
-  { label: "Date", share: 95 },
-  { label: "Score", share: 65 },
+  { label: SCORE_WORDS.date, share: 95 },
+  { label: SCORE_WORDS.score, share: 65 },
 ]
 const MOOD_COLUMNS: readonly ScoreTableColumn[] = [
   ...DATE_AND_SCORE,
-  { label: "Severity", share: 200 },
-  { label: "Functional impairment", share: 135 },
+  { label: SCORE_WORDS.severity, share: 200 },
+  { label: SCORE_WORDS.impairment, share: 135 },
 ]
 
 function outcomeColumns(label: string): readonly ScoreTableColumn[] {
@@ -77,7 +78,7 @@ export function reportScoreTables(snapshot: ReportSnapshot): ReportScoreTables {
     }
   }
 
-  const btpEmpty = "No Behavioural Targets Progress results in this period."
+  const btpEmpty = "No behavioural target results in this period."
   const phq9: ScoreTableData = {
     title: "Patient Health Questionnaire 9 (PHQ-9) results",
     columns: MOOD_COLUMNS,
@@ -93,7 +94,7 @@ export function reportScoreTables(snapshot: ReportSnapshot): ReportScoreTables {
   const assist: ScoreTableData = {
     title:
       "Alcohol, Smoking and Substance Involvement Screening Test (ASSIST) results",
-    columns: outcomeColumns("Risk level"),
+    columns: outcomeColumns(SCORE_WORDS.riskLevel),
     rows: resultRows(getAssistResultsFromSnapshot(snapshot), (result) => [
       result.severity,
     ]),
@@ -105,7 +106,7 @@ export function reportScoreTables(snapshot: ReportSnapshot): ReportScoreTables {
     mood: [phq9, gad7, ...(snapshot.assistEnabled ? [assist] : [])],
     asq: {
       title: "Ask Suicide-Screening Questions (ASQ) results",
-      columns: outcomeColumns("Screen outcome"),
+      columns: outcomeColumns(SCORE_WORDS.screenOutcome),
       rows: resultRows(getAsqResultsFromSnapshot(snapshot), (result) => [
         result.acuteRiskRating,
       ]),
@@ -113,7 +114,7 @@ export function reportScoreTables(snapshot: ReportSnapshot): ReportScoreTables {
     },
     btp: [...byTarget].map(([title, rows]) => ({
       title,
-      columns: outcomeColumns("Rating"),
+      columns: outcomeColumns(SCORE_WORDS.rating),
       rows,
       empty: btpEmpty,
     })),

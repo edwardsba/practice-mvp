@@ -4,5 +4,6 @@ export {
   DocumentSentLine,
 } from "@/components/shared/document/document-corner"
 export { DocumentNotices } from "@/components/shared/document/document-notices"
-export { DocumentPreview, type DocumentSend } from "@/components/shared/document/document-preview"
+export { DocumentSections } from "@/components/shared/document/document-sections"
+export { DocumentPreview } from "@/components/shared/document/document-preview"
 export { PreviousVersions } from "@/components/shared/document/previous-versions"

@@ -16,10 +16,7 @@ import {
 import { requirePractitionerContext } from "@/lib/auth"
 import { commitReportDraft } from "@/lib/reports/commit"
 import { attachBackgroundReport } from "@/lib/reports/prepare-background-report"
-import {
-  attachLetterBodyToSnapshot,
-  resolveLetterBodyJson,
-} from "@/lib/reports/resolve-letter-body"
+import { resolveLetterBodyJson } from "@/lib/reports/resolve-letter-body"
 import type { LetterBodyDoc } from "@/lib/reports/letter-body-types"
 import { resolveReportType, type ReportSnapshot } from "@/lib/reports/snapshot"
 import { resolveTemplateKey } from "@/lib/reports/templates"
@@ -34,8 +31,6 @@ type ParsedReportValues = {
   dateRangeStart: string
   dateRangeEnd: string
   snapshot: ReportSnapshot
-  clinicalSummaryText: string | null
-  recommendationsText: string | null
   letterBodyJson: LetterBodyDoc | null
   recipientType: string | null
   fundingApprovalId: string | null
@@ -91,7 +86,7 @@ async function buildReportValues(
     values: {
       ...parsed.values,
       letterBodyJson,
-      snapshot: attachLetterBodyToSnapshot(parsed.values.snapshot, letterBodyJson),
+      snapshot: { ...parsed.values.snapshot, letterBodyJson },
     },
   }
 }
@@ -105,10 +100,6 @@ async function parseReportForm(
   const context = await requirePractitionerContext()
   const dateRangeStart = String(formData.get("date_range_start") ?? "").trim()
   const dateRangeEnd = String(formData.get("date_range_end") ?? "").trim()
-  const clinicalSummaryText =
-    String(formData.get("clinical_summary_text") ?? "").trim() || null
-  const recommendationsText =
-    String(formData.get("recommendations_text") ?? "").trim() || null
   const recipientTypeRaw = String(formData.get("recipient_type") ?? "").trim()
   const fundingApprovalId =
     String(formData.get("funding_approval_id") ?? "").trim() || null
@@ -124,7 +115,7 @@ async function parseReportForm(
     String(formData.get("template_key") ?? "")
   )
   const reportTitle =
-    String(formData.get("report_title") ?? "").trim() || "Progress Report"
+    String(formData.get("report_title") ?? "").trim() || "Progress report"
   const reportDate =
     String(formData.get("report_date") ?? "").trim() || todayDateString()
 
@@ -163,8 +154,6 @@ async function parseReportForm(
       [],
       [],
       [],
-      clinicalSummaryText,
-      null,
       recipient,
       fundingApprovalId,
       reportRequirementId,
@@ -185,8 +174,6 @@ async function parseReportForm(
         dateRangeStart: reportDate,
         dateRangeEnd: reportDate,
         snapshot,
-        clinicalSummaryText,
-        recommendationsText: null,
         letterBodyJson: null,
         recipientType: recipientType === "none" ? null : recipientType,
         fundingApprovalId,
@@ -220,8 +207,6 @@ async function parseReportForm(
       [],
       [],
       [],
-      clinicalSummaryText,
-      null,
       recipient,
       fundingApprovalId,
       null,
@@ -243,8 +228,6 @@ async function parseReportForm(
         dateRangeStart: today,
         dateRangeEnd: today,
         snapshot,
-        clinicalSummaryText,
-        recommendationsText: null,
         letterBodyJson: null,
         recipientType: "referrer",
         fundingApprovalId,
@@ -308,8 +291,6 @@ async function parseReportForm(
     preview.mseResults,
     preview.assistResults,
     preview.btpResults,
-    clinicalSummaryText,
-    recommendationsText,
     recipient,
     fundingApprovalId,
     reportRequirementId,
@@ -336,8 +317,6 @@ async function parseReportForm(
       dateRangeStart,
       dateRangeEnd,
       snapshot,
-      clinicalSummaryText,
-      recommendationsText,
       letterBodyJson: null,
       recipientType: recipientType === "none" ? null : recipientType,
       fundingApprovalId,

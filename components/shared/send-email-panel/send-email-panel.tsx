@@ -21,19 +21,17 @@ import {
   toggleAssessmentChip,
   type CommunicationSendComplete,
   type CommunicationSendData,
-  type CrisisPlanSendData,
   type PlanOrReportSendComplete,
   type PreSessionSendComplete,
   type PreSessionSendData,
-  type ReportSendData,
   type SendDraft,
   type SendKindData,
   type SendKindFields,
-  type TreatmentPlanSendData,
 } from "@/components/shared/send-email-panel/send-kinds"
 import { LockedField, LongTextField, TextField } from "@/components/shared/fields"
 import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
 import { getAppointmentEmailTemplateVariables } from "@/lib/actions/appointments"
+import type { DocumentSend } from "@/lib/documents/kinds"
 
 type SharedPanelProps = {
   open: boolean
@@ -46,17 +44,8 @@ export type SendEmailPanelProps =
       onSendComplete: (result: CommunicationSendComplete) => void
     } & CommunicationSendData)
   | (SharedPanelProps & {
-      kind: "treatment_plan"
       onSendComplete: (result: PlanOrReportSendComplete) => void
-    } & TreatmentPlanSendData)
-  | (SharedPanelProps & {
-      kind: "report"
-      onSendComplete: (result: PlanOrReportSendComplete) => void
-    } & ReportSendData)
-  | (SharedPanelProps & {
-      kind: "crisis_plan"
-      onSendComplete: (result: PlanOrReportSendComplete) => void
-    } & CrisisPlanSendData)
+    } & DocumentSend)
   | (SharedPanelProps & {
       kind: "pre_session"
       onSendComplete: (result: PreSessionSendComplete) => void
@@ -76,31 +65,9 @@ function kindDataOf(props: SendEmailPanelProps): SendKindData {
       appointmentId: props.appointmentId,
     }
   }
-  if (props.kind === "treatment_plan") {
-    return {
-      kind: "treatment_plan",
-      to: props.to,
-      treatmentPlanId: props.treatmentPlanId,
-      templateVariables: props.templateVariables,
-    }
-  }
-  if (props.kind === "report") {
-    return {
-      kind: "report",
-      reportId: props.reportId,
-      defaultTo: props.defaultTo,
-      addressOptions: props.addressOptions,
-      templateVariables: props.templateVariables,
-      sendEndpoint: props.sendEndpoint,
-    }
-  }
-  if (props.kind === "crisis_plan") {
-    return {
-      kind: "crisis_plan",
-      to: props.to,
-      crisisPlanId: props.crisisPlanId,
-      templateVariables: props.templateVariables,
-    }
+  if (props.kind !== "pre_session") {
+    const { kind, document, id, to, addressOptions, templateVariables, blocked } = props
+    return { kind, document, id, to, addressOptions, templateVariables, blocked }
   }
   return { kind: "pre_session", appointmentId: props.appointmentId }
 }

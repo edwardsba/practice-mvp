@@ -11,11 +11,13 @@ import { FullSizeView } from "@/components/shared/full-size"
 import { ActionWithMessage, Notice, StatusLine, useLatestError } from "@/components/shared/messages"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { finaliseDocument, previewDocument } from "@/lib/documents/actions"
-import { DOCUMENT_NAMES, documentPdfHref, type DocumentPage } from "@/lib/documents/kinds"
+import {
+  DOCUMENT_NAMES,
+  documentPdfHref,
+  type DocumentPage,
+  type DocumentSend,
+} from "@/lib/documents/kinds"
 import type { VersionedKind } from "@/lib/documents/versions"
-import type { CrisisPlanEmailVariables } from "@/lib/email/crisis-plan-templates"
-import type { ReportEmailVariables } from "@/lib/email/report-templates"
-import type { TreatmentPlanEmailVariables } from "@/lib/email/treatment-plan-templates"
 import { readPreviewRequest } from "@/lib/ui/after-save"
 import { PREVIEW_PDF } from "@/lib/ui/button-words"
 import {
@@ -34,34 +36,10 @@ export type PreviewedDocument = Pick<
   "kind" | "id" | "status" | "versionNumber" | "changes" | "replacedOn"
 >
 
-export type DocumentSend =
-  | {
-      kind: "treatment_plan"
-      treatmentPlanId: string
-      to: string
-      templateVariables: TreatmentPlanEmailVariables
-    }
-  | {
-      kind: "crisis_plan"
-      crisisPlanId: string
-      to: string
-      templateVariables: CrisisPlanEmailVariables
-    }
-  | {
-      kind: "report"
-      reportId: string
-      defaultTo: string
-      addressOptions: { label: string; value: string }[]
-      templateVariables: ReportEmailVariables
-      sendEndpoint?: string
-    }
-
 type ViewProps = {
   page: PreviewedDocument
-  /** Left out for a document that is never emailed, or can't be yet. */
-  send?: DocumentSend
-  /** Why it can't be sent, such as no email on file. */
-  sendBlocked?: string | null
+  /** Left out for a document that is never emailed. */
+  send?: DocumentSend | null
 }
 
 type Shown = { key: string; pdf?: string; seen?: string; error?: string }
@@ -79,7 +57,6 @@ const nameOf = (page: PreviewedDocument) => {
 export function DocumentPreviewView({
   page,
   send,
-  sendBlocked,
   onClose,
 }: ViewProps & { onClose: () => void }) {
   const router = useRouter()
@@ -152,7 +129,7 @@ export function DocumentPreviewView({
                 </Button>
               }
             />
-          ) : send ? (
+          ) : send && !send.blocked ? (
             <ButtonRow
               main={
                 <Button kind="main" type="button" onClick={() => setSending(true)}>
@@ -183,7 +160,7 @@ export function DocumentPreviewView({
           {page.changes.length > 0 ? (
             <Notice tone="attention" heading={documentUpdateNeeded()} items={page.changes} />
           ) : null}
-          {!isDraft && !send && sendBlocked ? <StatusLine>{sendBlocked}</StatusLine> : null}
+          {!isDraft && send?.blocked ? <StatusLine>{send.blocked}</StatusLine> : null}
           {sentLine ? <StatusLine>{sentLine}</StatusLine> : null}
         </div>
         {pdf ? (
@@ -196,7 +173,7 @@ export function DocumentPreviewView({
           <StatusLine>{working("Loading preview")}</StatusLine>
         )}
       </FullSizeView>
-      {send ? (
+      {send && !send.blocked ? (
         <SendEmailPanel
           {...send}
           open={sending}

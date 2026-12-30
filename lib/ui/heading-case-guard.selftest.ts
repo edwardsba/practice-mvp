@@ -52,6 +52,12 @@ function headingFaults(rel: string, source: string): string[] {
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && /^(sub)?heading$|^numberedHeading$/.test(node.expression.name.text)) {
       for (const argument of node.arguments) check(literal(argument))
     }
+    // A document's words, kept once for its form, page and PDF (DP-13).
+    if (ts.isVariableDeclaration(node) && /_WORDS$/.test(node.name.getText()) && node.initializer) {
+      visit(node.initializer, (part) => {
+        if (ts.isPropertyAssignment(part)) check(literal(part.initializer))
+      })
+    }
     if (ts.isObjectLiteralExpression(node)) {
       const props = new Map(node.properties.filter(ts.isPropertyAssignment).map((item) => [item.name.getText(), item.initializer]))
       if ([...LABELLED].some((name) => props.has(name))) check(literal(props.get("label")))

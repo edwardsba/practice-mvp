@@ -1,82 +1,53 @@
-import type {
-  SessionNoteAssessmentResult,
-  SessionNoteAsqResult,
-  SessionNoteBtpTarget,
-  SessionNoteCrisisPlanInfo,
-  SessionNoteNextAppointment,
-} from "@/lib/session-notes/load-context"
+import { clientNameOnRecord } from "@/lib/clients/client-name"
 import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
+import { drawSections } from "@/lib/pdf/draw-sections"
 import { makePdf } from "@/lib/pdf/pdf-document"
-import { sessionNoteScoreTables } from "@/lib/score-table/session-note-score-tables"
+import type { SessionNoteRow } from "@/lib/session-notes/load"
+import type { SessionNoteViewContext } from "@/lib/session-notes/load-context"
+import { SESSION_NOTE_WORDS, sessionNoteSections } from "@/lib/session-notes/sections"
 
 export type SessionNotePdfData = {
   practiceName: string
-  clientId: string
-  clientName: string
-  dateOfBirth: string | null
-  sessionDate: string
-  sessionTime: string | null
-  therapeuticTarget: string | null
-  btpTargets: SessionNoteBtpTarget[]
-  assessments: SessionNoteAssessmentResult[]
-  assistResult: SessionNoteAssessmentResult | null
-  mseSentence: string | null
-  asqResult: SessionNoteAsqResult
-  crisisPlan: SessionNoteCrisisPlanInfo
-  practitionerNotes: string | null
-  nextAppointment: SessionNoteNextAppointment
-  practitionerName: string
-  practitionerTitle: string | null
-  practitionerDisplayName: string
+  note: Pick<
+    SessionNoteRow,
+    | "clientFirstName"
+    | "clientLastName"
+    | "clientDateOfBirth"
+    | "sessionDate"
+    | "sessionTime"
+    | "practitionerNotes"
+  >
+  /** The results and plans it shows, as they are now or as they were when it was finalised. */
+  context: SessionNoteViewContext
 }
 
 export function generateSessionNotePdf(
-  data: SessionNotePdfData,
+  { practiceName, note, context }: SessionNotePdfData,
   draft = false
 ): Promise<Buffer> {
-  const tables = sessionNoteScoreTables(data)
-  const session = `${formatDateWithWeekday(data.sessionDate)}, ${formatTime(data.sessionTime) || "time not recorded"}`
+  const session = `${formatDateWithWeekday(note.sessionDate)}, ${formatTime(note.sessionTime) || "time not recorded"}`
 
   return makePdf(
     {
       title: "Confidential session note",
       draft,
-      clientName: data.clientName,
-      dateOfBirth: data.dateOfBirth,
-      details: [{ label: "Session", value: session }],
-      top: { kind: "record", practiceName: data.practiceName },
+      clientName: clientNameOnRecord({
+        firstName: note.clientFirstName,
+        lastName: note.clientLastName,
+      }),
+      dateOfBirth: note.clientDateOfBirth,
+      details: [{ label: SESSION_NOTE_WORDS.session, value: session }],
+      top: { kind: "record", practiceName },
     },
     (pdf) => {
-      // Above the measures and risk, matching the page's order.
-      if (data.mseSentence) {
-        pdf.heading("Mental status examination")
-        pdf.text(data.mseSentence)
-      }
-
-      pdf.heading("Mood assessment")
-      pdf.table(tables.mood)
-
-      pdf.heading("Risk assessment")
-      pdf.table(tables.asq)
+      drawSections(pdf, sessionNoteSections(context, note.practitionerNotes))
       pdf.detail(
-        "Current crisis plan",
-        data.crisisPlan
-          ? `v${data.crisisPlan.versionNumber}, ${formatDateWithWeekday(data.crisisPlan.dateOfPlan)}`
-          : null
+        SESSION_NOTE_WORDS.next,
+        context.nextAppointment?.label ?? SESSION_NOTE_WORDS.noNext
       )
-
-      pdf.heading("Treatment plan progress")
-      pdf.detail("Therapeutic target", data.therapeuticTarget || "No treatment plan")
-      pdf.table(tables.btp)
-      if (tables.assist) pdf.table(tables.assist)
-
-      pdf.heading("Notes")
-      pdf.text(data.practitionerNotes?.trim())
-
-      pdf.detail("Next appointment", data.nextAppointment?.label ?? "No upcoming appointment")
       pdf.signature({
-        label: "Practitioner signature",
-        lines: [data.practitionerDisplayName],
+        label: SESSION_NOTE_WORDS.signature,
+        lines: [context.practitionerDisplayName],
       })
     }
   )

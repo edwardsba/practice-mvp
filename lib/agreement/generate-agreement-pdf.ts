@@ -1,6 +1,10 @@
+import { DOCUMENT_WORDS } from "@/lib/documents/sections"
 import type { AgreementBlock } from "@/lib/agreement/types"
 import { formatAcceptedTime } from "@/lib/dates/format"
 import { makePdf } from "@/lib/pdf/pdf-document"
+
+/** Said only in the PDF, under the agreement itself. */
+const ACCEPTANCE_WORDS = { heading: "Acceptance" } as const
 
 export const AGREEMENT_PDF_DRAFT_BANNER = "Draft, for testing only"
 export const AGREEMENT_PDF_ACCEPT_TICK = "I have read this agreement and I accept it."
@@ -29,7 +33,7 @@ export function generateAgreementPdf(input: AgreementPdfInput): Promise<Buffer> 
     {
       title: input.title,
       clientName: input.clientName,
-      details: [{ label: "Version", value: String(input.versionNumber) }],
+      details: [{ label: DOCUMENT_WORDS.version, value: String(input.versionNumber) }],
       banner: input.isDraft ? AGREEMENT_PDF_DRAFT_BANNER : null,
       top: { kind: "record", practiceName: input.practiceName },
     },
@@ -40,7 +44,7 @@ export function generateAgreementPdf(input: AgreementPdfInput): Promise<Buffer> 
         else pdf.list(block.items)
       }
 
-      pdf.heading("Acceptance")
+      pdf.heading(ACCEPTANCE_WORDS.heading)
       pdf.text(acceptance.tickWording?.trim() || AGREEMENT_PDF_ACCEPT_TICK)
       pdf.text(`Accepted by ${acceptance.acceptedName}`)
       pdf.text(`Accepted on ${formatAcceptedTime(acceptance.acceptedAt)}`)

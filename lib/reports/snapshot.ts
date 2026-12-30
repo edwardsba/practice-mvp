@@ -93,8 +93,6 @@ export type ReportSnapshot = {
   btpResults: BtpReportResultRow[]
   /** @deprecated Legacy snapshots used a single results array */
   results?: ReportResultRow[]
-  clinicalSummaryText: string | null
-  recommendationsText: string | null
   letterBodyJson: LetterBodyDoc | null
   therapeuticTarget: string | null
   behaviouralTargets: string[]
@@ -133,7 +131,7 @@ export function getBtpResultsFromSnapshot(snapshot: ReportSnapshot): BtpReportRe
   return snapshot.btpResults ?? []
 }
 
-export const REPORT_TITLE = "Progress Report"
+export const REPORT_TITLE = "Progress report"
 
 /** Report list display: prefer the stored report type name, fall back to legacy label. */
 export function formatReportType(reportTypeName: string | null | undefined): string {

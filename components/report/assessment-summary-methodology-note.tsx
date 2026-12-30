@@ -75,12 +75,6 @@ export function AssessmentSummaryMethodologyNote() {
             current risk.
           </p>
         </div>
-
-        <p className="text-xs italic">
-          These thresholds are configured in{" "}
-          <code>lib/assessment-summary/config.ts</code> and can be adjusted
-          there if clinical review suggests different cut-offs.
-        </p>
       </div>
     </details>
   )

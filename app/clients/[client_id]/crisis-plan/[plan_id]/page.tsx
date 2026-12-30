@@ -10,7 +10,7 @@ import {
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { recordView } from "@/lib/audit/record-opened"
-import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
+import { loadDocumentSend } from "@/lib/email/send-document-email"
 import {
   loadCrisisPlanForPractice,
   loadEmergencyContacts,
@@ -22,7 +22,6 @@ import { frozenCrisisPlan } from "@/lib/documents/rules"
 import {
   clientNameOnRecord,
   clientNameOnScreen,
-  clientNameToGreet,
 } from "@/lib/clients/client-name"
 
 export default async function CrisisPlanViewPage({
@@ -48,12 +47,9 @@ export default async function CrisisPlanViewPage({
 
   // A finalised plan shows the contacts it was finalised with.
   const frozen = frozenCrisisPlan(plan.frozenJson)
-  const [contacts, emailContext] = await Promise.all([
+  const [contacts, send] = await Promise.all([
     frozen?.contacts ?? loadEmergencyContacts(clientId, context.practiceId),
-    getQuestionnaireEmailContext(
-      context.practiceId,
-      context.practitionerProfileId,
-    ),
+    loadDocumentSend("crisis_plan", planId, context),
   ])
 
   const clientName = clientNameOnScreen({
@@ -92,16 +88,7 @@ export default async function CrisisPlanViewPage({
           plan={plan}
           contacts={contacts}
           clientName={clientRecordName}
-          clientEmail={client.email?.trim() || null}
-          templateVariables={{
-            client_first_name: clientNameToGreet({
-              firstName: client.firstName,
-              preferredName: client.preferredName,
-            }),
-            practice_name: emailContext?.practiceName ?? "your practice",
-            practitioner_name:
-              emailContext?.practitionerName ?? "your practitioner",
-          }}
+          send={send}
         />
 
         <PreviousVersions

@@ -1,6 +1,7 @@
 import type { SageSrDiagnosticReportContent } from "@/lib/assessment-summary/load-sage-sr-diagnostic-report"
 import { formatDate } from "@/lib/dates/format"
 import { makePdf } from "@/lib/pdf/pdf-document"
+import { SAGE_SR_WORDS, sageSrSections } from "@/lib/reports/sage-sr-sections"
 
 export type SageSrDiagnosticReportPdfMeta = {
   title: string
@@ -26,50 +27,22 @@ export function generateSageSrDiagnosticReportPdf(
   content: SageSrDiagnosticReportContent,
   draft = false
 ): Promise<Buffer> {
-  const { background, core, personality } = content
   return makePdf(
     {
       title: meta.title,
       draft,
       clientName: meta.clientName,
       dateOfBirth: meta.dateOfBirth,
-      details: [{ label: "Report date", value: formatDate(meta.reportDate) }],
+      details: [{ label: SAGE_SR_WORDS.reportDate, value: formatDate(meta.reportDate) }],
       top: { kind: "record", practiceName: meta.practiceName },
     },
     (pdf) => {
-      const paragraphs = (texts: (string | null | undefined)[]) => {
-        for (const text of texts) if (text) pdf.text(text)
-      }
-
-      paragraphs([content.introduction])
+      if (content.introduction) pdf.text(content.introduction)
       pdf.notice(content.exclusionClause)
-
-      if (background) {
-        pdf.heading("Background")
-        paragraphs([
-          background.opening,
-          background.background,
-          background.adverseChildhoodEvents,
-          background.currentFunctioning,
-          background.safetyAndStability,
-          background.treatmentEngagement,
-        ])
-      }
-
-      pdf.heading("Core")
-      if (core.alertsSentence) pdf.warning(core.alertsSentence)
-      paragraphs([
-        ...core.paragraphs.map((item) => item.paragraph),
-        core.furtherEvaluationSentence,
-        core.absentOrMinimalSentence,
-      ])
-
-      if (personality) {
-        pdf.heading("Personality")
-        paragraphs([
-          ...personality.paragraphs.map((item) => item.paragraph),
-          personality.belowThresholdSentence,
-        ])
+      for (const section of sageSrSections(content)) {
+        pdf.heading(section.title)
+        if (section.warning) pdf.warning(section.warning)
+        for (const text of section.paragraphs) pdf.text(text)
       }
     }
   )

@@ -127,8 +127,6 @@ const SERVICE_ERROR_EXCEPTIONS: Record<string, string> = {
   "app/login/page.tsx": "Login still shows the sign-in service's own message. Ben chooses the fallback wording.",
   "app/api/practitioner/signature/route.ts":
     "Signature upload still returns the storage service's own message. Ben chooses the fallback wording.",
-  "lib/agreement/store-agreement-pdf.ts":
-    "Agreement PDF upload is listed with login and signature upload. Ben chooses the fallback wording.",
 }
 
 function serviceErrorNames(parsed: ReturnType<typeof parseSource>): Set<string> {

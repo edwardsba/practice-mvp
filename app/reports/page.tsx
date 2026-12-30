@@ -1,3 +1,4 @@
+import { REPORT_WORDS } from "@/lib/reports/sections"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
@@ -23,7 +24,7 @@ export default async function AllReportsPage() {
           empty={emptyList("reports")}
           columns={[
             { id: "client", label: "Client", part: "name" },
-            { id: "date", label: "Report date", part: "fact" },
+            { id: "date", label: REPORT_WORDS.reportDate, part: "fact" },
             { id: "type", label: "Type", part: "fact" },
             { id: "status", label: "Status", part: "status" },
             { id: "funding", label: "Funding approval", part: "hidden" },

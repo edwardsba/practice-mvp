@@ -11,6 +11,7 @@ import {
   yearMonthDayFromPartialDate,
 } from "@/lib/dates/partial-date"
 import { SUICIDE_ATTEMPT_YEAR_REQUIRED } from "@/lib/treatment-plans/parse-form"
+import { TREATMENT_PLAN_WORDS } from "@/lib/treatment-plans/sections"
 import type {
   CheckboxOption,
   SupportServiceOption,
@@ -150,7 +151,7 @@ export function SingleSelectSectionFields({
     <SingleChoiceField
       id={name}
       name={name}
-      label="Treatment model"
+      label={TREATMENT_PLAN_WORDS.model}
       hideLabel
       value={selected}
       onChange={setSelected}
@@ -211,7 +212,7 @@ export function SmartGoalsFields({
   return (
     <ListField
       id="smart_goals"
-      label="SMART goals"
+      label={TREATMENT_PLAN_WORDS.goals}
       name="smart_goals"
       values={items}
       onChange={setItems}
@@ -298,7 +299,7 @@ export function SuicideAttemptsFields({
             label="Notes"
             value={item.notes ?? ""}
             onChange={(notes) => updateRow(index, { notes })}
-            placeholder="Method, circumstances, etc. (clinician record only — not shown in reports)"
+            placeholder="Method, circumstances, etc. These notes print in the plan’s PDF"
           />
           <RemoveEntry entry="suicide attempt" onClick={() => removeRow(index)} />
         </CardGroup>

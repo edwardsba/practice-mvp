@@ -3,6 +3,7 @@ import { inflateSync } from "node:zlib"
 import PDFDocument from "pdfkit"
 
 import { formatDate } from "@/lib/dates/format"
+import { DOCUMENT_WORDS } from "@/lib/documents/sections"
 import { logError } from "@/lib/log-error"
 import { drawScoreTable, scoreTableHeight } from "@/lib/pdf/draw-score-table"
 import { BOLD, ITALIC, registerFonts, REGULAR } from "@/lib/pdf/pdf-fonts"
@@ -334,9 +335,9 @@ class PdfWriter {
 
     this.#write(about.title, TITLE, SIDE, WIDTH)
     this.#doc.y += BLOCK_GAP
-    this.#drawDetail({ label: "Client", value: about.clientName })
+    this.#drawDetail({ label: DOCUMENT_WORDS.client, value: about.clientName })
     if (about.dateOfBirth !== undefined) {
-      this.#drawDetail({ label: "Date of birth", value: formatDate(about.dateOfBirth) })
+      this.#drawDetail({ label: DOCUMENT_WORDS.dateOfBirth, value: formatDate(about.dateOfBirth) })
     }
     for (const detail of about.details ?? []) this.#drawDetail(detail)
     this.#doc.y += BLOCK_GAP

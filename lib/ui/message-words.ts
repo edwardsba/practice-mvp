@@ -197,6 +197,14 @@ export function notCompletedThisSession(): string {
   return "Not completed this session"
 }
 
+export function noTreatmentPlan(): string {
+  return "No treatment plan"
+}
+
+export function noTargetsThisSession(): string {
+  return "No behavioural target results for this session"
+}
+
 export function previewDidNotLoad(): string {
   return "Couldn\u2019t load the preview."
 }

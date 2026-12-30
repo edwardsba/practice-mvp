@@ -306,7 +306,7 @@ export async function loadDocumentPage(
   const current = currentOf(kind, versions)
   const draft = draftOf(versions)
   const finalised = versions.filter((other) => !isDraft(other))
-  const sends = rule.sends
+  const sends = rule.email
     ? await loadSends(
         finalised.map((other) => other.id),
         practiceId
@@ -314,7 +314,7 @@ export async function loadDocumentPage(
     : []
 
   const sentOf = (other: VersionRow) =>
-    rule.sends ? sentWords(sends.filter((send) => send.documentId === other.id)) : null
+    rule.email ? sentWords(sends.filter((send) => send.documentId === other.id)) : null
   const replacedOn = (other: VersionRow) => {
     if (other.id === current?.id) return null
     const next = finalised[finalised.findIndex((row) => row.id === other.id) + 1]

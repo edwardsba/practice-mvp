@@ -180,39 +180,6 @@ async function main() {
   assert.deepEqual([(await copies()).at(-1)!.documentType, (await copies()).at(-1)!.documentId], ["simple_report", clientId])
   assert.equal((await events()).filter((event) => event === "report.emailed").length, 1)
 
-  // --- the request behind Send on a report or plan ---
-  const { sendDocumentEmail } = await import("@/lib/email/send-document-email")
-  const post = (body: unknown) =>
-    new Request("https://app.example.com", { method: "POST", body: JSON.stringify(body) })
-  const answer = await sendDocumentEmail(
-    post({ to: "sam@example.com", subject: "Your plan from {practice_name}", message: "Hi {client_first_name},\n\nFrom {practitioner_name}" }),
-    async (sender) => ({
-      clientId,
-      type: "crisis_plan",
-      about: { eventType: "crisis_plan.emailed", entityType: "crisis_plan", entityId: clientId },
-      variables: {
-        client_first_name: "Sam",
-        practice_name: sender.practiceName,
-        practitioner_name: sender.practitionerName,
-      },
-      filename: "Plan.pdf",
-      pdf: Buffer.from("x"),
-    })
-  )
-  assert.deepEqual(await answer.json(), { sent: true })
-  const plan = (await copies()).at(-1)!
-  assert.equal(plan.templateType, "crisis_plan")
-  assert.equal(plan.subject, "Your plan from Test practice")
-  assert.equal(plan.messageText, "Hi Sam,\n\nFrom Pat Test")
-  const beforeRefusals = mails.length
-  const missing = async () => ({ error: "Not found.", status: 404 })
-  assert.equal((await sendDocumentEmail(post({ to: "a@example.com" }), missing)).status, 400)
-  assert.equal(
-    (await sendDocumentEmail(post({ to: "a@example.com", subject: "x", message: "x" }), missing)).status,
-    404
-  )
-  assert.equal(mails.length, beforeRefusals)
-
   // --- a failure is kept as failed, and never as sent ---
   refuse = true
   const failed = await sendClientEmail(document)

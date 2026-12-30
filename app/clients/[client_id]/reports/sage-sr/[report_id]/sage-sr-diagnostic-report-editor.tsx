@@ -7,17 +7,13 @@ import { DraftWordsBody, DraftWordsRow, useDraftWords } from "@/components/share
 import { saveSageDiagnosticReportWords } from "@/app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions"
 import type { SageSrDiagnosticReportContent } from "@/lib/assessment-summary/load-sage-sr-diagnostic-report"
 import type { DocumentPage } from "@/lib/documents/kinds"
+import {
+  SAGE_SR_BACKGROUND,
+  SAGE_SR_BACKGROUND_PARTS,
+  SAGE_SR_WORDS,
+} from "@/lib/reports/sage-sr-sections"
 import { documentPaperClass, statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
-
-const BACKGROUND_FIELD_LABELS = {
-  opening: "Opening",
-  background: "Background",
-  adverseChildhoodEvents: "Adverse childhood events",
-  currentFunctioning: "Current functioning",
-  safetyAndStability: "Safety and stability",
-  treatmentEngagement: "Treatment engagement",
-} as const
 
 function FieldCaption({ children }: { children: ReactNode }) {
   return (
@@ -85,16 +81,12 @@ export function SageSrDiagnosticReportEditor({
           </div>
           {content.background ? (
             <div className="space-y-2">
-              <h3 className="font-medium">Background</h3>
-              {(
-                Object.keys(BACKGROUND_FIELD_LABELS) as Array<
-                  keyof typeof BACKGROUND_FIELD_LABELS
-                >
-              ).map((field) => {
+              <h3 className="font-medium">{SAGE_SR_WORDS.background}</h3>
+              {SAGE_SR_BACKGROUND_PARTS.map((field) => {
                 if (initialContent.background?.[field] == null) return null
                 return (
                   <div key={field}>
-                    <FieldCaption>{BACKGROUND_FIELD_LABELS[field]}</FieldCaption>
+                    <FieldCaption>{SAGE_SR_BACKGROUND[field]}</FieldCaption>
                     <DocumentTextField
                       value={content.background?.[field] ?? ""}
                       onChange={(next) =>
@@ -106,7 +98,7 @@ export function SageSrDiagnosticReportEditor({
                         }))
                       }
                       kind="note"
-                      label={BACKGROUND_FIELD_LABELS[field]}
+                      label={SAGE_SR_BACKGROUND[field]}
                     />
                   </div>
                 )
@@ -114,7 +106,7 @@ export function SageSrDiagnosticReportEditor({
             </div>
           ) : null}
           <div className="space-y-2">
-            <h3 className="font-medium">Core</h3>
+            <h3 className="font-medium">{SAGE_SR_WORDS.core}</h3>
             {initialContent.core.alertsSentence ? (
               <div>
                 <FieldCaption>Alerts</FieldCaption>
@@ -187,7 +179,7 @@ export function SageSrDiagnosticReportEditor({
           </div>
           {content.personality ? (
             <div className="space-y-2">
-              <h3 className="font-medium">Personality</h3>
+              <h3 className="font-medium">{SAGE_SR_WORDS.personality}</h3>
               {content.personality.paragraphs.map((paragraph, index) => (
                 <div key={paragraph.disorder}>
                   <FieldCaption>{paragraph.disorder}</FieldCaption>

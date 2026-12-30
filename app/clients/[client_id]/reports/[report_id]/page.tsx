@@ -17,17 +17,12 @@ import { recordView } from "@/lib/audit/record-opened"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { loadDocumentPage } from "@/lib/documents/documents"
-import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
+import { loadDocumentSend } from "@/lib/email/send-document-email"
 import { parseReportSnapshot } from "@/lib/reports/snapshot"
 import { parseLetterBodyJson } from "@/lib/reports/letter-body-types"
-import { getReferrerEmailOptions } from "@/lib/reports/referrer-contact"
 
 import "@/components/report/report-print.css"
-import {
-  clientNameOnRecord,
-  clientNameOnScreen,
-  clientNameToGreet,
-} from "@/lib/clients/client-name"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function SavedReportPage({
   params,
@@ -42,7 +37,6 @@ export default async function SavedReportPage({
       firstName: clients.firstName,
       lastName: clients.lastName,
       preferredName: clients.preferredName,
-      email: clients.email,
     })
     .from(clients)
     .where(
@@ -65,7 +59,6 @@ export default async function SavedReportPage({
       letterBodyJson: simpleReports.letterBodyJson,
       fundingApprovalId: simpleReports.fundingApprovalId,
       reportRequirementId: simpleReports.reportRequirementId,
-      recipientType: simpleReports.recipientType,
     })
     .from(simpleReports)
     .where(
@@ -95,7 +88,6 @@ export default async function SavedReportPage({
   const displaySnapshot = letterBodyJson
     ? { ...snapshot, letterBodyJson }
     : snapshot
-  const useLegacyProgressBody = !letterBodyJson
 
   let fundingApproval: {
     approvalTypeName: string
@@ -157,46 +149,7 @@ export default async function SavedReportPage({
     }
   }
 
-  const referrerOptions =
-    report.recipientType === "referrer" && report.fundingApprovalId
-      ? await getReferrerEmailOptions(
-          report.fundingApprovalId,
-          context.practiceId,
-        )
-      : null
-
-  const emailContext = await getQuestionnaireEmailContext(
-    context.practiceId,
-    context.practitionerProfileId,
-  )
-
-  const addressOptions: { label: string; value: string }[] = []
-  if (referrerOptions?.faxEmail) {
-    addressOptions.push({ label: "Fax email", value: referrerOptions.faxEmail })
-  }
-  if (referrerOptions?.claimsEmail) {
-    addressOptions.push({
-      label: "Claims email",
-      value: referrerOptions.claimsEmail,
-    })
-  }
-  if (referrerOptions?.secureMessaging) {
-    addressOptions.push({
-      label: "Secure messaging",
-      value: referrerOptions.secureMessaging,
-    })
-  }
-  if (referrerOptions?.email) {
-    addressOptions.push({
-      label: "General email",
-      value: referrerOptions.email,
-    })
-  }
-
-  const defaultSendTo =
-    report.recipientType === "client"
-      ? client.email?.trim() || ""
-      : (addressOptions[0]?.value ?? "")
+  const send = await loadDocumentSend("report", reportId, context)
   const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
 
   recordView(context, {
@@ -223,29 +176,9 @@ export default async function SavedReportPage({
         <SavedReportView
           page={page}
           snapshot={displaySnapshot}
-          useLegacyProgressBody={useLegacyProgressBody}
           fundingApproval={fundingApproval}
           reportingRequirement={reportingRequirement}
-          defaultSendTo={defaultSendTo}
-          addressOptions={addressOptions}
-          templateVariables={{
-            recipient_name:
-              report.recipientType === "referrer"
-                ? snapshot.recipient?.name || "Colleague"
-                : clientNameToGreet({
-                    firstName: client.firstName,
-                    preferredName: client.preferredName,
-                  }),
-            client_name: clientNameOnRecord({
-              firstName: client.firstName,
-              lastName: client.lastName,
-            }),
-            report_title: snapshot.reportTitle,
-            report_title_lower: snapshot.reportTitle.toLowerCase(),
-            practice_name: emailContext?.practiceName ?? "your practice",
-            practitioner_name:
-              emailContext?.practitionerName ?? "your practitioner",
-          }}
+          send={send}
         />
       </PageBody>
     </AppShell>

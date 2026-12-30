@@ -6,32 +6,32 @@ export type CheckboxOption = {
 export const EMERGENCY_NUMBERS_OPTIONS: CheckboxOption[] = [
   {
     key: "nsw_mental_health_line",
-    label: "NSW Mental Health Line (Acute care, Crisis Teams) - 1800 011 511",
+    label: "NSW Mental Health Line (Acute care, Crisis Teams): 1800 011 511",
   },
   {
     key: "hornsby_acute_care",
-    label: "Hornsby Acute Care Team - 02 9485 6500",
+    label: "Hornsby Acute Care Team: 02 9485 6500",
   },
-  { key: "lifeline", label: "Lifeline - 13 11 14" },
+  { key: "lifeline", label: "Lifeline: 13 11 14" },
   {
     key: "lifeline_text",
-    label: "Lifeline Text Service - 0477 13 11 14",
+    label: "Lifeline Text Service: 0477 13 11 14",
   },
   {
     key: "suicide_callback",
-    label: "Suicide Call Back Service - 1300 659 467",
+    label: "Suicide Call Back Service: 1300 659 467",
   },
-  { key: "beyond_blue", label: "Beyond Blue - 1300 224 636" },
-  { key: "sane_australia", label: "SANE Australia - 1800 187 263" },
+  { key: "beyond_blue", label: "Beyond Blue: 1300 224 636" },
+  { key: "sane_australia", label: "SANE Australia: 1800 187 263" },
   {
     key: "medicare_mental_health",
-    label: "Medicare Mental Health - 1800 595 212",
+    label: "Medicare Mental Health: 1800 595 212",
   },
-  { key: "this_way_up", label: "This Way Up – www.thiswayup.org.au" },
-  { key: "mindspot", label: "Mindspot – www.mindspot.org.au" },
+  { key: "this_way_up", label: "This Way Up: www.thiswayup.org.au" },
+  { key: "mindspot", label: "MindSpot: www.mindspot.org.au" },
   {
     key: "bpd_foundation",
-    label: "Australian BPD Foundation – www.bpdfoundation.org.au",
+    label: "Australian BPD Foundation: www.bpdfoundation.org.au",
   },
 ]
 
@@ -60,14 +60,14 @@ export const DOING_WELL_OPTIONS: CheckboxOption[] = [
 
 export const STAY_WELL_OPTIONS: CheckboxOption[] = [
   { key: "daily_routine", label: "Have a daily plan/routine" },
-  { key: "practice_skills", label: "Practice skills when triggered" },
+  { key: "practice_skills", label: "Practise skills when triggered" },
   {
     key: "talk_about_worries",
     label: "Talk to others about things that worry me",
   },
   {
     key: "relaxation_mindfulness",
-    label: "Practice relaxation and mindfulness",
+    label: "Practise relaxation and mindfulness",
   },
   { key: "calming_music", label: "Listen to calming ambient music" },
   {
@@ -260,7 +260,3 @@ export const CRISIS_RESPONSE_OPTIONS: CheckboxOption[] = [
     label: "Book into rehab / psychiatric hospital",
   },
 ]
-
-export function optionLabel(options: CheckboxOption[], key: string): string {
-  return options.find((o) => o.key === key)?.label ?? key
-}

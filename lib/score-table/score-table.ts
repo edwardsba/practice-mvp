@@ -29,3 +29,16 @@ export type ScoreTableData = {
 export function scoreTableText(value: string | null | undefined): string {
   return value?.trim() ? value : "—"
 }
+
+/** What a column of scores is headed, on a page and in a PDF alike (DP-13). */
+export const SCORE_WORDS = {
+  assessment: "Assessment",
+  date: "Date",
+  score: "Score",
+  severity: "Severity",
+  impairment: "Functional impairment",
+  screenOutcome: "Screen outcome",
+  riskLevel: "Risk level",
+  target: "Behavioural target",
+  rating: "Rating",
+} as const

@@ -26,10 +26,10 @@ const SIGNATURE_READ = "lib/practitioner/signature.ts"
 const OWNED: { name: RegExp; owners: string[]; why: string }[] = [
   {
     name: /^storage$/,
-    owners: [PDF_STORE, AGREEMENT_STORE, SIGNATURE_UPLOAD, SIGNATURE_READ],
+    owners: [PDF_STORE, SIGNATURE_UPLOAD, SIGNATURE_READ],
     why: "reads or stores a file itself",
   },
-  { name: /^(storePdf|readPdf)$/, owners: [PDF_STORE, DOCUMENTS], why: "reads or stores a PDF itself" },
+  { name: /^(storePdf|readPdf)$/, owners: [PDF_STORE, DOCUMENTS, AGREEMENT_STORE], why: "reads or stores a PDF itself" },
   { name: /^finaliseVersion$/, owners: [DOCUMENTS, ACTIONS], why: "finalises a document itself" },
   { name: /^finaliseDocument$/, owners: [ACTIONS, PREVIEW], why: "finalises outside the preview" },
   {
@@ -71,14 +71,21 @@ const OWNED: { name: RegExp; owners: string[]; why: string }[] = [
     why: "starts a draft outside a save",
   },
   {
+    name: /^documentSendHref$/,
+    owners: [KINDS, "components/shared/send-email-panel/send-kinds.tsx"],
+    why: "sends a document outside the preview",
+  },
+  {
+    name: /^sendDocumentEmail$/,
+    owners: ["lib/email/send-document-email.ts", "app/api/documents/[kind]/[id]/send-email/route.ts"],
+    why: "adds another way to send a document",
+  },
+  {
     name: /^documentPdf$/,
     owners: [
       DOCUMENTS,
       "app/api/documents/[kind]/[id]/pdf/route.ts",
-      "app/api/crisis-plan/send-email/route.ts",
-      "app/api/treatment-plans/[plan_id]/send-email/route.ts",
-      "app/api/reports/[report_id]/send-email/route.ts",
-      "app/api/sage-sr-diagnostic-reports/[report_id]/send-email/route.ts",
+      "lib/email/send-document-email.ts",
     ],
     why: "takes a document's PDF itself",
   },
@@ -107,10 +114,7 @@ const TABLE_NAMES =
   /^(public\.)?(crisis_plans|treatment_plans|simple_reports|sage_sr_diagnostic_reports|session_notes|agreement_acceptances)$/
 const READS = /^(from|innerJoin|leftJoin|rightJoin|fullJoin)$/
 const SEND_ADDRESS = /^["'`]\/api\/.*\/send-email["'`]$/
-const SEND_ADDRESSES = [
-  "components/shared/send-email-panel/send-kinds.tsx",
-  "app/clients/[client_id]/reports/sage-sr/[report_id]/page.tsx",
-]
+/** Emailing a document has one address, and only the send panel asks for it. */
 
 const DOCUMENT_TABLES =
   /^(crisisPlans|treatmentPlans|simpleReports|sageSrDiagnosticReports|sessionNotes|agreementAcceptances)$/
@@ -279,8 +283,8 @@ function documentFaults(rel: string, source: string): string[] {
     if (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) {
       const text = node.getText(sf)
       if (DOCUMENT_ROWS.test(text)) fault("deletes a document; hide a draft instead, and never touch a finalised one")
-      if (SEND_ADDRESS.test(text) && !SEND_ADDRESSES.includes(rel)) fault("sends a document outside the preview")
-      if (/\/api\/documents\//.test(text) && rel !== KINDS) fault("writes a PDF's address itself; use documentPdfHref")
+      if (SEND_ADDRESS.test(text) && rel !== KINDS) fault("sends a document outside the preview")
+      if (/\/api\/documents\//.test(text) && rel !== KINDS) fault("writes a document's address itself; use documentPdfHref or documentSendHref")
       if (/[?&](openSend|next)=/.test(text) && rel !== AFTER_SAVE && !/\/login/.test(text)) {
         fault("writes the address itself; use previewHref")
       }
@@ -327,7 +331,7 @@ const broken: [string, string, string][] = [
   ["another PDF, from a file that saves drafts", COMMIT, `const values = { pdfStoragePath: null }`],
   ["a finalised status, held first", COMMIT, `const values = { reportStatus: "finalised" }`],
   ["changing what a finalised note shows", COMMIT, `const values = { frozenJson: null }`],
-  ["words saved after finalising", COMMIT, `${from("simpleReports")}async function save() { await tx.update(simpleReports).set({ clinicalSummaryText }).where(eq(simpleReports.simpleReportId, id)) }`],
+  ["words saved after finalising", COMMIT, `${from("simpleReports")}async function save() { await tx.update(simpleReports).set({ letterBodyJson }).where(eq(simpleReports.simpleReportId, id)) }`],
   ["a table under another name", ACTION, `${from("sessionNotes as notes")}await db.update(notes).set({ practitionerNotes: "" })`],
   ["a table in a variable", ACTION, `${from("sessionNotes")}const table = sessionNotes`],
   ["a table through VERSIONED", ACTION, `await db.update(VERSIONED.session_note.table).set(values)`],
@@ -344,6 +348,10 @@ const broken: [string, string, string][] = [
   ["a PDF shown on a page", FORM, `const x = <PdfViewer pdfBase64={pdf} />`],
   ["a PDF taken for something else", ACTION, `const { pdf } = await documentPdf("report", id, practiceId)`],
   ["its own send", FORM, "await fetch(`/api/reports/${id}/send-email`, { method: 'POST' })"],
+  ["its own send, at the shared address", FORM, `await fetch(documentSendHref("report", id), { method: "POST" })`],
+  ["another send route", "app/api/reports/[report_id]/send-email/route.ts", `const { pdf } = await documentPdf("report", id, practiceId)`],
+  ["another route through the shared sender", "app/api/reports/[report_id]/send-email/route.ts", `return sendDocumentEmail(request, "report", id)`],
+  ["the agreement storing its own file", AGREEMENT_STORE, `await createAdminClient().storage.from("agreement-pdfs").upload(path, pdf)`],
   ["writing over a PDF", PDF_STORE, `const options = { upsert: true }`],
   ["removing a PDF, even in the shared part", PDF_STORE, `client.storage.from(bucket).remove([path])`],
   ["a public link to a PDF", PDF_STORE, `client.storage.from(bucket).createSignedUrl(path, 60)`],

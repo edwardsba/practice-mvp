@@ -23,14 +23,15 @@ import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { loadDocumentPage } from "@/lib/documents/documents"
 import { isWriting } from "@/lib/documents/kinds"
-import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
+import { loadDocumentSend } from "@/lib/email/send-document-email"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
 import { resolveSageSrDiagnosticReportContent } from "@/lib/reports/generate-sage-sr-diagnostic-pdf"
+import { SAGE_SR_WORDS } from "@/lib/reports/sage-sr-sections"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
 import { documentPaperClass } from "@/lib/ui/status-colours"
 
 import "@/components/report/report-print.css"
-import { clientNameOnRecord, clientNameOnScreen } from "@/lib/clients/client-name"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDate } from "@/lib/dates/format"
 
 /**
@@ -107,12 +108,7 @@ export default async function SavedSageSrDiagnosticReportPage({
   const writing = isWriting(page, (await searchParams).edit)
   const reportsListUrl = `/clients/${clientId}/reports`
 
-  const emailContext = !writing
-    ? await getQuestionnaireEmailContext(
-        context.practiceId,
-        context.practitionerProfileId,
-      )
-    : null
+  const send = writing ? null : await loadDocumentSend("sage_sr_report", reportId, context)
 
   recordView(context, {
     clientId,
@@ -142,32 +138,13 @@ export default async function SavedSageSrDiagnosticReportPage({
           screenOnly
           corner={
             !writing ? (
-              <DocumentCorner
-                page={page}
-                send={{
-                  kind: "report",
-                  reportId,
-                  defaultTo: "",
-                  addressOptions: [],
-                  sendEndpoint: `/api/sage-sr-diagnostic-reports/${reportId}/send-email`,
-                  templateVariables: {
-                    recipient_name: "Colleague",
-                    client_name: clientNameOnRecord(client),
-                    report_title: reportTitle,
-                    report_title_lower: reportTitle.toLowerCase(),
-                    practice_name:
-                      emailContext?.practiceName ?? "your practice",
-                    practitioner_name:
-                      emailContext?.practitionerName ?? "your practitioner",
-                  },
-                }}
-              />
+              <DocumentCorner page={page} send={send} />
             ) : undefined
           }
         >
           <DetailList>
             <DetailLine
-              label="Report date"
+              label={SAGE_SR_WORDS.reportDate}
               value={
                 report.reportDate?.trim() ? (
                   formatDate(report.reportDate)
@@ -189,7 +166,6 @@ export default async function SavedSageSrDiagnosticReportPage({
               <SageSrDiagnosticReportContentView
                 title={reportTitle}
                 content={content}
-                showNoPdfCaveat={false}
               />
             </div>
           </div>

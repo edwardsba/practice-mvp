@@ -87,6 +87,27 @@ export function documentPdfHref(kind: DocumentKind, id: string): string {
   return `/api/documents/${kind}/${id}/pdf`
 }
 
+/** The documents that leave by email, each as its stored PDF. */
+export type SentDocumentKind = Exclude<DocumentKind, "session_note" | "agreement">
+
+export function documentSendHref(kind: SentDocumentKind, id: string): string {
+  return `/api/documents/${kind}/${id}/send-email`
+}
+
+/** Who a document goes to, and the words its email is filled with. */
+export type DocumentSend = {
+  /** The email it goes in, and the template that email starts from. */
+  kind: "crisis_plan" | "treatment_plan" | "report"
+  document: SentDocumentKind
+  id: string
+  to: string
+  /** Other addresses on file for whoever it goes to. */
+  addressOptions: { label: string; value: string }[]
+  templateVariables: Record<string, string>
+  /** Why it can't be sent, such as no email on file. */
+  blocked: string | null
+}
+
 /** One version, as a page lists it. */
 export type DocumentVersion = {
   id: string

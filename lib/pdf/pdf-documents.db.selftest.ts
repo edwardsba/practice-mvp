@@ -120,6 +120,9 @@ async function main() {
   }
   assert.doesNotMatch(wordsOf(read.get("report-acknowledgement")!.flat()), /Reporting period/)
 
+  assert.match(wordsOf(read.get("session-note")!.flat()), /LRAMP Completed 29 Dec 2026.* A made-up LRAMP summary line\./)
+  assert.doesNotMatch(wordsOf(read.get("session-note-empty")!.flat()), /LRAMP|Mental status/)
+
   // Every item of a very long plan is there once, and a numbered heading stays with its first item.
   const long = read.get("crisis-plan-long")!.flat().map((item) => item.text)
   for (let index = 1; index <= 80; index += 1) {

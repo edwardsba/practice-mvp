@@ -35,7 +35,10 @@ export async function resolveLetterBodyJson({
       .from(simpleReports)
       .where(eq(simpleReports.simpleReportId, existingDraftReportId))
       .limit(1)
-    return parseLetterBodyJson(row?.letterBodyJson)
+    const draftBody = parseLetterBodyJson(row?.letterBodyJson)
+    if (draftBody) {
+      return draftBody
+    }
   }
 
   if (previousVersionId) {
@@ -58,14 +61,4 @@ export async function resolveLetterBodyJson({
     return null
   }
   return generateLetterBody(snapshot)
-}
-
-export function attachLetterBodyToSnapshot(
-  snapshot: ReportSnapshot,
-  letterBodyJson: LetterBodyDoc | null
-): ReportSnapshot {
-  return {
-    ...snapshot,
-    letterBodyJson,
-  }
 }

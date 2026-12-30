@@ -82,8 +82,6 @@ export default async function EditReportPage({
       reportDate: simpleReports.reportDate,
       dateRangeStart: simpleReports.dateRangeStart,
       dateRangeEnd: simpleReports.dateRangeEnd,
-      clinicalSummaryText: simpleReports.clinicalSummaryText,
-      recommendationsText: simpleReports.recommendationsText,
       letterBodyJson: simpleReports.letterBodyJson,
     })
     .from(simpleReports)
@@ -259,8 +257,6 @@ export default async function EditReportPage({
           initialDateRangeEnd={
             report.dateRangeEnd ? String(report.dateRangeEnd) : undefined
           }
-          initialClinicalSummary={report.clinicalSummaryText ?? ""}
-          initialRecommendations={report.recommendationsText ?? ""}
           initialLetterBodyJson={initialLetterBodyJson}
           initialSnapshot={{
             client: snapshotForForm.client,

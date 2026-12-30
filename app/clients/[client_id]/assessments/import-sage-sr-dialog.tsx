@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils"
 const KIND_LABELS: Record<string, string> = {
   core_clinician: "Core Clinician Report",
   core_response: "Core Response Report",
-  background: "Background Report",
+  background: "Background report",
   background_response: "Background Response Report",
   personality: "Personality Report",
   personality_response: "Personality Response Report",

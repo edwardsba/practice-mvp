@@ -29,6 +29,8 @@ Notable Next 16 conventions already used here:
 
 > **Assessment form parts.** Questionnaire (AT-14), Practitioner assessment (AT-15) and Client form (AT-16) templates are built from the shared parts in `components/assessments/form/` (header, instructions, question panel / section form core, details card, form actions, submit error line) and numbered by `lib/assessments/question-numbers.ts`. Practitioner submit/leave helpers: `lib/assessments/practitioner-form-shared.ts`. Client form helpers: `lib/assessments/client-form-shared.ts`. Don't build template layouts any other way.
 
+> **What a document says.** A crisis plan, treatment plan, session note, report or SAGE-SR report has one file of words and sections (`lib/**/sections.ts`, `lib/reports/sage-sr-sections.ts`), used by its form, page and PDF. Never type a heading in any of them (DP-13).
+
 > **Privacy first.** This app holds health information. Every change follows design guide section 14 (PV-1 to PV-10): Australian privacy law, with HIPAA's safeguards as the benchmark. Privacy wins over every other rule. State the privacy impact of each change in your final message. The first rule is to collect less: no new field, column or log entry without a named use (PV-1).
 
 
@@ -144,7 +146,7 @@ Shared mutations that span multiple routes may live under `lib/actions/`.
 | Treatment / crisis plans | under `app/clients/[client_id]/` | `lib/treatment-plans/`, `lib/crisis-plans/` | `06`, `07` |
 | Communications / email | client communications + modals | `lib/email/`, `lib/communications/` | `13`, `15` |
 | Practice / practitioner | `app/practice/`, `app/practitioner/`, `app/settings/` | `lib/practitioner/` | `11` |
-| Agreement | client form `AGREEMENT` on `/q`; card on `app/clients/[client_id]/`; PDF `GET /api/agreements/[agreement_acceptance_id]/pdf` | `lib/agreement/` (versions, accept, PDF, chain); bucket `agreement-pdfs` | `21-agreements` |
+| Agreement | client form `AGREEMENT` on `/q`; card on `app/clients/[client_id]/`; PDF `GET /api/documents/agreement/[id]/pdf` | `lib/agreement/` (versions, accept, PDF, chain); bucket `agreement-pdfs` | `21-agreements` |
 
 Assessment instruments are data-driven (definitions/elements/options). Seed via `npm run seed:*` scripts. Batteries can append modules from DB trigger rules.
 

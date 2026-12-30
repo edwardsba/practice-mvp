@@ -65,8 +65,6 @@ function report(patch: Partial<ReportSnapshot>): ReportSnapshot {
     mseResults: [],
     assistResults: [],
     btpResults: [],
-    clinicalSummaryText: null,
-    recommendationsText: null,
     letterBodyJson: null,
     therapeuticTarget: null,
     behaviouralTargets: [],
@@ -124,46 +122,63 @@ export async function pdfExamples({
     }) as unknown as Plan
   const planClient = { firstName: "Alex", lastName: "Example", dateOfBirth: "1990-01-01" }
 
-  const note = (patch: Partial<Note>): Note => ({
+  const note = (context: Partial<Note["context"]>, patch: Partial<Note["note"]> = {}): Note => ({
     practiceName,
-    clientId,
-    clientName: NAME,
-    dateOfBirth: "1990-01-01",
-    sessionDate: "2026-12-29",
-    sessionTime: "09:30:00",
-    therapeuticTarget: null,
-    btpTargets: [],
-    assessments: [],
-    assistResult: null,
-    mseSentence: null,
-    asqResult: null,
-    crisisPlan: null,
-    practitionerNotes: null,
-    nextAppointment: null,
-    practitionerName: "Pat Test",
-    practitionerTitle: "Dr",
-    practitionerDisplayName: "Dr Pat Test",
-    ...patch,
+    note: {
+      clientFirstName: "Alex",
+      clientLastName: "Example",
+      clientDateOfBirth: "1990-01-01",
+      sessionDate: "2026-12-29",
+      sessionTime: "09:30:00",
+      practitionerNotes: null,
+      ...patch,
+    },
+    context: {
+      treatmentPlan: null,
+      btpTargets: [],
+      assessments: [],
+      assistResult: null,
+      mseInstance: null,
+      lrampInstance: null,
+      asqResult: null,
+      crisisPlan: null,
+      nextAppointment: null,
+      practitionerName: "Pat Test",
+      practitionerTitle: "Dr",
+      practitionerDisplayName: "Dr Pat Test",
+      ...context,
+    } as Note["context"],
   })
 
+  const added = (other: string[]) => ({ selected: [], other })
   const crisis = (count: number) =>
     generateCrisisPlanPdf({
       practiceName,
       clientName: NAME,
-      dateOfPlan: "29 Dec 2026",
       contacts: Array.from({ length: count }, (_, index) => ({
-        role: index % 2 ? "" : "Partner",
+        contactId: String(index),
+        clientId,
+        practiceId,
+        displayOrder: index,
+        role: index % 2 ? null : "Partner",
         name: `Contact ${index + 1}`,
         phone: "0400000000",
-        email: index % 2 ? "" : "contact@example.com",
+        email: index % 2 ? null : "contact@example.com",
       })),
-      emergencyNumbers: items("Number", Math.min(count, 4)),
-      doingWell: items("Sign", count),
-      stayWell: items("Action", count * 2),
-      becomingUnwell: items("Sign", count),
-      getBetter: items("Action", count),
-      unwell: items("Sign", count),
-      crisisResponse: items("Action", count),
+      plan: {
+        crisisPlanId: "crisis",
+        clientId,
+        practiceId,
+        versionNumber: 2,
+        dateOfPlan: "2026-12-29",
+        emergencyNumbersJson: added(items("Number", Math.min(count, 4))),
+        doingWellJson: added(items("Sign", count)),
+        stayWellJson: added(items("Action", count * 2)),
+        becomingUnwellJson: added(items("Sign", count)),
+        getBetterJson: added(items("Action", count)),
+        unwellJson: added(items("Sign", count)),
+        crisisResponseJson: added(items("Action", count)),
+      } as unknown as Parameters<typeof generateCrisisPlanPdf>[0]["plan"],
     })
 
   const agreement = (isDraft: boolean, blocks: typeof AGREEMENT_V1_BLOCKS) =>
@@ -246,24 +261,28 @@ export async function pdfExamples({
       "Confidential session note",
       generateSessionNotePdf(
         note({
-          therapeuticTarget: "A made-up target",
-          mseSentence: long,
+          treatmentPlan: { therapeuticTarget: "A made-up target" } as Note["context"]["treatmentPlan"],
+          mseInstance: { sentence: long } as Note["context"]["mseInstance"],
+          lrampInstance: {
+            submittedAt: new Date("2026-12-29T00:00:00Z"),
+            assessmentDate: "2026-12-29",
+            summaryLine: "A made-up LRAMP summary line.",
+          } as unknown as Note["context"]["lrampInstance"],
           assessments: ["PHQ-9", "GAD-7"].map((name) => ({
             ...score(12, 1),
             code: name,
             name,
-          })) as unknown as Note["assessments"],
+          })) as unknown as Note["context"]["assessments"],
           btpTargets: Array.from({ length: 5 }, (_, index) => ({
             target: `Made-up behavioural target ${index + 1}`,
             score: 7,
             ratingLabel: "Often",
-          })) as unknown as Note["btpTargets"],
-          crisisPlan: { versionNumber: 3, dateOfPlan: "2026-12-01" } as unknown as Note["crisisPlan"],
-          practitionerNotes: Array.from({ length: 6 }, () => long).join("\n\n"),
-        })
+          })) as unknown as Note["context"]["btpTargets"],
+          crisisPlan: { versionNumber: 3, dateOfPlan: "2026-12-01" } as unknown as Note["context"]["crisisPlan"],
+        }, { practitionerNotes: Array.from({ length: 6 }, () => long).join("\n\n") })
       ),
     ],
-    ["session-note-empty", "Confidential session note", generateSessionNotePdf(note({ dateOfBirth: null, sessionTime: null }))],
+    ["session-note-empty", "Confidential session note", generateSessionNotePdf(note({}, { clientDateOfBirth: null, sessionTime: null }))],
     [
       "treatment-plan",
       "Treatment plan",
@@ -289,6 +308,7 @@ export async function pdfExamples({
       generateReportPdf(
         report({
           letterBodyJson: letter as ReportSnapshot["letterBodyJson"],
+          btpResults: btp as unknown as ReportSnapshot["btpResults"],
           phq9Results: Array.from({ length: 30 }, (_, index) => score(10, (index % 28) + 1)) as ReportSnapshot["phq9Results"],
           fundingApproval: {
             approvalTypeName: "Made-up approval",
@@ -297,18 +317,6 @@ export async function pdfExamples({
             appointmentsAttended: 4,
             requirementLabel: null,
           },
-        })
-      ),
-    ],
-    [
-      "report-older",
-      "Progress Report",
-      generateReportPdf(
-        report({
-          therapeuticTarget: "a made-up target",
-          btpResults: btp as unknown as ReportSnapshot["btpResults"],
-          clinicalSummaryText: long,
-          recommendationsText: long,
         })
       ),
     ],

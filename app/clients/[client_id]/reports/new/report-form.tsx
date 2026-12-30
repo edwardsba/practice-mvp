@@ -50,6 +50,8 @@ import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import type { getReportTypes } from "@/lib/actions/report-types"
 import type { getClientFundingApprovalsForReport } from "@/lib/actions/funding"
 import { todayDateString } from "@/lib/appointments/format"
+import { REPORT_WORDS } from "@/lib/reports/sections"
+import { generateReferralAcknowledgementLetterBody } from "@/lib/reports/generate-letter-body"
 import type { SageSrDiagnosticReportContent } from "@/lib/assessment-summary/load-sage-sr-diagnostic-report"
 import {
   backgroundChecks,
@@ -61,11 +63,19 @@ import type {
 } from "@/lib/assessment-summary/list-sage-sr-diagnostic-report-instance-options"
 import type { ReportRecipient, ReportSnapshot } from "@/lib/reports/snapshot"
 import type { LetterBodyDoc } from "@/lib/reports/letter-body-types"
-import { parseLetterBodyJson } from "@/lib/reports/letter-body-types"
 import { resolveTemplateKey } from "@/lib/reports/templates"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
 import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 const initialSaveState: SaveReportDraftState = {}
+
+/** Before the first save: the letter that saving starts. It's written once it is saved. */
+function NewAcknowledgement({ snapshot }: { snapshot: ReportSnapshot }) {
+  return (
+    <ReportDocument
+      snapshot={{ ...snapshot, letterBodyJson: generateReferralAcknowledgementLetterBody(snapshot) }}
+    />
+  )
+}
 
 export function ReportForm({
   clientId,
@@ -80,8 +90,6 @@ export function ReportForm({
   initialSelectedAppointmentIds,
   initialDateRangeStart,
   initialDateRangeEnd,
-  initialClinicalSummary,
-  initialRecommendations,
   initialLetterBodyJson = null,
   initialSnapshot,
   existingDraftReportId,
@@ -112,8 +120,6 @@ export function ReportForm({
   initialSelectedAppointmentIds?: string[]
   initialDateRangeStart?: string
   initialDateRangeEnd?: string
-  initialClinicalSummary?: string
-  initialRecommendations?: string
   initialLetterBodyJson?: LetterBodyDoc | null
   initialSnapshot: Omit<
     ReportSnapshot,
@@ -123,8 +129,6 @@ export function ReportForm({
     | "mseResults"
     | "assistResults"
     | "btpResults"
-    | "clinicalSummaryText"
-    | "recommendationsText"
     | "letterBodyJson"
     | "dateRangeStart"
     | "dateRangeEnd"
@@ -206,12 +210,6 @@ export function ReportForm({
     import("@/lib/reports/snapshot").BtpReportResultRow[]
   >([])
   const [previewError, setPreviewError] = useState<string | null>(null)
-  const [clinicalSummary, setClinicalSummary] = useState(
-    initialClinicalSummary ?? "",
-  )
-  const [recommendations, setRecommendations] = useState(
-    initialRecommendations ?? "",
-  )
   const [letterBodyJson, setLetterBodyJson] = useState<LetterBodyDoc | null>(
     initialLetterBodyJson,
   )
@@ -240,7 +238,7 @@ export function ReportForm({
   const selectedReportType =
     reportTypes.find((rt) => rt.reportTypeId === reportTypeId) ?? null
   const templateKey = resolveTemplateKey(selectedReportType?.templateKey)
-  const reportTitle = selectedReportType?.name ?? "Progress Report"
+  const reportTitle = selectedReportType?.name ?? "Progress report"
   const isReferralAck = templateKey === "referral_acknowledgement"
   const isSageDiagnostic = templateKey === "sage_sr_diagnostic"
   const isBackground = templateKey === "background_report"
@@ -532,8 +530,6 @@ export function ReportForm({
             postalAddress: null,
           }
 
-  const letterBodyPending = !letterBodyJson
-
   const previewSnapshot: ReportSnapshot | null = isReferralAck
     ? fundingApprovalId
       ? {
@@ -550,8 +546,6 @@ export function ReportForm({
           mseResults: [],
           assistResults: [],
           btpResults: [],
-          clinicalSummaryText: null,
-          recommendationsText: null,
           letterBodyJson,
           recipient,
           fundingApproval: null,
@@ -579,8 +573,6 @@ export function ReportForm({
           mseResults: [],
           assistResults: [],
           btpResults: [],
-          clinicalSummaryText: null,
-          recommendationsText: null,
           letterBodyJson,
           recipient,
           fundingApproval: null,
@@ -607,8 +599,6 @@ export function ReportForm({
             mseResults,
             assistResults,
             btpResults,
-            clinicalSummaryText: null,
-            recommendationsText: null,
             letterBodyJson,
             recipient,
             fundingApproval: null,
@@ -713,16 +703,6 @@ export function ReportForm({
       <input type="hidden" name="report_date" value={reportDate} />
       <input
         type="hidden"
-        name="clinical_summary_text"
-        value={clinicalSummary}
-      />
-      <input
-        type="hidden"
-        name="recommendations_text"
-        value={recommendations}
-      />
-      <input
-        type="hidden"
         name="letter_body_json"
         value={letterBodyJson ? JSON.stringify(letterBodyJson) : ""}
       />
@@ -816,7 +796,7 @@ export function ReportForm({
             )}
             <DateField
               id="report_date"
-              label="Report date"
+              label={REPORT_WORDS.reportDate}
               value={reportDate}
               onChange={setReportDate}
             />
@@ -1024,11 +1004,15 @@ export function ReportForm({
             <div
               className={`report-print-area rounded-xl border ${documentPaperClass} p-8 shadow-sm`}
             >
-              <ReportDocument
-                snapshot={previewSnapshot}
-                editable
-                onClinicalSummaryChange={setClinicalSummary}
-              />
+              {previewSnapshot.letterBodyJson ? (
+                <ReportDocument
+                  snapshot={previewSnapshot}
+                  editable
+                  onLetterBodyChange={setLetterBodyJson}
+                />
+              ) : (
+                <NewAcknowledgement snapshot={previewSnapshot} />
+              )}
             </div>
           ) : (
             <SectionCards>
@@ -1071,7 +1055,6 @@ export function ReportForm({
                 <ReportDocument
                   snapshot={previewSnapshot}
                   editable
-                  letterBodyPending={letterBodyPending}
                   omitEmptySections={isBackground}
                   beforeLetter={
                     backgroundNotice ? (
@@ -1082,8 +1065,6 @@ export function ReportForm({
                       />
                     ) : null
                   }
-                  onClinicalSummaryChange={setClinicalSummary}
-                  onRecommendationsChange={setRecommendations}
                   onLetterBodyChange={setLetterBodyJson}
                 />
               </div>

@@ -24,6 +24,7 @@ import {
   STAY_WELL_OPTIONS,
   UNWELL_OPTIONS,
 } from "@/lib/crisis-plans/fields"
+import { CRISIS_PLAN_WORDS } from "@/lib/crisis-plans/sections"
 import { todayDateInput, practiceDayOf } from "@/lib/dates/practice-time"
 import type {
   CrisisPlanRow,
@@ -32,6 +33,7 @@ import type {
 } from "@/lib/crisis-plans/types"
 import { SaveForm } from "@/components/shared/save-form"
 
+const words = CRISIS_PLAN_WORDS
 const emptyMulti = { selected: [], other: [] }
 
 export function CrisisPlanForm({
@@ -83,11 +85,11 @@ export function CrisisPlanForm({
         />
 
         <SectionCards>
-          <SectionCard title="Crisis plan details">
+          <SectionCard title={words.details}>
             <DateField
               id="date_of_plan"
               name="date_of_plan"
-              label="Date of plan"
+              label={words.dateOfPlan}
               required
               defaultValue={
                 practiceDayOf(plan?.dateOfPlan ?? null) || todayDateInput()
@@ -95,14 +97,14 @@ export function CrisisPlanForm({
             />
           </SectionCard>
 
-          <SectionCard title="Emergency contacts">
+          <SectionCard title={words.contacts}>
             <EmergencyContactsFormFields
               initialContacts={initialContacts}
               onChange={setEmergencyContacts}
             />
           </SectionCard>
 
-          <SectionCard title="Emergency numbers">
+          <SectionCard title={words.numbers}>
             <MultiSelectSectionFields
               prefix="en"
               options={EMERGENCY_NUMBERS_OPTIONS}
@@ -111,11 +113,9 @@ export function CrisisPlanForm({
             />
           </SectionCard>
 
-          <SectionCard title="Doing well / Staying well">
+          <SectionCard title={words.well}>
             <div>
-              <h3 className="mb-3 text-sm font-semibold">
-                Signs that I am doing well
-              </h3>
+              <h3 className="mb-3 text-sm font-semibold">{words.doingWell}</h3>
               <MultiSelectSectionFields
                 prefix="dw"
                 options={DOING_WELL_OPTIONS}
@@ -123,9 +123,7 @@ export function CrisisPlanForm({
               />
             </div>
             <div>
-              <h3 className="mb-3 text-sm font-semibold">
-                Things I need to do to stay well
-              </h3>
+              <h3 className="mb-3 text-sm font-semibold">{words.stayWell}</h3>
               <MultiSelectSectionFields
                 prefix="sw"
                 options={STAY_WELL_OPTIONS}
@@ -134,11 +132,9 @@ export function CrisisPlanForm({
             </div>
           </SectionCard>
 
-          <SectionCard title="Becoming unwell / Getting better">
+          <SectionCard title={words.unwellSoon}>
             <div>
-              <h3 className="mb-3 text-sm font-semibold">
-                Signs that I am becoming unwell
-              </h3>
+              <h3 className="mb-3 text-sm font-semibold">{words.becomingUnwell}</h3>
               <MultiSelectSectionFields
                 prefix="bu"
                 options={BECOMING_UNWELL_OPTIONS}
@@ -146,9 +142,7 @@ export function CrisisPlanForm({
               />
             </div>
             <div>
-              <h3 className="mb-3 text-sm font-semibold">
-                Things I need to do to get better
-              </h3>
+              <h3 className="mb-3 text-sm font-semibold">{words.getBetter}</h3>
               <MultiSelectSectionFields
                 prefix="gb"
                 options={GET_BETTER_OPTIONS}
@@ -157,11 +151,9 @@ export function CrisisPlanForm({
             </div>
           </SectionCard>
 
-          <SectionCard title="Unwell / Crisis response">
+          <SectionCard title={words.crisis}>
             <div>
-              <h3 className="mb-3 text-sm font-semibold">
-                Signs that I am unwell or in crisis
-              </h3>
+              <h3 className="mb-3 text-sm font-semibold">{words.unwell}</h3>
               <MultiSelectSectionFields
                 prefix="uw"
                 options={UNWELL_OPTIONS}
@@ -169,9 +161,7 @@ export function CrisisPlanForm({
               />
             </div>
             <div>
-              <h3 className="mb-3 text-sm font-semibold">
-                Things to do when I am unwell — Crisis response
-              </h3>
+              <h3 className="mb-3 text-sm font-semibold">{words.crisisResponse}</h3>
               <MultiSelectSectionFields
                 prefix="cr"
                 options={CRISIS_RESPONSE_OPTIONS}

@@ -570,8 +570,6 @@ export async function buildSnapshot(
   mseResults: MseReportResultRow[],
   assistResults: ReportPreviewRow[],
   btpResults: BtpReportResultRow[],
-  clinicalSummaryText: string | null,
-  recommendationsText: string | null,
   recipient: ReportRecipient,
   fundingApprovalId: string | null,
   reportRequirementId: string | null,
@@ -713,7 +711,7 @@ export async function buildSnapshot(
   const crisisPlanDate = activeCrisisPlan?.dateOfPlan ?? null
 
   return {
-    reportTitle: reportTitle?.trim() || "Progress Report",
+    reportTitle: reportTitle?.trim() || "Progress report",
     templateKey: resolveTemplateKey(templateKey),
     generatedAt: new Date().toISOString(),
     reportDate: reportDate?.trim() || todayDateString(),
@@ -742,8 +740,6 @@ export async function buildSnapshot(
     mseResults,
     assistResults,
     btpResults,
-    clinicalSummaryText,
-    recommendationsText,
     letterBodyJson: null,
     therapeuticTarget,
     behaviouralTargets,

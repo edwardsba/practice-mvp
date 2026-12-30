@@ -16,8 +16,6 @@ type ReportRowValues = {
   dateRangeStart: string
   dateRangeEnd: string
   snapshot: ReportSnapshot
-  clinicalSummaryText: string | null
-  recommendationsText: string | null
   letterBodyJson: LetterBodyDoc | null
   recipientType: string | null
   fundingApprovalId: string | null
@@ -57,8 +55,6 @@ export async function commitReportDraft({
           dateRangeStart: values.dateRangeStart,
           dateRangeEnd: values.dateRangeEnd,
           valuesSnapshotJson: values.snapshot,
-          clinicalSummaryText: values.clinicalSummaryText,
-          recommendationsText: values.recommendationsText,
           letterBodyJson: values.letterBodyJson,
           recipientType: values.recipientType,
           fundingApprovalId: values.fundingApprovalId,
@@ -130,8 +126,6 @@ export async function commitReportDraft({
         dateRangeStart: values.dateRangeStart,
         dateRangeEnd: values.dateRangeEnd,
         valuesSnapshotJson: values.snapshot,
-        clinicalSummaryText: values.clinicalSummaryText,
-        recommendationsText: values.recommendationsText,
         letterBodyJson: values.letterBodyJson,
         reportStatus: "draft",
         recipientType: values.recipientType,

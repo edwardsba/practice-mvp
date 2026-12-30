@@ -2,7 +2,6 @@ import { createHash } from "node:crypto"
 
 import { and, eq, isNull } from "drizzle-orm"
 
-import { couldNot } from "@/lib/ui/message-words"
 import {
   agreementAcceptances,
   agreementVersions,
@@ -14,10 +13,7 @@ import { AgreementAcceptanceNotFoundError } from "@/lib/agreement/pdf-download-e
 import type { AgreementBlock } from "@/lib/agreement/types"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
 import { db } from "@/lib/db"
-import { createAdminClient } from "@/lib/supabase/admin"
-import { InternalError, UserMessage } from "@/lib/ui/user-message"
-
-const BUCKET = "agreement-pdfs"
+import { readPdf, storePdf } from "@/lib/documents/pdf-store"
 
 function sha256Hex(buffer: Buffer): string {
   return createHash("sha256").update(buffer).digest("hex")
@@ -28,7 +24,6 @@ function asBlocks(value: unknown): AgreementBlock[] {
 }
 
 export type StoredAgreementPdf = {
-  pdfStoragePath: string
   pdfSha256: string
   buffer: Buffer
   versionNumber: number
@@ -37,8 +32,8 @@ export type StoredAgreementPdf = {
 }
 
 /**
- * Build the PDF from the stored acceptance and version, upload once, and
- * persist path + fingerprint. Races: first saved wins.
+ * The one PDF of an acceptance, made from the stored version the first time it is
+ * needed and kept in the same store as every other document's (DP-11).
  */
 export async function ensureAgreementPdfStored(
   agreementAcceptanceId: string,
@@ -89,71 +84,13 @@ export async function ensureAgreementPdfStored(
     throw new AgreementAcceptanceNotFoundError()
   }
 
-  const storagePath = `${row.clientId}/${row.agreementAcceptanceId}.pdf`
-  const supabase = createAdminClient()
-
+  const { versionNumber, acceptedAt, clientId } = row
+  const facts = { versionNumber, acceptedAt, clientId }
   if (row.pdfStoragePath && row.pdfSha256) {
-    const { data, error } = await supabase.storage
-      .from(BUCKET)
-      .download(row.pdfStoragePath)
-    if (error || !data) {
-      throw new UserMessage(couldNot("download", "the agreement"))
-    }
-    const buffer = Buffer.from(await data.arrayBuffer())
     return {
-      pdfStoragePath: row.pdfStoragePath,
+      ...facts,
       pdfSha256: row.pdfSha256,
-      buffer,
-      versionNumber: row.versionNumber,
-      acceptedAt: row.acceptedAt,
-      clientId: row.clientId,
-    }
-  }
-
-  // File may already exist from a raced upload with no DB path yet.
-  const existing = await supabase.storage.from(BUCKET).download(storagePath)
-  if (!existing.error && existing.data) {
-    const buffer = Buffer.from(await existing.data.arrayBuffer())
-    const digest = sha256Hex(buffer)
-    await db
-      .update(agreementAcceptances)
-      .set({
-        pdfStoragePath: storagePath,
-        pdfSha256: digest,
-      })
-      .where(
-        and(
-          eq(
-            agreementAcceptances.agreementAcceptanceId,
-            agreementAcceptanceId
-          ),
-          eq(agreementAcceptances.practiceId, practiceId),
-          isNull(agreementAcceptances.pdfStoragePath)
-        )
-      )
-    const [saved] = await db
-      .select({
-        pdfStoragePath: agreementAcceptances.pdfStoragePath,
-        pdfSha256: agreementAcceptances.pdfSha256,
-      })
-      .from(agreementAcceptances)
-      .where(
-        and(
-          eq(
-            agreementAcceptances.agreementAcceptanceId,
-            agreementAcceptanceId
-          ),
-          eq(agreementAcceptances.practiceId, practiceId)
-        )
-      )
-      .limit(1)
-    return {
-      pdfStoragePath: saved?.pdfStoragePath ?? storagePath,
-      pdfSha256: saved?.pdfSha256 ?? digest,
-      buffer,
-      versionNumber: row.versionNumber,
-      acceptedAt: row.acceptedAt,
-      clientId: row.clientId,
+      buffer: await readPdf("agreement", row.pdfStoragePath),
     }
   }
 
@@ -171,105 +108,20 @@ export async function ensureAgreementPdfStored(
       bodySha256: row.bodySha256,
     },
   })
-  const digest = sha256Hex(buffer)
-
-  const { error: uploadError } = await supabase.storage
-    .from(BUCKET)
-    .upload(storagePath, buffer, {
-      contentType: "application/pdf",
-      upsert: false,
-    })
-
-  if (uploadError) {
-    // Another request may have won the race — try to adopt that file.
-    const raced = await supabase.storage.from(BUCKET).download(storagePath)
-    if (raced.error || !raced.data) {
-      throw new InternalError("Agreement PDF upload failed")
-    }
-    const racedBuffer = Buffer.from(await raced.data.arrayBuffer())
-    const racedDigest = sha256Hex(racedBuffer)
-    await db
-      .update(agreementAcceptances)
-      .set({
-        pdfStoragePath: storagePath,
-        pdfSha256: racedDigest,
-      })
-      .where(
-        and(
-          eq(
-            agreementAcceptances.agreementAcceptanceId,
-            agreementAcceptanceId
-          ),
-          eq(agreementAcceptances.practiceId, practiceId),
-          isNull(agreementAcceptances.pdfStoragePath)
-        )
-      )
-    const [saved] = await db
-      .select({
-        pdfStoragePath: agreementAcceptances.pdfStoragePath,
-        pdfSha256: agreementAcceptances.pdfSha256,
-      })
-      .from(agreementAcceptances)
-      .where(
-        and(
-          eq(
-            agreementAcceptances.agreementAcceptanceId,
-            agreementAcceptanceId
-          ),
-          eq(agreementAcceptances.practiceId, practiceId)
-        )
-      )
-      .limit(1)
-    return {
-      pdfStoragePath: saved?.pdfStoragePath ?? storagePath,
-      pdfSha256: saved?.pdfSha256 ?? racedDigest,
-      buffer: racedBuffer,
-      versionNumber: row.versionNumber,
-      acceptedAt: row.acceptedAt,
-      clientId: row.clientId,
-    }
+  const acceptance = and(
+    eq(agreementAcceptances.agreementAcceptanceId, agreementAcceptanceId),
+    eq(agreementAcceptances.practiceId, practiceId)
+  )
+  // Its name and fingerprint are saved together. Two requests at once keep one PDF: the first to save.
+  const made = {
+    pdfStoragePath: await storePdf("agreement", { clientId, id: agreementAcceptanceId }, buffer),
+    pdfSha256: sha256Hex(buffer),
   }
-
-  await db
-    .update(agreementAcceptances)
-    .set({
-      pdfStoragePath: storagePath,
-      pdfSha256: digest,
-    })
-    .where(
-      and(
-        eq(
-          agreementAcceptances.agreementAcceptanceId,
-          agreementAcceptanceId
-        ),
-        eq(agreementAcceptances.practiceId, practiceId),
-        isNull(agreementAcceptances.pdfStoragePath)
-      )
-    )
-
   const [saved] = await db
-    .select({
-      pdfStoragePath: agreementAcceptances.pdfStoragePath,
-      pdfSha256: agreementAcceptances.pdfSha256,
-    })
-    .from(agreementAcceptances)
-    .where(
-      and(
-        eq(
-          agreementAcceptances.agreementAcceptanceId,
-          agreementAcceptanceId
-        ),
-        eq(agreementAcceptances.practiceId, practiceId)
-      )
-    )
-    .limit(1)
-
-  return {
-    pdfStoragePath: saved?.pdfStoragePath ?? storagePath,
-    pdfSha256: saved?.pdfSha256 ?? digest,
-    buffer,
-    versionNumber: row.versionNumber,
-    acceptedAt: row.acceptedAt,
-    clientId: row.clientId,
-  }
+    .update(agreementAcceptances)
+    .set(made)
+    .where(and(acceptance, isNull(agreementAcceptances.pdfStoragePath)))
+    .returning({ path: agreementAcceptances.pdfStoragePath })
+  if (saved) return { ...facts, pdfSha256: made.pdfSha256, buffer }
+  return ensureAgreementPdfStored(agreementAcceptanceId, practiceId)
 }

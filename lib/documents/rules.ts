@@ -8,13 +8,11 @@ import {
   fundingApprovalReportLinks,
   fundingApprovalTypeReports,
   sageSrDiagnosticReports,
-  sessionNotes,
   simpleReports,
   treatmentPlans,
 } from "@/db/schema"
 import type { AuditDownloadKind, AuditEventKind } from "@/lib/audit/events"
-import { clientNameOnRecord } from "@/lib/clients/client-name"
-import { buildCrisisPlanPdfData } from "@/lib/crisis-plan/build-pdf-data"
+import { clientNameOnRecord, clientNameToGreet } from "@/lib/clients/client-name"
 import { buildCrisisPlanFilename } from "@/lib/crisis-plan/filename"
 import { generateCrisisPlanPdf } from "@/lib/crisis-plan/pdf-document"
 import { loadEmergencyContacts } from "@/lib/crisis-plans/load"
@@ -26,6 +24,7 @@ import {
   treatmentPlanChanges,
   type FrozenCrisisPlan,
 } from "@/lib/documents/changes"
+import type { DocumentSend } from "@/lib/documents/kinds"
 import type { DocumentTx, VersionedKind, VersionRow } from "@/lib/documents/versions"
 import { loadPracticeName } from "@/lib/practice/practice-name"
 import { buildReportFilename } from "@/lib/reports/filename"
@@ -36,9 +35,9 @@ import {
   resolveSageSrDiagnosticReportContent,
 } from "@/lib/reports/generate-sage-sr-diagnostic-pdf"
 import { reportLateResults } from "@/lib/reports/late-results"
+import { getReferrerAddresses } from "@/lib/reports/referrer-contact"
 import { parseReportSnapshot } from "@/lib/reports/snapshot"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
-import { buildSessionNotePdfData } from "@/lib/session-notes/build-pdf-data"
 import { repointAssessmentInstancesToNewVersion } from "@/lib/session-notes/commit"
 import { generateSessionNotePdf } from "@/lib/session-notes/generate-pdf"
 import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
@@ -48,8 +47,8 @@ import { formatTreatmentPlanMedicationLine } from "@/lib/client-background/medic
 import {
   generateTreatmentPlanPdf,
   loadTreatmentPlanLinked,
-  type TreatmentPlanLinked,
 } from "@/lib/treatment-plans/generate-pdf"
+import type { TreatmentPlanLinked } from "@/lib/treatment-plans/sections"
 import { rowToTreatmentPlan } from "@/lib/treatment-plans/serialize"
 import { UserMessage } from "@/lib/ui/user-message"
 
@@ -60,8 +59,8 @@ export type Prepared = { draw: () => Promise<Buffer>; filename: string; frozen?:
 export type DocumentRule = {
   finalised: Extract<AuditEventKind, { eventType: `${string}.finalised` }>
   downloaded: AuditDownloadKind
-  /** False for a document that never leaves by email. */
-  sends: boolean
+  /** How it leaves by email. Left out for a document that never does. */
+  email?: DocumentEmail
   prepare: (version: VersionRow, practiceId: string, draft: boolean) => Promise<Prepared>
   /** What it shows that has changed since it was finalised. */
   changes?: (version: VersionRow, practiceId: string) => Promise<string[]>
@@ -71,11 +70,105 @@ export type DocumentRule = {
 
 const missing = () => new UserMessage("Document not found.")
 
+/** Whose email it is sent from. */
+export type EmailSender = { practiceId: string; practiceName: string; practitionerName: string }
+
+/** What differs between the emails that documents go in. */
+export type DocumentEmail = {
+  type: DocumentSend["kind"]
+  emailed: Extract<AuditEventKind, { eventType: `${string}.emailed` }>
+  /** Said when there is no address, or null when one can be typed in. */
+  noAddress: string | null
+  load: (
+    version: VersionRow,
+    sender: EmailSender
+  ) => Promise<Pick<DocumentSend, "to" | "addressOptions" | "templateVariables">>
+}
+
+/** A plan goes to the client. */
+async function planEmail(version: VersionRow, sender: EmailSender) {
+  const client = await clientOf(version.clientId, sender.practiceId)
+  return {
+    to: client.email?.trim() ?? "",
+    addressOptions: [],
+    templateVariables: {
+      client_first_name: clientNameToGreet(client),
+      practice_name: sender.practiceName,
+      practitioner_name: sender.practitionerName,
+    },
+  }
+}
+
+/** A title inside a sentence. SAGE-SR and other initials keep their capitals. */
+const inSentence = (title: string) =>
+  title.replace(/\S+/g, (word) => (/^[A-Z]{2,}(-[A-Z]+)*$/.test(word) ? word : word.toLowerCase()))
+
+const reportWords = (client: Client, title: string, recipient: string, sender: EmailSender) => ({
+  recipient_name: recipient,
+  client_name: clientNameOnRecord(client),
+  report_title: title,
+  report_title_lower: inSentence(title),
+  practice_name: sender.practiceName,
+  practitioner_name: sender.practitionerName,
+})
+
+/** A report goes to whoever it is written to: the referrer, or the client. */
+async function reportEmail(version: VersionRow, sender: EmailSender) {
+  const [row] = await db
+    .select({
+      valuesSnapshotJson: simpleReports.valuesSnapshotJson,
+      fundingApprovalId: simpleReports.fundingApprovalId,
+      recipientType: simpleReports.recipientType,
+    })
+    .from(simpleReports)
+    .where(eq(simpleReports.simpleReportId, version.id))
+    .limit(1)
+  const snapshot = parseReportSnapshot(row?.valuesSnapshotJson)
+  if (!row || !snapshot) throw missing()
+  const client = await clientOf(version.clientId, sender.practiceId)
+  const toReferrer = row.recipientType === "referrer"
+  const addressOptions =
+    toReferrer && row.fundingApprovalId
+      ? await getReferrerAddresses(row.fundingApprovalId, sender.practiceId)
+      : []
+  return {
+    to:
+      row.recipientType === "client"
+        ? (client.email?.trim() ?? "")
+        : (addressOptions[0]?.value ?? ""),
+    addressOptions,
+    templateVariables: reportWords(
+      client,
+      snapshot.reportTitle,
+      toReferrer ? snapshot.recipient?.name || "Colleague" : clientNameToGreet(client),
+      sender
+    ),
+  }
+}
+
+/** A SAGE-SR report isn't written to anyone, so its address is typed in. */
+async function sageSrEmail(version: VersionRow, sender: EmailSender) {
+  return {
+    to: "",
+    addressOptions: [],
+    templateVariables: reportWords(
+      await clientOf(version.clientId, sender.practiceId),
+      REPORT_TEMPLATE_LABELS.sage_sr_diagnostic,
+      "Colleague",
+      sender
+    ),
+  }
+}
+
+type Client = Awaited<ReturnType<typeof clientOf>>
+
 async function clientOf(clientId: string, practiceId: string) {
   const [client] = await db
     .select({
       firstName: clients.firstName,
+      preferredName: clients.preferredName,
       lastName: clients.lastName,
+      email: clients.email,
       dateOfBirth: clients.dateOfBirth,
     })
     .from(clients)
@@ -170,18 +263,24 @@ export const DOCUMENT_RULES: Record<VersionedKind, DocumentRule> = {
   crisis_plan: {
     finalised: { eventType: "crisis_plan.finalised", entityType: "crisis_plan" },
     downloaded: { eventType: "crisis_plan.pdf_downloaded", entityType: "crisis_plan" },
-    sends: true,
+    email: {
+      type: "crisis_plan",
+      emailed: { eventType: "crisis_plan.emailed", entityType: "crisis_plan" },
+      noAddress: "No email on file",
+      load: planEmail,
+    },
     prepare: async (version, practiceId, draft) => {
       const row = await crisisPlanRow(version.id)
       const client = await clientOf(version.clientId, practiceId)
       const frozen = (draft ? null : frozenCrisisPlan(row.frozenJson)) ?? {
         contacts: await loadEmergencyContacts(version.clientId, practiceId),
       }
-      const data = await buildCrisisPlanPdfData(
-        rowToCrisisPlan(row),
-        frozen.contacts,
-        clientNameOnRecord(client)
-      )
+      const data = {
+        practiceName: await loadPracticeName(practiceId),
+        clientName: clientNameOnRecord(client),
+        plan: rowToCrisisPlan(row),
+        contacts: frozen.contacts,
+      }
       return {
         draw: () => generateCrisisPlanPdf(data, draft),
         filename: buildCrisisPlanFilename(
@@ -203,7 +302,12 @@ export const DOCUMENT_RULES: Record<VersionedKind, DocumentRule> = {
   treatment_plan: {
     finalised: { eventType: "treatment_plan.finalised", entityType: "treatment_plan" },
     downloaded: { eventType: "treatment_plan.pdf_downloaded", entityType: "treatment_plan" },
-    sends: true,
+    email: {
+      type: "treatment_plan",
+      emailed: { eventType: "treatment_plan.emailed", entityType: "treatment_plan" },
+      noAddress: "No email on file",
+      load: planEmail,
+    },
     prepare: async (version, practiceId, draft) => {
       const row = await treatmentPlanRow(version.id)
       const plan = rowToTreatmentPlan(row)
@@ -236,7 +340,12 @@ export const DOCUMENT_RULES: Record<VersionedKind, DocumentRule> = {
   report: {
     finalised: { eventType: "report.finalised", entityType: "simple_report" },
     downloaded: { eventType: "report.pdf_downloaded", entityType: "simple_report" },
-    sends: true,
+    email: {
+      type: "report",
+      emailed: { eventType: "report.emailed", entityType: "simple_report" },
+      noAddress: "No recipient address on file",
+      load: reportEmail,
+    },
     prepare: async (version, practiceId, draft) => {
       const [row] = await db
         .select({
@@ -273,7 +382,12 @@ export const DOCUMENT_RULES: Record<VersionedKind, DocumentRule> = {
   sage_sr_report: {
     finalised: { eventType: "report.finalised", entityType: "sage_sr_diagnostic_report" },
     downloaded: { eventType: "report.pdf_downloaded", entityType: "sage_sr_diagnostic_report" },
-    sends: true,
+    email: {
+      type: "report",
+      emailed: { eventType: "report.emailed", entityType: "sage_sr_diagnostic_report" },
+      noAddress: null,
+      load: sageSrEmail,
+    },
     prepare: async (version, practiceId, draft) => {
       const [row] = await db
         .select()
@@ -301,7 +415,6 @@ export const DOCUMENT_RULES: Record<VersionedKind, DocumentRule> = {
   session_note: {
     finalised: { eventType: "session_note.finalised", entityType: "session_note" },
     downloaded: { eventType: "session_note.pdf_downloaded", entityType: "session_note" },
-    sends: false,
     prepare: async (version, practiceId, draft) => {
       const note = await loadSessionNoteForPractice(version.id, practiceId)
       if (!note) throw missing()
@@ -309,7 +422,11 @@ export const DOCUMENT_RULES: Record<VersionedKind, DocumentRule> = {
         (draft ? null : frozenSessionNote(note.frozenJson)) ??
         (await loadSessionNoteViewContext(note))
       return {
-        draw: async () => generateSessionNotePdf(await buildSessionNotePdfData(note, frozen), draft),
+        draw: async () =>
+          generateSessionNotePdf(
+            { practiceName: await loadPracticeName(practiceId), note, context: frozen },
+            draft
+          ),
         filename: `${note.sessionDate}_Confidential_Session_Note_${note.clientLastName}_${note.clientFirstName?.[0] ?? ""}.pdf`,
         frozen,
       }

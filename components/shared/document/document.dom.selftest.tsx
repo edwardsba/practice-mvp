@@ -11,7 +11,7 @@ import { useState } from "react"
 
 import { InternalError } from "@/lib/ui/user-message"
 
-import type { DocumentPage, DocumentStatus } from "@/lib/documents/kinds"
+import type { DocumentPage, DocumentSend, DocumentStatus } from "@/lib/documents/kinds"
 
 // The server half has its own test, lib/documents/documents.db.selftest.ts.
 const previews: string[] = []
@@ -73,13 +73,16 @@ async function main() {
   const { DocumentCorner, DocumentNotices, PreviousVersions } = await import("@/components/shared/document")
   const { DraftWordsBody, DraftWordsRow, useDraftWords } = await import("@/components/shared/document/draft-words")
   const { SectionCard } = await import("@/components/shared/section-card")
-  const send = {
-    kind: "crisis_plan" as const,
-    crisisPlanId: "plan",
+  const send: DocumentSend = {
+    kind: "crisis_plan",
+    document: "crisis_plan",
+    id: "plan",
     to: "sample@example.com",
+    addressOptions: [],
     templateVariables: { client_first_name: "Sample", practice_name: "Sample", practitioner_name: "Sample" },
+    blocked: null,
   }
-  const card = (document: DocumentPage, options: { send?: typeof send; sendBlocked?: string } = { send }) => (
+  const card = (document: DocumentPage, options: { send?: DocumentSend } = { send }) => (
     <SectionCard title="Plan" corner={<DocumentCorner page={document} {...options} />}>
       Body
     </SectionCard>
@@ -114,7 +117,7 @@ async function main() {
   await close()
 
   // --- no email on file: the reason shows where Send would be ---
-  close = await show(card(page("finalised"), { sendBlocked: "No email on file" }))
+  close = await show(card(page("finalised"), { send: { ...send, to: "", blocked: "No email on file" } }))
   await tap(find("button", "Preview PDF"))
   assert.equal(words().includes("Send"), false)
   assert.match(pageText(), /No email on file/)

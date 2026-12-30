@@ -1,14 +1,12 @@
 import { CardEditLink } from "@/components/shared/card-corner"
-import {
-  DocumentPreview,
-  type DocumentSend,
-} from "@/components/shared/document/document-preview"
+import { DocumentPreview } from "@/components/shared/document/document-preview"
 import { DetailLine } from "@/components/shared/details"
 import {
   DOCUMENT_STATUS_CONFIG,
   documentEditHref,
   isWrittenWhereRead,
   type DocumentPage,
+  type DocumentSend,
 } from "@/lib/documents/kinds"
 import { StatusBadge } from "@/components/ui/status-badge"
 
@@ -16,16 +14,14 @@ import { StatusBadge } from "@/components/ui/status-badge"
 export function DocumentCorner({
   page,
   send,
-  sendBlocked,
 }: {
   page: DocumentPage
-  send?: DocumentSend
-  sendBlocked?: string | null
+  send?: DocumentSend | null
 }) {
   return (
     <>
       <EditDocument page={page} />
-      <DocumentPreview place="corner" page={page} send={send} sendBlocked={sendBlocked} />
+      <DocumentPreview place="corner" page={page} send={send} />
     </>
   )
 }

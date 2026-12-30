@@ -1,3 +1,4 @@
+import { REPORT_WORDS } from "@/lib/reports/sections"
 import { notFound } from "next/navigation"
 import { and, eq, ne } from "drizzle-orm"
 
@@ -183,7 +184,7 @@ export default async function ClientReportsPage({
           page="/clients/[client_id]/reports"
           empty={emptyList("reports")}
           columns={[
-            { id: "date", label: "Report date", part: "name" },
+            { id: "date", label: REPORT_WORDS.reportDate, part: "name" },
             { id: "type", label: "Type", part: "fact" },
             { id: "status", label: "Status", part: "status" },
             { id: "funding", label: "Funding approval", part: "hidden" },

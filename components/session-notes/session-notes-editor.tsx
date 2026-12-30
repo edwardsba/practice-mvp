@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react"
 
+import { SESSION_NOTE_WORDS } from "@/lib/session-notes/sections"
 import { LongTextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { CardCornerButton } from "@/components/shared/card-corner"
@@ -36,7 +37,7 @@ export function SessionNotesEditor({
   return (
     <>
       <SectionCard
-        title="Practitioner notes"
+        title={SESSION_NOTE_WORDS.notes}
         corner={
           !readOnly ? (
             <CardCornerButton
@@ -65,7 +66,7 @@ export function SessionNotesEditor({
 
       {expanded ? (
         <FullSizeView
-          title="Practitioner notes"
+          title={SESSION_NOTE_WORDS.notes}
           onClose={() => setExpanded(false)}
           returnFocusRef={openButtonRef}
           footer={

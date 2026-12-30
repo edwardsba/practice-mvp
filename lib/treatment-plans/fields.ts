@@ -61,7 +61,7 @@ export const TREATMENT_MODEL_OPTIONS: CheckboxOption[] = [
 export const SUPPORT_SERVICES_OPTIONS: SupportServiceOption[] = [
   {
     key: "twelve_step_program",
-    label: "12-Step Program",
+    label: "12-step program",
     sublines: [
       "12-step meeting attendance and volunteering",
       "Work with a 12-step sponsor",
@@ -76,10 +76,10 @@ export const SUPPORT_SERVICES_OPTIONS: SupportServiceOption[] = [
       "SMART online training participation",
     ],
   },
-  { key: "rehab_psychiatric_instay", label: "Rehabilitation / Psychiatric Instay" },
-  { key: "outpatient_group_membership", label: "Outpatient Group Membership" },
-  { key: "case_worker_support_person", label: "Case Worker / Support Person" },
-  { key: "couples_counselling", label: "Couples Counselling" },
+  { key: "rehab_psychiatric_instay", label: "Rehabilitation / psychiatric inpatient stay" },
+  { key: "outpatient_group_membership", label: "Outpatient group membership" },
+  { key: "case_worker_support_person", label: "Case worker / support person" },
+  { key: "couples_counselling", label: "Couples counselling" },
 ]
 
 // Treatment Summary (2026-09 layout update): replaces the old Psychoeducation,
@@ -92,30 +92,10 @@ export const TREATMENT_SUMMARY_ITEMS: string[] = [
   "Utilise other support services",
   "Understand the treatment model",
   "Complete the case formulation per the treatment model",
-  "Practice SMART goals",
+  "Practise SMART goals",
   "Develop effective strategies — cognitive, emotional, behavioural",
   "Build quality of life — work/study, relationships, activities, spiritual",
 ]
-
-// Reference list of every generic { selected, other } multi-select checklist section
-// on the treatment plan (Ongoing Assessment Tools isn't here — it's a fixed set of
-// boolean flags; Treatment Model isn't here — it's single-select; Risk isn't here —
-// every item in it has bespoke handling now), for anything that wants to iterate
-// rather than hardcode each section (nothing does yet — the form/view/PDF each
-// render their own sections directly). Keep this in sync with treatment-plan-form.tsx
-// when sections are added, renamed, or reordered.
-export const MULTI_SELECT_SECTIONS = [
-  {
-    id: "treatment_modalities",
-    title: "Treatment modalities",
-    options: TREATMENT_MODALITY_OPTIONS,
-  },
-  {
-    id: "support_services",
-    title: "Support services",
-    options: SUPPORT_SERVICES_OPTIONS,
-  },
-] as const
 
 export function optionLabel(
   options: CheckboxOption[],

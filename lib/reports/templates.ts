@@ -3,7 +3,7 @@ export const REPORT_TEMPLATE_KEYS = [
   "referral_acknowledgement",
   // SAGE-SR Diagnostic Report — deliberately NOT a simple_reports row (see
   // db/schema/19-sage-sr-diagnostic-reports.ts's docstring for why). Adding this key
-  // here is what makes "SAGE-SR Diagnostic Report" selectable from the existing
+  // here is what makes "SAGE-SR diagnostic report" selectable from the existing
   // report_types settings UI (components/settings/report-type-form.tsx renders one
   // <option> per REPORT_TEMPLATE_KEYS entry already — no change needed there) and is
   // what report-form.tsx's isSageDiagnostic branch checks for.
@@ -16,10 +16,10 @@ export const REPORT_TEMPLATE_KEYS = [
 export type ReportTemplateKey = (typeof REPORT_TEMPLATE_KEYS)[number]
 
 export const REPORT_TEMPLATE_LABELS: Record<ReportTemplateKey, string> = {
-  progress_report: "Progress Report",
-  referral_acknowledgement: "Referral Acknowledgement",
-  sage_sr_diagnostic: "SAGE-SR Diagnostic Report",
-  background_report: "Background Report",
+  progress_report: "Progress report",
+  referral_acknowledgement: "Referral acknowledgement",
+  sage_sr_diagnostic: "SAGE-SR diagnostic report",
+  background_report: "Background report",
 }
 
 export const DEFAULT_TEMPLATE_KEY: ReportTemplateKey = "progress_report"

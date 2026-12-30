@@ -273,6 +273,10 @@ async function main() {
   assert.deepEqual([page.status, page.changes], ["update_needed", ["The client has a newer crisis plan."]])
 
   // --- a report: the finalised one never sends its old draft ---
+  const letter = (text: string) => ({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+  })
   const report = (words: string) =>
     ({
       reportType: "progress",
@@ -297,18 +301,14 @@ async function main() {
         mseResults: [],
         assistResults: [],
         btpResults: [],
-        clinicalSummaryText: words,
-        recommendationsText: null,
-        letterBodyJson: null,
+        letterBodyJson: letter(words),
         therapeuticTarget: null,
         behaviouralTargets: [],
         assistEnabled: false,
         suicideAttempts: [],
         crisisPlanDate: null,
       },
-      clinicalSummaryText: words,
-      recommendationsText: null,
-      letterBodyJson: null,
+      letterBodyJson: letter(words),
       recipientType: "client",
       fundingApprovalId: null,
       reportRequirementId: null,
@@ -418,7 +418,7 @@ async function main() {
   await result(noteId, 2)
   page = (await loadDocumentPage("session_note", noteId, practiceId))!
   assert.deepEqual([page.status, page.changes], ["update_needed", ["ASQ: a result has arrived."]])
-  assert.match(await wordsIn((await documentPdf("session_note", noteId, practiceId)).pdf), /No ASQ administered/)
+  assert.match(await wordsIn((await documentPdf("session_note", noteId, practiceId)).pdf), /Not completed this session/)
 
   const draft = await firstSave("session_note", noteId)
   const [kept] = await db.select().from(s.sessionNotes).where(eq(s.sessionNotes.sessionNoteId, noteId))

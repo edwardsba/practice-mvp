@@ -3,10 +3,14 @@
 import { formatScore } from "@/lib/assessments/format-score"
 import { ASQ_MAX_SCORE, BTP_MAX_SCORE } from "@/lib/assessments/score-maximums"
 import {
+  SCORE_WORDS,
   scoreTableText,
   type ScoreTableColumn,
   type ScoreTableData,
 } from "@/lib/score-table/score-table"
+import { notCompletedThisSession, noTargetsThisSession } from "@/lib/ui/message-words"
+
+const NOT_THIS_SESSION = notCompletedThisSession()
 
 type AssessmentScore = {
   code: string
@@ -30,7 +34,7 @@ function columns(
   score: number,
   ...rest: ScoreTableColumn[]
 ): readonly ScoreTableColumn[] {
-  return [first, { label: "Score", share: score }, ...rest]
+  return [first, { label: SCORE_WORDS.score, share: score }, ...rest]
 }
 
 export function sessionNoteScoreTables(note: SessionNoteScores): {
@@ -44,10 +48,10 @@ export function sessionNoteScoreTables(note: SessionNoteScores): {
     mood: {
       title: null,
       columns: columns(
-        { label: "Assessment", share: 90 },
+        { label: SCORE_WORDS.assessment, share: 90 },
         55,
-        { label: "Rating", share: 210 },
-        { label: "Functional impairment", share: 140 }
+        { label: SCORE_WORDS.severity, share: 210 },
+        { label: SCORE_WORDS.impairment, share: 140 }
       ),
       rows: note.assessments
         .filter((result) => result.assessmentResultId)
@@ -60,12 +64,12 @@ export function sessionNoteScoreTables(note: SessionNoteScores): {
             scoreTableText(result.functionalImpairmentLabel),
           ],
         })),
-      empty: "No objective measures completed this session.",
+      empty: NOT_THIS_SESSION,
     },
     asq: {
       title: null,
-      columns: columns({ label: "Assessment", share: 110 }, 110, {
-        label: "Rating",
+      columns: columns({ label: SCORE_WORDS.assessment, share: 110 }, 110, {
+        label: SCORE_WORDS.screenOutcome,
         share: 275,
       }),
       rows: note.asqResult
@@ -80,12 +84,12 @@ export function sessionNoteScoreTables(note: SessionNoteScores): {
             },
           ]
         : [],
-      empty: "No ASQ administered this session.",
+      empty: NOT_THIS_SESSION,
     },
     btp: {
       title: null,
-      columns: columns({ label: "Behavioural target", share: 245 }, 100, {
-        label: "Rating",
+      columns: columns({ label: SCORE_WORDS.target, share: 245 }, 100, {
+        label: SCORE_WORDS.rating,
         share: 150,
       }),
       rows: note.btpTargets.map((row, index) => ({
@@ -96,13 +100,13 @@ export function sessionNoteScoreTables(note: SessionNoteScores): {
           scoreTableText(row.ratingLabel),
         ],
       })),
-      empty: "No behavioural target results for this session.",
+      empty: noTargetsThisSession(),
     },
     assist: note.assistResult
       ? {
           title: null,
-          columns: columns({ label: "Assessment", share: 165 }, 165, {
-            label: "Risk level",
+          columns: columns({ label: SCORE_WORDS.assessment, share: 165 }, 165, {
+            label: SCORE_WORDS.riskLevel,
             share: 165,
           }),
           rows: [
@@ -115,7 +119,7 @@ export function sessionNoteScoreTables(note: SessionNoteScores): {
               ],
             },
           ],
-          empty: "No ASSIST results for this session.",
+          empty: NOT_THIS_SESSION,
         }
       : null,
   }

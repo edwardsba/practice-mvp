@@ -10,7 +10,6 @@ import {
 } from "@/components/shared/document"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { clientNameToGreet } from "@/lib/clients/client-name"
 import {
   loadTreatmentPlanForPractice,
   verifyClientInPractice,
@@ -22,7 +21,7 @@ import { loadTreatmentPlanLinked } from "@/lib/treatment-plans/generate-pdf"
 import {
   formatTreatmentPlanMedicationLine,
 } from "@/lib/client-background/medication"
-import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
+import { loadDocumentSend } from "@/lib/email/send-document-email"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function TreatmentPlanViewPage({
@@ -46,12 +45,9 @@ export default async function TreatmentPlanViewPage({
     notFound()
   }
 
-  const [live, emailContext] = await Promise.all([
+  const [live, send] = await Promise.all([
     loadTreatmentPlanLinked(clientId, context.practiceId),
-    getQuestionnaireEmailContext(
-      context.practiceId,
-      context.practitionerProfileId,
-    ),
+    loadDocumentSend("treatment_plan", planId, context),
   ])
   // A finalised plan shows what it was finalised with.
   const linked = frozenTreatmentPlan(plan.frozenJson) ?? {
@@ -87,19 +83,8 @@ export default async function TreatmentPlanViewPage({
         <TreatmentPlanView
           page={page}
           plan={plan}
-          clientId={clientId}
-          crisisPlanSummary={linked.crisisPlan}
-          medicationSupervisedLine={linked.medicationLine}
-          clientEmail={client.email?.trim() || null}
-          templateVariables={{
-            client_first_name: clientNameToGreet({
-              firstName: client.firstName,
-              preferredName: client.preferredName,
-            }),
-            practice_name: emailContext?.practiceName ?? "your practice",
-            practitioner_name:
-              emailContext?.practitionerName ?? "your practitioner",
-          }}
+          linked={linked}
+          send={send}
         />
 
         <PreviousVersions

@@ -1,11 +1,13 @@
 "use client"
 
+import { EmptyLine } from "@/components/shared/messages"
+import { DOCUMENT_WORDS } from "@/lib/documents/sections"
+import { SESSION_NOTE_WORDS } from "@/lib/session-notes/sections"
 import { AsqStatusBadge } from "@/components/session-notes/asq-status-badge"
 import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
 import {
   DetailLine,
   DetailList,
-  EmptyValue,
   ValueLink,
 } from "@/components/shared/details"
 import { DocumentCorner } from "@/components/shared/document"
@@ -53,7 +55,7 @@ export function SessionNoteActions({
     >
       <DetailList>
         <DetailLine
-          label="Client"
+          label={DOCUMENT_WORDS.client}
           value={
             <ValueLink href={`/clients/${clientId}`}>{clientName}</ValueLink>
           }
@@ -72,7 +74,7 @@ export function SessionNoteActions({
           }
         />
         <DetailLine
-          label="Next appointment"
+          label={SESSION_NOTE_WORDS.next}
           value={
             nextAppointment ? (
               <ValueLink
@@ -81,7 +83,7 @@ export function SessionNoteActions({
                 {nextAppointment.label}
               </ValueLink>
             ) : (
-              <EmptyValue />
+              <EmptyLine>{SESSION_NOTE_WORDS.noNext}</EmptyLine>
             )
           }
           action={

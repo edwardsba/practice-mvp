@@ -1,6 +1,6 @@
 "use client"
 
-import { emptyList, SAVING } from "@/lib/ui/message-words"
+import { SAVING } from "@/lib/ui/message-words"
 import { useActionState } from "react"
 import Link from "next/link"
 
@@ -30,6 +30,8 @@ import {
   TREATMENT_MODEL_OPTIONS,
   TREATMENT_SUMMARY_ITEMS,
 } from "@/lib/treatment-plans/fields"
+import { CRISIS_PLAN_LINE, crisisPlanLine } from "@/lib/crisis-plans/sections"
+import { TREATMENT_PLAN_WORDS } from "@/lib/treatment-plans/sections"
 import { todayDateInput, practiceDayOf } from "@/lib/dates/practice-time"
 import { formatTreatmentPlanMedicationLine } from "@/lib/client-background/medication"
 import type {
@@ -37,7 +39,8 @@ import type {
   TreatmentPlanRow,
 } from "@/lib/treatment-plans/types"
 import { SaveForm } from "@/components/shared/save-form"
-import { formatDate } from "@/lib/dates/format"
+
+const words = TREATMENT_PLAN_WORDS
 
 function CrisisPlanSummaryLine({
   clientId,
@@ -50,18 +53,13 @@ function CrisisPlanSummaryLine({
     dateOfPlan: string
   } | null
 }) {
-  if (!crisisPlanSummary) {
-    return (
-      <EmptyLine>{emptyList("current crisis plan", { yet: false })}</EmptyLine>
-    )
-  }
-  const dateLabel = formatDate(crisisPlanSummary.dateOfPlan) || crisisPlanSummary.dateOfPlan
+  if (!crisisPlanSummary) return <EmptyLine>{CRISIS_PLAN_LINE.empty}</EmptyLine>
   return (
     <Link
       href={`/clients/${clientId}/crisis-plan/${crisisPlanSummary.crisisPlanId}`}
       className="text-sm text-primary hover:underline"
     >
-      Version {crisisPlanSummary.versionNumber} — {dateLabel}
+      {crisisPlanLine(crisisPlanSummary)}
     </Link>
   )
 }
@@ -133,7 +131,7 @@ export function TreatmentPlanForm({
         className="space-y-6"
       >
         <SectionCards>
-          <SectionCard title="Meta details">
+          <SectionCard title={words.details}>
             <DateRangeField
               id="treatment_plan"
               startName="start_date"
@@ -148,12 +146,12 @@ export function TreatmentPlanForm({
             />
           </SectionCard>
 
-          <SectionCard title="Diagnosis">
+          <SectionCard title={words.diagnosis}>
             <div className="sm:col-span-2">
               <LongTextField
                 id="diagnosis"
                 name="diagnosis"
-                label="Diagnosis"
+                label={words.diagnosis}
                 defaultValue={plan?.diagnosis ?? ""}
                 placeholder="e.g. Major Depressive Disorder, moderate, recurrent"
                 rows={3}
@@ -163,18 +161,18 @@ export function TreatmentPlanForm({
             <DateField
               id="diagnosis_report_date"
               name="diagnosis_report_date"
-              label="Report date"
+              label={words.diagnosisReportDate}
               defaultValue={practiceDayOf(
                 plan?.diagnosisReportDate ?? null,
               )}
             />
           </SectionCard>
 
-          <SectionCard title="Therapeutic target and goals">
+          <SectionCard title={words.targetAndGoals}>
             <TextField
               id="therapeutic_target"
               name="therapeutic_target"
-              label="Therapeutic target"
+              label={words.target}
               defaultValue={plan?.therapeuticTarget ?? ""}
               placeholder="e.g. Reduce alcohol use"
             />
@@ -183,7 +181,7 @@ export function TreatmentPlanForm({
             </div>
           </SectionCard>
 
-          <SectionCard title="Treatment modalities">
+          <SectionCard title={words.modalities}>
             <MultiSelectSectionFields
               prefix="modality"
               options={TREATMENT_MODALITY_OPTIONS}
@@ -191,7 +189,7 @@ export function TreatmentPlanForm({
             />
           </SectionCard>
 
-          <SectionCard title="Treatment model">
+          <SectionCard title={words.model}>
             <SingleSelectSectionFields
               name="treatment_model"
               options={TREATMENT_MODEL_OPTIONS}
@@ -199,13 +197,13 @@ export function TreatmentPlanForm({
             />
           </SectionCard>
 
-          <SectionCard title="Ongoing assessment tools">
+          <SectionCard title={words.tools}>
             <OngoingAssessmentsFields value={ongoing} />
           </SectionCard>
 
-          <SectionCard title="Risk">
+          <SectionCard title={words.risk}>
             <div className="space-y-2">
-              <Label>Suicide attempt history (lifetime)</Label>
+              <Label>{words.attempts}</Label>
               <p className="text-xs text-muted-foreground">
                 This is an ongoing, cumulative record. Add a new entry any time
                 a new attempt occurs during treatment — do not remove prior
@@ -217,7 +215,7 @@ export function TreatmentPlanForm({
               />
             </div>
             <div className="space-y-2">
-              <Label>Medication supervision</Label>
+              <Label>{words.medication}</Label>
               <input
                 type="hidden"
                 name="medication_supervised"
@@ -237,7 +235,7 @@ export function TreatmentPlanForm({
               </Link>
             </div>
             <div className="space-y-2">
-              <Label>Crisis plan</Label>
+              <Label>{CRISIS_PLAN_LINE.label}</Label>
               <CrisisPlanSummaryLine
                 clientId={clientId}
                 crisisPlanSummary={crisisPlanSummary}
@@ -245,7 +243,7 @@ export function TreatmentPlanForm({
             </div>
           </SectionCard>
 
-          <SectionCard title="Other support services">
+          <SectionCard title={words.support}>
             <SupportServicesFields
               prefix="support"
               options={SUPPORT_SERVICES_OPTIONS}
@@ -253,7 +251,7 @@ export function TreatmentPlanForm({
             />
           </SectionCard>
 
-          <SectionCard title="Treatment summary">
+          <SectionCard title={words.summary}>
             <ul className="list-inside list-disc space-y-1 text-sm">
               {TREATMENT_SUMMARY_ITEMS.map((item) => (
                 <li key={item}>{item}</li>

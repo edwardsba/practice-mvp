@@ -16,7 +16,7 @@ const SEND_PANEL_DIR = "components/shared/send-email-panel/"
 
 /** Client posts that send an email. Prepare/load calls are not sending. */
 const EMAIL_SEND_POST =
-  /fetch\s*\(\s*(?:sendEndpoint\b|[^)]*(?:\/api\/email\/send|send-email|battery-email\/send))/
+  /fetch\s*\(\s*(?:documentSendHref\b|[^)]*(?:\/api\/email\/send|send-email|battery-email\/send))/
 
 const SEND_DIALOG_TITLE = /<DialogTitle\b[^>]*>\s*Send/
 

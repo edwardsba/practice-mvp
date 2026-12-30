@@ -6,8 +6,7 @@ import {
   DocumentSentLine,
   PreviousVersions,
 } from "@/components/shared/document"
-import type { DocumentPage } from "@/lib/documents/kinds"
-import type { ReportEmailVariables } from "@/lib/email/report-templates"
+import type { DocumentPage, DocumentSend } from "@/lib/documents/kinds"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import {
   DetailLine,
@@ -20,23 +19,16 @@ import { formatDate } from "@/lib/dates/format"
 export function SavedReportView({
   page,
   snapshot,
-  useLegacyProgressBody = false,
   fundingApproval,
   reportingRequirement,
-  defaultSendTo,
-  addressOptions,
-  templateVariables,
+  send,
 }: {
   page: DocumentPage
   snapshot: ReportSnapshot
-  useLegacyProgressBody?: boolean
   fundingApproval: { approvalTypeName: string; startDate: string | null } | null
   reportingRequirement: { appointmentNumber: number; reportType: string } | null
-  defaultSendTo?: string
-  addressOptions?: { label: string; value: string }[]
-  templateVariables?: ReportEmailVariables
+  send: DocumentSend | null
 }) {
-
   return (
     <SectionCards>
       <DocumentNotices page={page} />
@@ -47,18 +39,7 @@ export function SavedReportView({
         corner={
           <DocumentCorner
             page={page}
-            sendBlocked={defaultSendTo ? null : "No recipient address on file"}
-            send={
-              defaultSendTo && templateVariables
-                ? {
-                    kind: "report",
-                    reportId: page.id,
-                    defaultTo: defaultSendTo,
-                    addressOptions: addressOptions ?? [],
-                    templateVariables,
-                  }
-                : undefined
-            }
+            send={send}
           />
         }
       >
@@ -100,9 +81,7 @@ export function SavedReportView({
       <div id="report-print-area" className="report-print-area">
         <ReportDocument
           snapshot={snapshot}
-          readOnly
           omitEmptySections
-          useLegacyProgressBody={useLegacyProgressBody}
         />
       </div>
 

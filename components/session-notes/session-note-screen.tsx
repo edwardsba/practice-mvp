@@ -1,4 +1,9 @@
-import { emptyList, notCompletedThisSession } from "@/lib/ui/message-words"
+import {
+  emptyList,
+  notCompletedThisSession,
+  noTargetsThisSession,
+  noTreatmentPlan,
+} from "@/lib/ui/message-words"
 import { EmptyLine } from "@/components/shared/messages"
 import Link from "next/link"
 
@@ -6,7 +11,6 @@ import { ResendBatteryButton } from "@/components/session-notes/resend-battery-b
 import { deleteSessionNote } from "@/app/session-notes/actions"
 import { MseStatusBadge } from "@/components/session-notes/mse-status-badge"
 import { SessionNoteActions } from "@/components/session-notes/session-note-actions"
-import { SessionNoteDocument } from "@/components/session-notes/session-note-document"
 import { SessionNoteEditorPanel } from "@/components/session-notes/session-note-editor-panel"
 import {
   DocumentNotices,
@@ -22,17 +26,19 @@ import {
   buildPractitionerEditHref,
   buildPractitionerStartHref,
 } from "@/lib/assessments/practitioner-routes"
+import { CRISIS_PLAN_LINE, crisisPlanLine } from "@/lib/crisis-plans/sections"
 import type { DocumentPage } from "@/lib/documents/kinds"
+import { DOCUMENT_WORDS } from "@/lib/documents/sections"
+import { SCORE_WORDS } from "@/lib/score-table/score-table"
+import { lrampCompleted, SESSION_NOTE_WORDS } from "@/lib/session-notes/sections"
 import type { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
 import type { SessionNoteRow } from "@/lib/session-notes/load"
 import type { NewNote } from "@/lib/session-notes/new-note"
 
-import "@/components/session-notes/session-note-print.css"
-import {
-  clientNameOnRecord,
-  clientNameOnScreen,
-} from "@/lib/clients/client-name"
-import { formatDateWithWeekday, formatDateTime } from "@/lib/dates/format"
+import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { formatDateWithWeekday } from "@/lib/dates/format"
+
+const words = SESSION_NOTE_WORDS
 
 type SessionNoteViewContext = Awaited<ReturnType<typeof loadSessionNoteViewContext>>
 
@@ -62,10 +68,6 @@ export function SessionNoteScreen({
   const clientName = clientNameOnScreen({
     firstName: note.clientFirstName,
     preferredName: note.clientPreferredName,
-    lastName: note.clientLastName,
-  })
-  const clientRecordName = clientNameOnRecord({
-    firstName: note.clientFirstName,
     lastName: note.clientLastName,
   })
   const isFinalised = page.status !== "draft"
@@ -105,7 +107,7 @@ export function SessionNoteScreen({
             />
 
             <SectionCard
-              title="Mental status examination"
+              title={words.mse}
               corner={
                 viewContext.mseInstance && takesResults ? (
                   <CardEditLink
@@ -154,7 +156,7 @@ export function SessionNoteScreen({
             </SectionCard>
 
             <SectionCard
-              title="LRAMP"
+              title={words.lramp}
               corner={
                 viewContext.lrampInstance && takesResults ? (
                   <CardEditLink
@@ -170,11 +172,7 @@ export function SessionNoteScreen({
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center gap-3">
                     <p className="text-sm text-muted-foreground">
-                      Completed{" "}
-                      {formatDateTime(
-                        viewContext.lrampInstance.submittedAt ??
-                          viewContext.lrampInstance.assessmentDate,
-                      ) || "—"}
+                      {lrampCompleted(viewContext.lrampInstance)}
                     </p>
                     {viewContext.lrampInstance.assessmentResultId ? (
                       <Link
@@ -211,7 +209,7 @@ export function SessionNoteScreen({
               )}
             </SectionCard>
 
-            <SectionCard title="Mood assessment">
+            <SectionCard title={words.mood}>
               {!isFinalised &&
               note.appointmentId &&
               viewContext.assessments.some((a) => !a.assessmentResultId) ? (
@@ -221,12 +219,12 @@ export function SessionNoteScreen({
                 page={listPage}
                 empty={emptyList("mood assessments", { yet: false })}
                 columns={[
-                  { id: "name", label: "Assessment", part: "name" },
-                  { id: "score", label: "Score", part: "fact" },
-                  { id: "severity", label: "Severity", part: "fact" },
+                  { id: "name", label: SCORE_WORDS.assessment, part: "name" },
+                  { id: "score", label: SCORE_WORDS.score, part: "fact" },
+                  { id: "severity", label: SCORE_WORDS.severity, part: "fact" },
                   {
                     id: "impairment",
-                    label: "Functional impairment",
+                    label: SCORE_WORDS.impairment,
                     part: "fact",
                     labelled: true,
                   },
@@ -246,14 +244,14 @@ export function SessionNoteScreen({
               />
             </SectionCard>
 
-            <SectionCard title="Risk assessment">
+            <SectionCard title={words.risk}>
               <RecordList
                 page={listPage}
                 empty={emptyList("risk assessments", { yet: false })}
                 columns={[
-                  { id: "name", label: "Assessment", part: "name" },
-                  { id: "score", label: "Score", part: "fact" },
-                  { id: "details", label: "Details", part: "fact" },
+                  { id: "name", label: SCORE_WORDS.assessment, part: "name" },
+                  { id: "score", label: SCORE_WORDS.score, part: "fact" },
+                  { id: "details", label: SCORE_WORDS.screenOutcome, part: "fact" },
                 ]}
                 items={[
                   {
@@ -284,29 +282,27 @@ export function SessionNoteScreen({
                       ? `/clients/${note.clientId}/crisis-plan/${viewContext.crisisPlan.crisisPlanId}`
                       : undefined,
                     cells: {
-                      name: "Crisis plan",
+                      name: CRISIS_PLAN_LINE.label,
                       score: null,
-                      details: viewContext.crisisPlan
-                        ? `Version ${viewContext.crisisPlan.versionNumber}, ${formatDateWithWeekday(viewContext.crisisPlan.dateOfPlan)}`
-                        : emptyList("active crisis plan", { yet: false }),
+                      details: crisisPlanLine(viewContext.crisisPlan) ?? CRISIS_PLAN_LINE.empty,
                     },
                   },
                 ]}
               />
             </SectionCard>
 
-            <SectionCard title="Treatment plan progress">
+            <SectionCard title={words.progress}>
               {viewContext.treatmentPlan ? (
                 <RecordList
                   page={listPage}
-                  empty={emptyList("treatment plan", { yet: false })}
+                  empty={noTreatmentPlan()}
                   columns={[
                     { id: "name", label: "Plan", part: "name" },
-                    { id: "version", label: "Version", part: "fact" },
-                    { id: "created", label: "Created", part: "fact", labelled: true },
+                    { id: "version", label: DOCUMENT_WORDS.version, part: "fact" },
+                    { id: "created", label: DOCUMENT_WORDS.created, part: "fact", labelled: true },
                     {
                       id: "target",
-                      label: "Therapeutic target",
+                      label: words.target,
                       part: "fact",
                       labelled: true,
                     },
@@ -325,18 +321,18 @@ export function SessionNoteScreen({
                   ]}
                 />
               ) : (
-                <EmptyLine>{emptyList("treatment plan", { yet: false })}</EmptyLine>
+                <EmptyLine>{noTreatmentPlan()}</EmptyLine>
               )}
               {viewContext.btpTargets.length === 0 ? (
-                <EmptyLine>{emptyList("BTP results for this session", { yet: false })}</EmptyLine>
+                <EmptyLine>{noTargetsThisSession()}</EmptyLine>
               ) : (
                 <RecordList
                   page={listPage}
-                  empty={emptyList("BTP results for this session", { yet: false })}
+                  empty={noTargetsThisSession()}
                   columns={[
-                    { id: "target", label: "Target", part: "name" },
-                    { id: "score", label: "Score", part: "fact" },
-                    { id: "rating", label: "Rating", part: "fact" },
+                    { id: "target", label: SCORE_WORDS.target, part: "name" },
+                    { id: "score", label: SCORE_WORDS.score, part: "fact" },
+                    { id: "rating", label: SCORE_WORDS.rating, part: "fact" },
                   ]}
                   items={viewContext.btpTargets.map((row, index) => ({
                     key: String(index),
@@ -353,9 +349,9 @@ export function SessionNoteScreen({
                   page={listPage}
                   empty={emptyList("ASSIST results for this session", { yet: false })}
                   columns={[
-                    { id: "name", label: "Assessment", part: "name" },
-                    { id: "score", label: "Score", part: "fact" },
-                    { id: "risk", label: "Risk level", part: "fact" },
+                    { id: "name", label: SCORE_WORDS.assessment, part: "name" },
+                    { id: "score", label: SCORE_WORDS.score, part: "fact" },
+                    { id: "risk", label: SCORE_WORDS.riskLevel, part: "fact" },
                   ]}
                   items={[
                     {
@@ -399,28 +395,6 @@ export function SessionNoteScreen({
           )
         }
       />
-
-      <div className="session-note-print-area hidden print:block">
-        <SessionNoteDocument
-          clientName={clientRecordName}
-          dateOfBirth={note.clientDateOfBirth}
-          sessionDate={note.sessionDate}
-          sessionTime={note.sessionTime}
-          therapeuticTarget={
-            viewContext.treatmentPlan?.therapeuticTarget ?? null
-          }
-          btpTargets={viewContext.btpTargets}
-          assessments={viewContext.assessments}
-          assistResult={viewContext.assistResult}
-          mseSentence={viewContext.mseInstance?.sentence ?? null}
-          asqResult={viewContext.asqResult}
-          crisisPlan={viewContext.crisisPlan}
-          practitionerNotes={note.practitionerNotes}
-          nextAppointment={viewContext.nextAppointment}
-          practitionerName={viewContext.practitionerName}
-          practitionerTitle={viewContext.practitionerTitle}
-        />
-      </div>
     </>
   )
 }

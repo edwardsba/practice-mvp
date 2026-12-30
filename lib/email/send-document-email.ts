@@ -2,9 +2,11 @@ import "server-only"
 
 import { NextResponse } from "next/server"
 
-import type { AuditEventKind } from "@/lib/audit/events"
 import { getPractitionerContext, type PractitionerContext } from "@/lib/auth"
-import type { EmailType } from "@/lib/email/email-types"
+import { documentPdf } from "@/lib/documents/documents"
+import { isDocumentKind, type DocumentSend, type SentDocumentKind } from "@/lib/documents/kinds"
+import { DOCUMENT_RULES, type EmailSender } from "@/lib/documents/rules"
+import { findVersion, isVersionedKind } from "@/lib/documents/versions"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { sendClientEmail } from "@/lib/email/send-email"
 import { buildResolvedPlainEmailBodies } from "@/lib/email/templates"
@@ -12,69 +14,74 @@ import { logError } from "@/lib/log-error"
 import { couldNot } from "@/lib/ui/message-words"
 import { messageForUser } from "@/lib/ui/user-message"
 
-type Sender = PractitionerContext & { practiceName: string; practitionerName: string }
+type Signed = Pick<PractitionerContext, "practiceId" | "practitionerProfileId">
 
-/** What a document adds to the email it goes with. */
-export type DocumentToSend = {
-  clientId: string
-  type: Extract<EmailType, "report" | "treatment_plan" | "crisis_plan">
-  about: Extract<AuditEventKind, { eventType: `${string}.emailed` }> & { entityId: string }
-  variables: Record<string, string>
-  filename: string
-  /** The stored PDF of a finalised document (DP-11). */
-  pdf: Buffer
+async function senderFor(context: Signed): Promise<EmailSender | null> {
+  const names = await getQuestionnaireEmailContext(context.practiceId, context.practitionerProfileId)
+  return names && { ...names, practiceId: context.practiceId }
 }
 
-type Refused = { error: string; status: number }
+/** What the send panel starts with: who the document goes to, and its email's words. */
+export async function loadDocumentSend(
+  document: SentDocumentKind,
+  id: string,
+  context: Signed
+): Promise<DocumentSend | null> {
+  const email = DOCUMENT_RULES[document].email
+  const [version, sender] = await Promise.all([
+    findVersion(document, id, context.practiceId),
+    senderFor(context),
+  ])
+  if (!email || !version || !sender) return null
+  const loaded = await email.load(version, sender)
+  return { ...loaded, kind: email.type, document, id, blocked: loaded.to ? null : email.noAddress }
+}
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "")
+const refuse = (error: string, status: number) => NextResponse.json({ error }, { status })
 
-/** One request for every document emailed as a PDF. The route only finds the document. */
+/** The one request that emails a document, whichever kind it is (DP-11). */
 export async function sendDocumentEmail(
   request: Request,
-  find: (sender: Sender, body: Record<string, unknown>) => Promise<DocumentToSend | Refused>
+  kind: string,
+  id: string
 ): Promise<NextResponse> {
   const context = await getPractitionerContext()
-  if (!context) return NextResponse.json({ error: "Unauthorized." }, { status: 401 })
+  if (!context) return refuse("Unauthorized.", 401)
+
+  const email = isDocumentKind(kind) && isVersionedKind(kind) ? DOCUMENT_RULES[kind].email : undefined
+  if (!email || !isDocumentKind(kind) || !isVersionedKind(kind)) return refuse("Not found.", 404)
 
   let body: Record<string, unknown>
   try {
     body = (await request.json()) as Record<string, unknown>
   } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 })
+    return refuse("Invalid request body.", 400)
   }
-
   const to = text(body.to)
   const subject = text(body.subject)
   const message = text(body.message)
-  if (!to || !subject || !message) {
-    return NextResponse.json({ error: "to, subject, and message are required." }, { status: 400 })
-  }
+  if (!to || !subject || !message) return refuse("to, subject, and message are required.", 400)
 
   try {
-    const names = await getQuestionnaireEmailContext(
-      context.practiceId,
-      context.practitionerProfileId
-    )
-    if (!names) {
-      return NextResponse.json({ error: "Practice or practitioner not found." }, { status: 404 })
-    }
+    const sender = await senderFor(context)
+    if (!sender) return refuse("Practice or practitioner not found.", 404)
+    const version = await findVersion(kind, id, context.practiceId)
+    if (!version) return refuse("Not found.", 404)
 
-    const found = await find({ ...context, ...names }, body)
-    if ("error" in found) {
-      return NextResponse.json({ error: found.error }, { status: found.status })
-    }
-
+    const { templateVariables } = await email.load(version, sender)
+    // Only ever the stored PDF of a finalised document. A draft is refused here.
+    const { pdf, filename, clientId } = await documentPdf(kind, id, context.practiceId)
     const result = await sendClientEmail({
       practiceId: context.practiceId,
       practitionerProfileId: context.practitionerProfileId,
       userId: context.userId,
-      clientId: found.clientId,
-      type: found.type,
-      about: found.about,
+      clientId,
+      type: email.type,
+      about: { ...email.emailed, entityId: id },
       to,
-      ...buildResolvedPlainEmailBodies(message, subject, found.variables),
-      attachment: { filename: found.filename, content: found.pdf },
+      ...buildResolvedPlainEmailBodies(message, subject, templateVariables),
+      attachment: { filename, content: pdf },
     })
     return NextResponse.json(result)
   } catch (error) {

@@ -243,8 +243,6 @@ async function main() {
       initialReportDate="2026-04-01"
       initialDateRangeStart="2026-01-01"
       initialDateRangeEnd="2026-03-31"
-      initialClinicalSummary="Steady"
-      initialRecommendations="Continue"
       initialSnapshot={{
         client: { firstName: "Alex", lastName: "Sample", dateOfBirth: null },
         practitioner: { title: null, fullName: "Pat Example", displayName: "Pat Example", signatureDataUrl: null },
@@ -286,8 +284,6 @@ async function main() {
     assert.equal(data.get("date_range_end"), "2026-03-31")
     assert.equal(data.get("recipient_type"), "none")
     assert.equal(data.get("report_type_id"), "rt1")
-    assert.equal(data.get("clinical_summary_text"), "Steady")
-    assert.equal(data.get("recommendations_text"), "Continue")
   }
 
   // One button: the PDF is previewed from the report's own page (DP-11).

@@ -1,231 +1,43 @@
+import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
+import { DocumentCorner, DocumentSections, DocumentSentLine } from "@/components/shared/document"
+import { SectionCard } from "@/components/shared/section-card"
+import { formatDate } from "@/lib/dates/format"
+import type { DocumentPage, DocumentSend } from "@/lib/documents/kinds"
 import {
-  AnswerList,
-  DetailLine,
-  DetailList,
-  EmptyValue,
-  LongTextValue,
-  ValueLink,
-} from "@/components/shared/details"
-import { DocumentCorner, DocumentSentLine } from "@/components/shared/document"
-import type { DocumentPage } from "@/lib/documents/kinds"
-import type { TreatmentPlanEmailVariables } from "@/lib/email/treatment-plan-templates"
-import { SectionCard, SectionCards } from "@/components/shared/section-card"
-import {
-  ONGOING_ASSESSMENT_OPTIONS,
-  SUPPORT_SERVICES_OPTIONS,
-  TREATMENT_MODALITY_OPTIONS,
-  TREATMENT_MODEL_OPTIONS,
-  TREATMENT_SUMMARY_ITEMS,
-  optionLabel,
-} from "@/lib/treatment-plans/fields"
+  TREATMENT_PLAN_WORDS,
+  treatmentPlanSections,
+  type TreatmentPlanLinked,
+} from "@/lib/treatment-plans/sections"
 import type { TreatmentPlanRow } from "@/lib/treatment-plans/types"
-import { sortAttemptsChronologically } from "@/lib/treatment-plans/format-attempt-date"
-import { formatDate, formatFlexibleDateParts } from "@/lib/dates/format"
-
-function shownDate(value: string | null) {
-  const text = formatDate(value)
-  return text ? text : <EmptyValue />
-}
-
-function ViewList({ items }: { items: string[] }) {
-  if (items.length === 0) {
-    return <EmptyValue list />
-  }
-  return <AnswerList items={items} />
-}
-
-function ViewMultiSection({
-  options,
-  section,
-}: {
-  options: { key: string; label: string }[]
-  section: { selected: string[]; other: string[] }
-}) {
-  const labels = [
-    ...section.selected.map((key) => optionLabel(options, key)),
-    ...section.other,
-  ]
-  return <ViewList items={labels} />
-}
 
 export function TreatmentPlanView({
   page,
   plan,
-  clientId,
-  crisisPlanSummary = null,
-  medicationSupervisedLine = "Medication supervised: No",
-  clientEmail,
-  templateVariables,
+  linked,
+  send,
 }: {
   page: DocumentPage
   plan: TreatmentPlanRow
-  clientId: string
-  crisisPlanSummary?: {
-    crisisPlanId: string
-    versionNumber: number
-    dateOfPlan: string
-  } | null
-  /** Live line from medical contacts / ongoing medications. */
-  medicationSupervisedLine?: string
-  clientEmail?: string | null
-  templateVariables?: TreatmentPlanEmailVariables
+  /** What it shows from elsewhere, as it is now or as it was finalised. */
+  linked: TreatmentPlanLinked
+  send: DocumentSend | null
 }) {
-  const ongoing = plan.ongoingAssessmentsJson ?? {
-    phq9: false,
-    gad7: false,
-    assist: false,
-  }
-  const ongoingLabels = ONGOING_ASSESSMENT_OPTIONS.filter(
-    (option) => ongoing[option.key as keyof typeof ongoing],
-  ).map((option) => option.label)
-
-  const smartGoalItems = plan.smartGoalsJson?.items ?? []
-  const suicideAttempts = sortAttemptsChronologically(
-    plan.suicideAttemptsJson?.items ?? [],
-  )
-  const emptyMulti = { selected: [], other: [] }
-  const supportServicesSection = plan.supportServicesJson ?? emptyMulti
-  const treatmentModelLabel = plan.treatmentModelJson?.selected
-    ? optionLabel(TREATMENT_MODEL_OPTIONS, plan.treatmentModelJson.selected)
-    : null
-
+  const words = TREATMENT_PLAN_WORDS
   return (
-    <SectionCards>
-      <SectionCard
-        title="Meta details"
-        corner={
-          <DocumentCorner
-            page={page}
-            sendBlocked={clientEmail ? null : "No email on file"}
-            send={
-              clientEmail && templateVariables
-                ? {
-                    kind: "treatment_plan",
-                    treatmentPlanId: plan.treatmentPlanId,
-                    to: clientEmail,
-                    templateVariables,
-                  }
-                : undefined
-            }
-          />
-        }
-      >
-        <DetailList>
-          <DetailLine label="Start date" value={shownDate(plan.startDate)} />
-          <DetailLine label="End date" value={shownDate(plan.endDate)} />
-          <DocumentSentLine page={page} />
-        </DetailList>
-      </SectionCard>
-
-      <SectionCard title="Diagnosis">
-        <DetailList>
-          <LongTextValue>{plan.diagnosis}</LongTextValue>
-          <DetailLine
-            label="Report date"
-            value={shownDate(plan.diagnosisReportDate)}
-          />
-        </DetailList>
-      </SectionCard>
-
-      <SectionCard title="Therapeutic target and goals">
-        <DetailList>
-          <LongTextValue label="Therapeutic target">
-            {plan.therapeuticTarget}
-          </LongTextValue>
-        </DetailList>
-        <div id="smart-goals" className="scroll-mt-24">
-          <p className="text-sm text-muted-foreground">SMART goals</p>
-          <div className="mt-2">
-            <ViewList items={smartGoalItems} />
-          </div>
-        </div>
-      </SectionCard>
-
-      <SectionCard title="Treatment modalities">
-        <ViewMultiSection
-          options={TREATMENT_MODALITY_OPTIONS}
-          section={plan.treatmentModalitiesJson ?? emptyMulti}
-        />
-      </SectionCard>
-
-      <SectionCard title="Treatment model">
-        {treatmentModelLabel ? (
-          <p className="text-sm font-medium">{treatmentModelLabel}</p>
-        ) : (
-          <EmptyValue />
-        )}
-      </SectionCard>
-
-      <SectionCard title="Ongoing assessment tools">
-        <ViewList items={ongoingLabels} />
-      </SectionCard>
-
-      <SectionCard title="Risk">
-        <DetailList>
-          <DetailLine
-            label="Suicide attempt history (lifetime)"
-            value={
-              suicideAttempts.length === 0 ? (
-                <EmptyValue list />
-              ) : (
-                <AnswerList
-                  items={suicideAttempts.map((attempt) =>
-                    attempt.notes
-                      ? `${formatFlexibleDateParts(attempt)} — ${attempt.notes}`
-                      : formatFlexibleDateParts(attempt),
-                  )}
-                />
-              )
-            }
-          />
-          <DetailLine
-            label="Medication supervision"
-            value={medicationSupervisedLine}
-          />
-          <DetailLine
-            label="Crisis plan"
-            value={
-              crisisPlanSummary ? (
-                <ValueLink
-                  href={`/clients/${clientId}/crisis-plan/${crisisPlanSummary.crisisPlanId}`}
-                >
-                  Version {crisisPlanSummary.versionNumber} —{" "}
-                  {formatDate(crisisPlanSummary.dateOfPlan)}
-                </ValueLink>
-              ) : (
-                <EmptyValue />
-              )
-            }
-          />
-        </DetailList>
-      </SectionCard>
-
-      <SectionCard title="Other support services">
-        {SUPPORT_SERVICES_OPTIONS.filter((option) =>
-          supportServicesSection.selected.includes(option.key),
-        ).map((option) => (
-          <div key={option.key}>
-            <p className="text-sm font-medium">{option.label}</p>
-            {option.sublines ? (
-              <div className="ml-4 mt-1 text-muted-foreground">
-                <AnswerList items={option.sublines} />
-              </div>
-            ) : null}
-          </div>
-        ))}
-        {SUPPORT_SERVICES_OPTIONS.every(
-          (option) => !supportServicesSection.selected.includes(option.key),
-        ) && supportServicesSection.other.length === 0 ? (
-          <EmptyValue list />
-        ) : null}
-        {supportServicesSection.other.length > 0 ? (
-          <ViewList items={supportServicesSection.other} />
-        ) : null}
-      </SectionCard>
-
-      <SectionCard title="Treatment summary">
-        <AnswerList items={[...TREATMENT_SUMMARY_ITEMS]} />
-      </SectionCard>
-    </SectionCards>
+    <DocumentSections
+      sections={treatmentPlanSections(plan, linked)}
+      first={
+        <SectionCard title={words.details} corner={<DocumentCorner page={page} send={send} />}>
+          <DetailList>
+            <DetailLine
+              label={words.startDate}
+              value={formatDate(plan.startDate) || <EmptyValue />}
+            />
+            <DetailLine label={words.endDate} value={formatDate(plan.endDate) || <EmptyValue />} />
+            <DocumentSentLine page={page} />
+          </DetailList>
+        </SectionCard>
+      }
+    />
   )
 }

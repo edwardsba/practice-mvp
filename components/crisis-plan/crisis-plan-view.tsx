@@ -1,184 +1,43 @@
-import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
-import {
-  AnswerList,
-  DetailLine,
-  DetailList,
-  EmptyValue,
-} from "@/components/shared/details"
-import { DocumentCorner, DocumentSentLine } from "@/components/shared/document"
-import type { DocumentPage } from "@/lib/documents/kinds"
-import type { CrisisPlanEmailVariables } from "@/lib/email/crisis-plan-templates"
-import { SectionCard, SectionCards } from "@/components/shared/section-card"
-import {
-  BECOMING_UNWELL_OPTIONS,
-  CRISIS_RESPONSE_OPTIONS,
-  DOING_WELL_OPTIONS,
-  EMERGENCY_NUMBERS_OPTIONS,
-  GET_BETTER_OPTIONS,
-  STAY_WELL_OPTIONS,
-  UNWELL_OPTIONS,
-  optionLabel,
-} from "@/lib/crisis-plans/fields"
-import type {
-  CrisisPlanRow,
-  EmergencyContactRow,
-  MultiSelectSectionJson,
-} from "@/lib/crisis-plans/types"
+import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
+import { DocumentCorner, DocumentSections, DocumentSentLine } from "@/components/shared/document"
+import { SectionCard } from "@/components/shared/section-card"
+import { CRISIS_PLAN_WORDS, crisisPlanSections } from "@/lib/crisis-plans/sections"
+import type { CrisisPlanRow, EmergencyContactRow } from "@/lib/crisis-plans/types"
 import { formatDate } from "@/lib/dates/format"
-
-function ViewList({ items }: { items: string[] }) {
-  if (items.length === 0) {
-    return <EmptyValue list />
-  }
-  return <AnswerList items={items} />
-}
-
-function sectionLabels(
-  options: { key: string; label: string }[],
-  section: MultiSelectSectionJson,
-) {
-  return [
-    ...section.selected.map((key) => optionLabel(options, key)),
-    ...section.other,
-  ]
-}
+import type { DocumentPage, DocumentSend } from "@/lib/documents/kinds"
+import { DOCUMENT_WORDS } from "@/lib/documents/sections"
 
 export function CrisisPlanView({
   page,
   plan,
   contacts,
   clientName,
-  clientEmail,
-  templateVariables,
+  send,
 }: {
   page: DocumentPage
   plan: CrisisPlanRow
   contacts: EmergencyContactRow[]
   clientName: string
-  clientEmail?: string | null
-  templateVariables?: CrisisPlanEmailVariables
+  send: DocumentSend | null
 }) {
-  const emptyMulti = { selected: [], other: [] }
-
   return (
-    <SectionCards>
-      <SectionCard
-        title="Crisis plan details"
-        corner={
-          <DocumentCorner
-            page={page}
-            sendBlocked={clientEmail ? null : "No email on file"}
-            send={
-              clientEmail && templateVariables
-                ? {
-                    kind: "crisis_plan",
-                    crisisPlanId: plan.crisisPlanId,
-                    to: clientEmail,
-                    templateVariables,
-                  }
-                : undefined
-            }
-          />
-        }
-      >
-        <DetailList>
-          <DetailLine label="Client" value={clientName} />
-          <DetailLine
-            label="Date of plan"
-            value={formatDate(plan.dateOfPlan) || <EmptyValue />}
-          />
-          <DocumentSentLine page={page} />
-        </DetailList>
-      </SectionCard>
-
-      <SectionCard title="Emergency contacts">
-        {contacts.length === 0 ? (
-          <EmptyValue list />
-        ) : (
-          <EmergencyContacts contacts={contacts} />
-        )}
-      </SectionCard>
-
-      <SectionCard title="Emergency numbers">
-        <ViewList
-          items={sectionLabels(
-            EMERGENCY_NUMBERS_OPTIONS,
-            plan.emergencyNumbersJson ?? emptyMulti,
-          )}
-        />
-      </SectionCard>
-
-      <SectionCard title="Doing well / Staying well">
-        <div>
-          <h3 className="mb-2 text-sm font-semibold">
-            Signs that I am doing well
-          </h3>
-          <ViewList
-            items={sectionLabels(
-              DOING_WELL_OPTIONS,
-              plan.doingWellJson ?? emptyMulti,
-            )}
-          />
-        </div>
-        <div>
-          <h3 className="mb-2 text-sm font-semibold">
-            Things I need to do to stay well
-          </h3>
-          <ViewList
-            items={sectionLabels(
-              STAY_WELL_OPTIONS,
-              plan.stayWellJson ?? emptyMulti,
-            )}
-          />
-        </div>
-      </SectionCard>
-
-      <SectionCard title="Becoming unwell / Getting better">
-        <div>
-          <h3 className="mb-2 text-sm font-semibold">
-            Signs that I am becoming unwell
-          </h3>
-          <ViewList
-            items={sectionLabels(
-              BECOMING_UNWELL_OPTIONS,
-              plan.becomingUnwellJson ?? emptyMulti,
-            )}
-          />
-        </div>
-        <div>
-          <h3 className="mb-2 text-sm font-semibold">
-            Things I need to do to get better
-          </h3>
-          <ViewList
-            items={sectionLabels(
-              GET_BETTER_OPTIONS,
-              plan.getBetterJson ?? emptyMulti,
-            )}
-          />
-        </div>
-      </SectionCard>
-
-      <SectionCard title="Unwell / Crisis response">
-        <div>
-          <h3 className="mb-2 text-sm font-semibold">
-            Signs that I am unwell or in crisis
-          </h3>
-          <ViewList
-            items={sectionLabels(UNWELL_OPTIONS, plan.unwellJson ?? emptyMulti)}
-          />
-        </div>
-        <div>
-          <h3 className="mb-2 text-sm font-semibold">
-            Things to do when I am unwell — Crisis response
-          </h3>
-          <ViewList
-            items={sectionLabels(
-              CRISIS_RESPONSE_OPTIONS,
-              plan.crisisResponseJson ?? emptyMulti,
-            )}
-          />
-        </div>
-      </SectionCard>
-    </SectionCards>
+    <DocumentSections
+      sections={crisisPlanSections(plan, contacts)}
+      first={
+        <SectionCard
+          title={CRISIS_PLAN_WORDS.details}
+          corner={<DocumentCorner page={page} send={send} />}
+        >
+          <DetailList>
+            <DetailLine label={DOCUMENT_WORDS.client} value={clientName} />
+            <DetailLine
+              label={CRISIS_PLAN_WORDS.dateOfPlan}
+              value={formatDate(plan.dateOfPlan) || <EmptyValue />}
+            />
+            <DocumentSentLine page={page} />
+          </DetailList>
+        </SectionCard>
+      }
+    />
   )
 }

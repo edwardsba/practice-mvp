@@ -8,21 +8,13 @@ import {
 } from "@/db/schema"
 import { db } from "@/lib/db"
 
-export type ReferrerEmailOptions = {
-  organisationName: string | null
-  email: string | null
-  claimsEmail: string | null
-  secureMessaging: string | null
-  faxEmail: string | null
-}
-
-export async function getReferrerEmailOptions(
+/** Every address the referrer's practice has on file. The first is the one to use. */
+export async function getReferrerAddresses(
   fundingApprovalId: string,
   practiceId: string
-): Promise<ReferrerEmailOptions | null> {
+): Promise<{ label: string; value: string }[]> {
   const [row] = await db
     .select({
-      organisationName: professionalOrganisations.organisationName,
       email: professionalOrganisations.email,
       claimsEmail: professionalOrganisations.claimsEmail,
       secureMessaging: professionalOrganisations.secureMessaging,
@@ -55,5 +47,10 @@ export async function getReferrerEmailOptions(
     )
     .limit(1)
 
-  return row ?? null
+  return [
+    { label: "Fax email", value: row?.faxEmail },
+    { label: "Claims email", value: row?.claimsEmail },
+    { label: "Secure messaging", value: row?.secureMessaging },
+    { label: "General email", value: row?.email },
+  ].flatMap(({ label, value }) => (value ? [{ label, value }] : []))
 }

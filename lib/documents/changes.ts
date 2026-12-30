@@ -1,6 +1,6 @@
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 import type { SessionNoteViewContext } from "@/lib/session-notes/load-context"
-import type { TreatmentPlanLinked } from "@/lib/treatment-plans/generate-pdf"
+import type { TreatmentPlanLinked } from "@/lib/treatment-plans/sections"
 
 /**
  * What has changed since a document was finalised, one sentence each (DP-11).

@@ -2,8 +2,8 @@
 
 import { SAVING } from "@/lib/ui/message-words"
 
-import { useRouter } from "next/navigation"
 import { useActionState, useEffect } from "react"
+import { usePageMove } from "@/components/shared/leaving"
 
 import {
   deleteEmergencyContact,
@@ -23,7 +23,7 @@ export function EmergencyContactEditForm({
   clientId: string
   contact: EmergencyContactRow
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const action = updateEmergencyContact.bind(null, clientId, contact.contactId)
   const [state, formAction, pending] = useActionState(
     action,
@@ -32,9 +32,9 @@ export function EmergencyContactEditForm({
 
   useEffect(() => {
     if (state.success) {
-      router.push(`/clients/${clientId}`)
+      move.saved(`/clients/${clientId}`)
     }
-  }, [state.success, clientId, router])
+  }, [state.success, clientId, move])
 
   return (
     <>
@@ -93,7 +93,7 @@ export function EmergencyContactEditForm({
             contact.contactId
           )
           if (result.error) return { error: result.error }
-          router.push(`/clients/${clientId}`)
+          move.saved(`/clients/${clientId}`)
         }}
       />
     </>

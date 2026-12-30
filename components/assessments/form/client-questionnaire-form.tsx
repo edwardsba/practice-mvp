@@ -4,11 +4,11 @@ import { SUBMITTING } from "@/lib/ui/message-words"
 
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
+import { usePageMove, useUnsaved } from "@/components/shared/leaving"
 
 import { AssessmentHeader } from "@/components/assessments/form/assessment-header"
 import { AssessmentInstructions } from "@/components/assessments/form/assessment-instructions"
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import { useUnsaved } from "@/components/shared/leaving"
 import {
   QuestionPanel,
   QuestionnaireNote,
@@ -54,6 +54,7 @@ export function ClientQuestionnaireForm({
   data: ClientQuestionnaireData
 }) {
   const router = useRouter()
+  const move = usePageMove()
   const headingRef = useRef<HTMLHeadingElement>(null)
   useScrollToTopOnMount(headingRef)
   const [answers, setAnswers] = useState<FormAnswers>(() => mergeInitialAnswers(data))
@@ -167,7 +168,7 @@ export function ClientQuestionnaireForm({
     setDirty(false)
     dirtyRef.current = false
     if (body.next) {
-      router.replace("/q")
+      move.samePage("/q")
       router.refresh()
       return
     }
@@ -202,7 +203,7 @@ export function ClientQuestionnaireForm({
     })
     const body = (await response.json()) as SubmitResponse
     if (body.reload) {
-      router.replace("/q")
+      move.samePage("/q")
       router.refresh()
       return
     }
@@ -222,7 +223,7 @@ export function ClientQuestionnaireForm({
     })
     const body = (await response.json()) as SubmitResponse
     if (body.reload) {
-      router.replace("/q")
+      move.samePage("/q")
       router.refresh()
       return
     }

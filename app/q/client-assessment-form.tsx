@@ -5,6 +5,7 @@ import { SUBMITTING } from "@/lib/ui/message-words"
 
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { usePageMove, useUnsaved } from "@/components/shared/leaving"
 
 import { AgreementBody } from "@/components/agreement/agreement-body"
 import { ClientThankYou } from "@/components/assessments/client-thank-you"
@@ -12,7 +13,6 @@ import { AssessmentFormCore } from "@/components/assessments/form/assessment-for
 import { AssessmentHeader } from "@/components/assessments/form/assessment-header"
 import { AssessmentInstructions } from "@/components/assessments/form/assessment-instructions"
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import { useUnsaved } from "@/components/shared/leaving"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import type { ClientFormAgreement } from "@/lib/assessments/load-client-form"
 import type { BatteryNavContext } from "@/lib/assessments/battery-nav"
@@ -106,6 +106,7 @@ export function ClientAssessmentForm({
   clientDateOfBirth?: string | null
 }) {
   const router = useRouter()
+  const move = usePageMove()
   const headingRef = useRef<HTMLHeadingElement>(null)
   useScrollToTopOnMount(headingRef)
   const isOnePage = isOnePageClientLayout(clientLayout)
@@ -495,7 +496,7 @@ export function ClientAssessmentForm({
       })
       const data = (await response.json()) as SubmitResponse
       if (data.reload) {
-        router.replace("/q")
+        move.samePage("/q")
         router.refresh()
         return
       }
@@ -511,7 +512,7 @@ export function ClientAssessmentForm({
       setDirty(false)
       dirtyRef.current = false
       if (data.next) {
-        router.replace("/q")
+        move.samePage("/q")
         router.refresh()
         return
       }

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { useRouter } from "next/navigation"
+import { usePageMove } from "@/components/shared/leaving"
 
 import { startBackgroundInterviewAction } from "@/app/clients/[client_id]/background/actions"
 import { StartAssessmentRow } from "@/app/clients/[client_id]/assessments/start/start-assessment-row"
@@ -41,7 +41,7 @@ export function StartAssessmentList({
   backgroundInterviewInProgress: boolean
   initialPreselect: string | null
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const selectableMode = initialPreselect != null
   const [selectedCode, setSelectedCode] = useState<string | null>(initialPreselect)
   const [pending, setPending] = useState(false)
@@ -71,7 +71,7 @@ export function StartAssessmentList({
   async function launchBackgroundInterview() {
     if (pending) return
     if (backgroundInterviewInProgress) {
-      router.push(`/clients/${clientId}/background/interview`)
+      move.ask(`/clients/${clientId}/background/interview`)
       return
     }
     setPending(true)
@@ -82,7 +82,7 @@ export function StartAssessmentList({
       setError(result.error ?? couldNot("start", "the background interview"))
       return
     }
-    router.push(`/clients/${clientId}/background/interview`)
+    move.ask(`/clients/${clientId}/background/interview`)
   }
 
   async function launchRow(row: StartAssessmentListItem) {
@@ -92,7 +92,7 @@ export function StartAssessmentList({
       return
     }
     if (row.href) {
-      router.push(row.href)
+      move.ask(row.href)
     }
   }
 

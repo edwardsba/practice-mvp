@@ -2,8 +2,8 @@
 
 import { SAVING } from "@/lib/ui/message-words"
 
-import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useRef, useState } from "react"
+import { usePageMove } from "@/components/shared/leaving"
 
 import type {
   ContactsFormState,
@@ -100,7 +100,7 @@ export function ProfessionalForm({
   /** Apply a newly created organisation from a nested panel (PN-2). */
   externalOrganisation?: OrganisationOption | null
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const [state, formAction, pending] = useActionState(action, {})
   const handledSave = useRef<string | null>(null)
   const appliedExternalOrg = useRef<string | null>(null)
@@ -155,7 +155,7 @@ export function ProfessionalForm({
     if (createdOrganisationId) {
       params.delete("created_organisation_id")
       const newSearch = params.toString()
-      router.replace(
+      move.samePage(
         `${window.location.pathname}${newSearch ? `?${newSearch}` : ""}`,
       )
     }
@@ -263,7 +263,7 @@ export function ProfessionalForm({
     writeProfessionalFormDraft(professionalId, draft)
 
     const currentUrl = `${window.location.pathname}${window.location.search}`
-    router.push(
+    move.saved(
       `/contacts/organisations/new?returnTo=${encodeURIComponent(currentUrl)}`,
     )
   }

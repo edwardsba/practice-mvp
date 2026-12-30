@@ -4,6 +4,7 @@ import { emptyList, SAVING } from "@/lib/ui/message-words"
 import { useActionState, useEffect, useId, useState } from "react"
 import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
+import { usePageMove } from "@/components/shared/leaving"
 import { createPracticeInline } from "@/app/practice/actions"
 import { EmptyLine } from "@/components/shared/messages"
 import {
@@ -69,6 +70,7 @@ export function MembershipForm({
   timeIntervalMinutes: number
 }) {
   const router = useRouter()
+  const move = usePageMove()
   const isEditing = Boolean(initialValues?.membershipId)
   const boundAction = upsertMembership.bind(null, initialValues?.membershipId)
   const [state, formAction, pending] = useActionState(
@@ -91,10 +93,10 @@ export function MembershipForm({
 
   useEffect(() => {
     if (state.success) {
-      router.push("/practitioner")
+      move.saved("/practitioner")
       router.refresh()
     }
-  }, [state.success, router])
+  }, [state.success, router, move])
 
   function updateBlock(
     index: number,

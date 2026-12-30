@@ -7,7 +7,6 @@ import type { FormValidationError } from "@/lib/assessments/form-rules"
 import type { SavePractitionerAssessmentState } from "@/lib/assessments/save-practitioner-assessment"
 import {
   SUBMIT_SEND_FAILED_MESSAGE,
-  SUBMIT_SIGNED_OUT_MESSAGE,
   requiredAnswerCountMessage,
 } from "@/lib/assessments/submit-error-copy"
 
@@ -30,9 +29,6 @@ export function interpretSaveFailure(
   result: SavePractitionerAssessmentState
 ): InterpretedSaveFailure {
   const message = result.error?.trim() || SUBMIT_SEND_FAILED_MESSAGE
-  if (/sign\s*in|session|authenticated|logged\s*in/i.test(message)) {
-    return { submitError: SUBMIT_SIGNED_OUT_MESSAGE, fieldErrors: [] }
-  }
   if (result.fieldErrors?.length) {
     const fieldErrors = withRequiredQuestionErrors(result.fieldErrors)
     return {

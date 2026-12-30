@@ -4,6 +4,7 @@ import { SAVING } from "@/lib/ui/message-words"
 
 import { useActionState, useEffect } from "react"
 import { useRouter } from "next/navigation"
+import { usePageMove } from "@/components/shared/leaving"
 
 import { SingleChoiceField, TextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
@@ -26,6 +27,7 @@ export function ReportTypeForm({
   cancelHref: string
 }) {
   const router = useRouter()
+  const move = usePageMove()
   const [state, formAction, pending] = useActionState(
     upsertReportType.bind(null, practiceId, initialValues?.reportTypeId),
     {}
@@ -33,10 +35,10 @@ export function ReportTypeForm({
 
   useEffect(() => {
     if (state.success && state.reportTypeId) {
-      router.push(`/settings/report-types/${state.reportTypeId}`)
+      move.saved(`/settings/report-types/${state.reportTypeId}`)
       router.refresh()
     }
-  }, [state.success, state.reportTypeId, router])
+  }, [state.success, state.reportTypeId, router, move])
 
   return (
     <SectionCard title={<>{initialValues?.reportTypeId ? "Edit report type" : "Add report type"}</>}>

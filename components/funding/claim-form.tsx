@@ -4,6 +4,7 @@ import { SAVING } from "@/lib/ui/message-words"
 
 import { useActionState, useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
+import { usePageMove } from "@/components/shared/leaving"
 
 import { upsertClaim, type FundingFormState } from "@/lib/actions/funding"
 import { MedicareFields } from "@/components/funding/medicare-fields"
@@ -74,6 +75,7 @@ export function ClaimForm({
   lockClient?: boolean
 }) {
   const router = useRouter()
+  const move = usePageMove()
   const [state, formAction, pending] = useActionState(
     upsertClaim.bind(null, initialValues?.claimId) as (
       prevState: FundingFormState,
@@ -105,16 +107,16 @@ export function ClaimForm({
         // Preserve mid-flow "created claim" hand-off when returning to an approval form.
         if (safe.includes("/funding/approvals")) {
           const separator = safe.includes("?") ? "&" : "?"
-          router.push(`${safe}${separator}created_claim_id=${state.claimId}`)
+          move.saved(`${safe}${separator}created_claim_id=${state.claimId}`)
         } else {
-          router.push(safe)
+          move.saved(safe)
         }
       } else {
-        router.push(`/funding/claims/${state.claimId}`)
+        move.saved(`/funding/claims/${state.claimId}`)
       }
       router.refresh()
     }
-  }, [state.success, state.claimId, returnTo, router])
+  }, [state.success, state.claimId, returnTo, router, move])
 
   return (
     <SectionCard title={<>{initialValues?.claimId ? "Edit claim" : "Add claim"}</>}>

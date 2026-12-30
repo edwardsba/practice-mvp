@@ -1,7 +1,7 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 
+import { usePageMove } from "@/components/shared/leaving"
 import {
   AppointmentDetails,
   type AppointmentDetailsData,
@@ -15,7 +15,7 @@ export function AppointmentDetailsPage({
   details: AppointmentDetailsData
   autoOpenPreSession: boolean
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   return (
     <AppointmentDetails
       key={details.appointment.appointmentId}
@@ -25,7 +25,7 @@ export function AppointmentDetailsPage({
         autoOpenPreSession && !details.isFirstAppointment
       }
       onEdit={() => {
-        router.replace(editAppointmentPanelHref(details.appointment.appointmentId))
+        move.instead(editAppointmentPanelHref(details.appointment.appointmentId))
       }}
     />
   )

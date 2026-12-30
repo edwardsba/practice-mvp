@@ -2,8 +2,8 @@
 
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { ChevronRight } from "lucide-react"
+import { usePageMove } from "@/components/shared/leaving"
 
 import {
   NameWithStatus,
@@ -334,12 +334,12 @@ function TableView({
   columns: readonly RecordListColumn[]
   empty: string
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const tabNameId = columns.find((column) => column.part === "name")?.id
   const openItem = (item: DrawnItem) => {
     if (item.replace) return
     if (item.onOpen) item.onOpen()
-    else if (item.href) router.push(item.href)
+    else if (item.href) move.ask(item.href)
   }
 
   return (
@@ -391,12 +391,8 @@ function TableView({
                       ? (event) => {
                           const target = event.target as HTMLElement
                           const interactive = target.closest("a,button")
-                          if (
-                            interactive &&
-                            !interactive.hasAttribute("data-record-list-name")
-                          ) {
-                            return
-                          }
+                          // A link opens itself, and asks first if it has to (FM-17).
+                          if (interactive?.matches("a, button:not([data-record-list-name])")) return
                           openItem(item)
                         }
                       : undefined

@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useMemo, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePageMove } from "@/components/shared/leaving"
 
 import { couldNot, choose, givenNameAndRelationshipRequired, SAVING } from "@/lib/ui/message-words"
 import {
@@ -56,7 +57,6 @@ import {
 } from "@/lib/funding/format"
 import { cn } from "@/lib/utils"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
-import { letUnsavedGo } from "@/components/shared/leaving"
 import { SaveForm } from "@/components/shared/save-form"
 
 type ClientOption = {
@@ -182,6 +182,7 @@ export function FundingApprovalForm({
   onPersonCreated?: (person: RelationshipOption) => void
 }) {
   const router = useRouter()
+  const move = usePageMove()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const currentUrl = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`
@@ -394,13 +395,13 @@ export function FundingApprovalForm({
       }
       const safe = safeReturnTo(returnTo)
       if (safe) {
-        router.push(safe)
+        move.saved(safe)
       } else {
-        router.push(`/funding/approvals/${state.fundingApprovalId}`)
+        move.saved(`/funding/approvals/${state.fundingApprovalId}`)
       }
       router.refresh()
     }
-  }, [state.success, state.fundingApprovalId, returnTo, router, embedded, onSaved])
+  }, [state.success, state.fundingApprovalId, returnTo, router, move, embedded, onSaved])
 
   useEffect(() => {
     onPendingChange?.(pending)
@@ -586,8 +587,7 @@ export function FundingApprovalForm({
                   const returnToUrl = currentUrl
                   const claimUrl = `/funding/claims/new?${clientId ? `client_id=${clientId}&` : ""}returnTo=${encodeURIComponent(returnToUrl)}`
                   // What is typed here is kept, and comes back with the new claim.
-                  letUnsavedGo()
-                  window.location.href = claimUrl
+                  move.saved(claimUrl)
                 }}
               >
                 + Add claim

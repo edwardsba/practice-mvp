@@ -31,3 +31,17 @@ No new detail is collected, kept, sent or shown. Fewer blank session notes are c
 - `components/shared/leaving/leaving.dom.selftest.tsx` presses links, Cancel and Back.
 - New guards with planted faults and no page exceptions: `leaving-guard` (7) and `heading-case-guard` (8). `button-guard` also fails a blue add and a third button. One named exception: "Create organisation" in the professional form, which goes when there is one picker.
 - The button rows drawn in Chrome at 320, 390 and 700 px.
+
+## BT.2.1: after the separate review
+
+The review found these. Each is fixed in the shared part.
+
+- After Edit on a finalised note, the first save didn't open the new draft, so the new words looked lost. The move now waits for the browser's Back to finish.
+- On a computer, tapping a row of a list left without asking. A row's link also opened its page twice.
+- After a few saves, Back had to be pressed more than once, and Discard could stay on the page.
+- An assessment that couldn't be saved said "You've been signed out" when the message had the word "session" in it.
+- `leaving-guard` missed four ways to leave. Now only `usePageMove` opens a page from code. 18 files use it, and the guard has 14 planted faults.
+
+Found while checking the fixes in the whole app: the blank session note crashed instead of opening, because lists couldn't be drawn on that kind of page. Fixed in the list's shared rule, and `record-list-guard` now checks every page a list is given.
+
+Checked in Chrome with the whole app running on made-up data, a real database and the real router, at 390 and 1200 px: saving, Back, Discard, rows, new notes, assessments from a blank note, drafts deleted, forms. 75 pages opened with no crash and nothing scrolling sideways. Not checked: Safari, an iPhone, sending, and stored PDFs.

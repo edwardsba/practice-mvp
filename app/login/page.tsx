@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { usePageMove } from "@/components/shared/leaving"
 
 import { TextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
@@ -12,6 +13,7 @@ import { SaveForm } from "@/components/shared/save-form"
 
 export default function LoginPage() {
   const router = useRouter()
+  const move = usePageMove()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -35,7 +37,7 @@ export default function LoginPage() {
       return
     }
 
-    router.push("/dashboard")
+    move.saved("/dashboard")
     router.refresh()
   }
 

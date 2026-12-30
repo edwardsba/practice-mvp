@@ -1,10 +1,9 @@
 "use client"
 
 import { useRef, useState, type ReactNode } from "react"
-import { useRouter } from "next/navigation"
+import { usePageMove, useUnsaved } from "@/components/shared/leaving"
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import { clearHistoryGuard, useUnsaved } from "@/components/shared/leaving"
 import { DocumentPreview } from "@/components/shared/document/document-preview"
 import { StatusLine } from "@/components/shared/messages"
 import { formatTime } from "@/lib/dates/format"
@@ -27,7 +26,7 @@ export function useDraftWords<Words>(
   words: Words,
   write: (on: WrittenOn, words: Words, known: Words[]) => Promise<{ error?: string; id?: string }>
 ) {
-  const router = useRouter()
+  const move = usePageMove()
   const starts = page.status !== "draft" || page.isNew === true
   const known = useRef([words])
   const [saved, setSaved] = useState(words)
@@ -57,8 +56,7 @@ export function useDraftWords<Words>(
     setSavedAt(new Date())
     if (starts && result.id) {
       setMoving(true)
-      await clearHistoryGuard()
-      router.replace(documentHref(page.kind, page.clientId, result.id))
+      await move.instead(documentHref(page.kind, page.clientId, result.id))
     }
   }
 

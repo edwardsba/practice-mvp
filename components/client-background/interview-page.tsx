@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react"
-import { useRouter } from "next/navigation"
+import { usePageMove, useUnsaved } from "@/components/shared/leaving"
 
 import {
   acceptInterviewClientChangesAction,
@@ -45,7 +45,6 @@ import type { MedicalContactListItem } from "@/components/medical-contacts/medic
 import { SectionProgressChips } from "@/components/shared/section-progress-chips"
 import { BackButton } from "@/components/ui/back-button"
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import { useUnsaved } from "@/components/shared/leaving"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { UserMessage } from "@/lib/ui/user-message"
 import type { StressorsCategoryKey } from "@/lib/assessments/definitions/stressors"
@@ -213,7 +212,7 @@ export function InterviewPage({
   latestClientStressors?: LatestStressorsSummary | null
   intakeLinkItems?: import("@/lib/client-background/intake-link-items").IntakeLinkItem[]
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const identityRef = useRef(data.demographics.identity)
   const educationRef = useRef(data.demographics.education)
   const occupationRef = useRef(data.demographics.occupation)
@@ -904,7 +903,7 @@ export function InterviewPage({
       setCompleting(false)
       throw new UserMessage(result.error)
     }
-    router.push(`/clients/${clientId}/background`)
+    move.saved(`/clients/${clientId}/background`)
   }
 
   const sectionStatuses: SectionStatus[] = INTERVIEW_SECTIONS.map(

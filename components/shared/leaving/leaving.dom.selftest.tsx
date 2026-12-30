@@ -49,7 +49,8 @@ async function type(selector: string, words: string) {
 const asking = () => (document.body.textContent ?? "").includes("Discard changes?")
 
 async function main() {
-  const { LeaveQuestion, useUnsaved, letUnsavedGo } = await import("@/components/shared/leaving")
+  const { LeaveQuestion, usePageMove, useUnsaved } = await import("@/components/shared/leaving")
+  const { letUnsavedGo } = await import("@/components/shared/leaving/unsaved")
   const { SaveForm } = await import("@/components/shared/save-form")
   const { SidePanel } = await import("@/components/shared/side-panel")
   const { SessionNotesEditor } = await import("@/components/session-notes/session-notes-editor")
@@ -104,6 +105,11 @@ async function main() {
   await pause()
   assert.equal(asking(), false)
   assert.equal((document.querySelector("input[name=name]") as HTMLInputElement).value, "Bea")
+
+  // Back from a part of the page only goes back up the page.
+  window.history.back()
+  await pause()
+  assert.equal(asking(), false)
 
   // The browser's Back asks too, and Keep editing guards it again.
   for (const time of [1, 2]) {
@@ -182,6 +188,53 @@ async function main() {
   await pause()
   assert.equal(asking(), true)
   await tap(find("button", "Keep editing"))
+  await close()
+
+  // After a save the app writes over the history entry. Typing again adds no second one,
+  // so one Back is still enough.
+  close = await show(page)
+  await type("input[name=name]", "Eve")
+  const entries = window.history.length
+  for (const words of ["Eve B", "Eve C", "Eve D"]) {
+    window.history.replaceState({ writtenOver: true }, "")
+    await type("input[name=name]", words)
+  }
+  assert.equal(window.history.length, entries, "one spare entry, however many saves")
+  window.history.back()
+  await pause()
+  assert.equal(asking(), true)
+  await tap(find("button", "Keep editing"))
+  await close()
+
+  // A row of a list on a computer, and a menu entry, open a page from code. They ask too.
+  went.length = 0
+  function Opens() {
+    const move = usePageMove()
+    return (
+      <>
+        <button onClick={() => move.ask("/results")}>Result</button>
+        <button onClick={() => move.saved("/saved")}>Saved</button>
+      </>
+    )
+  }
+  close = await show(
+    <>
+      {page}
+      <Opens />
+    </>
+  )
+  await tap(find("button", "Result"))
+  assert.match(went.splice(0).join(), /^\w+ \/results$/, "nothing to ask about")
+  await type("input[name=name]", "Flo")
+  await tap(find("button", "Result"))
+  await pause()
+  assert.equal(asking(), true)
+  assert.deepEqual(went, [])
+  await tap(find("button", "Keep editing"))
+  await pause()
+  await tap(find("button", "Saved"))
+  assert.equal(asking(), false)
+  assert.match(went.splice(0).join(), /^\w+ \/saved$/)
   await close()
 
   // Something kept elsewhere is let go of on purpose.

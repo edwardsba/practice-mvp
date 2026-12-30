@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePageMove } from "@/components/shared/leaving"
 
 import { RecordPanel } from "@/components/shared/record-panel/record-panel"
 import {
@@ -13,6 +14,7 @@ import {
 
 export function AppointmentPanelHost({ practiceId }: { practiceId: string }) {
   const router = useRouter()
+  const move = usePageMove()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const panel = searchParams.get("panel")
@@ -31,20 +33,20 @@ export function AppointmentPanelHost({ practiceId }: { practiceId: string }) {
   )
 
   const close = useCallback(() => {
-    router.replace(pathWithoutPanelParams(pathname, searchParams.toString()))
+    move.samePage(pathWithoutPanelParams(pathname, searchParams.toString()))
     router.refresh()
-  }, [pathname, router, searchParams])
+  }, [pathname, router, move, searchParams])
 
   const onDeleted = useCallback(
     (deletedId: string) => {
       if (pathname === `/appointments/${deletedId}`) {
-        router.replace("/appointments")
+        move.samePage("/appointments")
         router.refresh()
         return
       }
       close()
     },
-    [close, pathname, router]
+    [close, pathname, router, move]
   )
 
   if (panel === PANEL_NEW_APPOINTMENT) {

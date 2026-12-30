@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 
-import { afterBack, guardHistory, isGuarded } from "@/components/shared/leaving/history-guard"
+import { afterBack, clearHistoryGuard, guardHistory, isGuarded } from "@/components/shared/leaving/history-guard"
 import {
   countUnsavedAgain,
   hasUnsaved,
@@ -28,10 +28,59 @@ function leavesFor(event: MouseEvent): { href: string; link: HTMLAnchorElement }
 
 let askFirst: ((go: () => void) => void) | null = null
 
-/** For a button that leaves the page. Asks first if something isn't saved. */
-export function askBeforeLeaving(go: () => void) {
-  if (askFirst && hasUnsaved()) askFirst(go)
-  else go()
+/** Opens a page. Standing on the spare entry, the page takes its place, so Back never stops there. */
+function openPage(router: ReturnType<typeof useRouter>, href: string) {
+  const to = new URL(href, window.location.href)
+  const path = `${to.pathname}${to.search}${to.hash}`
+  if (to.origin !== window.location.origin || to.pathname.startsWith("/api/")) window.location.assign(to.href)
+  else if (isGuarded()) router.replace(path)
+  else router.push(path)
+}
+
+/**
+ * The only way the app's own code opens another page (FM-17). Links and `Button href`
+ * need none of this. A page picks what has happened to the words on it.
+ */
+export function usePageMove() {
+  const router = useRouter()
+  return useMemo(
+    () => ({
+      /** The person tapped something that isn't a link. Asks first if something isn't saved. */
+      ask(href: string) {
+        if (askFirst && hasUnsaved()) askFirst(() => openPage(router, href))
+        else openPage(router, href)
+      },
+      /** What was typed is saved, or kept for when the person comes back. */
+      saved(href: string) {
+        letUnsavedGo()
+        openPage(router, href)
+      },
+      /** As `saved`, and Back doesn't return to this page. */
+      async instead(href: string) {
+        await clearHistoryGuard()
+        router.replace(href)
+      },
+      /** The same page, with a tidier address. Nothing on it is left. */
+      samePage(href: string) {
+        router.replace(href)
+      },
+    }),
+    [router]
+  )
+}
+
+/** How long Back gets to leave, before the page is taken to be the first in its tab. */
+const BACK_LEAVES_MS = 700
+
+/** Goes back once more. From a page with nothing before it, that is where its own back arrow leads. */
+function goBack(router: ReturnType<typeof useRouter>) {
+  const here = window.location.href
+  window.history.back()
+  setTimeout(() => {
+    if (window.location.href !== here) return
+    const arrow = document.querySelector<HTMLAnchorElement>("a[data-back-arrow]")
+    router.replace(arrow ? `${arrow.pathname}${arrow.search}` : "/dashboard")
+  }, BACK_LEAVES_MS)
 }
 
 /**
@@ -61,19 +110,12 @@ export function LeaveQuestion() {
       if (link.closest('[role="menu"], [data-slot="sheet-content"]')) {
         link.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }))
       }
-      const to = new URL(href)
-      const go = () => {
-        const path = `${to.pathname}${to.search}${to.hash}`
-        if (to.origin !== window.location.origin || to.pathname.startsWith("/api/")) window.location.assign(href)
-        else if (isGuarded()) router.replace(path)
-        else router.push(path)
-      }
-      setTimeout(() => ask({ go }), 0)
+      setTimeout(() => ask({ go: () => openPage(router, href) }), 0)
     }
 
     function onPopState(event: PopStateEvent) {
       if (afterBack(event.state) !== "ask") return
-      ask({ go: () => window.history.back(), stay: guardHistory })
+      ask({ go: () => goBack(router), stay: guardHistory })
     }
 
     function onBeforeUnload(event: BeforeUnloadEvent) {
@@ -102,6 +144,8 @@ export function LeaveQuestion() {
     document.addEventListener("change", onInput)
     window.addEventListener("popstate", onPopState)
     window.addEventListener("beforeunload", onBeforeUnload)
+    // Puts the mark back before a reload, so the page still knows where it stands.
+    window.addEventListener("pagehide", isGuarded)
     const stopListening = onUnsavedChange(look)
     return () => {
       askFirst = null
@@ -111,6 +155,7 @@ export function LeaveQuestion() {
       document.removeEventListener("change", onInput)
       window.removeEventListener("popstate", onPopState)
       window.removeEventListener("beforeunload", onBeforeUnload)
+      window.removeEventListener("pagehide", isGuarded)
       stopListening()
     }
   }, [router])

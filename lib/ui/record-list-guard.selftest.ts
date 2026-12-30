@@ -509,6 +509,13 @@ export function checkRecordListSource(
     }
   }
 
+  // Every page a list is drawn on, or handed to a shared screen as, has a design.
+  for (const [, page] of source.matchAll(/\b(?:page|listPage)="(\/[^"]*)"/g)) {
+    const onList = source.includes(`listPage="${page}"`) || new RegExp(`<RecordList[^>]*page="${page!.replace(/[[\]]/g, "\\$&")}"`).test(source)
+    const entry = listRegistryEntries().find((item) => item.route === page)
+    if (onList && (!entry || !recordListDesign(entry.type))) hits.push(`${rel}: a list can't be drawn on ${page}`)
+  }
+
   if (elements.some((element) => element.realName === "RecordList")) {
     const columns = columnParts(rel, source)
     if (columns.unread) hits.push(`${rel}: RecordList columns could not be read`)
@@ -612,6 +619,11 @@ assert.ok(
   ).some((hit) => hit.includes("table"))
 )
 assert.deepEqual(checkRecordListSource("app/clients/page.tsx", correct), [])
+assert.ok(
+  checkRecordListSource("app/x/page.tsx", `export function Page() { return <Screen listPage="/practice/edit" /> }`).some((hit) =>
+    hit.includes("can't be drawn")
+  )
+)
 assert.ok(checkRecordListSource("components/funding/claim-pill.tsx", brokenOwnMap).some((hit) => hit.includes("status map")))
 assert.ok(checkRecordListSource("components/funding/claim-pill.tsx", brokenOwnBadge).some((hit) => hit.includes("Badge")))
 assert.ok(checkRecordListSource("components/grid.tsx", brokenStar).some((hit) => hit.includes("table")))

@@ -1,7 +1,7 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useState, type ComponentProps } from "react"
+import { usePageMove } from "@/components/shared/leaving"
 
 import { ImportSageSrDialog } from "@/app/clients/[client_id]/assessments/import-sage-sr-dialog"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
@@ -45,7 +45,7 @@ export function AddAssessmentMenu({
   templateVariables: QuestionnaireEmailTemplateVariables | null
   defaultAssessments: BatteryAssessmentChip[]
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const [sendOpen, setSendOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
@@ -80,7 +80,7 @@ export function AddAssessmentMenu({
           <DropdownMenuItem
             className="flex flex-col items-start gap-0.5 py-2"
             onSelect={() => {
-              router.push(startHref)
+              move.ask(startHref)
             }}
           >
             <span className="font-medium">Start assessment now</span>

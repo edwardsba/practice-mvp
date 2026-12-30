@@ -32,7 +32,8 @@ export function recordListDesign(type: PageType): RecordListDesign | null {
     type === "details:entity" ||
     type === "details:section" ||
     type === "details:record" ||
-    type === "document:read"
+    type === "document:read" ||
+    type === "document:write"
   ) {
     return NESTED
   }

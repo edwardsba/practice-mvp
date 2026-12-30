@@ -4,6 +4,7 @@ import { SAVING } from "@/lib/ui/message-words"
 
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import { usePageMove } from "@/components/shared/leaving"
 import {
   upsertFundingApprovalType,
   type FundingFormState,
@@ -58,6 +59,7 @@ export function ApprovalTypeForm({
   cancelHref: string
 }) {
   const router = useRouter()
+  const move = usePageMove()
   const [state, formAction, pending] = useActionState(
     upsertFundingApprovalType.bind(
       null,
@@ -75,10 +77,10 @@ export function ApprovalTypeForm({
 
   useEffect(() => {
     if (state.success && state.fundingApprovalTypeId) {
-      router.push(`/funding/approval-types/${state.fundingApprovalTypeId}`)
+      move.saved(`/funding/approval-types/${state.fundingApprovalTypeId}`)
       router.refresh()
     }
-  }, [state.success, state.fundingApprovalTypeId, router])
+  }, [state.success, state.fundingApprovalTypeId, router, move])
 
   const durationValue =
     initialValues?.durationMonths == null

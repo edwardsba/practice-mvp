@@ -120,7 +120,7 @@ function BackButtonInner({
   }, [page, dataKey, defaultKey, pathname, searchParams, identifyingSearchKeys])
 
   return (
-    <Link href={target.href} className={backButtonLook}>
+    <Link href={target.href} className={backButtonLook} data-back-arrow="">
       {target.label}
     </Link>
   )

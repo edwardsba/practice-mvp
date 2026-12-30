@@ -11,11 +11,8 @@ import { RecordPanel, type PickerFirst } from "@/components/shared/record-panel/
 import { findPickerRow } from "@/lib/pickers/actions"
 import type { PickerRow, PickerType } from "@/lib/pickers/search"
 import { fieldAnswerTextLook, fieldPickerBoxLook, fieldPickerIconLook } from "@/lib/ui/field-look"
-import { choose, working } from "@/lib/ui/message-words"
-import { tellForm } from "@/lib/ui/tell-form"
-
-/** One focus per refused save: the first empty required field gets it. */
-let focusTaken = false
+import { choose, couldNot, working } from "@/lib/ui/message-words"
+import { focusFirstRefused, tellForm } from "@/lib/ui/tell-form"
 
 const ONE: Record<PickerType, string> = {
   client: "a client",
@@ -76,7 +73,7 @@ export function RecordPicker({
   const [own, setOwn] = useState(defaultValue ?? "")
   const current = (controlled ? value : own) ?? ""
   const [known, setKnown] = useState<PickerRow | null>(chosen ?? null)
-  const [unknown, setUnknown] = useState<string | null>(null)
+  const [unknown, setUnknown] = useState<{ id: string; words: string } | null>(null)
   const [open, setOpen] = useState(false)
   const [missing, setMissing] = useState(false)
   const boxRef = useRef<HTMLButtonElement>(null)
@@ -92,11 +89,13 @@ export function RecordPicker({
     if (!current || row) return
     let cancelled = false
     void findPickerRow(type, current)
-      .catch(() => null)
       .then((found) => {
         if (cancelled) return
         if (found) setKnown(found)
-        else setUnknown(current)
+        else setUnknown({ id: current, words: "No longer on the list" })
+      })
+      .catch(() => {
+        if (!cancelled) setUnknown({ id: current, words: couldNot("load", "the name") })
       })
     return () => {
       cancelled = true
@@ -112,12 +111,7 @@ export function RecordPicker({
       event.preventDefault()
       event.stopPropagation()
       setMissing(true)
-      if (focusTaken) return
-      focusTaken = true
-      queueMicrotask(() => {
-        focusTaken = false
-      })
-      boxRef.current?.focus()
+      focusFirstRefused(boxRef.current)
     }
     form.addEventListener("submit", refuse)
     return () => form.removeEventListener("submit", refuse)
@@ -133,7 +127,7 @@ export function RecordPicker({
 
   const close = useCallback(() => setOpen(false), [])
 
-  const words = row?.label ?? (current ? (unknown === current ? "No longer on the list" : working("Loading")) : "")
+  const words = row?.label ?? (current ? (unknown?.id === current ? unknown.words : working("Loading")) : "")
 
   if (locked) {
     return (
@@ -156,7 +150,10 @@ export function RecordPicker({
         error={shownError}
         action={
           current && !required ? (
-            <Button kind="secondary" type="button" onClick={() => set("")}>
+            <Button kind="secondary" type="button" onClick={() => {
+                set("")
+                boxRef.current?.focus()
+              }}>
               Clear
             </Button>
           ) : undefined
@@ -207,9 +204,9 @@ export function RecordPicker({
                 excludeIds={excludeIds}
                 newName={newName}
                 returnFocusRef={boxRef}
-                onChosen={async (chosenId) => {
+                onChosen={async (chosenId, listed) => {
                   await beforeChoose?.(chosenId)
-                  setKnown(await findPickerRow(type, chosenId))
+                  setKnown(listed ?? (await findPickerRow(type, chosenId)))
                   set(chosenId)
                   return true
                 }}

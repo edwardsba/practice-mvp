@@ -17,6 +17,7 @@ const plain = (text: string) =>
   text
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\u2018\u2019]/g, "'")
     .toLowerCase()
 
 /** Every word typed is somewhere in the name or the line under it, in any order. */

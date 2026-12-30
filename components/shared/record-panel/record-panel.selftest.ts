@@ -30,6 +30,7 @@ function run(state: RecordPanelProcessState, ...events: RecordPanelEvent[]) {
   const picked = run(initialRecordPanelState("choose"), { type: "pick-candidate", id: "a" })
   check("pick waits to be accepted", [picked.open, picked.pendingChosenId], [true, "a"])
   check("a second tap is ignored", run(picked, { type: "pick-candidate", id: "b" }).pendingChosenId, "a")
+  check("leaving waits for the choice", run(picked, { type: "leave" }), picked)
   check("add waits too", run(picked, { type: "add-new" }).step, "choose")
   check("accepted closes", run(picked, { type: "chosen-result", accepted: true }).open, false)
   const refused = run(picked, { type: "chosen-result", accepted: false })
@@ -63,7 +64,7 @@ function run(state: RecordPanelProcessState, ...events: RecordPanelEvent[]) {
   check("view opens on details", [view.step, view.recordId], ["details", "r2"])
   const edit = run(view, { type: "edit" })
   check("Edit opens the form", [edit.step, edit.recordId], ["form", "r2"])
-  check("leaving an edit returns to details", run(edit, { type: "leave" }).step, "details")
+  check("leaving an edit closes", run(edit, { type: "leave" }).open, false)
   check("edit mode opens the form", initialRecordPanelState("edit", "r3").step, "form")
   check("close closes at once", run(edit, { type: "close" }).open, false)
 }
@@ -96,7 +97,7 @@ function run(state: RecordPanelProcessState, ...events: RecordPanelEvent[]) {
 // Search: any word, any order, the line underneath too, accents and capitals ignored.
 {
   const row = { label: "Dr Zoë O'Brien", detail: "General practitioner, Harbour Clinic" }
-  for (const typed of ["", "zoe", "harbour zoë", "O'BRIEN general", " clinic "]) {
+  for (const typed of ["", "zoe", "harbour zoë", "O'BRIEN general", "o\u2019brien", " clinic "]) {
     check(`finds "${typed}"`, matchesSearch(row, typed), true)
   }
   check("every word must match", matchesSearch(row, "zoe hospital"), false)

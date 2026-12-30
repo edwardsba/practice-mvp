@@ -13,7 +13,6 @@ import { requirePractitionerContext } from "@/lib/auth"
 import {
   loadBackgroundInterviewCard,
   loadClientBackground,
-  loadReasonSupport,
 } from "@/lib/client-background/load"
 import { ensureFamilyOfOrigin } from "@/lib/client-background/mutations"
 import { emptyBlockAnswers } from "@/lib/client-background/types"
@@ -22,7 +21,10 @@ import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { parseEditDetailsOpenParam } from "@/lib/clients/edit-details-panels"
 import { loadEmergencyContacts } from "@/lib/crisis-plans/load"
 import { db } from "@/lib/db"
-import { loadMedicalContactsWithSupervises } from "@/lib/medical-contacts/load"
+import {
+  loadClientProfessionals,
+  loadMedicalContactsWithSupervises,
+} from "@/lib/medical-contacts/load"
 
 export default async function EditClientPage({
   params,
@@ -74,11 +76,11 @@ export default async function EditClientPage({
     userId: context.userId,
   })
 
-  const [background, interview, reasonSupport, medicalBundle] =
+  const [background, interview, professionals, medicalBundle] =
     await Promise.all([
       loadClientBackground(clientId, context.practiceId),
       loadBackgroundInterviewCard(clientId, context.practiceId),
-      loadReasonSupport(clientId, context.practiceId, null),
+      loadClientProfessionals(clientId, context.practiceId),
       loadMedicalContactsWithSupervises(clientId, context.practiceId),
     ])
 
@@ -147,7 +149,7 @@ export default async function EditClientPage({
           dateOfBirth={background.dateOfBirth}
           events={background.events}
           screening={interview?.latest?.screening ?? {}}
-          professionals={reasonSupport.professionals}
+          professionals={professionals}
           medicalContacts={medicalBundle.contacts.map((row) => row.professional)}
           medicalContactItems={medicalContactItems}
           medication={background.medication ?? null}

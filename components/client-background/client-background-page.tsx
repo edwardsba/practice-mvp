@@ -17,7 +17,6 @@ import {
 } from "@/lib/client-background/background-page-model"
 import type { ScreeningAnswers } from "@/lib/client-background/interview-history"
 import type { InterviewClaimFactInput } from "@/lib/client-background/interview-section-1-4-facts"
-import type { ReasonSupport } from "@/lib/client-background/load"
 import { parsePartialDate } from "@/lib/dates/partial-date"
 import type { ProfessionalOption } from "@/lib/client-background/professionals"
 import {
@@ -61,7 +60,7 @@ export function ClientBackgroundPage({
   inProgressCounts = null,
   screening = {},
   latestStressors = null,
-  reasonSupport,
+  professionals,
   medicalContacts = [],
   medicalContactItems = [],
   medicalContactLines = [],
@@ -78,7 +77,8 @@ export function ClientBackgroundPage({
   inProgressCounts?: { toAnswer: number; toCheck: number } | null
   screening?: ScreeningAnswers
   latestStressors?: LatestStressorsSummary | null
-  reasonSupport: ReasonSupport
+  /** Only those this client's record names. */
+  professionals: ProfessionalOption[]
   medicalContacts?: ProfessionalOption[]
   medicalContactItems?: MedicalContactListItem[]
   medicalContactLines?: BackgroundMedicalContactLine[]
@@ -166,7 +166,7 @@ export function ClientBackgroundPage({
         emergencyContactCount: emergencyContactRows.length,
         medicalContactCount: medicalContactLines.length,
         medication,
-        professionals: reasonSupport.professionals,
+        professionals,
         demographics,
         relationships,
         selfReport: null,
@@ -181,7 +181,7 @@ export function ClientBackgroundPage({
       emergencyContactRows.length,
       medicalContactLines.length,
       medication,
-      reasonSupport.professionals,
+      professionals,
       demographics,
       relationships,
     ]
@@ -227,7 +227,7 @@ export function ClientBackgroundPage({
         medicalContactItems={medicalContactItems}
         medicalContactLines={medicalContactLines}
         emergencyContactRows={emergencyContactRows}
-        professionals={reasonSupport.professionals}
+        professionals={professionals}
         claims={interviewClaims}
         referralFormOptions={referralFormOptions}
         sections1To10={sections1To10}

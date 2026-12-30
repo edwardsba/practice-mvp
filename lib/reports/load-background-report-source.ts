@@ -13,9 +13,10 @@ import {
 } from "@/db/schema"
 import { loadLatestPractitionerStressorsResult } from "@/lib/assessments/load-stressors"
 import { sanitizeScreening } from "@/lib/client-background/interview-history"
-import { loadClientBackground, loadLatestBackgroundSelfReport, loadReasonSupport } from "@/lib/client-background/load"
+import { loadClientBackground, loadLatestBackgroundSelfReport } from "@/lib/client-background/load"
 import { practiceDayOf } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
+import { loadClientProfessionals } from "@/lib/medical-contacts/load"
 import { pickApprovalForReportDate } from "@/lib/funding/referral"
 import {
   chooseReportInterviews,
@@ -173,11 +174,6 @@ export async function loadBackgroundReportSource({
     ? [practitioner.firstName.trim(), practitioner.lastName.trim()].filter(Boolean).join(" ")
     : ""
 
-  const selectedProfessionalIds = data.events
-    .map((event) => event.prescriberProfessionalId)
-    .filter((id): id is string => Boolean(id))
-  const selectedProfessionalId = selectedProfessionalIds[0] ?? null
-
   return {
     reportDate,
     clientFirstName: client.firstName,
@@ -198,6 +194,6 @@ export async function loadBackgroundReportSource({
           answers: latestStressors.answers,
         }
       : null,
-    professionals: (await loadReasonSupport(clientId, practiceId, selectedProfessionalId)).professionals,
+    professionals: await loadClientProfessionals(clientId, practiceId),
   }
 }

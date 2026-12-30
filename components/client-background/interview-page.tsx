@@ -133,7 +133,6 @@ import {
   type TreeHeadingRef,
 } from "@/lib/client-background/interview-tree-headings"
 import { interviewSectionWarnings } from "@/lib/client-background/interview-warnings"
-import type { ReasonSupport } from "@/lib/client-background/load"
 import { parsePartialDate } from "@/lib/dates/partial-date"
 import {
   emptyBlockAnswers,
@@ -151,6 +150,7 @@ import { clientNameOnScreen } from "@/lib/clients/client-name"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { isInsurerClaim, isNdisClaim } from "@/lib/funding/format"
+import type { ProfessionalOption } from "@/lib/client-background/professionals"
 import type { ReferralFundingCardFormOptions } from "@/lib/funding/referral-funding-card-props"
 import type { SectionStatus } from "@/lib/section-status"
 import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
@@ -177,7 +177,7 @@ export function InterviewPage({
   screening: initialScreening,
   answers: initialAnswers,
   selfReport,
-  reasonSupport,
+  professionals,
   medicalContacts = [],
   medicalContactLines = [],
   medicalContactItems = [],
@@ -198,8 +198,9 @@ export function InterviewPage({
   screening: ScreeningAnswers
   answers: InterviewAnswersJson
   selfReport: BackgroundSelfReport | null
-  reasonSupport: ReasonSupport
-  medicalContacts?: import("@/lib/client-background/professionals").ProfessionalOption[]
+  /** Only those this client's record names. */
+  professionals: ProfessionalOption[]
+  medicalContacts?: ProfessionalOption[]
   medicalContactItems?: MedicalContactListItem[]
   medicalContactLines?: InterviewMedicalContactLine[]
   emergencyContactRows?: EmergencyContactRow[]
@@ -222,7 +223,6 @@ export function InterviewPage({
   const pendingCheck = useRef<BackgroundCheck | null>(null)
 
   const [relationships, setRelationships] = useState(data.relationships)
-  const professionals = reasonSupport.professionals
   const blocksRef = useRef(data.relationshipBlocks ?? [])
   const [blocks, setBlocks] = useState<RelationshipBlock[]>(
     data.relationshipBlocks ?? [],

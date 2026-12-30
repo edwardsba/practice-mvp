@@ -15,15 +15,12 @@ import {
   fieldDateValueLook,
 } from "@/lib/ui/field-look"
 import { requiredStarLook } from "@/lib/ui/message-look"
-import { tellForm } from "@/lib/ui/tell-form"
+import { focusFirstRefused, tellForm } from "@/lib/ui/tell-form"
 import { choose } from "@/lib/ui/message-words"
 import { cn } from "@/lib/utils"
 
 /** Only one picker is ever open. Opening one closes the other. */
 let closeOpenPicker: (() => void) | null = null
-
-/** One focus per refused save: the first empty required date gets it. */
-let focusTaken = false
 
 export const DATE_EMPTY_WORDS = "Select a date"
 
@@ -109,12 +106,7 @@ export function DateField({
       event.preventDefault()
       event.stopPropagation()
       if (empty) setMissing(true)
-      if (focusTaken) return
-      focusTaken = true
-      queueMicrotask(() => {
-        focusTaken = false
-      })
-      boxRef.current?.focus()
+      focusFirstRefused(boxRef.current)
     }
     form.addEventListener("submit", refuse)
     return () => form.removeEventListener("submit", refuse)

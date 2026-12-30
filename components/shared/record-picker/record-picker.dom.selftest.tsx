@@ -10,6 +10,7 @@ import Module from "node:module"
 import { useState } from "react"
 
 import type { PickerRow, PickerType } from "@/lib/pickers/search"
+import { InternalError } from "@/lib/ui/user-message"
 
 const LISTS: Record<PickerType, PickerRow[]> = {
   client: [],
@@ -21,6 +22,8 @@ const LISTS: Record<PickerType, PickerRow[]> = {
   organisation: [{ id: "o1", label: "Bay Rooms", detail: "Clinic" }],
 }
 const saved: string[] = []
+let offline = false
+let hold: Promise<void> | null = null
 
 const loader = Module as unknown as { _load: (request: string, ...rest: unknown[]) => unknown }
 const load = loader._load
@@ -28,12 +31,18 @@ loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
   if (request.includes("lib/pickers/actions")) {
     return {
       listPickerRows: async (type: PickerType) => ({ practiceId: "practice", rows: [...LISTS[type]] }),
-      findPickerRow: async (type: PickerType, id: string) => LISTS[type].find((row) => row.id === id) ?? null,
+      findPickerRow: async (type: PickerType, id: string) => {
+        if (offline) throw new InternalError("offline")
+        return LISTS[type].find((row) => row.id === id) ?? null
+      },
     }
   }
   if (request.includes("lib/actions/contacts")) {
     return {
-      getProfessions: async () => [],
+      getProfessions: async () => {
+        if (offline) throw new InternalError("offline")
+        return []
+      },
       saveProfessionalAction: async (_practice: string, _id: undefined, _state: unknown, data: FormData) => {
         const professional = {
           professionalId: "new-pro",
@@ -117,6 +126,7 @@ async function main() {
               required={required}
               first={{ ids: ["p2"], title: "This client's own" }}
               beforeChoose={async () => {
+                await hold
                 if (refuse) throw new UserMessage("Not this one.")
               }}
             />
@@ -165,9 +175,33 @@ async function main() {
   refuse = false
   await press(find("button", "Back"))
 
+  // --- a choice on its way can't be backed out of, so nothing changes afterwards ---
+  let release = () => {}
+  hold = new Promise((resolve) => (release = resolve))
+  await press(box("referrer_id"))
+  await press(row("Kim Oak"))
+  await press(find("button", "Back"))
+  assert.equal(dialogs().length, 2, "leaving waits for the choice")
+  release()
+  await wait()
+  hold = null
+  assert.equal(dialogs().length, 1)
+  assert.equal(words("referrer_id"), "Kim Oak")
+
+  // --- a form that can't load says so ---
+  offline = true
+  await press(box("referrer_id"))
+  await press(button("+ Add professional"))
+  assert.match(top().textContent ?? "", /load the form/)
+  assert.equal(/Loading/.test(top().textContent ?? ""), false)
+  offline = false
+  await press(find("button", "Back"))
+  await press(find("button", "Back"))
+
   // --- clear ---
   await press(button("Clear", dialogs()[0]!))
   assert.equal(words("referrer_id"), "Choose a professional")
+  assert.ok(document.activeElement === box("referrer_id"), "focus stays on the field")
   assert.ok(button("Clear", dialogs()[0]!) === undefined)
 
   // --- add someone new, with a new organisation, never more than one step on top ---

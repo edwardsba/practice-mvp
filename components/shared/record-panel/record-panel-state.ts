@@ -92,15 +92,14 @@ export function reduceRecordPanel(
         detailsFlags: event.details ?? null,
       }
 
-    // Back, ×, Cancel, Escape or a tap outside: one step back, or out.
+    // Back, ×, Cancel, Escape or a tap outside: from adding someone back to the list, otherwise out.
+    // A choice being saved finishes first.
     case "leave":
+      if (state.pendingChosenId) return state
       if (state.step === "form" && state.mode === "choose") {
         return { ...state, step: "choose", dirty: false }
       }
-      if (state.step === "form" && state.recordId) {
-        return { ...state, step: "details", dirty: false }
-      }
-      return { ...state, open: false, dirty: false, pendingChosenId: null }
+      return { ...state, open: false, dirty: false }
 
     case "close":
       return { ...state, open: false, dirty: false, pendingChosenId: null }

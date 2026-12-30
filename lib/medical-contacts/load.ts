@@ -198,6 +198,40 @@ export async function loadProfessionalsByIds(
   return sortProfessionals(rows)
 }
 
+/** The professionals this client's record names, and nobody else (PV-1): contacts, prescribers, the supervising doctor. */
+export async function loadClientProfessionals(
+  clientId: string,
+  practiceId: string
+): Promise<ProfessionalOption[]> {
+  const [contacts, prescribers, medication] = await Promise.all([
+    db
+      .select({ id: clientMedicalContacts.professionalId })
+      .from(clientMedicalContacts)
+      .where(
+        and(
+          eq(clientMedicalContacts.clientId, clientId),
+          eq(clientMedicalContacts.practiceId, practiceId)
+        )
+      ),
+    db
+      .select({ id: clientEventRecords.prescriberProfessionalId })
+      .from(clientEventRecords)
+      .where(
+        and(
+          eq(clientEventRecords.clientId, clientId),
+          eq(clientEventRecords.practiceId, practiceId)
+        )
+      ),
+    loadMedicationSupervisionForClient(clientId, practiceId),
+  ])
+  return loadProfessionalsByIds(
+    practiceId,
+    [...contacts, ...prescribers, { id: medication?.supervisingProfessionalId ?? null }].flatMap(
+      ({ id }) => id ?? []
+    )
+  )
+}
+
 export async function loadMedicalContactsWithSupervises(
   clientId: string,
   practiceId: string

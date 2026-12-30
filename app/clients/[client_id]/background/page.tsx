@@ -27,7 +27,6 @@ import {
   loadClientBackground,
   loadInProgressInterview,
   loadLatestBackgroundSelfReport,
-  loadReasonSupport,
 } from "@/lib/client-background/load"
 import { ensureFamilyOfOrigin } from "@/lib/client-background/mutations"
 import { parsePartialDate } from "@/lib/dates/partial-date"
@@ -39,7 +38,10 @@ import { todayDateString, currentPracticeYear } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 import { loadClaimsPageForClient } from "@/lib/funding/load-claims-page"
 import { buildReferralFundingCardProps } from "@/lib/funding/referral-funding-card-props"
-import { loadMedicalContactsWithSupervises } from "@/lib/medical-contacts/load"
+import {
+  loadClientProfessionals,
+  loadMedicalContactsWithSupervises,
+} from "@/lib/medical-contacts/load"
 
 export default async function ClientBackgroundRoute({
   params,
@@ -90,7 +92,7 @@ export default async function ClientBackgroundRoute({
     interviewCard,
     inProgress,
     selfReport,
-    reasonSupport,
+    professionals,
     claimsPage,
     referralFundingData,
     medicalContacts,
@@ -101,7 +103,7 @@ export default async function ClientBackgroundRoute({
     loadBackgroundInterviewCard(clientId, context.practiceId),
     loadInProgressInterview(clientId, context.practiceId),
     loadLatestBackgroundSelfReport(clientId, context.practiceId),
-    loadReasonSupport(clientId, context.practiceId, null),
+    loadClientProfessionals(clientId, context.practiceId),
     loadClaimsPageForClient(clientId),
     getReferralFundingCardData(clientId),
     loadMedicalContactsWithSupervises(clientId, context.practiceId),
@@ -172,7 +174,7 @@ export default async function ClientBackgroundRoute({
       emergencyContactCount: emergencyContacts.length,
       medicalContactCount: medicalContacts.contacts.length,
       medication: data.medication ?? emptyMedicationSupervision(),
-      professionals: reasonSupport.professionals,
+      professionals,
       demographics: data.demographics,
       relationships: data.relationships,
       selfReport: selfReport?.report ?? null,
@@ -233,7 +235,7 @@ export default async function ClientBackgroundRoute({
                 }
               : null
           }
-          reasonSupport={reasonSupport}
+          professionals={professionals}
           medicalContacts={medicalContacts.contacts.map(
             (row) => row.professional,
           )}

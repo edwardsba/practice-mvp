@@ -20,7 +20,6 @@ import {
   loadClientBackground,
   loadInProgressInterview,
   loadLatestBackgroundSelfReport,
-  loadReasonSupport,
 } from "@/lib/client-background/load"
 import { ensureFamilyOfOrigin } from "@/lib/client-background/mutations"
 import { loadEmergencyContacts } from "@/lib/crisis-plans/load"
@@ -33,7 +32,10 @@ import {
 } from "@/lib/funding/referral-funding-card-props"
 import { interviewClaimsFromModel } from "@/lib/client-background/interview-section-1-4-facts"
 import { professionalOptionLabel } from "@/lib/client-background/professionals"
-import { loadMedicalContactsWithSupervises } from "@/lib/medical-contacts/load"
+import {
+  loadClientProfessionals,
+  loadMedicalContactsWithSupervises,
+} from "@/lib/medical-contacts/load"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function BackgroundInterviewRoute({
@@ -89,7 +91,7 @@ export default async function BackgroundInterviewRoute({
     interview.answers.sections["15"]?.stressorsResultId ?? null
   const [
     selfReport,
-    reasonSupport,
+    professionals,
     claimsPage,
     referralFundingData,
     medicalContacts,
@@ -98,7 +100,7 @@ export default async function BackgroundInterviewRoute({
     latestClientStressors,
   ] = await Promise.all([
     loadLatestBackgroundSelfReport(clientId, context.practiceId),
-    loadReasonSupport(clientId, context.practiceId, null),
+    loadClientProfessionals(clientId, context.practiceId),
     loadClaimsPageForClient(clientId),
     getReferralFundingCardData(clientId),
     loadMedicalContactsWithSupervises(clientId, context.practiceId),
@@ -172,7 +174,7 @@ export default async function BackgroundInterviewRoute({
           screening={interview.screening}
           answers={interview.answers}
           selfReport={selfReport}
-          reasonSupport={reasonSupport}
+          professionals={professionals}
           medicalContacts={medicalContacts.contacts.map(
             (row) => row.professional,
           )}

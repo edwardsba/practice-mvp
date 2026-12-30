@@ -40,7 +40,7 @@ import {
   type PickerType,
 } from "@/lib/pickers/search"
 import { fieldPickerRowLook } from "@/lib/ui/field-look"
-import { couldNot, noneMatch, working } from "@/lib/ui/message-words"
+import { couldNot, emptyList, noneMatch, working } from "@/lib/ui/message-words"
 import { messageForUser } from "@/lib/ui/user-message"
 
 export type RecordPanelPrefill = unknown | (() => unknown | Promise<unknown>)
@@ -75,8 +75,8 @@ export type RecordPanelChooseProps = SharedProps & {
   extra?: ReactNode
   /** Return an error string to stay on the choosing step (e.g. insurer kind). */
   beforeAdd?: () => string | null
-  /** Return false, or throw, to stay on the list. */
-  onChosen: (id: string) => boolean | Promise<boolean>
+  /** Return false, or throw, to stay on the list. `row` is null for someone just added. */
+  onChosen: (id: string, row: PickerRow | null) => boolean | Promise<boolean>
 }
 
 export type RecordPanelRecordProps = SharedProps & {
@@ -98,7 +98,7 @@ type Choices = { practiceId: string; rows: PickerRow[]; first: PickerFirst }
 const NOBODY_FIRST: PickerFirst = { ids: [] }
 
 export function RecordPanel(props: RecordPanelProps) {
-  const { recordType, onClose } = props
+  const { recordType } = props
   const choosing = props.mode === "choose" ? props : null
   const [state, dispatch] = useReducer(reduceRecordPanel, undefined, () =>
     initialRecordPanelState(
@@ -121,9 +121,9 @@ export function RecordPanel(props: RecordPanelProps) {
   const practiceId = props.mode === "choose" ? (choices?.practiceId ?? "") : props.practiceId
   const { step, recordId } = state
 
-  const latest = useRef({ props, query })
+  const latest = useRef({ props, query, choices })
   useEffect(() => {
-    latest.current = { props, query }
+    latest.current = { props, query, choices }
   })
 
   // Asked for again each time the list is shown, so someone just added is in it.
@@ -155,9 +155,13 @@ export function RecordPanel(props: RecordPanelProps) {
         ? prefillFromSearch(now.recordType, typed.trim() || (now.newName ?? ""))
         : resolvePrefill(now.prefill),
       entry.loadFormContext(practiceId, recordId),
-    ]).then(([prefill, context]) => {
-      if (!cancelled) setFormLoad({ prefill, context })
-    })
+    ])
+      .then(([prefill, context]) => {
+        if (!cancelled) setFormLoad({ prefill, context })
+      })
+      .catch((caught: unknown) => {
+        if (!cancelled) setLocalError(messageForUser(caught, couldNot("load", "the form")))
+      })
     return () => {
       cancelled = true
     }
@@ -166,9 +170,14 @@ export function RecordPanel(props: RecordPanelProps) {
   useEffect(() => {
     if (step !== "details" || !recordId) return
     let cancelled = false
-    void entry.load(recordId).then((data) => {
-      if (!cancelled) setLoaded({ id: recordId, data })
-    })
+    void entry
+      .load(recordId)
+      .then((data) => {
+        if (!cancelled) setLoaded({ id: recordId, data })
+      })
+      .catch((caught: unknown) => {
+        if (!cancelled) setLocalError(messageForUser(caught, couldNot("load", "the details")))
+      })
     return () => {
       cancelled = true
     }
@@ -180,13 +189,13 @@ export function RecordPanel(props: RecordPanelProps) {
 
   useEffect(() => {
     const id = state.pendingChosenId
-    const now = latest.current.props
+    const { props: now, choices: listed } = latest.current
     if (!id || now.mode !== "choose" || chosenLock.current) return
     chosenLock.current = true
     setLocalError(null)
     // Inside a promise, so something thrown straight away is caught too.
     void Promise.resolve()
-      .then(() => now.onChosen(id))
+      .then(() => now.onChosen(id, listed?.rows.find((row) => row.id === id) ?? null))
       .then((accepted) => dispatch({ type: "chosen-result", accepted }))
       .catch((caught: unknown) => {
         dispatch({ type: "chosen-result", accepted: false })
@@ -203,11 +212,13 @@ export function RecordPanel(props: RecordPanelProps) {
   const leave = useCallback(() => dispatch({ type: "leave" }), [])
   const save = useCallback(
     (saved: { id: string; title: string; details?: RecordDetailsFlags }) => {
+      setLocalError(null)
       dispatch({ type: "save", ...saved })
     },
     []
   )
   const startEdit = useCallback(() => {
+    setLocalError(null)
     setFormLoad(null)
     dispatch({ type: "edit" })
   }, [])
@@ -221,6 +232,7 @@ export function RecordPanel(props: RecordPanelProps) {
   if (!state.open) return null
 
   const shownError = localError ?? props.error ?? null
+  const loading = shownError ? null : <StatusLine>{working("Loading")}</StatusLine>
   const details = recordId && loaded?.id === recordId ? loaded.data : null
 
   function startAdd() {
@@ -241,7 +253,8 @@ export function RecordPanel(props: RecordPanelProps) {
     <SidePanel
       title={title()}
       dirty={step === "form" && state.dirty}
-      error={step === "form" ? null : shownError}
+      error={step === "form" && formLoad ? null : shownError}
+      saving={state.pendingChosenId != null}
       onDismiss={leave}
       returnFocusRef={props.returnFocusRef}
       footer={
@@ -282,7 +295,7 @@ export function RecordPanel(props: RecordPanelProps) {
             onDeleted: closeAfterDelete,
           })
         ) : (
-          <StatusLine>{working("Loading")}</StatusLine>
+          loading
         )
       ) : null}
 
@@ -295,7 +308,7 @@ export function RecordPanel(props: RecordPanelProps) {
             })}
           </div>
         ) : (
-          <StatusLine>{working("Loading")}</StatusLine>
+          loading
         )
       ) : null}
     </SidePanel>
@@ -349,6 +362,14 @@ function ChooseStep({
     .slice(0, PICKER_SHOWN - shownFirst.length)
   const hidden = matching.length - shownFirst.length - shownRest.length
 
+  const all = choices?.rows.length ?? 0
+  const things = PICKER_PLURAL[type]
+  const nobody = query.trim()
+    ? noneMatch(things)
+    : all > 0
+      ? `Every ${things.slice(0, -1)} is already on this list.`
+      : emptyList(things)
+
   function list(rows: PickerRow[]) {
     return (
       <ul className="space-y-2">
@@ -398,7 +419,7 @@ function ChooseStep({
       {!choices ? (
         failed ? null : <StatusLine>{working("Loading")}</StatusLine>
       ) : matching.length === 0 ? (
-        <EmptyLine>{noneMatch(PICKER_PLURAL[type])}</EmptyLine>
+        <EmptyLine>{nobody}</EmptyLine>
       ) : (
         <>
           {shownFirst.length > 0 ? (

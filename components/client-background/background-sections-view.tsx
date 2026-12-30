@@ -650,7 +650,6 @@ export function BackgroundSectionsView({
       {openEditor === "funding" ? (
         <InterviewFundingEditor
           clientId={clientId}
-          practiceId={practiceId}
           formOptions={referralFormOptions}
           onClose={closeEditor}
         />
@@ -668,7 +667,6 @@ export function BackgroundSectionsView({
         <InterviewMedicalContactsEditor
           clientId={clientId}
           contacts={medicalContactItems}
-          professionals={professionals}
           medication={medication}
           onClose={closeEditor}
         />
@@ -679,7 +677,6 @@ export function BackgroundSectionsView({
           clientId={clientId}
           medication={medication}
           medicalContacts={medicalContacts}
-          professionals={professionals}
           onSaved={(updated) => {
             onMedicationSaved?.(updated)
             triggerHighlight("section-4-medication")

@@ -1274,16 +1274,12 @@ export async function getReferralFundingCardData(
     approvals,
     approvalTypes,
     claimRows,
-    referrers,
     relationshipRows,
-    professionRows,
-    organisationRows,
     privateClaimType,
   ] = await Promise.all([
     getFundingPanelByClientId(clientId),
     getFundingApprovalTypesForForm(context.practiceId),
     getClaimsForClientDropdown(clientId),
-    getReferrersForDropdown(context.practiceId),
     db
       .select({
         relationshipRecordId: clientRelationshipRecords.relationshipRecordId,
@@ -1300,32 +1296,6 @@ export async function getReferralFundingCardData(
         )
       )
       .orderBy(asc(clientRelationshipRecords.displayOrder)),
-    db
-      .select({
-        professionId: professions.professionId,
-        professionName: professions.professionName,
-      })
-      .from(professions)
-      .where(
-        and(
-          eq(professions.practiceId, context.practiceId),
-          eq(professions.isActive, true)
-        )
-      )
-      .orderBy(asc(professions.professionName)),
-    db
-      .select({
-        organisationId: professionalOrganisations.organisationId,
-        organisationName: professionalOrganisations.organisationName,
-      })
-      .from(professionalOrganisations)
-      .where(
-        and(
-          eq(professionalOrganisations.practiceId, context.practiceId),
-          eq(professionalOrganisations.isActive, true)
-        )
-      )
-      .orderBy(asc(professionalOrganisations.organisationName)),
     db
       .select({ claimTypeId: claimTypes.claimTypeId })
       .from(claimTypes)
@@ -1350,7 +1320,6 @@ export async function getReferralFundingCardData(
       startDate: claim.startDate,
     })),
     privateClaimTypeId: privateClaimType[0]?.claimTypeId ?? null,
-    referrers,
     relationships: relationshipRows.map((row) => ({
       relationshipRecordId: row.relationshipRecordId,
       givenName: row.givenName ?? "",
@@ -1358,8 +1327,6 @@ export async function getReferralFundingCardData(
       blockRole: row.blockRole,
       blockRoleType: row.blockRoleType,
     })),
-    professions: professionRows,
-    organisations: organisationRows,
   }
 }
 
@@ -2047,73 +2014,6 @@ export async function getClaimsForClientDropdown(
     .innerJoin(claimTypes, eq(claims.claimTypeId, claimTypes.claimTypeId))
     .where(and(...conditions))
     .orderBy(desc(claims.startDate))
-}
-
-export async function getReferrersForDropdown(practiceId: string) {
-  await verifyPracticeId(practiceId)
-
-  const rows = await db
-    .select({
-      professionalId: professionals.professionalId,
-      title: professionals.title,
-      firstName: professionals.firstName,
-      lastName: professionals.lastName,
-      professionName: professions.professionName,
-      organisationName: professionalOrganisations.organisationName,
-    })
-    .from(professionals)
-    .leftJoin(professions, eq(professionals.professionId, professions.professionId))
-    .leftJoin(
-      professionalOrganisationLinks,
-      and(
-        eq(
-          professionalOrganisationLinks.professionalId,
-          professionals.professionalId
-        ),
-        eq(professionalOrganisationLinks.isActive, true)
-      )
-    )
-    .leftJoin(
-      professionalOrganisations,
-      eq(
-        professionalOrganisationLinks.organisationId,
-        professionalOrganisations.organisationId
-      )
-    )
-    .where(
-      and(
-        eq(professionals.practiceId, practiceId),
-        eq(professionals.isActive, true)
-      )
-    )
-    .orderBy(asc(professionals.lastName), asc(professionals.firstName))
-
-  const byProfessional = new Map<
-    string,
-    {
-      professionalId: string
-      title: string | null
-      firstName: string
-      lastName: string
-      professionName: string | null
-      organisationName: string | null
-    }
-  >()
-
-  for (const row of rows) {
-    if (!byProfessional.has(row.professionalId)) {
-      byProfessional.set(row.professionalId, {
-        professionalId: row.professionalId,
-        title: row.title,
-        firstName: row.firstName,
-        lastName: row.lastName,
-        professionName: row.professionName,
-        organisationName: row.organisationName,
-      })
-    }
-  }
-
-  return Array.from(byProfessional.values())
 }
 
 export async function deleteClaimType(

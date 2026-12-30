@@ -42,15 +42,6 @@ export type ReferralFundingCardRelationship = {
   blockRoleType: string | null
 }
 
-export type ReferralFundingCardReferrer = {
-  professionalId: string
-  title: string | null
-  firstName: string
-  lastName: string
-  professionName: string | null
-  organisationName: string | null
-}
-
 export type ReferralFundingCardApprovalType = {
   fundingApprovalTypeId: string
   name: string
@@ -73,20 +64,14 @@ export type ReferralFundingCardData = {
   approvalTypes: ReferralFundingCardApprovalType[]
   claims: ReferralFundingCardClaim[]
   privateClaimTypeId: string | null
-  referrers: ReferralFundingCardReferrer[]
   relationships: ReferralFundingCardRelationship[]
-  professions: Array<{ professionId: string; professionName: string }>
-  organisations: Array<{ organisationId: string; organisationName: string }>
 }
 
 export type ReferralFundingCardFormOptions = {
   approvalTypes: ReferralFundingCardApprovalType[]
   claims: ReferralFundingCardClaim[]
   privateClaimTypeId: string | null
-  referrers: ReferralFundingCardReferrer[]
   relationships: ReferralFundingCardRelationship[]
-  professions: Array<{ professionId: string; professionName: string }>
-  organisations: Array<{ organisationId: string; organisationName: string }>
   client: { clientId: string; firstName: string; preferredName: string | null; lastName: string }
 }
 
@@ -109,10 +94,7 @@ export const referralFundingCardFormOptionKeys = [
   "approvalTypes",
   "claims",
   "privateClaimTypeId",
-  "referrers",
   "relationships",
-  "professions",
-  "organisations",
   "client",
 ] as const
 
@@ -133,10 +115,7 @@ export function buildReferralFundingCardProps(
       approvalTypes: data.approvalTypes,
       claims: data.claims,
       privateClaimTypeId: data.privateClaimTypeId,
-      referrers: data.referrers,
       relationships: data.relationships,
-      professions: data.professions,
-      organisations: data.organisations,
       client,
     },
   }

@@ -11,17 +11,14 @@ import {
   type MedicalContactFormState,
 } from "@/app/clients/[client_id]/medical-contacts/actions"
 import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
-import { ChooseProfessionalPanel } from "@/components/medical-contacts/choose-professional-panel"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { FormCheckboxField } from "@/components/treatment-plan/form-fields"
 import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
 import { SidePanel } from "@/components/shared/side-panel"
-import { LockedField, TextField } from "@/components/shared/fields"
+import { TextField } from "@/components/shared/fields"
+import { RecordPicker } from "@/components/shared/record-picker/record-picker"
 import { SAVING } from "@/lib/ui/message-words"
-import {
-  professionalOptionLabel,
-  type ProfessionalOption,
-} from "@/lib/client-background/professionals"
+import type { ProfessionalOption } from "@/lib/client-background/professionals"
 import type { MedicationSupervisionRecord } from "@/lib/client-background/types"
 import { formatMedicalContactLabel } from "@/lib/medical-contacts/rules"
 import { SaveForm } from "@/components/shared/save-form"
@@ -41,23 +38,15 @@ const emptyState: MedicalContactFormState = {}
 export function MedicalContactsSection({
   clientId,
   contacts,
-  professionals,
   medication = null,
 }: {
   clientId: string
   contacts: MedicalContactListItem[]
-  professionals: ProfessionalOption[]
   medication?: MedicationSupervisionRecord | null
 }) {
   const router = useRouter()
   const [addOpen, setAddOpen] = useState(false)
   const [editing, setEditing] = useState<MedicalContactListItem | null>(null)
-
-  const availableToAdd = professionals.filter(
-    (professional) =>
-      !contacts.some((contact) => contact.professionalId === professional.professionalId)
-  )
-  const addDisabled = availableToAdd.length === 0
 
   return (
     <div className="space-y-3">
@@ -78,24 +67,13 @@ export function MedicalContactsSection({
         }}
       />
 
-      {addDisabled ? (
-        <span className="inline-block px-1 text-sm text-muted-foreground">
-          + Add medical contact
-        </span>
-      ) : (
-        <AddButton onClick={() => setAddOpen(true)}>+ Add medical contact</AddButton>
-      )}
-      {addDisabled && professionals.length > 0 ? (
-        <p className="text-xs text-muted-foreground">
-          Every professional is already on this list.
-        </p>
-      ) : null}
+      <AddButton onClick={() => setAddOpen(true)}>+ Add medical contact</AddButton>
 
       <MedicalContactPanel
         open={addOpen}
         onOpenChange={setAddOpen}
         clientId={clientId}
-        professionals={availableToAdd}
+        listedIds={contacts.map((contact) => contact.professionalId)}
         contact={null}
         onDone={() => router.refresh()}
       />
@@ -106,7 +84,6 @@ export function MedicalContactsSection({
           if (!open) setEditing(null)
         }}
         clientId={clientId}
-        professionals={professionals}
         contact={editing}
         onDone={() => {
           setEditing(null)
@@ -121,7 +98,7 @@ function MedicalContactPanel(props: {
   open: boolean
   onOpenChange: (open: boolean) => void
   clientId: string
-  professionals: ProfessionalOption[]
+  listedIds?: readonly string[]
   contact: MedicalContactListItem | null
   onDone: () => void
 }) {
@@ -132,14 +109,14 @@ function MedicalContactPanel(props: {
 function MedicalContactPanelOpen({
   onOpenChange,
   clientId,
-  professionals,
+  listedIds,
   contact,
   onDone,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   clientId: string
-  professionals: ProfessionalOption[]
+  listedIds?: readonly string[]
   contact: MedicalContactListItem | null
   onDone: () => void
 }) {
@@ -152,7 +129,6 @@ function MedicalContactPanelOpen({
   const [professionalId, setProfessionalId] = useState(contact?.professionalId ?? "")
   const [notes, setNotes] = useState(contact?.notes ?? "")
   const [isMain, setIsMain] = useState(contact?.isMain ?? false)
-  const [chooseOpen, setChooseOpen] = useState(false)
 
   useEffect(() => {
     if (state.success) {
@@ -161,15 +137,12 @@ function MedicalContactPanelOpen({
     }
   }, [state.success, onOpenChange, onDone])
 
-  const chosen = professionals.find((row) => row.professionalId === professionalId)
-    ?? (contact ? contact.professional : null)
   const dirty =
     professionalId !== (contact?.professionalId ?? "") ||
     notes !== (contact?.notes ?? "") ||
     isMain !== (contact?.isMain ?? false)
 
   return createPortal(
-    <>
       <SidePanel
         title={contact ? "Edit medical contact" : "Add medical contact"}
         dirty={dirty}
@@ -178,21 +151,23 @@ function MedicalContactPanelOpen({
         onDismiss={() => onOpenChange(false)}
       >
         <SaveForm id={formId} action={formAction} className="space-y-4">
-          <input type="hidden" name="professional_id" value={professionalId} />
           {contact ? (
+            <>
+            <input type="hidden" name="professional_id" value={professionalId} />
             <p className="text-sm font-medium">
               {formatMedicalContactLabel(contact.professional)}
             </p>
+            </>
           ) : (
-            <LockedField
+            <RecordPicker
               id="medical_professional"
+              type="professional"
               label="Professional"
-              value={chosen ? professionalOptionLabel(chosen) : "None chosen"}
-              action={
-                <Button kind="secondary" type="button" onClick={() => setChooseOpen(true)}>
-                  {professionalId ? "Change professional" : "Choose professional"}
-                </Button>
-              }
+              name="professional_id"
+              required
+              value={professionalId}
+              onChange={setProfessionalId}
+              excludeIds={listedIds}
             />
           )}
 
@@ -242,19 +217,7 @@ function MedicalContactPanelOpen({
             }
           />
         </SaveForm>
-      </SidePanel>
-      <ChooseProfessionalPanel
-        open={chooseOpen}
-        title="Choose professional"
-        professionals={professionals}
-        onChosen={async (id) => {
-          setProfessionalId(id)
-          setChooseOpen(false)
-          return true
-        }}
-        onClose={() => setChooseOpen(false)}
-      />
-    </>,
+      </SidePanel>,
     document.body
   )
 }

@@ -6,13 +6,13 @@ import { PageHeader } from "@/components/shared/page-header"
 import { ProfessionalForm } from "@/components/contacts/professional-form"
 import {
   getProfessionalById,
-  getProfessionalOrganisations,
   getProfessions,
   saveProfessionalAction,
   deleteProfessional,
 } from "@/lib/actions/contacts"
 import { formatProfessionalName } from "@/lib/contacts/format"
 import { requirePractitionerContext } from "@/lib/auth"
+import { pickerRow } from "@/lib/pickers/rows"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 
 export default async function EditProfessionalPage({
@@ -23,15 +23,22 @@ export default async function EditProfessionalPage({
   const { professional_id: professionalId } = await params
   const context = await requirePractitionerContext()
 
-  const [data, professions, organisations] = await Promise.all([
+  const [data, professions] = await Promise.all([
     getProfessionalById(professionalId),
     getProfessions(context.practiceId),
-    getProfessionalOrganisations(context.practiceId),
   ])
 
   if (!data) {
     notFound()
   }
+
+  const organisations = (
+    await Promise.all(
+      data.organisationLinks.map((link) =>
+        pickerRow("organisation", link.organisationId, context.practiceId)
+      )
+    )
+  ).filter((row) => row !== null)
 
   const displayName = formatProfessionalName(
     data.professional.title,
@@ -54,9 +61,7 @@ export default async function EditProfessionalPage({
             null,
             context.practiceId,
             professionalId,
-            null,
           )}
-          professionalId={professionalId}
           professions={professions}
           organisations={organisations}
           initialValues={{

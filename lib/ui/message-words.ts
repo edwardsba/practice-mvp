@@ -90,6 +90,11 @@ export function emptyList(thing: string, options?: { yet?: boolean }): string {
   return sentence(`No ${name} yet`)
 }
 
+/** A search that finds nothing. `noneMatch("professionals")` → "No professionals match." */
+export function noneMatch(things: string): string {
+  return sentence(`No ${curly(things.trim())} match`)
+}
+
 /** Kind 4. Used only for a client who has opted out of communications. */
 export function optedOutOfCommunications(): string {
   return "This client has opted out of all communications."

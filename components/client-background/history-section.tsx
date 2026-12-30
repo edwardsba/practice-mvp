@@ -139,7 +139,6 @@ export function EventEditor({
   events,
   clientId,
   medicalContacts,
-  professionals,
   onChange,
   /** When set, About / Who / Event type are omitted (shown in the context strip instead). */
   lockContext,
@@ -152,7 +151,6 @@ export function EventEditor({
   events: EventRecord[]
   clientId: string
   medicalContacts: ProfessionalOption[]
-  professionals: ProfessionalOption[]
   onChange: (event: EventRecord) => void
   lockContext?: boolean
   showWho?: boolean
@@ -421,12 +419,8 @@ export function EventEditor({
           value={draft.prescriberProfessionalId}
           freeTextFallback={draft.prescriberName}
           medicalContacts={medicalContacts}
-          professionals={professionals}
           onChange={(prescriberProfessionalId) =>
-            patch({
-              prescriberProfessionalId,
-              prescriberName: "",
-            })
+            patch({ prescriberProfessionalId, prescriberName: "" })
           }
         />
       ) : null}

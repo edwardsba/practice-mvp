@@ -2,7 +2,6 @@ import assert from "node:assert/strict"
 
 import {
   SECTION_SAVE_HIGHLIGHT_MS,
-  discardSectionFormCopy,
   isSectionFormDirty,
   resolveReturnFocusTarget,
   resolveSaveHighlightTarget,
@@ -63,21 +62,6 @@ check(
   ),
   false
 )
-
-// --- Discard copy (FM-13, PN-5) ---
-check("discard copy names the form title", discardSectionFormCopy("Personal details"), {
-  title: "Discard changes?",
-  description: "Your changes to Personal details won't be saved.",
-  cancelLabel: "Keep editing",
-  confirmLabel: "Discard",
-})
-
-check("discard copy for Medical supervision", discardSectionFormCopy("Medical supervision"), {
-  title: "Discard changes?",
-  description: "Your changes to Medical supervision won't be saved.",
-  cancelLabel: "Keep editing",
-  confirmLabel: "Discard",
-})
 
 // --- Focus return target ---
 check(

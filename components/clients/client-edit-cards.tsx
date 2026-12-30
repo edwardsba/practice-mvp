@@ -250,7 +250,6 @@ export function ClientEditCards({
           <MedicalContactsSection
             clientId={clientId}
             contacts={medicalContactItems}
-            professionals={professionals}
             medication={medication}
           />
         </CardGroup>

@@ -176,12 +176,10 @@ export function InterviewMedicareEditor({
 /** "+ Add referral or funding approval" — nothing is saved until Save. */
 export function InterviewFundingEditor({
   clientId,
-  practiceId,
   formOptions,
   onClose,
 }: {
   clientId: string
-  practiceId: string
   formOptions: ReferralFundingCardFormOptions
   onClose: () => void
 }) {
@@ -202,14 +200,9 @@ export function InterviewFundingEditor({
     >
       <div {...handlers}>
         <FundingApprovalForm
-          practiceId={practiceId}
-          clients={[formOptions.client]}
           approvalTypes={formOptions.approvalTypes}
           claims={formOptions.claims.map((claim) => ({ ...claim, clientId }))}
-          referrers={formOptions.referrers}
           relationships={relationships}
-          professions={formOptions.professions}
-          organisations={formOptions.organisations}
           privateClaimTypeId={formOptions.privateClaimTypeId}
           lockClient
           embedded
@@ -373,13 +366,11 @@ export function InterviewEmergencyContactsEditor({
 export function InterviewMedicalContactsEditor({
   clientId,
   contacts,
-  professionals,
   medication,
   onClose,
 }: {
   clientId: string
   contacts: ComponentProps<typeof MedicalContactsSection>["contacts"]
-  professionals: ComponentProps<typeof MedicalContactsSection>["professionals"]
   medication: ComponentProps<typeof MedicalContactsSection>["medication"]
   onClose: () => void
 }) {
@@ -388,7 +379,6 @@ export function InterviewMedicalContactsEditor({
       <MedicalContactsSection
         clientId={clientId}
         contacts={contacts}
-        professionals={professionals}
         medication={medication}
       />
     </InterviewEditorShell>

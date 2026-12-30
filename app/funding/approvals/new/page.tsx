@@ -1,4 +1,3 @@
-import { getActiveClients } from "@/app/clients/actions"
 import { FundingApprovalForm } from "@/components/funding/funding-approval-form"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
@@ -8,13 +7,8 @@ import {
   getClaims,
   getClaimsForClientDropdown,
   getFundingApprovalTypesForForm,
-  getReferrersForDropdown,
   getReferralFundingCardData,
 } from "@/lib/actions/funding"
-import {
-  getProfessions,
-  getProfessionalOrganisations,
-} from "@/lib/actions/contacts"
 import { requirePractitionerContext } from "@/lib/auth"
 import { PRIVATE_CLAIM_TYPE_NAME } from "@/lib/funding/referral"
 import { and, eq } from "drizzle-orm"
@@ -53,25 +47,17 @@ export default async function NewFundingApprovalPage({
     : "/funding/approvals"
 
   const [
-    clients,
     approvalTypes,
     allClaims,
     clientClaims,
-    referrers,
-    professions,
-    organisations,
     privateClaimType,
     clientCardData,
   ] = await Promise.all([
-    getActiveClients(),
     getFundingApprovalTypesForForm(context.practiceId),
     initialClientId ? Promise.resolve([]) : getClaims(context.practiceId),
     initialClientId
       ? getClaimsForClientDropdown(initialClientId)
       : Promise.resolve([]),
-    getReferrersForDropdown(context.practiceId),
-    getProfessions(context.practiceId),
-    getProfessionalOrganisations(context.practiceId),
     db
       .select({ claimTypeId: claimTypes.claimTypeId })
       .from(claimTypes)
@@ -131,17 +117,9 @@ export default async function NewFundingApprovalPage({
         />
 
         <FundingApprovalForm
-          practiceId={context.practiceId}
-          clients={clients}
           approvalTypes={approvalTypes}
           claims={claims}
-          referrers={referrers}
           relationships={clientCardData?.relationships ?? []}
-          professions={professions}
-          organisations={organisations.map((org) => ({
-            organisationId: org.organisationId,
-            organisationName: org.organisationName,
-          }))}
           privateClaimTypeId={privateClaimType[0]?.claimTypeId ?? null}
           lockClient={Boolean(initialClientId)}
           initialKind={kind}

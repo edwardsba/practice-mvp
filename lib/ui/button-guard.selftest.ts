@@ -355,9 +355,15 @@ const EXCEPTIONS: {
   },
   {
     path: "components/shared/record-panel/record-panel.tsx",
-    component: "RecordPanelOpen",
-    classes: "flex min-h-11 w-full items-center justify-between rounded-md border px-3 text-left text-sm",
-    reason: "Record picker result row (BT-11).",
+    component: "ChooseStep",
+    classes: "fieldPickerRowLook(",
+    reason: "A row in the choosing step (BT-11, PN-2).",
+  },
+  {
+    path: "components/shared/record-picker/record-picker.tsx",
+    component: "RecordPicker",
+    classes: "fieldPickerBoxLook(",
+    reason: "The box of the one picker: a field that opens the choosing step (FD-16).",
   },
   {
     path: "components/shared/date-fields/date-picker.tsx",

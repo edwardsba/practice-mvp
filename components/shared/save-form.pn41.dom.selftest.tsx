@@ -389,11 +389,8 @@ async function main() {
   sent.length = 0
   close = await show(
     <FundingApprovalForm
-      practiceId="p1"
-      clients={[{ clientId: "c1", firstName: "Alexandra", preferredName: null, lastName: "Sample" }]}
       approvalTypes={[]}
       claims={[]}
-      referrers={[]}
       relationships={[]}
       lockClient
       initialValues={{ clientId: "c1" }}

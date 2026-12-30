@@ -3,30 +3,20 @@
 import { SAVING } from "@/lib/ui/message-words"
 
 import { useActionState, useEffect, useRef, useState } from "react"
-import { usePageMove } from "@/components/shared/leaving"
 
 import type {
   ContactsFormState,
   OrganisationLinkInput,
 } from "@/lib/actions/contacts"
-import {
-  clearProfessionalFormDraft,
-  readProfessionalFormDraft,
-  writeProfessionalFormDraft,
-  type ProfessionalFormDraft,
-} from "@/lib/contacts/professional-form-draft"
 import { SelectField, TextField } from "@/components/shared/fields"
 import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
-import { CardCornerButton } from "@/components/shared/card-corner"
+import { RecordPicker } from "@/components/shared/record-picker/record-picker"
 import {
   CardGroup,
   SectionCard,
   SectionCards,
 } from "@/components/shared/section-card"
-type OrganisationOption = {
-  organisationId: string
-  organisationName: string
-}
+import type { PickerRow } from "@/lib/pickers/search"
 import { SaveForm } from "@/components/shared/save-form"
 
 type ProfessionOption = {
@@ -54,26 +44,23 @@ function emptyLink(): OrganisationLinkInput {
 
 export function ProfessionalForm({
   action,
-  professionalId,
   professions,
-  organisations,
+  organisations = [],
   initialValues,
   cancelHref,
   onSaved,
   onCancel,
   onDirtyChange,
   organisationHelpText,
-  onCreateOrganisation,
-  onCreateRelated,
-  externalOrganisation,
+  newOrganisationName,
 }: {
   action: (
     prevState: ContactsFormState,
     formData: FormData,
   ) => Promise<ContactsFormState>
-  professionalId?: string
   professions: ProfessionOption[]
-  organisations: OrganisationOption[]
+  /** The organisations already linked, so their boxes can say so. */
+  organisations?: PickerRow[]
   initialValues?: ProfessionalInitialValues
   cancelHref?: string
   onSaved?: (professional: {
@@ -87,25 +74,11 @@ export function ProfessionalForm({
   onDirtyChange?: (dirty: boolean) => void
   /** Help under the organisation field (e.g. unmatched intake clinic). */
   organisationHelpText?: string | null
-  /**
-   * When set (panel embed), Create Organisation opens a nested panel instead of
-   * navigating to /contacts/organisations/new.
-   */
-  onCreateOrganisation?: () => void
-  /**
-   * When set (panel embed), Create Organisation opens a nested panel instead of
-   * navigating to /contacts/organisations/new.
-   */
-  onCreateRelated?: () => void
-  /** Apply a newly created organisation from a nested panel (PN-2). */
-  externalOrganisation?: OrganisationOption | null
+  /** What a new organisation is called when nothing was searched for. */
+  newOrganisationName?: string
 }) {
-  const move = usePageMove()
   const [state, formAction, pending] = useActionState(action, {})
   const handledSave = useRef<string | null>(null)
-  const appliedExternalOrg = useRef<string | null>(null)
-  const [organisationOptions, setOrganisationOptions] =
-    useState<OrganisationOption[]>(organisations)
   const [title, setTitle] = useState(initialValues?.title ?? "")
   const [firstName, setFirstName] = useState(initialValues?.firstName ?? "")
   const [lastName, setLastName] = useState(initialValues?.lastName ?? "")
@@ -119,86 +92,12 @@ export function ProfessionalForm({
   )
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const createdOrganisationId = params.get("created_organisation_id")
-    const draft = readProfessionalFormDraft(professionalId)
-
-    function applyCreatedOrganisation(
-      currentLinks: OrganisationLinkInput[],
-    ): OrganisationLinkInput[] {
-      if (!createdOrganisationId) return currentLinks
-      const emptyIndex = currentLinks.findIndex((link) => !link.organisationId)
-      if (emptyIndex !== -1) {
-        return currentLinks.map((link, i) =>
-          i === emptyIndex
-            ? { ...link, organisationId: createdOrganisationId }
-            : link,
-        )
-      }
-      return [
-        ...currentLinks,
-        { ...emptyLink(), organisationId: createdOrganisationId },
-      ]
-    }
-
-    if (draft) {
-      setTitle(draft.title)
-      setFirstName(draft.firstName)
-      setLastName(draft.lastName)
-      setProfessionId(draft.professionId)
-      setLinks(applyCreatedOrganisation(draft.links))
-      clearProfessionalFormDraft(professionalId)
-    } else if (createdOrganisationId) {
-      setLinks((current) => applyCreatedOrganisation(current))
-    }
-
-    if (createdOrganisationId) {
-      params.delete("created_organisation_id")
-      const newSearch = params.toString()
-      move.samePage(
-        `${window.location.pathname}${newSearch ? `?${newSearch}` : ""}`,
-      )
-    }
-    // Intentionally run once on mount only — this reads the current URL and
-    // any saved draft a single time when the form first loads.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  useEffect(() => {
     const professional = state.professional
     if (!professional || !onSaved) return
     if (handledSave.current === professional.professionalId) return
     handledSave.current = professional.professionalId
     onSaved(professional)
   }, [onSaved, state.professional])
-
-  useEffect(() => {
-    if (!externalOrganisation) return
-    if (appliedExternalOrg.current === externalOrganisation.organisationId)
-      return
-    appliedExternalOrg.current = externalOrganisation.organisationId
-    setOrganisationOptions((current) =>
-      current.some(
-        (row) => row.organisationId === externalOrganisation.organisationId,
-      )
-        ? current
-        : [...current, externalOrganisation],
-    )
-    setLinks((current) => {
-      const emptyIndex = current.findIndex((link) => !link.organisationId)
-      if (emptyIndex !== -1) {
-        return current.map((link, i) =>
-          i === emptyIndex
-            ? { ...link, organisationId: externalOrganisation.organisationId }
-            : link,
-        )
-      }
-      return [
-        ...current,
-        { ...emptyLink(), organisationId: externalOrganisation.organisationId },
-      ]
-    })
-  }, [externalOrganisation])
 
   useEffect(() => {
     if (!onDirtyChange) return
@@ -246,36 +145,9 @@ export function ProfessionalForm({
     )
   }
 
-  function handleCreateOrganisationClick() {
-    const openRelated = onCreateRelated ?? onCreateOrganisation
-    if (openRelated) {
-      openRelated()
-      return
-    }
-
-    const draft: ProfessionalFormDraft = {
-      title,
-      firstName,
-      lastName,
-      professionId,
-      links,
-    }
-    writeProfessionalFormDraft(professionalId, draft)
-
-    const currentUrl = `${window.location.pathname}${window.location.search}`
-    move.saved(
-      `/contacts/organisations/new?returnTo=${encodeURIComponent(currentUrl)}`,
-    )
-  }
-
   const professionSelectOptions = professions.map((profession) => ({
     value: profession.professionId,
     label: profession.professionName,
-  }))
-
-  const organisationSelectOptions = organisationOptions.map((organisation) => ({
-    value: organisation.organisationId,
-    label: organisation.organisationName,
   }))
 
   return (
@@ -325,25 +197,19 @@ export function ProfessionalForm({
           />
         </SectionCard>
 
-        <SectionCard
-          title="Organisations"
-          corner={
-            <CardCornerButton onClick={handleCreateOrganisationClick}>
-              Create organisation
-            </CardCornerButton>
-          }
-        >
+        <SectionCard title="Organisations">
           <div className="space-y-4">
             {links.map((link, index) => (
               <CardGroup key={link.linkId ?? `new-${index}`}>
-                <SelectField
+                <RecordPicker
                   id={`organisation_${index}`}
+                  type="organisation"
                   label="Organisation"
-                  emptyLabel="Select an organisation"
-                  options={organisationSelectOptions}
                   value={link.organisationId}
+                  chosen={organisations.find((row) => row.id === link.organisationId)}
                   onChange={(next) => updateLink(index, "organisationId", next)}
                   required={links.length === 1}
+                  newName={index === 0 ? newOrganisationName : undefined}
                   hint={
                     index === 0 && organisationHelpText
                       ? organisationHelpText

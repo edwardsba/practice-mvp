@@ -5,15 +5,11 @@ import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 
 import { saveMedicationSupervisionAction } from "@/app/clients/[client_id]/background/actions"
-import { ensureMedicalContactAction } from "@/app/clients/[client_id]/medical-contacts/actions"
-import { ChooseProfessionalPanel } from "@/components/medical-contacts/choose-professional-panel"
+import { PrescriberField } from "@/components/medical-contacts/prescriber-field"
 import { SingleChoiceField } from "@/components/shared/fields"
 import { DetailLine, EmptyValue, ValueButton } from "@/components/shared/details"
 import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
-import { AddButton } from "@/components/shared/buttons"
-import { EmptyLine } from "@/components/shared/messages"
-import { couldNot, emptyList } from "@/lib/ui/message-words"
-import { UserMessage } from "@/lib/ui/user-message"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   formatMedicationSupervisionValue,
   sanitizeMedicationSupervision,
@@ -26,7 +22,6 @@ import type {
   TakingMedicationAnswer,
 } from "@/lib/client-background/types"
 import { PRESCRIBING_DOCTOR_ROLE } from "@/components/medical-contacts/treating-professionals"
-import { formatMedicalContactLabel } from "@/lib/medical-contacts/rules"
 import { isSectionFormDirty, sectionSaveHighlightClass } from "@/lib/ui/section-form-panel"
 import { cn } from "@/lib/utils"
 
@@ -84,8 +79,7 @@ export function MedicationSupervisionRow({
 export function MedicalSupervisionPanel({
   clientId,
   medication: initialMedication,
-  medicalContacts: initialMedicalContacts,
-  professionals,
+  medicalContacts,
   returnFocusRef,
   onSaved,
   onClose,
@@ -93,7 +87,6 @@ export function MedicalSupervisionPanel({
   clientId: string
   medication: MedicationSupervisionRecord
   medicalContacts: ProfessionalOption[]
-  professionals: ProfessionalOption[]
   returnFocusRef?: React.RefObject<HTMLElement | null>
   onSaved?: (medication: MedicationSupervisionRecord) => void
   onClose: () => void
@@ -104,62 +97,10 @@ export function MedicalSupervisionPanel({
     [initialMedication]
   )
   const [draft, setDraft] = useState<MedicationSupervisionRecord>(saved)
-  const [contacts, setContacts] = useState<ProfessionalOption[]>(initialMedicalContacts)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const [addOpen, setAddOpen] = useState(false)
-
   const dirty = isSectionFormDirty(saved, draft)
-
-  // Client's treating professionals, plus the chosen doctor so nothing saved is hidden.
-  const selectableProfessionals = useMemo(() => {
-    const byId = new Map<string, ProfessionalOption>()
-    for (const pro of contacts) byId.set(pro.professionalId, pro)
-    const id = draft.supervisingProfessionalId
-    if (id && !byId.has(id)) {
-      const found = professionals.find((row) => row.professionalId === id)
-      if (found) byId.set(found.professionalId, found)
-    }
-    return [...byId.values()]
-  }, [contacts, draft.supervisingProfessionalId, professionals])
-
-  const availableToAdd = useMemo(() => {
-    const existing = new Set(contacts.map((row) => row.professionalId))
-    return professionals.filter((row) => !existing.has(row.professionalId))
-  }, [contacts, professionals])
-
-  function selectPrescriber(professionalId: string) {
-    setDraft((current) => ({
-      ...current,
-      supervisingProfessionalId: professionalId || null,
-    }))
-  }
-
-  async function handleAddProfessional(professionalId: string) {
-    const result = await ensureMedicalContactAction(clientId, professionalId)
-    if (result.error) {
-      throw new UserMessage(result.error)
-    }
-    const added =
-      professionals.find((row) => row.professionalId === professionalId) ??
-      ({
-        professionalId,
-        title: null,
-        firstName: "Professional",
-        lastName: "",
-        professionName: null,
-      } satisfies ProfessionalOption)
-    setContacts((current) =>
-      current.some((row) => row.professionalId === added.professionalId)
-        ? current
-        : [...current, added]
-    )
-    selectPrescriber(professionalId)
-    setAddOpen(false)
-    router.refresh()
-    return true
-  }
 
   async function handleSave() {
     if (saving) return
@@ -215,24 +156,16 @@ export function MedicalSupervisionPanel({
 
             {draft.takingMedication === "yes" ? (
               <div className="space-y-3 border-l-2 border-muted pl-4">
-                {selectableProfessionals.length === 0 ? (
-                  <EmptyLine>{emptyList("treating professionals")}</EmptyLine>
-                ) : (
-                  <SingleChoiceField
-                    id="med_prescribing_doctor"
-                    label={PRESCRIBING_DOCTOR_ROLE}
-                    value={draft.supervisingProfessionalId ?? ""}
-                    options={selectableProfessionals.map((professional) => ({
-                      value: professional.professionalId,
-                      label: formatMedicalContactLabel(professional),
-                    }))}
-                    onChange={selectPrescriber}
-                  />
-                )}
-
-                <AddButton onClick={() => setAddOpen(true)}>
-                  + Add professional
-                </AddButton>
+                <PrescriberField
+                  id="med_prescribing_doctor"
+                  label={PRESCRIBING_DOCTOR_ROLE}
+                  clientId={clientId}
+                  value={draft.supervisingProfessionalId}
+                  medicalContacts={medicalContacts}
+                  onChange={(supervisingProfessionalId) =>
+                    setDraft((current) => ({ ...current, supervisingProfessionalId }))
+                  }
+                />
               </div>
             ) : null}
 
@@ -241,13 +174,6 @@ export function MedicalSupervisionPanel({
         document.body
       )}
 
-      <ChooseProfessionalPanel
-        open={addOpen}
-        title="Add professional"
-        professionals={availableToAdd}
-        onChosen={(professionalId) => handleAddProfessional(professionalId)}
-        onClose={() => setAddOpen(false)}
-      />
     </>
   )
 }

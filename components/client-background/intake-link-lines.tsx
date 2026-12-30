@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { ActionWithMessage } from "@/components/shared/messages"
@@ -21,7 +21,7 @@ import {
   dismissIntakeLinkAction,
   linkIntakeItemAction,
   loadIntakeLinkStateAction,
-  searchIntakeLinkCandidatesAction,
+  rankIntakeLinkMatchesAction,
   undoIntakeLinkAction,
 } from "@/lib/actions/intake-link"
 import {
@@ -115,18 +115,10 @@ export function IntakeLinkLines({
     return true
   }
 
-  const search = useCallback(
-    async (query: string) => {
-      if (!openItem) return []
-      const result = await searchIntakeLinkCandidatesAction({
-        clientId,
-        item: openItem.item,
-        query,
-      })
-      return result.candidates
-    },
-    [clientId, openItem]
-  )
+  const first = useCallback(async () => {
+    if (!openItem) return { ids: [] }
+    return rankIntakeLinkMatchesAction({ clientId, item: openItem.item })
+  }, [clientId, openItem])
 
   const prefill = useCallback(async () => {
     if (!openItem) return null
@@ -135,7 +127,7 @@ export function IntakeLinkLines({
         getProfessions(practiceId),
         getProfessionalOrganisations(practiceId),
       ])
-      return buildProfessionalIntakePrefill({
+      const prefill = buildProfessionalIntakePrefill({
         firstName: openItem.firstName,
         lastName: openItem.lastName,
         title: openItem.title,
@@ -147,16 +139,11 @@ export function IntakeLinkLines({
           organisationName: row.organisationName,
         })),
       })
+      // Their clinic, ready to add if it is not on the list yet.
+      return { ...prefill, organisationName: openItem.clinic.trim() }
     }
     return buildOrganisationIntakePrefill(openItem.name)
   }, [openItem, practiceId])
-
-  const relatedPrefill = useMemo(
-    () => ({
-      organisationName: openItem?.clinic.trim() || "",
-    }),
-    [openItem]
-  )
 
   async function onChosen(id: string) {
     if (!openItem) return false
@@ -262,14 +249,12 @@ export function IntakeLinkLines({
       {openItem ? (
         <RecordPanel
           key={openItem.fieldKey}
-          open
           mode="choose"
-          practiceId={practiceId}
           recordType={
             openItem.kind === "professional" ? "professional" : "organisation"
           }
           title={`Link: ${openItem.name} (${openItem.role})`}
-          search={search}
+          first={first}
           extra={
             openItem.item === "insurer" ? (
               <SingleChoiceField
@@ -289,7 +274,6 @@ export function IntakeLinkLines({
           }
           beforeAdd={beforeAdd}
           prefill={prefill}
-          relatedPrefill={relatedPrefill}
           error={error}
           onChosen={onChosen}
           onClose={onClose}

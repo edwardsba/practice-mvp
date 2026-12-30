@@ -125,6 +125,8 @@ const LOOK_OWNERS = new Set([
   "components/shared/date-fields/date-field.tsx",
   "components/shared/date-fields/date-picker.tsx",
   "components/shared/date-fields/month-grid.tsx",
+  "components/shared/record-picker/record-picker.tsx",
+  "components/shared/record-panel/record-panel.tsx",
   LOOK_FILE,
 ])
 

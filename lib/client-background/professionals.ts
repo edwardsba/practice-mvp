@@ -16,7 +16,10 @@ export type OrganisationOption = {
   organisationName: string
 }
 
-function professionalName(professional: ProfessionalOption): string {
+/** "Dr Jane Smith" */
+export function professionalName(
+  professional: Pick<ProfessionalOption, "title" | "firstName" | "lastName">
+): string {
   return [professional.title?.trim(), professional.firstName.trim(), professional.lastName.trim()]
     .filter(Boolean)
     .join(" ")

@@ -950,7 +950,6 @@ export function HistoryTreeSection({
                       dateOfBirth={dateOfBirth}
                       clientId={clientId}
                       medicalContacts={medicalContacts}
-                      professionals={professionals}
                       onKindChange={setSmartKind}
                       onTreatmentTypeChange={setTreatmentType}
                       onChange={setDraft}
@@ -969,7 +968,6 @@ export function HistoryTreeSection({
                       events={shown}
                       clientId={clientId}
                       medicalContacts={medicalContacts}
-                      professionals={professionals}
                       onChange={setDraft}
                       lockContext
                     />

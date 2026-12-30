@@ -178,7 +178,6 @@ async function main() {
     <SidePanel title="Edit appointment" onDismiss={() => {}}>
       <AppointmentForm
         action={async () => ({})}
-        clients={[{ clientId: "c1", firstName: "Lee", preferredName: null, lastName: "Ng" }]}
         practiceId="p1"
         availabilityBlocks={[]}
         practiceMemberships={[]}
@@ -227,15 +226,6 @@ async function main() {
             lastName: "Lee",
             professionName: null,
           },
-        },
-      ]}
-      professionals={[
-        {
-          professionalId: "pro-1",
-          title: null,
-          firstName: "Sam",
-          lastName: "Lee",
-          professionName: null,
         },
       ]}
     />,

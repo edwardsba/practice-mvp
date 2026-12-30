@@ -15,32 +15,21 @@ import {
   TextField,
 } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
+import { RecordPicker } from "@/components/shared/record-picker/record-picker"
 import { SectionCard } from "@/components/shared/section-card"
 import {
   isInsurerClaim,
   isMedicareClaim,
   isNdisClaim,
 } from "@/lib/funding/format"
+import type { PickerRow } from "@/lib/pickers/search"
 import { safeReturnTo } from "@/lib/navigation/safe-return-to"
-import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { SaveForm } from "@/components/shared/save-form"
-
-type ClientOption = {
-  clientId: string
-  firstName: string
-  preferredName: string | null
-  lastName: string
-}
 
 type ClaimTypeOption = {
   claimTypeId: string
   claimTypeName: string
   code: string | null
-}
-
-type OrganisationOption = {
-  organisationId: string
-  organisationName: string
 }
 
 type ClaimInitialValues = {
@@ -58,17 +47,19 @@ type ClaimInitialValues = {
 }
 
 export function ClaimForm({
-  clients,
+  client = null,
   claimTypes,
-  organisations,
+  organisation = null,
   initialValues,
   cancelHref,
   returnTo,
   lockClient = false,
 }: {
-  clients: ClientOption[]
+  /** Who the claim is already for, so the box can say so. */
+  client?: PickerRow | null
   claimTypes: ClaimTypeOption[]
-  organisations: OrganisationOption[]
+  /** The plan manager or insurer already on the claim. */
+  organisation?: PickerRow | null
   initialValues?: ClaimInitialValues
   cancelHref: string
   returnTo?: string
@@ -121,36 +112,22 @@ export function ClaimForm({
   return (
     <SectionCard title={<>{initialValues?.claimId ? "Edit claim" : "Add claim"}</>}>
 <SaveForm action={formAction} className="space-y-4">
-          {clientLocked && initialValues?.clientId ? (
-            <input
-              type="hidden"
-              name="client_id"
-              value={initialValues.clientId}
-            />
-          ) : null}
           <input
             type="hidden"
             name="claim_type_id"
             value={selectedClaimTypeId}
           />
 
-          <SelectField
+          <RecordPicker
             id="client_id"
+            type="client"
             label="Client"
-            name={clientLocked ? undefined : "client_id"}
-            required={!clientLocked}
+            name="client_id"
+            required
+            locked={clientLocked}
             defaultValue={initialValues?.clientId ?? ""}
-            disabled={clientLocked}
-          >
-            <option value="" disabled>
-              Select a client
-            </option>
-            {clients.map((client) => (
-              <option key={client.clientId} value={client.clientId}>
-                {clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}
-              </option>
-            ))}
-          </SelectField>
+            chosen={client}
+          />
 
           <SelectField
             id="claim_type_id"
@@ -194,16 +171,13 @@ export function ClaimForm({
                 ]}
               />
               {planManagement === "plan_managed" ? (
-                <SelectField
+                <RecordPicker
                   id="insurance_organisation_id"
+                  type="organisation"
                   label="Plan manager"
                   name="insurance_organisation_id"
                   defaultValue={initialValues?.insuranceOrganisationId ?? ""}
-                  emptyLabel="Select organisation"
-                  options={organisations.map((org) => ({
-                    value: org.organisationId,
-                    label: org.organisationName,
-                  }))}
+                  chosen={organisation}
                 />
               ) : null}
             </>
@@ -211,16 +185,13 @@ export function ClaimForm({
 
           {showInsurance ? (
             <>
-              <SelectField
+              <RecordPicker
                 id="insurance_organisation_id"
+                type="organisation"
                 label="Insurance organisation"
                 name="insurance_organisation_id"
                 defaultValue={initialValues?.insuranceOrganisationId ?? ""}
-                emptyLabel="Select organisation"
-                options={organisations.map((org) => ({
-                  value: org.organisationId,
-                  label: org.organisationName,
-                }))}
+                chosen={organisation}
               />
               <TextField
                 id="insurance_reference_number"

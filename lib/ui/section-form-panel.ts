@@ -1,4 +1,3 @@
-import { discardChangesCopy } from "@/components/ui/confirm-dialog"
 import { statusColours } from "@/lib/ui/status-colours"
 
 /** How long a section stays softly highlighted after Save in a section form (FM-13). */
@@ -37,23 +36,6 @@ function deepEqual(a: unknown, b: unknown): boolean {
 /** True when any draft field differs from the saved snapshot (FM-8, FM-13). */
 export function isSectionFormDirty<T>(saved: T, draft: T): boolean {
   return !deepEqual(saved, draft)
-}
-
-/** Standard "Discard changes?" copy for section forms (FM-13, PN-5). */
-export function discardSectionFormCopy(formTitle: string): {
-  title: string
-  description: string
-  cancelLabel: string
-  confirmLabel: string
-} {
-  const name = formTitle.trim() || "this form"
-  const copy = discardChangesCopy()
-  return {
-    title: copy.title,
-    description: `Your changes to ${name} won't be saved.`,
-    cancelLabel: copy.cancelLabel,
-    confirmLabel: copy.confirmLabel,
-  }
 }
 
 /**

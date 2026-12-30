@@ -5,13 +5,8 @@ import { OrganisationForm } from "@/components/contacts/organisation-form"
 import { saveProfessionalOrganisationAction } from "@/lib/actions/contacts"
 import { requirePractitionerContext } from "@/lib/auth"
 
-export default async function NewOrganisationPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ returnTo?: string }>
-}) {
+export default async function NewOrganisationPage() {
   const context = await requirePractitionerContext()
-  const { returnTo } = await searchParams
 
   return (
     <AppShell>
@@ -25,9 +20,8 @@ export default async function NewOrganisationPage({
             null,
             context.practiceId,
             undefined,
-            returnTo ?? null,
           )}
-          cancelHref={returnTo ?? "/contacts/organisations"}
+          cancelHref="/contacts/organisations"
         />
       </PageBody>
     </AppShell>

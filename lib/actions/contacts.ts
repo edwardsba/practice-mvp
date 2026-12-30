@@ -577,7 +577,6 @@ export async function upsertProfessional(
 export async function saveProfessionalOrganisationAction(
   practiceId: string,
   organisationId: string | undefined,
-  returnTo: string | null,
   _prevState: ContactsFormState,
   formData: FormData
 ): Promise<ContactsFormState> {
@@ -643,18 +642,12 @@ export async function saveProfessionalOrganisationAction(
     return { organisation }
   }
 
-  if (returnTo) {
-    const separator = returnTo.includes("?") ? "&" : "?"
-    redirect(`${returnTo}${separator}created_organisation_id=${savedOrganisationId}`)
-  }
-
   redirect(`/contacts/organisations/${savedOrganisationId}`)
 }
 
 export async function saveProfessionalAction(
   practiceId: string,
   professionalId: string | undefined,
-  returnTo: string | null,
   _prevState: ContactsFormState,
   formData: FormData
 ): Promise<ContactsFormState> {
@@ -703,11 +696,6 @@ export async function saveProfessionalAction(
       .limit(1)
     if (!professional) return { error: couldNot("save", "the professional") }
     return { professional }
-  }
-
-  if (returnTo) {
-    const separator = returnTo.includes("?") ? "&" : "?"
-    redirect(`${returnTo}${separator}created_referrer_id=${savedProfessionalId}`)
   }
 
   redirect(`/contacts/professionals/${savedProfessionalId}`)

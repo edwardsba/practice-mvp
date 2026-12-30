@@ -172,7 +172,6 @@ export function NewEventForm({
   dateOfBirth,
   clientId,
   medicalContacts,
-  professionals,
   onKindChange,
   onTreatmentTypeChange,
   onChange,
@@ -184,7 +183,6 @@ export function NewEventForm({
   dateOfBirth: string | null
   clientId: string
   medicalContacts: ProfessionalOption[]
-  professionals: ProfessionalOption[]
   onKindChange: (kind: SmartEventKind) => void
   onTreatmentTypeChange: (value: TreatmentTypeChoice | "") => void
   onChange: (event: EventRecord) => void
@@ -306,12 +304,8 @@ export function NewEventForm({
           value={draft.prescriberProfessionalId}
           freeTextFallback={draft.prescriberName}
           medicalContacts={medicalContacts}
-          professionals={professionals}
           onChange={(prescriberProfessionalId) =>
-            patch({
-              prescriberProfessionalId,
-              prescriberName: "",
-            })
+            patch({ prescriberProfessionalId, prescriberName: "" })
           }
         />
       ) : null}

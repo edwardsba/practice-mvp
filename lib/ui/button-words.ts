@@ -37,7 +37,7 @@ export const SAVE_PHRASES = [
 ] as const
 
 /** Add / New / Create phrases that are not the add kind. */
-export const ADD_WORD_EXCEPTIONS = [ADD_AND_SELECT, "+ Add", "Create new practice", "Create practice", "Create report", "Create appointment", "Create crisis plan", "Create organisation", "Create ›"] as const
+export const ADD_WORD_EXCEPTIONS = [ADD_AND_SELECT, "+ Add", "Create new practice", "Create practice", "Create report", "Create appointment", "Create crisis plan", "Create ›"] as const
 
 export function addWords(thing: string): string {
   const name = thing.trim().replace(/^\+\s*/, "").replace(/^(Add|New|Create)\s+/i, "")

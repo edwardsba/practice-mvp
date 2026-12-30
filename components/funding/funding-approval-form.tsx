@@ -10,8 +10,7 @@ import {
   upsertFundingApproval,
   type FundingFormState,
 } from "@/lib/actions/funding"
-import { RecordPanel } from "@/components/shared/record-panel/record-panel"
-import { getProfessionalById } from "@/lib/actions/contacts"
+import { RecordPicker } from "@/components/shared/record-picker/record-picker"
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import {
   SingleChoiceField,
@@ -39,6 +38,7 @@ import {
   REFERRAL_SOURCES,
   type ReferralSource,
 } from "@/lib/funding/referral"
+import type { PickerRow } from "@/lib/pickers/search"
 import { safeReturnTo } from "@/lib/navigation/safe-return-to"
 import {
   ADDABLE_RELATIONSHIP_GROUPS,
@@ -56,15 +56,7 @@ import {
   isMedicareClaim,
 } from "@/lib/funding/format"
 import { cn } from "@/lib/utils"
-import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { SaveForm } from "@/components/shared/save-form"
-
-type ClientOption = {
-  clientId: string
-  firstName: string
-  preferredName: string | null
-  lastName: string
-}
 
 type ApprovalTypeOption = {
   fundingApprovalTypeId: string
@@ -84,31 +76,12 @@ type ClaimOption = {
   startDate?: string | null
 }
 
-type ReferrerOption = {
-  professionalId: string
-  title?: string | null
-  firstName: string
-  lastName: string
-  professionName?: string | null
-  organisationName: string | null
-}
-
 type RelationshipOption = {
   relationshipRecordId: string
   givenName: string
   relationshipToClient: string
   blockRole?: string | null
   blockRoleType?: string | null
-}
-
-type ProfessionOption = {
-  professionId: string
-  professionName: string
-}
-
-type OrganisationOption = {
-  organisationId: string
-  organisationName: string
 }
 
 type LinkedAppointment = {
@@ -137,11 +110,9 @@ export type FundingApprovalFormInitialValues = {
 }
 
 export function FundingApprovalForm({
-  practiceId,
-  clients,
   approvalTypes,
   claims,
-  referrers,
+  referrer = null,
   relationships: initialRelationships = [],
   privateClaimTypeId = null,
   initialValues,
@@ -157,14 +128,11 @@ export function FundingApprovalForm({
   onErrorChange,
   onPersonCreated,
 }: {
-  practiceId: string
-  clients: ClientOption[]
   approvalTypes: ApprovalTypeOption[]
   claims: ClaimOption[]
-  referrers: ReferrerOption[]
+  /** Who referred them, so the box can say so. */
+  referrer?: PickerRow | null
   relationships?: RelationshipOption[]
-  professions?: ProfessionOption[]
-  organisations?: OrganisationOption[]
   privateClaimTypeId?: string | null
   initialValues?: FundingApprovalFormInitialValues
   /** Query/default kind for new forms (`referral` | `approval`). */
@@ -239,8 +207,6 @@ export function FundingApprovalForm({
   const [relationshipOptions, setRelationshipOptions] = useState(
     initialRelationships
   )
-  const [referrerOptions, setReferrerOptions] = useState(referrers)
-  const [addingProfessional, setAddingProfessional] = useState(false)
   const [addingPerson, setAddingPerson] = useState(false)
   const [newPersonName, setNewPersonName] = useState("")
   const [newPersonRole, setNewPersonRole] = useState<RelationshipToClient | "">(
@@ -253,10 +219,6 @@ export function FundingApprovalForm({
   useEffect(() => {
     setRelationshipOptions(initialRelationships)
   }, [initialRelationships])
-
-  useEffect(() => {
-    setReferrerOptions(referrers)
-  }, [referrers])
 
   const selectedType = useMemo(
     () =>
@@ -338,15 +300,9 @@ export function FundingApprovalForm({
       setClaimId(createdClaimId)
     }
 
-    const createdReferrerId = params.get("created_referrer_id")
-    if (createdReferrerId) {
-      setReferrerId(createdReferrerId)
-    }
-
-    if (createdClaimId || createdReferrerId) {
+    if (createdClaimId) {
       const cleanParams = new URLSearchParams(window.location.search)
       cleanParams.delete("created_claim_id")
-      cleanParams.delete("created_referrer_id")
       const cleanUrl = `${window.location.pathname}${cleanParams.toString() ? `?${cleanParams.toString()}` : ""}`
       window.history.replaceState({}, "", cleanUrl)
     }
@@ -549,8 +505,9 @@ export function FundingApprovalForm({
       {hideClientField ? (
         <input type="hidden" name="client_id" value={clientId} />
       ) : (
-        <SelectField
+        <RecordPicker
           id="client_id"
+          type="client"
           label="Client"
           name="client_id"
           required
@@ -559,16 +516,7 @@ export function FundingApprovalForm({
             setClientId(value)
             setClaimId("")
           }}
-        >
-          <option value="" disabled>
-            Select a client
-          </option>
-          {clients.map((client) => (
-            <option key={client.clientId} value={client.clientId}>
-              {clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}
-            </option>
-          ))}
-        </SelectField>
+        />
       )}
 
       <div className={cn("grid gap-4", !isReferral && "sm:grid-cols-2")}>
@@ -638,52 +586,28 @@ export function FundingApprovalForm({
       <fieldset className="space-y-4">
         <legend className="sr-only">Referral</legend>
 
-        <div>
-          <SelectField
-            id="referrer_id"
-            label="Referrer"
-            name="referrer_id"
-            required={isMedicare}
-            requiredMark={isMedicare}
-            value={referrerId}
-            onChange={(value) => {
-              setReferrerId(value)
-              if (value) {
-                setReferralSource("")
-                setReferrerRelationshipId("")
-                setReferrerOther("")
-              }
-            }}
-            emptyLabel="Select referrer"
-            hint={
-              isMedicare
-                ? "Required for Medicare claims."
-                : "Leave blank for self, family or friend referrals."
+        <RecordPicker
+          id="referrer_id"
+          type="professional"
+          label="Referrer"
+          name="referrer_id"
+          required={isMedicare}
+          value={referrerId}
+          chosen={referrer}
+          onChange={(value) => {
+            setReferrerId(value)
+            if (value) {
+              setReferralSource("")
+              setReferrerRelationshipId("")
+              setReferrerOther("")
             }
-            options={referrerOptions.map((referrer) => {
-              const name = [
-                referrer.title?.trim(),
-                referrer.firstName.trim(),
-                referrer.lastName.trim(),
-              ]
-                .filter(Boolean)
-                .join(" ")
-              const detail =
-                referrer.professionName?.trim() ||
-                referrer.organisationName?.trim() ||
-                ""
-              return {
-                value: referrer.professionalId,
-                label: `${name}${detail ? ` — ${detail}` : ""}`,
-              }
-            })}
-            action={
-              <AddButton onClick={() => setAddingProfessional(true)}>
-                + Add professional
-              </AddButton>
-            }
-          />
-        </div>
+          }}
+          hint={
+            isMedicare
+              ? "Required for Medicare claims."
+              : "Leave blank for self, family or friend referrals."
+          }
+        />
 
         {showReferralSource ? (
           <>
@@ -953,41 +877,6 @@ export function FundingApprovalForm({
       />
       )}
 
-      {addingProfessional ? (
-        <RecordPanel
-          open
-          mode="add"
-          practiceId={practiceId}
-          recordType="professional"
-          onSavedRecord={(id) => {
-            void getProfessionalById(id).then((loaded) => {
-              if (!loaded) return
-              const professional = loaded.professional
-              setReferrerOptions((current) => {
-                if (current.some((item) => item.professionalId === professional.professionalId)) {
-                  return current
-                }
-                return [
-                  ...current,
-                  {
-                    professionalId: professional.professionalId,
-                    title: professional.title,
-                    firstName: professional.firstName,
-                    lastName: professional.lastName,
-                    professionName: professional.professionName,
-                    organisationName: null,
-                  },
-                ]
-              })
-              setReferrerId(professional.professionalId)
-              setReferralSource("")
-              setReferrerRelationshipId("")
-              setReferrerOther("")
-            })
-          }}
-          onClose={() => setAddingProfessional(false)}
-        />
-      ) : null}
     </SaveForm>
     <ConfirmDialog
       open={clearFundingOpen}

@@ -1,11 +1,10 @@
 "use client"
 
 /**
- * Shared record panel process (PN-2): choose, form, details, and one nested panel.
+ * Shared record panel process (PN-2): choose, form and details, one step at a time.
  */
 
-import { couldNot, working } from "@/lib/ui/message-words"
-import { StatusLine } from "@/components/shared/messages"
+import { Check } from "lucide-react"
 import {
   useCallback,
   useEffect,
@@ -13,78 +12,79 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react"
 
+import { AddButton } from "@/components/shared/buttons"
+import { SearchField } from "@/components/shared/fields"
+import { EmptyLine, StatusLine } from "@/components/shared/messages"
 import {
-  reduceRecordPanel,
-  initialRecordPanelState,
-  shouldLoadPrimaryForm,
-  shouldLoadRelatedForm,
   applyRecordDeleted,
+  initialRecordPanelState,
+  reduceRecordPanel,
+  shouldLoadForm,
   type RecordDetailsFlags,
-  type RecordPanelEvent,
-  type RecordPanelMode,
 } from "@/components/shared/record-panel/record-panel-state"
 import { RECORD_TYPE_META } from "@/components/shared/record-panel/record-type-meta"
 import {
   recordTypeEntry,
   type RecordTypeId,
 } from "@/components/shared/record-panel/record-types"
-import { AddButton } from "@/components/shared/buttons"
 import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
-import { SearchField } from "@/components/shared/fields"
+import { listPickerRows } from "@/lib/pickers/actions"
+import {
+  PICKER_SHOWN,
+  matchesSearch,
+  prefillFromSearch,
+  type PickerRow,
+  type PickerType,
+} from "@/lib/pickers/search"
+import { fieldPickerRowLook } from "@/lib/ui/field-look"
+import { couldNot, noneMatch, working } from "@/lib/ui/message-words"
 import { messageForUser } from "@/lib/ui/user-message"
-
-export type RecordPanelCandidate = {
-  id: string
-  label: string
-  bestMatch: boolean
-}
 
 export type RecordPanelPrefill = unknown | (() => unknown | Promise<unknown>)
 
+/** Who comes before everyone else in the list, in this order. */
+export type PickerFirst = {
+  ids: readonly string[]
+  /** A heading over them. Everyone else then sits under "Everyone else". */
+  title?: string
+  /** Marked "Best match". Never chosen automatically. */
+  bestId?: string | null
+}
+
 type SharedProps = {
-  open: boolean
-  practiceId: string
-  recordType: RecordTypeId
   prefill?: RecordPanelPrefill
-  relatedPrefill?: unknown
-  onChosen?: (id: string) => boolean | Promise<boolean>
   onClose: () => void
   onDeleted?: (id: string) => void
-  onSavedRecord?: (id: string) => void
   error?: string | null
+  /** What focus goes back to. A phone doesn't focus a button that is tapped. */
+  returnFocusRef?: RefObject<HTMLElement | null>
 }
 
 export type RecordPanelChooseProps = SharedProps & {
   mode: "choose"
+  recordType: PickerType
   title: string
-  search: (query: string) => Promise<RecordPanelCandidate[]>
+  chosenId?: string
+  first?: PickerFirst | (() => Promise<PickerFirst>)
+  excludeIds?: readonly string[]
+  /** A new record starts with this name when nothing was searched for. */
+  newName?: string
   extra?: ReactNode
   /** Return an error string to stay on the choosing step (e.g. insurer kind). */
   beforeAdd?: () => string | null
+  /** Return false, or throw, to stay on the list. */
   onChosen: (id: string) => boolean | Promise<boolean>
 }
 
-export type RecordPanelAddProps = SharedProps & {
-  mode: "add"
-}
+export type RecordPanelRecordProps = SharedProps & {
+  practiceId: string
+  recordType: RecordTypeId
+} & ({ mode: "add" } | { mode: "view" | "edit"; id: string })
 
-export type RecordPanelViewProps = SharedProps & {
-  mode: "view"
-  id: string
-}
-
-export type RecordPanelEditProps = SharedProps & {
-  mode: "edit"
-  id: string
-}
-
-export type RecordPanelProps =
-  | RecordPanelChooseProps
-  | RecordPanelAddProps
-  | RecordPanelViewProps
-  | RecordPanelEditProps
+export type RecordPanelProps = RecordPanelChooseProps | RecordPanelRecordProps
 
 async function resolvePrefill(prefill: RecordPanelPrefill | undefined) {
   if (typeof prefill === "function") {
@@ -93,447 +93,344 @@ async function resolvePrefill(prefill: RecordPanelPrefill | undefined) {
   return prefill ?? null
 }
 
-function openingId(props: RecordPanelProps): string | undefined {
-  if (props.mode === "view" || props.mode === "edit") return props.id
-  return undefined
-}
+type Choices = { practiceId: string; rows: PickerRow[]; first: PickerFirst }
+
+const NOBODY_FIRST: PickerFirst = { ids: [] }
 
 export function RecordPanel(props: RecordPanelProps) {
-  if (!props.open) return null
-  return <RecordPanelOpen {...props} />
-}
-
-function RecordPanelOpen(props: RecordPanelProps) {
-  const { open, practiceId, recordType, onClose } = props
-  const [state, dispatch] = useReducer(
-    (
-      current: ReturnType<typeof initialRecordPanelState>,
-      event: RecordPanelEvent
-    ) => reduceRecordPanel(current, event),
-    undefined,
-    () =>
-      initialRecordPanelState(
-        recordType,
-        props.mode as RecordPanelMode,
-        openingId(props)
-      )
+  const { recordType, onClose } = props
+  const choosing = props.mode === "choose" ? props : null
+  const [state, dispatch] = useReducer(reduceRecordPanel, undefined, () =>
+    initialRecordPanelState(
+      props.mode,
+      props.mode === "view" || props.mode === "edit" ? props.id : undefined
+    )
   )
   const [query, setQuery] = useState("")
-  const [candidates, setCandidates] = useState<RecordPanelCandidate[]>([])
+  const [choices, setChoices] = useState<Choices | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
   const [formLoad, setFormLoad] = useState<{
     prefill: unknown
     context: unknown
   } | null>(null)
-  const [relatedFormLoad, setRelatedFormLoad] = useState<{
-    prefill: unknown
-    context: unknown
-  } | null>(null)
-  const [primaryLoaded, setPrimaryLoaded] = useState<{
-    id: string
-    data: unknown
-  } | null>(null)
-  const [relatedLoaded, setRelatedLoaded] = useState<{
-    id: string
-    data: unknown
-  } | null>(null)
-  const searchGen = useRef(0)
+  const [loaded, setLoaded] = useState<{ id: string; data: unknown } | null>(null)
   const chosenLock = useRef(false)
-  const onChosenRef = useRef(props.onChosen)
-  const onCloseRef = useRef(onClose)
-
-  useEffect(() => {
-    onChosenRef.current = props.onChosen
-    onCloseRef.current = onClose
-  }, [props.onChosen, onClose])
 
   const entry = recordTypeEntry(recordType)
-  const relatedType = entry.relatedType
-  const relatedEntry = relatedType ? recordTypeEntry(relatedType) : null
-  const search = props.mode === "choose" ? props.search : null
-  const prefillRef = useRef(props.prefill)
-  const relatedPrefillRef = useRef(props.relatedPrefill)
-  const primaryFormOpen = shouldLoadPrimaryForm(state)
-  const relatedFormOpen = shouldLoadRelatedForm(state)
-  const editingId = state.primary.recordId
+  const formOpen = shouldLoadForm(state)
+  const practiceId = props.mode === "choose" ? (choices?.practiceId ?? "") : props.practiceId
+  const { step, recordId } = state
 
+  const latest = useRef({ props, query })
   useEffect(() => {
-    prefillRef.current = props.prefill
-    relatedPrefillRef.current = props.relatedPrefill
-  }, [props.prefill, props.relatedPrefill])
+    latest.current = { props, query }
+  })
 
+  // Asked for again each time the list is shown, so someone just added is in it.
   useEffect(() => {
-    if (!open || !search || state.primary.step !== "choose") return
-    const gen = ++searchGen.current
-    void search(query).then((rows) => {
-      if (searchGen.current === gen) setCandidates(rows)
-    })
-  }, [open, search, query, state.primary.step])
-
-  useEffect(() => {
-    if (!primaryFormOpen) return
+    const now = latest.current.props
+    if (step !== "choose" || now.mode !== "choose") return
     let cancelled = false
     void Promise.all([
-      resolvePrefill(prefillRef.current),
-      entry.loadFormContext(practiceId),
-      editingId ? entry.load(editingId) : Promise.resolve(null),
-    ]).then(([nextPrefill, context, loaded]) => {
-      if (cancelled) return
-      const appointmentLoaded =
-        recordType === "appointment" && loaded && typeof loaded === "object"
-          ? (loaded as { appointment?: unknown }).appointment
-          : null
-      setFormLoad({
-        prefill: nextPrefill,
-        context:
-          appointmentLoaded && context && typeof context === "object"
-            ? { ...(context as object), appointment: appointmentLoaded }
-            : context,
+      listPickerRows(now.recordType),
+      typeof now.first === "function" ? now.first() : (now.first ?? NOBODY_FIRST),
+    ])
+      .then(([{ practiceId: listPracticeId, rows }, first]) => {
+        if (!cancelled) setChoices({ practiceId: listPracticeId, rows, first })
       })
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [primaryFormOpen, practiceId, entry, editingId, recordType])
-
-  useEffect(() => {
-    if (!relatedFormOpen || !relatedEntry) return
-    let cancelled = false
-    void relatedEntry.loadFormContext(practiceId).then((context) => {
-      if (cancelled) return
-      setRelatedFormLoad({
-        prefill: relatedPrefillRef.current ?? null,
-        context,
+      .catch((caught: unknown) => {
+        if (!cancelled) setLocalError(messageForUser(caught, couldNot("load", "the list")))
       })
-    })
     return () => {
       cancelled = true
     }
-  }, [relatedFormOpen, practiceId, relatedEntry])
+  }, [step])
 
   useEffect(() => {
-    if (!open || state.primary.step !== "details" || !state.primary.recordId) {
-      return
-    }
-    const id = state.primary.recordId
+    if (!formOpen) return
+    const { props: now, query: typed } = latest.current
     let cancelled = false
-    void entry.load(id).then((data) => {
-      if (!cancelled) setPrimaryLoaded({ id, data })
+    void Promise.all([
+      now.mode === "choose" && now.prefill === undefined
+        ? prefillFromSearch(now.recordType, typed.trim() || (now.newName ?? ""))
+        : resolvePrefill(now.prefill),
+      entry.loadFormContext(practiceId, recordId),
+    ]).then(([prefill, context]) => {
+      if (!cancelled) setFormLoad({ prefill, context })
     })
     return () => {
       cancelled = true
     }
-  }, [open, state.primary.step, state.primary.recordId, entry])
+  }, [formOpen, practiceId, entry, recordId])
 
   useEffect(() => {
-    if (
-      !open ||
-      !state.secondary ||
-      state.secondary.step !== "details" ||
-      !state.secondary.recordId ||
-      !relatedEntry
-    ) {
-      return
-    }
-    const id = state.secondary.recordId
+    if (step !== "details" || !recordId) return
     let cancelled = false
-    void relatedEntry.load(id).then((data) => {
-      if (!cancelled) setRelatedLoaded({ id, data })
+    void entry.load(recordId).then((data) => {
+      if (!cancelled) setLoaded({ id: recordId, data })
     })
     return () => {
       cancelled = true
     }
-  }, [open, state.secondary, relatedEntry])
+  }, [step, recordId, entry])
 
   useEffect(() => {
-    if (!open) return
-    if (!state.open) onCloseRef.current()
-  }, [open, state.open])
+    if (!state.open) latest.current.props.onClose()
+  }, [state.open])
 
   useEffect(() => {
     const id = state.pendingChosenId
-    if (!id || chosenLock.current) return
-    const onChosen = onChosenRef.current
-    if (!onChosen) {
-      dispatch({ type: "chosen-result", accepted: true })
-      return
-    }
+    const now = latest.current.props
+    if (!id || now.mode !== "choose" || chosenLock.current) return
     chosenLock.current = true
-    void Promise.resolve(onChosen(id))
-      .then((accepted) => {
-        dispatch({ type: "chosen-result", accepted })
-      })
+    setLocalError(null)
+    // Inside a promise, so something thrown straight away is caught too.
+    void Promise.resolve()
+      .then(() => now.onChosen(id))
+      .then((accepted) => dispatch({ type: "chosen-result", accepted }))
       .catch((caught: unknown) => {
         dispatch({ type: "chosen-result", accepted: false })
-        setLocalError(
-          messageForUser(caught, couldNot("save"))
-        )
+        setLocalError(messageForUser(caught, couldNot("save")))
       })
       .finally(() => {
         chosenLock.current = false
       })
   }, [state.pendingChosenId])
 
-  const markPrimaryDirty = useCallback((dirty: boolean) => {
-    dispatch({ type: "set-dirty", dirty, level: 1 })
+  const markDirty = useCallback((dirty: boolean) => {
+    dispatch({ type: "set-dirty", dirty })
   }, [])
-  const markRelatedDirty = useCallback((dirty: boolean) => {
-    dispatch({ type: "set-dirty", dirty, level: 2 })
-  }, [])
-  const cancelPrimaryForm = useCallback(() => {
-    dispatch({ type: "cancel-form" })
-  }, [])
-  const dismissRelated = useCallback(() => {
-    dispatch({ type: "dismiss-related" })
-  }, [])
-  const savePrimary = useCallback(
-    (saved: {
-      id: string
-      title: string
-      details?: RecordDetailsFlags
-      firstName?: string
-      preferredName?: string | null
-      lastName?: string
-    }) => {
-      dispatch({
-        type: "save",
-        id: saved.id,
-        title: saved.title,
-        details: saved.details,
-      })
-      props.onSavedRecord?.(saved.id)
-    },
-    [props]
-  )
-  const saveRelated = useCallback(
-    (saved: {
-      id: string
-      title: string
-      firstName?: string
-      preferredName?: string | null
-      lastName?: string
-    }) => {
-      dispatch({
-        type: "related-save",
-        id: saved.id,
-        title: saved.title,
-        firstName: saved.firstName,
-        preferredName: saved.preferredName,
-        lastName: saved.lastName,
-      })
+  const leave = useCallback(() => dispatch({ type: "leave" }), [])
+  const save = useCallback(
+    (saved: { id: string; title: string; details?: RecordDetailsFlags }) => {
+      dispatch({ type: "save", ...saved })
     },
     []
   )
-  const openRelated = useCallback(() => {
-    if (!relatedType) return
-    setRelatedFormLoad(null)
-    dispatch({ type: "open-related", recordType: relatedType })
-  }, [relatedType])
   const startEdit = useCallback(() => {
     setFormLoad(null)
     dispatch({ type: "edit" })
   }, [])
+  const { onDeleted } = props
   const closeAfterDelete = useCallback(() => {
-    const deletedId = state.primary.recordId
-    if (!deletedId) {
-      dispatch({ type: "request-close" })
-      return
-    }
-    applyRecordDeleted(deletedId, props.onDeleted, () => {
-      dispatch({ type: "request-close" })
-    })
-  }, [props.onDeleted, state.primary.recordId])
+    const close = () => dispatch({ type: "close" })
+    if (recordId) applyRecordDeleted(recordId, onDeleted, close)
+    else close()
+  }, [onDeleted, recordId])
+
+  if (!state.open) return null
 
   const shownError = localError ?? props.error ?? null
-  const relatedChoice = state.relatedApplied
-  const primaryDetails =
-    state.primary.recordId && primaryLoaded?.id === state.primary.recordId
-      ? primaryLoaded.data
-      : null
-  const relatedDetails =
-    state.secondary?.recordId && relatedLoaded?.id === state.secondary.recordId
-      ? relatedLoaded.data
-      : null
-  const detailsTitle =
-    primaryDetails && entry.titleOf(primaryDetails)
-      ? entry.titleOf(primaryDetails)
-      : state.primary.recordTitle
-  const relatedDetailsTitle =
-    relatedDetails && relatedEntry
-      ? relatedEntry.titleOf(relatedDetails)
-      : state.secondary?.recordTitle
+  const details = recordId && loaded?.id === recordId ? loaded.data : null
 
   function startAdd() {
-    if (props.mode === "choose" && props.beforeAdd) {
-      const blocked = props.beforeAdd()
-      if (blocked) {
-        setLocalError(blocked)
-        return
-      }
-    }
-    setLocalError(null)
+    const blocked = choosing?.beforeAdd?.() ?? null
+    setLocalError(blocked)
+    if (blocked) return
     setFormLoad(null)
     dispatch({ type: "add-new" })
   }
 
-  function primaryTitle(): string {
-    if (state.primary.step === "choose" && props.mode === "choose") {
-      return props.title
-    }
-    if (state.primary.step === "form") {
-      return state.primary.recordId
-        ? RECORD_TYPE_META[recordType].editTitle
-        : entry.addTitle
-    }
-    return detailsTitle ?? entry.addTitle
+  function title(): string {
+    if (step === "choose" && choosing) return choosing.title
+    if (step === "form") return recordId ? RECORD_TYPE_META[recordType].editTitle : entry.addTitle
+    return (details ? entry.titleOf(details) : state.recordTitle) || entry.addTitle
   }
-
-  function relatedTitle(): string {
-    if (!relatedEntry || !state.secondary) return ""
-    if (state.secondary.step === "form") return relatedEntry.addTitle
-    return relatedDetailsTitle ?? relatedEntry.addTitle
-  }
-
-  function leavePrimary() {
-    dispatch({ type: "set-dirty", dirty: false, level: 1 })
-    dispatch({ type: "request-close" })
-  }
-
-  function leaveRelated() {
-    dispatch({ type: "set-dirty", dirty: false, level: 2 })
-    dispatch({ type: "dismiss-related" })
-  }
-
-  const primaryDirty = state.primary.step === "form" && state.primary.dirty
-  const relatedDirty = Boolean(
-    state.secondary && state.secondary.step === "form" && state.secondary.dirty
-  )
 
   return (
-    <>
-      <SidePanel
-        title={primaryTitle()}
-        dirty={primaryDirty}
-        error={state.primary.step === "form" ? null : shownError}
-        onDismiss={leavePrimary}
-        footer={
-          state.primary.step === "details" ? (
-            <SidePanelFooter onEdit={startEdit} error={shownError} />
-          ) : state.primary.step === "choose" ? (
-            <SidePanelFooter onCancel={leavePrimary} error={shownError} />
-          ) : undefined
-        }
-      >
-        <>
-          {state.primary.step === "choose" && props.mode === "choose" ? (
-            <div className="space-y-3">
-              {props.extra}
-              <SearchField
-                id="record_panel_search"
-                label="Search"
-                hideLabel
-                value={query}
-                onChange={setQuery}
-                placeholder="Search"
-              />
-              <ul className="space-y-2">
-                {candidates.map((candidate) => (
-                  <li key={candidate.id}>
-                    <button
-                      type="button"
-                      className="flex min-h-11 w-full items-center justify-between rounded-md border px-3 text-left text-sm"
-                      disabled={state.pendingChosenId != null}
-                      onClick={() =>
-                        dispatch({
-                          type: "pick-candidate",
-                          id: candidate.id,
-                        })
-                      }
-                    >
-                      <span>{candidate.label}</span>
-                      {candidate.bestMatch ? (
-                        <span className="text-xs text-muted-foreground">
-                          Best match
-                        </span>
-                      ) : null}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <AddButton
-                disabled={state.pendingChosenId != null}
-                onClick={() => startAdd()}
+    <SidePanel
+      title={title()}
+      dirty={step === "form" && state.dirty}
+      error={step === "form" ? null : shownError}
+      onDismiss={leave}
+      returnFocusRef={props.returnFocusRef}
+      footer={
+        step === "details" ? (
+          <SidePanelFooter onEdit={startEdit} error={shownError} />
+        ) : step === "choose" ? (
+          <SidePanelFooter onCancel={leave} error={shownError} />
+        ) : undefined
+      }
+    >
+      {step === "choose" && choosing ? (
+        <ChooseStep
+          type={choosing.recordType}
+          choices={choices}
+          failed={shownError != null}
+          query={query}
+          onQuery={setQuery}
+          chosenId={choosing.chosenId}
+          excludeIds={choosing.excludeIds}
+          busy={state.pendingChosenId != null}
+          extra={choosing.extra}
+          addLabel={entry.addNewLabel}
+          onPick={(id) => dispatch({ type: "pick-candidate", id })}
+          onAdd={startAdd}
+        />
+      ) : null}
+
+      {step === "form" ? (
+        formLoad ? (
+          entry.renderForm({
+            practiceId,
+            prefill: formLoad.prefill,
+            formContext: formLoad.context,
+            recordId,
+            onSaved: save,
+            onCancel: leave,
+            onDirtyChange: markDirty,
+            onDeleted: closeAfterDelete,
+          })
+        ) : (
+          <StatusLine>{working("Loading")}</StatusLine>
+        )
+      ) : null}
+
+      {step === "details" ? (
+        details ? (
+          <div className="space-y-3">
+            {entry.renderDetails(details, {
+              onEdit: startEdit,
+              detailsFlags: state.detailsFlags,
+            })}
+          </div>
+        ) : (
+          <StatusLine>{working("Loading")}</StatusLine>
+        )
+      ) : null}
+    </SidePanel>
+  )
+}
+
+const SEARCH_WORDS: Record<PickerType, string> = {
+  client: "Search by name",
+  professional: "Search by name, role or clinic",
+  organisation: "Search by name, type or address",
+}
+
+/** Search, the list, and "+ Add …" (PN-2.3). The same for everyone who can be chosen. */
+function ChooseStep({
+  type,
+  choices,
+  failed,
+  query,
+  onQuery,
+  chosenId,
+  excludeIds,
+  busy,
+  extra,
+  addLabel,
+  onPick,
+  onAdd,
+}: {
+  type: PickerType
+  choices: Choices | null
+  failed: boolean
+  query: string
+  onQuery: (query: string) => void
+  chosenId?: string
+  excludeIds?: readonly string[]
+  busy: boolean
+  extra?: ReactNode
+  addLabel: string
+  onPick: (id: string) => void
+  onAdd: () => void
+}) {
+  const matching = (choices?.rows ?? []).filter(
+    (row) => !excludeIds?.includes(row.id) && matchesSearch(row, query)
+  )
+  const first = choices?.first ?? NOBODY_FIRST
+  const byId = new Map(matching.map((row) => [row.id, row]))
+  const firstRows = first.ids.flatMap((id) => byId.get(id) ?? [])
+  const firstIds = new Set(firstRows.map((row) => row.id))
+  const shownFirst = firstRows.slice(0, PICKER_SHOWN)
+  const shownRest = matching
+    .filter((row) => !firstIds.has(row.id))
+    .slice(0, PICKER_SHOWN - shownFirst.length)
+  const hidden = matching.length - shownFirst.length - shownRest.length
+
+  function list(rows: PickerRow[]) {
+    return (
+      <ul className="space-y-2">
+        {rows.map((row) => {
+          const chosen = row.id === chosenId
+          return (
+            <li key={row.id}>
+              <button
+                type="button"
+                data-picker-row=""
+                aria-current={chosen || undefined}
+                className={fieldPickerRowLook({ selected: chosen, disabled: busy })}
+                disabled={busy}
+                onClick={() => onPick(row.id)}
               >
-                {entry.addNewLabel}
-              </AddButton>
-            </div>
-          ) : null}
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words">{row.label}</span>
+                  {row.detail ? (
+                    <span className="block text-[13px] leading-snug break-words text-muted-foreground">
+                      {row.detail}
+                    </span>
+                  ) : null}
+                </span>
+                {row.id === first.bestId ? (
+                  <span className="shrink-0 text-xs text-muted-foreground">Best match</span>
+                ) : null}
+                {chosen ? <Check aria-hidden className="size-4 shrink-0" /> : null}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    )
+  }
 
-          {state.primary.step === "form" ? (
-            formLoad ? (
-              entry.renderForm({
-                practiceId,
-                prefill: formLoad.prefill,
-                formContext: formLoad.context,
-                recordId: state.primary.recordId,
-                onSaved: savePrimary,
-                onCancel: cancelPrimaryForm,
-                onDirtyChange: markPrimaryDirty,
-                onCreateRelated: relatedType ? openRelated : undefined,
-                relatedChoice,
-                onDeleted: closeAfterDelete,
-              })
-            ) : (
-              <StatusLine>{working("Loading")}</StatusLine>
-            )
+  return (
+    <div className="space-y-3">
+      {extra}
+      <SearchField
+        id="record_panel_search"
+        label={SEARCH_WORDS[type]}
+        hideLabel
+        value={query}
+        onChange={onQuery}
+        placeholder={SEARCH_WORDS[type]}
+      />
+      {!choices ? (
+        failed ? null : <StatusLine>{working("Loading")}</StatusLine>
+      ) : matching.length === 0 ? (
+        <EmptyLine>{noneMatch(PICKER_PLURAL[type])}</EmptyLine>
+      ) : (
+        <>
+          {shownFirst.length > 0 ? (
+            <>
+              {first.title ? <h3 className="text-sm font-medium">{first.title}</h3> : null}
+              {list(shownFirst)}
+            </>
           ) : null}
-
-          {state.primary.step === "details" ? (
-            <div className="space-y-3">
-              {primaryDetails ? (
-                entry.renderDetails(primaryDetails, {
-                  onEdit: startEdit,
-                  detailsFlags: state.detailsFlags,
-                })
-              ) : (
-                <StatusLine>{working("Loading")}</StatusLine>
-              )}
-            </div>
+          {shownRest.length > 0 ? (
+            <>
+              {first.title && shownFirst.length > 0 ? (
+                <h3 className="pt-2 text-sm font-medium">Everyone else</h3>
+              ) : null}
+              {list(shownRest)}
+            </>
+          ) : null}
+          {hidden > 0 ? (
+            <p className="text-[13px] text-muted-foreground">
+              {hidden} more. Search to find them.
+            </p>
           ) : null}
         </>
-      </SidePanel>
-
-      {state.secondary && relatedEntry ? (
-        <SidePanel
-          title={relatedTitle()}
-          dirty={relatedDirty}
-          onDismiss={leaveRelated}
-        >
-          {state.secondary.step === "form" ? (
-            relatedFormLoad ? (
-              relatedEntry.renderForm({
-                practiceId,
-                prefill: relatedFormLoad.prefill,
-                formContext: relatedFormLoad.context,
-                onSaved: saveRelated,
-                onCancel: dismissRelated,
-                onDirtyChange: markRelatedDirty,
-                onCreateRelated: () =>
-                  dispatch({
-                    type: "open-related",
-                    recordType: relatedEntry.relatedType ?? "organisation",
-                  }),
-              })
-            ) : (
-              <StatusLine>{working("Loading")}</StatusLine>
-            )
-          ) : relatedDetails ? (
-            relatedEntry.renderDetails(relatedDetails)
-          ) : (
-            <StatusLine>{working("Loading")}</StatusLine>
-          )}
-        </SidePanel>
-      ) : null}
-    </>
+      )}
+      <AddButton disabled={busy || !choices} onClick={onAdd}>
+        {addLabel}
+      </AddButton>
+    </div>
   )
+}
+
+const PICKER_PLURAL: Record<PickerType, string> = {
+  client: "clients",
+  professional: "professionals",
+  organisation: "organisations",
 }

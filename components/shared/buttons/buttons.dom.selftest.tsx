@@ -200,7 +200,6 @@ async function main() {
   const professionalProps = {
     action: noopAction,
     professions: [],
-    organisations: [],
   }
   for (const props of [
     { onCancel: () => {} },
@@ -223,11 +222,8 @@ async function main() {
   }
 
   const fundingProps = {
-    practiceId: "practice",
-    clients: [],
     approvalTypes: [],
     claims: [],
-    referrers: [],
   }
   close = await show(
     <FundingApprovalForm {...fundingProps} embedded onCancel={() => {}} />,

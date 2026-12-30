@@ -69,10 +69,10 @@ function contactFormData(contact: ContactDetailsClient, dateOfBirthPartial: bool
   return data
 }
 
-function contactIsDirty(contact: ContactDetailsClient): boolean {
+function contactIsDirty(contact: ContactDetailsClient, start: ContactDetailsClient): boolean {
   return (
-    contact.firstName !== "" ||
-    contact.lastName !== "" ||
+    contact.firstName !== start.firstName ||
+    contact.lastName !== start.lastName ||
     (contact.preferredName ?? "") !== "" ||
     (contact.dateOfBirth ?? "") !== "" ||
     (contact.phone ?? "") !== "" ||
@@ -88,10 +88,13 @@ function contactIsDirty(contact: ContactDetailsClient): boolean {
 }
 
 export function ClientRecordForm({
+  startName,
   onSaved,
   onCancel,
   onDirtyChange,
 }: {
+  /** The name that was searched for, when the client wasn't on the list. */
+  startName?: { firstName: string; lastName: string } | null
   onSaved: (saved: {
     clientId: string
     title: string
@@ -104,7 +107,8 @@ export function ClientRecordForm({
 }) {
   const [state, formAction, pending] = useActionState(createClient, initialState)
   const handledSave = useRef<string | null>(null)
-  const [contact, setContact] = useState<ContactDetailsClient>(emptyContact)
+  const [contact, setContact] = useState<ContactDetailsClient>(() => ({ ...emptyContact, ...startName }))
+  const [start] = useState(contact)
   const [dateOfBirthPartial, setDateOfBirthPartial] = useState(false)
   const [dateOfBirthError, setDateOfBirthError] = useState<string | null>(null)
   const [refuseError, setRefuseError] = useState<string | null>(null)
@@ -136,8 +140,8 @@ export function ClientRecordForm({
   }, [contact.firstName, contact.preferredName, contact.lastName, onSaved, state.clientId, state.success])
 
   useEffect(() => {
-    onDirtyChange(contactIsDirty(contact))
-  }, [contact, onDirtyChange])
+    onDirtyChange(contactIsDirty(contact, start))
+  }, [contact, start, onDirtyChange])
 
   function submitContact() {
     if (saveStarted.current || pending || saving) return

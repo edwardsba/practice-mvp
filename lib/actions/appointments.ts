@@ -2,7 +2,6 @@
 
 import { and, eq } from "drizzle-orm"
 
-import { getActiveClients } from "@/app/clients/actions"
 import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { clients } from "@/db/schema"
 import { getMemberships } from "@/lib/actions/practitioner-practice"
@@ -23,12 +22,6 @@ function estimatedLinkExpiry(): Date {
 }
 
 export type AppointmentFormContext = {
-  clients: Array<{
-    clientId: string
-    firstName: string
-    preferredName: string | null
-    lastName: string
-  }>
   practiceMemberships: Array<{
     membershipId: string
     practiceName: string
@@ -92,19 +85,12 @@ export async function getAppointmentEmailTemplateVariables(
 
 export async function getAppointmentFormContext(): Promise<AppointmentFormContext> {
   const context = await requirePractitionerContext()
-  const [activeClients, memberships, profile] = await Promise.all([
-    getActiveClients(),
+  const [memberships, profile] = await Promise.all([
     getMemberships(context.practitionerProfileId),
     getPractitionerProfile(),
   ])
 
   return {
-    clients: activeClients.map((client) => ({
-      clientId: client.clientId,
-      firstName: client.firstName,
-      preferredName: client.preferredName,
-      lastName: client.lastName,
-    })),
     practiceMemberships: memberships.map((membership) => ({
       membershipId: membership.membershipId,
       practiceName: membership.practiceName,

@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation"
 
-import { getActiveClients } from "@/app/clients/actions"
 import { FundingApprovalForm } from "@/components/funding/funding-approval-form"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
@@ -9,15 +8,11 @@ import {
   getClaimsForClientDropdown,
   getFundingApprovalById,
   getFundingApprovalTypesForForm,
-  getReferrersForDropdown,
   getReferralFundingCardData,
   deleteFundingApproval,
 } from "@/lib/actions/funding"
-import {
-  getProfessions,
-  getProfessionalOrganisations,
-} from "@/lib/actions/contacts"
 import { requirePractitionerContext } from "@/lib/auth"
+import { pickerRow } from "@/lib/pickers/rows"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { PRIVATE_CLAIM_TYPE_NAME } from "@/lib/funding/referral"
 import { and, eq } from "drizzle-orm"
@@ -41,21 +36,15 @@ export default async function EditFundingApprovalPage({
   const detailHref = `/funding/approvals/${approvalId}`
 
   const [
-    clients,
     approvalTypes,
     claims,
-    referrers,
-    professions,
-    organisations,
+    referrer,
     privateClaimType,
     cardData,
   ] = await Promise.all([
-    getActiveClients(),
     getFundingApprovalTypesForForm(context.practiceId),
     getClaimsForClientDropdown(approval.clientId),
-    getReferrersForDropdown(context.practiceId),
-    getProfessions(context.practiceId),
-    getProfessionalOrganisations(context.practiceId),
+    pickerRow("professional", approval.referrerId, context.practiceId),
     db
       .select({ claimTypeId: claimTypes.claimTypeId })
       .from(claimTypes)
@@ -86,8 +75,6 @@ export default async function EditFundingApprovalPage({
         />
 
         <FundingApprovalForm
-          practiceId={context.practiceId}
-          clients={clients}
           approvalTypes={approvalTypes}
           claims={claims.map((claim) => ({
             claimId: claim.claimId,
@@ -97,13 +84,8 @@ export default async function EditFundingApprovalPage({
             claimTypeCode: claim.claimTypeCode,
             startDate: claim.startDate,
           }))}
-          referrers={referrers}
+          referrer={referrer}
           relationships={cardData.relationships}
-          professions={professions}
-          organisations={organisations.map((org) => ({
-            organisationId: org.organisationId,
-            organisationName: org.organisationName,
-          }))}
           privateClaimTypeId={privateClaimType[0]?.claimTypeId ?? null}
           lockClient
           initialValues={{

@@ -38,10 +38,7 @@ const sample: ReferralFundingCardData = {
   approvalTypes: [],
   claims: [],
   privateClaimTypeId: null,
-  referrers: [],
   relationships: [],
-  professions: [],
-  organisations: [],
 }
 
 const props = buildReferralFundingCardProps("practice-1", sample)

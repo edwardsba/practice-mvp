@@ -53,7 +53,6 @@ export function AppointmentPanelHost({ practiceId }: { practiceId: string }) {
     return (
       <RecordPanel
         key={`new-${date ?? ""}-${time ?? ""}-${clientId ?? ""}`}
-        open
         mode="add"
         practiceId={practiceId}
         recordType="appointment"
@@ -68,7 +67,6 @@ export function AppointmentPanelHost({ practiceId }: { practiceId: string }) {
     return (
       <RecordPanel
         key={`view-${id}`}
-        open
         mode="view"
         id={id}
         practiceId={practiceId}
@@ -83,7 +81,6 @@ export function AppointmentPanelHost({ practiceId }: { practiceId: string }) {
     return (
       <RecordPanel
         key={`edit-${id}`}
-        open
         mode="edit"
         id={id}
         practiceId={practiceId}

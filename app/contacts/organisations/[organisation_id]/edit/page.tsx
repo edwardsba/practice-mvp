@@ -44,7 +44,6 @@ export default async function EditOrganisationPage({
             null,
             context.practiceId,
             organisationId,
-            null,
           )}
           initialValues={{
             organisationName: organisation.organisationName,

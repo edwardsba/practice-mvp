@@ -3,23 +3,14 @@ import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { ProfessionalForm } from "@/components/contacts/professional-form"
 import {
-  getProfessionalOrganisations,
   getProfessions,
   saveProfessionalAction,
 } from "@/lib/actions/contacts"
 import { requirePractitionerContext } from "@/lib/auth"
 
-export default async function NewProfessionalPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ returnTo?: string }>
-}) {
-  const { returnTo } = await searchParams
+export default async function NewProfessionalPage() {
   const context = await requirePractitionerContext()
-  const [professions, organisations] = await Promise.all([
-    getProfessions(context.practiceId),
-    getProfessionalOrganisations(context.practiceId),
-  ])
+  const professions = await getProfessions(context.practiceId)
 
   return (
     <AppShell>
@@ -34,11 +25,9 @@ export default async function NewProfessionalPage({
             null,
             context.practiceId,
             undefined,
-            returnTo ?? null,
           )}
           professions={professions}
-          organisations={organisations}
-          cancelHref={returnTo ?? "/contacts/professionals"}
+          cancelHref="/contacts/professionals"
         />
       </PageBody>
     </AppShell>

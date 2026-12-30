@@ -26,6 +26,7 @@ import { resolveReturnFocusTarget } from "@/lib/ui/section-form-panel"
 import { InternalError } from "@/lib/ui/user-message"
 import { SAVING } from "@/lib/ui/message-words"
 import { sidePanelScrimClass } from "@/lib/ui/status-colours"
+import { cn } from "@/lib/utils"
 
 /**
  * Shared right-hand side panel (PN-2, FM-13).
@@ -106,6 +107,8 @@ export function SidePanel({
     },
   })
   const isSecond = panelsBefore > 0
+  // Never a third on screen: a further step covers the second exactly, with nothing darker behind it.
+  const inPlace = panelsBefore > 1
 
   useLayoutEffect(() => {
     previousFocus.current = document.activeElement as HTMLElement | null
@@ -219,7 +222,7 @@ export function SidePanel({
         >
           <button
             type="button"
-            className={`absolute inset-0 ${sidePanelScrimClass}`}
+            className={cn("absolute inset-0", !inPlace && sidePanelScrimClass)}
             aria-label="Dismiss"
             onClick={() => requestDismiss()}
           />
@@ -230,7 +233,10 @@ export function SidePanel({
             aria-labelledby={titleId}
             aria-label={ariaLabel ?? title}
             tabIndex={-1}
-            className="absolute inset-y-0 right-0 flex h-dvh w-full animate-[side-panel-in_200ms_ease-out] flex-col bg-background shadow-xl outline-none sm:w-[560px]"
+            className={cn(
+              "absolute inset-y-0 right-0 flex h-dvh w-full flex-col bg-background shadow-xl outline-none sm:w-[560px]",
+              !inPlace && "animate-[side-panel-in_200ms_ease-out]",
+            )}
           >
             <style>{`@keyframes side-panel-in { from { transform: translateX(100%); } to { transform: translateX(0); } }`}</style>
             <OverlayHeader

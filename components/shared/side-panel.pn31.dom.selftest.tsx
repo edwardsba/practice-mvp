@@ -35,10 +35,15 @@ loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
   }
   if (request.includes("medical-contacts/actions")) {
     return {
-      currentPracticeIdAction: async () => "p1",
       addMedicalContactAction: async () => ({}),
       updateMedicalContactAction: async () => ({}),
       deleteMedicalContactAction: async () => ({}),
+    }
+  }
+  if (request.includes("lib/pickers/actions")) {
+    return {
+      listPickerRows: async () => ({ practiceId: "p1", rows: [] }),
+      findPickerRow: async (_type: string, id: string) => ({ id, label: "Lee Ng", detail: null }),
     }
   }
   return load.call(this, request, ...rest)
@@ -168,7 +173,6 @@ async function main() {
   const { ImportSageSrDialog } = await import("@/app/clients/[client_id]/assessments/import-sage-sr-dialog")
   const { CommunicationsPageClient } = await import("@/app/clients/[client_id]/communications/communications-page-client")
   const { MedicalSupervisionPanel } = await import("@/components/client-background/medical-supervision-panel")
-  const { ChooseProfessionalPanel } = await import("@/components/medical-contacts/choose-professional-panel")
   let savedProfessional = 0
   let close = await show(
     <RecordFormHost>
@@ -178,7 +182,21 @@ async function main() {
           return {}
         }}
         professions={[]}
-        organisations={[]}
+        initialValues={{
+          title: null,
+          firstName: "",
+          lastName: "Ng",
+          professionId: null,
+          organisationLinks: [
+            {
+              organisationId: "o1",
+              medicareProviderNumber: "",
+              directSecureMessaging: "",
+              directPhone: "",
+              directEmail: "",
+            },
+          ],
+        }}
         onCancel={() => {}}
       />
     </RecordFormHost>,
@@ -229,7 +247,6 @@ async function main() {
     <RecordFormHost>
       <AppointmentForm
         action={async () => ({})}
-        clients={[{ clientId: "c1", firstName: "Lee", preferredName: null, lastName: "Ng" }]}
         practiceId="p1"
         availabilityBlocks={[]}
         practiceMemberships={[]}
@@ -297,15 +314,6 @@ async function main() {
     <MedicalContactsSection
       clientId="c1"
       contacts={[]}
-      professionals={[
-        {
-          professionalId: "pro-1",
-          title: null,
-          firstName: "Sam",
-          lastName: "Lee",
-          professionName: null,
-        },
-      ]}
     />,
   )
   await tap(find("button", "+ Add medical contact"))
@@ -387,18 +395,6 @@ async function main() {
   await close()
 
   close = await show(
-    <ChooseProfessionalPanel
-      open
-      title="Choose professional"
-      professionals={[]}
-      onChosen={async () => true}
-      onClose={() => {}}
-    />,
-  )
-  await new Promise((resolve) => setTimeout(resolve, 40))
-  await close()
-
-  close = await show(
     <MedicalSupervisionPanel
       clientId="c1"
       medication={{
@@ -406,7 +402,6 @@ async function main() {
         supervisingProfessionalId: null,
       }}
       medicalContacts={[]}
-      professionals={[]}
       onClose={() => {}}
     />,
   )

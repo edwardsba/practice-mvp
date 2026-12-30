@@ -185,13 +185,14 @@ Shared chrome (all types):
 
 ### Fields: one look
 
-Every field uses `components/shared/fields/` (design guide section 16, FD). Dates use `components/shared/date-fields/` (DT-8). A fixed set of answers is rows; a list that grows is a dropdown. A button that goes with a field is passed as its `action`; pages never set a field's width or place a button beside it.
+Every field uses `components/shared/fields/` (design guide section 16, FD). Dates use `components/shared/date-fields/` (DT-8). A fixed set of answers is rows; a list that grows is a dropdown. A client, a professional or an organisation is always chosen with `RecordPicker` (FD-16). A button that goes with a field is passed as its `action`; pages never set a field's width or place a button beside it.
 
 | Piece | Where |
 |-------|--------|
 | Anatomy (label, *, help, error) | `components/shared/fields/field.tsx` |
 | Text / long text / number | `TextField`, `LongTextField`, `NumberField` |
 | Dropdown | `SelectField` (FD-7) |
+| Client, professional or organisation | `RecordPicker` in `components/shared/record-picker/` (FD-16); who can be chosen: `lib/pickers/` |
 | Choice rows, or a dropdown for a list that grows | `SingleChoiceField` (FD-4, FD-5) |
 | Multiple choice / tick | `MultiChoiceField`, `TickField` (FD-6) |
 | Search / file / locked / list | `SearchField`, `FileField`, `LockedField`, `ListField` |

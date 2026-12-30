@@ -46,13 +46,6 @@ import { db } from "@/lib/db"
 
 type LinkDb = typeof db
 
-export type IntakeLinkCandidate = {
-  id: string
-  label: string
-  score: number
-  bestMatch: boolean
-}
-
 async function assertClient(clientId: string, practiceId: string) {
   const [row] = await db
     .select({ clientId: clients.clientId })
@@ -252,17 +245,17 @@ export async function loadIntakeLinkStateAction(clientId: string): Promise<{
   }
 }
 
-export async function searchIntakeLinkCandidatesAction(input: {
+/** The closest matches to what the client typed come first in the list. Never linked automatically. */
+export async function rankIntakeLinkMatchesAction(input: {
   clientId: string
   item: string
-  query: string
-}): Promise<{ candidates: IntakeLinkCandidate[]; error?: string }> {
+}): Promise<{ ids: string[]; bestId: string | null }> {
   const context = await requirePractitionerContext()
   if (!(await assertClient(input.clientId, context.practiceId))) {
-    return { candidates: [], error: "Client was not found." }
+    return { ids: [], bestId: null }
   }
   const latest = await latestIntakeAnswers(input.clientId, context.practiceId)
-  if (!latest) return { candidates: [] }
+  if (!latest) return { ids: [], bestId: null }
   const interview = await interviewRow(input.clientId, context.practiceId)
   const items = intakeLinkItems(
     latest.instanceId,
@@ -270,8 +263,7 @@ export async function searchIntakeLinkCandidatesAction(input: {
     interview ? sanitizeInterviewAnswers(interview.answersJson).clientDecisions : {}
   )
   const target = items.find((row) => row.item === input.item)
-  if (!target) return { candidates: [] }
-  const query = input.query.trim().toLowerCase()
+  if (!target) return { ids: [], bestId: null }
 
   if (target.kind === "professional") {
     const rows = await db
@@ -308,34 +300,19 @@ export async function searchIntakeLinkCandidatesAction(input: {
         orgByPro.set(link.professionalId, link.organisationName)
       }
     }
-    const scored = rows
-      .map((row) => {
-        const organisation = orgByPro.get(row.professionalId) ?? null
-        const label = [
-          [row.title, row.firstName, row.lastName].filter(Boolean).join(" "),
-          organisation,
-        ]
-          .filter(Boolean)
-          .join(", ")
-        return {
-          id: row.professionalId,
-          label,
-          firstName: row.firstName,
-          lastName: row.lastName,
-          organisation,
-        }
+    const ranked = rankByScore(rows, (row) =>
+      scoreProfessionalMatch(target.name, target.clinic, {
+        firstName: row.firstName,
+        lastName: row.lastName,
+        organisation: orgByPro.get(row.professionalId) ?? null,
       })
-      .filter((row) => !query || row.label.toLowerCase().includes(query))
-    const ranked = rankByScore(scored, (row) =>
-      scoreProfessionalMatch(target.name, target.clinic, row)
+    )
+    const best = ranked.find(
+      (row) => row.bestMatch && row.score >= PROFESSIONAL_BEST_MATCH_THRESHOLD
     )
     return {
-      candidates: ranked.map((row) => ({
-        id: row.id,
-        label: row.label,
-        score: row.score,
-        bestMatch: row.bestMatch && row.score >= PROFESSIONAL_BEST_MATCH_THRESHOLD,
-      })),
+      ids: ranked.map((row) => row.professionalId),
+      bestId: best?.professionalId ?? null,
     }
   }
 
@@ -351,23 +328,17 @@ export async function searchIntakeLinkCandidatesAction(input: {
         eq(professionalOrganisations.isActive, true)
       )
     )
-  const filtered = orgs
-    .filter((row) => !query || row.organisationName.toLowerCase().includes(query))
+  const ranked = orgs
     .map((row) => ({
       id: row.organisationId,
-      label: row.organisationName,
-    }))
-  const ranked = filtered
-    .map((row) => ({
-      ...row,
-      score: scoreOrganisationMatch(target.name, row.label),
-      bestMatch: false,
+      score: scoreOrganisationMatch(target.name, row.organisationName),
     }))
     .sort((a, b) => b.score - a.score)
-  if (ranked[0] && ranked[0].score >= ORGANISATION_BEST_MATCH_THRESHOLD) {
-    ranked[0].bestMatch = true
+  const top = ranked[0]
+  return {
+    ids: ranked.map((row) => row.id),
+    bestId: top && top.score >= ORGANISATION_BEST_MATCH_THRESHOLD ? top.id : null,
   }
-  return { candidates: ranked }
 }
 
 async function ensureMedicalContact(input: {

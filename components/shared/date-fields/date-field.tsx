@@ -15,6 +15,7 @@ import {
   fieldDateValueLook,
 } from "@/lib/ui/field-look"
 import { requiredStarLook } from "@/lib/ui/message-look"
+import { tellForm } from "@/lib/ui/tell-form"
 import { choose } from "@/lib/ui/message-words"
 import { cn } from "@/lib/utils"
 
@@ -145,6 +146,7 @@ export function DateField({
     valueRef.current = next
     if (next) setMissing(false)
     onChange?.(next)
+    tellForm(inputRef.current)
     closePicker()
   }
 

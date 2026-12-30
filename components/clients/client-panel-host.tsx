@@ -26,7 +26,6 @@ export function ClientPanelHost({ practiceId }: { practiceId: string }) {
 
   return (
     <RecordPanel
-      open
       mode="add"
       practiceId={practiceId}
       recordType="client"

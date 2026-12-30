@@ -24,7 +24,8 @@ import {
   SelectField,
   SingleChoiceField,
 } from "@/components/shared/fields"
-import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
+import { Button, ButtonRow } from "@/components/shared/buttons"
+import { RecordPicker } from "@/components/shared/record-picker/record-picker"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import { getAppointmentTypesForDropdown } from "@/lib/actions/appointment-types"
 import {
@@ -38,23 +39,8 @@ import {
   type AppointmentTypeOption,
   type AvailabilityBlock,
 } from "@/lib/appointments/resolve-mode"
-import { clientNameOnScreen } from "@/lib/clients/client-name"
-type ClientOption = {
-  clientId: string
-  firstName: string
-  preferredName: string | null
-  lastName: string
-}
 import { SaveForm } from "@/components/shared/save-form"
 import { practiceDayOf } from "@/lib/dates/practice-time"
-
-type RelatedClientChoice = {
-  id: string
-  label: string
-  firstName?: string
-  preferredName?: string | null
-  lastName?: string
-}
 
 type PracticeMembership = {
   membershipId: string
@@ -73,22 +59,8 @@ type AppointmentInitialValues = {
   notes: string | null
 }
 
-function clientLabel(client: ClientOption): string {
-  return `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
-}
-
-function parseRelatedClient(choice: RelatedClientChoice): ClientOption {
-  return {
-    clientId: choice.id,
-    firstName: choice.firstName ?? "",
-    preferredName: choice.preferredName ?? null,
-    lastName: choice.lastName ?? "",
-  }
-}
-
 export function AppointmentForm({
   action,
-  clients,
   practiceId,
   availabilityBlocks,
   practiceMemberships,
@@ -98,15 +70,12 @@ export function AppointmentForm({
   onSaved,
   onCancel,
   onDirtyChange,
-  onCreateRelated,
-  relatedChoice,
   onDeleted,
 }: {
   action: (
     prevState: AppointmentFormState,
     formData: FormData,
   ) => Promise<AppointmentFormState>
-  clients: ClientOption[]
   practiceId: string
   availabilityBlocks: AvailabilityBlock[]
   practiceMemberships: PracticeMembership[]
@@ -120,14 +89,10 @@ export function AppointmentForm({
   }) => void
   onCancel?: () => void
   onDirtyChange?: (dirty: boolean) => void
-  onCreateRelated?: () => void
-  relatedChoice?: RelatedClientChoice | null
   onDeleted?: () => void
 }) {
   const [state, formAction, pending] = useActionState(action, {})
   const handledSave = useRef<string | null>(null)
-  const appliedRelated = useRef<string | null>(null)
-  const [clientOptions, setClientOptions] = useState<ClientOption[]>(clients)
   const [selectedClientId, setSelectedClientId] = useState(
     initialValues?.clientId ?? "",
   )
@@ -250,19 +215,6 @@ export function AppointmentForm({
   }, [selectedDate, selectedTime, selectedAppointmentType, availabilityBlocks])
 
   useEffect(() => {
-    if (!relatedChoice) return
-    if (appliedRelated.current === relatedChoice.id) return
-    appliedRelated.current = relatedChoice.id
-    const next = parseRelatedClient(relatedChoice)
-    setClientOptions((current) =>
-      current.some((row) => row.clientId === next.clientId)
-        ? current
-        : [...current, next],
-    )
-    setSelectedClientId(next.clientId)
-  }, [relatedChoice])
-
-  useEffect(() => {
     if (!state.success || !state.appointmentId || !onSaved) return
     if (handledSave.current === state.appointmentId) return
     handledSave.current = state.appointmentId
@@ -320,28 +272,15 @@ export function AppointmentForm({
       <SaveForm action={formAction} className="space-y-6">
         <SectionCards>
           <SectionCard>
-            <SelectField
+            <RecordPicker
               id="client_id"
+              type="client"
               label="Client"
               name="client_id"
               required
               value={selectedClientId}
               onChange={setSelectedClientId}
-              action={
-                onCreateRelated ? (
-                  <AddButton onClick={onCreateRelated}>+ Add client</AddButton>
-                ) : undefined
-              }
-            >
-              <option value="" disabled>
-                Select a client
-              </option>
-              {clientOptions.map((client) => (
-                <option key={client.clientId} value={client.clientId}>
-                  {clientLabel(client)}
-                </option>
-              ))}
-            </SelectField>
+            />
             <DateTimeField
               id="appointment"
               date={selectedDate}

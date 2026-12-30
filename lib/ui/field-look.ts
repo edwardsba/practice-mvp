@@ -52,6 +52,11 @@ export const fieldDateEmptyLook = "min-w-0 truncate text-muted-foreground"
 
 export const fieldDateIconLook = "pointer-events-none size-4 shrink-0 text-muted-foreground"
 
+/** Picker box (FD-16): the same box, but it grows for a long name and the line under it. */
+export const fieldPickerLook =
+  "min-h-11 cursor-pointer items-center justify-between gap-2 py-2 text-left"
+export const fieldPickerIconLook = "pointer-events-none size-4 shrink-0 text-muted-foreground"
+
 /** The open picker: white, thin border, the shared popover corners and shadow. */
 export const datePickerLook =
   "fixed z-[60] flex flex-col overflow-y-auto overscroll-contain rounded-lg border bg-popover p-2 text-popover-foreground shadow-md"
@@ -149,6 +154,15 @@ export function fieldBoxLook(options?: { error?: boolean; locked?: boolean }): s
     .join(" ")
 }
 
+export function fieldPickerBoxLook(options?: { error?: boolean }): string {
+  return [fieldBaseLook, fieldPadLook, fieldFillLook, borderColour(options?.error), fieldPickerLook].join(" ")
+}
+
+/** A row in the choosing step: the same row as an answer, for tapping. */
+export function fieldPickerRowLook(options?: { selected?: boolean; disabled?: boolean }): string {
+  return `${fieldAnswerLook(options)} w-full items-center text-left`
+}
+
 export function fieldSelectLook(options?: { error?: boolean }): string {
   return [
     fieldBaseLook,
@@ -194,6 +208,7 @@ export function fieldLookCombinations(): { name: string; parts: string[] }[] {
   return [
     { name: "box", parts: [fieldBaseLook, fieldLineLook, fieldPadLook, fieldFillLook, fieldBorderLook] },
     { name: "box error", parts: [fieldBaseLook, fieldLineLook, fieldPadLook, fieldFillLook, fieldErrorLook] },
+    { name: "picker", parts: [fieldBaseLook, fieldPadLook, fieldFillLook, fieldBorderLook, fieldPickerLook] },
     { name: "dropdown", parts: [fieldBaseLook, fieldLineLook, fieldFillLook, fieldBorderLook, fieldDropdownLook, fieldDropdownEmptyLook] },
     { name: "dropdown error", parts: [fieldBaseLook, fieldLineLook, fieldFillLook, fieldErrorLook, fieldDropdownLook, fieldDropdownEmptyLook] },
     { name: "long box", parts: [fieldBaseLook, fieldLongLook, fieldPadLook, fieldFillLook, fieldBorderLook] },

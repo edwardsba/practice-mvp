@@ -2,6 +2,8 @@
 
 import {
   forwardRef,
+  useCallback,
+  useContext,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -13,6 +15,7 @@ import {
 } from "react"
 
 import { useUnsaved } from "@/components/shared/leaving"
+import { RecordFormChangesContext } from "@/components/shared/record-panel/record-form-changes"
 import { useSidePanelDismiss } from "@/components/shared/side-panel-dismiss"
 
 type FormAction = (formData: FormData) => void | Promise<unknown>
@@ -39,11 +42,11 @@ function intentOf(submitter: HTMLElement | null): string | null {
   return submitter.name === SAVE_FORM_INTENT ? submitter.value : null
 }
 
-/** Everything a form would save, as one piece of text. */
+/** Everything filled in on a form, as one piece of text. An empty box that is only now shown is no change. */
 function filledIn(form: HTMLFormElement): string {
   return JSON.stringify(
-    [...formDataFrom(form, null).entries()].map(([name, value]) =>
-      typeof value === "string" ? [name, value] : [name, value.name, value.size]
+    [...formDataFrom(form, null).entries()].flatMap(([name, value]) =>
+      typeof value !== "string" ? [[name, value.name, value.size]] : value === "" ? [] : [[name, value]]
     )
   )
 }
@@ -52,8 +55,15 @@ function filledIn(form: HTMLFormElement): string {
  * Whether leaving would lose something typed in this form (FM-17). What it held is
  * noted at the first tap or key, after the page has finished filling it in.
  */
-function useFormUnsaved(formRef: RefObject<HTMLFormElement | null>, on: boolean) {
+function useFormUnsaved(formRef: RefObject<HTMLFormElement | null>, inPanel: boolean) {
+  const tellPanel = useContext(RecordFormChangesContext)
   const before = useRef<string | null>(null)
+  const changed = useCallback(
+    () => formRef.current !== null && before.current !== null && filledIn(formRef.current) !== before.current,
+    [formRef]
+  )
+  const on = !inPanel || tellPanel !== null
+  useEffect(() => tellPanel?.(changed), [tellPanel, changed])
   useEffect(() => {
     if (!on) return
     function note() {
@@ -65,9 +75,7 @@ function useFormUnsaved(formRef: RefObject<HTMLFormElement | null>, on: boolean)
       for (const event of events) document.removeEventListener(event, note, true)
     }
   }, [formRef, on])
-  useUnsaved(
-    () => on && formRef.current !== null && before.current !== null && filledIn(formRef.current) !== before.current
-  )
+  useUnsaved(() => !inPanel && changed())
 }
 
 /**
@@ -90,9 +98,9 @@ export const SaveForm = forwardRef<
   const busy = useRef(false)
   const formRef = useRef<HTMLFormElement>(null)
   useImperativeHandle(ref, () => formRef.current as HTMLFormElement)
-  // In a side panel, the panel knows what has changed, and asks.
+  // In a side panel, the panel asks.
   const inPanel = useSidePanelDismiss() !== null
-  useFormUnsaved(formRef, !inPanel)
+  useFormUnsaved(formRef, inPanel)
 
   async function run(
     event: FormEvent<HTMLFormElement>,

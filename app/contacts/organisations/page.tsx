@@ -8,6 +8,7 @@ import { getProfessionalOrganisations } from "@/lib/actions/contacts"
 import { formatOrganisationAddress } from "@/lib/contacts/format"
 import { requirePractitionerContext } from "@/lib/auth"
 import { emptyList } from "@/lib/ui/message-words"
+import { panelHref } from "@/lib/navigation/panel-url"
 
 export default async function OrganisationsPage() {
   const context = await requirePractitionerContext()
@@ -20,7 +21,7 @@ export default async function OrganisationsPage() {
           page="/contacts/organisations"
           title="Professional organisations"
           action={
-            <ButtonRow main={<Button kind="main" href="/contacts/organisations/new">+ Add organisation</Button>} />
+            <ButtonRow main={<Button kind="main" href={panelHref("/contacts/organisations", "new-organisation")}>+ Add organisation</Button>} />
           }
         />
 

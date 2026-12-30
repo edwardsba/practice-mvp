@@ -25,12 +25,19 @@ import {
   shouldLoadForm,
   type RecordDetailsFlags,
 } from "@/components/shared/record-panel/record-panel-state"
-import { RECORD_TYPE_META } from "@/components/shared/record-panel/record-type-meta"
+import {
+  RecordFormChangesContext,
+  type UnsavedCheck,
+} from "@/components/shared/record-panel/record-form-changes"
+import { recordTypeName, recordTypeTitle } from "@/components/shared/record-panel/record-type-meta"
+import { EntityDeleteSection } from "@/components/entity-delete-section"
 import {
   recordTypeEntry,
+  type RecordTypeEntry,
   type RecordTypeId,
 } from "@/components/shared/record-panel/record-types"
 import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
+import { panelPracticeId } from "@/lib/record-panels/load"
 import { listPickerRows } from "@/lib/pickers/actions"
 import {
   PICKER_SHOWN,
@@ -80,9 +87,15 @@ export type RecordPanelChooseProps = SharedProps & {
 }
 
 export type RecordPanelRecordProps = SharedProps & {
-  practiceId: string
   recordType: RecordTypeId
-} & ({ mode: "add" } | { mode: "view" | "edit"; id: string })
+} & (
+    | {
+        mode: "add"
+        /** Added from inside another form, which chooses it straight away: no details step. */
+        onAdded?: (id: string) => void
+      }
+    | { mode: "view" | "edit"; id: string }
+  )
 
 export type RecordPanelProps = RecordPanelChooseProps | RecordPanelRecordProps
 
@@ -110,6 +123,7 @@ export function RecordPanel(props: RecordPanelProps) {
   const [choices, setChoices] = useState<Choices | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
   const [formLoad, setFormLoad] = useState<{
+    practiceId: string
     prefill: unknown
     context: unknown
   } | null>(null)
@@ -118,7 +132,7 @@ export function RecordPanel(props: RecordPanelProps) {
 
   const entry = recordTypeEntry(recordType)
   const formOpen = shouldLoadForm(state)
-  const practiceId = props.mode === "choose" ? (choices?.practiceId ?? "") : props.practiceId
+  const listPracticeId = choices?.practiceId ?? null
   const { step, recordId } = state
 
   const latest = useRef({ props, query, choices })
@@ -135,8 +149,8 @@ export function RecordPanel(props: RecordPanelProps) {
       listPickerRows(now.recordType),
       typeof now.first === "function" ? now.first() : (now.first ?? NOBODY_FIRST),
     ])
-      .then(([{ practiceId: listPracticeId, rows }, first]) => {
-        if (!cancelled) setChoices({ practiceId: listPracticeId, rows, first })
+      .then(([{ practiceId, rows }, first]) => {
+        if (!cancelled) setChoices({ practiceId, rows, first })
       })
       .catch((caught: unknown) => {
         if (!cancelled) setLocalError(messageForUser(caught, couldNot("load", "the list")))
@@ -150,14 +164,21 @@ export function RecordPanel(props: RecordPanelProps) {
     if (!formOpen) return
     const { props: now, query: typed } = latest.current
     let cancelled = false
-    void Promise.all([
-      now.mode === "choose" && now.prefill === undefined
-        ? prefillFromSearch(now.recordType, typed.trim() || (now.newName ?? ""))
-        : resolvePrefill(now.prefill),
-      entry.loadFormContext(practiceId, recordId),
-    ])
-      .then(([prefill, context]) => {
-        if (!cancelled) setFormLoad({ prefill, context })
+    async function open() {
+      const [practiceId, prefill] = await Promise.all([
+        listPracticeId ?? panelPracticeId(),
+        now.mode === "choose" && now.prefill === undefined
+          ? prefillFromSearch(now.recordType, typed.trim() || (now.newName ?? ""))
+          : resolvePrefill(now.prefill),
+      ])
+      const context = await entry.loadFormContext(practiceId, recordId, prefill)
+      return { practiceId, prefill, context }
+    }
+    open()
+      .then((next) => {
+        if (cancelled) return
+        if (next.context === null && recordId) setLocalError(`This ${recordTypeName(now.recordType)} wasn’t found.`)
+        else setFormLoad(next)
       })
       .catch((caught: unknown) => {
         if (!cancelled) setLocalError(messageForUser(caught, couldNot("load", "the form")))
@@ -165,7 +186,7 @@ export function RecordPanel(props: RecordPanelProps) {
     return () => {
       cancelled = true
     }
-  }, [formOpen, practiceId, entry, recordId])
+  }, [formOpen, listPracticeId, entry, recordId])
 
   useEffect(() => {
     if (step !== "details" || !recordId) return
@@ -173,7 +194,9 @@ export function RecordPanel(props: RecordPanelProps) {
     void entry
       .load(recordId)
       .then((data) => {
-        if (!cancelled) setLoaded({ id: recordId, data })
+        if (cancelled) return
+        if (data === null) setLocalError(`This ${recordTypeName(latest.current.props.recordType)} wasn’t found.`)
+        else setLoaded({ id: recordId, data })
       })
       .catch((caught: unknown) => {
         if (!cancelled) setLocalError(messageForUser(caught, couldNot("load", "the details")))
@@ -206,14 +229,21 @@ export function RecordPanel(props: RecordPanelProps) {
       })
   }, [state.pendingChosenId])
 
-  const markDirty = useCallback((dirty: boolean) => {
-    dispatch({ type: "set-dirty", dirty })
+  const checks = useRef(new Set<UnsavedCheck>())
+  const addCheck = useCallback((check: UnsavedCheck) => {
+    checks.current.add(check)
+    return () => {
+      checks.current.delete(check)
+    }
   }, [])
+  const unsaved = useCallback(() => [...checks.current].some((check) => check()), [])
   const leave = useCallback(() => dispatch({ type: "leave" }), [])
   const save = useCallback(
-    (saved: { id: string; title: string; details?: RecordDetailsFlags }) => {
+    (id: string, details?: RecordDetailsFlags) => {
       setLocalError(null)
-      dispatch({ type: "save", ...saved })
+      const now = latest.current.props
+      if (now.mode === "add" && now.onAdded) now.onAdded(id)
+      else dispatch({ type: "save", id, details })
     },
     []
   )
@@ -245,14 +275,15 @@ export function RecordPanel(props: RecordPanelProps) {
 
   function title(): string {
     if (step === "choose" && choosing) return choosing.title
-    if (step === "form") return recordId ? RECORD_TYPE_META[recordType].editTitle : entry.addTitle
-    return (details ? entry.titleOf(details) : state.recordTitle) || entry.addTitle
+    if (step === "form") return recordTypeTitle(recordType, recordId ? "Edit" : "Add")
+    const name = recordTypeName(recordType)
+    return (details ? entry.titleOf(details) : "") || name.charAt(0).toUpperCase() + name.slice(1)
   }
 
   return (
     <SidePanel
       title={title()}
-      dirty={step === "form" && state.dirty}
+      dirty={unsaved}
       error={step === "form" && formLoad ? null : shownError}
       saving={state.pendingChosenId != null}
       onDismiss={leave}
@@ -276,7 +307,7 @@ export function RecordPanel(props: RecordPanelProps) {
           excludeIds={choosing.excludeIds}
           busy={state.pendingChosenId != null}
           extra={choosing.extra}
-          addLabel={entry.addNewLabel}
+          addLabel={`+ ${recordTypeTitle(recordType, "Add")}`}
           onPick={(id) => dispatch({ type: "pick-candidate", id })}
           onAdd={startAdd}
         />
@@ -284,16 +315,29 @@ export function RecordPanel(props: RecordPanelProps) {
 
       {step === "form" ? (
         formLoad ? (
-          entry.renderForm({
-            practiceId,
-            prefill: formLoad.prefill,
-            formContext: formLoad.context,
-            recordId,
-            onSaved: save,
-            onCancel: leave,
-            onDirtyChange: markDirty,
-            onDeleted: closeAfterDelete,
-          })
+          <RecordFormChangesContext.Provider value={addCheck}>
+            <RecordForm
+              draw={entry.renderForm}
+              practiceId={formLoad.practiceId}
+              prefill={formLoad.prefill}
+              formContext={formLoad.context}
+              recordId={recordId}
+              onSaved={save}
+            />
+            {recordId && entry.remove ? (
+              <div className="pt-6">
+                <EntityDeleteSection
+                  kind={entry.remove.kind}
+                  id={recordId}
+                  deleteAction={async (options) => {
+                    const result = await entry.remove!.action(recordId, formLoad.practiceId, options)
+                    if (result && "success" in result && result.success) closeAfterDelete()
+                    return result
+                  }}
+                />
+              </div>
+            ) : null}
+          </RecordFormChangesContext.Provider>
         ) : (
           loading
         )
@@ -302,7 +346,7 @@ export function RecordPanel(props: RecordPanelProps) {
       {step === "details" ? (
         details ? (
           <div className="space-y-3">
-            {entry.renderDetails(details, {
+            {entry.renderDetails?.(details, {
               onEdit: startEdit,
               detailsFlags: state.detailsFlags,
             })}
@@ -313,6 +357,10 @@ export function RecordPanel(props: RecordPanelProps) {
       ) : null}
     </SidePanel>
   )
+}
+
+function RecordForm({ draw, ...props }: { draw: RecordTypeEntry["renderForm"] } & Parameters<RecordTypeEntry["renderForm"]>[0]) {
+  return draw(props)
 }
 
 const SEARCH_WORDS: Record<PickerType, string> = {

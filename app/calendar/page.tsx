@@ -1,7 +1,4 @@
-import { Suspense } from "react"
-
 import { getPractitionerProfile } from "@/app/practitioner/actions"
-import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { CalendarControls } from "@/components/calendar/calendar-controls"
 import { CalendarMonthView } from "@/components/calendar/calendar-month-view"
 import { CalendarTimedGrid } from "@/components/calendar/calendar-timed-grid"
@@ -18,7 +15,7 @@ import {
   parseAnchorDate,
   parseCalendarView,
 } from "@/lib/calendar/dates"
-import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
+import { panelHref } from "@/lib/navigation/panel-url"
 import { formatTimeForInput } from "@/lib/dates/time"
 
 export default async function CalendarPage({
@@ -83,9 +80,9 @@ export default async function CalendarPage({
           page="/calendar"
           title="Calendar"
           action={
-            <ButtonRow main={<Button kind="main" href={newAppointmentPanelHref("/calendar", calendarParams, {
-                  date: anchorDate,
-                  clientId,
+            <ButtonRow main={<Button kind="main" href={panelHref("/calendar", "new-appointment", {
+                  current: calendarParams,
+                  start: { date: anchorDate, client_id: clientId },
                 })}>+ Add appointment</Button>} />
           }
         />
@@ -115,9 +112,6 @@ export default async function CalendarPage({
             calendarDate={anchorDate}
           />
         )}
-        <Suspense fallback={null}>
-          <AppointmentPanelHost practiceId={context.practiceId} />
-        </Suspense>
       </PageBody>
     </AppShell>
   )

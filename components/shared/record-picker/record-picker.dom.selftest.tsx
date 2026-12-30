@@ -37,12 +37,17 @@ loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
       },
     }
   }
+  if (request.includes("record-panels/load")) {
+    return {
+      panelPracticeId: async () => "practice",
+      loadProfessionalForm: async () => {
+        if (offline) throw new InternalError("offline")
+        return { professions: [], professional: null }
+      },
+    }
+  }
   if (request.includes("lib/actions/contacts")) {
     return {
-      getProfessions: async () => {
-        if (offline) throw new InternalError("offline")
-        return []
-      },
       saveProfessionalAction: async (_practice: string, _id: undefined, _state: unknown, data: FormData) => {
         const professional = {
           professionalId: "new-pro",
@@ -53,12 +58,12 @@ loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
         }
         saved.push(String(data.get("organisation_links_json")))
         LISTS.professional.push({ id: "new-pro", label: `${professional.firstName} ${professional.lastName}`, detail: null })
-        return { professional }
+        return { professionalId: professional.professionalId }
       },
       saveProfessionalOrganisationAction: async (_practice: string, _id: undefined, _state: unknown, data: FormData) => {
         const organisation = { organisationId: "new-org", organisationName: String(data.get("organisation_name")) }
         LISTS.organisation.push({ id: "new-org", label: organisation.organisationName, detail: null })
-        return { organisation }
+        return { organisationId: organisation.organisationId }
       },
     }
   }

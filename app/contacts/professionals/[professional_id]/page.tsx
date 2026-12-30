@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { ProfessionalDetails } from "@/components/contacts/professional-details"
 import { getProfessionalById } from "@/lib/actions/contacts"
 import { formatProfessionalName } from "@/lib/contacts/format"
+import { panelHref } from "@/lib/navigation/panel-url"
 
 export default async function ProfessionalDetailPage({
   params,
@@ -40,7 +41,7 @@ export default async function ProfessionalDetailPage({
         <ProfessionalDetails
           data={data}
           page="/contacts/professionals/[professional_id]"
-          editHref={`/contacts/professionals/${professionalId}/edit`}
+          editHref={panelHref(`/contacts/professionals/${professionalId}`, "edit-professional", { id: professionalId })}
         />
       </PageBody>
     </AppShell>

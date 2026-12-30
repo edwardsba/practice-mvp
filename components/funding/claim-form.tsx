@@ -1,10 +1,6 @@
 "use client"
 
-import { SAVING } from "@/lib/ui/message-words"
-
-import { useActionState, useEffect, useMemo, useState } from "react"
-import { useRouter } from "next/navigation"
-import { usePageMove } from "@/components/shared/leaving"
+import { useActionState, useMemo, useState } from "react"
 
 import { upsertClaim, type FundingFormState } from "@/lib/actions/funding"
 import { MedicareFields } from "@/components/funding/medicare-fields"
@@ -14,16 +10,14 @@ import {
   SingleChoiceField,
   TextField,
 } from "@/components/shared/fields"
-import { Button, ButtonRow } from "@/components/shared/buttons"
+import { RecordFormButtons } from "@/components/shared/record-panel/record-form-buttons"
+import { useSavedRecord } from "@/components/shared/record-panel/use-saved-record"
 import { RecordPicker } from "@/components/shared/record-picker/record-picker"
-import { SectionCard } from "@/components/shared/section-card"
 import {
   isInsurerClaim,
   isMedicareClaim,
   isNdisClaim,
 } from "@/lib/funding/format"
-import type { PickerRow } from "@/lib/pickers/search"
-import { safeReturnTo } from "@/lib/navigation/safe-return-to"
 import { SaveForm } from "@/components/shared/save-form"
 
 type ClaimTypeOption = {
@@ -47,26 +41,16 @@ type ClaimInitialValues = {
 }
 
 export function ClaimForm({
-  client = null,
   claimTypes,
-  organisation = null,
   initialValues,
-  cancelHref,
-  returnTo,
+  onSaved,
   lockClient = false,
 }: {
-  /** Who the claim is already for, so the box can say so. */
-  client?: PickerRow | null
   claimTypes: ClaimTypeOption[]
-  /** The plan manager or insurer already on the claim. */
-  organisation?: PickerRow | null
   initialValues?: ClaimInitialValues
-  cancelHref: string
-  returnTo?: string
+  onSaved: (id: string) => void
   lockClient?: boolean
 }) {
-  const router = useRouter()
-  const move = usePageMove()
   const [state, formAction, pending] = useActionState(
     upsertClaim.bind(null, initialValues?.claimId) as (
       prevState: FundingFormState,
@@ -91,27 +75,10 @@ export function ClaimForm({
     initialValues?.planManagement ?? ""
   )
 
-  useEffect(() => {
-    if (state.success && state.claimId) {
-      const safe = safeReturnTo(returnTo)
-      if (safe) {
-        // Preserve mid-flow "created claim" hand-off when returning to an approval form.
-        if (safe.includes("/funding/approvals")) {
-          const separator = safe.includes("?") ? "&" : "?"
-          move.saved(`${safe}${separator}created_claim_id=${state.claimId}`)
-        } else {
-          move.saved(safe)
-        }
-      } else {
-        move.saved(`/funding/claims/${state.claimId}`)
-      }
-      router.refresh()
-    }
-  }, [state.success, state.claimId, returnTo, router, move])
+  useSavedRecord(state.success ? state.claimId : undefined, onSaved)
 
   return (
-    <SectionCard title={<>{initialValues?.claimId ? "Edit claim" : "Add claim"}</>}>
-<SaveForm action={formAction} className="space-y-4">
+    <SaveForm action={formAction} className="space-y-4">
           <input
             type="hidden"
             name="claim_type_id"
@@ -126,7 +93,6 @@ export function ClaimForm({
             required
             locked={clientLocked}
             defaultValue={initialValues?.clientId ?? ""}
-            chosen={client}
           />
 
           <SelectField
@@ -177,7 +143,6 @@ export function ClaimForm({
                   label="Plan manager"
                   name="insurance_organisation_id"
                   defaultValue={initialValues?.insuranceOrganisationId ?? ""}
-                  chosen={organisation}
                 />
               ) : null}
             </>
@@ -191,7 +156,6 @@ export function ClaimForm({
                 label="Insurance organisation"
                 name="insurance_organisation_id"
                 defaultValue={initialValues?.insuranceOrganisationId ?? ""}
-                chosen={organisation}
               />
               <TextField
                 id="insurance_reference_number"
@@ -210,22 +174,7 @@ export function ClaimForm({
             defaultEnd={initialValues?.endDate ?? ""}
           />
 
-          
-
-          <ButtonRow
-          error={state.error}
-        main={
-          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
-          Save
-            </Button>
-        }
-        secondary={
-          <>
-          <Button kind="secondary" href={cancelHref}>Cancel</Button>
-          </>
-        }
-      />
+          <RecordFormButtons pending={pending} error={state.error} />
         </SaveForm>
-</SectionCard>
   )
 }

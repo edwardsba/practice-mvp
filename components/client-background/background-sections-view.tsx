@@ -1,6 +1,8 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { useMemo, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 
 import {
   DisabilityPanel,
@@ -12,7 +14,6 @@ import {
 import { HistoryTreeSection } from "@/components/client-background/history-tree-section"
 import {
   InterviewEmergencyContactsEditor,
-  InterviewFundingEditor,
   InterviewMedicalContactsEditor,
   InterviewMedicareEditor,
 } from "@/components/client-background/interview-item-editors"
@@ -29,6 +30,7 @@ import { CaregiversSection } from "@/components/client-background/caregivers-sec
 import { IntakeLinkLines } from "@/components/client-background/intake-link-lines"
 import { AddButton } from "@/components/shared/buttons"
 import { DetailStack } from "@/components/shared/details"
+import { RecordPanel } from "@/components/shared/record-panel/record-panel"
 import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
 import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
 import {
@@ -82,7 +84,6 @@ import type {
   RelationshipRecord,
 } from "@/lib/client-background/types"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
-import type { ReferralFundingCardFormOptions } from "@/lib/funding/referral-funding-card-props"
 import type { SectionStatus } from "@/lib/section-status"
 import { useSectionHighlight } from "@/lib/ui/use-section-highlight"
 
@@ -169,7 +170,6 @@ export function BackgroundSectionsView({
   emergencyContactRows,
   professionals,
   claims,
-  referralFormOptions,
   sections1To10,
   sectionOpen,
   onToggleSection,
@@ -219,7 +219,6 @@ export function BackgroundSectionsView({
   emergencyContactRows: EmergencyContactRow[]
   professionals: ProfessionalOption[]
   claims: InterviewClaimFactInput[]
-  referralFormOptions: ReferralFundingCardFormOptions
   sections1To10: Record<number, PartitionedSectionRows>
   sectionOpen: Readonly<Record<string, boolean>>
   onToggleSection: (sectionNumber: number) => void
@@ -257,6 +256,7 @@ export function BackgroundSectionsView({
   onHistoryHeadingAdd?: (screeningKey: HistoryQuestionKey) => void
   intakeLinkItems?: import("@/lib/client-background/intake-link-items").IntakeLinkItem[]
 }) {
+  const router = useRouter()
   const [openEditor, setOpenEditor] = useState<BackgroundEditorKey | null>(null)
   const [intakeLinkCounts, setIntakeLinkCounts] = useState({
     section2: intakeLinkWaitingCount(intakeLinkItems, 2),
@@ -647,13 +647,21 @@ export function BackgroundSectionsView({
         />
       ) : null}
 
-      {openEditor === "funding" ? (
-        <InterviewFundingEditor
-          clientId={clientId}
-          formOptions={referralFormOptions}
-          onClose={closeEditor}
-        />
-      ) : null}
+      {openEditor === "funding"
+        ? createPortal(
+            <RecordPanel
+              mode="add"
+              recordType="funding_approval"
+              prefill={{ client_id: clientId }}
+              onAdded={() => {
+                closeEditor()
+                router.refresh()
+              }}
+              onClose={closeEditor}
+            />,
+            document.body
+          )
+        : null}
 
       {openEditor === "emergency" ? (
         <InterviewEmergencyContactsEditor

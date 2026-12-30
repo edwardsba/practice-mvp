@@ -6,9 +6,10 @@ import type {
   BackgroundReportOmission,
   BackgroundReportOmissionTarget,
 } from "@/lib/reports/generate-background-report"
+import { panelHref } from "@/lib/navigation/panel-url"
 
 function hrefFor(clientId: string, target: BackgroundCheck["target"] | BackgroundReportOmissionTarget): string {
-  if (target === "practitioner") return `/practitioner/edit`
+  if (target === "practitioner") return panelHref("/practitioner", "edit-practitioner")
   if (target === "interview") return `/clients/${clientId}/background/interview`
   return `/clients/${clientId}/background#check-${target}`
 }

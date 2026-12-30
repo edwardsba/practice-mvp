@@ -19,15 +19,12 @@ import {
 } from "@/app/clients/[client_id]/background/actions"
 import { LivingFieldsEditor } from "@/components/client-background/demographics-section"
 import { EmergencyContactsSection } from "@/components/emergency-contacts/emergency-contacts-section"
-import { FundingApprovalForm } from "@/components/funding/funding-approval-form"
 import { MedicareFields } from "@/components/funding/medicare-fields"
 import { MedicalContactsSection } from "@/components/medical-contacts/medical-contacts-section"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
 import { SAVING } from "@/lib/ui/message-words"
 import type { LivingSituationFields, RelationshipRecord } from "@/lib/client-background/types"
-import type { ReferralFundingCardFormOptions } from "@/lib/funding/referral-funding-card-props"
-import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { SaveForm } from "@/components/shared/save-form"
 
 /**
@@ -169,69 +166,6 @@ export function InterviewMedicareEditor({
           }
         />
       </SaveForm>
-    </InterviewEditorShell>
-  )
-}
-
-/** "+ Add referral or funding approval" — nothing is saved until Save. */
-export function InterviewFundingEditor({
-  clientId,
-  formOptions,
-  onClose,
-}: {
-  clientId: string
-  formOptions: ReferralFundingCardFormOptions
-  onClose: () => void
-}) {
-  const router = useRouter()
-  const { dirty, handlers } = useDirtyTracking()
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [relationships, setRelationships] = useState(formOptions.relationships)
-  return (
-    <InterviewEditorShell
-      title="Add referral or funding approval"
-      summary={`${clientNameOnScreen({ firstName: formOptions.client.firstName, preferredName: formOptions.client.preferredName, lastName: formOptions.client.lastName })}`}
-      dirty={dirty}
-      saving={saving}
-      error={error}
-      onClose={onClose}
-      formButtons
-    >
-      <div {...handlers}>
-        <FundingApprovalForm
-          approvalTypes={formOptions.approvalTypes}
-          claims={formOptions.claims.map((claim) => ({ ...claim, clientId }))}
-          relationships={relationships}
-          privateClaimTypeId={formOptions.privateClaimTypeId}
-          lockClient
-          embedded
-          initialValues={{ clientId }}
-          onPendingChange={setSaving}
-          onErrorChange={setError}
-          onPersonCreated={(person) => {
-            setRelationships((current) =>
-              current.some((row) => row.relationshipRecordId === person.relationshipRecordId)
-                ? current
-                : [
-                    ...current,
-                    {
-                      relationshipRecordId: person.relationshipRecordId,
-                      givenName: person.givenName,
-                      relationshipToClient: person.relationshipToClient,
-                      blockRole: person.blockRole ?? null,
-                      blockRoleType: person.blockRoleType ?? null,
-                    },
-                  ]
-            )
-          }}
-          onSaved={() => {
-            onClose()
-            router.refresh()
-          }}
-          onCancel={onClose}
-        />
-      </div>
     </InterviewEditorShell>
   )
 }

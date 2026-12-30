@@ -197,54 +197,22 @@ async function main() {
   }
   await close()
 
-  const professionalProps = {
-    action: noopAction,
-    professions: [],
-  }
-  for (const props of [
-    { onCancel: () => {} },
-    { cancelHref: "/contacts/professionals" },
-    { onCancel: () => {}, cancelHref: "/contacts/professionals" },
-  ]) {
-    close = await show(<ProfessionalForm {...professionalProps} {...props} />)
-    assert.equal(cancelCount(), 1)
-    await close()
-  }
-
-  for (const props of [
-    { onCancel: () => {} },
-    { cancelHref: "/contacts/organisations" },
-    { onCancel: () => {}, cancelHref: "/contacts/organisations" },
-  ]) {
-    close = await show(<OrganisationForm action={noopAction} {...props} />)
-    assert.equal(cancelCount(), 1)
-    await close()
-  }
-
-  const fundingProps = {
-    approvalTypes: [],
-    claims: [],
-  }
-  close = await show(
-    <FundingApprovalForm {...fundingProps} embedded onCancel={() => {}} />,
-  )
-  assert.equal(cancelCount(), 1)
-  await close()
-  close = await show(
-    <FundingApprovalForm {...fundingProps} cancelHref="/funding/approvals" />,
-  )
-  assert.equal(cancelCount(), 1)
-  await close()
-  close = await show(
+  for (const form of [
+    <ProfessionalForm key="p" action={noopAction} professions={[]} onSaved={() => {}} />,
+    <OrganisationForm key="o" action={noopAction} onSaved={() => {}} />,
     <FundingApprovalForm
-      {...fundingProps}
-      embedded
-      onCancel={() => {}}
-      cancelHref="/funding/approvals"
+      key="f"
+      approvalTypes={[]}
+      privateClaimTypeId={null}
+      claims={[]}
+      relationships={[]}
+      onSaved={() => {}}
     />,
-  )
-  assert.equal(cancelCount(), 1)
-  await close()
+  ]) {
+    close = await show(form)
+    assert.equal(cancelCount(), 1)
+    await close()
+  }
 
   console.log("buttons.dom.selftest.tsx: ok")
 }

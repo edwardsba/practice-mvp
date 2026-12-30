@@ -6,7 +6,7 @@ import {
   AppointmentDetails,
   type AppointmentDetailsData,
 } from "@/components/appointments/appointment-details"
-import { editAppointmentPanelHref } from "@/lib/appointments/panel-url"
+import { panelHref } from "@/lib/navigation/panel-url"
 
 export function AppointmentDetailsPage({
   details,
@@ -25,7 +25,9 @@ export function AppointmentDetailsPage({
         autoOpenPreSession && !details.isFirstAppointment
       }
       onEdit={() => {
-        move.instead(editAppointmentPanelHref(details.appointment.appointmentId))
+        move.instead(panelHref(`/appointments/${details.appointment.appointmentId}`, "edit-appointment", {
+          id: details.appointment.appointmentId,
+        }))
       }}
     />
   )

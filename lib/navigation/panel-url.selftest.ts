@@ -1,0 +1,49 @@
+/** The addresses that open the side panel (PN-2), and the old pages' addresses (PN-1). */
+
+import assert from "node:assert/strict"
+
+import { MOVED_FORMS } from "@/lib/navigation/moved-forms"
+import { panelHref, readPanel, withoutPanel } from "@/lib/navigation/panel-url"
+
+const query = (href: string) => new URLSearchParams(href.split("?")[1])
+const id = "00000000-0000-4000-8000-000000000001"
+
+// --- written and read back ---
+assert.equal(panelHref("/funding/claims", "new-claim"), "/funding/claims?panel=new-claim")
+assert.deepEqual(readPanel(query(panelHref("/funding/claims", "new-claim"))), { mode: "add", record: "claim" })
+assert.deepEqual(readPanel(query(panelHref("/x", "edit-funding-approval", { id }))), {
+  mode: "edit",
+  record: "funding-approval",
+  id,
+})
+assert.deepEqual(readPanel(query(panelHref("/calendar", "appointment", { id }))), { mode: "view", record: "appointment", id })
+assert.equal(readPanel(query("/practice?panel=edit-practice"))?.mode, "edit", "there is one practice, so no id")
+
+// --- nothing opens on an address that asks for nothing real ---
+for (const odd of ["", "panel=", "panel=edit-claim", "panel=edit-", "panel=new-constructor", `panel=edit-nothing&id=${id}`, "panel=NEW-CLAIM"]) {
+  assert.equal(readPanel(new URLSearchParams(odd)), null, `"${odd}" opens nothing`)
+}
+
+// --- the page underneath keeps its own address ---
+const calendar = "view=week&date=2026-12-30&clientId=abc"
+const slot = panelHref("/calendar", "new-appointment", {
+  current: calendar,
+  start: { date: "2026-12-31", time: "09:00", client_id: "abc" },
+})
+assert.equal(query(slot).get("time"), "09:00")
+assert.equal(withoutPanel("/calendar", query(slot)), "/calendar?view=week&date=2026-12-31&clientId=abc")
+assert.equal(withoutPanel("/funding/claims", query(`/x?panel=edit-claim&id=${id}`)), "/funding/claims")
+const next = query(panelHref("/calendar", "appointment", { id, current: query(slot) }))
+assert.deepEqual([next.get("time"), next.get("client_id")], [null, null], "one panel's start is never left for the next")
+
+// --- old addresses ---
+assert.equal(MOVED_FORMS.length, 21)
+assert.equal(new Set(MOVED_FORMS.map(([from]) => from)).size, 21)
+for (const [from, to] of MOVED_FORMS) {
+  if (from.includes("emergency-contacts")) continue
+  const opened = readPanel(query(to))
+  assert.ok(opened, `${from} opens a panel`)
+  assert.equal(opened.mode, from.endsWith("/new") ? "add" : "edit", from)
+}
+
+console.log("panel-url.selftest.ts: ok")

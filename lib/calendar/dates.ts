@@ -13,7 +13,7 @@ import {
 import { todayDateString } from "@/lib/appointments/format"
 import { formatDateWithWeekday, formatMonth, formatRange } from "@/lib/dates/format"
 import { plainDateOf } from "@/lib/dates/practice-time"
-import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
+import { panelHref } from "@/lib/navigation/panel-url"
 
 export type CalendarView = "day" | "week" | "month"
 
@@ -156,9 +156,8 @@ export function newAppointmentUrl(
   }
   params.set("date", calendarDate)
   if (clientId) params.set("clientId", clientId)
-  return newAppointmentPanelHref("/calendar", params, {
-    date,
-    time,
-    clientId,
+  return panelHref("/calendar", "new-appointment", {
+    current: params,
+    start: { date, time, client_id: clientId },
   })
 }

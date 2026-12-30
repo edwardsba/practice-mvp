@@ -9,6 +9,7 @@ import { requirePractitionerContext } from "@/lib/auth"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { emptyList } from "@/lib/ui/message-words"
 import { formatDate } from "@/lib/dates/format"
+import { panelHref } from "@/lib/navigation/panel-url"
 
 export default async function ClaimsPage() {
   const context = await requirePractitionerContext()
@@ -21,7 +22,7 @@ export default async function ClaimsPage() {
           page="/funding/claims"
           title="Claims"
           action={
-            <ButtonRow main={<Button kind="main" href="/funding/claims/new">+ Add claim</Button>} />
+            <ButtonRow main={<Button kind="main" href={panelHref("/funding/claims", "new-claim")}>+ Add claim</Button>} />
           }
         />
 

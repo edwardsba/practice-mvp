@@ -394,11 +394,11 @@ function ClaimCard({
             choices={[
               {
                 label: "Funding approval",
-                href: newApprovalHref({ clientId, returnPath, claimId: claim.claimId, kind: "approval" }),
+                href: newApprovalHref({ page: returnPath, clientId, claimId: claim.claimId, kind: "approval" }),
               },
               {
                 label: "Referral",
-                href: newApprovalHref({ clientId, returnPath, claimId: claim.claimId, kind: "referral" }),
+                href: newApprovalHref({ page: returnPath, clientId, claimId: claim.claimId, kind: "referral" }),
               },
             ]}
           />
@@ -470,7 +470,7 @@ export function ClaimsFundingPage({
               />
             ))}
           </SectionCards>
-          <AddButton href={newApprovalHref({ clientId, returnPath, kind: "referral" })}>
+          <AddButton href={newApprovalHref({ page: returnPath, clientId, kind: "referral" })}>
             + Add referral
           </AddButton>
         </section>

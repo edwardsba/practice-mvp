@@ -5,6 +5,7 @@ import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { OrganisationDetails } from "@/components/contacts/organisation-details"
 import { getProfessionalOrganisationById } from "@/lib/actions/contacts"
+import { panelHref } from "@/lib/navigation/panel-url"
 
 export default async function OrganisationDetailPage({
   params,
@@ -37,7 +38,7 @@ export default async function OrganisationDetailPage({
         <OrganisationDetails
           data={data}
           page="/contacts/organisations/[organisation_id]"
-          editHref={`/contacts/organisations/${organisationId}/edit`}
+          editHref={panelHref(`/contacts/organisations/${organisationId}`, "edit-organisation", { id: organisationId })}
         />
       </PageBody>
     </AppShell>

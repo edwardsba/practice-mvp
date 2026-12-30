@@ -353,7 +353,7 @@ async function main() {
   sent.length = 0
   close = await show(
     <SidePanel title="Add client" onDismiss={() => {}}>
-      <ClientRecordForm onSaved={() => {}} onCancel={() => {}} onDirtyChange={() => {}} />
+      <ClientRecordForm onSaved={() => {}} />
     </SidePanel>,
   )
   await wait()
@@ -395,8 +395,8 @@ async function main() {
       lockClient
       initialValues={{ clientId: "c1" }}
       initialKind="referral"
-      embedded
-      onCancel={() => {}}
+      privateClaimTypeId={null}
+      onSaved={() => {}}
     />,
   )
   await wait()
@@ -457,7 +457,7 @@ async function main() {
   assert.equal(calls, 1, "two quick presses send once")
   await close()
 
-  const { PracticeForm } = await import("@/app/practice/practice-form")
+  const { PracticeForm } = await import("@/components/practitioner/practice-form")
   mode = "fail"
   sent.length = 0
   close = await show(
@@ -473,6 +473,7 @@ async function main() {
         website: null,
         abn: null,
       }}
+      onSaved={() => {}}
     />,
   )
   await typeInto("practice_name", "Harbour Rooms")
@@ -490,7 +491,7 @@ async function main() {
         await recordAction(formData)
         return { error: "Couldn’t save. Try again." }
       }}
-      onCancel={() => {}}
+      onSaved={() => {}}
     />,
   )
   await typeInto("organisation_name", "North Clinic")
@@ -513,7 +514,7 @@ async function main() {
 
   const { ReportTypeForm } = await import("@/components/settings/report-type-form")
   mode = "fail"
-  close = await show(<ReportTypeForm practiceId="p1" cancelHref="/settings/report-types" />)
+  close = await show(<ReportTypeForm practiceId="p1" onSaved={() => {}} />)
   await typeInto("name", "Letter")
   await submitSave()
   assert.equal((document.getElementById("name") as HTMLInputElement).value, "Letter")

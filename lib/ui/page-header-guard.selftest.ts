@@ -31,8 +31,6 @@ const HEADER_EXCEPTIONS = new Set([
   "app/clients/[client_id]/assessments/edit/[instance_id]/page.tsx",
   "app/clients/[client_id]/background/interview/page.tsx",
   "app/clients/[client_id]/results/[result_id]/page.tsx",
-  "app/appointments/new/page.tsx",
-  "app/appointments/[appointment_id]/edit/page.tsx",
 ])
 
 const OLD_TYPES = [

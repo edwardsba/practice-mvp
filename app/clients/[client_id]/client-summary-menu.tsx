@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
 import type { QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
-import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
+import { panelHref } from "@/lib/navigation/panel-url"
 import { formatDateWithWeekday } from "@/lib/dates/format"
 
 const exportInitial: ExportSessionNotesState = {}
@@ -102,11 +102,9 @@ export function ClientSummaryPanel({
     }
   }
 
-  const newAppointmentHref = newAppointmentPanelHref(
-    `/clients/${clientId}`,
-    undefined,
-    { clientId },
-  )
+  const newAppointmentHref = panelHref(`/clients/${clientId}`, "new-appointment", {
+    start: { client_id: clientId },
+  })
 
   const menuContent = (
     <>

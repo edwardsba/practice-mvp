@@ -21,28 +21,11 @@ import {
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { runDelete } from "@/lib/delete/run-delete"
-import type { ProfessionalOption } from "@/lib/client-background/professionals"
-
-export type SavedOrganisationSummary = {
-  organisationId: string
-  organisationName: string
-  organisationType: string | null
-  streetAddress: string | null
-  postalAddress: string | null
-  phone: string | null
-  fax: string | null
-  faxEmail: string | null
-  email: string | null
-  claimsEmail: string | null
-  secureMessaging: string | null
-  website: string | null
-}
 
 export type ContactsFormState = {
   error?: string
-  professional?: ProfessionalOption
-  /** Returned when OrganisationForm posts stay_on_page=1 (panel embed). */
-  organisation?: SavedOrganisationSummary
+  professionalId?: string
+  organisationId?: string
 }
 
 export type OrganisationLinkInput = {
@@ -607,42 +590,9 @@ export async function saveProfessionalOrganisationAction(
     return { error: messageForUser(error, couldNot("save", "the organisation")) }
   }
 
-  if (formData.get("stay_on_page") === "1") {
-    if (!savedOrganisationId) {
-      return { error: couldNot("save", "the organisation") }
-    }
-    const [organisation] = await db
-      .select({
-        organisationId: professionalOrganisations.organisationId,
-        organisationName: professionalOrganisations.organisationName,
-        organisationType: professionalOrganisations.organisationType,
-        streetAddress: professionalOrganisations.streetAddress,
-        postalAddress: professionalOrganisations.postalAddress,
-        phone: professionalOrganisations.phone,
-        fax: professionalOrganisations.fax,
-        faxEmail: professionalOrganisations.faxEmail,
-        email: professionalOrganisations.email,
-        claimsEmail: professionalOrganisations.claimsEmail,
-        secureMessaging: professionalOrganisations.secureMessaging,
-        website: professionalOrganisations.website,
-      })
-      .from(professionalOrganisations)
-      .where(
-        and(
-          eq(professionalOrganisations.organisationId, savedOrganisationId),
-          eq(professionalOrganisations.practiceId, practiceId)
-        )
-      )
-      .limit(1)
-    if (!organisation) {
-      return { error: couldNot("save", "the organisation") }
-    }
-    revalidatePath("/contacts/organisations")
-    revalidatePath(`/contacts/organisations/${savedOrganisationId}`)
-    return { organisation }
-  }
-
-  redirect(`/contacts/organisations/${savedOrganisationId}`)
+  revalidatePath("/contacts/organisations")
+  revalidatePath(`/contacts/organisations/${savedOrganisationId}`)
+  return { organisationId: savedOrganisationId }
 }
 
 export async function saveProfessionalAction(
@@ -675,30 +625,7 @@ export async function saveProfessionalAction(
     return { error: messageForUser(error, couldNot("save", "the professional")) }
   }
 
-  if (formData.get("stay_on_page") === "1") {
-    if (!savedProfessionalId) return { error: couldNot("save", "the professional") }
-    const [professional] = await db
-      .select({
-        professionalId: professionals.professionalId,
-        title: professionals.title,
-        firstName: professionals.firstName,
-        lastName: professionals.lastName,
-        professionName: professions.professionName,
-      })
-      .from(professionals)
-      .leftJoin(professions, eq(professionals.professionId, professions.professionId))
-      .where(
-        and(
-          eq(professionals.professionalId, savedProfessionalId),
-          eq(professionals.practiceId, practiceId)
-        )
-      )
-      .limit(1)
-    if (!professional) return { error: couldNot("save", "the professional") }
-    return { professional }
-  }
-
-  redirect(`/contacts/professionals/${savedProfessionalId}`)
+  return { professionalId: savedProfessionalId }
 }
 
 export async function saveProfessionAction(

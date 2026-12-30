@@ -49,7 +49,6 @@ import {
   sortApprovalsMostRecent,
   type ReferralSource,
 } from "@/lib/funding/referral"
-import type { ReferralFundingCardData } from "@/lib/funding/referral-funding-card-props"
 import {
   getReportingOverallStatusForApproval,
   getReportingRequirementsForApproval,
@@ -1243,91 +1242,6 @@ export async function getFundingPanelByClientId(clientId: string) {
   )
 
   return sortApprovalsMostRecent(enriched)
-}
-
-export async function getReferralFundingCardData(
-  clientId: string
-): Promise<ReferralFundingCardData> {
-  const context = await requirePractitionerContext()
-
-  const [client] = await db
-    .select({
-      clientId: clients.clientId,
-      firstName: clients.firstName,
-      lastName: clients.lastName, preferredName: clients.preferredName,
-    })
-    .from(clients)
-    .where(
-      and(
-        eq(clients.clientId, clientId),
-        eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
-      )
-    )
-    .limit(1)
-
-  if (!client) {
-    throw new UserMessage("Client not found.")
-  }
-
-  const [
-    approvals,
-    approvalTypes,
-    claimRows,
-    relationshipRows,
-    privateClaimType,
-  ] = await Promise.all([
-    getFundingPanelByClientId(clientId),
-    getFundingApprovalTypesForForm(context.practiceId),
-    getClaimsForClientDropdown(clientId),
-    db
-      .select({
-        relationshipRecordId: clientRelationshipRecords.relationshipRecordId,
-        givenName: clientRelationshipRecords.givenName,
-        relationshipToClient: clientRelationshipRecords.relationshipToClient,
-        blockRole: clientRelationshipRecords.blockRole,
-        blockRoleType: clientRelationshipRecords.blockRoleType,
-      })
-      .from(clientRelationshipRecords)
-      .where(
-        and(
-          eq(clientRelationshipRecords.clientId, clientId),
-          eq(clientRelationshipRecords.practiceId, context.practiceId)
-        )
-      )
-      .orderBy(asc(clientRelationshipRecords.displayOrder)),
-    db
-      .select({ claimTypeId: claimTypes.claimTypeId })
-      .from(claimTypes)
-      .where(
-        and(
-          eq(claimTypes.practiceId, context.practiceId),
-          eq(claimTypes.isActive, true),
-          eq(claimTypes.claimTypeName, PRIVATE_CLAIM_TYPE_NAME)
-        )
-      )
-      .limit(1),
-  ])
-
-  return {
-    approvals,
-    clients: [client],
-    approvalTypes,
-    claims: claimRows.map((claim) => ({
-      claimId: claim.claimId,
-      claimTypeId: claim.claimTypeId,
-      claimTypeName: claim.claimTypeName,
-      startDate: claim.startDate,
-    })),
-    privateClaimTypeId: privateClaimType[0]?.claimTypeId ?? null,
-    relationships: relationshipRows.map((row) => ({
-      relationshipRecordId: row.relationshipRecordId,
-      givenName: row.givenName ?? "",
-      relationshipToClient: row.relationshipToClient,
-      blockRole: row.blockRole,
-      blockRoleType: row.blockRoleType,
-    })),
-  }
 }
 
 export async function getFundingApprovalById(fundingApprovalId: string) {

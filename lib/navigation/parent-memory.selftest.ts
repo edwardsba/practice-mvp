@@ -261,42 +261,6 @@ function entryMount(
   assert.equal(back?.href, `/clients/${CLIENT_A}/appointments`)
 }
 
-// 7. New appointment from calendar → Save → new appointment → Back to calendar.
-{
-  const store = createMemoryStore()
-  mount(store, entryMount(store, "/calendar", "/calendar", {}))
-  mount(
-    store,
-    entryMount(store, "/appointments/new", `/appointments/new?clientId=${CLIENT_A}`, {
-      clientId: CLIENT_A,
-      queryClientId: CLIENT_A,
-    })
-  )
-  const formBack = resolveBackTarget(
-    store,
-    `/appointments/new?clientId=${CLIENT_A}`,
-    {
-      href: `/clients/${CLIENT_A}/appointments`,
-      label: "← Back to appointments",
-    }
-  )
-  assert.equal(formBack?.href, "/calendar")
-
-  mount(
-    store,
-    entryMount(store, "/appointments/[appointment_id]", "/appointments/appt-new", {
-      clientId: CLIENT_A,
-      appointmentId: "appt-new",
-      appointmentDate: "2026-11-20",
-    })
-  )
-  const recordBack = resolveBackTarget(store, "/appointments/appt-new", {
-    href: `/clients/${CLIENT_A}/appointments`,
-    label: "← Back to appointments",
-  })
-  assert.equal(recordBack?.href, "/calendar")
-}
-
 // 8. Professional → its Organisation → Back returns to the professional (NV-2 entity→entity).
 {
   const store = createMemoryStore()
@@ -401,67 +365,6 @@ function entryMount(
 }
 
 // 11. NV-10 Create and return: Edit professional → New organisation → Save →
-// Edit professional → Save → professional → Back still goes to Professionals.
-{
-  const store = createMemoryStore()
-  const proHref = "/contacts/professionals/pro-handoff"
-  const editHref = "/contacts/professionals/pro-handoff/edit"
-  const newOrgHref = "/contacts/organisations/new?returnTo=" + encodeURIComponent(editHref)
-
-  mount(
-    store,
-    entryMount(store, "/contacts/professionals", "/contacts/professionals", {})
-  )
-  mount(
-    store,
-    entryMount(
-      store,
-      "/contacts/professionals/[professional_id]",
-      proHref,
-      { professionalId: "pro-handoff", professionalName: "Dr Handoff" }
-    )
-  )
-  mount(
-    store,
-    entryMount(
-      store,
-      "/contacts/professionals/[professional_id]/edit",
-      editHref,
-      { professionalId: "pro-handoff", professionalName: "Dr Handoff" }
-    )
-  )
-  // Handoff form (NV-10): parent memory ignores the form opener.
-  mount(
-    store,
-    entryMount(store, "/contacts/organisations/new", newOrgHref, {})
-  )
-  // Save → back to Edit professional via safeReturnTo (not via Back).
-  mount(
-    store,
-    entryMount(
-      store,
-      "/contacts/professionals/[professional_id]/edit",
-      editHref,
-      { professionalId: "pro-handoff", professionalName: "Dr Handoff" }
-    )
-  )
-  // Save → the professional.
-  mount(
-    store,
-    entryMount(
-      store,
-      "/contacts/professionals/[professional_id]",
-      proHref,
-      { professionalId: "pro-handoff", professionalName: "Dr Handoff" }
-    )
-  )
-  const back = resolveBackTarget(store, proHref, {
-    href: "/contacts/professionals",
-    label: "← Back to professionals",
-  })
-  assert.equal(back?.href, "/contacts/professionals")
-}
-
 // 12. Round BR.5 (AS-7): Start assessment returns to Assessments (default), Client page, or Background page.
 {
   const startHref = `/clients/${CLIENT_A}/assessments/start`

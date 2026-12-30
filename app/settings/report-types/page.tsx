@@ -11,6 +11,7 @@ import {
   REPORT_TEMPLATE_LABELS,
   resolveTemplateKey,
 } from "@/lib/reports/templates"
+import { panelHref } from "@/lib/navigation/panel-url"
 
 export default async function ReportTypesPage() {
   const context = await requirePractitionerContext()
@@ -23,7 +24,7 @@ export default async function ReportTypesPage() {
           page="/settings/report-types"
           title="Report types"
           action={
-            <ButtonRow main={<Button kind="main" href="/settings/report-types/new">+ Add report type</Button>} />
+            <ButtonRow main={<Button kind="main" href={panelHref("/settings/report-types", "new-report-type")}>+ Add report type</Button>} />
           }
         />
 

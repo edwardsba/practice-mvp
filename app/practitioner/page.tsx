@@ -5,7 +5,8 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardEditLink } from "@/components/shared/card-corner"
-import { RecordList } from "@/components/shared/record-list"
+import { MembershipDetails } from "@/components/practitioner/membership-details"
+import { panelHref } from "@/lib/navigation/panel-url"
 import { AddButton } from "@/components/shared/buttons"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import { emptyList } from "@/lib/ui/message-words"
@@ -17,8 +18,6 @@ import {
   ValueLink,
 } from "@/components/shared/details"
 import {
-  formatAvailabilityMode,
-  formatDayOfWeek,
   formatPractitionerRegistration,
   formatPractitionerViewName,
 } from "@/lib/practitioner/format"
@@ -60,7 +59,7 @@ export default async function PractitionerPage() {
 
         <SectionCard
           title="Practitioner details"
-          corner={<CardEditLink href="/practitioner/edit" />}
+          corner={<CardEditLink href={panelHref("/practitioner", "edit-practitioner")} />}
         >
           <DetailList>
             <DetailLine
@@ -113,54 +112,14 @@ export default async function PractitionerPage() {
                   </ValueLink>
                 }
                 corner={
-                  <CardEditLink href={`/practitioner/memberships/${membership.membershipId}/edit`} />
+                  <CardEditLink href={panelHref("/practitioner", "edit-membership", { id: membership.membershipId })} />
                 }
               >
-                <div>
-                  <div className="min-w-0 flex-1">
-                    <DetailList>
-                      <DetailLine label="Role" value={shown(membership.role)} />
-                      <DetailLine
-                        label="Medicare provider number"
-                        value={shown(membership.medicareProviderNumber)}
-                      />
-                    </DetailList>
-                  </div>
-                </div>
-
-                <RecordList
-                  page="/practitioner"
-                  empty={emptyList("availability blocks configured", { yet: false })}
-                  columns={[
-                    { id: "day", label: "Day", part: "name" },
-                    {
-                      id: "start",
-                      label: "Start time",
-                      part: "fact",
-                      labelled: true,
-                    },
-                    {
-                      id: "end",
-                      label: "End time",
-                      part: "fact",
-                      labelled: true,
-                    },
-                    { id: "mode", label: "Mode", part: "fact" },
-                  ]}
-                  items={membership.availabilityBlocks.map((block) => ({
-                    key: block.blockId,
-                    cells: {
-                      day: formatDayOfWeek(block.dayOfWeek),
-                      start: formatTime(block.startTime),
-                      end: formatTime(block.endTime),
-                      mode: formatAvailabilityMode(block.mode),
-                    },
-                  }))}
-                />
+                <MembershipDetails page="/practitioner" membership={membership} />
               </CardGroup>
             ))
           )}
-          <AddButton href="/practitioner/memberships/new">+ Add practice</AddButton>
+          <AddButton href={panelHref("/practitioner", "new-membership")}>+ Add practice</AddButton>
         </SectionCard>
       </PageBody>
     </AppShell>

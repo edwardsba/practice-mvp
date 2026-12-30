@@ -112,8 +112,8 @@ Do **not** assume `drizzle-kit migrate` / `db:push` reflects production history.
 - Call `requirePractitionerContext()` inside the action.
 - Parse/validate `FormData`; form field names are snake_case.
 - Return small state: `{ error?: string; success?: boolean }`.
-- `revalidatePath` after mutations; `redirect` after create/finalise/delete when appropriate.
-- Client forms: `useActionState(action, {})` + `<form action={formAction}>`.
+- `revalidatePath` after mutations; `redirect` after finalise/delete when appropriate.
+- Client forms: `useActionState(action, {})` + `<SaveForm action={formAction}>`. A record form takes `onSaved(id)`, uses `RecordFormButtons` and is an entry in the record panel's list (PN-2): the action returns the saved id and never redirects.
 
 **Route Handlers** (`app/api/**/route.ts`) — HTTP boundaries:
 
@@ -228,7 +228,7 @@ Relationship and history trees share one visual system and one add control:
 | ⊕ button + choice row | `components/client-background/tree-add-control.tsx` (`TreeAddControl`, `TreeAddChoiceRow`, `TreeLineRow`) |
 | Which lines get ⊕ / which choices | `lib/client-background/tree-add.ts` |
 | Side panel shell (slide-in, backdrop, title, summary, leading, close, context, footer) | `components/shared/side-panel.tsx` (`SidePanel`, `SidePanelFooter`) |
-| Record panel process and record-type registry | `components/shared/record-panel/` |
+| Record panel process and the list of record types (every New and Edit form that isn't longer writing, PN-1) | `components/shared/record-panel/`, `lib/record-panels/load.ts`; open one with `panelHref` (`lib/navigation/panel-url.ts`) |
 | Info-page field lists (every field, empty → Not recorded) | `lib/client-background/panel-info.ts` |
 | Info-page layout + Connected + Edit footer | `components/client-background/panel-info-view.tsx` |
 

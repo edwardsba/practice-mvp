@@ -1,7 +1,5 @@
 "use client"
 
-import { SAVING } from "@/lib/ui/message-words"
-
 import {
   useActionState,
   useCallback,
@@ -13,18 +11,16 @@ import {
 
 import { FundingApprovalSelect } from "@/components/appointments/funding-approval-select"
 
-import {
-  deleteAppointment,
-  type AppointmentFormState,
-} from "@/app/appointments/actions"
-import { EntityDeleteSection } from "@/components/entity-delete-section"
+import type { AppointmentFormState } from "@/app/appointments/actions"
 import { DateTimeField } from "@/components/shared/date-fields"
 import {
   LongTextField,
   SelectField,
   SingleChoiceField,
 } from "@/components/shared/fields"
-import { Button, ButtonRow } from "@/components/shared/buttons"
+import { RecordFormButtons } from "@/components/shared/record-panel/record-form-buttons"
+import { useSavedRecord } from "@/components/shared/record-panel/use-saved-record"
+import type { RecordDetailsFlags } from "@/components/shared/record-panel/record-panel-state"
 import { RecordPicker } from "@/components/shared/record-picker/record-picker"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import { getAppointmentTypesForDropdown } from "@/lib/actions/appointment-types"
@@ -66,11 +62,7 @@ export function AppointmentForm({
   practiceMemberships,
   timeIntervalMinutes,
   initialValues,
-  appointmentId,
   onSaved,
-  onCancel,
-  onDirtyChange,
-  onDeleted,
 }: {
   action: (
     prevState: AppointmentFormState,
@@ -81,18 +73,10 @@ export function AppointmentForm({
   practiceMemberships: PracticeMembership[]
   timeIntervalMinutes: number
   initialValues?: AppointmentInitialValues
-  appointmentId?: string
-  onSaved?: (saved: {
-    appointmentId: string
-    promptPreSession: boolean
-    offerWelcome: boolean
-  }) => void
-  onCancel?: () => void
-  onDirtyChange?: (dirty: boolean) => void
-  onDeleted?: () => void
+  /** With what its details ask next: to send a questionnaire, or a welcome email. */
+  onSaved: (id: string, details?: RecordDetailsFlags) => void
 }) {
   const [state, formAction, pending] = useActionState(action, {})
-  const handledSave = useRef<string | null>(null)
   const [selectedClientId, setSelectedClientId] = useState(
     initialValues?.clientId ?? "",
   )
@@ -214,195 +198,128 @@ export function AppointmentForm({
     setMode(resolved)
   }, [selectedDate, selectedTime, selectedAppointmentType, availabilityBlocks])
 
-  useEffect(() => {
-    if (!state.success || !state.appointmentId || !onSaved) return
-    if (handledSave.current === state.appointmentId) return
-    handledSave.current = state.appointmentId
-    onSaved({
-      appointmentId: state.appointmentId,
-      promptPreSession: Boolean(state.promptPreSession),
-      offerWelcome: Boolean(state.offerWelcome),
-    })
-  }, [
-    onSaved,
-    state.appointmentId,
-    state.offerWelcome,
-    state.promptPreSession,
-    state.success,
-  ])
-
-  useEffect(() => {
-    if (!onDirtyChange) return
-    const dirty =
-      selectedClientId !== (initialValues?.clientId ?? "") ||
-      selectedDate !==
-        practiceDayOf(initialValues?.appointmentDate ?? null) ||
-      selectedTime !==
-        formatTimeForInput(initialValues?.appointmentTime ?? null) ||
-      duration !== String(initialValues?.durationMinutes ?? 50) ||
-      mode !== (initialValues?.mode ?? "face_to_face") ||
-      membershipId !== (initialValues?.membershipId ?? "") ||
-      notes !== (initialValues?.notes ?? "") ||
-      selectedAppointmentTypeId !== (initialValues?.appointmentTypeId ?? "")
-    onDirtyChange(dirty)
-  }, [
-    duration,
-    initialValues,
-    membershipId,
-    mode,
-    notes,
-    onDirtyChange,
-    selectedAppointmentTypeId,
-    selectedClientId,
-    selectedDate,
-    selectedTime,
-  ])
-
-  const deleteAction = useMemo(() => {
-    if (!appointmentId) return null
-    return async (options?: { acknowledgeReports?: boolean }) => {
-      const result = await deleteAppointment(appointmentId, practiceId, options)
-      if (result?.success) onDeleted?.()
-      return result
-    }
-  }, [appointmentId, onDeleted, practiceId])
+  useSavedRecord(state.success ? state.appointmentId : undefined, (id) =>
+    onSaved(
+      id,
+      state.promptPreSession || state.offerWelcome
+        ? { promptPreSession: state.promptPreSession, offerWelcome: state.offerWelcome }
+        : undefined,
+    ),
+  )
 
   return (
-    <>
-      <SaveForm action={formAction} className="space-y-6">
-        <SectionCards>
-          <SectionCard>
-            <RecordPicker
-              id="client_id"
-              type="client"
-              label="Client"
-              name="client_id"
+    <SaveForm action={formAction} className="space-y-6">
+      <SectionCards>
+        <SectionCard>
+          <RecordPicker
+            id="client_id"
+            type="client"
+            label="Client"
+            name="client_id"
+            required
+            value={selectedClientId}
+            onChange={setSelectedClientId}
+          />
+          <DateTimeField
+            id="appointment"
+            date={selectedDate}
+            time={selectedTime}
+            dateName="appointment_date"
+            timeName="appointment_time"
+            intervalMinutes={timeIntervalMinutes}
+            required
+            onDateChange={(next) => {
+              if (!userPickedType.current) {
+                isManualTypeSelection.current = false
+              }
+              setSelectedDate(next)
+            }}
+            onTimeChange={(next) => {
+              if (!userPickedType.current) {
+                isManualTypeSelection.current = false
+              }
+              setSelectedTime(next)
+            }}
+          />
+          <FundingApprovalSelect
+            key={selectedClientId}
+            clientId={selectedClientId}
+            defaultValue={initialValues?.fundingApprovalId}
+            onSelectionChange={handleFundingApprovalChange}
+          />
+          <SelectField
+            id="appointment_type_id"
+            label="Appointment type"
+            name="appointment_type_id"
+            value={selectedAppointmentTypeId}
+            onChange={(value) => {
+              isManualTypeSelection.current = true
+              userPickedType.current = true
+              setSelectedAppointmentTypeId(value)
+            }}
+            disabled={!selectedClientId || loadingAppointmentTypes}
+            emptyLabel="Select appointment type"
+            options={appointmentTypeOptions.map((option) => ({
+              value: option.appointmentTypeId,
+              label: option.nickname,
+            }))}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SingleChoiceField
+              id="duration_minutes"
+              label="Duration"
+              name="duration_minutes"
               required
-              value={selectedClientId}
-              onChange={setSelectedClientId}
-            />
-            <DateTimeField
-              id="appointment"
-              date={selectedDate}
-              time={selectedTime}
-              dateName="appointment_date"
-              timeName="appointment_time"
-              intervalMinutes={timeIntervalMinutes}
-              required
-              onDateChange={(next) => {
-                if (!userPickedType.current) {
-                  isManualTypeSelection.current = false
-                }
-                setSelectedDate(next)
-              }}
-              onTimeChange={(next) => {
-                if (!userPickedType.current) {
-                  isManualTypeSelection.current = false
-                }
-                setSelectedTime(next)
-              }}
-            />
-            <FundingApprovalSelect
-              key={selectedClientId}
-              clientId={selectedClientId}
-              defaultValue={initialValues?.fundingApprovalId}
-              onSelectionChange={handleFundingApprovalChange}
-            />
-            <SelectField
-              id="appointment_type_id"
-              label="Appointment type"
-              name="appointment_type_id"
-              value={selectedAppointmentTypeId}
-              onChange={(value) => {
-                isManualTypeSelection.current = true
-                userPickedType.current = true
-                setSelectedAppointmentTypeId(value)
-              }}
-              disabled={!selectedClientId || loadingAppointmentTypes}
-              emptyLabel="Select appointment type"
-              options={appointmentTypeOptions.map((option) => ({
-                value: option.appointmentTypeId,
-                label: option.nickname,
+              clearable={false}
+              value={duration}
+              onChange={setDuration}
+              options={APPOINTMENT_DURATIONS.map((durationOption) => ({
+                value: String(durationOption),
+                label: `${durationOption} min`,
               }))}
             />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <SingleChoiceField
-                id="duration_minutes"
-                label="Duration"
-                name="duration_minutes"
-                required
-                clearable={false}
-                value={duration}
-                onChange={setDuration}
-                options={APPOINTMENT_DURATIONS.map((durationOption) => ({
-                  value: String(durationOption),
-                  label: `${durationOption} min`,
-                }))}
-              />
-              <SingleChoiceField
-                id="mode"
-                label="Mode"
-                name="mode"
-                required
-                clearable={false}
-                value={mode}
-                onChange={setMode}
-                options={APPOINTMENT_MODES.map((modeOption) => ({
-                  value: modeOption,
-                  label: APPOINTMENT_MODE_LABELS[modeOption],
-                }))}
-              />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <SelectField
-                id="membership_id"
-                label="Location"
-                name="membership_id"
-                value={membershipId}
-                onChange={setMembershipId}
-                emptyLabel="Select practice"
-                options={practiceMemberships.map((membership) => ({
-                  value: membership.membershipId,
-                  label: membership.practiceName,
-                }))}
-              />
-            </div>
-            <LongTextField
-              id="notes"
-              label="Notes"
-              name="notes"
-              rows={4}
-              value={notes}
-              onChange={setNotes}
+            <SingleChoiceField
+              id="mode"
+              label="Mode"
+              name="mode"
+              required
+              clearable={false}
+              value={mode}
+              onChange={setMode}
+              options={APPOINTMENT_MODES.map((modeOption) => ({
+                value: modeOption,
+                label: APPOINTMENT_MODE_LABELS[modeOption],
+              }))}
             />
-            
-          </SectionCard>
-        </SectionCards>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              id="membership_id"
+              label="Location"
+              name="membership_id"
+              value={membershipId}
+              onChange={setMembershipId}
+              emptyLabel="Select practice"
+              options={practiceMemberships.map((membership) => ({
+                value: membership.membershipId,
+                label: membership.practiceName,
+              }))}
+            />
+          </div>
+          <LongTextField
+            id="notes"
+            label="Notes"
+            name="notes"
+            rows={4}
+            value={notes}
+            onChange={setNotes}
+          />
+          
+        </SectionCard>
+      </SectionCards>
 
-        <ButtonRow error={state.error}
-        main={
-          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
-          Save
-          </Button>
-        }
-        secondary={
-          <>
-          <Button kind="secondary" type="button" onClick={onCancel}>
-            Cancel
-          </Button>
-          </>
-        }
-      />
-      </SaveForm>
-
-      {appointmentId && deleteAction ? (
-        <EntityDeleteSection
-          kind="appointment"
-          id={appointmentId}
-          deleteAction={deleteAction}
-        />
-      ) : null}
-    </>
+      <RecordFormButtons pending={pending} error={state.error} />
+    </SaveForm>
   )
 }
 

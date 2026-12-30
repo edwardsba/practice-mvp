@@ -192,7 +192,7 @@ function findAppPages(): { rel: string; route: string }[] {
     "details:record",
     "details:section",
     "list:client-find",
-    "form",
+    "document:write",
     "assessment:fill",
   ] as const) {
     assert.equal(isAllowedLink("overview:home", source), true, `link ${source}→overview:home`)
@@ -212,28 +212,11 @@ function findAppPages(): { rel: string; route: string }[] {
   assert.equal(isAllowedLink("details:entity", "details:entity"), true)
 }
 
-// --- 3c: Edit emergency contact defaults to Client (NV-2 Edit / entity) ---
-{
-  const entry = listRegistryEntries().find(
-    (e) =>
-      e.route ===
-      "/clients/[client_id]/emergency-contacts/[contact_id]/edit"
-  )
-  assert.ok(entry)
-  const parent = entry!.defaultParent({
-    clientId: "client-a",
-    clientName: "Ada Client",
-  })
-  assert.equal(parent?.href, "/clients/client-a")
-  const rule = parentRuleFor("form", { formMode: "edit" })
-  assert.ok(rule.defaultParentTypes.includes("details:entity"))
-}
-
-// --- baseline: all 78 routes match the snapshot taken before the labels changed ---
+// --- baseline: every route matches the snapshot taken before the labels changed ---
 {
   const baseline = readBackArrowBaseline()
   const live = snapshotBackArrows()
-  assert.equal(Object.keys(baseline).length, 78, "baseline must hold 78 routes")
+  assert.equal(Object.keys(baseline).length, 57, "baseline must hold 57 routes")
   /** Pages added since. */
   const added = ["/clients/[client_id]/session-notes/new"]
   assert.deepEqual(
@@ -334,28 +317,6 @@ function findAppPages(): { rel: string; route: string }[] {
     existsSync(join(REPO_ROOT, "app/q/[token]/page.tsx")),
     false,
     "app/q/[token]/page.tsx must not exist; the token route only opens a link"
-  )
-}
-
-// --- retired appointment form pages redirect into the shared panel (IN.4a) ---
-{
-  const newPage = readFileSync(
-    join(REPO_ROOT, "app/appointments/new/page.tsx"),
-    "utf8"
-  )
-  assert.ok(
-    newPage.includes("redirect(") &&
-      newPage.includes("newAppointmentPanelHref"),
-    "/appointments/new must redirect to the calendar panel"
-  )
-  const editPage = readFileSync(
-    join(REPO_ROOT, "app/appointments/[appointment_id]/edit/page.tsx"),
-    "utf8"
-  )
-  assert.ok(
-    editPage.includes("redirect(") &&
-      editPage.includes("editAppointmentPanelHref"),
-    "/appointments/[appointment_id]/edit must redirect to the appointment panel"
   )
 }
 

@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { AppNav } from "@/components/app-nav"
+import { PanelHost } from "@/components/shared/record-panel/panel-host"
 import { cn } from "@/lib/utils"
 
 export function AppShell({
@@ -26,6 +27,7 @@ export function AppShell({
       <main className={cn("mx-auto max-w-6xl px-4 py-8", className)}>
         {children}
       </main>
+      <PanelHost />
     </div>
   )
 }

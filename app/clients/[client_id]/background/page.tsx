@@ -8,7 +8,6 @@ import { ClientBackgroundPage } from "@/components/client-background/client-back
 import { StartBackgroundInterviewButton } from "@/components/client-background/start-background-interview-button"
 import { clients } from "@/db/schema"
 import { recordView } from "@/lib/audit/record-opened"
-import { getReferralFundingCardData } from "@/lib/actions/funding"
 import {
   loadLatestClientStressorsResult,
   loadLatestPractitionerStressorsResult,
@@ -37,7 +36,6 @@ import { loadEmergencyContacts } from "@/lib/crisis-plans/load"
 import { todayDateString, currentPracticeYear } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 import { loadClaimsPageForClient } from "@/lib/funding/load-claims-page"
-import { buildReferralFundingCardProps } from "@/lib/funding/referral-funding-card-props"
 import {
   loadClientProfessionals,
   loadMedicalContactsWithSupervises,
@@ -94,7 +92,6 @@ export default async function ClientBackgroundRoute({
     selfReport,
     professionals,
     claimsPage,
-    referralFundingData,
     medicalContacts,
     emergencyContacts,
     latestStressors,
@@ -105,17 +102,12 @@ export default async function ClientBackgroundRoute({
     loadLatestBackgroundSelfReport(clientId, context.practiceId),
     loadClientProfessionals(clientId, context.practiceId),
     loadClaimsPageForClient(clientId),
-    getReferralFundingCardData(clientId),
     loadMedicalContactsWithSupervises(clientId, context.practiceId),
     loadEmergencyContacts(clientId, context.practiceId),
     loadLatestPractitionerStressorsResult(clientId, context.practiceId),
     loadLatestClientStressorsResult(clientId, context.practiceId),
   ])
 
-  const referralCard = buildReferralFundingCardProps(
-    context.practiceId,
-    referralFundingData,
-  )
   const claimsModel = claimsPage?.model ?? {
     referralsWithoutClaim: [],
     activeClaims: [],
@@ -259,7 +251,6 @@ export default async function ClientBackgroundRoute({
           }))}
           emergencyContactRows={emergencyContacts}
           interviewClaims={interviewClaims}
-          referralFormOptions={referralCard.formOptions}
         />
       </PageBody>
     </AppShell>

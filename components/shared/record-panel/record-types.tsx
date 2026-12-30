@@ -1,18 +1,21 @@
 "use client"
 
 /**
- * One registry entry per record type (PN-2).
+ * One registry entry per record type (PN-2): its form, its details, and what each loads.
+ * Every New and Edit form that isn't longer writing (PN-1) is here and nowhere else.
  * Adding a type later means adding one entry here and nothing else.
  */
 
 import { useMemo, type ReactNode } from "react"
 
-import { useSidePanelDismiss } from "@/components/shared/side-panel-dismiss"
-
 import {
   createAppointment,
+  deleteAppointment,
   updateAppointment,
 } from "@/app/appointments/actions"
+import { getClientRecordDetails } from "@/app/clients/actions"
+import { AppointmentTypeDetails } from "@/components/appointment-types/appointment-type-details"
+import { AppointmentTypeForm } from "@/components/appointment-types/appointment-type-form"
 import { AppointmentDetails } from "@/components/appointments/appointment-details"
 import { AppointmentForm } from "@/components/appointments/appointment-form"
 import { ClientRecordDetails } from "@/components/clients/client-record-details"
@@ -21,84 +24,99 @@ import { OrganisationDetails } from "@/components/contacts/organisation-details"
 import { OrganisationForm } from "@/components/contacts/organisation-form"
 import { ProfessionalDetails } from "@/components/contacts/professional-details"
 import { ProfessionalForm } from "@/components/contacts/professional-form"
-import {
-  RECORD_TYPE_META,
-  type RecordTypeId,
-} from "@/components/shared/record-panel/record-type-meta"
+import { ApprovalTypeDetails } from "@/components/funding/approval-type-details"
+import { ApprovalTypeForm } from "@/components/funding/approval-type-form"
+import { ClaimDetails } from "@/components/funding/claim-details"
+import { ClaimForm } from "@/components/funding/claim-form"
+import { FundingApprovalDetails } from "@/components/funding/funding-approval-details"
+import { FundingApprovalForm } from "@/components/funding/funding-approval-form"
+import { MembershipDetails } from "@/components/practitioner/membership-details"
+import { MembershipForm } from "@/components/practitioner/membership-form"
+import { PracticeForm } from "@/components/practitioner/practice-form"
+import { PractitionerForm } from "@/components/practitioner/practitioner-form"
+import { ReportTypeDetails } from "@/components/settings/report-type-details"
+import { ReportTypeForm } from "@/components/settings/report-type-form"
 import type { RecordDetailsFlags } from "@/components/shared/record-panel/record-panel-state"
-import { getClientRecordDetails } from "@/app/clients/actions"
+import type { RecordTypeId } from "@/components/shared/record-panel/record-type-meta"
+import { deleteAppointmentType } from "@/lib/actions/appointment-types"
+import { getAppointmentDetails, getAppointmentFormContext } from "@/lib/actions/appointments"
 import {
-  getAppointmentDetails,
-  getAppointmentFormContext,
-  type AppointmentFormContext,
-} from "@/lib/actions/appointments"
-import {
-  getProfessionalById,
-  getProfessionalOrganisationById,
-  getProfessions,
+  deleteOrganisation,
+  deleteProfessional,
   saveProfessionalAction,
   saveProfessionalOrganisationAction,
-  type SavedOrganisationSummary,
 } from "@/lib/actions/contacts"
-import { formatProfessionalName } from "@/lib/contacts/format"
+import { deleteClaim, deleteFundingApproval, deleteFundingApprovalType } from "@/lib/actions/funding"
+import { deleteMembership } from "@/lib/actions/practitioner-practice"
+import { deleteReportType } from "@/lib/actions/report-types"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { formatProfessionalName } from "@/lib/contacts/format"
+import type { DeleteKind } from "@/lib/delete/delete-kinds"
+import type { PanelStart } from "@/lib/navigation/panel-url"
+import {
+  loadAppointmentType,
+  loadAppointmentTypeForm,
+  loadApprovalType,
+  loadApprovalTypeForm,
+  loadClaim,
+  loadClaimForm,
+  loadFundingApproval,
+  loadFundingApprovalForm,
+  loadMembership,
+  loadMembershipForm,
+  loadOrganisation,
+  loadPracticeForm,
+  loadPractitionerForm,
+  loadProfessional,
+  loadProfessionalForm,
+  loadReportType,
+} from "@/lib/record-panels/load"
 
 export type { RecordTypeId }
 
-export type RecordFormRenderProps = {
+type FormProps<Context> = {
   practiceId: string
+  /** What a new record starts with: from the address, or from where it was opened. */
   prefill: unknown
-  formContext: unknown
-  recordId?: string | null
-  onSaved: (saved: {
-    id: string
-    title: string
-    details?: RecordDetailsFlags
-  }) => void
-  onCancel: () => void
-  onDirtyChange: (dirty: boolean) => void
-  onDeleted?: () => void
+  formContext: Context
+  /** The record being edited, or null for a new one. */
+  recordId: string | null
+  onSaved: (id: string, details?: RecordDetailsFlags) => void
 }
 
-export type RecordDetailsRenderProps = {
-  onEdit?: () => void
-  detailsFlags?: RecordDetailsFlags | null
+type DetailsOptions = {
+  onEdit: () => void
+  detailsFlags: RecordDetailsFlags | null
 }
 
-export type RecordTypeEntry = {
-  id: RecordTypeId
-  addTitle: string
-  addNewLabel: string
-  load: (id: string) => Promise<unknown>
-  titleOf: (loaded: unknown) => string
-  /** What the form needs. `recordId` is the record being edited, or null for a new one. */
-  loadFormContext: (practiceId: string, recordId: string | null) => Promise<unknown>
-  renderForm: (props: RecordFormRenderProps) => ReactNode
-  renderDetails: (
-    loaded: unknown,
-    options?: RecordDetailsRenderProps
-  ) => ReactNode
+type Entry<Details, Context> = {
+  load: (id: string) => Promise<Details | null>
+  titleOf: (loaded: Details) => string
+  /** Null for a record that isn't there. */
+  loadFormContext: (practiceId: string, recordId: string | null, prefill: unknown) => Promise<Context | null>
+  renderForm: (props: FormProps<Context>) => ReactNode
+  renderDetails?: (loaded: Details, options: DetailsOptions) => ReactNode
+  /** Delete, at the end of the edit form. */
+  remove?: {
+    kind: DeleteKind
+    action: (
+      id: string,
+      practiceId: string,
+      options?: { acknowledgeReports?: boolean }
+    ) => Promise<{ success?: boolean; error?: string; blockedReason?: string } | void>
+  }
 }
 
-type ProfessionalLoaded = NonNullable<
-  Awaited<ReturnType<typeof getProfessionalById>>
->
+export type RecordTypeEntry = Entry<unknown, unknown>
 
-type OrganisationLoaded = NonNullable<
-  Awaited<ReturnType<typeof getProfessionalOrganisationById>>
->
-
-type AppointmentLoaded = NonNullable<
-  Awaited<ReturnType<typeof getAppointmentDetails>>
->
-
-type ClientLoaded = NonNullable<
-  Awaited<ReturnType<typeof getClientRecordDetails>>
->
-
-type ProfessionalFormContext = {
-  professions: Array<{ professionId: string; professionName: string }>
+/** The panel hands each entry back only what that entry loaded. */
+function entry<Details, Context>(type: Entry<Details, Context>): RecordTypeEntry {
+  return type as RecordTypeEntry
 }
+
+type Loaded<Load extends (...args: never[]) => Promise<unknown>> = NonNullable<Awaited<ReturnType<Load>>>
+
+const start = (prefill: unknown) => (prefill ?? {}) as PanelStart
 
 type ProfessionalPrefill = {
   title?: string | null
@@ -117,29 +135,7 @@ type ProfessionalPrefill = {
   organisationName?: string
 }
 
-type OrganisationPrefill = {
-  organisationName?: string
-  organisationType?: string | null
-  streetAddress?: string | null
-  postalAddress?: string | null
-  phone?: string | null
-  fax?: string | null
-  faxEmail?: string | null
-  email?: string | null
-  claimsEmail?: string | null
-  secureMessaging?: string | null
-  website?: string | null
-}
-
-type AppointmentPrefill = {
-  clientId?: string
-  appointmentDate?: string
-  appointmentTime?: string
-  date?: string
-  time?: string
-}
-
-const emptyOrganisationPrefill: Required<OrganisationPrefill> = {
+const emptyOrganisation = {
   organisationName: "",
   organisationType: null,
   streetAddress: null,
@@ -153,64 +149,37 @@ const emptyOrganisationPrefill: Required<OrganisationPrefill> = {
   website: null,
 }
 
+
 function ProfessionalRecordForm({
   practiceId,
   prefill,
-  formContext,
+  formContext: { professions, professional: saved },
+  recordId,
   onSaved,
-  onCancel,
-  onDirtyChange,
-}: RecordFormRenderProps) {
-  const dismiss = useSidePanelDismiss()
+}: FormProps<Loaded<typeof loadProfessionalForm>>) {
+  const values = (prefill ?? {}) as ProfessionalPrefill
   const action = useMemo(
-    () => saveProfessionalAction.bind(null, practiceId, undefined),
-    [practiceId]
+    () => saveProfessionalAction.bind(null, practiceId, recordId ?? undefined),
+    [practiceId, recordId]
   )
-  const context = formContext as ProfessionalFormContext
-  const values = useMemo(
-    () => (prefill ?? {}) as ProfessionalPrefill,
-    [prefill]
-  )
-  const initialValues = useMemo(
-    () => ({
-      title: values.title ?? null,
-      firstName: values.firstName ?? "",
-      lastName: values.lastName ?? "",
-      professionId: values.professionId ?? null,
-      organisationLinks: values.organisationLinks?.length
-        ? values.organisationLinks
-        : [
-            {
-              organisationId: "",
-              medicareProviderNumber: "",
-              directSecureMessaging: "",
-              directPhone: "",
-              directEmail: "",
-            },
-          ],
-    }),
-    [values]
-  )
-
   return (
     <ProfessionalForm
       action={action}
-      professions={context.professions}
-      initialValues={initialValues}
+      professions={professions}
+      initialValues={
+        saved
+          ? { ...saved.professional, organisationLinks: saved.organisationLinks }
+          : {
+              title: values.title ?? null,
+              firstName: values.firstName ?? "",
+              lastName: values.lastName ?? "",
+              professionId: values.professionId ?? null,
+              organisationLinks: values.organisationLinks ?? [],
+            }
+      }
       organisationHelpText={values.organisationHelpText}
       newOrganisationName={values.organisationName}
-      onDirtyChange={onDirtyChange}
-      onCancel={() => (dismiss ?? onCancel)()}
-      onSaved={(professional) => {
-        onSaved({
-          id: professional.professionalId,
-          title: formatProfessionalName(
-            professional.title,
-            professional.firstName,
-            professional.lastName
-          ),
-        })
-      }}
+      onSaved={onSaved}
     />
   )
 }
@@ -218,254 +187,270 @@ function ProfessionalRecordForm({
 function OrganisationRecordForm({
   practiceId,
   prefill,
+  formContext: saved,
+  recordId,
   onSaved,
-  onCancel,
-  onDirtyChange,
-}: RecordFormRenderProps) {
-  const dismiss = useSidePanelDismiss()
+}: FormProps<Loaded<typeof loadOrganisation> | null>) {
   const action = useMemo(
-    () =>
-      saveProfessionalOrganisationAction.bind(null, practiceId, undefined),
-    [practiceId]
+    () => saveProfessionalOrganisationAction.bind(null, practiceId, recordId ?? undefined),
+    [practiceId, recordId]
   )
-  const initialValues = useMemo(
-    () => ({
-      ...emptyOrganisationPrefill,
-      ...((prefill ?? {}) as OrganisationPrefill),
-    }),
-    [prefill]
-  )
-
+  const typed = (prefill as { organisationName?: string } | null)?.organisationName ?? ""
   return (
     <OrganisationForm
       action={action}
-      initialValues={initialValues}
-      onDirtyChange={onDirtyChange}
-      onCancel={() => (dismiss ?? onCancel)()}
-      onSaved={(organisation: SavedOrganisationSummary) => {
-        onSaved({
-          id: organisation.organisationId,
-          title: organisation.organisationName,
-        })
-      }}
+      initialValues={saved?.organisation ?? { ...emptyOrganisation, organisationName: typed }}
+      onSaved={onSaved}
     />
   )
+}
+
+async function loadAppointmentForm(_practiceId: string, recordId: string | null) {
+  const [context, loaded] = await Promise.all([
+    getAppointmentFormContext(),
+    recordId ? getAppointmentDetails(recordId) : null,
+  ])
+  if (recordId && !loaded) return null
+  return { ...context, appointment: loaded?.appointment ?? null }
 }
 
 function AppointmentRecordForm({
   practiceId,
   prefill,
-  formContext,
+  formContext: { appointment, ...context },
   recordId,
   onSaved,
-  onCancel,
-  onDirtyChange,
-  onDeleted,
-}: RecordFormRenderProps) {
-  const dismiss = useSidePanelDismiss()
-  const context = formContext as AppointmentFormContext & {
-    appointment?: AppointmentLoaded["appointment"] | null
-  }
-  const action = useMemo(
+}: FormProps<Loaded<typeof loadAppointmentForm>>) {
+  const { client_id: clientId = "", date = "", time = "" } = start(prefill)
+  // One set of values for as long as the form is open: the form reloads its lists when they change.
+  const initialValues = useMemo(
     () =>
-      recordId
-        ? updateAppointment.bind(null, recordId)
-        : createAppointment,
+      appointment
+        ? { ...appointment, membershipId: appointment.membershipId ?? "" }
+        : {
+            clientId,
+            appointmentDate: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
+            appointmentTime: /^\d{2}:\d{2}$/.test(time) ? `${time}:00` : "",
+            durationMinutes: 50,
+            notes: null,
+          },
+    [appointment, clientId, date, time]
+  )
+  const action = useMemo(
+    () => (recordId ? updateAppointment.bind(null, recordId) : createAppointment),
     [recordId]
   )
-  const values = useMemo(
-    () => (prefill ?? {}) as AppointmentPrefill,
-    [prefill]
-  )
-  const appointment = context.appointment ?? null
-  const initialValues = useMemo(() => {
-    if (appointment) {
-      return {
-        clientId: appointment.clientId,
-        appointmentDate: appointment.appointmentDate,
-        appointmentTime: appointment.appointmentTime,
-        durationMinutes: appointment.durationMinutes,
-        mode: appointment.mode,
-        fundingApprovalId: appointment.fundingApprovalId,
-        appointmentTypeId: appointment.appointmentTypeId,
-        membershipId: appointment.membershipId ?? "",
-        notes: appointment.notes,
-      }
-    }
-    const date = values.appointmentDate ?? values.date ?? ""
-    const time = values.appointmentTime ?? values.time ?? ""
-    const prefilledTime =
-      time && /^\d{2}:\d{2}$/.test(time) ? `${time}:00` : time
-    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      return {
-        clientId: values.clientId ?? "",
-        appointmentDate: date,
-        appointmentTime: prefilledTime,
-        durationMinutes: 50,
-        notes: null,
-      }
-    }
-    if (values.clientId) {
-      return {
-        clientId: values.clientId,
-        appointmentDate: "",
-        appointmentTime: "",
-        durationMinutes: 50,
-        notes: null,
-      }
-    }
-    return undefined
-  }, [appointment, values])
-
   return (
     <AppointmentForm
       action={action}
       practiceId={practiceId}
-      availabilityBlocks={context.availabilityBlocks}
-      practiceMemberships={context.practiceMemberships}
-      timeIntervalMinutes={context.timeIntervalMinutes}
+      {...context}
       initialValues={initialValues}
-      appointmentId={recordId ?? undefined}
-      onDirtyChange={onDirtyChange}
-      onCancel={() => (dismiss ?? onCancel)()}
-      onDeleted={onDeleted}
-      onSaved={(saved) => {
-        const details =
-          saved.promptPreSession || saved.offerWelcome
-            ? {
-                promptPreSession: saved.promptPreSession,
-                offerWelcome: saved.offerWelcome,
-              }
-            : undefined
-        onSaved({
-          id: saved.appointmentId,
-          title: "Appointment",
-          details,
-        })
-      }}
-    />
-  )
-}
-
-function ClientRecordFormEntry({
-  prefill,
-  onSaved,
-  onCancel,
-  onDirtyChange,
-}: RecordFormRenderProps) {
-  const dismiss = useSidePanelDismiss()
-  return (
-    <ClientRecordForm
-      startName={prefill as { firstName: string; lastName: string } | null}
-      onSaved={(saved) => {
-        onSaved({
-          id: saved.clientId,
-          title: saved.title,
-        })
-      }}
-      onCancel={() => (dismiss ?? onCancel)()}
-      onDirtyChange={onDirtyChange}
+      onSaved={onSaved}
     />
   )
 }
 
 export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
-  professional: {
-    id: "professional",
-    addTitle: RECORD_TYPE_META.professional.addTitle,
-    addNewLabel: RECORD_TYPE_META.professional.addNewLabel,
-    load: (id) => getProfessionalById(id),
-    titleOf: (loaded) => {
-      const data = loaded as ProfessionalLoaded
-      return formatProfessionalName(
-        data.professional.title,
-        data.professional.firstName,
-        data.professional.lastName
-      )
-    },
-    loadFormContext: async (practiceId) =>
-      ({ professions: await getProfessions(practiceId) }) satisfies ProfessionalFormContext,
+  professional: entry({
+    load: loadProfessional,
+    titleOf: ({ professional: { title, firstName, lastName } }) =>
+      formatProfessionalName(title, firstName, lastName),
+    loadFormContext: (_practiceId, id) => loadProfessionalForm(id),
     renderForm: (props) => <ProfessionalRecordForm {...props} />,
-    renderDetails: (loaded) => (
+    renderDetails: (data) => (
       <ProfessionalDetails
-        data={loaded as ProfessionalLoaded}
+        data={data}
         page="/contacts/professionals/[professional_id]"
         showReferrals={false}
       />
     ),
-  },
-  organisation: {
-    id: "organisation",
-    addTitle: RECORD_TYPE_META.organisation.addTitle,
-    addNewLabel: RECORD_TYPE_META.organisation.addNewLabel,
-    load: (id) => getProfessionalOrganisationById(id),
-    titleOf: (loaded) => {
-      const data = loaded as OrganisationLoaded
-      return data.organisation.organisationName
-    },
-    loadFormContext: async () => null,
+    remove: { kind: "professional", action: deleteProfessional },
+  }),
+  organisation: entry({
+    load: loadOrganisation,
+    titleOf: (data) => data.organisation.organisationName,
+    loadFormContext: async (_practiceId, id) => (id ? loadOrganisation(id) : null),
     renderForm: (props) => <OrganisationRecordForm {...props} />,
-    renderDetails: (loaded) => (
+    renderDetails: (data) => (
       <OrganisationDetails
-        data={loaded as OrganisationLoaded}
+        data={data}
         page="/contacts/organisations/[organisation_id]"
         showLinkedProfessionals={false}
       />
     ),
-  },
-  appointment: {
-    id: "appointment",
-    addTitle: RECORD_TYPE_META.appointment.addTitle,
-    addNewLabel: RECORD_TYPE_META.appointment.addNewLabel,
-    load: (id) => getAppointmentDetails(id),
-    titleOf: (loaded) => {
-      const data = loaded as AppointmentLoaded
-      return clientNameOnScreen({ firstName: data.appointment.clientFirstName, preferredName: data.appointment.clientPreferredName, lastName: data.appointment.clientLastName })
-    },
-    loadFormContext: async (_practiceId, recordId) => {
-      const [context, loaded] = await Promise.all([
-        getAppointmentFormContext(),
-        recordId ? getAppointmentDetails(recordId) : null,
-      ])
-      return { ...context, appointment: loaded?.appointment ?? null }
-    },
+    remove: { kind: "organisation", action: deleteOrganisation },
+  }),
+  appointment: entry({
+    load: getAppointmentDetails,
+    titleOf: ({ appointment }) =>
+      clientNameOnScreen({
+        firstName: appointment.clientFirstName,
+        preferredName: appointment.clientPreferredName,
+        lastName: appointment.clientLastName,
+      }),
+    loadFormContext: loadAppointmentForm,
     renderForm: (props) => <AppointmentRecordForm {...props} />,
-    renderDetails: (loaded, options) => {
-      const data = loaded as AppointmentLoaded
-      return (
-        <AppointmentDetails
-          key={data.appointment.appointmentId}
-          details={data}
-          page="/appointments/[appointment_id]"
-          autoOpenPreSession={Boolean(options?.detailsFlags?.promptPreSession)}
-          offerWelcome={Boolean(options?.detailsFlags?.offerWelcome)}
-          onEdit={() => options?.onEdit?.()}
-        />
-      )
-    },
-  },
-  client: {
-    id: "client",
-    addTitle: RECORD_TYPE_META.client.addTitle,
-    addNewLabel: RECORD_TYPE_META.client.addNewLabel,
-    load: (id) => getClientRecordDetails(id),
-    titleOf: (loaded) => {
-      const data = loaded as ClientLoaded
-      return clientNameOnScreen({ firstName: data.firstName, preferredName: data.preferredName, lastName: data.lastName })
-    },
+    renderDetails: (data, { onEdit, detailsFlags }) => (
+      <AppointmentDetails
+        key={data.appointment.appointmentId}
+        details={data}
+        page="/appointments/[appointment_id]"
+        autoOpenPreSession={Boolean(detailsFlags?.promptPreSession)}
+        offerWelcome={Boolean(detailsFlags?.offerWelcome)}
+        onEdit={onEdit}
+      />
+    ),
+    remove: { kind: "appointment", action: deleteAppointment },
+  }),
+  // An existing client is edited on their own page of cards.
+  client: entry({
+    load: getClientRecordDetails,
+    titleOf: clientNameOnScreen,
     loadFormContext: async () => null,
-    renderForm: (props) => <ClientRecordFormEntry {...props} />,
-    renderDetails: (loaded) => {
-      const data = loaded as ClientLoaded
-      return (
-        <ClientRecordDetails
-          clientId={data.clientId}
-          contact={data.contact}
-          identity={data.identity}
-        />
-      )
+    renderForm: ({ prefill, onSaved }) => (
+      <ClientRecordForm
+        startName={
+          prefill && typeof prefill === "object" && "firstName" in prefill
+            ? (prefill as { firstName: string; lastName: string })
+            : null
+        }
+        onSaved={onSaved}
+      />
+    ),
+    renderDetails: ({ clientId, contact, identity }) => (
+      <ClientRecordDetails clientId={clientId} contact={contact} identity={identity} />
+    ),
+  }),
+  claim: entry({
+    load: loadClaim,
+    titleOf: (claim) => claim.claimTypeName,
+    loadFormContext: (_practiceId, id, prefill) => loadClaimForm(id, start(prefill)),
+    renderForm: ({ formContext: { claimTypes, claim, clientId }, onSaved }) => (
+      <ClaimForm
+        claimTypes={claimTypes}
+        initialValues={claim ?? { clientId: clientId ?? undefined }}
+        lockClient={Boolean(clientId)}
+        onSaved={onSaved}
+      />
+    ),
+    renderDetails: (claim) => <ClaimDetails claim={claim} />,
+    remove: { kind: "claim", action: deleteClaim },
+  }),
+  funding_approval: entry({
+    load: loadFundingApproval,
+    titleOf: (approval) => approval.approvalTypeName ?? "Referral",
+    loadFormContext: (_practiceId, id, prefill) => loadFundingApprovalForm(id, start(prefill)),
+    renderForm: ({ prefill, formContext, onSaved }) => (
+      <FundingApprovalForm
+        approvalTypes={formContext.approvalTypes}
+        privateClaimTypeId={formContext.privateClaimTypeId}
+        claims={formContext.claims}
+        relationships={formContext.relationships}
+        initialValues={
+          formContext.approval ?? {
+            clientId: formContext.clientId ?? undefined,
+            claimId: formContext.claimId,
+          }
+        }
+        initialKind={start(prefill).kind}
+        lockClient={Boolean(formContext.clientId)}
+        onSaved={onSaved}
+      />
+    ),
+    renderDetails: (approval) => <FundingApprovalDetails approval={approval} />,
+    remove: { kind: "funding_approval", action: deleteFundingApproval },
+  }),
+  approval_type: entry({
+    load: loadApprovalType,
+    titleOf: (type) => type.name,
+    loadFormContext: (_practiceId, id) => loadApprovalTypeForm(id),
+    renderForm: ({ practiceId, formContext: { claimTypes, reportTypes, approvalType }, onSaved }) => (
+      <ApprovalTypeForm
+        practiceId={practiceId}
+        claimTypes={claimTypes}
+        reportTypes={reportTypes}
+        initialValues={approvalType ?? undefined}
+        onSaved={onSaved}
+      />
+    ),
+    renderDetails: (type) => <ApprovalTypeDetails page="/funding/approval-types/[type_id]" type={type} />,
+    remove: { kind: "funding_approval_type", action: deleteFundingApprovalType },
+  }),
+  practice: entry({
+    load: loadPracticeForm,
+    titleOf: (practice) => practice.practiceName,
+    loadFormContext: loadPracticeForm,
+    renderForm: ({ formContext, onSaved }) => (
+      <PracticeForm practice={formContext} onSaved={() => onSaved("practice")} />
+    ),
+  }),
+  practitioner: entry({
+    load: loadPractitionerForm,
+    titleOf: () => "",
+    loadFormContext: loadPractitionerForm,
+    renderForm: ({ formContext, onSaved }) => (
+      <PractitionerForm profile={formContext} onSaved={() => onSaved("practitioner")} />
+    ),
+  }),
+  membership: entry({
+    load: loadMembership,
+    titleOf: (membership) => membership.practiceName,
+    loadFormContext: (_practiceId, id) => loadMembershipForm(id),
+    renderForm: ({ formContext: { practices, timeIntervalMinutes, membership }, onSaved }) => (
+      <MembershipForm
+        practices={practices}
+        timeIntervalMinutes={timeIntervalMinutes}
+        initialValues={membership ?? undefined}
+        onSaved={onSaved}
+      />
+    ),
+    renderDetails: (membership) => <MembershipDetails page="/practitioner" membership={membership} />,
+    remove: { kind: "membership", action: deleteMembership },
+  }),
+  appointment_type: entry({
+    load: loadAppointmentType,
+    titleOf: (type) => type.nickname,
+    loadFormContext: (_practiceId, id) => loadAppointmentTypeForm(id),
+    renderForm: ({ practiceId, formContext: { claimTypes, appointmentType: type }, onSaved }) => (
+      <AppointmentTypeForm
+        practiceId={practiceId}
+        claimTypes={claimTypes}
+        initialValues={
+          type
+            ? {
+                ...type,
+                fees: type.fees.map((fee) => ({
+                  ...fee,
+                  endDate: fee.endDate ?? "",
+                  status: fee.status === "inactive" ? "inactive" : "active",
+                })),
+              }
+            : undefined
+        }
+        onSaved={onSaved}
+      />
+    ),
+    renderDetails: (type) => <AppointmentTypeDetails page="/settings/appointment-types/[type_id]" type={type} />,
+    remove: { kind: "appointment_type", action: deleteAppointmentType },
+  }),
+  report_type: entry({
+    load: loadReportType,
+    titleOf: (type) => type.name,
+    loadFormContext: async (_practiceId, id) => {
+      const reportType = id ? await loadReportType(id) : null
+      return id && !reportType ? null : { reportType }
     },
-  },
+    renderForm: ({ practiceId, formContext: { reportType }, onSaved }) => (
+      <ReportTypeForm
+        practiceId={practiceId}
+        initialValues={reportType ?? undefined}
+        onSaved={onSaved}
+      />
+    ),
+    renderDetails: (type) => <ReportTypeDetails reportType={type} />,
+    remove: { kind: "report_type", action: deleteReportType },
+  }),
 }
 
 export function recordTypeEntry(id: RecordTypeId): RecordTypeEntry {

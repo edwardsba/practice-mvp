@@ -6,7 +6,7 @@ import { PageBody } from "@/components/shared/page-body"
 import { InterviewPage } from "@/components/client-background/interview-page"
 import { clients, sessionNotes } from "@/db/schema"
 import { recordView } from "@/lib/audit/record-opened"
-import { getReferralFundingCardData } from "@/lib/actions/funding"
+import { getFundingPanelByClientId } from "@/lib/actions/funding"
 import {
   loadLatestClientStressorsResult,
   loadLatestPractitionerStressorsResult,
@@ -28,7 +28,6 @@ import { db } from "@/lib/db"
 import { loadClaimsPageForClient } from "@/lib/funding/load-claims-page"
 import {
   anyReferralRecorded,
-  buildReferralFundingCardProps,
 } from "@/lib/funding/referral-funding-card-props"
 import { interviewClaimsFromModel } from "@/lib/client-background/interview-section-1-4-facts"
 import { professionalOptionLabel } from "@/lib/client-background/professionals"
@@ -93,7 +92,7 @@ export default async function BackgroundInterviewRoute({
     selfReport,
     professionals,
     claimsPage,
-    referralFundingData,
+    fundingApprovals,
     medicalContacts,
     emergencyContacts,
     latestStressors,
@@ -102,7 +101,7 @@ export default async function BackgroundInterviewRoute({
     loadLatestBackgroundSelfReport(clientId, context.practiceId),
     loadClientProfessionals(clientId, context.practiceId),
     loadClaimsPageForClient(clientId),
-    getReferralFundingCardData(clientId),
+    getFundingPanelByClientId(clientId),
     loadMedicalContactsWithSupervises(clientId, context.practiceId),
     loadEmergencyContacts(clientId, context.practiceId),
     interviewStressorsResultId
@@ -119,10 +118,6 @@ export default async function BackgroundInterviewRoute({
     loadLatestClientStressorsResult(clientId, context.practiceId),
   ])
 
-  const referralCard = buildReferralFundingCardProps(
-    context.practiceId,
-    referralFundingData,
-  )
   const claimsModel = claimsPage?.model ?? {
     referralsWithoutClaim: [],
     activeClaims: [],
@@ -213,8 +208,7 @@ export default async function BackgroundInterviewRoute({
             adminCommsOptOut: client.adminCommsOptOut,
             onlineBookingPermitted: client.onlineBookingPermitted,
           }}
-          referralFormOptions={referralCard.formOptions}
-          referralRecorded={anyReferralRecorded(referralFundingData.approvals)}
+          referralRecorded={anyReferralRecorded(fundingApprovals)}
           lrampStartHref={lrampStartHref}
           latestStressors={
             latestStressors

@@ -17,14 +17,12 @@ export const PAGE_TYPES = [
   "document:write",
   "assessment:fill",
   "assessment:results",
-  "form",
 ] as const
 
 export type PageType = (typeof PAGE_TYPES)[number]
 
 /** Forms are never a parent (NV-2). */
 export const NEVER_PARENT_TYPES: ReadonlySet<PageType> = new Set([
-  "form",
   "document:write",
   "assessment:fill",
 ])
@@ -140,7 +138,7 @@ export function isListType(type: PageType): boolean {
 }
 
 export function isFormType(type: PageType): boolean {
-  return type === "form" || type === "document:write"
+  return type === "document:write"
 }
 
 export function isRecordLikeType(type: PageType): boolean {

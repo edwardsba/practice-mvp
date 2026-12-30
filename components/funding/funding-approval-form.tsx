@@ -1,8 +1,7 @@
 "use client"
 
 import { useActionState, useEffect, useMemo, useRef, useState } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { usePageMove } from "@/components/shared/leaving"
+import { createPortal } from "react-dom"
 
 import { couldNot, choose, givenNameAndRelationshipRequired, SAVING } from "@/lib/ui/message-words"
 import {
@@ -10,6 +9,9 @@ import {
   upsertFundingApproval,
   type FundingFormState,
 } from "@/lib/actions/funding"
+import { RecordFormButtons } from "@/components/shared/record-panel/record-form-buttons"
+import { RecordPanel } from "@/components/shared/record-panel/record-panel"
+import { useSavedRecord } from "@/components/shared/record-panel/use-saved-record"
 import { RecordPicker } from "@/components/shared/record-picker/record-picker"
 import { DateField, DateRangeField } from "@/components/shared/date-fields"
 import {
@@ -20,11 +22,6 @@ import {
   SelectField,
   TextField,
 } from "@/components/shared/fields"
-import {
-  clearFundingApprovalDraft,
-  loadFundingApprovalDraft,
-  saveFundingApprovalDraft,
-} from "@/lib/funding/funding-approval-draft"
 import {
   defaultFundingFormKind,
   type FundingFormKind,
@@ -38,8 +35,7 @@ import {
   REFERRAL_SOURCES,
   type ReferralSource,
 } from "@/lib/funding/referral"
-import type { PickerRow } from "@/lib/pickers/search"
-import { safeReturnTo } from "@/lib/navigation/safe-return-to"
+import { loadFundingClient } from "@/lib/record-panels/load"
 import {
   ADDABLE_RELATIONSHIP_GROUPS,
   RELATIONSHIP_TO_CLIENT_LABELS,
@@ -48,13 +44,14 @@ import {
 import { personRoleLabel } from "@/lib/client-background/tree"
 import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
-import { CardGroup, SectionCard } from "@/components/shared/section-card"
+import { CardGroup } from "@/components/shared/section-card"
 import {
   addMonthsToDateString,
   APPROVAL_STATUS_LABELS,
   APPROVAL_STATUSES,
   isMedicareClaim,
 } from "@/lib/funding/format"
+import { messageForUser } from "@/lib/ui/user-message"
 import { cn } from "@/lib/utils"
 import { SaveForm } from "@/components/shared/save-form"
 
@@ -69,7 +66,6 @@ type ApprovalTypeOption = {
 
 type ClaimOption = {
   claimId: string
-  clientId?: string
   claimTypeId: string | null
   claimTypeName: string
   claimTypeCode?: string | null
@@ -80,14 +76,6 @@ type RelationshipOption = {
   relationshipRecordId: string
   givenName: string
   relationshipToClient: string
-  blockRole?: string | null
-  blockRoleType?: string | null
-}
-
-type LinkedAppointment = {
-  appointmentDate: string
-  appointmentTime: string
-  location: string | null
 }
 
 export type FundingApprovalFormInitialValues = {
@@ -106,56 +94,29 @@ export type FundingApprovalFormInitialValues = {
   appointmentsApproved?: number | null
   appointmentsAttended?: number
   approvalStatus?: string
-  linkedAppointments?: LinkedAppointment[]
 }
 
 export function FundingApprovalForm({
   approvalTypes,
-  claims,
-  referrer = null,
-  relationships: initialRelationships = [],
-  privateClaimTypeId = null,
+  privateClaimTypeId,
+  claims: startClaims,
+  relationships: startRelationships,
   initialValues,
   initialKind,
-  cancelHref,
-  returnTo,
   lockClient = false,
-  embedded = false,
-  hideActions = false,
   onSaved,
-  onCancel,
-  onPendingChange,
-  onErrorChange,
-  onPersonCreated,
 }: {
   approvalTypes: ApprovalTypeOption[]
+  privateClaimTypeId: string | null
+  /** The starting client's claims and people. Another client's are asked for when chosen. */
   claims: ClaimOption[]
-  /** Who referred them, so the box can say so. */
-  referrer?: PickerRow | null
-  relationships?: RelationshipOption[]
-  privateClaimTypeId?: string | null
+  relationships: RelationshipOption[]
   initialValues?: FundingApprovalFormInitialValues
-  /** Query/default kind for new forms (`referral` | `approval`). */
+  /** What a new one starts as. */
   initialKind?: string | null
-  cancelHref?: string
-  returnTo?: string
   lockClient?: boolean
-  embedded?: boolean
-  /** Embedded in a panel whose own footer submits and cancels. */
-  hideActions?: boolean
-  onSaved?: (fundingApprovalId: string) => void
-  onCancel?: () => void
-  onPendingChange?: (pending: boolean) => void
-  onErrorChange?: (error: string | null) => void
-  onPersonCreated?: (person: RelationshipOption) => void
+  onSaved: (id: string) => void
 }) {
-  const router = useRouter()
-  const move = usePageMove()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
-  const currentUrl = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`
-  const draftId = initialValues?.fundingApprovalId ?? "new"
-  const skipNextTypeAutoFill = useRef(false)
   const [state, formAction, pending] = useActionState(
     upsertFundingApproval.bind(null, initialValues?.fundingApprovalId) as (
       prevState: FundingFormState,
@@ -163,6 +124,7 @@ export function FundingApprovalForm({
     ) => Promise<FundingFormState>,
     {} as FundingFormState
   )
+  useSavedRecord(state.success ? state.fundingApprovalId : undefined, onSaved)
 
   const [formKind, setFormKind] = useState<FundingFormKind>(() =>
     defaultFundingFormKind({
@@ -204,9 +166,10 @@ export function FundingApprovalForm({
   const [approvalStatus, setApprovalStatus] = useState(
     initialValues?.approvalStatus ?? "active"
   )
-  const [relationshipOptions, setRelationshipOptions] = useState(
-    initialRelationships
-  )
+  const [clientClaims, setClientClaims] = useState(startClaims)
+  const [relationshipOptions, setRelationshipOptions] = useState(startRelationships)
+  const [addingClaim, setAddingClaim] = useState(false)
+  const [clientError, setClientError] = useState<string | null>(null)
   const [addingPerson, setAddingPerson] = useState(false)
   const [newPersonName, setNewPersonName] = useState("")
   const [newPersonRole, setNewPersonRole] = useState<RelationshipToClient | "">(
@@ -216,9 +179,30 @@ export function FundingApprovalForm({
   const [personPending, setPersonPending] = useState(false)
   const [clearFundingOpen, setClearFundingOpen] = useState(false)
 
-  useEffect(() => {
-    setRelationshipOptions(initialRelationships)
-  }, [initialRelationships])
+  const latestClient = useRef(clientId)
+  function chooseClient(next: string) {
+    latestClient.current = next
+    setClientId(next)
+    setClaimId("")
+    setReferrerRelationshipId("")
+    setClientClaims([])
+    setRelationshipOptions([])
+    if (next) void loadClient(next)
+  }
+
+  async function loadClient(id: string) {
+    try {
+      const { claims, relationships } = await loadFundingClient(id)
+      if (latestClient.current !== id) return
+      setClientClaims(claims)
+      setRelationshipOptions(relationships)
+      setClientError(null)
+    } catch (caught) {
+      if (latestClient.current === id) {
+        setClientError(messageForUser(caught, couldNot("load", "this client’s claims")))
+      }
+    }
+  }
 
   const selectedType = useMemo(
     () =>
@@ -226,14 +210,6 @@ export function FundingApprovalForm({
         (type) => type.fundingApprovalTypeId === approvalTypeId
       ),
     [approvalTypes, approvalTypeId]
-  )
-
-  const clientClaims = useMemo(
-    () =>
-      claims.filter(
-        (claim) => !clientId || !claim.clientId || claim.clientId === clientId
-      ),
-    [claims, clientId]
   )
 
   const claimSelectOptions = useMemo(
@@ -272,48 +248,7 @@ export function FundingApprovalForm({
   }, [approvalTypes, isPrivate, privateClaimTypeId, selectedClaimMeta])
 
   useEffect(() => {
-    const draft = loadFundingApprovalDraft(draftId)
-    if (draft) {
-      skipNextTypeAutoFill.current = true
-      setClientId(draft.clientId || clientId)
-      setApprovalTypeId(draft.approvalTypeId || approvalTypeId)
-      setClaimId(draft.claimId || claimId)
-      setReferrerId(draft.referrerId || referrerId)
-      setReferralDate(draft.referralDate || referralDate)
-      setReferrerComments(draft.referrerComments || referrerComments)
-      setReferralSource((draft.referralSource as ReferralSource | "") || referralSource)
-      setReferrerRelationshipId(
-        draft.referrerRelationshipId || referrerRelationshipId
-      )
-      setReferrerOther(draft.referrerOther || referrerOther)
-      setStartDate(draft.startDate || startDate)
-      setEndDate(draft.endDate || endDate)
-      setAppointmentsApproved(
-        draft.appointmentsApproved || appointmentsApproved
-      )
-      clearFundingApprovalDraft(draftId)
-    }
-
-    const params = new URLSearchParams(window.location.search)
-    const createdClaimId = params.get("created_claim_id")
-    if (createdClaimId) {
-      setClaimId(createdClaimId)
-    }
-
-    if (createdClaimId) {
-      const cleanParams = new URLSearchParams(window.location.search)
-      cleanParams.delete("created_claim_id")
-      const cleanUrl = `${window.location.pathname}${cleanParams.toString() ? `?${cleanParams.toString()}` : ""}`
-      window.history.replaceState({}, "", cleanUrl)
-    }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
     if (!selectedType) return
-    if (skipNextTypeAutoFill.current) {
-      skipNextTypeAutoFill.current = false
-      return
-    }
     if (!initialValues?.fundingApprovalId) {
       setAppointmentsApproved(
         selectedType.appointmentsApproved?.toString() ?? ""
@@ -341,31 +276,6 @@ export function FundingApprovalForm({
     initialValues?.fundingApprovalId,
     selectedType?.durationMonths,
   ])
-
-  useEffect(() => {
-    if (state.success && state.fundingApprovalId) {
-      if (embedded) {
-        onSaved?.(state.fundingApprovalId)
-        router.refresh()
-        return
-      }
-      const safe = safeReturnTo(returnTo)
-      if (safe) {
-        move.saved(safe)
-      } else {
-        move.saved(`/funding/approvals/${state.fundingApprovalId}`)
-      }
-      router.refresh()
-    }
-  }, [state.success, state.fundingApprovalId, returnTo, router, move, embedded, onSaved])
-
-  useEffect(() => {
-    onPendingChange?.(pending)
-  }, [pending, onPendingChange])
-
-  useEffect(() => {
-    onErrorChange?.(state.error ?? null)
-  }, [state.error, onErrorChange])
 
   const isReferral = formKind === "referral"
   const hasFundingValues = Boolean(
@@ -400,23 +310,6 @@ export function FundingApprovalForm({
   function confirmClearFunding() {
     clearFundingFields()
     setFormKind("referral")
-  }
-
-  function saveCurrentDraft() {
-    saveFundingApprovalDraft(draftId, {
-      clientId,
-      approvalTypeId,
-      claimId,
-      referrerId,
-      referralDate,
-      referrerComments,
-      referralSource,
-      referrerRelationshipId,
-      referrerOther,
-      startDate,
-      endDate,
-      appointmentsApproved,
-    })
   }
 
   function onClaimChange(newClaimId: string) {
@@ -467,11 +360,8 @@ export function FundingApprovalForm({
       relationshipRecordId: result.relationshipRecordId,
       givenName: newPersonName.trim(),
       relationshipToClient: newPersonRole,
-      blockRole: null,
-      blockRoleType: null,
     }
     setRelationshipOptions((current) => [...current, person])
-    onPersonCreated?.(person)
     setReferrerRelationshipId(result.relationshipRecordId)
     setReferrerOther("")
     setAddingPerson(false)
@@ -479,13 +369,12 @@ export function FundingApprovalForm({
     setNewPersonRole("")
   }
 
-  const hideClientField = lockClient || Boolean(initialValues?.fundingApprovalId)
   const showReferralSource = !referrerId
   const whoValue =
     referrerRelationshipId ||
     (referralSource === "family_or_friend" && referrerOther ? "other" : "")
 
-  const formBody = (
+  return (
     <>
     <SaveForm action={formAction} className="space-y-6">
       <input type="hidden" name="form_kind" value={formKind} />
@@ -502,22 +391,17 @@ export function FundingApprovalForm({
         ]}
       />
 
-      {hideClientField ? (
-        <input type="hidden" name="client_id" value={clientId} />
-      ) : (
-        <RecordPicker
-          id="client_id"
-          type="client"
-          label="Client"
-          name="client_id"
-          required
-          value={clientId}
-          onChange={(value) => {
-            setClientId(value)
-            setClaimId("")
-          }}
-        />
-      )}
+      <RecordPicker
+        id="client_id"
+        type="client"
+        label="Client"
+        name="client_id"
+        required
+        locked={lockClient}
+        value={clientId}
+        onChange={chooseClient}
+        error={clientError}
+      />
 
       <div className={cn("grid gap-4", !isReferral && "sm:grid-cols-2")}>
         <div>
@@ -529,17 +413,9 @@ export function FundingApprovalForm({
             value={claimId}
             onChange={onClaimChange}
             action={
-              <AddButton
-                onClick={() => {
-                  saveCurrentDraft()
-                  const returnToUrl = currentUrl
-                  const claimUrl = `/funding/claims/new?${clientId ? `client_id=${clientId}&` : ""}returnTo=${encodeURIComponent(returnToUrl)}`
-                  // What is typed here is kept, and comes back with the new claim.
-                  move.saved(claimUrl)
-                }}
-              >
-                + Add claim
-              </AddButton>
+              clientId ? (
+                <AddButton onClick={() => setAddingClaim(true)}>+ Add claim</AddButton>
+              ) : undefined
             }
           >
             <option value="" disabled={!isReferral}>
@@ -593,7 +469,6 @@ export function FundingApprovalForm({
           name="referrer_id"
           required={isMedicare}
           value={referrerId}
-          chosen={referrer}
           onChange={(value) => {
             setReferrerId(value)
             if (value) {
@@ -854,29 +729,7 @@ export function FundingApprovalForm({
         </CardGroup>
       )}
 
-      {hideActions ? null : (
-        <ButtonRow
-          pending={pending}
-          error={state.error}
-        main={
-          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
-          Save
-          </Button>
-        }
-        secondary={
-          embedded ? (
-            <Button kind="secondary" type="button" onClick={() => onCancel?.()}>
-              Cancel
-            </Button>
-          ) : (
-            <Button kind="secondary" href={cancelHref ?? "/funding/approvals"}>
-              Cancel
-            </Button>
-          )
-        }
-      />
-      )}
-
+      <RecordFormButtons pending={pending} error={state.error} />
     </SaveForm>
     <ConfirmDialog
       open={clearFundingOpen}
@@ -887,24 +740,21 @@ export function FundingApprovalForm({
       onConfirm={confirmClearFunding}
       tone="destructive"
     />
+    {addingClaim
+      ? createPortal(
+          <RecordPanel
+            mode="add"
+            recordType="claim"
+            prefill={{ client_id: clientId }}
+            onAdded={(id) => {
+              setAddingClaim(false)
+              void loadClient(clientId).then(() => onClaimChange(id))
+            }}
+            onClose={() => setAddingClaim(false)}
+          />,
+          document.body
+        )
+      : null}
     </>
-  )
-
-  if (embedded) {
-    return formBody
-  }
-
-  const cardTitle = initialValues?.fundingApprovalId
-    ? isReferral
-      ? "Edit referral"
-      : "Edit funding approval"
-    : isReferral
-      ? "Add referral"
-      : "Add funding approval"
-
-  return (
-    <SectionCard title={<>{cardTitle}</>}>
-{formBody}
-</SectionCard>
   )
 }

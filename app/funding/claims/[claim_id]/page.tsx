@@ -4,40 +4,18 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { AddButton } from "@/components/shared/buttons"
-import { CardEditLink } from "@/components/shared/card-corner"
+import { ClaimDetails } from "@/components/funding/claim-details"
+import { panelHref } from "@/lib/navigation/panel-url"
 import { RecordList } from "@/components/shared/record-list"
 import { emptyList } from "@/lib/ui/message-words"
 import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
 import { APPOINTMENT_STATUS_CONFIG, FUNDING_APPROVAL_STATUS_CONFIG } from "@/lib/status"
 import { SectionCard } from "@/components/shared/section-card"
 import { getClaimById } from "@/lib/actions/funding"
-import {
-  formatApprovalProgress,
-  formatMedicareExpiry,
-  formatMedicareCardDisplay,
-  isInsurerClaim,
-  isMedicareClaim,
-  isNdisClaim,
-} from "@/lib/funding/format"
+import { formatApprovalProgress } from "@/lib/funding/format"
 import { formatReportType } from "@/lib/reports/snapshot"
-import {
-  DetailLine,
-  DetailList,
-  EmptyValue,
-  ValueLink,
-} from "@/components/shared/details"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
-
-function shown(value: string | null | undefined) {
-  const trimmed = value?.trim()
-  return trimmed && trimmed !== "—" ? trimmed : <EmptyValue />
-}
-
-function shownDate(value: string | null | undefined) {
-  if (!value?.trim()) return <EmptyValue />
-  return formatDate(value)
-}
 
 export default async function ClaimDetailPage({
   params,
@@ -51,11 +29,6 @@ export default async function ClaimDetailPage({
     notFound()
   }
 
-  const editHref = `/funding/claims/${claimId}/edit`
-
-  const showMedicare = isMedicareClaim(claim.claimTypeCode)
-  const showInsurance = isInsurerClaim(claim.claimTypeCode)
-  const showNdis = isNdisClaim(claim.claimTypeCode)
   const approvalNameById = new Map(
     claim.fundingApprovals.map((approval) => [
       approval.fundingApprovalId,
@@ -74,78 +47,7 @@ export default async function ClaimDetailPage({
           summary={claim.claimTypeName}
         />
 
-        <SectionCard title="Overview" corner={<CardEditLink href={editHref} />}>
-          <DetailList>
-            <DetailLine
-              label="Client"
-              value={
-                <ValueLink href={`/clients/${claim.clientId}`}>
-                  {clientNameOnScreen({
-                    firstName: claim.clientFirstName,
-                    preferredName: claim.clientPreferredName,
-                    lastName: claim.clientLastName,
-                  })}
-                </ValueLink>
-              }
-            />
-            <DetailLine label="Claim type" value={claim.claimTypeName} />
-            {showMedicare ? (
-              <>
-                <DetailLine
-                  label="Medicare card no."
-                  value={shown(
-                    formatMedicareCardDisplay(
-                      claim.medicareCardNumber,
-                      claim.medicareIrn,
-                    ),
-                  )}
-                />
-                <DetailLine
-                  label="Expiry"
-                  value={shown(formatMedicareExpiry(claim.medicareExpiry))}
-                />
-              </>
-            ) : null}
-            {showNdis ? (
-              <>
-                <DetailLine
-                  label="NDIS number"
-                  value={shown(claim.insuranceReferenceNumber)}
-                />
-                <DetailLine
-                  label="Plan management"
-                  value={
-                    claim.planManagement === "plan_managed" ? (
-                      "Plan managed"
-                    ) : claim.planManagement === "self_managed" ? (
-                      "Self-managed"
-                    ) : (
-                      <EmptyValue />
-                    )
-                  }
-                />
-                <DetailLine
-                  label="Plan manager"
-                  value={shown(claim.insuranceOrganisationName)}
-                />
-              </>
-            ) : null}
-            {showInsurance ? (
-              <>
-                <DetailLine
-                  label="Insurance organisation"
-                  value={shown(claim.insuranceOrganisationName)}
-                />
-                <DetailLine
-                  label="Insurance reference no."
-                  value={shown(claim.insuranceReferenceNumber)}
-                />
-              </>
-            ) : null}
-            <DetailLine label="Start date" value={shownDate(claim.startDate)} />
-            <DetailLine label="End date" value={shownDate(claim.endDate)} />
-          </DetailList>
-        </SectionCard>
+        <ClaimDetails claim={claim} editHref={panelHref(`/funding/claims/${claimId}`, "edit-claim", { id: claimId })} />
 
         <SectionCard
           title="Funding approvals"
@@ -176,7 +78,7 @@ export default async function ClaimDetailPage({
               },
             }))}
           />
-          <AddButton href={`/funding/approvals/new?claimId=${claimId}`}>+ Add funding approval</AddButton>
+          <AddButton href={panelHref(`/funding/claims/${claimId}`, "new-funding-approval", { start: { claim_id: claimId, kind: "approval" } })}>+ Add funding approval</AddButton>
         </SectionCard>
 
         <SectionCard title="Appointments">

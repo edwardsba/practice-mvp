@@ -497,9 +497,8 @@ export async function upsertAppointmentType(
 
   revalidatePath("/settings/appointment-types")
   revalidatePath(`/settings/appointment-types/${savedAppointmentTypeId}`)
-  revalidatePath(`/settings/appointment-types/${savedAppointmentTypeId}/edit`)
 
-  redirect(`/settings/appointment-types/${savedAppointmentTypeId}`)
+  return { success: true, appointmentTypeId: savedAppointmentTypeId }
 }
 
 export async function deleteAppointmentType(

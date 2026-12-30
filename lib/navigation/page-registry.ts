@@ -76,15 +76,6 @@ export type PageRegistryKey =
   | "/contacts/professionals/[professional_id]"
   | "/contacts/organisations/[organisation_id]"
   | "/clients/[client_id]/edit"
-  | "/clients/[client_id]/emergency-contacts/[contact_id]/edit"
-  | "/contacts/professionals/new"
-  | "/contacts/professionals/[professional_id]/edit"
-  | "/contacts/organisations/new"
-  | "/contacts/organisations/[organisation_id]/edit"
-  | "/practice/edit"
-  | "/practitioner/edit"
-  | "/practitioner/memberships/new"
-  | "/practitioner/memberships/[membership_id]/edit"
   | "/clients/[client_id]/appointments"
   | "/clients/[client_id]/session-notes"
   | "/clients/[client_id]/assessments"
@@ -110,8 +101,6 @@ export type PageRegistryKey =
   | "/settings/report-types/[type_id]"
   | "/settings/assessments/[assessment_code]"
   | "/funding/approval-types/[type_id]"
-  | "/appointments/new"
-  | "/appointments/[appointment_id]/edit"
   | "/clients/[client_id]/session-notes/new"
   | "/clients/[client_id]/reports/new"
   | "/clients/[client_id]/reports/[report_id]/edit"
@@ -119,16 +108,6 @@ export type PageRegistryKey =
   | "/clients/[client_id]/treatment-plan/[plan_id]/edit"
   | "/clients/[client_id]/crisis-plan/new"
   | "/clients/[client_id]/crisis-plan/[plan_id]/edit"
-  | "/funding/claims/new"
-  | "/funding/claims/[claim_id]/edit"
-  | "/funding/approvals/new"
-  | "/funding/approvals/[approval_id]/edit"
-  | "/settings/appointment-types/new"
-  | "/settings/appointment-types/[type_id]/edit"
-  | "/settings/report-types/new"
-  | "/settings/report-types/[type_id]/edit"
-  | "/funding/approval-types/new"
-  | "/funding/approval-types/[type_id]/edit"
   | "/settings/email-templates/new"
   | "/settings/email-templates/[template_id]/edit"
 
@@ -356,112 +335,6 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
       }
     },
     ownLabel: () => "edit client",
-  },
-  "/clients/[client_id]/emergency-contacts/[contact_id]/edit": {
-    route: "/clients/[client_id]/emergency-contacts/[contact_id]/edit",
-    type: "form",
-    formMode: "edit",
-    family: clientFamily,
-    defaultParent: (data) => {
-      const clientId = requireClientId(data)
-      return {
-        href: `/clients/${clientId}`,
-        label: backLabel(clientNameLabel(data)),
-      }
-    },
-    ownLabel: () => "edit emergency contact",
-  },
-  "/contacts/professionals/new": {
-    route: "/contacts/professionals/new",
-    type: "form",
-    formMode: "new",
-    family: areaFamily("contacts"),
-    defaultParent: () => ({
-      href: "/contacts/professionals",
-      label: backLabel("professionals"),
-    }),
-    ownLabel: () => "new professional",
-  },
-  "/contacts/professionals/[professional_id]/edit": {
-    route: "/contacts/professionals/[professional_id]/edit",
-    type: "form",
-    formMode: "edit",
-    family: areaFamily("contacts"),
-    defaultParent: (data) => ({
-      href: `/contacts/professionals/${data.professionalId}`,
-      label: backLabel(
-        truncateNavName(data.professionalName?.trim() || "professional")
-      ),
-    }),
-    ownLabel: () => "edit professional",
-  },
-  "/contacts/organisations/new": {
-    route: "/contacts/organisations/new",
-    type: "form",
-    formMode: "new",
-    family: areaFamily("contacts"),
-    defaultParent: () => ({
-      href: "/contacts/organisations",
-      label: backLabel("organisations"),
-    }),
-    ownLabel: () => "new organisation",
-  },
-  "/contacts/organisations/[organisation_id]/edit": {
-    route: "/contacts/organisations/[organisation_id]/edit",
-    type: "form",
-    formMode: "edit",
-    family: areaFamily("contacts"),
-    defaultParent: (data) => ({
-      href: `/contacts/organisations/${data.organisationId}`,
-      label: backLabel(
-        truncateNavName(data.organisationName?.trim() || "organisation")
-      ),
-    }),
-    ownLabel: () => "edit organisation",
-  },
-  "/practice/edit": {
-    route: "/practice/edit",
-    type: "form",
-    formMode: "edit",
-    family: areaFamily("practice"),
-    defaultParent: () => ({
-      href: "/practice",
-      label: backLabel("practice details"),
-    }),
-    ownLabel: () => "edit practice details",
-  },
-  "/practitioner/edit": {
-    route: "/practitioner/edit",
-    type: "form",
-    formMode: "edit",
-    family: areaFamily("practitioner"),
-    defaultParent: () => ({
-      href: "/practitioner",
-      label: backLabel("practitioner profile"),
-    }),
-    ownLabel: () => "edit practitioner profile",
-  },
-  "/practitioner/memberships/new": {
-    route: "/practitioner/memberships/new",
-    type: "form",
-    formMode: "new",
-    family: areaFamily("practitioner"),
-    defaultParent: () => ({
-      href: "/practitioner",
-      label: backLabel("practitioner profile"),
-    }),
-    ownLabel: () => "new membership",
-  },
-  "/practitioner/memberships/[membership_id]/edit": {
-    route: "/practitioner/memberships/[membership_id]/edit",
-    type: "form",
-    formMode: "edit",
-    family: areaFamily("practitioner"),
-    defaultParent: () => ({
-      href: "/practitioner",
-      label: backLabel("practitioner profile"),
-    }),
-    ownLabel: () => "edit membership",
   },
   "/clients/[client_id]/appointments": {
     route: "/clients/[client_id]/appointments",
@@ -788,46 +661,6 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
     ownLabel: (data) =>
       truncateNavName(data.typeName?.trim() || "funding approval type"),
   },
-  "/appointments/new": {
-    route: "/appointments/new",
-    type: "form",
-    formMode: "new",
-    // Redirects to /calendar?panel=new-appointment (IN.4a).
-    // Main-list / calendar can open this without a client yet; fall back to all appointments.
-    family: (data) => {
-      const id = data.clientId ?? data.queryClientId
-      if (!id) return { kind: "area", area: "appointments" }
-      return { kind: "client", clientId: id }
-    },
-    defaultParent: (data) => {
-      const clientId = data.clientId ?? data.queryClientId
-      if (!clientId) {
-        return {
-          href: "/appointments",
-          label: backLabel("all appointments"),
-        }
-      }
-      return {
-        href: `/clients/${clientId}/appointments`,
-        label: backLabel("appointments"),
-      }
-    },
-    ownLabel: () => "new appointment",
-  },
-  "/appointments/[appointment_id]/edit": {
-    route: "/appointments/[appointment_id]/edit",
-    type: "form",
-    formMode: "edit",
-    // Redirects to /appointments/<id>?panel=edit-appointment&id=<id> (IN.4a).
-    family: clientFamily,
-    defaultParent: (data) => ({
-      href: `/appointments/${data.appointmentId}`,
-      label: backLabel(
-        datedRecordLabel("appointment", data.appointmentDate)
-      ),
-    }),
-    ownLabel: () => "edit appointment",
-  },
   "/clients/[client_id]/session-notes/new": {
     route: "/clients/[client_id]/session-notes/new",
     type: "document:write",
@@ -930,150 +763,7 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
     },
     ownLabel: () => "edit crisis plan",
   },
-  "/funding/claims/new": {
-    route: "/funding/claims/new",
-    type: "form",
-    formMode: "new",
-    // Main list can open this without a client yet; fall back to all claims.
-    family: (data) => {
-      const id = data.clientId ?? data.queryClientId
-      if (!id) return { kind: "area", area: "funding" }
-      return { kind: "client", clientId: id }
-    },
-    defaultParent: (data) => {
-      const clientId = data.clientId ?? data.queryClientId
-      if (!clientId) {
-        return {
-          href: "/funding/claims",
-          label: backLabel("all claims"),
-        }
-      }
-      return {
-        href: `/clients/${clientId}/claims`,
-        label: backLabel("claims"),
-      }
-    },
-    ownLabel: () => "new claim",
-  },
-  "/funding/claims/[claim_id]/edit": {
-    route: "/funding/claims/[claim_id]/edit",
-    type: "form",
-    formMode: "edit",
-    family: clientFamily,
-    defaultParent: (data) => ({
-      href: `/funding/claims/${data.claimId}`,
-      label: backLabel("claim"),
-    }),
-    ownLabel: () => "edit claim",
-  },
   // New funding approval defaults to Claim († related).
-  "/funding/approvals/new": {
-    route: "/funding/approvals/new",
-    type: "form",
-    formMode: "new",
-    knownGapDefaultParent: true,
-    family: (data) => {
-      const id = data.clientId ?? data.queryClientId
-      if (!id) return { kind: "area", area: "funding" }
-      return { kind: "client", clientId: id }
-    },
-    defaultParent: (data) => {
-      if (data.claimId) {
-        return {
-          href: `/funding/claims/${data.claimId}`,
-          label: backLabel("claim"),
-        }
-      }
-      return {
-        href: "/funding/approvals",
-        label: backLabel("all funding approvals"),
-      }
-    },
-    ownLabel: () => "new funding approval",
-  },
-  "/funding/approvals/[approval_id]/edit": {
-    route: "/funding/approvals/[approval_id]/edit",
-    type: "form",
-    formMode: "edit",
-    family: clientFamily,
-    defaultParent: (data) => ({
-      href: `/funding/approvals/${data.approvalId}`,
-      label: backLabel("funding approval"),
-    }),
-    ownLabel: () => "edit funding approval",
-  },
-  "/settings/appointment-types/new": {
-    route: "/settings/appointment-types/new",
-    type: "form",
-    formMode: "new",
-    family: areaFamily("settings"),
-    defaultParent: () => ({
-      href: "/settings/appointment-types",
-      label: backLabel("appointment types"),
-    }),
-    ownLabel: () => "new appointment type",
-  },
-  "/settings/appointment-types/[type_id]/edit": {
-    route: "/settings/appointment-types/[type_id]/edit",
-    type: "form",
-    formMode: "edit",
-    family: areaFamily("settings"),
-    defaultParent: (data) => ({
-      href: `/settings/appointment-types/${data.typeId}`,
-      label: backLabel(
-        truncateNavName(data.typeName?.trim() || "appointment type")
-      ),
-    }),
-    ownLabel: () => "edit appointment type",
-  },
-  "/settings/report-types/new": {
-    route: "/settings/report-types/new",
-    type: "form",
-    formMode: "new",
-    family: areaFamily("settings"),
-    defaultParent: () => ({
-      href: "/settings/report-types",
-      label: backLabel("report types"),
-    }),
-    ownLabel: () => "new report type",
-  },
-  "/settings/report-types/[type_id]/edit": {
-    route: "/settings/report-types/[type_id]/edit",
-    type: "form",
-    formMode: "edit",
-    family: areaFamily("settings"),
-    defaultParent: (data) => ({
-      href: `/settings/report-types/${data.typeId}`,
-      label: backLabel(
-        truncateNavName(data.typeName?.trim() || "report type")
-      ),
-    }),
-    ownLabel: () => "edit report type",
-  },
-  "/funding/approval-types/new": {
-    route: "/funding/approval-types/new",
-    type: "form",
-    formMode: "new",
-    family: areaFamily("funding-types"),
-    defaultParent: () => ({
-      href: "/funding/approval-types",
-      label: backLabel("funding approval types"),
-    }),
-    ownLabel: () => "new funding approval type",
-  },
-  "/funding/approval-types/[type_id]/edit": {
-    route: "/funding/approval-types/[type_id]/edit",
-    type: "form",
-    formMode: "edit",
-    family: areaFamily("funding-types"),
-    defaultParent: (data) => ({
-      href: `/funding/approval-types/${data.typeId}`,
-      label: backLabel(
-        truncateNavName(data.typeName?.trim() || "funding approval type")
-      ),
-    }),
-    ownLabel: () => "edit funding approval type",
-  },
   "/settings/email-templates/new": {
     route: "/settings/email-templates/new",
     type: "document:write",

@@ -34,7 +34,6 @@ import {
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 import { todayDateString } from "@/lib/dates/practice-time"
-import type { ReferralFundingCardFormOptions } from "@/lib/funding/referral-funding-card-props"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
@@ -66,7 +65,6 @@ export function ClientBackgroundPage({
   medicalContactLines = [],
   emergencyContactRows = [],
   interviewClaims = [],
-  referralFormOptions,
 }: {
   clientId: string
   clientName?: string
@@ -84,7 +82,6 @@ export function ClientBackgroundPage({
   medicalContactLines?: BackgroundMedicalContactLine[]
   emergencyContactRows?: EmergencyContactRow[]
   interviewClaims?: InterviewClaimFactInput[]
-  referralFormOptions: ReferralFundingCardFormOptions
 }) {
   const [sectionOpen, setSectionOpen] = useState<Record<string, boolean>>({})
 
@@ -229,7 +226,6 @@ export function ClientBackgroundPage({
         emergencyContactRows={emergencyContactRows}
         professionals={professionals}
         claims={interviewClaims}
-        referralFormOptions={referralFormOptions}
         sections1To10={sections1To10}
         sectionOpen={sectionOpen}
         onToggleSection={toggleSection}

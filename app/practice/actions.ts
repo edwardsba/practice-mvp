@@ -2,7 +2,6 @@
 
 import { asc, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 
 import { practices } from "@/db/schema"
 import { recordAudit } from "@/lib/audit/record"
@@ -138,7 +137,6 @@ export async function updatePractice(
   })
 
   revalidatePath("/practice")
-  revalidatePath("/practice/edit")
   revalidatePath("/practitioner")
-  redirect("/practice")
+  return { success: true }
 }

@@ -63,8 +63,8 @@ export function SidePanel({
   error?: string | null
   /** Element that opened the panel — focus returns here on close. */
   returnFocusRef?: React.RefObject<HTMLElement | null>
-  /** True when any field has unsaved edits. */
-  dirty?: boolean
+  /** True, or a way to tell, when something typed isn't saved. */
+  dirty?: boolean | (() => boolean)
   /** Disables leaving while a save is in progress. */
   saving?: boolean
   /** Optional ref attached to the scrollable body container (e.g. scroll to a group on open). */
@@ -90,7 +90,7 @@ export function SidePanel({
   function requestDismiss() {
     const current = stateRef.current
     if (current.saving) return
-    if (current.dirty) {
+    if (typeof current.dirty === "function" ? current.dirty() : current.dirty) {
       setDiscardOpen(true)
       return
     }

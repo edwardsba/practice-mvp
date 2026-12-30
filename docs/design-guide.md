@@ -68,7 +68,7 @@
 | Treating professionals | `components/medical-contacts/treating-professionals.tsx` | DT-6 | `lib/ui/details-guard.selftest.ts` |
 | Emergency contacts | `components/emergency-contacts/emergency-contacts.tsx` | DP-6 | `lib/ui/details-guard.selftest.ts` |
 | Side panel | `SidePanel` and `SidePanelFooter` in `components/shared/side-panel.tsx`. The overlay stack is `components/shared/overlay-stack.ts`. The header is `OverlayHeader` in `components/shared/overlay-header.tsx`, shared with the full-size view. A form's submit `ButtonRow` moves to the panel footer, at any depth. A button row belongs to the nearest layer around it. | PN-2 | `lib/ui/record-panel-guard.selftest.ts`, `components/shared/side-panel.dom.selftest.tsx`, `components/shared/side-panel.pn31.dom.selftest.tsx`, `components/shared/side-panel.pn32.dom.selftest.tsx`, `components/shared/side-panel.pn4.dom.selftest.tsx` |
-| Record panel | `components/shared/record-panel/` | PN-2 | `lib/ui/record-panel-guard.selftest.ts` |
+| Record panel: every New and Edit form that isn't longer writing | One list of record types, `components/shared/record-panel/record-types.tsx`: each type's form, details, delete and title. What they load: `lib/record-panels/load.ts`. One `PanelHost` in the app's frame opens whatever an address asks for; pages link with `panelHref` (`lib/navigation/panel-url.ts`). Save and Cancel: `RecordFormButtons` | PN-1, PN-2 | `lib/ui/record-forms-guard.selftest.ts` (fails by default), `lib/ui/record-panel-guard.selftest.ts`, `components/shared/record-panel/record-panel.dom.selftest.tsx`, `lib/record-panels/load.db.selftest.ts`, `lib/navigation/panel-url.selftest.ts` |
 | Choosing a client, professional or organisation | `RecordPicker` in `components/shared/record-picker/`; the choosing step is in `components/shared/record-panel/`; who can be chosen, in `lib/pickers/` | FD-16, PN-2 | `lib/ui/record-picker-guard.selftest.ts` (fails by default), `components/shared/record-picker/record-picker.dom.selftest.tsx`, `lib/pickers/rows.db.selftest.ts` |
 | Send panel | `components/shared/send-email-panel/` | PN-7 | `lib/ui/send-panel-guard.selftest.ts` |
 | Confirm dialog | `ConfirmDialog` | PN-5 | `lib/ui/confirm-dialog.selftest.ts` |
@@ -278,21 +278,21 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
 
 | Need | Use |
 | --- | --- |
-| Add or edit any record (contacts, emergency contacts, client details, appointments, claims, approvals, memberships, settings items, practice and practitioner details) | Shared `SidePanel` over the page you came from: add opens straight to the form; view opens the details, Edit opens the form. Edit client shows the saved details; Edit opens the form in the panel |
+| Add or edit any record (contacts, emergency contacts, client details, appointments, claims, approvals, memberships, settings items, practice and practitioner details) | The record panel, over the page you're on (PN-2). No record has a New or Edit page of its own. Edit client is a page of cards (PG-9): each card's Edit opens its form in the panel |
 | The assessment family (assessments, background interview, treatment plans, crisis plans), reports, email templates | Its own page (AT templates govern the assessment family) |
 | Confirm something risky (delete, discard changes, send) | Shared `ConfirmDialog` (`components/ui/confirm-dialog.tsx`, PN-5) |
 | Send an email or communication | Shared send panel (PN-7) |
 | Choose or pick from a short menu | Dropdown menu. The app menu uses the sheet. |
 | Something that needs the whole screen (a PDF preview, practitioner notes) | Shared full-size view (`components/shared/full-size/`) |
 
-  Forms still on their own pages are listed in Known gaps until they move.
+  Each record keeps its own page, where one exists. An old link or bookmark to a form that had a page opens the panel instead (`lib/navigation/moved-forms.ts`).
 
 - **PN-2 The side panel: one process.** Built once in `components/shared/record-panel/`; every add, edit, view and choose uses it, so a change here changes the whole app. A guard stops screens building their own.
     1. It opens over the page you're on. On a phone it fills the screen; from 640 px up it is 560 px wide. Every panel is the same. The title sits at the left and wraps when it is long. The first line of the title is level with the middle of × or Back. A panel with no summary has no extra space under the title. The first panel has × at the right. A second panel on top of the first has a back arrow at the left, named Back. `SidePanel` knows which one it is before its first draw. The summary line, avatar or tag, and grey context strip stay. One stack holds panels, pop-ups, full-size views and menus. Only the top one acts on Escape, Tab and a tap outside. Everything under it is inert. When a layer closes, focus returns to what had it when the layer opened, or to the layer now on top. A layer that took focus while it was being drawn returns it to what had focus immediately before. If nothing had focus when the layer opened, closing it never moves focus to something the person had already left, such as a text box. A layer that names where focus goes (the date picker names its box) always uses that.
-    2. Add opens the form. Tapping an item opens its details; Edit opens the form.
+    2. Add opens the form over the list. On a record's page, Edit opens the form over the record. In the calendar, tapping an appointment opens its details, with Edit. A record that isn't there says so. An address can open a panel over any page (`?panel=edit-claim&id=…`); only record ids go in it, and only `panelHref` writes it. Pages and forms never draw a record form themselves.
     3. Choosing a client, a professional or an organisation shows a search, the list, and "+ Add …" at the end. The list is in alphabetical order, professionals by surname. Each row has the name, with what tells two of the same name apart under it (a client's date of birth; a professional's role and clinics; an organisation's type and address). A tick marks the one already chosen. Some places put a few first, such as this client's own medical contacts. At most 30 rows show; searching finds the rest. "+ Add …" opens the form in place of the list, starting with the name searched for. Saving it chooses it straight away, with no details in between. Opened from a form in a panel, the choosing step is the second panel. If its form needs an organisation, that step covers the second panel exactly, with Back, so there are never three on screen.
-    4. Save shows the saved details, unless you were choosing (point 3). Closing them returns you to where you started. A section form's details are the page itself, so its Save returns to the page with the section highlighted (FM-13).
-    5. ×, Back, Cancel, tapping outside or Escape all leave the same way. With changes, "Discard changes?" comes first (PN-5). `SidePanel` owns this for every panel, through one `dirty`. The safe button says Keep editing. Leaving a second panel returns to the first with nothing chosen. Once a row is tapped, leaving waits until that choice is done. From adding someone while choosing, Back returns to the list. The panel body is the only part that scrolls. The row whose main button submits the form is drawn in the footer, at any depth, while the form is inside a panel, and stays where it is on its own page. If a panel has no footer of its own, holds a form, and that form's submit row is not in the footer, the panel throws in development and tests, naming the panel. Save is `type="submit"` and belongs to the form, so Enter in a one-line field saves. Cancel in the footer leaves the same way as ×. Delete stays at the end of the form. Remove on a background entry stays in the footer. Details have Edit. A list that saves as it goes has Done. The error sits directly above the buttons, in the footer (MS-2). A panel's fields exist only while it is open, so reopening starts empty. A button row belongs to the nearest layer around it. The footer holds one row, the form's own. A row that is part of the content stays in the content. A footer filled by a form's row has the same space above Save as one filled by `SidePanelFooter`. While closed, a layer adds nothing to the page.
+    4. Save on an edit closes the panel, and the page underneath shows the change. Save on a new record shows its saved details, with Edit; closing them returns you to where you started. An edit opened from the details goes back to them. If saving leads to a question (send a pre-session questionnaire, or a welcome email), the details open and ask it. While choosing, Save chooses (point 3). A claim added while a funding approval is being filled in opens on top; saving it chooses it, and what was typed is kept. A section form's details are the page itself, so its Save returns to the page with the section highlighted (FM-13).
+    5. ×, Back, Cancel, tapping outside or Escape all leave the same way. With changes, "Discard changes?" comes first (PN-5). `SidePanel` owns this for every panel, through one `dirty`. In the record panel no form works out its own changes: `SaveForm` tells the panel. The safe button says Keep editing. Leaving a second panel returns to the first with nothing chosen. Once a row is tapped, leaving waits until that choice is done. From adding someone while choosing, Back returns to the list. The panel body is the only part that scrolls. The row whose main button submits the form is drawn in the footer, at any depth, while the form is inside a panel, and stays where it is on its own page. If a panel has no footer of its own, holds a form, and that form's submit row is not in the footer, the panel throws in development and tests, naming the panel. Save is `type="submit"` and belongs to the form, so Enter in a one-line field saves. Cancel in the footer leaves the same way as ×. Delete stays at the end of the form. Remove on a background entry stays in the footer. Details have Edit. A list that saves as it goes has Done. The error sits directly above the buttons, in the footer (MS-2). A panel's fields exist only while it is open, so reopening starts empty. A button row belongs to the nearest layer around it. The footer holds one row, the form's own. A row that is part of the content stays in the content. A footer filled by a form's row has the same space above Save as one filled by `SidePanelFooter`. While closed, a layer adds nothing to the page.
     6. Nothing saves until Save (FM-8).
 - **PN-3** Retired 19 Dec 2026, now part of PN-2.
 - **PN-4 No browser pop-ups.** Never `window.confirm` or `window.alert`. They can't be styled, and they break on phones.
@@ -537,7 +537,6 @@ Every page has a type, and its type decides which pages its back arrow may retur
 | Document | `document:write` | New or Edit for a document | New report, Edit crisis plan | Yes |
 | Assessment | `assessment:fill` | A guided assessment form | Start assessment, Background interview | Yes |
 | Assessment | `assessment:results` | Assessment results | Result | Yes |
-| Form | `form` | Any other New or Edit page | New claim | Yes |
 
 A list label answers two questions. What do you do with an item? On a Find list you look for one and tap it. On a Reference list you read or change it right there. Whose items are they? The whole practice's, or one client's. The second sets the header and back arrow. The first sets the list's design (LS-1, LS-5).
 
@@ -552,21 +551,21 @@ Practice details and Practitioner profile are entity pages opened straight from 
 | Client lists | Its `details:entity` | — |
 | `details:section` | The `details:entity` or client list it belongs to | Record and document pages for the same client |
 | `details:record`, `document:read`, `assessment:results` | Its client list | `details:entity`, `details:section` and record or document pages for the same client; the matching practice list; Calendar; Home |
-| Form or `document:write` (Edit) | The record it edits, or its `details:entity` when the record has no page of its own (e.g. an emergency contact) | — |
-| Form or `document:write` (New) | The list it adds to | Any page allowed as a parent of the record it creates |
+| `document:write` (Edit) | The record it edits | — |
+| `document:write` (New) | The list it adds to | Any page allowed as a parent of the record it creates |
 | `assessment:fill` | Its `details:section` or client list | Record and document pages for the same client |
 
-Forms, `document:write` and `assessment:fill` are never a parent. Section 13B lists every page with its type and default parent.
+`document:write` and `assessment:fill` are never a parent. A form in the side panel isn't a page, so it has no type, no back arrow and no place in the memory (NV-3). Section 13B lists every page with its type and default parent.
 
 - **NV-3 Each page remembers one parent.**
   1. When page A opens page B, B remembers A only if A's type is allowed for B (NV-2) and A belongs to the same client.
-  2. A form, or any page that isn't allowed, is ignored. B then keeps the parent it already remembers; if it has none, it takes the form's remembered parent when that is allowed for B; otherwise it uses its default parent.
+  2. A page that isn't allowed is ignored. B then keeps the parent it already remembers; if it has none, it takes the ignored page's remembered parent when that is allowed for B; otherwise it uses its default parent.
   3. The newest allowed opener replaces the old one.
   4. Returning is not opening. If A's own remembered parent is B, nothing changes. This stops loops (session note → result → back to session note).
   5. Back goes to the remembered parent. If there is none, or it no longer exists, Back goes to the default parent.
   6. The memory lives in the browser tab. A new tab, a bookmark or a pasted link starts with the default parent.
   7. Never use browser history (`router.back`, `history.back`) for the back arrow.
-- **NV-4 Forms.** A form's back arrow does the same as its Cancel: it goes to the form's parent, and if the form has changes it asks "Discard changes?" first (PN-2, PN-4). Save never returns to the form: Edit → Save shows the record; New → Save shows the new record. This covers forms on their own pages. Panels follow PN-2.
+- **NV-4 Forms on their own pages** (`document:write`). The back arrow does the same as Cancel: it goes to the form's parent, and if the form has changes it asks "Discard changes?" first (PN-2, PN-4). Save never returns to the form: Edit → Save shows the record; New → Save shows the new record. Every other form is in the side panel and follows PN-2.
 - **NV-5 The label** always says where Back goes, worked out from the same parent as the address. It is never typed separately on a page.
 
 | Destination type | Label | Example |
@@ -578,7 +577,7 @@ Forms, `document:write` and `assessment:fill` are never a parent. Section 13B li
 | `details:section` | Its page name | ← Back to background |
 | Record or document (dated) | The record kind, then its date (DT-1) | ← Back to session note, 12 Nov 2026 |
 | Record or document (undated) | The record kind, or the item's own name for settings | ← Back to treatment plan · ← Back to Standard session |
-| Form or `document:write` | The form name | ← Back to edit appointment |
+| `document:write` | The form name | ← Back to edit report |
 
 - **NV-5 continued.**
   - Never a bare "← Back". A practice list says "all …" where the menu does, so it can't be confused with the client's own list.
@@ -627,15 +626,6 @@ Every page, with its type and default parent. Pages marked † are known gaps (A
 | Professional | `/contacts/professionals/[professional_id]` | `details:entity` | Professionals |
 | Organisation | `/contacts/organisations/[organisation_id]` | `details:entity` | Organisations |
 | Edit client | `/clients/[client_id]/edit` | `details:section` | Client |
-| Edit emergency contact | `/clients/[client_id]/emergency-contacts/[contact_id]/edit` | `form` | Client |
-| New professional | `/contacts/professionals/new` | `form` | Professionals |
-| Edit professional | `/contacts/professionals/[professional_id]/edit` | `form` | Professional |
-| New organisation | `/contacts/organisations/new` | `form` | Organisations |
-| Edit organisation | `/contacts/organisations/[organisation_id]/edit` | `form` | Organisation |
-| Edit practice details | `/practice/edit` | `form` | Practice details |
-| Edit practitioner profile | `/practitioner/edit` | `form` | Practitioner profile |
-| New membership | `/practitioner/memberships/new` | `form` | Practitioner profile |
-| Edit membership | `/practitioner/memberships/[membership_id]/edit` | `form` | Practitioner profile |
 | Appointments (client) | `/clients/[client_id]/appointments` | `list:client-find` | Client |
 | Session notes (client) | `/clients/[client_id]/session-notes` | `list:client-find` | Client |
 | Assessments (client) | `/clients/[client_id]/assessments` | `list:client-find` | Client |
@@ -662,24 +652,12 @@ Every page, with its type and default parent. Pages marked † are known gaps (A
 | Report type | `/settings/report-types/[type_id]` | `details:record` | Report types |
 | Assessment (settings) | `/settings/assessments/[assessment_code]` | `details:record` | Assessments (settings) |
 | Funding approval type | `/funding/approval-types/[type_id]` | `details:record` | Funding approval types |
-| New appointment | `/appointments/new` | `form` | Appointments (client), or All appointments when opened without a client |
-| Edit appointment | `/appointments/[appointment_id]/edit` | `form` | Appointment |
 | New report | `/clients/[client_id]/reports/new` | `document:write` | Reports (client) |
 | Edit report | `/clients/[client_id]/reports/[report_id]/edit` | `document:write` | Report |
 | New treatment plan † | `/clients/[client_id]/treatment-plan/new` | `document:write` | Client |
 | Edit treatment plan | `/clients/[client_id]/treatment-plan/[plan_id]/edit` | `document:write` | Treatment plan |
 | New crisis plan † | `/clients/[client_id]/crisis-plan/new` | `document:write` | Client |
 | Edit crisis plan | `/clients/[client_id]/crisis-plan/[plan_id]/edit` | `document:write` | Crisis plan |
-| New claim | `/funding/claims/new` | `form` | Claims (client), or All claims when opened without a client |
-| Edit claim | `/funding/claims/[claim_id]/edit` | `form` | Claim |
-| New funding approval | `/funding/approvals/new` | `form` | Claim |
-| Edit funding approval | `/funding/approvals/[approval_id]/edit` | `form` | Funding approval |
-| New appointment type | `/settings/appointment-types/new` | `form` | Appointment types |
-| Edit appointment type | `/settings/appointment-types/[type_id]/edit` | `form` | Appointment type |
-| New report type | `/settings/report-types/new` | `form` | Report types |
-| Edit report type | `/settings/report-types/[type_id]/edit` | `form` | Report type |
-| New funding approval type | `/funding/approval-types/new` | `form` | Funding approval types |
-| Edit funding approval type | `/funding/approval-types/[type_id]/edit` | `form` | Funding approval type |
 | New email template | `/settings/email-templates/new` | `document:write` | Email templates |
 | Edit email template | `/settings/email-templates/[template_id]/edit` | `document:write` | Email templates |
 
@@ -987,7 +965,6 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 
 | Rule | Area | Gap | Planned fix |
 | --- | --- | --- | --- |
-| PN-1, PN-2 | Forms and panels | Contacts, funding, appointments, settings, client details, practice and practitioner forms are still full pages | Move area by area (panels rollout) |
 | FM-17 | `SaveForm` | A form that saves and stays on its page would still count as unsaved. No form does that today | Start again from what was saved, when one is built |
 | AS-11 | PID-5-FBF | The stored "elevated" mark on personality composites isn't shown: its cut-offs look like they were published for facet averages, but are compared with raw sums | Ben to check the paper; then correct the scoring and show it |
 | PG-1 | Page headers | Assessment new / edit pages keep the assessment header | Left as the assessment exception |
@@ -1025,6 +1002,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 30 Dec 2026 | PN-1, PN-2, NV-1, NV-2, NV-3, NV-4, NV-5, 13B, GU-9 | Every New and Edit form that isn't longer writing opens in the side panel, from one list of record types. An edit closes when it's saved; a new record shows its details. The `form` page type and its pages are retired; their old addresses open the panel | PN.5 |
 | 30 Dec 2026 | FD-16, FD-5, PN-2, FM-10, GU-9 | One picker for every client, professional and organisation. Adding someone while choosing chooses them as soon as it's saved. Dropdowns of whole-practice lists, and the add buttons beside them, are retired | PK.1 |
 | 30 Dec 2026 | DP-13, DP-11, PN-8, CP-12, TX-5, PH-3 | One source for what each document says, used by its form, page and PDF. One request sends every document. The agreement's PDF is in the shared store. The old report format, the session note's hidden print copy and four send routes are retired | DOC.2 |
 | 30 Dec 2026 | BT-1, BT-3, BT-5, BT-7, BT-8, BT-10, BT-12, BT-13, BT-14, TX-5, FM-8, FM-17, DP-11, DP-12, 13B | Two buttons sit side by side on a phone, main on the right; two at most, plus Remove; adding is always dashed; sentence case is checked; one part asks before unsaved work is lost; Add session note creates nothing until it's saved; Delete draft. The ☰ beside buttons is retired; no floating buttons on a page, only in a panel or the full-size view | BT.2 |

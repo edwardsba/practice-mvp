@@ -172,6 +172,8 @@ function isRecordDeleteName(name: string): boolean {
   return /^delete[A-Z]/.test(name) && !(name in TREE_DELETES) && name !== "deleteRecord" && name !== "deleteAction"
 }
 
+const RECORD_TYPES_FILE = "components/shared/record-panel/record-types.tsx"
+
 function allowedDeleteRegions(parsed: ReturnType<typeof parseSource>, bindings: Map<string, ts.Expression>): ts.Node[] {
   const regions: ts.Node[] = []
   const visit = (node: ts.Node) => {
@@ -187,6 +189,10 @@ function allowedDeleteRegions(parsed: ReturnType<typeof parseSource>, bindings: 
           if (bound) regions.push(bound)
         }
       }
+    }
+    // What a record type's edit form deletes with. RecordPanel hands it to EntityDeleteSection.
+    if (parsed.sf.fileName.endsWith(RECORD_TYPES_FILE) && ts.isPropertyAssignment(node) && node.name.getText() === "remove") {
+      regions.push(node.initializer)
     }
     ts.forEachChild(node, visit)
   }
@@ -397,6 +403,22 @@ function requireRules() {
   return rulesModule
 }
 assert.equal(DELETE_KINDS.every((kind) => rulesModule.DELETE_RULES[kind]), true)
+
+/** Every kind that can be deleted has its Delete on a screen. Moving a form must not lose it. */
+const NO_DELETE_ON_SCREEN: Partial<Record<(typeof DELETE_KINDS)[number], string>> = {
+  claim_type: "The claim types page has never had a Delete. Ben has not been asked.",
+}
+function kindsWithoutDelete(sources: string[]): string[] {
+  return DELETE_KINDS.filter(
+    (kind) => !NO_DELETE_ON_SCREEN[kind] && !sources.some((source) => new RegExp(`kind(?:=|: )"${kind}"`).test(source))
+  )
+}
+const screens = walkRepoFiles(["app", "components"])
+  .filter((rel) => !rel.includes(".selftest."))
+  .map((rel) => readFileSync(join(REPO_ROOT, rel), "utf8"))
+assert.deepEqual(kindsWithoutDelete(screens), [], "a kind of record has lost its Delete")
+const brokenLost = screens.map((source) => source.replaceAll('kind: "membership"', ""))
+assert.deepEqual(kindsWithoutDelete(brokenLost), ["membership"], "broken lost Delete not caught")
 
 const offenders: string[] = []
 for (const rel of walkRepoFiles(["app", "components", "lib"])) {

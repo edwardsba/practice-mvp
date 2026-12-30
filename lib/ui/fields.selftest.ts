@@ -155,7 +155,7 @@ assert.match(claimTypes, /action=\{[\s\S]*type="submit"[\s\S]*Add claim type/)
 assert.match(claimTypes, /type="submit"[\s\S]*Save[\s\S]*Cancel/)
 const fundingForm = source("components/funding/funding-approval-form.tsx")
 assert.match(fundingForm, /id="claim_id"[\s\S]*action=\{[\s\S]*\+ Add claim/)
-assert.match(fundingForm, /claims\/new/)
+assert.match(fundingForm, /recordType="claim"/)
 assert.match(fundingForm, /<RecordPicker\s+id="referrer_id"/)
 
 console.log("fields.selftest.ts: ok")

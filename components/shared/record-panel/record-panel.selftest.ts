@@ -3,8 +3,6 @@
  */
 
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
 
 import {
   applyRecordDeleted,
@@ -14,7 +12,7 @@ import {
   type RecordPanelEvent,
   type RecordPanelProcessState,
 } from "@/components/shared/record-panel/record-panel-state"
-import { RECORD_TYPE_META, recordTypeIds } from "@/components/shared/record-panel/record-type-meta"
+import { recordTypeIds, recordTypeName, recordTypeTitle } from "@/components/shared/record-panel/record-type-meta"
 import { matchesSearch, prefillFromSearch } from "@/lib/pickers/search"
 
 function check(label: string, actual: unknown, expected: unknown) {
@@ -39,21 +37,20 @@ function run(state: RecordPanelProcessState, ...events: RecordPanelEvent[]) {
 
 // Adding someone while choosing chooses them. There are no details in between.
 {
-  const form = run(initialRecordPanelState("choose"), { type: "add-new" }, { type: "set-dirty", dirty: true })
-  check("the form takes the list's place", [form.step, form.dirty, shouldLoadForm(form)], ["form", true, true])
-  const saved = run(form, { type: "save", id: "new", title: "Dr New" })
-  check("saved is chosen", [saved.step, saved.pendingChosenId, saved.dirty], ["choose", "new", false])
+  const form = run(initialRecordPanelState("choose"), { type: "add-new" })
+  check("the form takes the list's place", [form.step, shouldLoadForm(form)], ["form", true])
+  const saved = run(form, { type: "save", id: "new" })
+  check("saved is chosen", [saved.step, saved.pendingChosenId], ["choose", "new"])
   const back = run(form, { type: "leave" })
-  check("Back returns to the list", [back.open, back.step, back.dirty], [true, "choose", false])
+  check("Back returns to the list", [back.open, back.step], [true, "choose"])
   check("Back from the list closes", run(back, { type: "leave" }).open, false)
 }
 
-// Add, view and edit still show the saved details.
+// A new record shows its saved details. An edit closes on the page underneath, unless something is asked next.
 {
   const added = run(initialRecordPanelState("add"), {
     type: "save",
     id: "r1",
-    title: "New",
     details: { offerWelcome: true },
   })
   check("add shows details", [added.step, added.recordId, added.detailsFlags?.offerWelcome], ["details", "r1", true])
@@ -66,6 +63,12 @@ function run(state: RecordPanelProcessState, ...events: RecordPanelEvent[]) {
   check("Edit opens the form", [edit.step, edit.recordId], ["form", "r2"])
   check("leaving an edit closes", run(edit, { type: "leave" }).open, false)
   check("edit mode opens the form", initialRecordPanelState("edit", "r3").step, "form")
+  const fromPage = initialRecordPanelState("edit", "r3")
+  check("a saved edit closes", run(fromPage, { type: "save", id: "r3" }).open, false)
+  const asks = run(fromPage, { type: "save", id: "r3", details: { promptPreSession: true } })
+  check("a saved edit that asks something stays", [asks.open, asks.step], [true, "details"])
+  const fromDetails = run(edit, { type: "save", id: "r2" })
+  check("an edit opened from the details goes back to them", [fromDetails.open, fromDetails.step], [true, "details"])
   check("close closes at once", run(edit, { type: "close" }).open, false)
 }
 
@@ -77,20 +80,11 @@ function run(state: RecordPanelProcessState, ...events: RecordPanelEvent[]) {
   check("delete", told, ["r1", "closed"])
 }
 
-// Every record type has its form, details and loader.
+// Every record type is named once, and its titles are made from that.
 {
-  const source = readFileSync(join(import.meta.dirname, "record-types.tsx"), "utf8")
+  assert.equal(recordTypeIds().length, 12)
   for (const id of recordTypeIds()) {
-    check(`${id} title`, RECORD_TYPE_META[id].addTitle.startsWith("Add "), true)
-    check(`${id} add label`, RECORD_TYPE_META[id].addNewLabel, `+ ${RECORD_TYPE_META[id].addTitle}`)
-  }
-  for (const part of [
-    "ProfessionalForm", "ProfessionalDetails", "getProfessionalById",
-    "OrganisationForm", "OrganisationDetails", "getProfessionalOrganisationById",
-    "AppointmentForm", "AppointmentDetails", "getAppointmentDetails",
-    "ClientRecordForm", "ClientRecordDetails", "getClientRecordDetails",
-  ]) {
-    check(`${part} wired`, source.includes(part), true)
+    check(`${id} title`, recordTypeTitle(id, "Add"), `Add ${recordTypeName(id)}`)
   }
 }
 

@@ -6,7 +6,7 @@ import {
   newAppointmentUrl,
   type CalendarView,
 } from "@/lib/calendar/dates"
-import { viewAppointmentPanelHref } from "@/lib/appointments/panel-url"
+import { panelHref } from "@/lib/navigation/panel-url"
 import {
   isSlotAvailable,
   type AvailabilityBlock,
@@ -69,11 +69,10 @@ function AppointmentBlock({
   calendarDate: string
   clientId?: string
 }) {
-  const href = viewAppointmentPanelHref(
-    "/calendar",
-    appointment.appointmentId,
-    calendarSearchParams(calendarView, calendarDate, clientId)
-  )
+  const href = panelHref("/calendar", "appointment", {
+    id: appointment.appointmentId,
+    current: calendarSearchParams(calendarView, calendarDate, clientId),
+  })
   const showExtraDetail = detailed && heightPx >= 72 && !more
   const isCancelled = appointment.status === "cancelled"
 

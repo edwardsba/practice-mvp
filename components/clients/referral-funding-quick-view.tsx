@@ -35,7 +35,7 @@ export function ReferralFundingQuickView({
     return (
       <div className="space-y-2">
         <EmptyLine>{emptyList("referrals or funding recorded", { yet: false })}</EmptyLine>
-        <AddMenu choices={fundingToAdd(clientId, claimsHref)} />
+        <AddMenu choices={fundingToAdd(clientId, `/clients/${clientId}`)} />
         {footer}
       </div>
     )

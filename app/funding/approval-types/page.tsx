@@ -7,6 +7,7 @@ import { Button, ButtonRow } from "@/components/shared/buttons"
 import { getFundingApprovalTypes } from "@/lib/actions/funding"
 import { requirePractitionerContext } from "@/lib/auth"
 import { emptyList } from "@/lib/ui/message-words"
+import { panelHref } from "@/lib/navigation/panel-url"
 
 export default async function FundingApprovalTypesPage() {
   const context = await requirePractitionerContext()
@@ -19,7 +20,7 @@ export default async function FundingApprovalTypesPage() {
           page="/funding/approval-types"
           title="Funding approval types"
           action={
-            <ButtonRow main={<Button kind="main" href="/funding/approval-types/new">+ Add funding approval type</Button>} />
+            <ButtonRow main={<Button kind="main" href={panelHref("/funding/approval-types", "new-approval-type")}>+ Add funding approval type</Button>} />
           }
         />
 

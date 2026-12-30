@@ -620,7 +620,7 @@ assert.ok(
 )
 assert.deepEqual(checkRecordListSource("app/clients/page.tsx", correct), [])
 assert.ok(
-  checkRecordListSource("app/x/page.tsx", `export function Page() { return <Screen listPage="/practice/edit" /> }`).some((hit) =>
+  checkRecordListSource("app/x/page.tsx", `export function Page() { return <Screen listPage="/clients/[client_id]/assessments/new/[assessment_code]" /> }`).some((hit) =>
     hit.includes("can't be drawn")
   )
 )

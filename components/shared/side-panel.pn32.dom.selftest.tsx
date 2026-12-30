@@ -81,7 +81,7 @@ async function main() {
   const { ConfirmDialog } = await import("@/components/ui/confirm-dialog")
   const { FullSizeView } = await import("@/components/shared/full-size/full-size-view")
   const { Button, ButtonRow } = await import("@/components/shared/buttons")
-  const { AppointmentForm } = await import("@/components/appointments/appointment-form")
+  const { EntityDeleteSection } = await import("@/components/entity-delete-section")
   const { EmergencyContactDialog } = await import("@/components/emergency-contacts/emergency-contact-dialog")
   const { MedicalContactsSection } = await import("@/components/medical-contacts/medical-contacts-section")
   const { ClientRecordForm } = await import("@/components/clients/client-record-form")
@@ -176,15 +176,7 @@ async function main() {
 
   await openDelete(
     <SidePanel title="Edit appointment" onDismiss={() => {}}>
-      <AppointmentForm
-        action={async () => ({})}
-        practiceId="p1"
-        availabilityBlocks={[]}
-        practiceMemberships={[]}
-        timeIntervalMinutes={15}
-        appointmentId="a1"
-        onCancel={() => {}}
-      />
+      <EntityDeleteSection kind="appointment" id="a1" deleteAction={async () => {}} />
     </SidePanel>,
     "Delete",
   )
@@ -243,7 +235,7 @@ async function main() {
 
   close = await show(
     <SidePanel title="Add client" onDismiss={() => {}}>
-      <ClientRecordForm onSaved={() => {}} onCancel={() => {}} onDirtyChange={() => {}} />
+      <ClientRecordForm onSaved={() => {}} />
     </SidePanel>,
   )
   await wait()

@@ -1,6 +1,6 @@
 "use client"
 
-import { namesRequired, SAVING } from "@/lib/ui/message-words"
+import { namesRequired } from "@/lib/ui/message-words"
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react"
 
@@ -9,7 +9,9 @@ import {
   ControlledContactDetailsFields,
   type ContactDetailsClient,
 } from "@/components/clients/contact-details-form"
-import { Button, ButtonRow } from "@/components/shared/buttons"
+import { Button } from "@/components/shared/buttons"
+import { RecordFormButtons } from "@/components/shared/record-panel/record-form-buttons"
+import { useSavedRecord } from "@/components/shared/record-panel/use-saved-record"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { findClientsWithSameContact } from "@/lib/actions/appointments"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
@@ -69,46 +71,17 @@ function contactFormData(contact: ContactDetailsClient, dateOfBirthPartial: bool
   return data
 }
 
-function contactIsDirty(contact: ContactDetailsClient, start: ContactDetailsClient): boolean {
-  return (
-    contact.firstName !== start.firstName ||
-    contact.lastName !== start.lastName ||
-    (contact.preferredName ?? "") !== "" ||
-    (contact.dateOfBirth ?? "") !== "" ||
-    (contact.phone ?? "") !== "" ||
-    (contact.email ?? "") !== "" ||
-    (contact.address ?? "") !== "" ||
-    contact.commsOptOut ||
-    contact.reminderOptOut ||
-    contact.preSessionOptOut ||
-    contact.postSessionOptOut ||
-    contact.adminCommsOptOut ||
-    contact.onlineBookingPermitted
-  )
-}
-
 export function ClientRecordForm({
   startName,
   onSaved,
-  onCancel,
-  onDirtyChange,
 }: {
   /** The name that was searched for, when the client wasn't on the list. */
   startName?: { firstName: string; lastName: string } | null
-  onSaved: (saved: {
-    clientId: string
-    title: string
-    firstName: string
-    preferredName: string | null
-    lastName: string
-  }) => void
-  onCancel: () => void
-  onDirtyChange: (dirty: boolean) => void
+  onSaved: (id: string) => void
 }) {
   const [state, formAction, pending] = useActionState(createClient, initialState)
-  const handledSave = useRef<string | null>(null)
+  useSavedRecord(state.success ? state.clientId : undefined, onSaved)
   const [contact, setContact] = useState<ContactDetailsClient>(() => ({ ...emptyContact, ...startName }))
-  const [start] = useState(contact)
   const [dateOfBirthPartial, setDateOfBirthPartial] = useState(false)
   const [dateOfBirthError, setDateOfBirthError] = useState<string | null>(null)
   const [refuseError, setRefuseError] = useState<string | null>(null)
@@ -121,27 +94,6 @@ export function ClientRecordForm({
   const sawPending = useRef(false)
 
   const busy = checking || pending || warningOpen || saving
-
-  useEffect(() => {
-    if (!state.success || !state.clientId) return
-    if (handledSave.current === state.clientId) return
-    handledSave.current = state.clientId
-    onSaved({
-      clientId: state.clientId,
-      title: clientNameOnScreen({
-        firstName: contact.firstName,
-        preferredName: contact.preferredName,
-        lastName: contact.lastName,
-      }),
-      firstName: contact.firstName,
-      preferredName: contact.preferredName,
-      lastName: contact.lastName,
-    })
-  }, [contact.firstName, contact.preferredName, contact.lastName, onSaved, state.clientId, state.success])
-
-  useEffect(() => {
-    onDirtyChange(contactIsDirty(contact, start))
-  }, [contact, start, onDirtyChange])
 
   function submitContact() {
     if (saveStarted.current || pending || saving) return
@@ -225,21 +177,7 @@ export function ClientRecordForm({
           </Button>
         )}
         
-        <ButtonRow
-          error={refuseError ?? state.error}
-        main={
-          <Button kind="main" type="submit" pending={busy} pendingWords={SAVING}>
-          Save
-          </Button>
-        }
-        secondary={
-          <>
-          <Button kind="secondary" type="button" onClick={onCancel}>
-            Cancel
-          </Button>
-          </>
-        }
-      />
+        <RecordFormButtons pending={busy} error={refuseError ?? state.error} />
       </SaveForm>
       <ConfirmDialog
         open={warningOpen}

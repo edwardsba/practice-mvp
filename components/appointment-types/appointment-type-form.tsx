@@ -1,7 +1,5 @@
 "use client"
 
-import { SAVING } from "@/lib/ui/message-words"
-
 import { useActionState, useMemo, useState } from "react"
 import {
   upsertAppointmentType,
@@ -16,8 +14,10 @@ import {
   TextField,
   TickField,
 } from "@/components/shared/fields"
-import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
-import { CardGroup, SectionCard } from "@/components/shared/section-card"
+import { AddButton, RemoveEntry } from "@/components/shared/buttons"
+import { RecordFormButtons } from "@/components/shared/record-panel/record-form-buttons"
+import { useSavedRecord } from "@/components/shared/record-panel/use-saved-record"
+import { CardGroup } from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
 import { SaveForm } from "@/components/shared/save-form"
 
@@ -68,12 +68,12 @@ export function AppointmentTypeForm({
   practiceId,
   claimTypes,
   initialValues,
-  cancelHref,
+  onSaved,
 }: {
   practiceId: string
   claimTypes: ClaimTypeOption[]
   initialValues?: InitialValues
-  cancelHref: string
+  onSaved: (id: string) => void
 }) {
   const [state, formAction, pending] = useActionState(
     upsertAppointmentType.bind(
@@ -86,6 +86,7 @@ export function AppointmentTypeForm({
     ) => Promise<AppointmentTypeFormState>,
     {} as AppointmentTypeFormState
   )
+  useSavedRecord(state.success ? state.appointmentTypeId : undefined, onSaved)
   const [feeRows, setFeeRows] = useState<FeeRow[]>(
     initialValues?.fees?.length ? initialValues.fees : [emptyFeeRow()]
   )
@@ -123,10 +124,7 @@ export function AppointmentTypeForm({
   }
 
   return (
-    <SectionCard title={<>{initialValues?.appointmentTypeId
-            ? "Edit appointment type"
-            : "Add appointment type"}</>}>
-<SaveForm action={formAction} className="space-y-6">
+    <SaveForm action={formAction} className="space-y-6">
           <input type="hidden" name="fee_rows" value={feeRowsJson} />
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -281,22 +279,7 @@ export function AppointmentTypeForm({
             <AddButton onClick={addFeeRow}>+ Add fee row</AddButton>
           </div>
 
-          
-
-          <ButtonRow
-          error={state.error}
-        main={
-          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
-          Save
-            </Button>
-        }
-        secondary={
-          <>
-          <Button kind="secondary" href={cancelHref}>Cancel</Button>
-          </>
-        }
-      />
+          <RecordFormButtons pending={pending} error={state.error} />
         </SaveForm>
-</SectionCard>
   )
 }

@@ -439,7 +439,7 @@ async function main() {
   await close()
 
   assert.equal(recordListDesign("list:client-reference"), null)
-  assert.equal(recordListDesign("form"), null)
+  assert.equal(recordListDesign("assessment:fill"), null)
   assert.deepEqual(recordListDesign("list:practice-find"), { phone: "slim", wide: "table" })
   assert.deepEqual(recordListDesign("list:practice-reference"), { phone: "cards", wide: "table" })
   assert.deepEqual(recordListDesign("overview:home"), { phone: "cards", wide: "cards" })

@@ -186,7 +186,7 @@ const EXCEPTIONS: Exception[] = [
     reason: "inside a side panel",
   },
   {
-    file: "app/practitioner/practitioner-form.tsx",
+    file: "components/practitioner/practitioner-form.tsx",
     component: "PractitionerForm",
     classes: "h-16 w-auto rounded border object-contain p-1",
     reason: "signature image preview, not a section card",

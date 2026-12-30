@@ -3,21 +3,11 @@ import { notFound } from "next/navigation"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { CardEditLink } from "@/components/shared/card-corner"
-import { RecordList } from "@/components/shared/record-list"
-import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
-import { SectionCard } from "@/components/shared/section-card"
-import { emptyList } from "@/lib/ui/message-words"
-import {
-  formatAppointmentTypeMode,
-  formatAppointmentTypeStatus,
-  formatCurrency,
-} from "@/lib/appointment-types/format"
-import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
+import { AppointmentTypeDetails } from "@/components/appointment-types/appointment-type-details"
+import { panelHref } from "@/lib/navigation/panel-url"
 import { getAppointmentTypeById } from "@/lib/actions/appointment-types"
 import { formatAppointmentDuration } from "@/lib/appointments/format"
 import { requirePractitionerContext } from "@/lib/auth"
-import { formatDate } from "@/lib/dates/format"
 
 export default async function AppointmentTypeDetailPage({
   params,
@@ -43,80 +33,11 @@ export default async function AppointmentTypeDetailPage({
           summary={`${formatAppointmentDuration(type.durationMinutes)} · ${type.claimTypeName ?? "No claim type"}`}
         />
 
-        <SectionCard
-          title="Details"
-          corner={
-            <CardEditLink href={`/settings/appointment-types/${typeId}/edit`} />
-          }
-        >
-          <DetailList>
-            <DetailLine label="Nickname" value={type.nickname} />
-            <DetailLine label="Name" value={type.name} />
-            <DetailLine
-              label="Reference number"
-              value={
-                type.referenceNumber?.trim() ? (
-                  type.referenceNumber
-                ) : (
-                  <EmptyValue />
-                )
-              }
-            />
-            <DetailLine
-              label="Claim type"
-              value={
-                type.claimTypeName?.trim() ? type.claimTypeName : <EmptyValue />
-              }
-            />
-            <DetailLine
-              label="Mode"
-              value={formatAppointmentTypeMode(type.mode)}
-            />
-            <DetailLine
-              label="Duration"
-              value={formatAppointmentDuration(type.durationMinutes)}
-            />
-            <DetailLine
-              label="Status"
-              value={formatAppointmentTypeStatus(type.status)}
-            />
-            <DetailLine
-              label="No-show fee type"
-              value={
-                type.isNoShowType ? "Yes — used for no-show appointments" : "No"
-              }
-            />
-          </DetailList>
-        </SectionCard>
-
-        <SectionCard title="Fee details">
-          <RecordList
-            page="/settings/appointment-types/[type_id]"
-            empty={emptyList("fee rows configured", { yet: false })}
-            columns={[
-              { id: "fee", label: "Fee", part: "fact" },
-              { id: "tax", label: "Tax", part: "fact" },
-              { id: "total", label: "Total", part: "fact" },
-              { id: "start", label: "Start date", part: "name" },
-              { id: "end", label: "End date", part: "fact", labelled: true },
-              { id: "status", label: "Status", part: "status" },
-            ]}
-            items={type.fees.map((fee) => ({
-              key: fee.feeId,
-              cells: {
-                start: formatDate(fee.startDate),
-                fee: formatCurrency(fee.fee),
-                tax: formatCurrency(fee.tax),
-                total: formatCurrency(fee.total),
-                end: fee.endDate ? formatDate(fee.endDate) : "Current",
-                status: {
-                  status: fee.status === "inactive" ? "inactive" : "active",
-                  statusMap: ACTIVE_STATUS_CONFIG,
-                },
-              },
-            }))}
-          />
-        </SectionCard>
+        <AppointmentTypeDetails
+          page="/settings/appointment-types/[type_id]"
+          type={type}
+          editHref={panelHref(`/settings/appointment-types/${typeId}`, "edit-appointment-type", { id: typeId })}
+        />
       </PageBody>
     </AppShell>
   )

@@ -1,7 +1,12 @@
 import type { NextConfig } from 'next'
 
+import { MOVED_FORMS } from './lib/navigation/moved-forms'
+
 const nextConfig: NextConfig = {
   serverExternalPackages: ["pdfkit", "pdfjs-dist"],
+  async redirects() {
+    return MOVED_FORMS.map(([source, destination]) => ({ source, destination, permanent: false }))
+  },
   async headers() {
     const clientLinkHeaders = [
       { key: "Cache-Control", value: "no-store" },

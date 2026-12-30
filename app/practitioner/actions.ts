@@ -2,7 +2,6 @@
 
 import { eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 
 import { practitionerProfiles } from "@/db/schema"
 import { recordAudit } from "@/lib/audit/record"
@@ -127,8 +126,7 @@ export async function updatePractitionerProfile(
   })
 
   revalidatePath("/practitioner")
-  revalidatePath("/practitioner/edit")
-  redirect("/practitioner")
+  return { success: true }
 }
 
 function normalizeTimeInput(value: string): string | null {

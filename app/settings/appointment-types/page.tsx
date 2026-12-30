@@ -10,6 +10,7 @@ import { formatAppointmentDuration } from "@/lib/appointments/format"
 import { requirePractitionerContext } from "@/lib/auth"
 import { ACTIVE_STATUS_CONFIG } from "@/lib/status"
 import { emptyList } from "@/lib/ui/message-words"
+import { panelHref } from "@/lib/navigation/panel-url"
 
 export default async function AppointmentTypesPage() {
   const context = await requirePractitionerContext()
@@ -22,7 +23,7 @@ export default async function AppointmentTypesPage() {
           page="/settings/appointment-types"
           title="Appointment types"
           action={
-            <ButtonRow main={<Button kind="main" href="/settings/appointment-types/new">+ Add appointment type</Button>} />
+            <ButtonRow main={<Button kind="main" href={panelHref("/settings/appointment-types", "new-appointment-type")}>+ Add appointment type</Button>} />
           }
         />
 

@@ -1,14 +1,10 @@
 "use client"
 
-import { SAVING } from "@/lib/ui/message-words"
-
-import { useActionState, useEffect } from "react"
-import { useRouter } from "next/navigation"
-import { usePageMove } from "@/components/shared/leaving"
+import { useActionState } from "react"
 
 import { SingleChoiceField, TextField } from "@/components/shared/fields"
-import { Button, ButtonRow } from "@/components/shared/buttons"
-import { SectionCard } from "@/components/shared/section-card"
+import { RecordFormButtons } from "@/components/shared/record-panel/record-form-buttons"
+import { useSavedRecord } from "@/components/shared/record-panel/use-saved-record"
 import { upsertReportType } from "@/lib/actions/report-types"
 import {
   DEFAULT_TEMPLATE_KEY,
@@ -20,29 +16,21 @@ import { SaveForm } from "@/components/shared/save-form"
 export function ReportTypeForm({
   practiceId,
   initialValues,
-  cancelHref,
+  onSaved,
 }: {
   practiceId: string
   initialValues?: { reportTypeId?: string; name?: string; templateKey?: string }
-  cancelHref: string
+  onSaved: (id: string) => void
 }) {
-  const router = useRouter()
-  const move = usePageMove()
   const [state, formAction, pending] = useActionState(
     upsertReportType.bind(null, practiceId, initialValues?.reportTypeId),
     {}
   )
 
-  useEffect(() => {
-    if (state.success && state.reportTypeId) {
-      move.saved(`/settings/report-types/${state.reportTypeId}`)
-      router.refresh()
-    }
-  }, [state.success, state.reportTypeId, router, move])
+  useSavedRecord(state.success ? state.reportTypeId : undefined, onSaved)
 
   return (
-    <SectionCard title={<>{initialValues?.reportTypeId ? "Edit report type" : "Add report type"}</>}>
-<SaveForm action={formAction} className="space-y-6">
+    <SaveForm action={formAction} className="space-y-6">
           <TextField
             id="name"
             name="name"
@@ -64,22 +52,7 @@ export function ReportTypeForm({
             }))}
           />
 
-          
-
-          <ButtonRow
-          error={state.error}
-        main={
-          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
-          Save
-            </Button>
-        }
-        secondary={
-          <>
-          <Button kind="secondary" href={cancelHref}>Cancel</Button>
-          </>
-        }
-      />
+          <RecordFormButtons pending={pending} error={state.error} />
         </SaveForm>
-</SectionCard>
   )
 }

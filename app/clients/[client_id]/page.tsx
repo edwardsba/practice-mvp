@@ -1,9 +1,7 @@
 import { notFound } from "next/navigation"
-import { Suspense } from "react"
 import { and, eq } from "drizzle-orm"
 
 import { ClientSummaryPanel } from "@/app/clients/[client_id]/client-summary-menu"
-import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { ClientAgreementCard } from "@/components/clients/client-agreement-card"
 import { ClientContactDetailsCard } from "@/components/clients/client-contact-details-card"
 import { AddButton } from "@/components/shared/buttons"
@@ -534,9 +532,6 @@ export default async function ClientDetailPage({
             </p>
           </SectionCard>
         </>
-        <Suspense fallback={null}>
-          <AppointmentPanelHost practiceId={context.practiceId} />
-        </Suspense>
       </PageBody>
     </AppShell>
   )

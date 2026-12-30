@@ -1,10 +1,6 @@
 "use client"
 
-import { SAVING } from "@/lib/ui/message-words"
-
-import { useActionState, useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
-import { usePageMove } from "@/components/shared/leaving"
+import { useActionState, useState } from "react"
 import {
   upsertFundingApprovalType,
   type FundingFormState,
@@ -15,8 +11,10 @@ import {
   SingleChoiceField,
   TextField,
 } from "@/components/shared/fields"
-import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
-import { CardGroup, SectionCard } from "@/components/shared/section-card"
+import { AddButton, RemoveEntry } from "@/components/shared/buttons"
+import { RecordFormButtons } from "@/components/shared/record-panel/record-form-buttons"
+import { useSavedRecord } from "@/components/shared/record-panel/use-saved-record"
+import { CardGroup } from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
 import { SaveForm } from "@/components/shared/save-form"
 
@@ -50,16 +48,14 @@ export function ApprovalTypeForm({
   claimTypes,
   reportTypes,
   initialValues,
-  cancelHref,
+  onSaved,
 }: {
   practiceId: string
   claimTypes: ClaimTypeOption[]
   reportTypes: ReportTypeOption[]
   initialValues?: InitialValues
-  cancelHref: string
+  onSaved: (id: string) => void
 }) {
-  const router = useRouter()
-  const move = usePageMove()
   const [state, formAction, pending] = useActionState(
     upsertFundingApprovalType.bind(
       null,
@@ -75,12 +71,7 @@ export function ApprovalTypeForm({
     initialValues?.reports ?? []
   )
 
-  useEffect(() => {
-    if (state.success && state.fundingApprovalTypeId) {
-      move.saved(`/funding/approval-types/${state.fundingApprovalTypeId}`)
-      router.refresh()
-    }
-  }, [state.success, state.fundingApprovalTypeId, router, move])
+  useSavedRecord(state.success ? state.fundingApprovalTypeId : undefined, onSaved)
 
   const durationValue =
     initialValues?.durationMonths == null
@@ -88,10 +79,7 @@ export function ApprovalTypeForm({
       : String(initialValues.durationMonths)
 
   return (
-    <SectionCard title={<>{initialValues?.fundingApprovalTypeId
-            ? "Edit funding approval type"
-            : "Add funding approval type"}</>}>
-<SaveForm action={formAction} className="space-y-6">
+    <SaveForm action={formAction} className="space-y-6">
           <input
             type="hidden"
             name="reporting_requirements"
@@ -215,22 +203,7 @@ export function ApprovalTypeForm({
             </AddButton>
           </div>
 
-          
-
-          <ButtonRow
-          error={state.error}
-        main={
-          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
-          Save
-            </Button>
-        }
-        secondary={
-          <>
-          <Button kind="secondary" href={cancelHref}>Cancel</Button>
-          </>
-        }
-      />
+          <RecordFormButtons pending={pending} error={state.error} />
         </SaveForm>
-</SectionCard>
   )
 }

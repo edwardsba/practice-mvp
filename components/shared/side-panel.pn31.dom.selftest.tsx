@@ -197,7 +197,7 @@ async function main() {
             },
           ],
         }}
-        onCancel={() => {}}
+        onSaved={() => {}}
       />
     </RecordFormHost>,
   )
@@ -216,7 +216,7 @@ async function main() {
           savedOrganisation += 1
           return {}
         }}
-        onCancel={() => {}}
+        onSaved={() => {}}
       />
     </RecordFormHost>,
   )
@@ -229,7 +229,7 @@ async function main() {
 
   close = await show(
     <RecordFormHost>
-      <ClientRecordForm onSaved={() => {}} onCancel={() => {}} onDirtyChange={() => {}} />
+      <ClientRecordForm onSaved={() => {}} />
     </RecordFormHost>,
   )
   await new Promise((resolve) => setTimeout(resolve, 40))
@@ -258,7 +258,7 @@ async function main() {
           durationMinutes: 50,
           notes: null,
         }}
-        onCancel={() => {}}
+        onSaved={() => {}}
       />
     </RecordFormHost>,
   )
@@ -325,7 +325,7 @@ async function main() {
   await close()
 
   close = await show(
-    <MembershipForm practices={[]} timeIntervalMinutes={15} />,
+    <MembershipForm practices={[]} timeIntervalMinutes={15} onSaved={() => {}} />,
   )
   await tap(find("button", "Create new practice"))
   await typeInto("inline_practice_name", "Pat")

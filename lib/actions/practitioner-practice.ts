@@ -407,7 +407,6 @@ export async function upsertMembership(
   }
 
   revalidatePath("/practitioner")
-  revalidatePath(`/practitioner/memberships/${savedMembershipId}/edit`)
   return { success: true, membershipId: savedMembershipId }
 }
 

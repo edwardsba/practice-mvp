@@ -1,9 +1,5 @@
-import { InternalError } from "@/lib/ui/user-message"
 import type { ReportingRequirementStatus } from "@/lib/funding/reporting-status"
 import { hasReferralRecorded, type ReferralSource } from "@/lib/funding/referral"
-
-export const REFERRAL_FUNDING_CARD_EMPTY_MESSAGE =
-  "No funding approval yet. Every client needs one, even private clients."
 
 export type ReferralFundingApprovalRow = {
   fundingApprovalId: string
@@ -32,93 +28,6 @@ export type ReferralFundingApprovalRow = {
     status: ReportingRequirementStatus
   }>
   createdAt?: string | Date | null
-}
-
-export type ReferralFundingCardRelationship = {
-  relationshipRecordId: string
-  givenName: string
-  relationshipToClient: string
-  blockRole: string | null
-  blockRoleType: string | null
-}
-
-export type ReferralFundingCardApprovalType = {
-  fundingApprovalTypeId: string
-  name: string
-  claimTypeId: string | null
-  durationMonths: number | null
-  appointmentsApproved: number | null
-  reports: Array<{ appointmentNumber: number; reportType: string }>
-}
-
-export type ReferralFundingCardClaim = {
-  claimId: string
-  claimTypeId: string | null
-  claimTypeName: string
-  startDate: string | null
-}
-
-export type ReferralFundingCardData = {
-  approvals: ReferralFundingApprovalRow[]
-  clients: Array<{ clientId: string; firstName: string; preferredName: string | null; lastName: string }>
-  approvalTypes: ReferralFundingCardApprovalType[]
-  claims: ReferralFundingCardClaim[]
-  privateClaimTypeId: string | null
-  relationships: ReferralFundingCardRelationship[]
-}
-
-export type ReferralFundingCardFormOptions = {
-  approvalTypes: ReferralFundingCardApprovalType[]
-  claims: ReferralFundingCardClaim[]
-  privateClaimTypeId: string | null
-  relationships: ReferralFundingCardRelationship[]
-  client: { clientId: string; firstName: string; preferredName: string | null; lastName: string }
-}
-
-export type ReferralFundingCardProps = {
-  clientId: string
-  practiceId: string
-  approvals: ReferralFundingApprovalRow[]
-  formOptions: ReferralFundingCardFormOptions
-}
-
-/** Stable keys for self-tests that client / background / interview share the same shape. */
-export const referralFundingCardPropKeys = [
-  "clientId",
-  "practiceId",
-  "approvals",
-  "formOptions",
-] as const
-
-export const referralFundingCardFormOptionKeys = [
-  "approvalTypes",
-  "claims",
-  "privateClaimTypeId",
-  "relationships",
-  "client",
-] as const
-
-export function buildReferralFundingCardProps(
-  practiceId: string,
-  data: ReferralFundingCardData
-): ReferralFundingCardProps {
-  const client = data.clients[0]
-  if (!client) {
-    throw new InternalError("Referral funding card data requires the client.")
-  }
-
-  return {
-    clientId: client.clientId,
-    practiceId,
-    approvals: data.approvals,
-    formOptions: {
-      approvalTypes: data.approvalTypes,
-      claims: data.claims,
-      privateClaimTypeId: data.privateClaimTypeId,
-      relationships: data.relationships,
-      client,
-    },
-  }
 }
 
 /** True when any approval records a referrer or referral source. */

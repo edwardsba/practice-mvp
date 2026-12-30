@@ -1,7 +1,4 @@
-import { Suspense } from "react"
-
 import { AppointmentsFilter } from "@/app/appointments/appointments-filter"
-import { AppointmentPanelHost } from "@/components/appointments/appointment-panel-host"
 import { TestAutomationsButton } from "@/app/appointments/test-automations-button"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
@@ -16,7 +13,7 @@ import {
 import { formatAppointmentDuration } from "@/lib/appointments/format"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import { loadAppointmentsForPractice } from "@/lib/appointments/load"
-import { newAppointmentPanelHref } from "@/lib/appointments/panel-url"
+import { panelHref } from "@/lib/navigation/panel-url"
 import { requirePractitionerContext } from "@/lib/auth"
 import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
 import { APPOINTMENT_STATUS_CONFIG } from "@/lib/status"
@@ -50,7 +47,7 @@ export default async function AppointmentsPage({
           page="/appointments"
           title="Appointments"
           action={
-            <ButtonRow main={<Button kind="main" href={newAppointmentPanelHref("/appointments")}>+ Add appointment</Button>} />
+            <ButtonRow main={<Button kind="main" href={panelHref("/appointments", "new-appointment")}>+ Add appointment</Button>} />
           }
         />
 
@@ -109,9 +106,6 @@ export default async function AppointmentsPage({
             },
           }))}
         />
-        <Suspense fallback={null}>
-          <AppointmentPanelHost practiceId={context.practiceId} />
-        </Suspense>
       </PageBody>
     </AppShell>
   )

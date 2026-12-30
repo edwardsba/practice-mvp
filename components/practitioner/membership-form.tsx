@@ -3,13 +3,10 @@
 import { emptyList, SAVING } from "@/lib/ui/message-words"
 import { useActionState, useEffect, useId, useState } from "react"
 import { createPortal } from "react-dom"
-import { useRouter } from "next/navigation"
-import { usePageMove } from "@/components/shared/leaving"
 import { createPracticeInline } from "@/app/practice/actions"
 import { EmptyLine } from "@/components/shared/messages"
 import {
   upsertMembership,
-  deleteMembership,
   type AvailabilityBlockInput,
   type MembershipFormState,
 } from "@/lib/actions/practitioner-practice"
@@ -20,14 +17,11 @@ import {
   SingleChoiceField,
   TextField,
 } from "@/components/shared/fields"
-import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
 import { SidePanel } from "@/components/shared/side-panel"
-import {
-  CardGroup,
-  SectionCard,
-  SectionCards,
-} from "@/components/shared/section-card"
+import { RecordFormButtons } from "@/components/shared/record-panel/record-form-buttons"
+import { useSavedRecord } from "@/components/shared/record-panel/use-saved-record"
+import { CardGroup } from "@/components/shared/section-card"
 import { Label } from "@/components/ui/label"
 import {
   DAY_OF_WEEK_NAMES,
@@ -64,13 +58,13 @@ export function MembershipForm({
   practices,
   initialValues,
   timeIntervalMinutes,
+  onSaved,
 }: {
   practices: PracticeOption[]
   initialValues?: MembershipInitialValues
   timeIntervalMinutes: number
+  onSaved: (id: string) => void
 }) {
-  const router = useRouter()
-  const move = usePageMove()
   const isEditing = Boolean(initialValues?.membershipId)
   const boundAction = upsertMembership.bind(null, initialValues?.membershipId)
   const [state, formAction, pending] = useActionState(
@@ -91,12 +85,7 @@ export function MembershipForm({
     })) ?? [],
   )
 
-  useEffect(() => {
-    if (state.success) {
-      move.saved("/practitioner")
-      router.refresh()
-    }
-  }, [state.success, router, move])
+  useSavedRecord(state.success ? state.membershipId : undefined, onSaved)
 
   function updateBlock(
     index: number,
@@ -117,7 +106,7 @@ export function MembershipForm({
   }
 
   return (
-    <SectionCards>
+    <>
       {showCreatePractice && !isEditing && typeof document !== "undefined"
         ? createPortal(
         <CreatePracticePanel
@@ -132,13 +121,6 @@ export function MembershipForm({
           )
         : null}
 
-      <SectionCard
-        title={
-          <>
-            {isEditing ? "Edit practice membership" : "Add practice membership"}
-          </>
-        }
-      >
         <SaveForm action={formAction} className="space-y-6">
           <input
             type="hidden"
@@ -289,35 +271,9 @@ export function MembershipForm({
             </AddButton>
           </div>
 
-          
-
-          <ButtonRow
-          error={state.error}
-        main={
-          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
-          Save
-            </Button>
-        }
-        secondary={
-          <>
-          <Button kind="secondary" href="/practitioner">Cancel</Button>
-          </>
-        }
-      />
+          <RecordFormButtons pending={pending} error={state.error} />
         </SaveForm>
-      </SectionCard>
-
-      {isEditing && initialValues?.membershipId ? (
-        <EntityDeleteSection
-          kind="membership"
-          id={initialValues.membershipId!}
-          deleteAction={async () => {
-            const result = await deleteMembership(initialValues.membershipId!)
-            if (result?.error) return { error: result.error }
-          }}
-        />
-      ) : null}
-    </SectionCards>
+    </>
   )
 }
 

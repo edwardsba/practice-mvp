@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { CardEditLink } from "@/components/shared/card-corner"
 import { SectionCard } from "@/components/shared/section-card"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
+import { panelHref } from "@/lib/navigation/panel-url"
 
 function shown(value: string | null | undefined) {
   const trimmed = value?.trim()
@@ -39,7 +40,7 @@ export default async function PracticePage() {
 
         <SectionCard
           title="Practice details"
-          corner={<CardEditLink href="/practice/edit" />}
+          corner={<CardEditLink href={panelHref("/practice", "edit-practice")} />}
         >
           <DetailList>
             <DetailLine

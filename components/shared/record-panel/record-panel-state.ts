@@ -18,8 +18,6 @@ export type RecordPanelProcessState = {
   mode: RecordPanelMode
   step: RecordStep
   recordId: string | null
-  recordTitle: string | null
-  dirty: boolean
   /** Id waiting for onChosen, after a pick or after a new record is saved. */
   pendingChosenId: string | null
   /** Flags passed from Save through to the details step. */
@@ -31,10 +29,9 @@ export type RecordPanelEvent =
   | { type: "chosen-result"; accepted: boolean }
   | { type: "add-new" }
   | { type: "edit" }
-  | { type: "save"; id: string; title: string; details?: RecordDetailsFlags }
+  | { type: "save"; id: string; details?: RecordDetailsFlags }
   | { type: "leave" }
   | { type: "close" }
-  | { type: "set-dirty"; dirty: boolean }
 
 export function initialRecordPanelState(
   mode: RecordPanelMode,
@@ -45,8 +42,6 @@ export function initialRecordPanelState(
     mode,
     step: mode === "choose" ? "choose" : mode === "view" ? "details" : "form",
     recordId: mode === "view" || mode === "edit" ? (recordId ?? null) : null,
-    recordTitle: null,
-    dirty: false,
     pendingChosenId: null,
     detailsFlags: null,
   }
@@ -71,24 +66,24 @@ export function reduceRecordPanel(
 
     case "add-new":
       if (state.step !== "choose" || state.pendingChosenId) return state
-      return { ...state, step: "form", recordId: null, recordTitle: null, dirty: false }
+      return { ...state, step: "form", recordId: null }
 
     case "edit":
       if (state.step !== "details" || !state.recordId) return state
-      return { ...state, step: "form", dirty: false }
+      return { ...state, step: "form" }
 
     case "save":
       if (state.step !== "form") return state
       // Adding someone while choosing chooses them. If that is refused, the list is there.
       if (state.mode === "choose") {
-        return { ...state, step: "choose", dirty: false, pendingChosenId: event.id }
+        return { ...state, step: "choose", pendingChosenId: event.id }
       }
+      // Opened over the record's own page, which shows the change. It stays only to ask something.
+      if (state.mode === "edit" && !event.details) return { ...state, open: false }
       return {
         ...state,
         step: "details",
         recordId: event.id,
-        recordTitle: event.title,
-        dirty: false,
         detailsFlags: event.details ?? null,
       }
 
@@ -97,15 +92,12 @@ export function reduceRecordPanel(
     case "leave":
       if (state.pendingChosenId) return state
       if (state.step === "form" && state.mode === "choose") {
-        return { ...state, step: "choose", dirty: false }
+        return { ...state, step: "choose" }
       }
-      return { ...state, open: false, dirty: false }
+      return { ...state, open: false }
 
     case "close":
-      return { ...state, open: false, dirty: false, pendingChosenId: null }
-
-    case "set-dirty":
-      return state.dirty === event.dirty ? state : { ...state, dirty: event.dirty }
+      return { ...state, open: false, pendingChosenId: null }
 
     default:
       return state

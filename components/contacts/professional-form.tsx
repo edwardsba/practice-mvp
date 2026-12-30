@@ -1,15 +1,15 @@
 "use client"
 
-import { SAVING } from "@/lib/ui/message-words"
-
-import { useActionState, useEffect, useRef, useState } from "react"
+import { useActionState, useState } from "react"
 
 import type {
   ContactsFormState,
   OrganisationLinkInput,
 } from "@/lib/actions/contacts"
 import { SelectField, TextField } from "@/components/shared/fields"
-import { AddButton, Button, ButtonRow, RemoveEntry } from "@/components/shared/buttons"
+import { AddButton, RemoveEntry } from "@/components/shared/buttons"
+import { RecordFormButtons } from "@/components/shared/record-panel/record-form-buttons"
+import { useSavedRecord } from "@/components/shared/record-panel/use-saved-record"
 import { RecordPicker } from "@/components/shared/record-picker/record-picker"
 import {
   CardGroup,
@@ -47,10 +47,7 @@ export function ProfessionalForm({
   professions,
   organisations = [],
   initialValues,
-  cancelHref,
   onSaved,
-  onCancel,
-  onDirtyChange,
   organisationHelpText,
   newOrganisationName,
 }: {
@@ -62,23 +59,14 @@ export function ProfessionalForm({
   /** The organisations already linked, so their boxes can say so. */
   organisations?: PickerRow[]
   initialValues?: ProfessionalInitialValues
-  cancelHref?: string
-  onSaved?: (professional: {
-    professionalId: string
-    title: string | null
-    firstName: string
-    lastName: string
-    professionName: string | null
-  }) => void
-  onCancel?: () => void
-  onDirtyChange?: (dirty: boolean) => void
+  onSaved: (id: string) => void
   /** Help under the organisation field (e.g. unmatched intake clinic). */
   organisationHelpText?: string | null
   /** What a new organisation is called when nothing was searched for. */
   newOrganisationName?: string
 }) {
   const [state, formAction, pending] = useActionState(action, {})
-  const handledSave = useRef<string | null>(null)
+  useSavedRecord(state.professionalId, onSaved)
   const [title, setTitle] = useState(initialValues?.title ?? "")
   const [firstName, setFirstName] = useState(initialValues?.firstName ?? "")
   const [lastName, setLastName] = useState(initialValues?.lastName ?? "")
@@ -90,36 +78,6 @@ export function ProfessionalForm({
       ? initialValues.organisationLinks
       : [emptyLink()],
   )
-
-  useEffect(() => {
-    const professional = state.professional
-    if (!professional || !onSaved) return
-    if (handledSave.current === professional.professionalId) return
-    handledSave.current = professional.professionalId
-    onSaved(professional)
-  }, [onSaved, state.professional])
-
-  useEffect(() => {
-    if (!onDirtyChange) return
-    const initialLinks = initialValues?.organisationLinks.length
-      ? initialValues.organisationLinks
-      : [emptyLink()]
-    const dirty =
-      title !== (initialValues?.title ?? "") ||
-      firstName !== (initialValues?.firstName ?? "") ||
-      lastName !== (initialValues?.lastName ?? "") ||
-      professionId !== (initialValues?.professionId ?? "") ||
-      JSON.stringify(links) !== JSON.stringify(initialLinks)
-    onDirtyChange(dirty)
-  }, [
-    firstName,
-    initialValues,
-    lastName,
-    links,
-    onDirtyChange,
-    professionId,
-    title,
-  ])
 
   const updateLink = (
     index: number,
@@ -157,7 +115,6 @@ export function ProfessionalForm({
         name="organisation_links_json"
         value={JSON.stringify(links.filter((link) => link.organisationId))}
       />
-      {onSaved ? <input type="hidden" name="stay_on_page" value="1" /> : null}
 
       <SectionCards>
         <SectionCard title="Professional details">
@@ -219,6 +176,7 @@ export function ProfessionalForm({
                 <div className="grid gap-4 sm:grid-cols-2">
                   <TextField
                     id={`link_${index}_medicare_provider`}
+                    name={`link_${index}_medicare_provider`}
                     label="Medicare provider no."
                     value={link.medicareProviderNumber ?? ""}
                     onChange={(next) =>
@@ -227,6 +185,7 @@ export function ProfessionalForm({
                   />
                   <TextField
                     id={`link_${index}_direct_secure_messaging`}
+                    name={`link_${index}_direct_secure_messaging`}
                     label="Direct secure messaging"
                     value={link.directSecureMessaging ?? ""}
                     onChange={(next) =>
@@ -235,12 +194,14 @@ export function ProfessionalForm({
                   />
                   <TextField
                     id={`link_${index}_direct_phone`}
+                    name={`link_${index}_direct_phone`}
                     label="Direct phone"
                     value={link.directPhone ?? ""}
                     onChange={(next) => updateLink(index, "directPhone", next)}
                   />
                   <TextField
                     id={`link_${index}_direct_email`}
+                    name={`link_${index}_direct_email`}
                     label="Direct email"
                     type="email"
                     value={link.directEmail ?? ""}
@@ -255,27 +216,7 @@ export function ProfessionalForm({
         </SectionCard>
       </SectionCards>
 
-      
-
-      <ButtonRow
-          error={state.error}
-        main={
-          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
-          Save
-        </Button>
-        }
-        secondary={
-          onCancel ? (
-            <Button kind="secondary" type="button" onClick={onCancel}>
-              Cancel
-            </Button>
-          ) : cancelHref ? (
-            <Button kind="secondary" href={cancelHref}>
-              Cancel
-            </Button>
-          ) : undefined
-        }
-      />
-    </SaveForm>
+          <RecordFormButtons pending={pending} error={state.error} />
+        </SaveForm>
   )
 }

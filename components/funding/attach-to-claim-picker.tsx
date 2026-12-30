@@ -13,6 +13,7 @@ import { SingleChoiceField } from "@/components/shared/fields"
 import { CardGroup } from "@/components/shared/section-card"
 import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
 import { SaveForm } from "@/components/shared/save-form"
+import { newClaimHref } from "@/lib/funding/add-funding"
 
 export type AttachClaimOption = {
   claimId: string
@@ -64,7 +65,7 @@ export function AttachToClaimPicker({
         <p className="text-muted-foreground">
           This client has no claims yet.
         </p>
-        <AddButton href={`/funding/claims/new?client_id=${clientId}`}>+ Add claim</AddButton>
+        <AddButton href={newClaimHref(returnPath, clientId)}>+ Add claim</AddButton>
         <ButtonRow
           secondary={
             <Button kind="secondary" type="button" onClick={onCancel}>

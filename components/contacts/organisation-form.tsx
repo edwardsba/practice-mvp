@@ -1,15 +1,13 @@
 "use client"
 
-import { SAVING } from "@/lib/ui/message-words"
-
-import { useActionState, useEffect, useRef, useState } from "react"
+import { useActionState, useState } from "react"
 
 import type {
   ContactsFormState,
-  SavedOrganisationSummary,
 } from "@/lib/actions/contacts"
 import { TextField } from "@/components/shared/fields"
-import { Button, ButtonRow } from "@/components/shared/buttons"
+import { RecordFormButtons } from "@/components/shared/record-panel/record-form-buttons"
+import { useSavedRecord } from "@/components/shared/record-panel/use-saved-record"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 type OrganisationInitialValues = {
   organisationName: string
@@ -29,23 +27,17 @@ import { SaveForm } from "@/components/shared/save-form"
 export function OrganisationForm({
   action,
   initialValues,
-  cancelHref,
   onSaved,
-  onCancel,
-  onDirtyChange,
 }: {
   action: (
     prevState: ContactsFormState,
     formData: FormData,
   ) => Promise<ContactsFormState>
   initialValues?: OrganisationInitialValues
-  cancelHref?: string
-  onSaved?: (organisation: SavedOrganisationSummary) => void
-  onCancel?: () => void
-  onDirtyChange?: (dirty: boolean) => void
+  onSaved: (id: string) => void
 }) {
   const [state, formAction, pending] = useActionState(action, {})
-  const handledSave = useRef<string | null>(null)
+  useSavedRecord(state.organisationId, onSaved)
   const [organisationName, setOrganisationName] = useState(
     initialValues?.organisationName ?? "",
   )
@@ -70,49 +62,8 @@ export function OrganisationForm({
   )
   const [website, setWebsite] = useState(initialValues?.website ?? "")
 
-  useEffect(() => {
-    if (!onDirtyChange) return
-    const dirty =
-      organisationName !== (initialValues?.organisationName ?? "") ||
-      organisationType !== (initialValues?.organisationType ?? "") ||
-      streetAddress !== (initialValues?.streetAddress ?? "") ||
-      postalAddress !== (initialValues?.postalAddress ?? "") ||
-      phone !== (initialValues?.phone ?? "") ||
-      fax !== (initialValues?.fax ?? "") ||
-      faxEmail !== (initialValues?.faxEmail ?? "") ||
-      email !== (initialValues?.email ?? "") ||
-      claimsEmail !== (initialValues?.claimsEmail ?? "") ||
-      secureMessaging !== (initialValues?.secureMessaging ?? "") ||
-      website !== (initialValues?.website ?? "")
-    onDirtyChange(dirty)
-  }, [
-    claimsEmail,
-    email,
-    fax,
-    faxEmail,
-    initialValues,
-    onDirtyChange,
-    organisationName,
-    organisationType,
-    phone,
-    postalAddress,
-    secureMessaging,
-    streetAddress,
-    website,
-  ])
-
-  useEffect(() => {
-    const organisation = state.organisation
-    if (!organisation || !onSaved) return
-    if (handledSave.current === organisation.organisationId) return
-    handledSave.current = organisation.organisationId
-    onSaved(organisation)
-  }, [onSaved, state.organisation])
-
   return (
     <SaveForm action={formAction} className="space-y-6">
-      {onSaved ? <input type="hidden" name="stay_on_page" value="1" /> : null}
-
       <SectionCards>
         <SectionCard title="Organisation details">
           <TextField
@@ -209,24 +160,7 @@ export function OrganisationForm({
         </SectionCard>
       </SectionCards>
 
-      <ButtonRow error={state.error}
-        main={
-          <Button kind="main" type="submit" pending={pending} pendingWords={SAVING}>
-          Save
-        </Button>
-        }
-        secondary={
-          onCancel ? (
-            <Button kind="secondary" type="button" onClick={onCancel}>
-              Cancel
-            </Button>
-          ) : cancelHref ? (
-            <Button kind="secondary" href={cancelHref}>
-              Cancel
-            </Button>
-          ) : undefined
-        }
-      />
-    </SaveForm>
+          <RecordFormButtons pending={pending} error={state.error} />
+        </SaveForm>
   )
 }

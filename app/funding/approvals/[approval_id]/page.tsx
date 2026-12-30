@@ -3,30 +3,21 @@ import { notFound } from "next/navigation"
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
-import { CardEditLink } from "@/components/shared/card-corner"
+import { FundingApprovalDetails } from "@/components/funding/funding-approval-details"
+import { panelHref } from "@/lib/navigation/panel-url"
 import { RecordList } from "@/components/shared/record-list"
 import { Button } from "@/components/shared/buttons"
 import { SectionCard } from "@/components/shared/section-card"
 import { psqListStatus } from "@/lib/session-notes/format"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { emptyList } from "@/lib/ui/message-words"
-import {
-  DetailLine,
-  DetailList,
-  EmptyValue,
-  ValueLink,
-} from "@/components/shared/details"
+import { DetailLine, DetailList } from "@/components/shared/details"
 import { getFundingApprovalById } from "@/lib/actions/funding"
 import {
   getReportingOverallStatusForApproval,
   getReportingRequirementsForApproval,
 } from "@/lib/funding/reporting-requirements"
-import {
-  formatApprovalProgress,
-  formatMedicareCardDisplay,
-  isInsurerClaim,
-  isMedicareClaim,
-} from "@/lib/funding/format"
+import { formatApprovalProgress } from "@/lib/funding/format"
 import {
   REPORTING_REQUIREMENT_STATUS_CONFIG,
   REPORTING_OVERALL_STATUS_CONFIG,
@@ -35,16 +26,6 @@ import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
 import { FUNDING_APPROVAL_STATUS_CONFIG, APPOINTMENT_STATUS_CONFIG } from "@/lib/status"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
-
-function shown(value: string | null | undefined) {
-  const trimmed = value?.trim()
-  return trimmed && trimmed !== "—" ? trimmed : <EmptyValue />
-}
-
-function shownDate(value: string | null | undefined) {
-  if (!value?.trim()) return <EmptyValue />
-  return formatDate(value)
-}
 
 function computeExpiryPercent(
   startDate: string | null,
@@ -70,8 +51,6 @@ export default async function FundingApprovalDetailPage({
     notFound()
   }
 
-  const editHref = `/funding/approvals/${approvalId}/edit`
-
   const progress = formatApprovalProgress(
     approval.appointmentsAttended,
     approval.appointmentsApproved,
@@ -83,9 +62,6 @@ export default async function FundingApprovalDetailPage({
           (approval.appointmentsAttended / approval.appointmentsApproved) * 100,
         )
       : 0
-
-  const showMedicare = isMedicareClaim(approval.claimTypeCode)
-  const showInsurance = isInsurerClaim(approval.claimTypeCode)
 
   const reportingRequirements = await getReportingRequirementsForApproval(
     approval.fundingApprovalId,
@@ -172,94 +148,10 @@ export default async function FundingApprovalDetailPage({
           </DetailList>
         </SectionCard>
 
-        <SectionCard
-          title="Approval details"
-          corner={<CardEditLink href={editHref} />}
-        >
-          <DetailList>
-            <DetailLine
-              label="Client"
-              value={
-                <ValueLink href={`/clients/${approval.clientId}`}>
-                  {clientNameOnScreen({
-                    firstName: approval.clientFirstName,
-                    preferredName: approval.clientPreferredName,
-                    lastName: approval.clientLastName,
-                  })}
-                </ValueLink>
-              }
-            />
-            <DetailLine
-              label="Funding approval type"
-              value={shown(approval.approvalTypeName)}
-            />
-            <DetailLine
-              label="Referrer"
-              value={
-                approval.referrerFirstName ? (
-                  `${approval.referrerLastName}, ${approval.referrerFirstName}${
-                    approval.referrerOrganisationName
-                      ? ` — ${approval.referrerOrganisationName}`
-                      : ""
-                  }`
-                ) : (
-                  <EmptyValue />
-                )
-              }
-            />
-            <DetailLine
-              label="Start date"
-              value={shownDate(approval.startDate)}
-            />
-            <DetailLine label="End date" value={shownDate(approval.endDate)} />
-            <DetailLine
-              label="Appointments approved"
-              value={
-                approval.appointmentsApproved != null ? (
-                  approval.appointmentsApproved
-                ) : (
-                  <EmptyValue />
-                )
-              }
-            />
-            <DetailLine
-              label="Appointments attended"
-              value={approval.appointmentsAttended}
-            />
-          </DetailList>
-        </SectionCard>
-
-        <SectionCard title="Claim details">
-          <DetailList>
-            <DetailLine
-              label="Claim type"
-              value={shown(approval.claimTypeName)}
-            />
-            {showMedicare ? (
-              <DetailLine
-                label="Medicare card no."
-                value={shown(
-                  formatMedicareCardDisplay(
-                    approval.medicareCardNumber,
-                    approval.medicareIrn,
-                  ),
-                )}
-              />
-            ) : null}
-            {showInsurance ? (
-              <>
-                <DetailLine
-                  label="Insurance organisation"
-                  value={shown(approval.insuranceOrganisationName)}
-                />
-                <DetailLine
-                  label="Insurance reference no."
-                  value={shown(approval.insuranceReferenceNumber)}
-                />
-              </>
-            ) : null}
-          </DetailList>
-        </SectionCard>
+        <FundingApprovalDetails
+          approval={approval}
+          editHref={panelHref(`/funding/approvals/${approvalId}`, "edit-funding-approval", { id: approvalId })}
+        />
 
         <SectionCard title="Appointments">
           <RecordList

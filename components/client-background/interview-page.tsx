@@ -151,7 +151,6 @@ import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { isInsurerClaim, isNdisClaim } from "@/lib/funding/format"
 import type { ProfessionalOption } from "@/lib/client-background/professionals"
-import type { ReferralFundingCardFormOptions } from "@/lib/funding/referral-funding-card-props"
 import type { SectionStatus } from "@/lib/section-status"
 import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
 import { formatDate } from "@/lib/dates/format"
@@ -184,7 +183,6 @@ export function InterviewPage({
   emergencyContactRows = [],
   contactClient,
   interviewClaims = [],
-  referralFormOptions,
   referralRecorded = false,
   lrampStartHref = null,
   latestStressors = null,
@@ -206,7 +204,6 @@ export function InterviewPage({
   emergencyContactRows?: EmergencyContactRow[]
   contactClient: ContactDetailsClient
   interviewClaims?: InterviewClaimFactInput[]
-  referralFormOptions: ReferralFundingCardFormOptions
   referralRecorded?: boolean
   lrampStartHref?: string | null
   latestStressors?: LatestStressorsSummary | null
@@ -1204,7 +1201,6 @@ export function InterviewPage({
           emergencyContactRows={emergencyContactRows}
           professionals={professionals}
           claims={interviewClaims}
-          referralFormOptions={referralFormOptions}
           sections1To10={sections1To10}
           sectionOpen={sectionOpen}
           onToggleSection={toggleSection}

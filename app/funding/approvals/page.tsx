@@ -11,6 +11,7 @@ import { requirePractitionerContext } from "@/lib/auth"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { emptyList } from "@/lib/ui/message-words"
 import { formatDate } from "@/lib/dates/format"
+import { panelHref } from "@/lib/navigation/panel-url"
 
 export default async function FundingApprovalsPage() {
   const context = await requirePractitionerContext()
@@ -23,7 +24,7 @@ export default async function FundingApprovalsPage() {
           page="/funding/approvals"
           title="Funding approvals"
           action={
-            <ButtonRow main={<Button kind="main" href="/funding/approvals/new">+ Add funding approval</Button>} />
+            <ButtonRow main={<Button kind="main" href={panelHref("/funding/approvals", "new-funding-approval")}>+ Add funding approval</Button>} />
           }
         />
 

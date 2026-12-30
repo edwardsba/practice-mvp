@@ -216,7 +216,7 @@ function findAppPages(): { rel: string; route: string }[] {
 {
   const baseline = readBackArrowBaseline()
   const live = snapshotBackArrows()
-  assert.equal(Object.keys(baseline).length, 57, "baseline must hold 57 routes")
+  assert.equal(Object.keys(baseline).length, 56, "baseline must hold 56 routes")
   /** Pages added since. */
   const added = ["/clients/[client_id]/session-notes/new"]
   assert.deepEqual(

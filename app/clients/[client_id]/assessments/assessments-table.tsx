@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { FilterRow, RecordList } from "@/components/shared/record-list"
 import { emptyList } from "@/lib/ui/message-words"
+import { listScore } from "@/lib/assessments/list-score"
 import { formatDate } from "@/lib/dates/format"
 
 type AssessmentResultRow = {
@@ -15,17 +16,7 @@ type AssessmentResultRow = {
   assessmentCode: string
   /** Nickname (AT-2). */
   assessmentName: string
-  scoreLabel?: string | null
-}
-
-function listScore(result: AssessmentResultRow) {
-  if (result.assessmentCode === "BACKGROUND_SR") return "—"
-  if (result.scoreLabel) return result.scoreLabel
-  if (result.score === null) return "—"
-  if (result.assessmentCode === "PSF") {
-    return result.score > 0 ? `+${result.score}` : String(result.score)
-  }
-  return String(result.score)
+  scoreLabel: string | null
 }
 
 /** The stored words (AS-11). These two have none worth showing in a list. */
@@ -33,6 +24,8 @@ function severityOrRisk(result: AssessmentResultRow) {
   if (result.assessmentCode === "BACKGROUND_SR" || result.assessmentCode === "BTP") {
     return "—"
   }
+  // The MSE's words are its score too: once is enough.
+  if (result.severity === result.scoreLabel) return "—"
   return result.severity ?? "—"
 }
 
@@ -68,7 +61,7 @@ export function AssessmentsTable({
         columns={[
           { id: "date", label: "Date", part: "name" },
           { id: "type", label: "Assessment type", part: "fact" },
-          { id: "score", label: "Score", part: "fact", labelled: true },
+          { id: "score", label: "Score", part: "fact" },
           { id: "severity", label: "Severity / Risk", part: "fact" },
         ]}
         items={filteredResults.map((result) => {

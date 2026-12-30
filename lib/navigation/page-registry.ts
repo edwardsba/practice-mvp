@@ -85,7 +85,6 @@ export type PageRegistryKey =
   | "/clients/[client_id]/background"
   | "/clients/[client_id]/assessments/feedback"
   | "/clients/[client_id]/background/interview"
-  | "/clients/[client_id]/assessments/start"
   | "/clients/[client_id]/assessments/new/[assessment_code]"
   | "/clients/[client_id]/assessments/edit/[instance_id]"
   | "/appointments/[appointment_id]"
@@ -453,24 +452,11 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
     },
     ownLabel: () => "background interview",
   },
-  "/clients/[client_id]/assessments/start": {
-    route: "/clients/[client_id]/assessments/start",
-    type: "assessment:fill",
-    // AS-7 / Round BR.5: opens from Assessments (default sub-list), Client page (entity), or Background page (section).
-    extraAllowedParentTypes: ["details:entity", "details:section"],
-    family: clientFamily,
-    defaultParent: (data) => {
-      const clientId = requireClientId(data)
-      return {
-        href: `/clients/${clientId}/assessments`,
-        label: backLabel("assessments"),
-      }
-    },
-    ownLabel: () => "start assessment",
-  },
   "/clients/[client_id]/assessments/new/[assessment_code]": {
     route: "/clients/[client_id]/assessments/new/[assessment_code]",
     type: "assessment:fill",
+    // AS-7: Add assessment opens over the client page and Background too, and Back returns there.
+    extraAllowedParentTypes: ["details:entity", "details:section"],
     family: clientFamily,
     defaultParent: (data) => {
       const clientId = requireClientId(data)

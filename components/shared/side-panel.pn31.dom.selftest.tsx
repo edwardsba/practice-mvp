@@ -170,7 +170,7 @@ async function main() {
   const { EmergencyContactsSection } = await import("@/components/emergency-contacts/emergency-contacts-section")
   const { MedicalContactsSection } = await import("@/components/medical-contacts/medical-contacts-section")
   const { MembershipForm } = await import("@/components/practitioner/membership-form")
-  const { ImportSageSrDialog } = await import("@/app/clients/[client_id]/assessments/import-sage-sr-dialog")
+  const { ImportSageSrPanel } = await import("@/components/assessments/import-sage-sr-panel")
   const { CommunicationsPageClient } = await import("@/app/clients/[client_id]/communications/communications-page-client")
   const { MedicalSupervisionPanel } = await import("@/components/client-background/medical-supervision-panel")
   let savedProfessional = 0
@@ -339,12 +339,11 @@ async function main() {
   )
   await close()
 
-  close = await show(<ImportSageSrDialog clientId="c1" />)
-  await tap(find("button", "Import SAGE-SR report"))
+  let importClosed = 0
+  close = await show(<ImportSageSrPanel clientId="c1" onClose={() => (importClosed += 1)} />)
   assert.equal(dialogs().length, 1)
   await tap(find("button", "Close"))
-  await tap(find("button", "Import SAGE-SR report"))
-  assert.equal(dialogs().length, 1, "import reopens")
+  assert.equal(importClosed, 1, "import closes")
   await close()
 
   close = await show(

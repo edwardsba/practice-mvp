@@ -1,22 +1,14 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useState, type ComponentProps } from "react"
+import { useState } from "react"
 import { createPortal } from "react-dom"
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import { buttonLook } from "@/lib/ui/button-look"
 import { ActionWithMessage } from "@/components/shared/messages"
 import { IMPORTING, requestNeverReachedServer, working } from "@/lib/ui/message-words"
 import { SidePanel } from "@/components/shared/side-panel"
 
-function ImportTrigger({ children, ...rest }: ComponentProps<"button">) {
-  return (
-    <button type="button" className={buttonLook("secondary")} {...rest}>
-      {children}
-    </button>
-  )
-}
 import { logError, logWarning } from "@/lib/log-error"
 import { FileField } from "@/components/shared/fields"
 import { statusColours } from "@/lib/ui/status-colours"
@@ -66,56 +58,15 @@ function isSuccessResponse(
   return data.ok === true
 }
 
-export function ImportSageSrDialog({
+/** Opens on top of the Add assessment panel (AS-7). */
+export function ImportSageSrPanel({
   clientId,
-  open: controlledOpen,
-  onOpenChange: controlledOnOpenChange,
-  hideTrigger = false,
-}: {
-  clientId: string
-  open?: boolean
-  onOpenChange?: (open: boolean) => void
-  hideTrigger?: boolean
-}) {
-  const router = useRouter()
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
-  const isControlled = controlledOpen !== undefined
-  const open = isControlled ? controlledOpen : uncontrolledOpen
-  const setOpen = (next: boolean) => {
-    if (!isControlled) setUncontrolledOpen(next)
-    controlledOnOpenChange?.(next)
-  }
-  return (
-    <>
-      {hideTrigger ? null : (
-        <ImportTrigger onClick={() => handleOpenChange(true)}>
-          Import SAGE-SR report
-        </ImportTrigger>
-      )}
-      {open ? (
-        <ImportSageSrPanel
-          clientId={clientId}
-          routerRefresh={() => router.refresh()}
-          onClose={() => handleOpenChange(false)}
-        />
-      ) : null}
-    </>
-  )
-
-  function handleOpenChange(nextOpen: boolean) {
-    setOpen(nextOpen)
-  }
-}
-
-function ImportSageSrPanel({
-  clientId,
-  routerRefresh,
   onClose,
 }: {
   clientId: string
-  routerRefresh: () => void
   onClose: () => void
 }) {
+  const router = useRouter()
   const [entries, setEntries] = useState<FileEntry[]>([])
   const [importing, setImporting] = useState(false)
 
@@ -208,7 +159,7 @@ function ImportSageSrPanel({
           entry.status.state === "success" || entry.status.state === "error"
       )
       onClose()
-      if (shouldRefresh) routerRefresh()
+      if (shouldRefresh) router.refresh()
     }
   }
 

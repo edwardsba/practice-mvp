@@ -1,13 +1,9 @@
 import assert from "node:assert/strict"
 
 import {
-  BACKGROUND_INTERVIEW_START_CODE,
-  BACKGROUND_INTERVIEW_START_NAME,
   backgroundInterviewStatusLabel,
   buildStartAssessmentList,
   chooseTodaysSessionNote,
-  parsePreselectCode,
-  startActionButtonLabel,
   startAttachmentLine,
 } from "@/lib/assessments/start-list"
 
@@ -87,18 +83,18 @@ const defs = [
       assessmentName: "PHQ-9",
       enabled: true,
       section: "client",
-      disabledNote: undefined,
+      cannotNote: undefined,
     }
   )
   check(
-    "BTP disabled with Sent before sessions",
+    "BTP is for sending only, and says what it needs",
     client.find((r) => r.assessmentCode === "BTP"),
     {
       assessmentCode: "BTP",
       assessmentName: "Behavioural Target Progress",
       enabled: false,
       section: "client",
-      disabledNote: "Sent before sessions",
+      cannotNote: "Needs a SMART goal in the treatment plan",
     }
   )
   check(
@@ -139,17 +135,17 @@ const defs = [
   )
   check(
     "attachment line with note",
-    startAttachmentLine({ sessionNoteId: "b", sessionDate: today }, today),
-    `Will attach to today's session note (${today})`
+    startAttachmentLine({ sessionNoteId: "b", sessionDate: today }),
+    "One you start now goes with today's session note."
   )
   check(
     "attachment line without note",
-    startAttachmentLine(null, today),
-    "Not attached to a session note"
+    startAttachmentLine(null),
+    "One you start now won't be attached to a session note."
   )
 }
 
-// --- Round BR.5: Background interview status, preselect parser, button wording ---
+// --- Round BR.5: Background interview status ---
 {
   check("background interview status: none → null", backgroundInterviewStatusLabel(null), null)
   check(
@@ -166,54 +162,6 @@ const defs = [
     "background interview status: completed date",
     backgroundInterviewStatusLabel({ inProgress: false, lastCompletedAt: "1 Dec 2026" }),
     "Completed 1 Dec 2026"
-  )
-
-  const selectable = [
-    { assessmentCode: BACKGROUND_INTERVIEW_START_CODE, enabled: true },
-    { assessmentCode: "LRAMP", enabled: true },
-    { assessmentCode: "mse", enabled: true },
-    { assessmentCode: "STRESSORS", enabled: true },
-    { assessmentCode: "BTP", enabled: false },
-  ]
-  check("preselect: none → null", parsePreselectCode(undefined, selectable), null)
-  check("preselect: blank → null", parsePreselectCode("   ", selectable), null)
-  check(
-    "preselect: valid BACKGROUND_INTERVIEW",
-    parsePreselectCode("BACKGROUND_INTERVIEW", selectable),
-    BACKGROUND_INTERVIEW_START_CODE
-  )
-  check("preselect: valid assessment code (case-insensitive)", parsePreselectCode("lramp", selectable), "LRAMP")
-  check("preselect: valid STRESSORS", parsePreselectCode("STRESSORS", selectable), "STRESSORS")
-  check("preselect: canonical lowercase code mse", parsePreselectCode("MSE", selectable), "mse")
-  check("preselect: array query param uses first value", parsePreselectCode(["LRAMP", "mse"], selectable), "LRAMP")
-  check("preselect: unknown code ignored → null", parsePreselectCode("NO_SUCH_CODE", selectable), null)
-  check("preselect: disabled assessment ignored → null", parsePreselectCode("BTP", selectable), null)
-
-  check(
-    "button wording: Start background interview",
-    startActionButtonLabel({
-      assessmentCode: BACKGROUND_INTERVIEW_START_CODE,
-      assessmentName: BACKGROUND_INTERVIEW_START_NAME,
-      backgroundInterviewInProgress: false,
-    }),
-    "Start background interview"
-  )
-  check(
-    "button wording: Resume background interview when in progress",
-    startActionButtonLabel({
-      assessmentCode: BACKGROUND_INTERVIEW_START_CODE,
-      assessmentName: BACKGROUND_INTERVIEW_START_NAME,
-      backgroundInterviewInProgress: true,
-    }),
-    "Resume background interview"
-  )
-  check(
-    "button wording: Start {assessment name}",
-    startActionButtonLabel({
-      assessmentCode: "LRAMP",
-      assessmentName: "LRAMP",
-    }),
-    "Start LRAMP"
   )
 }
 

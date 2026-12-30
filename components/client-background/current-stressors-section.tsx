@@ -1,5 +1,6 @@
 "use client"
 
+import { addAssessmentHref } from "@/lib/navigation/panel-url"
 import { emptyList } from "@/lib/ui/message-words"
 
 import { EmptyLine } from "@/components/shared/messages"
@@ -38,7 +39,8 @@ export function CurrentStressorsSection({
   open?: boolean
   onToggle?: () => void
 }) {
-  const startHref = `/clients/${clientId}/assessments/start?preselect=${STRESSORS_ASSESSMENT_CODE}`
+  const page = `/clients/${clientId}/background${mode === "interview" ? "/interview" : ""}`
+  const startHref = addAssessmentHref(page, clientId, { preselect: STRESSORS_ASSESSMENT_CODE })
   const yesItems = latestStressors
     ? stressorsYesItems(latestStressors.answers)
     : []

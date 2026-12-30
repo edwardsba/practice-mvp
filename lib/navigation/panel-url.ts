@@ -34,7 +34,7 @@ export type PanelStart = {
 }
 
 export const PANEL_START_KEYS = ["client_id", "claim_id", "kind", "date", "time"] as const
-const PANEL_ONLY_KEYS = ["panel", "id", "client_id", "claim_id", "kind", "time"] as const
+const PANEL_ONLY_KEYS = ["panel", "id", "client_id", "claim_id", "kind", "time", "preselect"] as const
 
 type Query = URLSearchParams | string | undefined
 
@@ -67,6 +67,27 @@ export function panelHref(
     if (value) params.set(key, value)
   }
   return withQuery(pathname, params)
+}
+
+const ADD_ASSESSMENT = "add-assessment"
+
+/** Opens Add assessment for a client over `pathname` (AS-7). `preselect` ticks one, by its fixed code. */
+export function addAssessmentHref(
+  pathname: string,
+  clientId: string,
+  options: { preselect?: string; current?: Query } = {}
+): string {
+  const params = stripPanel(options.current)
+  params.set("panel", ADD_ASSESSMENT)
+  params.set("client_id", clientId)
+  if (options.preselect) params.set("preselect", options.preselect)
+  return withQuery(pathname, params)
+}
+
+export function readAddAssessment(current: URLSearchParams): { clientId: string; preselect: string | null } | null {
+  const clientId = current.get("client_id")
+  if (current.get("panel") !== ADD_ASSESSMENT || !clientId) return null
+  return { clientId, preselect: current.get("preselect") }
 }
 
 function stripPanel(current: Query): URLSearchParams {

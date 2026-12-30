@@ -462,37 +462,6 @@
     "sampleHref": "/clients/sample-client/background/interview",
     "defaultParentKey": "/clients/[client_id]/background"
   },
-  "/clients/[client_id]/assessments/start": {
-    "hasBackArrow": true,
-    "defaultParent": {
-      "href": "/clients/sample-client/assessments",
-      "label": "← Back to assessments"
-    },
-    "ownLabel": "start assessment",
-    "mayGoBackTo": [
-      "/appointments/[appointment_id]",
-      "/clients/[client_id]",
-      "/clients/[client_id]/appointments",
-      "/clients/[client_id]/assessments",
-      "/clients/[client_id]/assessments/feedback",
-      "/clients/[client_id]/background",
-      "/clients/[client_id]/claims",
-      "/clients/[client_id]/communications",
-      "/clients/[client_id]/crisis-plan/[plan_id]",
-      "/clients/[client_id]/edit",
-      "/clients/[client_id]/reports",
-      "/clients/[client_id]/reports/[report_id]",
-      "/clients/[client_id]/reports/sage-sr/[report_id]",
-      "/clients/[client_id]/results/[result_id]",
-      "/clients/[client_id]/session-notes",
-      "/clients/[client_id]/treatment-plan/[plan_id]",
-      "/funding/approvals/[approval_id]",
-      "/funding/claims/[claim_id]",
-      "/session-notes/[session_note_id]"
-    ],
-    "sampleHref": "/clients/sample-client/assessments/start",
-    "defaultParentKey": "/clients/[client_id]/assessments"
-  },
   "/clients/[client_id]/assessments/new/[assessment_code]": {
     "hasBackArrow": true,
     "defaultParent": {
@@ -502,6 +471,7 @@
     "ownLabel": "new assessment",
     "mayGoBackTo": [
       "/appointments/[appointment_id]",
+      "/clients/[client_id]",
       "/clients/[client_id]/appointments",
       "/clients/[client_id]/assessments",
       "/clients/[client_id]/assessments/feedback",

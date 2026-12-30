@@ -10,6 +10,11 @@ export type QuestionnaireLinkApiResponse = {
   templateVariables: QuestionnaireEmailTemplateVariables
 }
 
+/** When a link made now would stop working: 7 days. */
+export function estimatedLinkExpiry(): Date {
+  return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+}
+
 export function buildTemplateVariablesFromLinkResponse(
   data: {
     clientFirstName: string

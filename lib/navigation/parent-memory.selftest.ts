@@ -365,9 +365,9 @@ function entryMount(
 }
 
 // 11. NV-10 Create and return: Edit professional → New organisation → Save →
-// 12. Round BR.5 (AS-7): Start assessment returns to Assessments (default), Client page, or Background page.
+// 12. AS-7: an assessment started from the Add assessment panel returns to Assessments (default), Client page, or Background page.
 {
-  const startHref = `/clients/${CLIENT_A}/assessments/start`
+  const startHref = `/clients/${CLIENT_A}/assessments/new/LRAMP`
   const defaultBack = {
     href: `/clients/${CLIENT_A}/assessments`,
     label: "← Back to assessments",
@@ -384,7 +384,7 @@ function entryMount(
     )
     mount(
       store,
-      entryMount(store, "/clients/[client_id]/assessments/start", startHref, {
+      entryMount(store, "/clients/[client_id]/assessments/new/[assessment_code]", startHref, {
         clientId: CLIENT_A,
       })
     )
@@ -405,7 +405,7 @@ function entryMount(
     )
     mount(
       store,
-      entryMount(store, "/clients/[client_id]/assessments/start", startHref, {
+      entryMount(store, "/clients/[client_id]/assessments/new/[assessment_code]", startHref, {
         clientId: CLIENT_A,
       })
     )
@@ -425,7 +425,7 @@ function entryMount(
     )
     mount(
       store,
-      entryMount(store, "/clients/[client_id]/assessments/start", startHref, {
+      entryMount(store, "/clients/[client_id]/assessments/new/[assessment_code]", startHref, {
         clientId: CLIENT_A,
       })
     )
@@ -446,7 +446,7 @@ function entryMount(
     )
     mount(
       store,
-      entryMount(store, "/clients/[client_id]/assessments/start", startHref, {
+      entryMount(store, "/clients/[client_id]/assessments/new/[assessment_code]", startHref, {
         clientId: CLIENT_A,
       })
     )

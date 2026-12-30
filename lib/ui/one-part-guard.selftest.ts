@@ -1,14 +1,14 @@
 /**
  * Guard: the menu, the small headings and an empty detail are each built once.
  * LS-8 one menu. TX-7 two small headings. DP-2 a detail line says "Not recorded" itself.
- * PG-10 the pages for not found, failed and loading.
+ * PG-10 the pages for not found, failed and loading. AS-7 one way to add an assessment.
  */
 
 import assert from "node:assert/strict"
 import { existsSync, readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
-import { REPO_ROOT, collectImports, collectJsxElements, parseSource, ts, visit, walkRepoFiles } from "@/lib/ui/guard-tools"
+import { REPO_ROOT, collectAllStringParts, collectImports, collectJsxElements, parseSource, ts, visit, walkRepoFiles } from "@/lib/ui/guard-tools"
 
 const MENU = "components/shared/menu/menu.tsx"
 
@@ -26,6 +26,45 @@ const HEADING_OWNERS: Record<string, string> = {
   "components/agreement/agreement-body.tsx": "inside a document",
   "components/client-background/history-tree-section.tsx": "the first level of a tree",
   "components/client-background/relationship-tree-section.tsx": "the first level of a tree",
+}
+
+/**
+ * AS-7: an assessment is added in one panel. What it is made of, and who may use each part.
+ * The session note and the interview still start their own MSE and LRAMP (known gaps).
+ */
+const ADDING_OWNERS: Record<string, string[]> = {
+  startBackgroundInterviewAction: ["components/assessments/add-assessment-panel.tsx"],
+  buildPractitionerStartHref: [
+    "lib/assessments/add-assessment-rows.ts",
+    "components/session-notes/session-note-screen.tsx",
+    "app/clients/[client_id]/background/interview/page.tsx",
+  ],
+  buildSendAssessmentChips: ["lib/email/client-send-setup.ts"],
+  AddAssessmentPanel: [],
+  ImportSageSrPanel: ["components/assessments/add-assessment-panel.tsx"],
+}
+const ADDRESS_OWNERS = [
+  "lib/navigation/panel-url.ts",
+  "lib/navigation/moved-forms.ts",
+  "lib/navigation/page-registry.ts",
+  "lib/audit/page-views.ts",
+  "lib/assessments/practitioner-routes.ts",
+]
+
+export function checkAddingSource(rel: string, source: string): string[] {
+  if (/\.selftest\.tsx?$/.test(rel)) return []
+  const parsed = parseSource(rel, source)
+  const hits: string[] = []
+  for (const { imported } of collectImports(parsed)) {
+    if (imported && ADDING_OWNERS[imported] && !ADDING_OWNERS[imported].includes(rel)) {
+      hits.push(`${rel}: ${imported}, its own way to add an assessment`)
+    }
+  }
+  const address = collectAllStringParts(parsed).some((part) =>
+    /panel=add-assessment|\/assessments\/(start(?![-\w])|new\/(?!\[))/.test(part)
+  )
+  if (address && !ADDRESS_OWNERS.includes(rel)) hits.push(`${rel}: writes the address of an assessment to add`)
+  return hits
 }
 
 export function checkOnePartSource(rel: string, source: string): string[] {
@@ -56,8 +95,20 @@ for (const [name, source, reason] of PLANTS) {
   assert.ok(hits.some((hit) => hit.includes(reason)), `broken ${name} was not caught`)
   console.log(`broken ${name}:`, hits.join(" | "))
 }
+for (const [name, source, reason] of [
+  ["start", `import { buildPractitionerStartHref } from "@/lib/assessments/practitioner-routes"`, "its own way"],
+  ["start address", "export const a = (id: string) => `/clients/${id}/assessments/new/mse`", "writes the address"],
+  ["old start page", "export const a = (id: string) => `/clients/${id}/assessments/start?preselect=mse`", "writes the address"],
+] as const) {
+  const hits = checkAddingSource("components/broken.tsx", source)
+  assert.ok(hits.some((hit) => hit.includes(reason)), `broken ${name} was not caught`)
+  console.log(`broken ${name}:`, hits.join(" | "))
+}
 
 const offenders: string[] = []
+for (const rel of walkRepoFiles(["app", "components", "lib"])) {
+  if (/\.tsx?$/.test(rel)) offenders.push(...checkAddingSource(rel, readFileSync(join(REPO_ROOT, rel), "utf8")))
+}
 for (const rel of walkRepoFiles(["app", "components"])) {
   offenders.push(...checkOnePartSource(rel, readFileSync(join(REPO_ROOT, rel), "utf8")))
 }

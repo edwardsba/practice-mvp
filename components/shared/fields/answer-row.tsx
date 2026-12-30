@@ -80,3 +80,14 @@ export function AnswerRow({
     </label>
   )
 }
+
+/** The words of one answer, with a grey line under them when there is more to say. */
+export function AnswerWords({ label, hint }: { label: string; hint?: string }) {
+  if (!hint) return label
+  return (
+    <>
+      <span className="block">{label}</span>
+      <span className="mt-0.5 block text-[13px] text-muted-foreground">{hint}</span>
+    </>
+  )
+}

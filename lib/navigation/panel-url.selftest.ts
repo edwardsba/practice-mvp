@@ -4,7 +4,7 @@ import assert from "node:assert/strict"
 
 import { MOVED_FORMS } from "@/lib/navigation/moved-forms"
 import nextConfig from "../../next.config"
-import { panelHref, readPanel, readStart, withoutPanel } from "@/lib/navigation/panel-url"
+import { addAssessmentHref, panelHref, readAddAssessment, readPanel, readStart, withoutPanel } from "@/lib/navigation/panel-url"
 
 const query = (href: string) => new URLSearchParams(href.split("?")[1])
 const id = "00000000-0000-4000-8000-000000000001"
@@ -37,11 +37,20 @@ assert.equal(withoutPanel("/funding/claims", query(`/x?panel=edit-claim&id=${id}
 const next = query(panelHref("/calendar", "appointment", { id, current: query(slot) }))
 assert.deepEqual([next.get("time"), next.get("client_id")], [null, null], "one panel's start is never left for the next")
 
+// --- Add assessment (AS-7) ---
+const adding = addAssessmentHref("/clients/x", id, { preselect: "LRAMP", current: `tab=2&panel=edit-claim&id=${id}` })
+assert.deepEqual(readAddAssessment(query(adding)), { clientId: id, preselect: "LRAMP" })
+assert.equal(readPanel(query(adding)), null, "it isn't a record")
+assert.equal(withoutPanel("/clients/x", query(adding)), "/clients/x?tab=2")
+assert.equal(readAddAssessment(query("/x?panel=add-assessment")), null, "nobody to add it for")
+const oldStart = MOVED_FORMS.find(([from]) => from.endsWith("/assessments/start"))![1]
+assert.ok(readAddAssessment(query(oldStart)), "the old Start assessment page opens it")
+
 // --- old addresses ---
-assert.equal(MOVED_FORMS.length, 21)
-assert.equal(new Set(MOVED_FORMS.map(([from]) => from)).size, 21)
+assert.equal(MOVED_FORMS.length, 22)
+assert.equal(new Set(MOVED_FORMS.map(([from]) => from)).size, 22)
 for (const [from, to] of MOVED_FORMS) {
-  if (from.includes("emergency-contacts")) continue
+  if (from.includes("emergency-contacts") || from.endsWith("/assessments/start")) continue
   const opened = readPanel(query(to))
   assert.ok(opened, `${from} opens a panel`)
   assert.equal(opened.mode, from.endsWith("/new") ? "add" : "edit", from)

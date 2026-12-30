@@ -2,7 +2,7 @@
 
 import { type ReactNode } from "react"
 
-import { AnswerRow } from "@/components/shared/fields/answer-row"
+import { AnswerRow, AnswerWords } from "@/components/shared/fields/answer-row"
 import { Field } from "@/components/shared/fields/field"
 import { type RadioOption } from "@/components/shared/fields/radio-option-list"
 
@@ -89,11 +89,11 @@ export function MultiChoiceField({
                   kind: "tick",
                   id: optionId,
                   checked,
-                  disabled,
+                  disabled: disabled || option.disabled,
                   onChange: () => onChange(nextValues(option.value)),
                 }}
               >
-                {option.label}
+                <AnswerWords {...option} />
               </AnswerRow>
             )
           })}

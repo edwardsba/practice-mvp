@@ -263,12 +263,6 @@ const EXCEPTIONS: {
     reason: "Status badge that opens a dropdown menu (BT-11).",
   },
   {
-    path: "app/clients/[client_id]/assessments/start/start-assessment-row.tsx",
-    component: "StartAssessmentRow",
-    classes: "rowClasses",
-    reason: "Tappable start-assessment row (BT-11).",
-  },
-  {
     path: "components/assessments/form/element-control.tsx",
     component: "ElementControl",
     classes: "inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-primary",
@@ -347,6 +341,12 @@ const EXCEPTIONS: {
     reason: "Attach to a claim › opens the picker (BT-5).",
   },
   {
+    path: "components/assessments/add-assessment-panel.tsx",
+    component: "AddAssessmentPanel",
+    classes: "panelTextLinkLook",
+    reason: "Import a SAGE-SR report opens its panel (BT-5).",
+  },
+  {
     path: "components/shared/record-panel/record-panel.tsx",
     component: "ChooseStep",
     classes: "fieldPickerRowLook(",
@@ -393,12 +393,6 @@ const EXCEPTIONS: {
     component: "AppointmentBlock",
     classes: "flex h-full min-h-0 flex-col justify-center gap-1 truncate rounded-md border",
     reason: "Appointment drawn on the calendar (BT-11).",
-  },
-  {
-    path: "app/clients/[client_id]/assessments/import-sage-sr-dialog.tsx",
-    component: "ImportTrigger",
-    classes: "buttonLook",
-    reason: "Dialog trigger. The look comes from button-look.ts.",
   },
   {
     path: "components/shared/details/value-button.tsx",

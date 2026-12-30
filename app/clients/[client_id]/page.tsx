@@ -30,10 +30,8 @@ import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { clients } from "@/db/schema"
-import { buildSendAssessmentChips } from "@/lib/assessments/battery-defaults"
 import { loadLatestAssessmentResultForClient } from "@/lib/assessments/load"
 import { loadLatestPractitionerStressorsResult } from "@/lib/assessments/load-stressors"
-import { loadSendableAssessments } from "@/lib/assessments/load-sendable-assessments"
 import {
   loadNextAppointmentForClient,
   loadAttendanceRiskForClient,
@@ -44,8 +42,6 @@ import {
 } from "@/lib/crisis-plans/load"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { buildTemplateVariablesFromLinkResponse } from "@/lib/email/link-response"
-import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
 import { loadClientBackground } from "@/lib/client-background/load"
 import { emptyIdentity } from "@/lib/client-background/types"
@@ -56,6 +52,7 @@ import {
 } from "@/lib/clients/background-summary"
 import { buildEditDetailsHref } from "@/lib/clients/edit-details-panels"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { loadClientSendSetup } from "@/lib/email/client-send-setup"
 import { loadPreviousAgreements } from "@/lib/documents/documents"
 import { documentHref } from "@/lib/documents/kinds"
 import { findClientPlan } from "@/lib/documents/versions"
@@ -72,10 +69,6 @@ import { ATTENDANCE_RISK_CONFIG, CLIENT_STATUS_CONFIG } from "@/lib/status"
 import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
 import { currentPracticeYear } from "@/lib/dates/practice-time"
 import { NOT_RECORDED } from "@/lib/ui/empty-words"
-
-function estimatedLinkExpiry(): Date {
-  return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-}
 
 export default async function ClientDetailPage({
   params,
@@ -104,7 +97,6 @@ export default async function ClientDetailPage({
   const [
     activeTreatmentPlan,
     activeCrisisPlan,
-    emailContext,
     nextAppointment,
     claimsPage,
     attendanceRisk,
@@ -113,14 +105,9 @@ export default async function ClientDetailPage({
     latestStressors,
     background,
     medicalContacts,
-    sendableAssessments,
   ] = await Promise.all([
     loadActiveTreatmentPlanSummary(clientId, context.practiceId),
     loadActiveCrisisPlanSummary(clientId, context.practiceId),
-    getQuestionnaireEmailContext(
-      context.practiceId,
-      context.practitionerProfileId,
-    ),
     loadNextAppointmentForClient(clientId, context.practiceId),
     loadClaimsPageForClient(clientId),
     loadAttendanceRiskForClient(clientId, context.practiceId),
@@ -129,7 +116,6 @@ export default async function ClientDetailPage({
     loadLatestPractitionerStressorsResult(clientId, context.practiceId),
     loadClientBackground(clientId, context.practiceId),
     loadMedicalContactsForClient(clientId, context.practiceId),
-    loadSendableAssessments(),
   ])
 
   const stressorsLine = formatStressorsSummary(latestStressors)
@@ -143,23 +129,14 @@ export default async function ClientDetailPage({
     },
   )
 
-  const clientEmail = client.email?.trim() || null
-  const estimatedExpiry = estimatedLinkExpiry()
-  const questionnaireTemplateVariables = emailContext
-    ? buildTemplateVariablesFromLinkResponse({
-        clientFirstName: client.firstName,
-        clientPreferredName: client.preferredName,
-        practiceName: emailContext.practiceName,
-        practitionerName: emailContext.practitionerName,
-        expiresAt: estimatedExpiry,
-      })
-    : null
-
-  const defaultBatteryAssessments = buildSendAssessmentChips(
-    sendableAssessments,
-    activeTreatmentPlan?.ongoingAssessmentsJson,
-    activeTreatmentPlan?.smartGoalItems ?? [],
-  )
+  const send = await loadClientSendSetup({
+    clientId,
+    practiceId: context.practiceId,
+    practitionerProfileId: context.practitionerProfileId,
+    client,
+    plan: activeTreatmentPlan,
+  })
+  const { templateVariables: questionnaireTemplateVariables, ...sendSetup } = send
 
   const [
     currentAgreement,
@@ -192,7 +169,7 @@ export default async function ClientDetailPage({
         }
       : null,
   )
-  const agreementSendChips = defaultBatteryAssessments.map((chip) => ({
+  const agreementSendChips = sendSetup.defaultAssessments.map((chip) => ({
     ...chip,
     selected: chip.code.toUpperCase() === "AGREEMENT",
   }))
@@ -242,11 +219,11 @@ export default async function ClientDetailPage({
         <>
           <ClientSummaryPanel
             clientId={clientId}
-            clientEmail={clientEmail}
+            clientEmail={sendSetup.clientEmail}
             practiceId={context.practiceId}
             practitionerProfileId={context.practitionerProfileId}
             templateVariables={questionnaireTemplateVariables}
-            defaultAssessments={defaultBatteryAssessments}
+            defaultAssessments={sendSetup.defaultAssessments}
           >
             <DetailList>
               <DetailLine

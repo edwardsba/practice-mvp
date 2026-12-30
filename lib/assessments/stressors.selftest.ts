@@ -52,7 +52,6 @@ import { getResultSummaryBuilder } from "@/lib/assessments/result-summaries"
 import { qualifiesAsSendable } from "@/lib/assessments/sendable-assessments"
 import {
   buildStartAssessmentList,
-  parsePreselectCode,
 } from "@/lib/assessments/start-list"
 import {
   buildStressorsComparisonTable,
@@ -424,8 +423,7 @@ check(
     },
   ])
   const allRows = [...practitioner, ...client]
-  check("preselect=STRESSORS accepted", parsePreselectCode("STRESSORS", allRows), "STRESSORS")
-  check("preselect=stressors accepted case-insensitively", parsePreselectCode("stressors", allRows), "STRESSORS")
+  check("Stressors can be started and preselected", allRows.find((row) => row.assessmentCode === "STRESSORS")?.enabled, true)
 }
 
 // ---------------------------------------------------------------------------

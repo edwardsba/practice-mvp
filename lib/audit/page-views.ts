@@ -52,7 +52,6 @@ export const PAGE_VIEWS: Record<PageRegistryKey, PageView> = {
   "/clients/[client_id]/background": "client_background.viewed",
   "/clients/[client_id]/assessments/feedback": { notRecorded: "list" },
   "/clients/[client_id]/background/interview": "client_background.viewed",
-  "/clients/[client_id]/assessments/start": { notRecorded: "new record" },
   "/clients/[client_id]/assessments/new/[assessment_code]": { notRecorded: "new record" },
   "/clients/[client_id]/assessments/edit/[instance_id]": "assessment.viewed",
   "/appointments/[appointment_id]": { notRecorded: "booking" },

@@ -2,24 +2,16 @@ import { notFound } from "next/navigation"
 import { and, eq } from "drizzle-orm"
 
 import { AssessmentsTable } from "@/app/clients/[client_id]/assessments/assessments-table"
-import { AddAssessmentMenu } from "@/components/assessments/add-assessment-menu"
 import { AppShell } from "@/components/app-shell"
+import { Button, ButtonRow } from "@/components/shared/buttons"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { clients } from "@/db/schema"
-import { buildSendAssessmentChips } from "@/lib/assessments/battery-defaults"
 import { loadAssessmentResultsForClient } from "@/lib/assessments/load-results"
-import { loadSendableAssessments } from "@/lib/assessments/load-sendable-assessments"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { buildTemplateVariablesFromLinkResponse } from "@/lib/email/link-response"
-import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
-import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
+import { addAssessmentHref } from "@/lib/navigation/panel-url"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
-
-function estimatedLinkExpiry(): Date {
-  return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-}
 
 export default async function ClientAssessmentsPage({
   params,
@@ -34,7 +26,6 @@ export default async function ClientAssessmentsPage({
       firstName: clients.firstName,
       lastName: clients.lastName,
       preferredName: clients.preferredName,
-      email: clients.email,
     })
     .from(clients)
     .where(
@@ -50,34 +41,8 @@ export default async function ClientAssessmentsPage({
     notFound()
   }
 
-  const [results, activeTreatmentPlan, emailContext, sendableAssessments] =
-    await Promise.all([
-      loadAssessmentResultsForClient(clientId, context.practiceId),
-      loadActiveTreatmentPlanSummary(clientId, context.practiceId),
-      getQuestionnaireEmailContext(
-        context.practiceId,
-        context.practitionerProfileId,
-      ),
-      loadSendableAssessments(),
-    ])
-
-  const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
-  const clientEmail = client.email?.trim() || null
-  const estimatedExpiry = estimatedLinkExpiry()
-  const templateVariables = emailContext
-    ? buildTemplateVariablesFromLinkResponse({
-        clientFirstName: client.firstName,
-        clientPreferredName: client.preferredName,
-        practiceName: emailContext.practiceName,
-        practitionerName: emailContext.practitionerName,
-        expiresAt: estimatedExpiry,
-      })
-    : null
-  const defaultAssessments = buildSendAssessmentChips(
-    sendableAssessments,
-    activeTreatmentPlan?.ongoingAssessmentsJson,
-    activeTreatmentPlan?.smartGoalItems ?? [],
-  )
+  const results = await loadAssessmentResultsForClient(clientId, context.practiceId)
+  const clientName = clientNameOnScreen(client)
 
   return (
     <AppShell>
@@ -89,13 +54,12 @@ export default async function ClientAssessmentsPage({
           title={clientName}
           summary={`${results.length} result${results.length === 1 ? "" : "s"}`}
           action={
-            <AddAssessmentMenu
-              clientId={clientId}
-              clientEmail={clientEmail}
-              practiceId={context.practiceId}
-              practitionerProfileId={context.practitionerProfileId}
-              templateVariables={templateVariables}
-              defaultAssessments={defaultAssessments}
+            <ButtonRow
+              main={
+                <Button kind="main" href={addAssessmentHref(`/clients/${clientId}/assessments`, clientId)}>
+                  + Add assessment
+                </Button>
+              }
             />
           }
         />

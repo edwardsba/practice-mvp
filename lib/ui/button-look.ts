@@ -1,3 +1,5 @@
+import { linkTextClass } from "@/lib/ui/status-colours"
+
 /**
  * Every button look (BT-1). Height, padding, corners, text size, colours and
  * borders live here. Shared parts and the named exceptions in BT-11 read these
@@ -150,3 +152,6 @@ export const letterToolbarIdleLook = "border-border bg-background"
 /** Email template variable chips. */
 export const emailChipLook =
   "inline-flex min-h-8 items-center rounded-lg border border-border bg-background px-2.5 text-sm font-medium hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+
+/** Blue words that open something, and nothing more (BT-5). */
+export const panelTextLinkLook = `inline-flex min-h-11 items-center text-sm font-medium ${linkTextClass}`

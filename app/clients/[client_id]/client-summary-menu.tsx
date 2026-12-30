@@ -16,7 +16,7 @@ import { SectionCard } from "@/components/shared/section-card"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
 import type { QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
-import { panelHref } from "@/lib/navigation/panel-url"
+import { addAssessmentHref, panelHref } from "@/lib/navigation/panel-url"
 import { formatDateWithWeekday } from "@/lib/dates/format"
 
 const exportInitial: ExportSessionNotesState = {}
@@ -93,7 +93,7 @@ export function ClientSummaryPanel({
         { label: "Add appointment", href: newAppointmentHref },
         { label: "Send communication", disabled: !templateVariables, onSelect: () => setModalOpen(true) },
         { label: "Add session note", href: newSessionNoteHref(clientId) },
-        { label: "Start assessment", href: `${page}/assessments/start` },
+        { label: "Add assessment", href: addAssessmentHref(page, clientId) },
         {
           label: exportPending ? PREPARING : "Export session notes",
           disabled: exportPending,

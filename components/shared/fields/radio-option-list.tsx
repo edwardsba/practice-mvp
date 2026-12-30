@@ -1,12 +1,14 @@
 "use client"
 
-import { AnswerRow } from "@/components/shared/fields/answer-row"
+import { AnswerRow, AnswerWords } from "@/components/shared/fields/answer-row"
 import { RadioGroup } from "@/components/ui/radio-group"
 
 export type RadioOption = {
   label: string
   value: string
   disabled?: boolean
+  /** A grey line under the words. */
+  hint?: string
 }
 
 /**
@@ -109,7 +111,7 @@ export function RadioOptionList({
               }
             }}
           >
-            {option.label}
+            <AnswerWords {...option} />
           </AnswerRow>
         )
       })}

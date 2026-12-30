@@ -186,29 +186,10 @@ const EXCEPTIONS: Exception[] = [
     reason: "signature image preview, not a section card",
   },
   {
-    file: "app/clients/[client_id]/assessments/import-sage-sr-dialog.tsx",
+    file: "components/assessments/import-sage-sr-panel.tsx",
     component: "ImportSageSrPanel",
     classes: "space-y-3 rounded-lg border p-3",
     reason: "inside a side panel",
-  },
-  {
-    file: "app/clients/[client_id]/assessments/start/start-assessment-list.tsx",
-    component: "StartAssessmentList",
-    classes: "divide-y rounded-lg border",
-    reason: "a list of choices, not a section card",
-  },
-  {
-    file: "app/clients/[client_id]/assessments/start/start-assessment-row.tsx",
-    component: "StartAssessmentRow",
-    classes: "shrink-0 rounded-md border px-2 py-0.5 text-xs",
-    reason: "status chip on a choice row",
-  },
-  {
-    file: "app/clients/[client_id]/assessments/start/start-assessment-row.tsx",
-    component: "StartAssessmentRow",
-    classes:
-      "size-4 shrink-0 rounded-full border border-muted-foreground border-primary bg-primary",
-    reason: "choice mark, not a section card",
   },
   {
     file: "components/assessments/form/client-questionnaire-form.tsx",

@@ -70,7 +70,8 @@
 | Side panel | `SidePanel` and `SidePanelFooter` in `components/shared/side-panel.tsx`. The overlay stack is `components/shared/overlay-stack.ts`. The header is `OverlayHeader` in `components/shared/overlay-header.tsx`, shared with the full-size view. A form's submit `ButtonRow` moves to the panel footer, at any depth. A button row belongs to the nearest layer around it. | PN-2 | `lib/ui/record-panel-guard.selftest.ts`, `components/shared/side-panel.dom.selftest.tsx`, `components/shared/side-panel.pn31.dom.selftest.tsx`, `components/shared/side-panel.pn32.dom.selftest.tsx`, `components/shared/side-panel.pn4.dom.selftest.tsx` |
 | Record panel: every New and Edit form that isn't longer writing | One list of record types, `components/shared/record-panel/record-types.tsx`: each type's form, details, delete and title. What they load: `lib/record-panels/load.ts`. One `PanelHost` in the app's frame opens whatever an address asks for; pages link with `panelHref` (`lib/navigation/panel-url.ts`). Save and Cancel: `RecordFormButtons` | PN-1, PN-2 | `lib/ui/record-forms-guard.selftest.ts` (fails by default), `lib/ui/record-panel-guard.selftest.ts`, `components/shared/record-panel/record-panel.dom.selftest.tsx`, `lib/record-panels/load.db.selftest.ts`, `lib/navigation/panel-url.selftest.ts` |
 | Choosing a client, professional or organisation | `RecordPicker` in `components/shared/record-picker/`; the choosing step is in `components/shared/record-panel/`; who can be chosen, in `lib/pickers/` | FD-16, PN-2 | `lib/ui/record-picker-guard.selftest.ts` (fails by default), `components/shared/record-picker/record-picker.dom.selftest.tsx`, `lib/pickers/rows.db.selftest.ts` |
-| Send panel | `components/shared/send-email-panel/` | PN-7 | `lib/ui/send-panel-guard.selftest.ts` |
+| Send panel | `components/shared/send-email-panel/`; what it needs for one client `lib/email/client-send-setup.ts` | PN-7 | `lib/ui/send-panel-guard.selftest.ts` |
+| Add assessment panel | `components/assessments/add-assessment-panel.tsx`; its rows `lib/assessments/add-assessment-rows.ts`; what it loads `lib/assessments/load-add-assessment.ts`; opened with `addAssessmentHref` | AS-7 | `lib/ui/one-part-guard.selftest.ts` |
 | Confirm dialog | `ConfirmDialog` | PN-5 | `lib/ui/confirm-dialog.selftest.ts` |
 | Full-size view | `FullSizeView` in `components/shared/full-size/`. The header is the same `OverlayHeader` as the side panel. | PN-1 | `lib/ui/record-panel-guard.selftest.ts` |
 | Page headers | `PageHeader` in `components/shared/page-header/` | PG-1 | `lib/ui/page-header-guard.selftest.ts` |
@@ -287,6 +288,7 @@ Use the side panel to look at or edit one item, and a dialog only to ask a short
 
 | Need | Use |
 | --- | --- |
+| Add an assessment | The Add assessment panel (AS-7) |
 | Add or edit any record (contacts, emergency contacts, client details, appointments, claims, approvals, memberships, settings items, practice and practitioner details) | The record panel, over the page you're on (PN-2). No record has a New or Edit page of its own. Edit client is a page of cards (PG-9): each card's Edit opens its form in the panel |
 | The assessment family (assessments, background interview, treatment plans, crisis plans), reports, email templates | Its own page (AT templates govern the assessment family) |
 | Confirm something risky (delete, discard changes, send) | Shared `ConfirmDialog` (`components/ui/confirm-dialog.tsx`, PN-5) |
@@ -355,6 +357,7 @@ Home's Today's appointments are cards at every width, because that list was neve
   - On a slim row or a card, a fact has its label in front when it is Yes or No, a number, an amount of money, or a progress count. A name that is only a number has its label in front. `labelled` is only for text and a date that is not the item's own date. The page passes the plain value. The list adds the label once.
 - **LS-7 Long lists.** A practice list people look things up in is `FindList`, and its entry in `lib/lists/find-lists.ts` holds its page, columns, filters, what its search looks through, and how its rows load. All of them have the same search, one row of filter buttons (`FilterRow`, 44 px) and 50 rows at a time with "Showing 50 of 212" and Show more. The search looks through the whole practice's list, not only the rows on the screen, in any word order, ignoring capitals and accents. The words typed never go in an address. Any other list longer than 50 gets Show more from `RecordList` itself. Settings lists stay plain. A fixed set of filters, such as All, Upcoming and Past, is the row of buttons. A filter whose choices come from the records grows with them, so it is a dropdown (FD-5): a client's Assessments list offers only the assessments that client has. `FilterRow` chooses between the two; a page can't.
 - **LS-8 One menu.** `Menu` in `components/shared/menu/` is every menu that drops from a button. Each row is 44 px high, with an optional grey line under its name. Nothing else imports `components/ui/dropdown-menu`.
+- **LS-9 Several scores.** A result with no single total shows its scores in a list by name, up to three: "Depression 14 · Anxiety 14 · Stress 14". More than three show how many: "13 scores". `severalScores` in `lib/assessments/several-scores.ts` works it out from the results page's own summary.
 
 ## 7. Colours and status (CL)
 
@@ -490,7 +493,11 @@ Every assessment, client or practitioner, is data in the database, filled in on 
 - **AS-4 Practitioner forms** follow their template: a Questionnaire (AT-14) or a Practitioner assessment (AT-15).
 - **AS-5 Assessment lists** for a client show the nickname (AT-2), date, status pill and result summary, newest first.
 - **AS-6 Element keys are unique across all assessments.** New keys start with the assessment's short code (e.g. `bsr_sex`), so a later assessment can never take over an existing question.
-- **AS-7 One start process.** Every assessment a practitioner completes, the Background interview included, starts from the shared Start assessment page. A button for one assessment opens that page with the assessment pre-selected (`?preselect=<code>`), shown selected with a button naming it straight underneath (BT-14); any other assessment can still be chosen. It opens from '+ Add assessment' on the Assessments page, 'Start assessment' in the client page's Actions menu, and the Background page's 'Start background interview'.
+- **AS-7 One way to add an assessment.** Every assessment, the Background interview included, is added in one side panel, **Add assessment** (`components/assessments/add-assessment-panel.tsx`), over the page you're on. What comes first, then how.
+    - **What:** a search, then tick rows in up to three groups: Used before with this client (the five most recent, each with when it was last done and its score), Practitioner assessments, and Client questionnaires. Each assessment is in one group. One that can't be used says why.
+    - **How:** one ticked offers Start now, Send to client, or both, as that assessment allows. When it can only be started, the button names it: "Start MSE". Several ticked can only be sent, together in one email. One you complete yourself, ticked with others, gets a line saying what to untick. Send to client opens the shared send panel (PN-7) with those already ticked; nothing goes until Send is pressed there.
+    - **Opens from** '+ Add assessment' on the Assessments page, 'Add assessment' in the client page's Actions menu, and any button for one assessment, which opens it with that one ticked. Only `addAssessmentHref` writes its address. A guard stops a second way of starting or choosing.
+    - A SAGE-SR report is imported from the link at the bottom.
 - **AS-8 Repeated, unscored assessments** (e.g. Stressors) are dated results like any other. Their summary box lists what's current and shows 'Compared over time': each category against up to six results, newest first (client-completed columns marked ' · client') (Yes / No / —), with changes in bold.
 - **AS-9 One assessment for everyone.** When the client and the practitioner both answer the same thing (e.g. Stressors), it is one assessment with one set of questions, written to the client ("you"), so results compare over time. Each result records who completed it (client by link, or practitioner); the interview prefills from the practitioner's latest result and colours lines from the client's latest (FM-9).
 - **AS-10 Whose questions.** Most questions are shared by everyone. A few are written for one assessment, such as each client's behavioural targets. A query that finds questions by their definition says which it wants, with `sharedElementsOnly` or `sharedAndInstanceElements` from `lib/assessments/element-scope.ts`. Nobody ever sees another client's own questions.
@@ -525,7 +532,7 @@ The interview fills in the client's record, one numbered section at a time, and 
 - **IV-7 Server values.** The server always reads values from the stored self-report and the stored file, never from the page.
 - **IV-8 A confirmed section** turns green and folds away.
 - **IV-9 Sections and parts.** Fifteen sections in three parts: From the intake (Contact details, Funding, Emergency contacts, Treating professionals and medical supervision); Background (Gender and sexuality, Ethnicity and religion, Disability, Education, Occupation and finance, Living situation, Intimate relationships and children, Primary caregivers and siblings); Stressors and history (Current stressors, Client history, Significant other history). Current stressors prefill from the latest practitioner Stressors result, with client colours from the client's latest Stressors result (AS-9); saving creates a new dated Stressors result for the interview, and saving again in the same interview updates only that result. The back arrow is always in the sticky bar. With no self-report, one line says so and no client lines show.
-- **IV-10 Background page.** The Client Background page is the interview without client lines or Confirm: the same sections, parts, order, rows, Still to ask lines, trees and forms, from one shared component. Sections are folding cards (PG-9), closed by default, with a short summary when folded. The page's one action is 'Start background interview', which opens the Start assessment page with the interview pre-selected (AS-7); an interview in progress shows as one line under the header with its counts and Resume.
+- **IV-10 Background page.** The Client Background page is the interview without client lines or Confirm: the same sections, parts, order, rows, Still to ask lines, trees and forms, from one shared component. Sections are folding cards (PG-9), closed by default, with a short summary when folded. The page's one action is 'Start background interview', which opens Add assessment with the interview ticked (AS-7); an interview in progress shows as one line under the header with its counts and Resume.
 
 ## 13. Navigation and the back arrow (NV)
 
@@ -546,7 +553,7 @@ Every page has a type, and its type decides which pages its back arrow may retur
 | Details | `details:record` | One record | Appointment, Claim, Appointment type | Yes |
 | Document | `document:read` | One document | Session note, Report, Treatment plan, Crisis plan | Yes |
 | Document | `document:write` | New or Edit for a document | New report, Edit crisis plan | Yes |
-| Assessment | `assessment:fill` | A guided assessment form | Start assessment, Background interview | Yes |
+| Assessment | `assessment:fill` | A guided assessment form | A new assessment, Background interview | Yes |
 | Assessment | `assessment:results` | Assessment results | Result | Yes |
 
 A list label answers two questions. What do you do with an item? On a Find list you look for one and tap it. On a Reference list you read or change it right there. Whose items are they? The whole practice's, or one client's. The second sets the header and back arrow. The first sets the list's design (LS-1, LS-5).
@@ -646,7 +653,6 @@ Every page, with its type and default parent. Pages marked † are known gaps (A
 | Background | `/clients/[client_id]/background` | `details:section` | Client |
 | Feedback over time | `/clients/[client_id]/assessments/feedback` | `details:section` | Assessments (client) |
 | Background interview | `/clients/[client_id]/background/interview` | `assessment:fill` | Background |
-| Start assessment | `/clients/[client_id]/assessments/start` | `assessment:fill` | Assessments (client) |
 | New assessment | `/clients/[client_id]/assessments/new/[assessment_code]` | `assessment:fill` | Assessments (client) |
 | Edit assessment | `/clients/[client_id]/assessments/edit/[instance_id]` | `assessment:fill` | Assessments (client) |
 | Appointment | `/appointments/[appointment_id]` | `details:record` | Appointments (client) |
@@ -737,7 +743,7 @@ Assessment questions use the form engine's elements, including `month_year` for 
 | Name | Example | Shown |
 | --- | --- | --- |
 | Formal name | Generalised Anxiety Disorder 7-item | Reports and other formal documents; under the title on the results page |
-| Nickname | GAD-7 | Everywhere else in the app: form titles, lists, Start assessment, results pages, emails to the practitioner |
+| Nickname | GAD-7 | Everywhere else in the app: form titles, lists, Add assessment, results pages, emails to the practitioner |
 | Client-facing name | Anxiety | Everything the client sees: the client's form, the email or text with their link. Only Questionnaires and Client forms have one |
 
 ### 15B. Page parts
@@ -817,7 +823,7 @@ Each part is built once as a shared component and used by every template that li
 | 3 | Upload | The PDF report; the app reads it in (Now) |
 | 4 | Results page (AT-23) | Shared results page |
 
-  Never started from Start assessment (AS-7) and never sent to clients.
+  Never offered in Add assessment (AS-7) and never sent to clients.
 
 ### 15D. Submitting
 
@@ -899,7 +905,7 @@ Every field is built from one shared component per kind in `components/shared/fi
 - **FD-3 Size.** Full width, 44 px tall, 16 px text below 1024 px and 14 px from there up, 8 px corner. The height, border, corners, padding and text size live only in `lib/ui/field-look.ts`.
 - **FD-4 Single choice:** full-width rows, one per line, each with a radio circle. The selected row has a dark border and a light fill. One look everywhere. `AnswerRow` draws the row. The circle sits in a place one line high and is level with the middle of the first line of the words. On one line, both are in the middle of the row.
 - **FD-5 Rows or dropdown.** What the list is decides, never how many choices it has. Answering a question (a fixed set of answers): always rows, however many choices. A client, a professional or an organisation: always the one picker (FD-16). A short list that belongs to one client, or that the practice sets up (claim, funding approval, family member, appointment type, template): a dropdown. Nothing switches between the two automatically.
-- **FD-6 Multiple choice:** the same rows with square ticks. A single tick is one tick row. The words sit beside the box, once. `AnswerRow` draws the row, the tick and the words. The tick is level with the middle of the first line of the words. Chosen, error and disabled look the same as a single-choice row.
+- **FD-6 Multiple choice:** the same rows with square ticks. A single tick is one tick row. The words sit beside the box, once. A row may have a grey line under its words (`hint`). `AnswerRow` draws the row, the tick and the words. The tick is level with the middle of the first line of the words. Chosen, error and disabled look the same as a single-choice row.
 - **FD-7 Dropdowns:** one shared dropdown part, `Dropdown` in `components/shared/fields/dropdown.tsx`, draws the native select with `appearance-none` and one arrow. `SelectField`, Time, Year, Month, Day and the tree dropdown all use it. Pages use `SelectField`. `Dropdown` works out empty words itself, for a controlled and an uncontrolled select, including after a change and after a form reset. Empty words are the same grey. A dropdown where "" is a real answer, such as "Not asked" on the trees, may show grey too. `SelectField` keeps an empty "Select…" first. An unanswered dropdown always shows Select…, required or not. The dropdown is 44 px high on iPhone too, with its own arrow. The look comes from `lib/ui/field-look.ts`. The base look does not set fill, border colour, text colour, padding, height or appearance. Each look gets its fill and its border colour from one place.
 - **FD-8 No "Not recorded" choice.** Empty means not recorded, and pages show grey italic "Not recorded" (TX-3). An option like "I'd rather talk about it in person" or "Prefer not to say" is an ordinary choice, always last. When a field is not required, tapping the selected row again clears it. This works the same inside a form with a Save button.
 - **FD-9 Grey fill means locked,** and nothing else. The locked look lives in `lib/ui/field-look.ts`. The base does not set a fill, so the locked fill is the one that shows. An error border replaces the ordinary border colour. Filled in for you uses the Pre-filled tag (FM-3, CP-11). Selected uses the dark border.
@@ -984,7 +990,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | NV-2 | Treatment plan, crisis plan | Documents with no client list above them; default parent is the client for now | To decide with Ben: a versions list, or allow one-current-record pages under an entity |
 | NV-2 | Funding approvals | Hang off a Claim (`details:record`), not a client list; default parent is the claim for now | To decide with Ben: treat Claim as an entity, or allow a record to own records |
 | NV-1 | Professionals, organisations | `details:entity` with no client lists, unlike Client | To decide with Ben (e.g. clients referred) |
-| NV-7 | Background interview | Has its own LRAMP button, but the interview is one assessment in a battery | Battery page, or the shared Start assessment process (AS-7), to decide with Ben |
+| NV-7 | Background interview | Has its own LRAMP button, but the interview is one assessment in a battery | Battery page, or the Add assessment panel (AS-7), to decide with Ben |
 | NV-7 | Session note | "Schedule appointment" opens the Calendar | Show the next appointment on the note; book in a side panel (mockup first) |
 | PV-5 | Retention | No retention period set; unfinished answers on expired client links are not cleared | Ben to set the policy. Documents are never cleared (DP-11) |
 | DP-11 | Update needed, older documents | A document that already had a PDF before DOC.1 has no record of what it was made from, so it never says Update needed | Finalise a new version |
@@ -1002,7 +1008,7 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PV-8 | Repo | The repo is public | Make it private before real client data (with the other pre-real-data steps) |
 | FM-11 | Other forms (MSE, LRAMP, scored questionnaires, client forms) | Not yet on the one confirmation process | When each is next worked on |
 | FM-12 | Medication | Medication is recorded only as 'currently taking medication' and the one prescribing doctor (`client_backgrounds.medication_json`). The structure for specific medications (history medication entries with a prescriber) is kept but not used. | An option for future consideration: list specific medications (with Ben) |
-| AS-7 | Session note | Doesn't yet open the shared Start assessment process (its LRAMP block starts on its own) | Check when the session note is reviewed (with Ben) |
+| AS-7 | Session note | Doesn't yet open the Add assessment panel (its MSE and LRAMP blocks start on their own) | Check when the session note is reviewed (with Ben) |
 | — | Main reason for attending | Stored in the old stressors record; no longer shown on the Background page | Move to the intake assessment (with Ben) |
 | PV-9 | Client privacy notice | The client forms' privacy box (from BR.6) isn't part of the templates; its wording isn't agreed, so client forms don't currently meet PV-9 | Agree the wording with Ben (possibly as the intake's collection notice), then revisit PV-9 |
 | PV-11 | Hosting | Vercel Hobby allows one rate-limit rule and doesn't permit commercial use | Upgrade to Pro before real client data; then split the page and submit limits |
@@ -1014,6 +1020,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 31 Dec 2026 | AS-7, LS-9, FD-6, IV-10, PN-1, 13B | Every assessment is added in one side panel: choose what, then start it or send it. The menu under + Add assessment and the Start assessment page are retired. Results with several scores show them in lists | AP.1 |
 | 31 Dec 2026 | LS-7 | A filter made from the records is a dropdown; only a fixed set is buttons | SW.1 phone test |
 | 30 Dec 2026 | LS-7, LS-8, TX-7, TX-8, PG-10, PV-13, DP-2 | One search, filter row and Show more for long lists; one menu; two small headings; "Dr Robin Sample" everywhere; pages for not found, failed and loading; every id from a form checked; an empty detail says "Not recorded" by itself | SW.1 |
 | 30 Dec 2026 | PN-1, PN-2, NV-1, NV-2, NV-3, NV-4, NV-5, 13B, GU-9 | Every New and Edit form that isn't longer writing opens in the side panel, from one list of record types. An edit closes when it's saved; a new record shows its details. The `form` page type and its pages are retired; their old addresses open the panel | PN.5 |

@@ -158,7 +158,7 @@ Every assessment, client-facing or practitioner-facing, is defined as data (defi
 
 ### Assessment form elements: one look
 
-Rules: design guide section 4; this section is the code map.
+Rules: design guide section 4; this section is the code map. An assessment is added only in the Add assessment panel, opened with `addAssessmentHref` (AS-7).
 
 Every assessment — practitioner or client — uses only these shared element types (`components/assessments/form/`, `lib/assessments/form-rules.ts`). Do not invent a parallel control.
 

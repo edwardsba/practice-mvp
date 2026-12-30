@@ -25,5 +25,7 @@ export const MOVED_FORMS: readonly (readonly [from: string, to: string])[] = [
   ["/practitioner/edit", "/practitioner?panel=edit-practitioner"],
   ["/practitioner/memberships/new", "/practitioner?panel=new-membership"],
   [`/practitioner/memberships/${id}/edit`, "/practitioner?panel=edit-membership&id=:id"],
+  // Its `?preselect=` comes along by itself.
+  [`/clients/${id}/assessments/start`, "/clients/:id/assessments?panel=add-assessment&client_id=:id"],
   [`/clients/${id}/emergency-contacts/:contact/edit`, "/clients/:id/edit?open=emergency"],
 ]

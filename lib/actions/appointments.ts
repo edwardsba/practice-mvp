@@ -13,13 +13,9 @@ import {
 import { loadAppointmentForPractice } from "@/lib/appointments/load"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { buildTemplateVariablesFromLinkResponse } from "@/lib/email/link-response"
+import { buildTemplateVariablesFromLinkResponse, estimatedLinkExpiry } from "@/lib/email/link-response"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { loadSessionNoteForAppointment } from "@/lib/session-notes/load"
-
-function estimatedLinkExpiry(): Date {
-  return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-}
 
 export type AppointmentFormContext = {
   practiceMemberships: Array<{

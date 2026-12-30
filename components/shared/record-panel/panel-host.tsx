@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation"
 
 import { usePageMove } from "@/components/shared/leaving"
 import {
+  readAddAssessment,
   readPanel,
   readStart,
   withoutPanel,
@@ -16,6 +17,10 @@ import type { RecordTypeId } from "@/components/shared/record-panel/record-type-
 // Every form in the app is behind this, so a page fetches it only when a panel opens.
 const RecordPanel = dynamic(() =>
   import("@/components/shared/record-panel/record-panel").then((file) => file.RecordPanel)
+)
+
+const AddAssessmentPanel = dynamic(() =>
+  import("@/components/assessments/add-assessment-panel").then((file) => file.AddAssessmentPanel)
 )
 
 /**
@@ -47,6 +52,8 @@ function PanelFromAddress() {
     else void move.instead(pathname.slice(0, at))
   }
 
+  const adding = readAddAssessment(searchParams)
+  if (adding) return <AddAssessmentPanel key={JSON.stringify(adding)} {...adding} onClose={close} />
   if (!panel) return null
 
   const recordType = recordTypeOf(panel.record)

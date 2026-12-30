@@ -126,7 +126,7 @@ function plainText(value: unknown): string {
 function needsFactLabel(value: unknown): boolean {
   const text = plainText(value).trim()
   if (text === "Yes" || text === "No") return true
-  if (/^-?\d+(\.\d+)?$/.test(text)) return true
+  if (/^[+-]?\d+(\.\d+)?$/.test(text)) return true
   if (/^\$/.test(text)) return true
   if (/^\d+\s*(of|\/)\s*\d+$/.test(text)) return true
   if (/^\d+\/10$/.test(text)) return true

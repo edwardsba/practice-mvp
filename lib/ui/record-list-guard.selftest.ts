@@ -166,7 +166,11 @@ function recordListDrawsBadge(parsed: ReturnType<typeof parseSource>): boolean {
 }
 
 const FIND_LIST = "components/shared/record-list/find-list.tsx"
-const SEARCH_OWNERS = new Set([FIND_LIST, "components/shared/record-panel/record-panel.tsx"])
+const SEARCH_OWNERS = new Set([
+  FIND_LIST,
+  "components/shared/record-panel/record-panel.tsx",
+  "components/assessments/add-assessment-panel.tsx",
+])
 
 /** Practice lists too short to look things up in: the settings lists. */
 const SHORT_LISTS = /^\/(settings\/|funding\/(claim|approval)-types$)/

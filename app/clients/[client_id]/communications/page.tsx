@@ -5,19 +5,12 @@ import { CommunicationsPageClient } from "@/app/clients/[client_id]/communicatio
 import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { clients } from "@/db/schema"
-import { buildSendAssessmentChips } from "@/lib/assessments/battery-defaults"
-import { loadSendableAssessments } from "@/lib/assessments/load-sendable-assessments"
 import { requirePractitionerContext } from "@/lib/auth"
 import { loadCommunicationsForClient } from "@/lib/communications/load"
 import { db } from "@/lib/db"
-import { buildTemplateVariablesFromLinkResponse } from "@/lib/email/link-response"
-import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
-
-function estimatedLinkExpiry(): Date {
-  return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-}
+import { loadClientSendSetup } from "@/lib/email/client-send-setup"
 
 export default async function ClientCommunicationsPage({
   params,
@@ -57,34 +50,19 @@ export default async function ClientCommunicationsPage({
   const [
     emails,
     activeTreatmentPlan,
-    emailContext,
-    sendableAssessments,
   ] = await Promise.all([
     loadCommunicationsForClient(clientId, context.practiceId),
     loadActiveTreatmentPlanSummary(clientId, context.practiceId),
-    getQuestionnaireEmailContext(
-      context.practiceId,
-      context.practitionerProfileId,
-    ),
-    loadSendableAssessments(),
   ])
 
-  const clientEmail = client.email?.trim() || null
-  const estimatedExpiry = estimatedLinkExpiry()
-  const questionnaireTemplateVariables = emailContext
-    ? buildTemplateVariablesFromLinkResponse({
-        clientFirstName: client.firstName,
-        clientPreferredName: client.preferredName,
-        practiceName: emailContext.practiceName,
-        practitionerName: emailContext.practitionerName,
-        expiresAt: estimatedExpiry,
-      })
-    : null
-  const defaultBatteryAssessments = buildSendAssessmentChips(
-    sendableAssessments,
-    activeTreatmentPlan?.ongoingAssessmentsJson,
-    activeTreatmentPlan?.smartGoalItems ?? [],
-  )
+  const send = await loadClientSendSetup({
+    clientId,
+    practiceId: context.practiceId,
+    practitionerProfileId: context.practitionerProfileId,
+    client,
+    plan: activeTreatmentPlan,
+  })
+  const { templateVariables: questionnaireTemplateVariables, ...sendSetup } = send
   const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
   const preferences = {
     commsOptOut: client.commsOptOut,
@@ -114,11 +92,11 @@ export default async function ClientCommunicationsPage({
         <CommunicationsPageClient
           clientId={clientId}
           clientName={clientName}
-          clientEmail={clientEmail}
+          clientEmail={sendSetup.clientEmail}
           practiceId={context.practiceId}
           practitionerProfileId={context.practitionerProfileId}
           templateVariables={questionnaireTemplateVariables}
-          defaultAssessments={defaultBatteryAssessments}
+          defaultAssessments={sendSetup.defaultAssessments}
           emails={serializedCommunications}
           preferences={preferences}
         />

@@ -10,6 +10,7 @@ import {
 import { nicknameOf } from "@/lib/assessments/assessment-names"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import { lrampShortDisposition } from "@/lib/assessments/lramp-summary"
+import { severalScores } from "@/lib/assessments/several-scores"
 import { db } from "@/lib/db"
 
 export type AssessmentResultListRow = {
@@ -21,7 +22,7 @@ export type AssessmentResultListRow = {
   assessmentCode: string
   /** Nickname (AT-2) for practitioner lists. */
   assessmentName: string
-  /** Score-column text for LRAMP (disposition) and mse (severity); null otherwise. */
+  /** Score-column text for LRAMP (disposition), mse (severity) and results with several scores (LS-9). */
   scoreLabel: string | null
 }
 
@@ -36,6 +37,7 @@ export async function loadAssessmentResultsForClient(
       assessmentDate: assessmentResults.assessmentDate,
       score: assessmentResults.score,
       severity: assessmentResults.severity,
+      structuredScore: assessmentResults.structuredScoreJson,
       acuteRiskRating: assessmentResults.acuteRiskRating,
       assessmentCode: assessmentDefinitions.assessmentCode,
       nickname: assessmentDefinitions.nickname,
@@ -127,6 +129,8 @@ export async function loadAssessmentResultsForClient(
     acuteRiskRating: row.acuteRiskRating,
     assessmentCode: row.assessmentCode,
     assessmentName: nicknameOf(row),
-    scoreLabel: scoreLabelByInstanceId.get(row.assessmentInstanceId) ?? null,
+    scoreLabel:
+      scoreLabelByInstanceId.get(row.assessmentInstanceId) ??
+      (row.score === null ? severalScores(row.assessmentCode, row.structuredScore) : null),
   }))
 }

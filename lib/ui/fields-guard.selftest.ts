@@ -150,6 +150,12 @@ const DROPDOWN_OWNERS = new Set([
 /** Direct wrappers that already set a width or height. Named for Ben. */
 const WRAPPER_EXCEPTIONS: { path: string; field: string; classes: string; reason: string }[] = [
   {
+    path: "components/shared/record-list/filter-row.tsx",
+    field: "SelectField",
+    classes: "max-w-xs",
+    reason: "A list's filter is narrower than the list (LS-7).",
+  },
+  {
     path: "components/ui/confirm-dialog.tsx",
     field: "TextField",
     classes: "max-w-md",

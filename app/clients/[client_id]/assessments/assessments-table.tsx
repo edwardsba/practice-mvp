@@ -55,7 +55,7 @@ export function AssessmentsTable({
     <div className="space-y-4">
       {names.length > 1 ? (
         <FilterRow
-          label="Which assessments"
+          label="Assessment type"
           options={[{ value: "all", label: "All" }, ...names]}
           value={filter}
           onChange={setFilter}

@@ -62,7 +62,7 @@ async function type(words: string) {
 }
 
 async function main() {
-  const { FindList } = await import("@/components/shared/record-list")
+  const { FilterRow, FindList } = await import("@/components/shared/record-list")
   const { Menu } = await import("@/components/shared/menu")
 
   let close = await show(<FindList first={listFor({ count: 50 }) as never} />)
@@ -98,6 +98,26 @@ async function main() {
   const past = find("link", "Past") as HTMLAnchorElement
   assert.ok(past.getAttribute("href")!.endsWith("?filter=past"))
   assert.equal(find("link", "All").getAttribute("aria-current"), "true")
+  await close()
+
+  // --- a filter made from the records grows, so it is a dropdown ---
+  const chosen: string[] = []
+  close = await show(
+    <FilterRow
+      label="Assessment type"
+      options={names.slice(0, 28).map((name) => ({ value: name, label: name }))}
+      value="Sample 1"
+      onChange={(next) => chosen.push(next)}
+    />
+  )
+  const select = document.querySelector("select")!
+  assert.equal(select.options.length, 28)
+  assert.equal(document.querySelectorAll("button").length, 0)
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, "Sample 7")
+    select.dispatchEvent(new Event("change", { bubbles: true }))
+  })
+  assert.deepEqual(chosen, ["Sample 7"])
   await close()
 
   // --- the menu ---

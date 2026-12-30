@@ -10,7 +10,7 @@ Built by Claude on `test/sw-1`, from `main` at `0c21f739`. List agreed by Ben, 3
 - **Menus** (LS-8): one shared menu, every row 44 px high.
 - **Small headings** (TX-7): two, instead of eight looks.
 - **Empty details** say "Not recorded" by themselves (DP-2). The grey background reaches the bottom of short pages.
-- **A client's Assessments filter** is a row of buttons, made from the assessments that client has. With only one kind, there is nothing to filter, so it doesn't show.
+- **A client's Assessments filter** is still a dropdown, now made from the assessments that client has. (It was buttons at first; Ben's phone test showed 28 of them.) With only one kind, there is nothing to filter, so it doesn't show.
 
 ## Behind the scenes
 

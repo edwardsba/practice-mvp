@@ -28,11 +28,17 @@ const groups = addAssessmentGroups({
     definition("GAD7", "GAD-7"),
     { ...definition("BACKGROUND_SR", "Background questionnaire"), practitionerCompletable: false },
     definition("BTP", "Behavioural Targets"),
+    { ...definition("PSF", "PSF"), practitionerCompletable: false },
     definition("LRAMP", "LRAMP", false),
     definition("mse", "MSE", false),
   ],
   sendable: ["PHQ9", "GAD7", "BACKGROUND_SR"],
-  lastDone: [{ code: "GAD7", words: "Last done 13 Dec 2026 · 14" }],
+  lastDone: [
+    { code: "GAD7", words: "Last done 13 Dec 2026 · 14" },
+    // Had before, and can't be used now: PSF isn't offered, and Behavioural Targets says why.
+    { code: "PSF", words: "Last done 21 Oct 2026" },
+    { code: "BTP", words: "Last done 13 Dec 2026" },
+  ],
   interviewStatus: null,
 })
 assert.deepEqual(

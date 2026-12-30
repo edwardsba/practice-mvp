@@ -16,6 +16,7 @@ Built by Claude on `test/ap-1`, from `main` at `3e42190d`. Design agreed by Ben,
 - The Start assessment page. Its old address opens the panel.
 - "Start assessment" in the client page's Actions menu is now "Add assessment".
 - "Score:" in front of a score that is words, on the phone list. A number keeps it.
+- Send from the Assessments page no longer starts with the treatment plan's usual assessments ticked: only what was ticked in the panel is. Send from the client menu and Communications still does.
 
 ## Behind the scenes
 
@@ -31,6 +32,10 @@ No new data is collected. The panel shows one client's own past results to the p
 
 - The session note's MSE and LRAMP, and the interview's LRAMP, still start on their own (the next review).
 - Several assessments completed by the practitioner one after another needs the Battery page, its own round.
+
+## Found when checking it over
+
+- A post-session feedback form the client had filled in before would have shown as a row that can't be used, with no reason. Fixed.
 
 ## Checked
 

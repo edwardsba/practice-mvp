@@ -47,7 +47,7 @@ export function addAssessmentGroups(input: {
     return {
       code: row.assessmentCode,
       name: row.assessmentName,
-      hint: lastDone.get(row.assessmentCode) ?? (canSend || row.enabled ? undefined : row.cannotNote),
+      hint: canSend || row.enabled ? lastDone.get(row.assessmentCode) : row.cannotNote,
       start: row.enabled
         ? {
             href: buildPractitionerStartHref({
